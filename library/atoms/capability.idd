@@ -136,7 +136,7 @@ Projection: remaining_redemptions
 
 #### Allocation Instant
 
-The wall-time [Allocate] was called, stamped from the injected [Now]. Immutable thereafter. [Expiry Instant] is computed once as [Allocation Instant] + [TTL] (time-to-live).
+The wall-time [Allocate] was called, stamped from the injected [Now]. Immutable thereafter. [Expiry Instant] is computed once as [Allocation Instant] + [Lifespan].
 
 Kind:       Field
 Field of:   Capability
@@ -144,7 +144,7 @@ Projection: allocated_at
 
 #### Expiry Instant
 
-The absolute expiry time, set on [Allocate] as [Allocation Instant] + [TTL]. Never null and never mutated. It is the sole stored input to the expiry derivation: a still-[Allocated] record reads [Expired] once [Now] ≥ [Expiry Instant].
+The absolute expiry time, set on [Allocate] as [Allocation Instant] + [Lifespan]. Never null and never mutated. It is the sole stored input to the expiry derivation: a still-[Allocated] record reads [Expired] once [Now] ≥ [Expiry Instant].
 
 Kind:       Field
 Field of:   Capability
@@ -272,11 +272,11 @@ NOTE: watch the seam citation (Term seam, Term transition, Term business caller)
 
 Term single-use default: a max redemptions of one — what [Allocate] applies where the call supplies none.
 
-Term window length: a whole number of seconds — what a ttl and the default capability ttl carry.
+Term window length: a whole number of seconds — what a lifespan and the default capability lifespan carry.
 
 Term whole count: a whole number of one or more, with no fractional part — what a supplied max redemptions must be.
 
-Term expiry deadline: `(allocated_at + ttl)` — what [Allocate] stores as expiry instant, computed once at allocation.
+Term expiry deadline: `(allocated_at + lifespan)` — what [Allocate] stores as expiry instant, computed once at allocation.
 
 Term lapsed: the capability's status EQUALS allocated and now is no earlier than the capability's expiry instant — the condition the guards derive and never stamp.
 
@@ -305,7 +305,7 @@ Projection: not-known
 
 #### Invalid Request
 
-The refusal [Allocate] or [Revoke] returns when an argument is malformed — on [Allocate], a blank or over-long [Allocator Reference] or [Scope], a [Max Redemptions] that is not a whole number above zero, a [TTL] that is no whole number of seconds or is zero or negative, or an absent deployment default; on [Revoke], a blank or over-long [Revoked By Reference] or [Reason] on a revocable capability. A guard rejection before any database write; no record is created or changed.
+The refusal [Allocate] or [Revoke] returns when an argument is malformed — on [Allocate], a blank or over-long [Allocator Reference] or [Scope], a [Max Redemptions] that is not a whole number above zero, a [Lifespan] that is no whole number of seconds or is zero or negative, or an absent deployment default; on [Revoke], a blank or over-long [Revoked By Reference] or [Reason] on a revocable capability. A guard rejection before any database write; no record is created or changed.
 
 Kind:       Member
 Member of:  the action rejection
@@ -325,12 +325,12 @@ Projection: storage-failure
 
 #### Allocate
 
-The behavior an allocating actor invokes to create a new capability and receive its [Capability Token]. It records the token digest of the capability token it answers, the [Allocator Reference], [Scope], [Max Redemptions], [Allocation Instant], and [Expiry Instant] = [Allocation Instant] + [TTL], sets [Remaining Redemptions] = [Max Redemptions], enters the record in [Allocated], and returns the [Capability Token] (or a rejection). It makes no policy judgment about whether the allocation is appropriate.
+The behavior an allocating actor invokes to create a new capability and receive its [Capability Token]. It records the token digest of the capability token it answers, the [Allocator Reference], [Scope], [Max Redemptions], [Allocation Instant], and [Expiry Instant] = [Allocation Instant] + [Lifespan], sets [Remaining Redemptions] = [Max Redemptions], enters the record in [Allocated], and returns the [Capability Token] (or a rejection). It makes no policy judgment about whether the allocation is appropriate.
 
 Kind: Operation
 
 ```
-allocate(allocator_ref, scope, optional max_redemptions, optional ttl)
+allocate(allocator_ref, scope, optional max_redemptions, optional lifespan)
   answers allocated(capability_token, capability_id)
   refuses invalid-request | storage-failure
 ```
@@ -344,10 +344,10 @@ Operation 6: IF max redemptions EQUALS blank THEN [Allocate] MUST apply the sing
 Operation 7: [Allocate] MUST accept a max redemptions ONLY IF the max redemptions EXCEEDS zero.
 Operation 8: IF zero EXCEEDS max redemptions THEN [Allocate] MUST answer invalid-request.
 Operation 9: IF max redemptions EQUALS zero THEN [Allocate] MUST answer invalid-request.
-Operation 10: IF ttl EQUALS blank THEN [Allocate] MUST apply the default capability ttl.
-Operation 11: IF the default capability ttl EQUALS blank THEN [Allocate] MUST answer invalid-request.
-Operation 12: [Allocate] MUST accept a ttl ONLY IF the ttl EXCEEDS the zero duration.
-Operation 13: IF ttl DOES NOT EQUAL blank AND the ttl DOES NOT EXCEED the zero duration THEN [Allocate] MUST answer invalid-request.
+Operation 10: IF lifespan EQUALS blank THEN [Allocate] MUST apply the default capability lifespan.
+Operation 11: IF the default capability lifespan EQUALS blank THEN [Allocate] MUST answer invalid-request.
+Operation 12: [Allocate] MUST accept a lifespan ONLY IF the lifespan EXCEEDS the zero duration.
+Operation 13: IF lifespan DOES NOT EQUAL blank AND the lifespan DOES NOT EXCEED the zero duration THEN [Allocate] MUST answer invalid-request.
 Operation 14: [Allocate] MUST stamp allocation instant from the injected now.
 Operation 15: [Allocate] MUST stamp expiry instant from the expiry deadline.
 Operation 16: [Allocate] MUST NOT recompute expiry instant from a later clock reading.
@@ -355,7 +355,7 @@ Operation 17: [Allocate] MUST set remaining redemptions to the max redemptions.
 Operation 72: [Allocate] MUST record the capability id the host allocated for the call (Identity 14).
 Operation 73: [Allocate] MUST answer the capability token AND the capability id.
 Operation 79: [Allocate] MUST record the token digest the host supplied for the capability token the call answers.
-Operation 70: IF a supplied max redemptions is malformed OR a supplied ttl is malformed THEN [Allocate] MUST answer invalid-request (Execution Contract Input 1).
+Operation 70: IF a supplied max redemptions is malformed OR a supplied lifespan is malformed THEN [Allocate] MUST answer invalid-request (Execution Contract Input 1).
 ```
 
 The case space, and the rule that owns each case:
@@ -366,15 +366,15 @@ The case space, and the rule that owns each case:
 | [Allocate] | a blank or over-long reference, a count that is not a whole number above zero, a duration that is no window length or is not positive, or no configured default | [Invalid Request] | none (Operation 4, Operation 5, Operation 8, Operation 9, Operation 11, Operation 13, String 7, Operation 70) |
 | [Allocate], [Redeem], [Revoke] | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
 
-`allocate(allocator_ref: share_svc_s02, scope: "read::document::doc_d448", max_redemptions: 0, ttl: 3600)` → invalid-request. A capability redeemable zero times authorizes nothing (Operation 9).
+`allocate(allocator_ref: share_svc_s02, scope: "read::document::doc_d448", max_redemptions: 0, lifespan: 3600)` → invalid-request. A capability redeemable zero times authorizes nothing (Operation 9).
 
-#### TTL
+#### Lifespan
 
-The validity duration, a whole number of seconds, [Allocate] consumes to compute [Expiry Instant] ([Allocation Instant] + [TTL]). Supplied per call; if null, the deployment's default applies; a value that is no whole number of seconds, zero or negative is rejected. It is never stored under its own name — only the computed [Expiry Instant] is stored.
+The validity duration, a whole number of seconds, [Allocate] consumes to compute [Expiry Instant] ([Allocation Instant] + [Lifespan]). Supplied per call; if null, the deployment's default applies; a value that is no whole number of seconds, zero or negative is rejected. It is never stored under its own name — only the computed [Expiry Instant] is stored.
 
 Kind:         Parameter
 Parameter of: Allocate
-Projection:   ttl
+Projection:   lifespan
 
 ### Redeem
 
@@ -637,8 +637,8 @@ Term maximum length: the bound on a string input's length in Unicode code points
 ```
 Capability requirement 1: The deployment MUST supply now at the seam.
 Capability requirement 5: The deployment MUST supply the capability records PER Execution Contract Database 1 through 7, Execution Contract Read 1 through 6, Execution Contract Query 1 through 5, Execution Contract Refusal 1 and Execution Contract Input 1.
-Capability requirement 6: The deployment MAY configure a default capability ttl ONLY IF the default capability ttl EXCEEDS the zero duration.
-Capability requirement 7: The deployment MUST configure a default capability ttl.
+Capability requirement 6: The deployment MAY configure a default capability lifespan ONLY IF the default capability lifespan EXCEEDS the zero duration.
+Capability requirement 7: The deployment MUST configure a default capability lifespan.
 Capability requirement 8: The token entropy MUST NOT EXCEED the token material, the token material counted in the random bits drawn and not in the length of the encoding.
 Capability requirement 9: The deployment MUST declare which composing patterns the deployment wired in PER Execution Contract Conformance 9.
 Capability requirement 10: The deployment MUST supply at the seam, for each [Allocate] call, a capability id no capability has carried PER Execution Contract Logic confinement 3 and Execution Contract Logic confinement 16.
@@ -668,11 +668,11 @@ Term now: the deployment's clock reading at the call — a [Now], as Execution C
 
 Term business caller: the business caller per Execution Contract Logic confinement 14.
 
-Term ttl: the validity duration an [Allocate] call asks for, a window length — a [TTL] (time-to-live); consumed to compute the expiry deadline, never stored under this name.
+Term lifespan: the validity duration an [Allocate] call asks for, a window length — a [Lifespan]; consumed to compute the expiry deadline, never stored under this name.
 
-Term default capability ttl: the validity duration [Allocate] applies where the call supplies no ttl, a window length; deployment configuration, and its absence is a misconfiguration rather than an operating state.
+Term default capability lifespan: the validity duration [Allocate] applies where the call supplies no lifespan, a window length; deployment configuration, and its absence is a misconfiguration rather than an operating state.
 
-Term zero duration: a duration of no length — the floor a ttl must exceed, which refuses zero and every negative value.
+Term zero duration: a duration of no length — the floor a lifespan must exceed, which refuses zero and every negative value.
 
 Term zero: the count of nothing — the floor a max redemptions must exceed, and the value remaining redemptions reaches at exhaustion.
 
@@ -736,7 +736,7 @@ Composition note 8: A composing pattern MUST NOT record a redeemer's identity on
 
 ### Single-use password-reset link
 
-An account-recovery service allocates a reset capability: `allocate(allocator_ref: recovery_svc_r01, scope: "reset-password::acct_a9931", max_redemptions: 1, ttl: 3600)` → `allocated(cap_tok_7f3a, cap_01)`, with the host injecting `now: 2026-09-01T09:00:00Z`, the token material and its digest at the seam. The record lands in [Allocated] with `remaining_redemptions: 1` and `expires_at: 10:00:00Z`. The service emails the link.
+An account-recovery service allocates a reset capability: `allocate(allocator_ref: recovery_svc_r01, scope: "reset-password::acct_a9931", max_redemptions: 1, lifespan: 3600)` → `allocated(cap_tok_7f3a, cap_01)`, with the host injecting `now: 2026-09-01T09:00:00Z`, the token material and its digest at the seam. The record lands in [Allocated] with `remaining_redemptions: 1` and `expires_at: 10:00:00Z`. The service emails the link.
 
 The user clicks it twelve minutes later. `redeem(cap_tok_7f3a)` → `redeemed(scope: "reset-password::acct_a9931", allocator_ref: recovery_svc_r01)`. The counter reaches zero and the status moves to [Redeemed] with `redeemed_at: 09:12:00Z`. The reset page opens. **No redeemer identity is recorded** — the database cannot say whether the account owner clicked the link or somebody who intercepted the email did, and that is the model working as designed (Invariant 5.2).
 
@@ -744,7 +744,7 @@ A second click on the same link → `invalid(exhausted)` (Operation 24).
 
 ### Multi-use pre-signed read token
 
-A document service allocates a five-use read token: `allocate(allocator_ref: share_svc_s02, scope: "read::document::doc_d448", max_redemptions: 5, ttl: 604800)` → `allocated(cap_tok_b81c, cap_02)`. Three fetches over the week each answer `redeemed(...)` and leave the counter at 2, with the status still [Allocated] (Operation 71).
+A document service allocates a five-use read token: `allocate(allocator_ref: share_svc_s02, scope: "read::document::doc_d448", max_redemptions: 5, lifespan: 604800)` → `allocated(cap_tok_b81c, cap_02)`. Three fetches over the week each answer `redeemed(...)` and leave the counter at 2, with the status still [Allocated] (Operation 71).
 
 The window closes with two redemptions unspent. **Nothing is called and nothing is written.** A [Read] now reports `effective_status: expired`; the counter still reads 2, because a lapse forfeits the remaining redemptions by derivation rather than by spending them (Expiry 3). A fourth fetch answers `invalid(expired)`.
 
@@ -825,13 +825,13 @@ Term record verbs: identify, serve, offer, supply, assign, store, check, compare
 
 Term value sets: status = allocated | redeemed | revoked. revocation field = revocation instant | revoked by reference | revocation reason. redemption failure is declared above and cited here (GRACE-lang Closed vocabulary 15). action outcome = not-known. Revoke rejection = already-terminal. action rejection = invalid-request | storage-failure. derived effective status = allocated | redeemed | revoked | expired.
 
-Term bounds: default capability ttl (the validity duration [Allocate] applies where the call supplies none); single-use default (the max redemptions [Allocate] applies where the call supplies none); zero duration (the floor a ttl must exceed); zero (the floor a max redemptions must exceed); whole count (the whole numbers a supplied max redemptions is drawn from); window length (the whole numbers of seconds a ttl and the default capability ttl carry); token entropy (the floor the token material is drawn from); maximum length (the cap per string input, 1,024 code points where a deployment declares none).
+Term bounds: default capability lifespan (the validity duration [Allocate] applies where the call supplies none); single-use default (the max redemptions [Allocate] applies where the call supplies none); zero duration (the floor a lifespan must exceed); zero (the floor a max redemptions must exceed); whole count (the whole numbers a supplied max redemptions is drawn from); window length (the whole numbers of seconds a lifespan and the default capability lifespan carry); token entropy (the floor the token material is drawn from); maximum length (the cap per string input, 1,024 code points where a deployment declares none).
 
 Term cadences: empty.
 
 Term qualifiers: migrated — rewritten in GRACE lang v0.35 (2026-09-12).
 
-Term terms: capability, capability token, token material, token digest, allocator reference, scope, seam, transition, token entropy, now, business caller, max redemptions, single-use default, remaining redemptions, ttl, default capability ttl, window length, zero duration, zero, whole count, allocation instant, expiry deadline, expiry instant, lapsed, revocable, effective status, redemption instant, revocation instant, revoked by reference, revocation reason, reason, filter, liveness query, status, revocation field, maximum length, redemption failure, committed version.
+Term terms: capability, capability token, token material, token digest, allocator reference, scope, seam, transition, token entropy, now, business caller, max redemptions, single-use default, remaining redemptions, lifespan, default capability lifespan, window length, zero duration, zero, whole count, allocation instant, expiry deadline, expiry instant, lapsed, revocable, effective status, redemption instant, revocation instant, revoked by reference, revocation reason, reason, filter, liveness query, status, revocation field, maximum length, redemption failure, committed version.
 
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above (kramdown
@@ -856,7 +856,7 @@ Term terms: capability, capability token, token material, token digest, allocato
 [Revoked By Reference]: #revoked-by-reference
 [Revocation Reason]: #revocation-reason
 [Effective Status]: #effective-status
-[TTL]: #ttl
+[Lifespan]: #lifespan
 [Reason]: #reason
 [Now]: #now
 [Filter]: #filter
@@ -885,6 +885,8 @@ last gate: 2026-11-28 — Final Critique 18, a delta round (diff base b6fb2930, 
 
 open: none
 ```
+
+retired labels: TTL, retired for Lifespan (Scott, 2026-11-28 8:08 AM Central: "Lifespan?"); rule labels unchanged.
 
 </details>
 

@@ -253,7 +253,7 @@ State 4: EVERY declined invitation MUST carry declination instant.
 State 5: EVERY invitation an admitted revoke stood in revoked MUST carry revoked by reference, revocation reason and revocation instant.
 State 6: A pending invitation MUST NOT carry a resolution field.
 State 7: The atom MUST NOT store expired as a status.
-State 9: The atom MUST NOT record the ttl under the ttl's own name.
+State 9: The atom MUST NOT record the lifespan under the lifespan's own name.
 State 10: The atom MUST NOT offer a re-open surface.
 State 11: The atom MUST NOT offer a window extension surface.
 State 12: The atom MUST NOT offer an invitation removal surface.
@@ -295,7 +295,7 @@ Term acting reference: accepting identity reference OR revoked by reference — 
 
 #### Invalid Request
 
-The refusal returned when a required argument is blank, or a supplied [TTL] (time to live) is malformed or falls outside the ttl bounds, or no default ttl is declared, or a string input to an action that lists this refusal exceeds the string cap (Operation 49, Operation 50, Operation 51, Execution Contract Input 2). On a resolving write it is reached only after every status check passes (Execution Contract Refusal 1).
+The refusal returned when a required argument is blank, or a supplied [Lifespan] is malformed or falls outside the lifespan bounds, or no default lifespan is declared, or a string input to an action that lists this refusal exceeds the string cap (Operation 49, Operation 50, Operation 51, Execution Contract Input 2). On a resolving write it is reached only after every status check passes (Execution Contract Refusal 1).
 
 Kind:       Member
 Member of:  the action rejection
@@ -345,7 +345,7 @@ The behavior that records a new [Invitation] — assigning a fresh [Invitation T
 Kind: Operation
 
 ```
-initiate(inviter_ref, optional invitee_ref, context, offered_scope, optional ttl)
+initiate(inviter_ref, optional invitee_ref, context, offered_scope, optional lifespan)
   answers invitation_token
   refuses invalid-request | storage-failure
 ```
@@ -354,9 +354,9 @@ initiate(inviter_ref, optional invitee_ref, context, offered_scope, optional ttl
 Operation 1: IF inviter reference EQUALS blank THEN [Initiate] MUST answer invalid-request.
 Operation 2: IF context EQUALS blank THEN [Initiate] MUST answer invalid-request.
 Operation 60: IF offered scope EQUALS blank THEN [Initiate] MUST answer invalid-request.
-Operation 3: IF ttl DOES NOT EQUAL blank AND the ttl IS NOT IN the ttl bounds THEN [Initiate] MUST answer invalid-request.
-Operation 4: IF ttl EQUALS blank THEN [Initiate] MUST read the default ttl as the ttl.
-Operation 5: IF the default ttl EQUALS blank THEN [Initiate] MUST answer invalid-request.
+Operation 3: IF lifespan DOES NOT EQUAL blank AND the lifespan IS NOT IN the lifespan bounds THEN [Initiate] MUST answer invalid-request.
+Operation 4: IF lifespan EQUALS blank THEN [Initiate] MUST read the default lifespan as the lifespan.
+Operation 5: IF the default lifespan EQUALS blank THEN [Initiate] MUST answer invalid-request.
 Deleted: Operation 6. Operation 10 owns it: the invitee reference is an optional input, recorded only where it is not blank, and no rule makes its absence a ground for any refusal (Execution Contract Refusal 1: a rule that bans a refusal on a ground keeps it off every call with that ground).
 Operation 7: [Initiate] MUST NOT answer not-known.
 Operation 8: An admitted initiate MUST assign a fresh invitation token, one whose token digest no invitation of the database instance holds (Identity 5).
@@ -366,7 +366,7 @@ Operation 11: An admitted initiate MUST record now as initiation instant.
 Operation 12: An admitted initiate MUST record the expiry bound as expiry instant.
 Operation 13: An admitted initiate MUST stand the invitation in pending.
 Operation 14: An admitted initiate MUST answer the invitation token.
-Operation 48: IF a supplied ttl is malformed THEN [Initiate] MUST answer invalid-request (Execution Contract Input 1).
+Operation 48: IF a supplied lifespan is malformed THEN [Initiate] MUST answer invalid-request (Execution Contract Input 1).
 Operation 49: IF a string input EXCEEDS the string cap THEN [Initiate] MUST answer invalid-request (Execution Contract Input 2).
 ```
 
@@ -376,17 +376,17 @@ NOTE: watch the untyped input (Operation 48, Term window length).
 
 Term admitted initiate: an [Initiate] call the action admits (Execution Contract Read 4).
 
-Term window length: a whole number of seconds — what a ttl, the default ttl and the ttl bounds carry.
+Term window length: a whole number of seconds — what a lifespan, the default lifespan and the lifespan bounds carry.
 
-Term expiry bound: (initiation instant + ttl) — the value an admitted initiate records as expiry instant (Execution Contract Logic confinement 9).
+Term expiry bound: (initiation instant + lifespan) — the value an admitted initiate records as expiry instant (Execution Contract Logic confinement 9).
 
-#### TTL
+#### Lifespan
 
 The window length supplied to [Initiate], a whole number of seconds. Optional — an absent one takes the deployment's declared default. It sizes the window and is not stored under its own name; [Initiation Instant] and [Expiry Instant] are what persist.
 
 Kind:         Parameter
 Parameter of: Initiate
-Projection:   ttl
+Projection:   lifespan
 
 `initiate(admin_a7, none, "org:northwind", "org:northwind:member", 604800)` commits `tok_inv_g20`, and the answer never reaches the caller, who cannot tell whether the call landed. The caller's retry is a second call, which the atom admits as it did the first and answers with a fresh token, `tok_inv_h31` (Operation 8). Two pending invitations now stand where the caller meant one, and nothing in the atom links them; what a caller does after a lost answer is the composing pattern's (Execution Contract Error model 1).
 
@@ -610,8 +610,8 @@ NOTE: watch the cap's measure (Term string cap).
 Capability requirement 1: The deployment MUST supply now at the seam.
 Capability requirement 2: The deployment MUST supply the token material at the seam.
 Capability requirement 3: The deployment MUST supply token material drawn from a cryptographically random source.
-Capability requirement 4: The deployment MUST declare the default ttl inside the ttl bounds.
-Capability requirement 5: The deployment MUST declare the ttl bounds.
+Capability requirement 4: The deployment MUST declare the default lifespan inside the lifespan bounds.
+Capability requirement 5: The deployment MUST declare the lifespan bounds.
 Capability requirement 6: The database MUST refuse a write carrying a token digest the database holds.
 Capability requirement 9: The deployment MUST deliver the invitation token to the invitee (Non-goal 4).
 Capability requirement 12: The deployment MUST supply the invitation records PER Execution Contract Database 1 through 7, Execution Contract Read 4, Execution Contract Read 5 and Execution Contract Refusal 1.
@@ -620,9 +620,9 @@ Capability requirement 14: The deployment MUST supply the token digests at the s
 Capability requirement 15: The deployment MUST supply the token material unchanged as the canonical form of an invitation token (Execution Contract Logic confinement 13).
 ```
 
-Term ttl bounds: the deployment's admitted range for a ttl — a window length, the time to live an [Initiate] call supplies for the invitation's window; each bound itself admitted, and every admitted value exceeds zero.
+Term lifespan bounds: the deployment's admitted range for a lifespan — a window length, the lifespan an [Initiate] call supplies for the invitation's window; each bound itself admitted, and every admitted value exceeds zero.
 
-Term default ttl: the ttl the deployment declares for an [Initiate] carrying none.
+Term default lifespan: the lifespan the deployment declares for an [Initiate] carrying none.
 
 Term seam: the atom's I/O (input and output) boundary; the host injects the clock reading, the token material and the token digests here.
 
@@ -719,19 +719,19 @@ NOTE: composing patterns — an app names the atoms it composes; this pattern na
 
 ### New employee onboarding — accept
 
-`initiate(admin_a7, none, "org:northwind", "org:northwind:member", 604800)` → `tok_inv_c41`, standing pending, its ttl seven days. The token reaches the new hire out of band. Three days in, `accept(tok_inv_c41, user_u114)` → `accepted(user_u114, org:northwind:member)`, binding `user_u114`. The invitee reference was absent at initiation because the hire had no system identity to name; the identity now recorded is the one the call presenting the token supplied. The app's onboarding proceeds from here to a party record, a credential and a session.
+`initiate(admin_a7, none, "org:northwind", "org:northwind:member", 604800)` → `tok_inv_c41`, standing pending, its lifespan seven days. The token reaches the new hire out of band. Three days in, `accept(tok_inv_c41, user_u114)` → `accepted(user_u114, org:northwind:member)`, binding `user_u114`. The invitee reference was absent at initiation because the hire had no system identity to name; the identity now recorded is the one the call presenting the token supplied. The app's onboarding proceeds from here to a party record, a credential and a session.
 
 ### Workspace collaboration — decline
 
-`initiate(owner_w3, contractor_c9, "workspace:atlas", "workspace:atlas:editor", 1209600)` → `tok_inv_d58`, its ttl fourteen days. The contractor declines: `decline(tok_inv_d58)` → declined, stamping declination instant and nothing else. No identity is bound, because nobody joined. The record says a holder of the token saw the invitation and refused — which is a different fact from the window closing unanswered, and the reason declined is a terminal of its own.
+`initiate(owner_w3, contractor_c9, "workspace:atlas", "workspace:atlas:editor", 1209600)` → `tok_inv_d58`, its lifespan fourteen days. The contractor declines: `decline(tok_inv_d58)` → declined, stamping declination instant and nothing else. No identity is bound, because nobody joined. The record says a holder of the token saw the invitation and refused — which is a different fact from the window closing unanswered, and the reason declined is a terminal of its own.
 
 ### Revoked before use
 
-`initiate(admin_a7, vendor_v2, "org:northwind", "org:northwind:vendor", 2592000)` → `tok_inv_e5f`, its ttl thirty days. The engagement falls through and `revoke(tok_inv_e5f, admin_a7, "engagement cancelled")` → revoked. A later `accept(tok_inv_e5f, user_u220)` answers `already-resolved(revoked)` — not merely *no*, but *withdrawn, and here is which resolution stands*.
+`initiate(admin_a7, vendor_v2, "org:northwind", "org:northwind:vendor", 2592000)` → `tok_inv_e5f`, its lifespan thirty days. The engagement falls through and `revoke(tok_inv_e5f, admin_a7, "engagement cancelled")` → revoked. A later `accept(tok_inv_e5f, user_u220)` answers `already-resolved(revoked)` — not merely *no*, but *withdrawn, and here is which resolution stands*.
 
 ### The window closes
 
-`initiate(admin_a7, none, "org:northwind", "org:northwind:member", 604800)` → `tok_inv_f77`, its ttl seven days. Nobody answers. On the eighth day nothing has happened to the record: it still stands pending, carries no resolution field, and read returns it with an effective status of expired. An accept against it answers expired and writes nothing. The eventual difference between this invitation and `tok_inv_d58` above is the whole reason declined is a stored terminal.
+`initiate(admin_a7, none, "org:northwind", "org:northwind:member", 604800)` → `tok_inv_f77`, its lifespan seven days. Nobody answers. On the eighth day nothing has happened to the record: it still stands pending, carries no resolution field, and read returns it with an effective status of expired. An accept against it answers expired and writes nothing. The eventual difference between this invitation and `tok_inv_d58` above is the whole reason declined is a stored terminal.
 
 ### Regulated adversarial scenarios
 
@@ -811,7 +811,7 @@ Term record verbs: identify, assign, generate, change, share, reuse, carry, stan
 
 Term value sets: status = pending | accepted | declined | revoked. effective status = pending | accepted | declined | revoked | expired. stored terminal = accepted | declined | revoked. window reading = live | lapsed. property = inviter reference | invitee reference | context | offered scope | initiation instant | expiry instant. resolution field = accepting identity reference | acceptance instant | declination instant | revocation instant | revoked by reference | revocation reason.
 
-Term bounds: ttl bounds, default ttl, expiry bound, string cap.
+Term bounds: lifespan bounds, default lifespan, expiry bound, string cap.
 
 Term cadences: empty.
 
@@ -819,7 +819,7 @@ Term matching invitation: an invitation the read's filter matches (Term filter).
 
 Term qualifiers: migrated — rewritten in GRACE lang v0.40 (2026-09-13).
 
-Term terms: invitation, invitation token, token material, token digest, property, reference, database instance, seam, transition, now, resolving write, stored terminal, status, status check, ttl bounds, default ttl, window length, expiry bound, window reading, live, lapsed, effective status, acting reference, admitted initiate, admitted accept, admitted decline, admitted revoke, admitted resolving write, admitted read, filter, resolution field, resolution instant, committed version, string input, blank, string cap.
+Term terms: invitation, invitation token, token material, token digest, property, reference, database instance, seam, transition, now, resolving write, stored terminal, status, status check, lifespan bounds, default lifespan, window length, expiry bound, window reading, live, lapsed, effective status, acting reference, admitted initiate, admitted accept, admitted decline, admitted revoke, admitted resolving write, admitted read, filter, resolution field, resolution instant, committed version, string input, blank, string cap.
 
 Term cited: list id, actor id, invitation events, action scope: Declarations.
 
@@ -848,7 +848,7 @@ Term cited: list id, actor id, invitation events, action scope: Declarations.
 [Revoked By Reference]: #revoked-by-reference
 [Revocation Reason]: #revocation-reason
 [Effective Status]: #effective-status
-[TTL]: #ttl
+[Lifespan]: #lifespan
 [Reason]: #reason
 [Now]: #now
 [Filter]: #filter
@@ -879,6 +879,8 @@ last gate: 2026-11-28 — Final Critique 23, a delta round (diff base 99f2dd54, 
 
 open: none
 ```
+
+retired labels: TTL, retired for Lifespan (Scott, 2026-11-28 8:08 AM Central: "Lifespan?"); rule labels unchanged.
 
 </details>
 
