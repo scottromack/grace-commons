@@ -14,7 +14,7 @@ audience: common
 
 ## What it is
 
-Punch Card is a shop's punch card: a punch card collects one stamp per purchase, and a punch card that has reached its goal, five stamps where the shop sets no other number, is traded for one free item. Whoever holds the punch card's code collects the stamps and claims the free item, so the code is drawn at random, so that nobody can guess it, and the shop's own records name the punch card by a separate card id that carries no meaning of its own. A stamp adds exactly one, and a full punch card takes no more stamps until its free item is claimed. Claiming the free item empties the punch card, so the same punch card starts again from no stamps, and the punch card counts every free item it has given. What counts as a purchase, which item is free, who at the shop may stamp, and extras such as double-stamp days or expiry each belong to another pattern, which is why one punch card serves a thrift store, a café and a car wash alike.
+Punch Card is a shop's punch card: a punch card collects one stamp per purchase, and a punch card that has reached its goal, five stamps where the shop sets no other number, is traded for one free item. Whoever holds the punch card's code collects the stamps and claims the free item, so the code is drawn at random, so that nobody can guess it, the shop's own records keep only a digest of the code and never the code, and they name the punch card by a separate card id that carries no meaning of its own. A stamp adds exactly one, and a full punch card takes no more stamps until its free item is claimed. Claiming the free item empties the punch card, so the same punch card starts again from no stamps, and the punch card counts every free item it has given. What counts as a purchase, which item is free, who at the shop may stamp, and extras such as double-stamp days or expiry each belong to another pattern, which is why one punch card serves a thrift store, a café and a car wash alike.
 
 <details markdown="block">
 <summary>WHY</summary>
@@ -50,25 +50,27 @@ Identity 1: The atom MUST identify a punch card by the card id.
 Identity 6: The atom MUST NOT reuse a card id.
 ```
 
-Term card code: the random value whose holder collects stamps on a punch card and claims its free item — a [Card Code]; unique for the system's life, answered once, by [Issue].
+Term card code: the random value whose holder collects stamps on a punch card and claims its free item — a [Card Code]; unique for the system's life, answered once, by [Issue], and never stored: the punch card carries its card code digest in its place (State 1, State 3).
 
 #### Card Code
 
-Allocated by the host at the seam on [Issue] from a cryptographically secure random source, with at least 64 bits of random material; never changed, stored as supplied and compared codepoint for codepoint.
+Allocated by the host at the seam on [Issue] from a cryptographically secure random source, with at least 64 bits of random material; never changed, answered only by [Issue] and never stored (State 3); the punch card carries its card code digest in its place, computed over the card code exactly as the seam supplied or a call presented it.
 
 Kind:       Field
 Field of:   Punch Card
 Projection: card_code
 
 ```
-Identity 2: The atom MUST find a punch card by the card code.
-Identity 3: The card code MUST serve as the bearer secret [Check Stamps] accepts.
-Identity 4: The card code MUST serve as the bearer secret [Stamp] accepts.
-Identity 5: The card code MUST serve as the bearer secret [Redeem] accepts.
-Identity 7: The atom MUST NOT reuse a card code.
+Identity 2: The atom MUST find a punch card by the card code digest of the card code presented.
+Identity 3: The card code MUST serve as the bearer secret whose card code digest [Check Stamps] accepts.
+Identity 4: The card code MUST serve as the bearer secret whose card code digest [Stamp] accepts.
+Identity 5: The card code MUST serve as the bearer secret whose card code digest [Redeem] accepts.
+Identity 7: The atom MUST NOT reuse a card code digest.
 Identity 8: The atom MUST NOT normalize a card code.
-Identity 9: The atom MUST compare two card codes code point for code point.
+Identity 9: The atom MUST compare two card code digests code point for code point.
 ```
+
+Term card code digest: the digest of a card code, a string, computed at the seam (Execution Contract Logic confinement 8) over the card code as supplied or presented; the punch card carries it in place of the card code (Execution Contract Logic confinement 21).
 
 Term whole count: a whole number, zero or more.
 
@@ -105,8 +107,9 @@ Field of:   Punch Card
 Projection: redemptions
 
 ```
-State 1: EVERY punch card MUST carry card id, card code, goal, stamps and redemptions.
+State 1: EVERY punch card MUST carry card id, card code digest, goal, stamps and redemptions PER Execution Contract Logic confinement 21.
 State 2: The atom MUST NOT remove a punch card.
+State 3: The atom MUST NOT store a card code.
 ```
 
 ## What people do
@@ -161,7 +164,7 @@ issue()
 ```
 
 ```
-Operation 1: [Issue] MUST record EXACTLY ONE punch card carrying the card id AND the card code the seam supplied.
+Operation 1: [Issue] MUST record EXACTLY ONE punch card carrying the card id AND the card code digest the seam supplied.
 Operation 2: [Issue] MUST set the punch card's goal to the stamp goal PER Execution Contract Logic confinement 17.
 Operation 3: [Issue] MUST set the punch card's stamps to zero.
 Operation 4: [Issue] MUST set the punch card's redemptions to zero.
@@ -232,7 +235,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the punch cards |
 |---|---|---|---|
-| [Stamp] | stamps below the goal, database accepts | the new stamps | the stamps rise by one; the card code and the goal stand (Operation 10, Invariant 2.1, Invariant 2.2) |
+| [Stamp] | stamps below the goal, database accepts | the new stamps | the stamps rise by one; the card code digest and the goal stand (Operation 10, Invariant 2.1, Invariant 2.2) |
 | [Stamp] | stamps at the goal | [Full] | none (Operation 9, Invariant 3.1) |
 
 #### Full
@@ -275,7 +278,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the punch cards |
 |---|---|---|---|
-| [Redeem] | stamps at the goal, database accepts | the new redemptions | the stamps fall to zero and the redemptions rise by one; the card code and the goal stand (Operation 13, Operation 14, Invariant 2.1, Invariant 2.2) |
+| [Redeem] | stamps at the goal, database accepts | the new redemptions | the stamps fall to zero and the redemptions rise by one; the card code digest and the goal stand (Operation 13, Operation 14, Invariant 2.1, Invariant 2.2) |
 | [Redeem] | stamps below the goal | [Not Full] | none (Operation 12, Invariant 3.2, Invariant 3.3) |
 
 #### Not Full
@@ -291,7 +294,7 @@ Projection: not-full
 
 ### Read
 
-Answers a punch card for the shop's records, named by its [Card Id]: the card id, its [Goal], [Stamps] and [Redemptions], never its [Card Code]; changes nothing.
+Answers a punch card for the shop's records, named by its [Card Id]: the card id, its [Goal], [Stamps] and [Redemptions], never its [Card Code] or the digest of it; changes nothing.
 
 Kind: Operation
 
@@ -306,13 +309,14 @@ Operation 16: IF no punch card EXISTS for the card id, including a card id that 
 Operation 17: [Read] MUST answer the punch card's card id, goal, stamps AND redemptions.
 Operation 18: [Read] MUST NOT answer the card code.
 Operation 19: [Read] MUST NOT write.
+Operation 20: [Read] MUST NOT answer the card code digest.
 ```
 
 The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the punch cards |
 |---|---|---|---|
-| [Read] | the card id names a punch card | the card id, goal, stamps and redemptions, never the code | none (Operation 17 through 19) |
+| [Read] | the card id names a punch card | the card id, goal, stamps and redemptions, never the code or its digest | none (Operation 17 through 20) |
 | [Read] | the card id names nothing | [Not Known] | none (Operation 16) |
 
 - `read(p404)`, where no punch card `p404` exists — rejected as [Not Known].
@@ -325,9 +329,9 @@ The case space, and the rule that owns each case:
   Invariant 1.2: A punch card's stamps MUST NOT EXCEED the punch card's goal.
   ```
 
-- **Invariant 2 — A punch card keeps its code and its goal, and its redemptions never fall.**
+- **Invariant 2 — A punch card keeps its card code digest and its goal, and its redemptions never fall.**
   ```
-  Invariant 2.1: The atom MUST NOT change a punch card's card code.
+  Invariant 2.1: The atom MUST NOT change a punch card's card code digest.
   Invariant 2.2: The atom MUST NOT change a punch card's goal.
   Invariant 2.3: The atom MUST NOT lower a punch card's redemptions.
   ```
@@ -346,13 +350,17 @@ Two stamps on one punch card are serialized (Execution Contract Database 2): the
 
 ### Indeterminate outcome
 
-A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Stamp] where the first landed adds a second stamp, or is refused as [Full]; so a caller whose answer to [Stamp] is lost calls [Check Stamps] first, and a composing pattern needing a repeat to stamp once composes Duplicate Prevention (Non-goal 13). A repeated [Redeem] where the first landed is refused as [Not Full] and gives nothing more. A repeated [Issue] records a second punch card; the first stays empty, its card code known to the deployment alone, since the code reaches a caller only in [Issue]'s answer (Operation 5, Operation 18).
+A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Stamp] where the first landed adds a second stamp, or is refused as [Full]; so a caller whose answer to [Stamp] is lost calls [Check Stamps] first, and a composing pattern needing a repeat to stamp once composes Duplicate Prevention (Non-goal 13). A repeated [Redeem] where the first landed is refused as [Not Full] and gives nothing more. A repeated [Issue] records a second punch card; the first stays empty, its card code known to the deployment alone, which drew it, since the record keeps only the digest and the code reaches a caller only in [Issue]'s answer (State 3, Operation 5, Operation 18, Operation 20).
+
+### What undoes a write
+
+No action of the atom erases a record: Execution Contract Database 5 keeps every earlier version of a punch card readable, so none is irreversible (Execution Contract Undo 1, Execution Contract Undo 2). No undo is owed for [Issue], since State 2 keeps the punch card and one at no stamps asks nothing of the shop; [Stamp] is not undone by this atom, which takes no stamp back (Non-goal 2), the composing pattern that knows a purchase was returned owning the stamp's return (Composition note 1); [Redeem] is not undone either, since it sets the stamps to zero and adds one redemption that Invariant 2.3 never lowers (Operation 13, Operation 14), and the same punch card starts again from no stamps (Execution Contract Undo 4).
 
 ## Optional
 
 ```
 Capability requirement 1: The deployment MUST supply at the seam a card id no punch card has carried PER Execution Contract Logic confinement 3.
-Capability requirement 2: The deployment MUST supply at the seam a card code no punch card has carried PER Execution Contract Logic confinement 3.
+Capability requirement 2: The deployment MUST supply at the seam a card code whose card code digest no punch card has carried PER Execution Contract Logic confinement 3.
 Capability requirement 3: The deployment MUST draw a card code from a cryptographically secure random source.
 Capability requirement 4: The card code's random material MUST NOT fall below the code entropy.
 Capability requirement 5: The deployment MAY supply the stamp goal ONLY IF the stamp goal IS IN the positive counts PER Execution Contract Input 2.
@@ -360,6 +368,7 @@ Capability requirement 6: The deployment MUST supply the database PER Execution 
 Capability requirement 7: The deployment MUST NOT normalize a card code at the seam.
 Capability requirement 8: The deployment MUST supply each card id PER Execution Contract Logic confinement 16.
 Capability requirement 9: The deployment MUST supply each card code PER Execution Contract Logic confinement 16.
+Capability requirement 10: The deployment MUST supply at the seam the card code digest of each card code the deployment supplies and of each card code a call presents that is a string (Execution Contract Logic confinement 8).
 ```
 
 NOTE: the atom declares no reference, so Execution Contract Logic confinement 13 does not reach the card code (Capability requirement 7).
@@ -368,7 +377,7 @@ NOTE: watch the id the host supplies to two calls (Capability requirement 8, Cap
 
 Term code entropy: 64 bits, the least random material a card code carries.
 
-Term seam: the atom's I/O boundary as the section titled Logic Confinement Principle in `execution-contract.md` declares it; the host injects each card id and card code here.
+Term seam: the atom's I/O boundary as the section titled Logic Confinement Principle in `execution-contract.md` declares it; the host injects each card id, each card code and each card code digest here.
 
 Term stamp goal: the number of stamps the deployment asks for one free item — a [Stamp Goal]; a positive count; five where a deployment declares none.
 
@@ -413,7 +422,7 @@ NOTE: composing patterns — none yet. Forthcoming: Checkout.
 
 ## Example
 
-A thrift store that declares no stamp goal hands a shopper a punch card: `issue()` answers `issued(p1, "7KQ9M2XV4RTP8HNC")`. Each purchase earns a stamp: the first `stamp("7KQ9M2XV4RTP8HNC")` answers 1, and the fifth answers 5. The shopper picks a free item, and the till redeems: `redeem("7KQ9M2XV4RTP8HNC")` answers 1, the punch card's first redemption, and the next purchase's stamp answers 1 again. The back office reads the punch card by its id: `read(p1)` answers a goal of 5, 1 stamp and 1 redemption, and no code. A café that declares a stamp goal of 6 runs the same calls with six coffees; when it later raises the goal to 8 and the instance restarts (Execution Contract Logic confinement 17), its earlier punch cards keep 6 and a punch card issued after the restart carries 8.
+A thrift store that declares no stamp goal hands a shopper a punch card: `issue()` answers `issued(p1, "7KQ9M2XV4RTP8HNC")`. Each purchase earns a stamp: the first `stamp("7KQ9M2XV4RTP8HNC")` answers 1, and the fifth answers 5. The shopper picks a free item, and the till redeems: `redeem("7KQ9M2XV4RTP8HNC")` answers 1, the punch card's first redemption, and the next purchase's stamp answers 1 again. The back office reads the punch card by its id: `read(p1)` answers a goal of 5, 1 stamp and 1 redemption, and neither the code nor its digest. A café that declares a stamp goal of 6 runs the same calls with six coffees; when it later raises the goal to 8 and the instance restarts (Execution Contract Logic confinement 17), its earlier punch cards keep 6 and a punch card issued after the restart carries 8.
 
 ## Source
 
@@ -430,12 +439,13 @@ Acceptable when the checks below are provable to an external auditor from the pu
 #### Conformance checks
 
 ```
-Check 1.1: An auditor MUST find EVERY punch card carrying card id, card code, goal, stamps AND redemptions (State 1).
+Check 1.1: An auditor MUST find EVERY punch card carrying card id, card code digest, goal, stamps AND redemptions (State 1).
+Check 1.2: An auditor MUST find no punch card carrying a card code (State 3).
 Check 2.1: An auditor MUST find no two punch cards sharing a card id (Identity 6).
-Check 2.2: An auditor MUST find no two punch cards sharing a card code (Identity 7).
+Check 2.2: An auditor MUST find no two punch cards sharing a card code digest (Identity 7).
 Check 3.1: An auditor MUST find EVERY punch card carrying a whole count as the punch card's stamps (Invariant 1.1).
 Check 3.2: An auditor MUST find no punch card whose stamps EXCEEDS the punch card's goal (Invariant 1.2).
-Check 4.1: An auditor MUST find EVERY version of a punch card carrying the card code of the punch card's first version (Invariant 2.1).
+Check 4.1: An auditor MUST find EVERY version of a punch card carrying the card code digest of the punch card's first version (Invariant 2.1).
 Check 4.2: An auditor MUST find EVERY version of a punch card carrying the goal of the punch card's first version (Invariant 2.2).
 Check 4.3: An auditor MUST find no version of a punch card whose redemptions fall below the redemptions of the punch card's previous version (Invariant 2.3).
 ```
@@ -456,9 +466,9 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; a punch card; a code action; an auditor.
 
-Term records: punch card — one count of stamps collected toward a goal, carrying card id, card code, goal, stamps and redemptions.
+Term records: punch card — one count of stamps collected toward a goal, carrying card id, card code digest, goal, stamps and redemptions.
 
-Term record verbs: identify, find, serve, reuse, normalize, compare, carry, remove, supply, draw, fall, record, set, answer, write, change, lower, share, read, add, take, transfer, expire, cancel, tell, choose, price, limit, hold, own, stamp, clear, refuse.
+Term record verbs: identify, find, serve, reuse, normalize, compare, carry, remove, store, supply, draw, fall, record, set, answer, write, change, lower, share, read, add, take, transfer, expire, cancel, tell, choose, price, limit, hold, own, stamp, clear, refuse.
 
 Term value sets: code action is declared above and cited here (GRACE-lang Closed vocabulary 15).
 
@@ -468,7 +478,7 @@ Term cadences: empty.
 
 Term qualifiers: migrated — drafted in GRACE lang v0.69 (2026-11-13) through the Grace connector.
 
-Term terms: punch card, card id, card code, code entropy, seam, goal, stamps, redemptions, whole count, positive count, stamp goal, stamped total, redeemed total, code action, version.
+Term terms: punch card, card id, card code, card code digest, code entropy, seam, goal, stamps, redemptions, whole count, positive count, stamp goal, stamped total, redeemed total, code action, version.
 
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above. -->
@@ -493,7 +503,7 @@ Term terms: punch card, card id, card code, code entropy, seam, goal, stamps, re
 
 ## Status
 
-`done — 2026-11-13` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -501,9 +511,9 @@ Term terms: punch card, card id, card code, code entropy, seam, goal, stamps, re
 </summary>
 
 ```
-status: done — 2026-11-13
-formal: verified — punch-card.als + 11 twins (the static data model: State 1, Identity 6 through 9, Operation 1 through 4, Invariant 1.1 and 1.2 checked on every version a sequence of admitted calls leaves, Identity 1 caught by the Identity 6 check, Identity 2, 4 and 5 by the Identity 9 check); punch-card.tla + 23 twins (across steps and restarts: State 2, Invariant 2.1 through 2.3 and 3.1 through 3.3, Operation 1 and 5 through 19, Identity 3 caught by the Operation 6 and 7 checks, Identity 10 by the Operation 16 check); the vote yes of 2026-11-13, on the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed, 2026-11-13; model redraw deferred to Lean: punch-card.als, Identity 10, 2026-11-27; model redraw deferred to Lean: punch-card.tla, Identity 10, 2026-11-27
-last gate: 2026-11-27 — Final Critique 6, a delta round, one reader (Linus opencode-go/beam-free), frozen at a527d118 — foundational count 0 after the blind second triage, clean, one sample (Linus's three refining findings and the checker's two hits, none foundational: that Invariant 3's sub-rules name only stamps and redemptions, placed rhetorical or refining Kind B and left as written, since Execution Contract Read 4 makes a refused call write nothing and Gift Card's Invariant 4 names the balance alone; that no rule says [Read] omits the card code, refuted by Operation 18; that Capability requirement 6 should cite Execution Contract Read 5 and Read 6, refuted, since [Read] and [Check Stamps] answer one punch card each; the checker's `issued` named in no rule or row, rhetorical Kind D, Operation 5 and the [Issued] entry own it as Gift Card's do; its `punch` code, a parse of the signature `answers punch card(...)`, refuted; the blind second triage's one more candidate, a card id never normalized on [Read], placed rhetorical Kind D, since Execution Contract Logic confinement 22 binds every id without a citation; nothing cured); 2026-11-21 — Final Critique 5, a delta round, one reader (Linus opencode/minimax-m3), frozen at 69152133 — foundational count 0 after the blind second triage, clean, one sample (Linus's three refining findings and two rhetorical, none foundational: that Operation 10 reads as an unconditional write beside Operation 9 at the goal, refuted by both triages, since Execution Contract Read 4 holds a rule about an action to the call it admits, Invariant 3.1 names the case, Operation 13 is no more conditional, and a condition would restate Read 4; that the card code names no type and that [Issue]'s table has no refusal rows for a duplicate or a non-string code, refuted or placed rhetorical, since [Issue] takes no input and the host's code is owned by Capability requirement 2, 3 and 9 and Logic confinement 3 and 16, and the Term is Gift Card's own; the two rhetorical, not-known twice and Operation 5's AND, left as written; nothing cured); 2026-11-14 — Final Critique 4, a delta round, one reader (Linus claude-haiku-5-5), frozen at c725410 — foundational count 0, clean, one sample, the blind second triage agreeing (it placed no item foundational; Linus's one foundational rating, Operation 10 at the goal, was placed not a finding, since Operation 9 and Invariant 3.1 own the Stamp at the goal and Execution Contract Read 4 holds a rule about an action to the call it admits; its one refining rating, Operation 16's non-string card id, was placed rhetorical Kind D, the clause worded as Operation 6 words it and as Final Critique 3 left it; nothing cured); 2026-11-13 — Final Critique 3, full, three fresh readers (GRID glm-5.3-flash, EOS minimax-m3, Linus mimo-v2.6-pro), frozen at b82922c — foundational count 0, clean, one sample, the blind second triage agreeing (it placed no item foundational; Linus's two foundational ratings were placed refining Kind D, [Read]'s non-string card id, whose answer Operation 16 already gave and which Operation 16 now states as Operation 6 does, and not a finding Kind C, a shred over Checks 4.1 and 4.2, which Execution Contract Database 5 and Database 6 own; the Summary's "next five" and the Read entry's missing card id cured, the rest settled by Gift Card precedent); 2026-11-13 — Final Critique 2, a delta round, one reader (Linus kimi-k3.1-pro), frozen at a3fb226 — foundational count 0, clean, one sample, the blind second triage agreeing (it placed no foundational item; it raised Capability requirement 5's citation of Execution Contract Input 2 as refining and the NOTE beside Term stamp goal as rhetorical, both worded as Gift Card's Capability requirement 6 and its NOTE are, so settled by that precedent, not cured); 2026-11-13 — Final Critique 1, full, three fresh readers (GRID glm-5.3-flash, EOS minimax-m3, Linus mimo-v2.6-pro), frozen at 331116c — foundational count 1, not clean (the stamp goal's read moment: two passes foundational, GRID refining; cured by citing Execution Contract Logic confinement 17 at Operation 2, the Stamp Goal entry and the Café example), 12 refining and 5 rhetorical reported (the two summary wordings cured, the rest settled by Gift Card precedent), one sample
+status: doing
+formal: verified — punch-card.als + 11 twins (the static data model: State 1, Identity 6 through 9, Operation 1 through 4, Invariant 1.1 and 1.2 checked on every version a sequence of admitted calls leaves, Identity 1 caught by the Identity 6 check, Identity 2, 4 and 5 by the Identity 9 check); punch-card.tla + 23 twins (across steps and restarts: State 2, Invariant 2.1 through 2.3 and 3.1 through 3.3, Operation 1 and 5 through 19, Identity 3 caught by the Operation 6 and 7 checks, Identity 10 by the Operation 16 check); the vote yes of 2026-11-13, on the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed, 2026-11-13; model redraw deferred to Lean: punch-card.als, Identity 10, 2026-11-27; model redraw deferred to Lean: punch-card.tla, Identity 10, 2026-11-27; model redraw deferred to Lean: punch-card.als, State 1, Identity 7, Identity 9, Operation 1, 2026-11-28; model redraw deferred to Lean: punch-card.tla, Operation 1, Invariant 2.1, 2026-11-28
+last gate: 2026-11-28 — Final Critique 7, a delta round (diff base a527d118, 3 labels, Identity 3 through 5, whose grammar form the v0.76 sweep changed to the bearer secret), one reader (Linus opencode-go/beam-free; GRID and EOS not run), frozen at c324a7e6 — foundational count 1 after the blind second triage, cured, not clean, no sample (Linus reported nothing foundational and the first triage agreed; the blind second triage found the one foundational: the card code is a bearer secret (Identity 3 through 5), yet the page stored it as supplied (the Card Code entry) and Operation 1 recorded it, against Execution Contract Logic confinement 21, which has a record carry a digest of a bearer secret and never the live value, so a build following the contract stored a digest where one following the page stored the code, and anyone reading the records could stamp or redeem every punch card; cured as Gift Card's Final Critique 5 was: the punch card carries a card code digest the seam computes (State 1, State 3, Identity 2 through 5, 7 and 9, Operation 1, Invariant 2.1, Capability requirement 2 and 10, Check 1.2), [Issue] answers the live card code once, and [Read] answers neither the code nor its digest (Operation 20); refining cured: no sentence said what undoes each write (Execution Contract Undo 4), so a What undoes a write section says [Issue], [Stamp] and [Redeem] are not undone and why; rhetorical left: the stray sentence after Storage Failure, which Gift Card carries too; refuted: the checker's `issued` named in no rule or row and its `punch` code, as Final Critique 6 placed them, and a Projection on the punch card's Type entry, which no Type entry of the library carries; model redraw deferred to Lean: see the formal line); 2026-11-27 — Final Critique 6, a delta round, one reader (Linus opencode-go/beam-free), frozen at a527d118 — foundational count 0 after the blind second triage, clean, one sample (Linus's three refining findings and the checker's two hits, none foundational: that Invariant 3's sub-rules name only stamps and redemptions, placed rhetorical or refining Kind B and left as written, since Execution Contract Read 4 makes a refused call write nothing and Gift Card's Invariant 4 names the balance alone; that no rule says [Read] omits the card code, refuted by Operation 18; that Capability requirement 6 should cite Execution Contract Read 5 and Read 6, refuted, since [Read] and [Check Stamps] answer one punch card each; the checker's `issued` named in no rule or row, rhetorical Kind D, Operation 5 and the [Issued] entry own it as Gift Card's do; its `punch` code, a parse of the signature `answers punch card(...)`, refuted; the blind second triage's one more candidate, a card id never normalized on [Read], placed rhetorical Kind D, since Execution Contract Logic confinement 22 binds every id without a citation; nothing cured); 2026-11-21 — Final Critique 5, a delta round, one reader (Linus opencode/minimax-m3), frozen at 69152133 — foundational count 0 after the blind second triage, clean, one sample (Linus's three refining findings and two rhetorical, none foundational: that Operation 10 reads as an unconditional write beside Operation 9 at the goal, refuted by both triages, since Execution Contract Read 4 holds a rule about an action to the call it admits, Invariant 3.1 names the case, Operation 13 is no more conditional, and a condition would restate Read 4; that the card code names no type and that [Issue]'s table has no refusal rows for a duplicate or a non-string code, refuted or placed rhetorical, since [Issue] takes no input and the host's code is owned by Capability requirement 2, 3 and 9 and Logic confinement 3 and 16, and the Term is Gift Card's own; the two rhetorical, not-known twice and Operation 5's AND, left as written; nothing cured); 2026-11-14 — Final Critique 4, a delta round, one reader (Linus claude-haiku-5-5), frozen at c725410 — foundational count 0, clean, one sample, the blind second triage agreeing (it placed no item foundational; Linus's one foundational rating, Operation 10 at the goal, was placed not a finding, since Operation 9 and Invariant 3.1 own the Stamp at the goal and Execution Contract Read 4 holds a rule about an action to the call it admits; its one refining rating, Operation 16's non-string card id, was placed rhetorical Kind D, the clause worded as Operation 6 words it and as Final Critique 3 left it; nothing cured); 2026-11-13 — Final Critique 3, full, three fresh readers (GRID glm-5.3-flash, EOS minimax-m3, Linus mimo-v2.6-pro), frozen at b82922c — foundational count 0, clean, one sample, the blind second triage agreeing (it placed no item foundational; Linus's two foundational ratings were placed refining Kind D, [Read]'s non-string card id, whose answer Operation 16 already gave and which Operation 16 now states as Operation 6 does, and not a finding Kind C, a shred over Checks 4.1 and 4.2, which Execution Contract Database 5 and Database 6 own; the Summary's "next five" and the Read entry's missing card id cured, the rest settled by Gift Card precedent); 2026-11-13 — Final Critique 2, a delta round, one reader (Linus kimi-k3.1-pro), frozen at a3fb226 — foundational count 0, clean, one sample, the blind second triage agreeing (it placed no foundational item; it raised Capability requirement 5's citation of Execution Contract Input 2 as refining and the NOTE beside Term stamp goal as rhetorical, both worded as Gift Card's Capability requirement 6 and its NOTE are, so settled by that precedent, not cured); 2026-11-13 — Final Critique 1, full, three fresh readers (GRID glm-5.3-flash, EOS minimax-m3, Linus mimo-v2.6-pro), frozen at 331116c — foundational count 1, not clean (the stamp goal's read moment: two passes foundational, GRID refining; cured by citing Execution Contract Logic confinement 17 at Operation 2, the Stamp Goal entry and the Café example), 12 refining and 5 rhetorical reported (the two summary wordings cured, the rest settled by Gift Card precedent), one sample
 
 open: none
 ```
