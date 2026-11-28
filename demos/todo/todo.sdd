@@ -24,7 +24,7 @@ References:
 
 Must:
   # Output stack.
-  The code is lowered from the grammar tree through Hydra.
+  The code is lowered from the grammar tree through Hydra by form; a piece whose form has no lowering yet is AI-built under its contract and counted in CORNERS.md; the tests are generated from the trees.
   # Scott, 2026-11-20; the 1.0 path of 2026-11-25.
   The app is hosted on Fly.
   # Scott, 2026-10-20; Unikraft after 1.0 (2026-11-23).

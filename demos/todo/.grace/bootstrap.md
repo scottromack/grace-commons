@@ -9,4 +9,4 @@ This render is built from patterns, never edited by hand (Scott, 2026-11-16: "We
 3. Reads the target in `../todo.sdd` (the root spec: the platform, the UX and the existing systems) and the render's choices in `../CORNERS.md`.
 4. Leaves `.specdd/`, `AGENTS.md` and `CLAUDE.md` as SpecDD's CLI writes them (`specdd init`); SpecDD's own rules there govern the `.sdd` contracts.
 
-No `.sdd` file and no code exists yet: both come with the build (release 0.4), written by the render in the same pass as the code.
+No `.sdd` file and no code exists yet: both come with the build (release 0.3), written by the render in the same pass as the code.

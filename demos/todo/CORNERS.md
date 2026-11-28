@@ -4,7 +4,11 @@ The render's corners (Execution Contract Conformance 10). A **finding** names a 
 
     stand-in: <atom>, <atom> ← <piece> <version> · passes N of M atom tests · replace when: <condition>
 
-The render has not run: no line yet. Lines come with the build (release 0.4).
+An **AI-built** piece is code built under its `.sdd` contract where its form has no lowering yet (the build is by form, Scott 2026-11-28), one line each:
+
+    ai-built: <file> · form: <the form that would replace it> · replace when: its lowering exists
+
+The render has not run: no line yet. Lines come with the build (release 0.3).
 
 ---
 
