@@ -430,7 +430,7 @@ revoke(session_token_digest, revoked_by_ref, reason)
 ```
 
 ```
-Operation 22: IF the session token digest names no session THEN [Revoke] MUST answer not-known.
+Operation 22: IF no session EXISTS for the session token digest THEN [Revoke] MUST answer not-known.
 Operation 23: IF the session's status EQUALS revoked THEN [Revoke] MUST answer already-terminal.
 Operation 24: [Revoke] MUST answer already-terminal ONLY IF the session's status EQUALS revoked.
 Operation 25: IF the session's status EQUALS active AND the revoked by reference the call supplies EQUALS blank THEN [Revoke] MUST answer invalid-request.
@@ -562,7 +562,7 @@ read_session(session_id)
 ```
 
 ```
-Operation 76: IF no session carries the session id THEN [Read Session] MUST answer not-known.
+Operation 76: IF no session EXISTS for the session id THEN [Read Session] MUST answer not-known.
 Operation 77: [Read Session] MUST answer the session's session id, principal reference, credential id, issued by reference, issuance instant, expiry instant AND effective status.
 Operation 80: [Read Session] MUST answer EVERY revocation instant, revoked by reference AND revocation reason the session carries.
 Operation 78: [Read Session] MUST NOT answer a session token digest.
@@ -573,7 +573,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the database |
 |---|---|---|---|
-| [Read Session] | no session carries the session id | [Not Known] | none (Operation 76, Operation 79) |
+| [Read Session] | no session exists for the session id | [Not Known] | none (Operation 76, Operation 79) |
 | [Read Session] | a session carries the session id | the session, carrying its session id, principal reference, credential id, issued by reference, issuance instant, expiry instant, effective status and every revocation instant, revoked by reference and revocation reason it carries, and no session token digest | none (Operation 77, Operation 78, Operation 79, Operation 80) |
 
 ## What is and what should never be (Invariants)

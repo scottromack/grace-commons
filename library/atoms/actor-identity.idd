@@ -422,7 +422,7 @@ The case space, and the rule that owns each case:
 |---|---|---|---|
 | [Read] | any call | every attestation, with its stored fields | none (Operation 27 through 29) |
 | [Read Actor] | an actor carries the actor id | the actor's actor id | none (Operation 47, Operation 48) |
-| [Read Actor] | no actor carries the actor id | [Not Known] | none — the call reads (Operation 46, Operation 48) |
+| [Read Actor] | no actor exists for the actor id | [Not Known] | none — the call reads (Operation 46, Operation 48) |
 
 ### Mint Actor Id
 
@@ -464,7 +464,7 @@ read_actor(actor_id)
 ```
 
 ```
-Operation 46: IF no actor carries the actor id THEN [Read Actor] MUST answer not-known.
+Operation 46: IF no actor EXISTS for the actor id THEN [Read Actor] MUST answer not-known.
 Operation 47: [Read Actor] MUST answer the actor's actor id.
 Operation 48: [Read Actor] MUST NOT write.
 ```

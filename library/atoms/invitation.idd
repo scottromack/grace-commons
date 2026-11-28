@@ -273,7 +273,7 @@ State 7 and Invariant 12.1 are the derived-expiry posture, and they are two rule
 ### Every action
 
 ```
-Operation 15: IF the token digest of the call names no invitation THEN a resolving write MUST answer not-known.
+Operation 15: IF no invitation EXISTS for the token digest of the call THEN a resolving write MUST answer not-known.
 Operation 16: IF the invitation's status IS IN the stored terminals THEN a resolving write MUST answer already-resolved.
 Operation 17: A resolving write answering already-resolved MUST name the invitation's status.
 Operation 18: A resolving write MUST NOT name expired as a stored terminal.
@@ -304,7 +304,7 @@ Projection: invalid-request
 
 #### Not Known
 
-The refusal a resolving write returns when the supplied [Invitation Token] names no invitation. A lookup miss, distinct from a status or window rejection.
+The refusal a resolving write returns when no invitation exists for the token digest of the supplied [Invitation Token]. A lookup miss, distinct from a status or window rejection.
 
 Kind:       Member
 Member of:  the resolving-write rejection

@@ -179,7 +179,7 @@ rename_list(list_id, name)
 ```
 
 ```
-Operation 5: IF no list carries the list id THEN [Rename List] MUST answer unknown-list.
+Operation 5: IF no list EXISTS for the list id THEN [Rename List] MUST answer unknown-list.
 Operation 6: [Rename List] MUST answer ok.
 Operation 7: IF the name [Rename List] was given EQUALS the list's name THEN [Rename List] MUST NOT write.
 ```
@@ -190,7 +190,7 @@ Term ok: the answer [Rename List] and [Delete List] give once the call is admitt
 |---|---|---|---|
 | [Rename List] | the list exists and the name differs | [Ok] | the list's name becomes the name given, its list id and author stay (List 4, Execution Contract Input 4, Invariant 2.1, List 5, Operation 6) |
 | [Rename List] | the list exists and the name is its own | [Ok] | none, no write (Operation 7, Operation 6) |
-| [Rename List] | no list carries the list id | [Unknown List] | none (Operation 5) |
+| [Rename List] | no list exists for the list id | [Unknown List] | none (Operation 5) |
 
 - `rename_list("l1", "Weekly shop")` — answers ok: the list reads as Weekly shop, still author a1.
 - `rename_list("zz", "x")` — rejected as [Unknown List]: no list carries zz.
@@ -248,18 +248,18 @@ read_list(list_id)
 
 Term found: the name and author of one list.
 
-Term none: the answer of [Read List] where no list carries the list id; it carries nothing.
+Term none: the answer of [Read List] where no list exists for the list id; it carries nothing.
 
 ```
 Operation 10: IF a list carries the list id THEN [Read List] MUST answer the list's name AND author.
-Operation 11: IF no list carries the list id THEN [Read List] MUST answer none.
+Operation 11: IF no list EXISTS for the list id THEN [Read List] MUST answer none.
 Operation 12: [Read List] MUST NOT write.
 ```
 
 | Call | Case | Answer | Effect on the lists |
 |---|---|---|---|
 | [Read List] | the list exists | [Found], its name and author | none (Operation 10, Operation 12) |
-| [Read List] | no list carries the list id, a blank, over-cap (Execution Contract Input 2, Query 5) or non-string one included, or the list was deleted | [None] | none (Operation 11, Operation 12, List 6) |
+| [Read List] | no list exists for the list id, a blank, over-cap (Execution Contract Input 2, Query 5) or non-string one included, or the list was deleted | [None] | none (Operation 11, Operation 12, List 6) |
 
 #### Found
 
@@ -272,7 +272,7 @@ Projection: found
 
 #### None
 
-The answer [Read List] gives when no list carries the list id, a blank, over-cap or non-string one included, and for a list that was deleted (Operation 11, List 6); it carries nothing, and it is no rejection.
+The answer [Read List] gives when no list exists for the list id, a blank, over-cap or non-string one included, and for a list that was deleted (Operation 11, List 6); it carries nothing, and it is no rejection.
 
 Kind:       Member
 Member of:  the Read List answer

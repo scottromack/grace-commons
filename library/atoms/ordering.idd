@@ -169,7 +169,7 @@ move_item(list_id, item_id, place)
 ```
 
 ```
-Operation 3: IF the item holds no entry in the sequence THEN [Move Item] MUST answer unknown-item.
+Operation 3: IF no entry EXISTS for the item in the sequence THEN [Move Item] MUST answer unknown-item.
 Operation 4: IF the place IS NOT IN the whole numbers from the first place to the last THEN [Move Item] MUST answer invalid-place.
 Operation 10: [Move Item] MUST answer the entry's new place.
 Operation 12: IF the place EQUALS the entry's place THEN [Move Item] MUST NOT write.
@@ -179,15 +179,15 @@ Operation 12: IF the place EQUALS the entry's place THEN [Move Item] MUST NOT wr
 |---|---|---|---|
 | [Move Item] | the item holds an entry in the sequence, the place lies in the sequence and is not the entry's own | the new place | the entry stands at the place, the others keep their order (Ordering 3, Operation 10, Invariant 2.1) |
 | [Move Item] | the place is the entry's own | the entry's place | none, no write (Operation 12, Operation 10) |
-| [Move Item] | the item holds no entry in the sequence | [Unknown Item] | none (Operation 3) |
+| [Move Item] | no entry exists for the item in the sequence | [Unknown Item] | none (Operation 3) |
 | [Move Item] | the place is no whole number from the first place to the last | [Invalid Place] | none (Operation 4) |
 
 - `move_item("l1", "b", 1)` over a sequence of a, b — answers 1: b stands first and a second.
-- `move_item("l1", "z", 1)` — rejected as [Unknown Item]: z holds no entry in the sequence.
+- `move_item("l1", "z", 1)` — rejected as [Unknown Item]: no entry exists for z in the sequence.
 
 #### Unknown Item
 
-The refusal of a move for an item that holds no entry in the sequence (Operation 3).
+The refusal of a move for an item for which no entry exists in the sequence (Operation 3).
 
 Kind:       Member
 Member of:  the action rejection

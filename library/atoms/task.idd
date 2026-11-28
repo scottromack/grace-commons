@@ -446,7 +446,7 @@ read_task(task_id)
 ```
 
 ```
-Operation 54: IF no task carries the task id THEN [Read Task] MUST answer not-known.
+Operation 54: IF no task EXISTS for the task id THEN [Read Task] MUST answer not-known.
 Operation 55: [Read Task] MUST answer the task's task id, list id, description, addition instant AND task state.
 Operation 57: [Read Task] MUST answer EVERY last edit instant, completion instant AND completer the task carries.
 Operation 56: [Read Task] MUST NOT write.
@@ -456,7 +456,7 @@ Operation 58: IF the task id is malformed THEN [Read Task] MUST answer not-known
 | Call | Case | Answer | Effect on the tasks |
 |---|---|---|---|
 | [Read Task] | a task carries the task id | the task, with its stored fields | none (Operation 55 through 57) |
-| [Read Task] | no task carries the task id, or the task id is malformed | [Not Known] | none (Operation 54, Operation 56, Operation 58) |
+| [Read Task] | no task exists for the task id, or the task id is malformed | [Not Known] | none (Operation 54, Operation 56, Operation 58) |
 
 ## What is and what should never be (Invariants)
 
