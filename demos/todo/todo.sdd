@@ -29,8 +29,8 @@ Must:
   The app is hosted on Fly.
   # Scott, 2026-10-20; Unikraft after 1.0 (2026-11-23).
   # UX.
-  The user interface is built on shadcn/ui, with INKs.
-  # Scott, 2026-11-25 9:25 AM Central; INKs in every render (2026-11-10).
+  The user interface is built on shadcn/ui and its documented theme setup (ThemeProvider, defaultTheme system); dark mode follows the system preference.
+  # Scott, 2026-11-25 9:25 AM Central; 2026-11-28 10:14 AM Central (shadcn/ui's own dark mode, INKs not required in this render) and 10:22 AM Central (its ThemeProvider setup).
   The client is thin and a PWA, pulling only what it needs from a generated API that carries the store's validations.
   # Scott, 2026-11-19.
   The real app records usage events and runs A/B tests.
@@ -40,3 +40,5 @@ Must:
 Must not:
   Hand-edit generated code or a contract: change the pattern and rebuild.
   # Scott, 2026-11-16: "We don't hack code ever".
+  Offer a light or dark toggle.
+  # Scott, 2026-11-28 10:18 AM Central: "NO TOGGLES".
