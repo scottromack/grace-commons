@@ -52,7 +52,7 @@ Term subject reference: the actor id naming who holds the grant — a [Subject R
 
 #### Subject Reference
 
-The actor id of *who* holds the grant — the subject the grant binds. The atom does not interpret it; the actor registry is a separate concept. Set on [Grant], immutable thereafter, and matched byte-exactly by [Check].
+The actor id of *who* holds the grant — the subject the grant binds. The atom does not interpret it; the actor registry is a separate concept. Set on [Grant], immutable thereafter, and matched byte-exactly by [Permitted].
 
 Kind:       Field
 Field of:   Permissions
@@ -98,19 +98,19 @@ Projection: status
 
 #### Active
 
-The state of a grant that is in force: it contributes to [Check] evaluations. A grant enters [Active] on [Grant] and leaves it only on [Revoke].
+The state of a grant that is in force: it contributes to [Permitted] evaluations. A grant enters [Active] on [Grant] and leaves it only on [Revoke].
 
 Kind:       Member
-Member of:  the grant state
+Member of:  the grant status
 Role:       Outcome
 Projection: active
 
 #### Revoked
 
-The state of a grant that has been withdrawn: it no longer contributes to [Check] evaluations. A grant enters [Revoked] on [Revoke]; the transition is terminal — there is no [Revoked] → [Active] path.
+The state of a grant that has been withdrawn: it no longer contributes to [Permitted] evaluations. A grant enters [Revoked] on [Revoke]; the transition is terminal — there is no [Revoked] → [Active] path.
 
 Kind:       Member
-Member of:  the grant state
+Member of:  the grant status
 Role:       Outcome
 Projection: revoked
 
@@ -125,7 +125,7 @@ State 11: An active grant MUST NOT carry revocation instant.
 
 Term grant set: every grant the database holds, active and revoked — what [Read] answers (Operation 26).
 
-Term active grant set: the grants of the grant set whose status EQUALS active — what [Check] rests on (Invariant 6.1).
+Term active grant set: the grants of the grant set whose status EQUALS active — what [Permitted] rests on (Invariant 6.1).
 
 Term live at an instant: grant instant at or before the instant, and revocation instant either absent or after the instant — the reconstruction an auditor runs over stored fields, never over status, which carries the present rather than the past.
 
@@ -133,7 +133,7 @@ Term live at an instant: grant instant at or before the instant, and revocation 
 
 ### Every action
 
-Term pair: one subject reference with one action scope — what [Check] matches over.
+Term pair: one subject reference with one action scope — what [Permitted] matches over.
 
 The case space, and the rule that owns each case:
 
@@ -209,7 +209,7 @@ revoke(grant_id)
 ```
 Operation 9: IF no grant EXISTS for the grant id THEN [Revoke] MUST answer not-known.
 Operation 10: IF the grant's status EQUALS revoked THEN [Revoke] MUST answer not-active.
-Operation 11: [Revoke] MUST stand the grant in revoked.
+Operation 11: [Revoke] MUST stand the grant in revoked (Operation 10).
 Operation 13: IF the database refuses the write THEN [Revoke] MUST answer storage-failure.
 Operation 15: A caller MUST read storage-failure from [Revoke] as a grant whose status EQUALS active.
 ```
@@ -248,9 +248,9 @@ Projection: not-active
 - `revoke(g1)` again → not-active: g1 is already revoked, the answer a retry of a landed revoke gets too (Operation 10, Revoke persistence 3).
 - The database refuses the write. `revoke(g2)` → storage-failure: g2 stays active and supervisor_s4 keeps the access, which is how the caller reads the answer before retrying (Operation 13, Operation 15, Revoke persistence 2). Retried, the write commits: `revoke(g2)` → ok.
 
-### Check
+### Permitted
 
-The read-only behavior a composing pattern invokes before an action to evaluate whether a (subject, scope) pair holds an [Active] grant. It returns [Permitted] if any [Active] grant matches the queried [Subject Reference] and [Action Scope], otherwise [Denied]. It changes nothing, and both answers are first-class results. (The signature block names the action permitted, which is also the name of one of its two answers — `permitted(alice, read) → denied` is well-formed and reads oddly; Operation 35 ties the rules' [Check] to the wire's permitted.)
+The read-only behavior a composing pattern invokes before an action to evaluate whether a (subject, scope) pair holds an [Active] grant. It returns [Permitted Answer] if any [Active] grant matches the queried [Subject Reference] and [Action Scope], otherwise [Denied]. It changes nothing, and both answers are first-class results. (The action and one of its two answers share the name permitted — `permitted(alice, read) → denied` is well-formed and reads oddly; the answer's entry is [Permitted Answer].)
 
 Kind: Operation
 
@@ -260,37 +260,36 @@ permitted(subject_ref, action_scope)
 ```
 
 ```
-Operation 16: [Check] MUST answer EXACTLY ONE OF permitted, denied.
-Operation 17: [Check] MUST answer permitted ONLY IF an active grant matches the pair.
-Operation 18: [Check] MUST answer denied for a pair no active grant matches.
-Operation 20: [Check] MUST NOT write.
-Operation 21: [Check] MUST match a subject reference exactly.
-Operation 22: [Check] MUST match an action scope exactly.
-Operation 35: A call of permitted MUST call [Check].
+Operation 16: [Permitted] MUST answer EXACTLY ONE OF permitted, denied.
+Operation 17: [Permitted] MUST answer permitted ONLY IF an active grant matches the pair.
+Operation 18: [Permitted] MUST answer denied for a pair no active grant matches.
+Operation 20: [Permitted] MUST NOT write.
+Operation 21: [Permitted] MUST match a subject reference exactly.
+Operation 22: [Permitted] MUST match an action scope exactly.
 ```
 
 The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the grant records |
 |---|---|---|---|
-| [Check] | an active grant matches the pair | [Permitted] | none — the call reads (Operation 17, Operation 20) |
-| [Check] | nothing matches, over-length argument included | [Denied] | none (Operation 18, String 7) |
+| [Permitted] | an active grant matches the pair | [Permitted Answer] | none — the call reads (Operation 17, Operation 20) |
+| [Permitted] | nothing matches, over-length argument included | [Denied] | none (Operation 18, String 7) |
 
-#### Permitted
+#### Permitted Answer
 
-The outcome [Check] returns when the grant records are read and at least one [Active] grant matches the queried [Subject Reference] and [Action Scope]. A first-class result, not a success-or-reject acknowledgement.
+The outcome [Permitted] returns when the grant records are read and at least one [Active] grant matches the queried [Subject Reference] and [Action Scope]. A first-class result, not a success-or-reject acknowledgement.
 
 Kind:       Member
-Member of:  the Check outcome
+Member of:  the Permitted outcome
 Role:       Outcome
 Projection: permitted
 
 #### Denied
 
-The outcome [Check] returns when the grant records are read and no [Active] grant matches the queried pair — denial by absence. A first-class result; empty or malformed inputs also resolve to [Denied], since they match no [Active] grant.
+The outcome [Permitted] returns when the grant records are read and no [Active] grant matches the queried pair — denial by absence. A first-class result; empty or malformed inputs also resolve to [Denied], since they match no [Active] grant.
 
 Kind:       Member
-Member of:  the Check outcome
+Member of:  the Permitted outcome
 Role:       Outcome
 Projection: denied
 
@@ -330,12 +329,12 @@ The case space, and the rule that owns each case:
   ```
 - **Invariant 6 — Evaluation self-containment.**
   ```
-  Invariant 6.1: [Check] MUST rest on the active grant set alone.
-  Invariant 6.2: [Check] MUST NOT consult a source outside the active grant set.
+  Invariant 6.1: [Permitted] MUST rest on the active grant set alone.
+  Invariant 6.2: [Permitted] MUST NOT consult a source outside the active grant set.
   ```
 - **Invariant 7 — Denial by absence.**
   ```
-  Invariant 7.1: [Check] MUST answer denied ONLY IF no active grant matches the pair.
+  Invariant 7.1: [Permitted] MUST answer denied ONLY IF no active grant matches the pair.
   ```
 - **Invariant 8 — Revoked grants confer no permission.**
   ```
@@ -361,7 +360,7 @@ The case space, and the rule that owns each case:
   ```
 - **Invariant 3 — Revocation is terminal.**
   ```
-  Invariant 3.2: [Check] MUST NOT answer permitted on a revoked grant.
+  Invariant 3.2: [Permitted] MUST NOT answer permitted on a revoked grant.
   ```
 - **Invariant 10 — Grant record durability.**
   ```
@@ -406,7 +405,7 @@ String 3: The atom MUST NOT normalize a string input.
 String 4: The atom MUST NOT case-fold a string input.
 String 5: The atom MUST read a string carrying only white space as empty.
 String 6: IF a string input EXCEEDS the string cap THEN [Grant] MUST answer invalid-request.
-String 7: [Check] MUST read an over-length string input as matching nothing.
+String 7: [Permitted] MUST read an over-length string input as matching nothing.
 String 8: [Revoke] MUST read a grant id that EXCEEDS the string cap, or that is not a string, as naming no grant.
 ```
 
@@ -446,7 +445,7 @@ Projection:   now
 
 ## Needs
 
-The bonds this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom meets each is the app's choice. [Grant], [Revoke] and [Check] take no caller and check none (Non-goal 13): the binding between the authenticated caller and the subject is the composing pattern's (Composition note 3). [Grant] may follow another atom's action whose answer carries an actor id and then an action scope, the app making the call in that action's transaction with those two values, in that order, as its subject reference and action scope (Bonds Follow-up 1, Follow-up 2); a refusal of the grant undoes the followed action (Bonds Follow-up 5), and an app with no such action makes no such call (Bonds Follow-up 6).
+The bonds this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom meets each is the app's choice. [Grant], [Revoke] and [Permitted] take no caller and check none (Non-goal 13): the binding between the authenticated caller and the subject is the composing pattern's (Composition note 3). [Grant] may follow another atom's action whose answer carries an actor id and then an action scope, the app making the call in that action's transaction with those two values, in that order, as its subject reference and action scope (Bonds Follow-up 1, Follow-up 2); a refusal of the grant undoes the followed action (Bonds Follow-up 5), and an app with no such action makes no such call (Bonds Follow-up 6).
 
 Term need key: key actor id; pairs grants.
 
@@ -471,8 +470,8 @@ Non-goal 7: The atom MUST NOT model a delegation.
 Non-goal 8: The atom MUST NOT expire a grant.
 Non-goal 9: The atom MUST NOT record who issued a grant.
 Deleted: Non-goal 10. Non-goal 9 owns it: the atom records no grantor, and which pattern attests one is the app's choice.
-Non-goal 11: The atom MUST NOT record a [Check] call.
-Deleted: Non-goal 12. Non-goal 11 owns it: the atom records no [Check] call, and which pattern logs access attempts is the app's choice.
+Non-goal 11: The atom MUST NOT record a [Permitted] call.
+Deleted: Non-goal 12. Non-goal 11 owns it: the atom records no [Permitted] call, and which pattern logs access attempts is the app's choice.
 Non-goal 13: The atom MUST NOT authenticate the caller.
 Non-goal 14: The atom MUST NOT bind a subject reference to the authenticated caller.
 Non-goal 15: The atom MUST NOT revoke a subject's grants in bulk.
@@ -526,14 +525,14 @@ Three scenarios the atom must survive in regulated contexts:
 
 - **Regulator audit — who has access to what.** A HIPAA auditor asks *"which staff have access to full patient records?"* The auditor queries the grant records for all [Active] grants covering the patient-records scope. The grant records answer provably, from stored fields — [Subject Reference], [Action Scope], [Grant Instant], [Status]. Invariants 1, 6, and 7 are the structural answer: evaluation is self-contained; every active grant is observable; absence of a grant means denial.
 - **Disputed access — was this actor permitted at the time of the action?** An actor claims they were not authorized to access a resource at a specific time. The investigator queries the grant records for grants where `subject_ref = actor_ref` and `action_scope = contested_scope` with `granted_at ≤ time_of_action` and (`revoked_at IS NULL OR revoked_at > time_of_action`). The timestamp-based form is preferred over `status = active` because [Status] reflects current state, not historical state — a grant revoked after the time of action has `status = revoked` now but was active then; the timestamp condition captures it correctly. A grant matching those criteria is the structural answer: the actor held an [Active] grant at the time of the action. Invariant 1.1 and Invariant 9.2 are what make the reconstruction provable, and Invariant 9.1's ordering rests on clocks whose readings never go backward and agree across the nodes that stamp a grant and its revocation, which the deployment owns (Execution Contract Logic confinement 7).
-- **Privilege escalation investigation — unauthorized access attempt.** A security incident suggests an actor accessed a resource beyond their grant. The investigator runs the same reconstruction the disputed-access scenario uses — the grants live at the time of the incident (live at an instant, Invariant 9.2) — because [Check] answers only about now (Invariant 6.1) and its signature takes no instant. An empty reconstruction confirms no grant was in force — any access that occurred did so by circumventing the authorization surface, which is the security incident's scope, not the atom's. The grant records' integrity determines whether the authorization record can be trusted; composing a pattern that makes records tamper-evident makes that determination structural.
+- **Privilege escalation investigation — unauthorized access attempt.** A security incident suggests an actor accessed a resource beyond their grant. The investigator runs the same reconstruction the disputed-access scenario uses — the grants live at the time of the incident (live at an instant, Invariant 9.2) — because [Permitted] answers only about now (Invariant 6.1) and its signature takes no instant. An empty reconstruction confirms no grant was in force — any access that occurred did so by circumventing the authorization surface, which is the security incident's scope, not the atom's. The grant records' integrity determines whether the authorization record can be trusted; composing a pattern that makes records tamper-evident makes that determination structural.
 
 ## Source
 
 Permissions is a foundational access-control primitive with wide regulatory anchoring:
 
 - **NIST (National Institute of Standards and Technology — US federal standards body) SP (Special Publication) 800-53 Rev. 5, AC family (Access Control)** — AC-2 (Account Management), AC-3 (Access Enforcement), AC-6 (Least Privilege), AC-17 (Remote Access). The atom's grant-based evaluation surface is the access decision AC-3's enforcement rests on; the composing pattern that gates the action enforces it.
-- **NIST SP 800-207 (Zero Trust Architecture)** — least-privilege access per request, with explicit per-resource authorization. The atom's [Check] query per (subject, scope) is the structural form of per-request evaluation.
+- **NIST SP 800-207 (Zero Trust Architecture)** — least-privilege access per request, with explicit per-resource authorization. The atom's [Permitted] query per (subject, scope) is the structural form of per-request evaluation.
 - **ISO/IEC 27001 clause A.9 (Access Control)** — the International Organization for Standardization / International Electrotechnical Commission information-security standard; logical access control, user access management, review of user access rights. The grant records are the access-rights record clause A.9.2 requires.
 - **HIPAA section 164.312(a)(1) (Technical Safeguards — Access Control)** — unique user identification, emergency access procedure, automatic logoff, encryption. The minimum-necessary principle (section 164.514(d)) is operationalized as narrow action scopes. The grant records demonstrate compliance.
 - **Sarbanes-Oxley section 404 (Internal Control over Financial Reporting)** — segregation of duties, access controls on financial systems. The grant records' timeline (who had what access, from when to when) is the section 404 evidence trail.
@@ -545,7 +544,7 @@ It inherits from:
 
 - **Daniel Jackson, *The Essence of Software*** — freestanding-atom posture; the discipline of composing authentication, identity, role management, and policy evaluation as separate atoms rather than absorbing them.
 - **Eiffel's design-by-contract** — preconditions on [Grant] and [Revoke]; named rejection reasons.
-- **Lampson's access matrix** (1971) — the foundational formal model of access control as a matrix of (subject, object, right) triples. [Grant] adds a right to the matrix; [Revoke] removes it; [Check] queries it. The atom is the structured-natural-language realization of Lampson's core operations.
+- **Lampson's access matrix** (1971) — the foundational formal model of access control as a matrix of (subject, object, right) triples. [Grant] adds a right to the matrix; [Revoke] removes it; [Permitted] queries it. The atom is the structured-natural-language realization of Lampson's core operations.
 - **Graham-Denning model** — formal treatment of grant and revoke as eight first-class protection operations. Grant and revoke are two of Graham-Denning's eight; the atom isolates those two (plus evaluation) as the minimal authorization surface.
 
 ## Proof
@@ -565,7 +564,7 @@ Check 1.5: An auditor MUST find no grant whose revocation instant PRECEDES the g
 Check 1.6: An auditor MUST find no active grant carrying revocation instant (State 11).
 Check 2.1: An auditor MUST reconstruct the grants standing in active at a past instant from grant instant and revocation instant (Invariant 9.2).
 Check 3.1: An auditor MUST find denied for a pair no active grant matches (Operation 18).
-Check 3.2: An auditor MUST find a matching active grant for EVERY permitted answer the auditor's [Check] call returns with no [Revoke] between the call and the auditor's reading (Operation 17).
+Check 3.2: An auditor MUST find a matching active grant for EVERY permitted answer the auditor's [Permitted] call returns with no [Revoke] between the call and the auditor's reading (Operation 17).
 Check 3.3: An auditor MUST find permitted for a pair an active grant matches (Invariant 7.1).
 Check 4.1: An auditor MUST find no grant whose status moved out of revoked (Invariant 2.2, Operation 10).
 Check 5.1: An auditor MUST find the grant set never shrinking across two readings (Invariant 10.1).
@@ -611,7 +610,7 @@ Term cited: actor id, action scope: Declarations.
 
 [Grant]: #grant
 [Revoke]: #revoke
-[Check]: #check
+[Check]: #permitted
 [Read]: #read
 [Grant Id]: #grant-id
 [Subject Reference]: #subject-reference
@@ -623,6 +622,7 @@ Term cited: actor id, action scope: Declarations.
 [Active]: #active
 [Revoked]: #revoked
 [Permitted]: #permitted
+[Permitted Answer]: #permitted-answer
 [Denied]: #denied
 [Invalid Request]: #invalid-request
 [Not Known]: #not-known
@@ -645,6 +645,8 @@ last gate: 2026-11-28 — Final Critique 21, a delta round (diff base 99f2dd54, 
 
 open: none
 ```
+
+retired labels: Operation 35, retired 2026-11-28 when the action's entry took the name its signature gives, listed with the others in [the history](permissions.hist.md).
 
 </details>
 
