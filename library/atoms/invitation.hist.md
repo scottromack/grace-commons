@@ -92,6 +92,7 @@ Deleted: Operation 39. Execution Contract Read 4 owns it: a refused call writes 
 Deleted: Operation 45. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 46. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 47. Term filter owns it: a filter naming a field whose value is blank matches no invitation.
+Deleted: Operation 41. Execution Contract Read 6 owns it: a read answers every record its filter matches.
 ```
 
 ### Structure › Invariants › Invariant 1 — Initiation immutability
