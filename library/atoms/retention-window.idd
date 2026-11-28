@@ -358,7 +358,7 @@ Operation 13b: IF no composing pattern owns the destruction THEN [Purge] MUST re
 Operation 14: IF the retention id IS NOT IN the retention ids the retention records hold THEN [Purge] MUST answer not-known.
 Operation 15: IF the retention state EQUALS purged THEN [Purge] MUST answer not-retained.
 Operation 16: IF the retention state EQUALS retained AND purge eligible EQUALS no THEN [Purge] MUST answer retention-period-not-elapsed.
-Operation 18: [Purge] MUST NOT answer retention-period-not-elapsed for a retention whose purge deadline has passed.
+Operation 18: [Purge] MUST NOT answer retention-period-not-elapsed for a retention whose purge deadline PRECEDES the injected now (Invariant 6.2, Operation 16).
 Operation 19: IF the database refuses the write THEN [Purge] MUST answer storage-failure.
 Operation 20: [Purge] MUST leave the retention in retained on storage-failure.
 Operation 21: [Purge] MUST judge against one injected now per call.
@@ -562,7 +562,7 @@ Simultaneous retention 4: IF the purge eligible of a retained retention over the
 Simultaneous retention 4a: IF no composing pattern owns the destruction AND the purge eligible of a retained retention over the record EQUALS no THEN a composing pattern MUST NOT purge a retention over the record.
 Simultaneous retention 5: A deployment that places two retentions over one record MUST compose a pattern that owns joint enforcement.
 Simultaneous retention 6: The pattern that owns joint enforcement MUST serialize a placement, the sibling read, a purge and a destruction over one record reference.
-Simultaneous retention 6a: IF a composing pattern owns the destruction THEN that pattern MUST own joint enforcement.
+Simultaneous retention 6a: IF a composing pattern owns the destruction THEN that pattern MUST own joint enforcement (Simultaneous retention 5).
 Simultaneous retention 7: A deployment that places two retentions over one record MUST place through the pattern that owns joint enforcement alone.
 Simultaneous retention 8: A deployment that places two retentions over one record MUST purge through the pattern that owns joint enforcement alone.
 ```
@@ -592,7 +592,7 @@ Capability requirement 10: The deployment MUST supply EXACTLY ONE record referen
 Capability requirement 11: The deployment MUST place EVERY retention over one record in one [Retention Window] instance.
 Capability requirement 12: The deployment MUST supply the retention records PER Execution Contract Database 1 through 5, Execution Contract Database 8, Execution Contract Read 1 through 6, Execution Contract Refusal 1, Execution Contract Query 1 through 5, Execution Contract Input 1, Execution Contract Input 3 and Execution Contract Conformance 9.
 Capability requirement 13: The deployment MUST NOT reuse a record reference for another record.
-Capability requirement 14: The deployment MUST supply a database that holds EVERY purge instant [Purge] stamps, for the life of the instance.
+Capability requirement 14: The deployment MUST supply a database that holds EVERY purge instant [Purge] stamps, for the life of the instance (Operation 13, Operation 19, Term latest database instant).
 Capability requirement 15: The deployment MUST NOT supply a placement the record reference of a destroyed record.
 Capability requirement 16: The deployment MUST supply a record reference that names EVERY version of the record in the database.
 Capability requirement 17: The deployment MUST supply the policy registry the host resolves a policy reference against (Operation 24).
@@ -739,8 +739,8 @@ Check 1.1: An auditor MUST read the policy reference a record was placed under f
 Check 2.1: An auditor MUST find the set of purged retentions whose purge instant PRECEDES retention deadline empty (Invariant 7.1, Invariant 8.1).
 Check 3.1: An auditor MUST confirm that the retention records store no purge eligibility (Invariant 11.1).
 Check 3.2: An auditor MUST derive purge eligible from the retention state, retention deadline and the auditor's own clock (Invariant 11.2).
-Check 4.1: An auditor MUST compute a purged retention's overshoot from purge instant and purge deadline (Invariant 8.3).
-Check 4.2: An auditor MUST compute a retained retention's active overdue from purge deadline and the auditor's own clock (State 2).
+Check 4.1: An auditor MUST compute the overshoot of a purged retention whose purge deadline PRECEDES purge instant from purge instant and purge deadline (Invariant 8.3, Term overshoot).
+Check 4.2: An auditor MUST compute the active overdue of a retained retention whose purge deadline PRECEDES the auditor's own clock from purge deadline and the auditor's own clock (State 2, Term active overdue).
 Check 5.1: An auditor MUST reconstruct a record's policy history from the retentions sharing the record reference (Invariant 9.1).
 Check 7.1: An auditor MUST find EVERY retention standing in EXACTLY ONE OF retained, purged (Invariant 1.1).
 Check 7.2: An auditor MUST find EVERY retention carrying retention id, record reference, policy reference, retention instant, retention deadline and purge deadline (State 2, Invariant 4.1).
@@ -768,7 +768,7 @@ External check 8: An auditor MUST confirm from the deployment's own records that
 External check 9: An auditor needing the policy a policy reference named when a retention was placed MUST read the policy registry's record of that policy kept for that placement (Capability requirement 17a, Non-goal 8).
 ```
 
-Term retention in place at the destruction: a retention over a destroyed record where the destruction instant, rounded up to the time resolution as State 4a rounds a retention instant, DOES NOT PRECEDE the retention's retention instant; every retention placed before the destruction is one, and so is a retention placed after the destruction whose retention instant rounds up to the same multiple of the time resolution, since the records cannot order the two.
+Term retention in place at the destruction: a retention over a destroyed record where the destruction instant, rounded up to the time resolution as State 4a rounds a retention instant, DOES NOT PRECEDE the retention's retention instant; every retention placed before the destruction is one, and so is a retention placed after the destruction whose retention instant rounds up to the same multiple of the time resolution, since the records cannot order the two (Capability requirement 15, Simultaneous retention 4).
 
 NOTE: the atom cannot answer these from the retention records — Simultaneous retention 3 keeps [Purge] from reading a sibling, so the evidence that joint enforcement happened lives in the composing pattern's records, not here (council read 11).
 
@@ -836,7 +836,7 @@ Term cited: idempotency key: Declarations.
 
 ## Status
 
-`done — 2026-11-27` — see the Ledger.
+`done — 2026-11-28` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -844,9 +844,9 @@ Term cited: idempotency key: Declarations.
 </summary>
 
 ```
-status: done — 2026-11-27
+status: done — 2026-11-28
 formal: verified — retention-window.als + 18 twins (the static data model: Invariant 1.1, 4.1, 6.1, 6.2, 8.1, 9.1 and 11.1, State 2 through 6 with 4a and 6a, State 10, Identity 1, Operation 4, 5, 7, 8c and 13 checked on every version an ordered sequence of admitted calls leaves, with Identity 6 and Operation 8 checked through them); retention-window.tla + 23 twins (across steps, while the clock moves and [Read] carries a query: Invariant 2.1, 2.2, 3.1, 4.2, 5.1 through 5.3, 7.1, 8.3, 9.1, 10.2, 11.2 and 11.3, Identity 10, Capability requirement 8 and 9, Operation 1, 13b, 15, 20, 29, 32, 37, 38 and 39, Simultaneous retention 2, with Invariant 3.2 and 10.1, State 9 and Simultaneous retention 3 checked through them); the vote no of 2026-06-03 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; Operation 11, 21 and 26, Record divergence 3, Capability requirement 17 and Simultaneous retention 4 through 8 (joint enforcement, the composing pattern's) cannot be stated; owed rows: Operation 6, 14, 24b and 30, Capability requirement 18, 2026-11-12, re-derived 2026-11-21; model redraw deferred to Lean: the retention-window models, Operation 7a and Operation 8b (deleted), 2026-11-27
-last gate: 2026-11-27 — Final Critique 16, a delta round, one reader (Linus opencode/beam-free; GRID and EOS not run), frozen at 809bd644 — foundational count 0 after the blind second triage, clean, one sample (three refining cures of the settle's own, none moving a verdict: Operation 8c, Capability requirement 19, the seam Term and the Place Under Retention row name the latest database instant by its Term; Operation 24a states the injection of the degenerate duration and max purge delay the two Terms cite it for; Non-goal 13 takes its trigger from the deployment's declaration, as Term high-assurance deployment does); 2026-11-27 — Final Critique 15, a full round, three readers (GRID opencode-go/glm-5.3-flash, EOS opencode-go/claude-haiku-5-5, Linus opencode-go/mimo-v2.6-pro), frozen at c3c7c1b0 — foundational count 1, not clean, one sample (the degenerate duration and max purge delay were plain values with no place outside the legal ranges, so a build whose sentinel was a legal value answered invalid-policy where another answered a retention id, and Operation 7a and 8b compared them with EQUALS against a value in no declared set: the sentinels are now values Operation 7 and Operation 8 already refuse, and 7a and 8b are deleted; the policy registry is told to keep every placement's policy record, Capability requirement 17a); 2026-11-21 — Final Critique 14, frozen at c523cd3c — foundational count 1 (a blank or malformed retention id had two owners, Execution Contract Input 3's invalid-request and Operation 14's not-known; cured: Operation 14 states not-known for any id the records do not hold), not clean, no sample; the round's refining findings cured with it, among them Operation 18, which named neither a refusal nor its ground and so barred none, now naming retention-period-not-elapsed; 2026-10-24 — Final Critique 13, frozen at 142a72a — foundational count 0, clean, one sample
+last gate: 2026-11-28 — Final Critique 17, a delta round, one reader (Linus opencode-go/beam-free; GRID and EOS not run), frozen at c7f52a81 — foundational count 0 after the blind second triage, clean, one sample (Linus's three foundational findings, joint enforcement unowned where no composing pattern owns the destruction, a purge instant past the latest database instant, and a retention placed in the destruction's tick, were each placed refining by the blind triage and cured by the rules that already decide them, none moving a verdict: Simultaneous retention 6a points to Simultaneous retention 5, Capability requirement 14 to Operation 13, Operation 19 and Term latest database instant, Term retention in place at the destruction to Capability requirement 15 and Simultaneous retention 4; Operation 18 states its ground as the purge deadline PRECEDES the injected now with Invariant 6.2 and Operation 16, and Check 4.1 and Check 4.2 compute the overshoot and the active overdue only where the Terms define them, a positive one); 2026-11-27 — Final Critique 16, a delta round, one reader (Linus opencode/beam-free; GRID and EOS not run), frozen at 809bd644 — foundational count 0 after the blind second triage, clean, one sample (three refining cures of the settle's own, none moving a verdict: Operation 8c, Capability requirement 19, the seam Term and the Place Under Retention row name the latest database instant by its Term; Operation 24a states the injection of the degenerate duration and max purge delay the two Terms cite it for; Non-goal 13 takes its trigger from the deployment's declaration, as Term high-assurance deployment does); 2026-11-27 — Final Critique 15, a full round, three readers (GRID opencode-go/glm-5.3-flash, EOS opencode-go/claude-haiku-5-5, Linus opencode-go/mimo-v2.6-pro), frozen at c3c7c1b0 — foundational count 1, not clean, one sample (the degenerate duration and max purge delay were plain values with no place outside the legal ranges, so a build whose sentinel was a legal value answered invalid-policy where another answered a retention id, and Operation 7a and 8b compared them with EQUALS against a value in no declared set: the sentinels are now values Operation 7 and Operation 8 already refuse, and 7a and 8b are deleted; the policy registry is told to keep every placement's policy record, Capability requirement 17a); 2026-11-21 — Final Critique 14, frozen at c523cd3c — foundational count 1 (a blank or malformed retention id had two owners, Execution Contract Input 3's invalid-request and Operation 14's not-known; cured: Operation 14 states not-known for any id the records do not hold), not clean, no sample; the round's refining findings cured with it, among them Operation 18, which named neither a refusal nor its ground and so barred none, now naming retention-period-not-elapsed; 2026-10-24 — Final Critique 13, frozen at 142a72a — foundational count 0, clean, one sample
 
 open: none
 ```
