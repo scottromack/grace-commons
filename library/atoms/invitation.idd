@@ -23,9 +23,9 @@ Systems that admit external parties face one structural problem: the invitation 
 
 This atom isolates that record from the machinery around it. It does not register the credential that follows acceptance, create the identity record the accepted invitee becomes, issue the session, or sequence those steps; each is another pattern's, which the app chooses. It answers one question, from the invitation record alone.
 
-The declined terminal is what separates Invitation from a bearer capability at the EOS (Essence of Software — Daniel Jackson's framework for freestanding, composable concepts) Pass 2 boundary. Both use bearer-token transport (whoever holds the token can use it), both are time-bounded, both can be revoked. The difference is that the declined outcome is one the atom records — an instant stamped when a holder deliberately declined, distinct from a token never presented; who declined is the composing pattern's to record, not this atom's (Non-goal 12, External check 5). A capability's bearer either redeems it or does not, and the non-use is not an outcome the system records.
+The declined terminal is what separates Invitation from a bearer capability at the Pass 2 boundary of *The Essence of Software* (Daniel Jackson's framework for freestanding, composable concepts). Both use bearer-token transport (whoever holds the token can use it), both are time-bounded, both can be revoked. The difference is that the declined outcome is one the atom records — an instant stamped when a holder deliberately declined, distinct from a token never presented; who declined is the composing pattern's to record, not this atom's (Non-goal 12, External check 5). A capability's bearer either redeems it or does not, and the non-use is not an outcome the system records.
 
-This is a freestanding atom in the EOS sense: its own state, its own five writes and one read, and its own operational principles — single-resolution, expiry-is-derived, opaque invitee at initiation, identity binding at acceptance.
+This is a freestanding atom in the sense of *The Essence of Software*: its own state, its own five writes and one read, and its own operational principles — single-resolution, expiry-is-derived, opaque invitee at initiation, identity binding at acceptance.
 
 </details>
 
@@ -750,7 +750,7 @@ NOTE: composing patterns — an app names the atoms it composes; this pattern na
 - **SOC 2 (Service Organization Control 2 — an audit standard for service-provider security controls) CC6.2 (Common Criteria 6.2: users registered and authorized before credentials are issued)** — the invitation record *is* the registration event, and the composing policy layer's record the authorization (External check 3). [Inviter Reference] names the party who invited; [Acceptance Instant] and [Accepting Identity Reference] are the registration.
 - **NIST (National Institute of Standards and Technology) SP (Special Publication) 800-63A (enrollment and identity proofing)** — the enrollment event maps to the Invitation → accept arc. This atom models the enrollment record; proofing is another pattern's (Non-goal 17).
 
-Standards anchoring here is lighter than for a credential, a session or a bearer capability, and deliberately so: this atom earns its place on EOS Pass 2 conceptual independence rather than on regulatory surface — the declined terminal, single-resolution by write, and identity binding at acceptance are what make it a separate atom instead of a fold into a bearer capability.
+Standards anchoring here is lighter than for a credential, a session or a bearer capability, and deliberately so: this atom earns its place on the conceptual independence of *The Essence of Software*'s Pass 2 rather than on regulatory surface — the declined terminal, single-resolution by write, and identity binding at acceptance are what make it a separate atom instead of a fold into a bearer capability.
 
 It inherits from:
 

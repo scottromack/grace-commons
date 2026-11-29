@@ -28,7 +28,7 @@ Expiry is a written transition rather than a status inferred at read time becaus
 
 The shape is constant across regulated industries: credit-limit holds pending settlement, bed assignments pending admission, inventory reservations pending checkout, room bookings pending check-in, seat holds pending purchase. A resource is encumbered for a bounded window, the encumbrance resolves, and the record of it is itself a regulated asset.
 
-This is a freestanding atom in the EOS (Essence of Software — Daniel Jackson's framework for freestanding, composable concepts) sense — its own state, its own five actions, its own operational principles. It does not implement idempotency under retry, the full audit trail of every observation, or aggregate capacity constraints over a pool. Each is a separate composable atom; see Composition notes.
+This is a freestanding atom in the sense of *The Essence of Software* (Daniel Jackson's framework for freestanding, composable concepts) — its own state, its own five actions, its own operational principles. It does not implement idempotency under retry, the full audit trail of every observation, or aggregate capacity constraints over a pool. Each is a separate composable atom; see Composition notes.
 
 ## What it keeps
 
@@ -666,7 +666,7 @@ What differs across the five: resource semantics, window length, the regulatory 
 
 - **ISO (International Organization for Standardization) 9001:2015 clause 8.5.2 (Identification and traceability)** — the minimum anchor. A resource under provisional commitment must be identifiable and traceable through every transition; the identity model and the per-commitment instants satisfy it directly.
 - **ISO 9001:2015 clause 8.5.4 (Preservation)** — the resource is preserved in its committed state for the window's length; Capability requirement 17 is the operational form.
-- **Basel III liquidity framework (BCBS 238 LCR — the Liquidity Coverage Ratio)** — credit-limit holds and intraday liquidity reservations follow this lifecycle. Terminal absorption matches Basel's expectation that settlement events are facts about the past.
+- **Basel III liquidity framework (BCBS 238, the Liquidity Coverage Ratio)** — credit-limit holds and intraday liquidity reservations follow this lifecycle. Terminal absorption matches Basel's expectation that settlement events are facts about the past.
 - **The Joint Commission, *Provision of Care, Treatment, and Services*** — bed-management and capacity coordination require resource encumbrance to be auditable and time-bounded; Invariant 7 is the structural correlate.
 - **IATA Resolution 830a and related ticketing-time-limit rules** — airline fare-lock and seat-hold semantics formalize the window contract this atom abstracts; the atom is vocabulary-neutral, IATA is one instantiation.
 - **PCI DSS (Payment Card Industry Data Security Standard) Requirement 10 (logging and monitoring)** — for commitments touching cardholder data, every transition must be logged: the journal the atom appends to (Operation 43, Operation 45, Operation 46).

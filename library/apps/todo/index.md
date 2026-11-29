@@ -124,7 +124,7 @@ Claim waits for a bond that carries the caller as a value.
 
 ## Actions
 
-The app's API (application programming interface), generated, never written by hand. Every action but sign in is called with a session, and is gated as the permission need says (App permission 1, App permission 2, App permission 3). A row names no gate and no refusal of the gate: the refusals of an action come in one order, `invalid` for a session Validate refuses (App answer 1), then `denied` for a failed gate, then the checks the row names, in the order it names them, the `not-known` of App check 1, App check 3 and App check 5 standing where Execution Contract Refusal 3 puts it, then each atom's own refusal as the atom's call answers it, passed through unchanged.
+The app's programming interface, generated, never written by hand. Every action but sign in is called with a session, and is gated as the permission need says (App permission 1, App permission 2, App permission 3). A row names no gate and no refusal of the gate: the refusals of an action come in one order, `invalid` for a session Validate refuses (App answer 1), then `denied` for a failed gate, then the checks the row names, in the order it names them, the `not-known` of App check 1, App check 3 and App check 5 standing where Execution Contract Refusal 3 puts it, then each atom's own refusal as the atom's call answers it, passed through unchanged.
 
 | Action | Atoms' actions it calls |
 |---|---|

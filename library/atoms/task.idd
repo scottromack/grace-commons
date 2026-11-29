@@ -51,7 +51,7 @@ Term description: the text the person gives a task — a [Description]; normaliz
 
 #### Description
 
-The user-supplied text of a task, normalized (trim + NFC) before it enters state. It is mutable via [Edit] while [Pending], unique across the active set ([Pending] ∪ [Done]) of its list, and a property of the task rather than its identity.
+The user-supplied text of a task, normalized (trim + Normalization Form C) before it enters state. It is mutable via [Edit] while [Pending], unique across the active set ([Pending] ∪ [Done]) of its list, and a property of the task rather than its identity.
 
 Kind:       Field
 Field of:   Task Record
@@ -619,7 +619,7 @@ The same pattern, three personal-scope domains, identical mechanic. A fourth exa
 
 ### Personal task management
 
-A user opens a notes app and starts a list, `l1`, then types *"buy milk."* The system trims, NFC-normalizes (NFC: Normalization Form C, the Unicode standard's canonical composed form, which gives equivalent characters one standard byte sequence), returns task id `t1`. The user marks `t1` done after the errand, as actor `a1`, then deletes `t1`. A week later, types *"buy milk"* again — accepted; new task id `t2` is issued (no temporal memory in this pattern). Adds *"renew passport"* (task id `t3`), edits it to *"renew passport before Italy trip"* the next day (still `t3`, [Last Edit Instant] updated), leaves it pending for six weeks, eventually deletes `t3` because they renewed via a different channel.
+A user opens a notes app and starts a list, `l1`, then types *"buy milk."* The system trims, normalizes to Normalization Form C (the Unicode standard's canonical composed form, which gives equivalent characters one standard byte sequence), returns task id `t1`. The user marks `t1` done after the errand, as actor `a1`, then deletes `t1`. A week later, types *"buy milk"* again — accepted; new task id `t2` is issued (no temporal memory in this pattern). Adds *"renew passport"* (task id `t3`), edits it to *"renew passport before Italy trip"* the next day (still `t3`, [Last Edit Instant] updated), leaves it pending for six weeks, eventually deletes `t3` because they renewed via a different channel.
 
 ### Reading list
 
@@ -639,7 +639,7 @@ The same user, exercising the rejection surface in one short sequence, all in li
 - Tries to edit `r1` (currently in [Done]) — rejected as [Not Editable].
 - Tries to add *"   "* (whitespace-only) — rejected as [Invalid Description] (empty after trim).
 - Tries to add a 5,000-codepoint description — rejected as [Invalid Description] (exceeds default 1,024 limit).
-- Adds *"café"* — accepted, task id `r2`. Pastes *"café"* in NFD form (Normalization Form D, the decomposed form: `cafe` + combining acute) while `r2`'s description *"café"* in NFC form is in [Pending] — rejected as [Duplicate Active] (NFC normalization unifies the two forms).
+- Adds *"café"* — accepted, task id `r2`. Pastes *"café"* in NFD form (Normalization Form D, the decomposed form: `cafe` + combining acute) while `r2`'s description *"café"* in Normalization Form C is in [Pending] — rejected as [Duplicate Active] (normalizing to Normalization Form C unifies the two forms).
 - Tries to complete an unknown task id — rejected as [Not Known].
 - Deletes `r1`. Now *"buy milk"* is no longer in the active set; a fresh `add("l1", "buy milk")` would succeed with a new task id (`r3`).
 
@@ -652,7 +652,7 @@ Task is a primitive, not a regulated business pattern. It has no direct ISO (Int
 - **Daniel Jackson, *The Essence of Software*** — the conception of a "concept" as a composable, behavioral, freestanding unit of software design. The discipline of *not* absorbing concepts that belong to other concepts.
 - **Eiffel's design-by-contract** — preconditions on add, edit, complete, delete.
 - **Linear temporal logic** — Add-then-Pending and Complete-then-Done expressed as `until` properties.
-- **Unicode Standard Annex #15** — NFC normalization for the description policy.
+- **Unicode Standard Annex #15** — Normalization Form C for the description policy.
 
 A formal-methods version of a similar concept exists in [concept-catalog](https://github.com/dpapathanasiou/concept-catalog/blob/main/concepts/todo.als), expressed in Alloy 6. The Alloy version uses fully opaque Task atoms (`var sig Task {}`) with no description, no identity-by-content, no edit, and no duplicate prevention; its operational principles cover add, complete, and delete over those atoms. Task is *informed by* that structure but is a distinct concept: it adds a task id as identity with description as a mutable property under uniqueness constraint, an edit action, timestamps, normalized comparison rules, and explicit Behavior / Feedback / Examples coverage. Recency-based duplicate prevention, initially absorbed into the spec on the first iteration, was extracted to a separate freestanding concept.
 

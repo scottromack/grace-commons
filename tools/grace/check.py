@@ -122,6 +122,36 @@ def reserved_capitals(grammar_path=None):
 RESERVED_CAPITALS, GRAMMAR_SHAPED = reserved_capitals()
 CAPITAL_WORD = re.compile(r"\b[A-Z][A-Z0-9]+\b")
 
+# Abbreviations (spec-format, *Abbreviations only for named standards*; Scott 2026-11-28 8:12 AM
+# Central: "They save a few bytes on a page but cost untold lookup costs"): an all-capitals token
+# of 2 to 7 letters in an atom or an app page is the name of a published standard, law or
+# regulation, a dictionary word on the whitelist, a reserved token, or a finding. GRACE is the
+# language's own name, not an abbreviation.
+ABBREVIATION_WHITELIST = {"SMS", "GPS", "URL", "HTML", "US", "USA", "ID", "PDF", "FAQ"}
+NAMED_STANDARDS = {
+    # privacy, health, finance and records law and regulation
+    "HIPAA", "GDPR", "CCPA", "CPRA", "COPPA", "TCPA", "CASL", "CAN", "SPAM", "SOX", "BSA",
+    "FATF", "FINRA", "FRCP", "UETA", "EPCS", "CFR", "BCBS",
+    # standards bodies' numbered standards, cited with their number
+    "ISO", "IEC", "RFC", "NIST", "SP", "FIPS", "IEEE", "ANSI", "INCITS", "ICH", "PCI", "DSS",
+    # published specifications and frameworks, by name
+    "FHIR", "CDA", "LOINC", "SNOMED", "CT", "UCUM", "PMBOK", "ITIL", "OWASP", "ASVS",
+    "SAML", "OIDC", "JWT", "SCIM", "XMPP", "XEP", "AMQP", "SMTP", "HTTP", "JSON", "XML",
+    "RDF", "PROV", "BPMN", "UML", "SHA", "HMAC", "RSA", "ECDSA", "CLDR", "ASCII",
+}
+ABBREVIATION = re.compile(r"(?<![A-Za-z0-9_-])([A-Z]{2,7})(?![A-Za-z0-9_])")
+
+
+def abbreviations(line: str) -> list[str]:
+    """The all-capitals tokens of one page line that are no named standard, whitelisted word,
+    reserved token or the language's name; code spans, link targets and addresses scrubbed."""
+    t = re.sub(r"`[^`]*`", " ", line)
+    t = re.sub(r"\]\([^)]*\)", "]", t)
+    t = re.sub(r"https?://\S+", " ", t)
+    return [w for w in ABBREVIATION.findall(t)
+            if w not in RESERVED_CAPITALS and w not in GRAMMAR_SHAPED and w != "GRACE"
+            and w not in ABBREVIATION_WHITELIST and w not in NAMED_STANDARDS]
+
 
 def unreserved_capitals(text: str) -> tuple[list[str], list[str]]:
     """(grammar-shaped, other) upper-case words in a rule that are not reserved.
@@ -470,7 +500,8 @@ ADVISORY = {"W-or-word", "W-watch-word", "W-term-unused", "W-lowercase-after",
             "D-decl-modal", "D-decl-selfref", "D-decl-unresolved",
             "K-check-bare", "S-action-unused", "E-not-exclusive",
             "W-unstated-exception", "B-bond-unmet", "B-bond-ambiguous", "B-bond-on-end-idle", "B-record-no-need",
-            "A-default-none"}  # advisory until the defaults sweep has run, then a gate (2026-11-28)
+            "A-default-none",  # advisory until the defaults sweep has run, then a gate (2026-11-28)
+            "A-abbreviation"}  # advisory until the atoms and app pages are at 0, then a gate (2026-11-29)
 # D-tombstone-form gates: a tombstone in any other shape reserves nothing
 # A declaration may carry arithmetic and comparison where a rule carries no
 # arithmetic (Closed vocabulary 9, Closed vocabulary 11) — which is where
@@ -849,6 +880,21 @@ def tree_order(lines: list[str]) -> bool:
         elif not fence and h2_name(ln) is not None:
             return h2_name(ln).strip() == "What it is"
     return False
+
+
+def abbreviation_findings(path: Path, lines: list[str]) -> list[Finding]:
+    """A-abbreviation on an atom or an app page, above `## Status` (the Ledger below it is history)."""
+    out: list[Finding] = []
+    for k, raw in enumerate(lines, start=1):
+        if raw.startswith("## Status"):
+            break
+        if re.fullmatch(r"\s*(?:1\.|[-*])\s+TOC\s*", raw):
+            continue  # kramdown's placeholder for the generated table of contents ({:toc}), machine text
+        for w in abbreviations(raw):
+            out.append(Finding(path, k, "A-abbreviation", f"{w}: an abbreviation that names no published "
+                               f"standard, law or regulation; write it out (spec-format, *Abbreviations only "
+                               f"for named standards*)"))
+    return out
 
 
 def scan(path: Path) -> list[Finding]:
@@ -1606,6 +1652,11 @@ def scan(path: Path) -> list[Finding]:
             if k < status_at and "*Default:* none" in raw:
                 add(k, "A-default-none", "`*Default:* none`: give the knob a sensible default a deployment may override "
                     "(spec-format, *Defaults, not decisions*)")
+
+    # an abbreviation that names no published standard (advisory until the atoms and the app pages
+    # are at 0, then a gate; spec-format *Abbreviations only for named standards*, Scott 2026-11-28)
+    if path.parent.name == "atoms":
+        findings += abbreviation_findings(path, lines)
     return findings
 
 
@@ -2236,6 +2287,8 @@ def main(argv: list[str]) -> int:
         findings += pattern_id_findings(root)
         findings += map_findings(root)
         findings += bond_findings(root)
+        for app in sorted((root / "library" / "apps").glob("*/index.md")):
+            findings += abbreviation_findings(app, app.read_text(encoding="utf-8").split("\n"))
     findings.sort(key=lambda f: (str(f.path), f.line, f.code))
     for f in findings:
         try:

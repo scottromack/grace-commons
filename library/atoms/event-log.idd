@@ -421,9 +421,9 @@ Event Log is a foundational primitive, and these standards bear on it:
 - **GDPR (General Data Protection Regulation — the European Union's data-protection law) Article 17** — the right to erasure, which requires true deletion of recorded content; a composing erasure pattern's obligation, never met by an edit to this log (Erasure 2, Erasure 3).
 - **W3C (World Wide Web Consortium — the web standards body) Activity Streams 2.0** — JSON (JavaScript Object Notation — a lightweight text format for structured data) format for activity feeds; treats activities as events with actor / verb / object structure.
 - **Event Sourcing literature** — Greg Young's early write-ups; Martin Fowler's *Event Sourcing*; foundational pattern in domain-driven design.
-- **Database write-ahead logging (WAL)** — the same primitive at the storage layer; ARIES (Algorithms for Recovery and Isolation Exploiting Semantics — a classic database crash-recovery method) recovery, PostgreSQL WAL, MySQL binlog.
+- **Database write-ahead logging** — the same primitive at the storage layer; ARIES (Algorithms for Recovery and Isolation Exploiting Semantics — a classic database crash-recovery method) recovery, PostgreSQL's write-ahead log, MySQL binlog.
 - **Distributed-systems replication logs** — Kafka topics, Raft logs, Paxos value logs.
-- **Version control** — Git's commit log is an Event Log with cryptographic tamper-evidence (a Merkle DAG — a directed acyclic graph whose nodes are linked by cryptographic hashes, so any change to history is detectable) layered on top.
+- **Version control** — Git's commit log is an Event Log with cryptographic tamper-evidence (a Merkle directed acyclic graph, whose nodes are linked by cryptographic hashes, so any change to history is detectable) layered on top.
 
 It inherits from:
 
