@@ -63,11 +63,14 @@ The atom keeps no records. It keeps three parts of an app's render, each derived
   Layout 9: The layout MUST NOT declare a design token.
   Layout 19: The layout MUST NOT declare a style rule.
   Layout 10: The app MUST set EVERY style in a style home.
-  Layout 11: The layout MUST follow the system's colour scheme preference, with no transition shown on a change of the preference, by the mechanism the `ThemeProvider` of `shadcn/ui` documents for the preference (at this writing the props `attribute="class"`, `defaultTheme="system"`, `enableSystem` AND `disableTransitionOnChange`).
+  Layout 11: The layout MUST follow the system's colour scheme preference by the mechanism the `ThemeProvider` of `shadcn/ui` documents for the preference.
+  Layout 20: The layout MUST show no transition on a change of the colour scheme preference.
   Layout 12: The render MUST NOT show a theme toggle.
   Layout 13: The layout MUST NOT use the layout of the `Sidebar` block of `shadcn/ui`.
   NOTE: the page shell (the grid, the sticky header and the nav) is the layout's own, and the components of `shadcn/ui` sit inside it.
   ```
+
+NOTE: the mechanism of Layout 11 and Layout 20, at this writing — the props `attribute="class"`, `defaultTheme="system"`, `enableSystem` and `disableTransitionOnChange` of the `ThemeProvider` of `shadcn/ui`.
   Term part: one piece of a page's content: a group of the read's answer, one record the answer holds, a side note, an action's form, a control that calls an action, or the name of a field.
 
   Term role: what a part is for, which names the element that marks the part up: a group, `section`; one record, `article`; a side note, `aside`; an action's form, the element named form; a control that calls an action, `button`; the name of a field, `label`.
@@ -122,7 +125,8 @@ The atom keeps no records. It keeps three parts of an app's render, each derived
   Term message: the words the render shows a person for one refusal an action of the app answers, or for state-unavailable, which every action answers (Execution Contract Read 1): what happened, then what to do.
 
   ```
-  Message 1: EVERY refusal an action of the app answers, AND state-unavailable, MUST show a message.
+  Message 1: EVERY refusal an action of the app answers MUST show a message.
+  Message 11: A state-unavailable answer of an action of the app MUST show a message.
   Message 2: EVERY message MUST carry a what happened AND a what to do.
   Message 3: A message MUST NOT show a refusal code.
   Message 7: A message MUST NOT show an id.
@@ -186,7 +190,7 @@ Operation 1: [Open Page] MUST answer the [Page] the page map gives at the path, 
 Operation 2: IF the page map holds no page at the path THEN [Open Page] MUST answer not-found AND show the message of not-found in the main region of the layout, with a link to the first page, on a screen that is no page of the page map (Invariant 2.1).
 Operation 3: IF the page has a read THEN [Open Page] MUST call the page's read AND show the read's answer.
 Operation 4: IF the page's read answers a refusal THEN [Open Page] MUST show the refusal's message (Message 1).
-Operation 9: IF the page's read answers state-unavailable THEN [Open Page] MUST show the message of state-unavailable (Message 1) in the main region of the layout.
+Operation 9: IF the page's read answers state-unavailable THEN [Open Page] MUST show the message of state-unavailable in the main region of the layout (Message 11).
 ```
 
 #### Not Found
@@ -220,7 +224,8 @@ Operation 5: IF the app's action IS IN the callable actions of the page THEN [Ca
 Operation 6: IF the app's action answers the action's success THEN [Call Action] MUST answer the page the render shows (Page map 7, Page map 8, Page map 9, Page map 11).
 Operation 7: IF the app's action answers a refusal THEN [Call Action] MUST answer the refusal AND show the refusal's message on the page the action was called from (Message 4, Message 10).
 Operation 10: IF the app's action answers state-unavailable THEN [Call Action] MUST answer state-unavailable AND show the message of state-unavailable on the page the action was called from (Message 4, Message 10).
-Operation 8: IF the app's action IS NOT IN the callable actions of the page THEN [Call Action] MUST NOT call the app's action AND MUST answer the page the action was called from.
+Operation 8: IF the app's action IS NOT IN the callable actions of the page THEN [Call Action] MUST NOT call the app's action.
+Operation 11: IF the app's action IS NOT IN the callable actions of the page THEN [Call Action] MUST answer the page the action was called from.
 ```
 
 #### Refusal
@@ -238,7 +243,8 @@ Projection: refusal
 
 - **Invariant 1 — Every refusal reaches the person in plain words.**
   ```
-  Invariant 1.1: EVERY refusal an action of the app answers, AND state-unavailable, MUST reach the person as a message that says what happened AND what to do.
+  Invariant 1.1: EVERY refusal an action of the app answers MUST reach the person as a message that says what happened AND what to do.
+  Invariant 1.4: A state-unavailable answer of an action of the app MUST reach the person as a message that says what happened AND what to do.
   Invariant 1.2: A message MUST NOT carry a refusal code.
   Invariant 1.3: A message MUST NOT carry an id.
   ```
