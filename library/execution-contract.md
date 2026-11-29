@@ -263,6 +263,20 @@ The interface is a **gray box** (Scott, 2026-11-25 3:23 PM Central: "I think I w
 
 **No cross-atom DB joins.** A join across two atoms' tables outside their queries is governed by neither atom's page, has no guards or refusals, and breaks silently when either atom's schema changes. A read that needs two atoms' data joins their queries in a pure function, `join(AtomA.query(name), AtomB.query(name))`: the two reads are the direct effects, and the join has no IO.
 
+### An app and its atoms in conflict
+
+An app never requires what one of its atoms forbids (Scott, 2026-11-28 1:04 PM Central, "yes to all recommendations", on the comparison of SpecDD and GRACE lang, its section 6). Atom interface 1 already holds this at run time: an app changes an atom's records only through the atom's own actions, and an action refuses what its atom's rules forbid. The two rules below state it, so the conflict is found when the app is read and not when a call is refused.
+
+Term app line: a glue line, an App check or a bond instance of an app.
+
+Term record verbs: require, hold.
+
+```
+App conflict 1: An app line MUST NOT require an act that a rule of an atom of the app forbids.
+App conflict 2: IF a rule of an app applies to an act AND a rule of an atom of the app applies to the act AND the two rules differ in strictness THEN the stricter of the two rules MUST hold.
+NOTE: A pair of rules either rule meets is a finding of the app. It is settled by changing one of the two patterns, never by choosing either rule. The one stated exception is Database 6: a purge or scrub that another specification declares under Database 4 removes what an atom's no-removal rules keep, and it is answered by that specification's records, so it is no conflict. check.py gates the half a form reader decides, B-app-forbids: a glue line or an App check that requires an atom's action in a state whose rule refuses it.
+```
+
 ### The pipeline applies to app actions
 
 An app action runs the full four-step pipeline at the app's level: its Step 3 holds the atom calls in the flow's order, and the multi-write atomicity obligation spans every atom's records it writes. An app's read is its atoms' queries, direct effects, followed by a pure join: the app owns no records, it derives.

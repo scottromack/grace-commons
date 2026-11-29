@@ -2008,6 +2008,54 @@ def instance_findings(app: Path, text: str, mine: list[dict], words: dict[str, s
     return out
 
 
+STATE_REFUSAL = re.compile(r"^([A-Z][a-z]+(?: [a-z]+)* \d+[a-z]?): IF the ([a-z][a-z ]*?) state EQUALS ([a-z][a-z-]*) "
+                           r"THEN \[([^\]]+)\] MUST answer ([a-z][a-z-]*)", re.M)
+
+
+def state_refusals(text: str) -> dict[str, list[tuple[str, str, str, str]]]:
+    """An atom's rules that refuse one action in one state, in the one form a form reader decides:
+    `IF the <record> state EQUALS <state> THEN [<Action>] MUST answer <code>`, the code no ok. Each action
+    with its (record, state, code, label) rows."""
+    out: dict[str, list[tuple[str, str, str, str]]] = {}
+    for label, record, state, action, code in STATE_REFUSAL.findall(text):
+        if code != "ok":
+            out.setdefault(action, []).append((record, state, code, label))
+    return out
+
+
+def forbids_findings(app: Path, text: str, atoms: dict[str, str]) -> list[Finding]:
+    """B-app-forbids, Execution Contract App conflict 1 (unit `execution contract: an app never requires what its
+    atom forbids`, Scott 2026-11-28 1:04 PM Central): a glue line or an App check that requires an atom's action
+    in a state the atom's own rule refuses it in. `atoms` maps each atom title the app page names to the atom's
+    text. Only the half a form reader decides is read: a clause the modal MUST governs (never MUST NOT, never a
+    MUST answer, which is the app's own refusal) naming `<atom>'s <action>` and the refused state as a phrase,
+    `a <state> <record>` or `<record> state EQUALS <state>`."""
+    out: list[Finding] = []
+    refusals = {title: state_refusals(t) for title, t in atoms.items()}
+    in_glue = False
+    for i, line in enumerate(text.splitlines(), 1):
+        if line.startswith("## "):
+            in_glue = line.strip() == "## Glue"
+        if not (line.startswith("App check ") or (in_glue and "{birth:" in line)):
+            continue
+        for clause in re.split(r"\bMUST\b", line)[1:]:
+            c = clause.strip()
+            if c.startswith("NOT") or c.startswith("answer"):
+                continue
+            for title, rows in refusals.items():
+                for action, refused in rows.items():
+                    if not re.search(rf"\b{re.escape(title)}'s {re.escape(action)}\b", c):
+                        continue
+                    for record, state, code, label in refused:
+                        said = (rf"(?<!not )\b(?:a|an|the|each|every) {re.escape(state)} {re.escape(record)}\b",
+                                rf"\b{re.escape(record)} state EQUALS {re.escape(state)}\b")
+                        if any(re.search(r, c) for r in said):
+                            out.append(Finding(app, i, "B-app-forbids",
+                                               f"the line requires {title}'s {action} of a {state} {record}, which "
+                                               f"{title}'s {label} refuses as {code} (Execution Contract App conflict 1)"))
+    return out
+
+
 def app_findings(root: Path, lines: list[dict], kinds: dict, words: dict[str, str], types: set[str]) -> list[Finding]:
     """Bond 10: a need of an app's atoms that meets no offer of the app's atoms fails the app."""
     findings: list[Finding] = []
@@ -2036,6 +2084,10 @@ def app_findings(root: Path, lines: list[dict], kinds: dict, words: dict[str, st
                                         "that names no existence read under calls, so the app cannot make the key check "
                                         "(bonds.md Key 21 to 26)"))
         findings += instance_findings(app, app.read_text(encoding="utf-8"), mine, words, types)
+        atom_texts = {t.strip("*"): (root / "library" / "atoms" / f"{slug}.idd").read_text(encoding="utf-8")
+                      for t, slug in APP_ATOM_TITLE.findall(app.read_text(encoding="utf-8"))
+                      if (root / "library" / "atoms" / f"{slug}.idd").exists()}
+        findings += forbids_findings(app, app.read_text(encoding="utf-8"), atom_texts)
         cycle = need_cycle(mine, words, types)
         if cycle:
             findings.append(Finding(app, 1, "B-app-cycle",
