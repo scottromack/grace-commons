@@ -162,7 +162,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints commitment id. Needs key actor id; journal commitment events. Offers key commitment id.
 
-**[Punch Card](./atoms/punch-card.idd)** (533 lines). Punch Card is a shop's punch card: a punch card collects one stamp per purchase, and a punch card that has reached its goal, five stamps where the shop sets no other number, is traded for one free item.
+**[Punch Card](./atoms/punch-card.idd)** (535 lines). Punch Card is a shop's punch card: a punch card collects one stamp per purchase, and a punch card that has reached its goal, five stamps where the shop sets no other number, is traded for one free item.
 
 - No bond lines yet.
 
