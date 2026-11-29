@@ -164,6 +164,12 @@ The mayor stated each once at five in its owner, by the 2026-10-22 placement (ho
 - **the cap's measure**: the Term string cap and Term bounds entries restating how Input 2 counts a cap (on the value as the call carries it, and again as the seam leaves it). Seven: Approval Step, Consent, Invitation, Personal Todo, Session, Subscription and State Machine. Stated once at Execution Contract Input 2.
 - **the cap's floor**: a Capability requirement saying a deployment MAY declare the cap ONLY IF it EXCEEDS 0 PER Input 2 (State Machine: Capability requirement 7), written per atom. Five: Actor Identity, Money, Permissions, State Machine and Tamper Evidence. Stated once at Execution Contract Input 2, for a string's length.
 
+## Left the Watch list at the no clock allowance unit, 2026-11-29
+
+The mayor stated it once at five in its owner, the Execution Contract (how the system behaves lives there), under settle.md *Repeats* and the maintainer's 2026-11-03 17:15Z ruling, in the maintenance window, on officer-2's note in the State Machine Final Critique 30 settle, and reports it as a ruling the maintainer may reverse by one line. The name never stood on the Watch list: the count was read from the pages at 8bb4be94 (`grep -ln '^Term now:.*clock allowance' library/atoms/*.idd`). No atom changes in the unit; each page's line is left to its next round.
+
+- **no clock allowance spent**: a Term now line saying which operations compare a call's reading of now with an instant another call stamped, and that the atom spends no clock allowance there, the agreement of the two calls' clocks being the deployment's. Eight: Actor Identity, Assignment, Consent, Invitation, Notification, Owed Record, State Machine and Subscription. Stated once at Execution Contract Logic confinement 18.
+
 ## Left the Watch list at the term entry kind unit, 2026-11-27
 
 The mayor stated it once at five in its owner, spec-format.md (how a term entry reads), in the maintenance window, under settle.md *Repeats* and the maintainer's 2026-11-03 17:15Z ruling, and reports it as a ruling the maintainer may reverse by one line.
