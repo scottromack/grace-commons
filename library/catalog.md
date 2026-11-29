@@ -158,7 +158,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - No bond lines yet.
 
-**[Profile](./atoms/profile.idd)** (549 lines). Profile holds who a person is to other people: their email and, where they set one, a user name, under the actor id the system knows them by.
+**[Profile](./atoms/profile.idd)** (551 lines). Profile holds who a person is to other people: their email and, where they set one, a user name, under the actor id the system knows them by.
 
 - Needs key actor id. Offers follow-up Destroy.
 

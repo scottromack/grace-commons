@@ -56,7 +56,7 @@ Term normalized email: an email as the call carries it, with its leading and tra
 
 Term valid emails: the normalized emails that are valid email addresses as the HTML Living Standard defines them for the input element's E-mail state; every such address is written in ASCII, so lowering A to Z lowers every letter it holds.
 
-Term email cap: 254 code points where a deployment declares none, the longest address the path of RFC 5321 (Simple Mail Transfer Protocol), section 4.5.3.1.3, carries: 256 octets less its two angle brackets; the normalized email alone is measured against it, never the email as the call carries it, and Operation 2 is this atom's answer in place of Execution Contract Input 2.
+Term email cap: 254 code points where a deployment declares none, the longest address the path of RFC 5321 (Simple Mail Transfer Protocol), section 4.5.3.1.3, carries: 256 octets less its two angle brackets; the normalized email alone is measured against it, never the email as the call carries it, and Operation 2 is this atom's answer in place of Execution Contract Input 2's count of the email and its invalid-request answer, the rest of Input 2 standing.
 
 #### Email
 
@@ -70,7 +70,7 @@ Term user name: the text a person may give to be called by — a [User Name]; he
 
 Term trimmed user name: a user name as the call carries it, with its leading and trailing whitespace taken off (GRACE-lang Term blank).
 
-Term user name cap: the bound on a trimmed user name's length, in code points; 64 where a deployment declares none; the trimmed user name alone is measured against it, never the user name as the call carries it, and Operation 3 is this atom's answer in place of Execution Contract Input 2.
+Term user name cap: the bound on a trimmed user name's length, in code points; 64 where a deployment declares none; the trimmed user name alone is measured against it, never the user name as the call carries it, and Operation 3 is this atom's answer in place of Execution Contract Input 2's count of the user name and its invalid-request answer, the rest of Input 2 standing.
 
 #### User Name
 
@@ -326,7 +326,7 @@ Projection: found
 The answer [Read Profile] and [Find By Email] give when no profile carries the actor id or the normalized email, and for a profile that was destroyed (Operation 16, Operation 19, Profile 6), and the answer [Destroy] gives when no profile carries the actor id (Operation 24); it carries nothing, and it is no rejection.
 
 Kind:       Member
-Member of:  the Read Profile answer
+Member of:  the Read Profile answer and the Destroy answer
 Role:       Outcome
 Projection: none
 
@@ -399,7 +399,8 @@ A [Set User Name] is undone by a [Set User Name] carrying the earlier user name,
 ```
 Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Order 1 through 2, Execution Contract Read 1 through 6, Execution Contract Refusal 1 AND Execution Contract Input 1 through 4.
 Capability requirement 2: The deployment MUST supply now at the seam.
-Capability requirement 3: The deployment MAY declare the user name cap AND the email cap.
+Capability requirement 3: The deployment MAY declare the user name cap PER Execution Contract Input 2.
+Capability requirement 4: The deployment MAY declare the email cap PER Execution Contract Input 2.
 ```
 
 ## Needs
@@ -456,7 +457,7 @@ Profile is a primitive with no regulatory anchor. It inherits from:
 
 ### Generation acceptance
 
-Acceptable when the checks below are provable to an external auditor from the profiles the database holds, with their earlier versions (Execution Contract Database 5, Execution Contract Generation acceptance 1). The input a call gave is no record of the database, so that [Create] carried it as given (Execution Contract Input 4) lives at the seam, outside the auditor's frame; a destroyed profile leaves no version to check (Profile 6). The atom is not regulated and carries no adversarial scenarios.
+Acceptable when the checks below are provable to an external auditor from the profiles the database holds, with their earlier versions (Execution Contract Database 5, Execution Contract Generation acceptance 1). The input a call gave is no record of the database, so that [Create] carried it as given (Execution Contract Input 4) lives at the seam, outside the auditor's frame; a destroyed profile leaves no version to check (Profile 6). Check 1.6 reads the email cap and the user name cap from the deployment's declaration, since no profile carries a cap (Execution Contract Input 2, Execution Contract Conformance 9). The atom is not regulated and carries no adversarial scenarios.
 
 #### Conformance checks
 
@@ -465,7 +466,8 @@ Check 1.1: An auditor MUST find EVERY profile carrying owner, email AND creation
 Check 1.2: An auditor MUST find no two profiles sharing an owner, AND no two sharing an email, at any commit (Invariant 1.1, Invariant 1.2).
 Check 1.3: An auditor MUST find EVERY profile's email trimmed AND written with no letter A to Z (Invariant 2.1, Profile 1).
 Check 1.4: An auditor MUST find, across two successive versions of a profile, the owner, the email AND the creation instant unchanged (Profile 3, Profile 4, Profile 5).
-Check 1.5: An auditor MUST find EVERY profile's email in the valid emails and within the email cap, AND no user name over the user name cap (Invariant 3.1, Invariant 3.2, Invariant 3.3).
+Check 1.5: An auditor MUST find EVERY profile's email in the valid emails (Invariant 3.1).
+Check 1.6: An auditor MUST read the email cap AND the user name cap from the deployment's declaration, AND find EVERY profile's email within the email cap AND no user name over the user name cap (Invariant 3.2, Invariant 3.3; Execution Contract Input 2).
 ```
 
 NOTE: EVERY check names the rule the check tests.
@@ -529,7 +531,7 @@ Term cited: actor id: Declarations.
 ```
 status: doing
 formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Lean replaces the model layer
-last gate: 2026-11-29 — Final Critique 1, a full round (three readers: GRID opencode/gpt-6-luna, EOS opencode/glm-5.3-flash, Linus opencode-go/beam-free; the Claude reader off), frozen at c30569cf — foundational count 1 after the blind second triage, cured, not clean, no sample; the three readers reported no foundational finding (Linus rated one foundational, Read Profile's clause that an actor id over its cap answers none, which cites a cap nothing declares: both triages placed it refining, A defect, and it is cured by taking the clause out); the blind second triage (one cold reader on Opus 5.5) placed one foundational, Kind A, cause coverage, that no reader raised: the email cap and the user name cap are measured on the normalized and the trimmed value (Operation 2, Operation 3) while Execution Contract Input 2 counts a cap on the value as the call carries it, and does not say whether a page's own measure replaces Input 2's count, so a create with a user name of 65 code points that trims to 2 answered ok on one build and invalid-request on another, cured by Term email cap and Term user name cap saying the normalized or trimmed value alone is measured and that Operation 2 and Operation 3 are this atom's answer in place of Input 2; refining, cured: Read Profile's over-cap clause and case row, the value sets line (the Read Profile and Destroy answers), the None entry (Destroy answers none too), the qualifiers line to the form GRACE-lang gives (v0.77), the Ok entry (a bare ok needs none, Execution Contract), Composition note 2 (the same transaction as [Destroy]), Operation 11 (give), Invariants 1.1 and 1.2 (the standard sentence), the email cap as a default a deployment may declare (Capability requirement 3), a user name carried as blank on found, and Invariant 3.1 through 3.3 with Check 1.5 (a stored email is valid and within its cap, a stored user name within its cap); refuted or rhetorical, left: the reads' own answers against Query 5 (Query 5 keeps a specification's own answer), Kind on the Term lines, storage-failure on a no-write call (Read 4), the refusal order (Refusal 1), A to Z in Invariant 2.1, the ASCII and unglossed-acronym lines (HTML is whitelisted, RFC 5321 is spelled out); model redraw: none, the page has no model
+last gate: 2026-11-29 — Final Critique 2, a delta round (diff base c30569cf, 14 labels, the reach of Final Critique 1's settle a2910f5c), one reader (Linus opencode-go/beam-free; GRID and EOS not run; the Claude reader off), frozen at a2910f5c — foundational count 1 after the blind second triage, cured, not clean, no sample; the first triage counted none (Linus rated one foundational, that Invariant 1.1 and Invariant 1.2 are not the standard sentence, refuted: the declared record type is Profile Record, whose regular plural is the sentence's own, the IR reads both invariants as keys over it, and the finder's cure reads no key at all); the blind second triage (one cold reader on Opus 5.5) placed one foundational, Kind A, cause coverage, that no reader raised: Check 1.5 measured every profile against the email cap and the user name cap, which no profile carries and which Execution Contract Input 2 says a check reads from the instance, while the Generation acceptance proves the checks from the profiles alone, so one auditor measured against the default and another against the deployment's declared cap, cured by Check 1.5 keeping the valid-email half, a new Check 1.6 reading both caps from the deployment's declaration, and the Generation acceptance saying so; refining, cured: Capability requirement 3 split into Capability requirement 3 and 4, each cap PER Execution Contract Input 2, Term email cap and Term user name cap narrowed to Input 2's count and its invalid-request answer, None's Member of line naming the Read Profile answer and the Destroy answer; refuted or rhetorical, left: Operation 11's give (Term effect verbs), Read Profile's missing over-cap clause (no actor id cap exists), the checker's HTML and RFC lines (HTML is on the whitelist, RFC 5321 is a named standard glossed at its first use); model redraw: none, the page has no model; 2026-11-29 — Final Critique 1, a full round (three readers: GRID opencode/gpt-6-luna, EOS opencode/glm-5.3-flash, Linus opencode-go/beam-free; the Claude reader off), frozen at c30569cf — foundational count 1 after the blind second triage, cured, not clean, no sample; the three readers reported no foundational finding (Linus rated one foundational, Read Profile's clause that an actor id over its cap answers none, which cites a cap nothing declares: both triages placed it refining, A defect, and it is cured by taking the clause out); the blind second triage (one cold reader on Opus 5.5) placed one foundational, Kind A, cause coverage, that no reader raised: the email cap and the user name cap are measured on the normalized and the trimmed value (Operation 2, Operation 3) while Execution Contract Input 2 counts a cap on the value as the call carries it, and does not say whether a page's own measure replaces Input 2's count, so a create with a user name of 65 code points that trims to 2 answered ok on one build and invalid-request on another, cured by Term email cap and Term user name cap saying the normalized or trimmed value alone is measured and that Operation 2 and Operation 3 are this atom's answer in place of Input 2; refining, cured: Read Profile's over-cap clause and case row, the value sets line (the Read Profile and Destroy answers), the None entry (Destroy answers none too), the qualifiers line to the form GRACE-lang gives (v0.77), the Ok entry (a bare ok needs none, Execution Contract), Composition note 2 (the same transaction as [Destroy]), Operation 11 (give), Invariants 1.1 and 1.2 (the standard sentence), the email cap as a default a deployment may declare (Capability requirement 3), a user name carried as blank on found, and Invariant 3.1 through 3.3 with Check 1.5 (a stored email is valid and within its cap, a stored user name within its cap); refuted or rhetorical, left: the reads' own answers against Query 5 (Query 5 keeps a specification's own answer), Kind on the Term lines, storage-failure on a no-write call (Read 4), the refusal order (Refusal 1), A to Z in Invariant 2.1, the ASCII and unglossed-acronym lines (HTML is whitelisted, RFC 5321 is spelled out); model redraw: none, the page has no model
 
 open: none
 ```
