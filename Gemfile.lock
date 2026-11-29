@@ -1,7 +1,7 @@
 GIT
   remote: https://github.com/scottromack/jtd-inks.git
-  revision: a57848e79b90dcad3777d257bfd280f520ce2973
-  ref: a57848e79b90dcad3777d257bfd280f520ce2973
+  revision: 748f9fb6b5ecf30822794c038fd7810376c1a5bb
+  ref: 748f9fb6b5ecf30822794c038fd7810376c1a5bb
   specs:
     just-the-docs (0.12.0)
       jekyll (>= 3.8.5)
