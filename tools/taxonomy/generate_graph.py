@@ -187,13 +187,17 @@ def corpus_stats(root, cards):
             capture_output=True, text=True, check=True).stdout.strip())
     except (OSError, ValueError, subprocess.CalledProcessError):
         commits = None
-    # an app page is no pattern, so `patterns` and `done` leave it out; `apps` and `done_apps` count
-    # library/apps/<name>/index.md by its Status token (unit `tooling: an app page takes the done form`)
+    # `apps` and `done_apps` count library/apps/<name>/index.md by its Status token (unit `tooling: an app
+    # page takes the done form`)
     apps = [is_done(status_token(p.read_text(encoding="utf-8")))
             for p in sorted(pathlib.Path(root).glob("library/apps/*/index.md"))]
+    # unit `tooling: compositions are frozen until they dissolve` (Scott 2026-11-29 10:19 AM Central): the
+    # compositions take no more rounds, so `patterns` and `done` count the atoms and the app pages, and
+    # `frozen` counts the compositions, outside the done count's denominator
     return {
-        "patterns": len(cards), "atoms": len(atoms), "compositions": len(comps),
-        "done": sum(c["done"] for c in cards.values()),
+        "patterns": len(atoms) + len(apps), "atoms": len(atoms), "compositions": len(comps),
+        "frozen": len(comps),
+        "done": sum(c["done"] for c in atoms) + sum(apps),
         "done_atoms": sum(c["done"] for c in atoms),
         "done_compositions": sum(c["done"] for c in comps),
         "apps": len(apps), "done_apps": sum(apps),

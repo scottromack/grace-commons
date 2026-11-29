@@ -14,6 +14,8 @@ permalink: /library/compositions/
 </details>
 
 
+**Frozen** (2026-11-29): every composition takes no more review rounds and dissolves into atoms and bonds after 1.0.0; where an atom's page differs, the atom is right (Scott, 2026-11-29). Login and Shared Todo are superseded already.
+
 This folder holds **compositions** — specifications that wire two or more atoms from `atoms/` into a single coherent artifact.
 
 A composition names at least one other pattern in its specification. Where atoms describe self-contained concepts (Task, Duplicate Prevention, Event Log), compositions describe how those concepts come together to do real work — Audit Trail composing Event Log with retention and tamper-evidence; Shared Todo composing Task with Permissions and Assignment; Reserve from Pool composing Reservation with Hold Window and Capacity.

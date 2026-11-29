@@ -13,6 +13,8 @@ nav_order: 24
 {:toc}
 </details>
 
+**Frozen** (2026-11-29): this pattern takes no more review rounds and dissolves into atoms and bonds after 1.0.0; where an atom's page differs, the atom is right.
+
 **Composes:** [Durable Intent](../atoms/durable-intent.idd) · [Sweep](../atoms/sweep.idd) · [Escalation](../atoms/escalation.idd) · [Audit Trail](./audit-trail.md)
 
 ## Summary

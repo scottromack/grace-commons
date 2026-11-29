@@ -13,6 +13,8 @@ nav_order: 5
 {:toc}
 </details>
 
+**Frozen** (2026-11-29): this pattern takes no more review rounds and dissolves into atoms and bonds after 1.0.0; where an atom's page differs, the atom is right.
+
 ## Summary
 
 Notification Fanout connects an event to everyone who wants to hear about it. It is a composition, a pattern built by combining simpler patterns, of two: one that records who is interested in which kind of event (Subscription) and one that creates a delivery record for one recipient and tracks whether it succeeded (Notification). Neither can do the job alone — the first knows who is interested but cannot deliver, the second can record a delivery but cannot decide who should get it.
