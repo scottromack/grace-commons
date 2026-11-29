@@ -112,7 +112,7 @@ App answer 2: sign in, where Credential's Verify answers failed-verification, MU
 
 Term one week: the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone); a done task lies inside it where its completion instant does not precede now by more than that, the instant exactly one week back included (Task's Read; Execution Contract Query 2).
 
-A done task past its week stands on no list the app reads, so every action that runs App check 1 answers `not-known` on it, a second check-off included (refused either way). Task's Add still counts such a task in the active set of its list, so add task of its description answers `duplicate-active` while it stands, and only delete list ends it. Every other answer of an action is the answer of the atom's call that gave it, each rejection passed through unchanged (Execution Contract Constituent failure 1 to Constituent failure 3), with `denied` for a failed gate and for a reassign App check 2 refuses, Permitted's own answer. Recall on a task with no active assignment answers ok, Assignment's Recall For Task's own answer, where reassign answers `not-known` (its row): a recall has nothing to take back and leaves the task as it is, and a reassign has no assignment to give.
+A done task past its week stands on no list the app reads, so every action that runs App check 1 answers `not-known` on it, a second check-off included (refused either way). Every other answer of an action is the answer of the atom's call that gave it, each rejection passed through unchanged (Execution Contract Constituent failure 1 to Constituent failure 3), with `denied` for a failed gate and for a reassign App check 2 refuses, Permitted's own answer. Recall on a task with no active assignment answers ok, Assignment's Recall For Task's own answer, where reassign answers `not-known` (its row): a recall has nothing to take back and leaves the task as it is, and a reassign has no assignment to give.
 
 ## Glue
 
@@ -133,7 +133,7 @@ The app's programming interface, generated, never written by hand. Every action 
 | make list | List's Make List with the caller as author; Permissions' Grant of `author` and `member` on the new list to the caller |
 | rename list | List's Rename List |
 | delete list | Ordering's Read Order of the list, then Task's Delete of each task id it answers (the on end calls of each follow), then List's Delete List (the on end calls follow), in the one transaction |
-| add task | Task's Add (App check 3); Ordering's Place Item, the new task at the bottom |
+| add task | Task's Add (App check 3); Ordering's Place Item of the task Add answers, at the bottom; where the words match a pending task of the list, Add answers the task already there and writes nothing, and Place Item leaves it in its place |
 | edit task | Task's Edit (App check 1) |
 | move task | Ordering's Move Item (App check 1, then App check 5), the place counted in the sequence Ordering's Read Order gives, the done tasks past the week included: a place is a place of that whole sequence, the place read list answers for a task, so a caller who counts only the tasks it sees counts a place short wherever a done task past its week stands ahead of the place it names |
 | delete task | Task's Delete (App check 1; the on end calls follow) |

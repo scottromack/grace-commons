@@ -276,7 +276,7 @@ The message table for the to-do app, one row for each refusal its actions can an
 | `not-active` | reassign | That claim has ended. | Read the list again. |
 | `not-pending` | complete | That task is already done. | Nothing to do. |
 | `not-editable` | edit task | A done task cannot be changed. | Add a new task. |
-| `duplicate-active` | add task, edit task | The list already has that task. | Change the wording, or use the one there. |
+| `duplicate-active` | edit task | The list already has that task. | Change the wording, or use the one there. |
 | `invalid-name` | make list, rename list | That name will not work. | Use a shorter name with no blank start. |
 | `invalid-description` | add task, edit task | That task will not work. | Use a shorter description. |
 | `invalid-place` | move task | There is no such place in the list. | Pick a place within the list. |
