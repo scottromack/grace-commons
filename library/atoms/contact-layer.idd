@@ -152,7 +152,7 @@ Member of:  the open page rejections
 Role:       Rejection
 Projection: not-found
 
-**[Open Page] → [Not Found]:** A person follows an old link to `/lists`, which the to-do app's page map does not hold, so [Open Page] answers [Not Found] and the person reads "That page is not here. Start from the new list page, or open your list's link again." with a link to the first page.
+**[Open Page] → [Not Found]:** A person follows an old link to `/lists`, which the to-do app's page map does not hold, so [Open Page] answers [Not Found] and the person reads "That page is not here. Go to your lists." with a link to the first page, my lists.
 
 ### Call Action
 
@@ -233,17 +233,17 @@ Composition note 2: An app MUST word a message for EVERY refusal its message tab
 
 ### The to-do app
 
-The Shared Todo app ([its page](../apps/todo/index.md)) has sixteen actions and one read, read list. The page map gives read list its page and places every action that acts on a list or a task there (Page map 3); make list, sign in, accept and decline act on nothing read list answers, so each takes a page of its own (Page map 4). Sign out sits in the header, on every page (Layout 1).
+The Shared Todo app ([its page](../apps/todo/index.md)) has seventeen actions and two reads, read my lists and read list. The page map gives each read its page (Page map 2): read my lists' page holds make list, whose new list read my lists answers, and read list's page every action that acts on a list's name or its tasks (Page map 3); sign in, accept and decline act on nothing a read answers, so each takes a page of its own (Page map 4). Sign out sits in the header, on every page (Layout 1).
 
 | Page | Path | Read shown | Actions called from it | Jobs it shows |
 |---|---|---|---|---|
 | Sign in | `/sign-in` | none | sign in | none |
-| New list | `/make-list` | none | make list | none |
+| My lists | `/read-my-lists` | read my lists | make list | 5 |
 | List | `/read-list` | read list | rename list, delete list, add task, edit task, move task, delete task, claim, recall, reassign, complete, invite | 1, 2, 3 and 4 |
 | Invitation | `/accept` | none | accept, decline | none |
 | Every page | (the header) | none | sign out | none |
 
-After make list or accept answers, the render shows the list page of the list it made or joined (Page map 8), and after sign in the first page, the new list page (Page map 9). The app has no read of the lists a person may see, so no page lists a person's lists, and a person reaches a list they did not just make or join by its link.
+My lists is the home page: after sign in the render shows the first page, my lists (Page map 9), and after make list it shows my lists again with the new list in it (Page map 7). After accept it shows the list page of the list joined (Page map 8).
 
 The message table for the to-do app, one row for each refusal its actions can answer, each the atom's own answer passed through or the app's own check:
 
