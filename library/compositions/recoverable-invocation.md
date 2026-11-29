@@ -253,7 +253,7 @@ Term read-your-writes: Capability requirement 8 and Capability requirement 12 to
 - **closure window**
   Term closure window: the duration within which the sweep closes an act whose invocation died, from the intent's recording instant. Conditions 1 and 2; rearranged, the at-risk threshold of [Reconcile] step 5. *Default:* none.
 - **clock allowance**
-  Term clock allowance: the allowance for comparing a reading from one clock with a stamp or instant from another; the section titled *Where the allowance goes* owns where it is spent. *Default:* none.
+  Term clock allowance: the allowance for comparing a reading from one clock with a stamp or instant from another; the section titled *Where the allowance goes* owns where it is spent. *Default:* 1 second (Execution Contract Logic confinement 18); the deployment overrides it at the seam.
 - **intent candidates cap**
   Term intent candidates cap: the most database candidates an `<kind>.escalated` record names, each under reference length cap (reconcile step 3.9, 3.10). Sizes the escalation (Invariant 6). *Default:* none.
 - **retention period**

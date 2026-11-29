@@ -500,7 +500,6 @@ ADVISORY = {"W-or-word", "W-watch-word", "W-term-unused", "W-lowercase-after",
             "D-decl-modal", "D-decl-selfref", "D-decl-unresolved",
             "K-check-bare", "S-action-unused", "E-not-exclusive",
             "W-unstated-exception", "B-bond-unmet", "B-bond-ambiguous", "B-bond-on-end-idle", "B-record-no-need",
-            "A-default-none",  # advisory until the defaults sweep has run, then a gate (2026-11-28)
             "A-abbreviation"}  # advisory until the atoms and app pages are at 0, then a gate (2026-11-29)
 # D-tombstone-form gates: a tombstone in any other shape reserves nothing
 # A declaration may carry arithmetic and comparison where a rule carries no
@@ -1644,7 +1643,7 @@ def scan(path: Path) -> list[Finding]:
         if uses < 1:
             add(k, "W-term-unused", f"`Term {name}` is declared and used nowhere")
 
-    # a knob with no default (advisory; spec-format *Defaults, not decisions*, Scott 2026-11-28): every
+    # a knob with no default (a gate since 2026-11-29; spec-format *Defaults, not decisions*, Scott 2026-11-28): every
     # parameter an atom exposes carries a sensible overridable default; the Ledger below Status is history
     if path.parent.name == "atoms":
         status_at = next((j for j, x in enumerate(lines, start=1) if x.startswith("## Status")), len(lines) + 1)
