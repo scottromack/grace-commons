@@ -1655,7 +1655,7 @@
   "composes": [
    "lease"
   ],
-  "done": false,
+  "done": true,
   "invariants": 9,
   "kind": "composition",
   "models": {
@@ -1671,7 +1671,7 @@
    "PCI DSS",
    "SOX"
   ],
-  "status": "doing",
+  "status": "done \u2014 2026-11-29",
   "substrates": [
    "audit-trail"
   ],
