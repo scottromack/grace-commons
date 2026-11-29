@@ -10,7 +10,7 @@ nav_order: 8
 
 Every atom and app in one page, small enough to keep loaded whole: what each one is, the ids it mints, and what it needs and offers, by bond kind and declared word ([Bonds](./bonds.md), [Declarations](./declarations.md)). Read this first; open a page only for its rules. The [bond graph](./graph.md) draws the same needs and offers.
 
-53 atoms, 44 with bond lines; 1 app(s).
+54 atoms, 44 with bond lines; 1 app(s).
 
 ## Atoms
 
@@ -61,6 +61,10 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 **[Consent](./atoms/consent.idd)** (877 lines). Consent records a person's agreement to have their personal data used for one named purpose, such as "marketing emails" or "behavioural analytics": when the agreement was given, who collected it, what it covers, and how it ends — the person withdraws it, or it runs out because a time limit was set at grant.
 
 - Mints consent id. Needs key actor id. Offers key consent id.
+
+**[Contact Layer](./atoms/contact-layer.idd)** (356 lines). Contact Layer is what a person sees and touches of an app: one page frame that every page of the app sits in, one page for each read the app answers and one for each action that acts on nothing a read shows, and a message for every refusal, saying what happened and what to do, in plain words.
+
+- No bond lines yet.
 
 **[Credential](./atoms/credential.idd)** (978 lines). Credential answers one question: *does this presented material belong to this principal, for this kind of credential?*
 

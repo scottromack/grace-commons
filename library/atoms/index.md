@@ -18,7 +18,7 @@ has_children: true
 
 The freestanding semantic units of Grace Commons — each fully specifiable without naming another atom. Atoms are stored flat (`library/atoms/<name>.md`); their classification is not a folder but a set of **lenses** over the Intent Graph. Overlays (regulated · security · standards) are read off the composition graph and **report usage, not essence** — a standard shows as *HIPAA via audit-trail*, an uncomposed atom as *composed by: (none yet)*, never a bare boolean. **Domain** is the one intrinsic axis: an optional, EOS-gated tag, default absent. The design and its rationale are in [the taxonomy note](./_TAXONOMY.md).
 
-_26 compositions (26 regulated) · 53 atoms · 92 composition→atom edges. Generated from `tools/taxonomy/reverse_index.py`; regenerate with `python3 tools/taxonomy/generate_views.py .`_
+_26 compositions (26 regulated) · 54 atoms · 92 composition→atom edges. Generated from `tools/taxonomy/reverse_index.py`; regenerate with `python3 tools/taxonomy/generate_views.py .`_
 
 ## All atoms
 
@@ -36,6 +36,7 @@ _26 compositions (26 regulated) · 53 atoms · 92 composition→atom edges. Gene
 | [Communication](./communication.idd) | — | — | — | *(none yet)* |
 | [Condition Register](./condition-register.idd) | — | — | — | *(none yet)* |
 | [Consent](./consent.idd) | — | yes (2) | — | propagate-consent-revocation-downstream, resolve-a-persons-data-rights |
+| [Contact Layer](./contact-layer.idd) | — | — | — | *(none yet)* |
 | [Credential](./credential.idd) | — | yes (5) | yes | actor-suspension, authenticated-actor, external-onboarding, login, privileged-access-provisioning |
 | [Duplicate Prevention](./duplicate-prevention.idd) | — | yes (2) | — | idempotent-reservation, reserve-from-pool |
 | [Durable Intent](./durable-intent.idd) | — | yes (9) | yes | capability-backed-sharing, chain-of-custody, customer-onboarding, external-onboarding, immutable-ledger, multi-party-approval, propagate-consent-revocation-downstream, resolve-a-persons-data-rights, verified-repair |
@@ -175,6 +176,7 @@ Atoms no composition yet composes. The overlays say nothing about them — an ho
 - [Comment](./comment.idd)
 - [Communication](./communication.idd)
 - [Condition Register](./condition-register.idd)
+- [Contact Layer](./contact-layer.idd)
 - [Erasure Tombstone](./erasure-tombstone.idd)
 - [Favorite](./favorite.idd)
 - [Gift Card](./gift-card.idd)

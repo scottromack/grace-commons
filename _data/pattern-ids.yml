@@ -182,3 +182,5 @@ patterns:
     file: library/atoms/ordering.idd
   - id: 80
     file: library/atoms/list.idd
+  - id: 81
+    file: library/atoms/contact-layer.idd

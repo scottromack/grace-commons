@@ -1,0 +1,355 @@
+---
+title: Contact Layer
+id: 81
+audience: common
+---
+
+# Contact Layer
+
+<details markdown="block">
+<summary>Table of contents</summary>
+1. TOC
+{:toc}
+</details>
+
+## What it is
+
+Contact Layer is what a person sees and touches of an app: one page frame that every page of the app sits in, one page for each read the app answers and one for each action that acts on nothing a read shows, and a message for every refusal, saying what happened and what to do, in plain words. Every app takes its own copy of this atom, pinned to the commit it was copied from, and may change its copy; the copy is what the app's render is built from.
+
+<details markdown="block">
+<summary>WHY</summary>
+
+One root that every app takes keeps what a person sees the same from app to app, because the frame, the map from actions to pages and the wording of refusals recur in every app and differ only in their content (Scott, 2026-11-28 9:33 AM Central: "one root UX atom that each app inherits. Optional UX atoms per flow (which is undefined now). Honestly with a root layout we just need what maps to pages and error message handling."). The name is Scott's own term for the part of software a person touches, and UX is an abbreviation no named standard carries (Scott, 2026-11-17: "even front end is not frontend it is the contact layer").
+
+The atom is copied down, not inherited, because an app that owns its copy can change it without waiting on the library, and a diff against the pinned source shows every change it made (Scott, 2026-11-28 9:36 AM Central: "I would rather follow the shadcn style of just copying it down"). Style lives in the app's Tailwind configuration and this one layout, and nothing else (Scott, 9:37 AM: "The way I do styles now is simply tailwind config and a layout"). Dark mode follows the system's preference the way shadcn/ui documents it, with no toggle (Scott, 10:14 AM and 10:18 AM: "shadcn/ui does auto darkmode by default so just use their system for default. We will build out our own headless version if it constrains us"; "NO TOGGLES"). Per-flow atoms are not made: a flow takes optional hints, kept with its app (Scott, 9:37 AM: "after that it is just (flow) hints and those can iterate if needed").
+
+</details>
+
+## What it keeps
+
+The atom keeps no records. It keeps three parts of an app's render, each derived from the app's page or fixed here: the layout, the page map and the messages.
+
+### Layout
+
+- **layout**
+  Term layout: the page frame every page of an app sits in: a header holding the app's name and the person's sign out, a nav naming the app's pages, the main region holding the page, and a footer.
+
+  ```
+  Layout 1: EVERY page of the app MUST sit in the layout.
+  Layout 2: The layout MUST mark up the header, the nav, the main region AND the footer as the elements `header`, `nav`, `main` AND `footer`.
+  Layout 3: A page MUST mark up its parts as the elements their roles name: `section`, `article`, `aside`, `form`, `button` AND `label`.
+  Layout 4: A `div` MAY wrap a part ONLY IF a comment beside the `div` states its reason.
+  Layout 5: The layout MUST place the header, the nav, the main region AND the footer on one grid.
+  Layout 6: A sticky region of the layout MUST carry the classes `sticky top-0 self-start`.
+  Layout 7: An ancestor of a sticky region MUST NOT carry `overflow: hidden` OR `overflow: auto`.
+  Layout 8: The layout MUST take EVERY colour from the theme variables of `shadcn/ui`.
+  Layout 9: The layout MUST NOT declare a design token OR a style rule.
+  Layout 10: The app MUST set EVERY style in the app's Tailwind configuration OR the layout.
+  Layout 11: The layout MUST follow the system's colour scheme preference as the `ThemeProvider` of `shadcn/ui` sets the preference: `attribute="class"`, `defaultTheme="system"`, `enableSystem` AND `disableTransitionOnChange`.
+  Layout 12: The render MUST NOT show a theme toggle.
+  Layout 13: The layout MUST NOT use the layout of the `Sidebar` block of `shadcn/ui`.
+  NOTE: the page shell (the grid, the sticky header and the nav) is the layout's own, and the components of `shadcn/ui` sit inside it.
+  ```
+  Term element: an element of the HyperText Markup Language (the HTML Living Standard), named by its tag.
+
+  Term grid: a grid container of CSS Grid Layout (CSS Grid Layout Module Level 1), whose items are the regions it places.
+
+  A grid item stretches to the height of its row by default, and a stretched item has no room to stick in, so the sticky header or nav takes `self-start` (Layout 6); an ancestor with overflow hidden or auto becomes the scroll container and stops the stick there (Layout 7). The worked case is jtd-inks 9f921ee and a57848e (Scott, 2026-11-28 9:53 AM Central: "you have removed the only problem with CSS grid as main layout. Now we can move main sections anywhere").
+
+### Page map
+
+- **page map**
+  Term page map: the table of an app's pages, each with its path and the actions of the app called from it, which the generator derives from the app's page: its Jobs, its Actions table and the answers of the atoms' actions each row calls.
+
+  ```
+  Page map 1: The generator MUST derive the page map from the app's Jobs AND the app's Actions table.
+  Page map 2: The page map MUST give EVERY read of the app EXACTLY ONE page, which shows the read's answer.
+  Page map 3: The page map MUST place EVERY action that acts on a record a read answers on the page of that read.
+  Page map 4: The page map MUST give EVERY action that acts on no record a read answers a page of its own, which holds the action's form.
+  Page map 5: The page map MUST name, for EVERY job of the app, the page whose answer shows the job's check.
+  Page map 6: The page map MUST NOT hold a page that no read AND no action of the app gives.
+  Page map 7: IF an action placed on the page of a read answers its success THEN the render MUST show that page, with its read called again.
+  Page map 8: IF an action with a page of its own answers its success THEN the render MUST show the page of the read whose answer holds the record the action acted on.
+  Page map 9: IF no read's answer holds the record an action with a page of its own acted on THEN the render MUST show the first page.
+  ```
+  Term page path: the path a page answers at. *Default:* the name of the page's read or action, lower case, its words joined by hyphens, after a slash (`/read-list`).
+
+  Term read: an action of the app that commits nothing and answers records, such as the to-do app's read list.
+
+  Term job: a numbered entry of the app's Jobs, each with one acceptance check.
+
+  Term first page: the page the render shows where no read's answer holds what an action acted on, sign in's success included. *Default:* the first page of the page map that holds a form and is not sign in's.
+
+### Messages
+
+- **message**
+  Term message: the words the render shows a person for one refusal an action of the app answers: what happened, then what to do.
+
+  ```
+  Message 1: EVERY refusal an action of the app answers MUST show a message.
+  Message 2: EVERY message MUST carry a what happened AND a what to do.
+  Message 3: A message MUST NOT show a refusal code, an id OR a value the person did not enter.
+  Message 4: A message MUST stand on the page the action was called from, beside the form that called the action.
+  Message 5: IF the form's action answers a refusal THEN the form MUST keep EVERY value the person entered.
+  Message 6: IF the message table words no message for a refusal THEN the render MUST show the default message.
+  ```
+  Term message table: the table of an app's messages, one row for each refusal an action of the app can answer, which the generator derives from the app's Actions table and the refuses lines of the atoms' actions each row calls, and whose wording the app's copy holds.
+
+  Term default message: "That did not go through. Try again, and if it happens again, come back later." *Default:* this wording; the app's copy changes it.
+
+  Term what happened: the part of a message that says, in the person's words, what the app did not do and why.
+
+  Term what to do: the part of a message that says what the person can do next.
+
+### The app's copy
+
+- **copy**
+  Term copy: an app's own copy of this atom, kept in the app's `.grace/` folder, pinned to the commit of the library it was copied from and to the SHA-256 digest of the copied text.
+
+  ```
+  Copy 1: EVERY app MUST take a copy of this atom.
+  Copy 2: EVERY copy MUST carry the commit the copy was taken from AND the digest of the text at that commit.
+  Copy 3: The app MAY change its copy.
+  Copy 4: The gate MUST flag a copy whose message handling drops what happened OR what to do.
+  Copy 5: The app MUST NOT take a second copy of this atom for one flow.
+  NOTE: a flow's hints, the form a flow takes once a flow is defined, are forthcoming; they stand with the app's copy and change as the app needs.
+  ```
+  Term digest: the SHA-256 digest (Federal Information Processing Standard 180-4) of the copied text, as the library held it at the copy's commit.
+
+  A diff of a copy against the text of its pinned commit shows every change the app made (Copy 2).
+
+## What people do
+
+### Every action
+
+Two actions are the person's: opening a page and calling an action from its form. Every other act of the render is one of these two.
+
+### Open Page
+
+The person opens one page of the app's page map by its path.
+
+Kind: Operation
+
+```
+open_page(page_path)
+  answers page
+  refuses not-found
+```
+
+```
+Operation 1: [Open Page] MUST answer the [Page] the page map gives at the path, sitting in the layout (Layout 1).
+Operation 2: IF the page map holds no page at the path THEN [Open Page] MUST answer not-found.
+Operation 3: [Open Page] MUST call the page's read AND show the read's answer.
+Operation 4: IF the page's read answers a refusal THEN [Open Page] MUST show the refusal's message (Message 1).
+```
+
+#### Not Found
+
+[Open Page]'s refusal where the page map holds no page at the path. Its message says the page is not here and names the app's first page.
+
+Kind:       Member
+Member of:  the open page rejections
+Role:       Rejection
+Projection: not-found
+
+**[Open Page] → [Not Found]:** A person follows an old link to `/lists`, which the to-do app's page map does not hold, so [Open Page] answers [Not Found] and the person reads "That page is not here. Start from the new list page, or open your list's link again." with a link to the first page.
+
+### Call Action
+
+The person calls one action of the app from the form on the page it is placed on (Page map 3, Page map 4).
+
+Kind: Operation
+
+```
+call_action(action, inputs)
+  answers page
+  refuses refusal
+```
+
+```
+Operation 5: [Call Action] MUST call the app's action with the inputs the form holds.
+Operation 6: IF the app's action answers its success THEN [Call Action] MUST answer the page Page map 7, Page map 8 OR Page map 9 gives.
+Operation 7: IF the app's action answers a refusal THEN [Call Action] MUST answer the refusal AND show its message on the page the action was called from (Message 4).
+Operation 8: [Call Action] MUST NOT call an action the page map does not place on the page.
+```
+
+#### Refusal
+
+The refusal an app's action answers, passed through unchanged, which the render shows as its message.
+
+Kind:       Member
+Member of:  the call action rejections
+Role:       Rejection
+Projection: refusal
+
+**[Call Action] → [Refusal]:** A member of a to-do list taps rename list; the app answers `denied`, so [Call Action] answers [Refusal] and the person reads "Only the list's author can rename it. Ask the author if it needs a new name." beside the rename form, the name they typed still in it.
+
+## What is and what should never be (Invariants)
+
+- **Invariant 1 — Every refusal reaches the person in plain words.**
+  ```
+  Invariant 1.1: EVERY refusal an action of the app answers MUST reach the person as a message that says what happened AND what to do.
+  Invariant 1.2: A message MUST NOT carry a refusal code OR an id.
+  ```
+- **Invariant 2 — Every page comes from the app's page.**
+  ```
+  Invariant 2.1: EVERY page of the render MUST stand in the page map.
+  Invariant 2.2: EVERY action of the app MUST stand on EXACTLY ONE page of the page map.
+  ```
+- **Invariant 3 — A copy says where it came from.**
+  ```
+  Invariant 3.1: EVERY copy MUST carry the commit AND the digest the copy was taken at.
+  ```
+
+## Optional
+
+### Settings the app may change
+
+- **page path**: *Default:* the read's or the action's name, lower case, hyphenated (Term page path).
+- **default message**: *Default:* the wording of Term default message.
+- **first page**: *Default:* the first page of the page map that holds a form and is not sign in's (Term first page).
+
+Every setting has a default, so an app's copy runs with none changed (spec-format, *Defaults, not decisions*).
+
+## Needs
+
+Contact Layer needs no atom by name. It reads the app's page, its Jobs, its Actions table and the refuses lines of the atoms' actions each row calls, through the generator. No bond kind of [Bonds](../bonds.md) carries that read: it is a candidate kind, a need of an app's whole action surface, met by the app the copy stands in.
+
+## Left to others
+
+```
+Non-goal 1: Contact Layer MUST NOT hold the actions of an app; the app's page holds the actions.
+Non-goal 2: Contact Layer MUST NOT word a flow's hints; the app's copy holds the hints.
+Non-goal 3: Contact Layer MUST NOT declare a colour, a font OR a spacing; the theme of `shadcn/ui` and the app's Tailwind configuration hold each.
+```
+NOTE: the owners — the app's page (what the app does, its Jobs and its Actions table); the app's copy (its flow hints and the wording of its messages); the theme of `shadcn/ui` and the app's Tailwind configuration (colour, font and spacing).
+
+```
+Composition note 1: An app MUST name its copy of Contact Layer in its page.
+Composition note 2: An app MUST word a message for EVERY refusal its message table holds, OR show the default message for the refusal.
+```
+
+## Example
+
+### The to-do app
+
+The Shared Todo app ([its page](../apps/todo/index.md)) has sixteen actions and one read, read list. The page map gives read list its page and places every action that acts on a list or a task there (Page map 3); make list, sign in, accept and decline act on nothing read list answers, so each takes a page of its own (Page map 4). Sign out sits in the header, on every page (Layout 1).
+
+| Page | Path | Read shown | Actions called from it | Jobs it shows |
+|---|---|---|---|---|
+| Sign in | `/sign-in` | none | sign in | none |
+| New list | `/make-list` | none | make list | none |
+| List | `/read-list` | read list | rename list, delete list, add task, edit task, move task, delete task, claim, recall, reassign, complete, invite | 1, 2, 3 and 4 |
+| Invitation | `/accept` | none | accept, decline | none |
+| Every page | (the header) | none | sign out | none |
+
+After make list or accept answers, the render shows the list page of the list it made or joined (Page map 8), and after sign in the first page, the new list page (Page map 9). The app has no read of the lists a person may see, so no page lists a person's lists, and a person reaches a list they did not just make or join by its link.
+
+The message table for the to-do app, one row for each refusal its actions can answer, each the atom's own answer passed through or the app's own check:
+
+| Refusal | Actions that answer it | What happened | What to do |
+|---|---|---|---|
+| `invalid` | every action but sign in (App answer 1) | You are signed out. | Sign in again. |
+| `failed-verification` | sign in (App answer 2) | That sign in did not match. | Check what you typed and try again. |
+| `denied` | every gated action (App permission 1, App permission 2) | Only the list's author can do that. | Ask the author. |
+| `denied` | reassign (App check 2) | That person is not on this list. | Invite them first, then reassign. |
+| `not-known` | edit task, delete task, move task, claim, complete, recall, reassign (App check 1) | That task is not on this list any more. | Read the list again. |
+| `not-known` | claim, recall, reassign, move task (App check 5) | That task is done. | Leave it, or add a new one. |
+| `not-known` | add task, invite, read list (App check 3) | That list is gone. | Make a new list. |
+| `not-known` | sign in (App check 4) | Your sign in is not set up. | Ask whoever gave you access. |
+| `not-known` | reassign (no claim to give) | No one has claimed that task. | Claim it, or leave it open. |
+| `not-known` | accept, decline | That invitation is not one we know. | Ask for a new invitation. |
+| `expired` | accept, decline | That invitation has run out. | Ask for a new invitation. |
+| `already-resolved` | accept, decline | That invitation was already answered. | Open the list. |
+| `already-assigned` | claim | Someone has already claimed that task. | Pick another task. |
+| `not-active` | reassign | That claim has ended. | Read the list again. |
+| `not-pending` | complete | That task is already done. | Nothing to do. |
+| `not-editable` | edit task | A done task cannot be changed. | Add a new task. |
+| `duplicate-active` | add task, edit task | The list already has that task. | Change the wording, or use the one there. |
+| `invalid-name` | make list, rename list | That name will not work. | Use a shorter name with no blank start. |
+| `invalid-description` | add task, edit task | That task will not work. | Use a shorter description. |
+| `invalid-place` | move task | There is no such place in the list. | Pick a place within the list. |
+| `unknown-item` | move task | That task is not in the list's order. | Read the list again. |
+| `already-terminal` | sign out | You are already signed out. | Sign in again. |
+| `invalid-request` | any action (a malformed input) | Something in that request was not right. | Check what you entered and try again. |
+| `storage-failure` | any action | The app could not save that. | Try again in a moment. |
+| `state-unavailable` | any action | The app could not read your list. | Try again in a moment. |
+
+The `invalid-list-id`, `invalid-id`, `invalid-author` and `invalid-completer` refusals of the atoms take the `invalid-request` row's wording, since the render supplies those values and a person never types them.
+
+## Source
+
+The layout's markup is the HyperText Markup Language's sectioning and form elements (the HTML Living Standard, sections 4.3 and 4.10), and its grid is CSS Grid Layout (CSS Grid Layout Module Level 1). The digest of a copy is SHA-256 (Federal Information Processing Standard 180-4). The colour and theme handling is `shadcn/ui`'s, used its own way.
+
+## Proof
+
+### Generation acceptance
+
+A derived render is acceptable when the following are provable from the render and the app's copy.
+
+#### Conformance checks
+
+```
+Check 1: EVERY refusal of the app's message table MUST show a message that carries a what happened AND a what to do.
+Check 2: EVERY page of the render MUST stand in the page map, at its page path.
+Check 3: EVERY action of the app's Actions table MUST stand on EXACTLY ONE page.
+Check 4: IF the main region scrolls THEN a sticky region MUST stay in view.
+Check 5: The copy MUST carry a commit AND a digest that match the library's text at that commit, the app's changes aside.
+```
+
+### Vocabulary
+
+#### Page
+
+One screen of an app's render, at one path of the page map, sitting in the layout.
+
+Kind:       Type
+Role:       the rendered screen
+Projection: page
+
+Term actors: person; app; generator; render; gate; auditor.
+
+Term records: none.
+
+Term record verbs: show, sit, mark, wrap, place, carry, take, declare, set, follow, use, derive, give, name, hold, answer, call, stand, keep, word, flag, change, drop, reach, match, stay, scroll, read, open, pass.
+
+Term value sets: open page answers = page | not-found. call action answers = page | refusal.
+
+Term cited: App answer 1, App answer 2, App check 1, App check 2, App check 3, App check 4, App check 5, App permission 1, App permission 2: Shared Todo as an app.
+
+Term terms: element, grid, digest, layout, page map, page path, read, job, first page, message, message table, default message, what happened, what to do, copy, sticky region, main region, header, nav, footer, flow hint.
+
+[Open Page]: #open-page
+[Call Action]: #call-action
+[Not Found]: #not-found
+[Refusal]: #refusal
+[Page]: #page
+
+## Status
+
+`todo` — see the Ledger.
+
+<details markdown="block">
+<summary>
+    <h2 id="ledger" style="display: inline-block; margin-left: 1.5rem;">Ledger</h2>
+</summary>
+
+```
+status: todo
+formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Lean replaces the model layer
+last gate: none
+open: none
+```
+
+</details>
+
+<details markdown="block">
+<summary>
+    <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
+</summary>
+
+Decisions are kept in [the pattern's history](./contact-layer.hist.md#decisions), one dated entry for each turn the pattern took; everything smaller lives in the commit that made it: `git log -- library/atoms/contact-layer.idd`.
+
+</details>
+
+NOTE: End of Contact Layer.
