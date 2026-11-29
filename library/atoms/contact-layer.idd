@@ -19,9 +19,9 @@ Contact Layer is what a person sees and touches of an app: one page frame that e
 <details markdown="block">
 <summary>WHY</summary>
 
-One root that every app takes keeps what a person sees the same from app to app, because the frame, the map from actions to pages and the wording of refusals recur in every app and differ only in their content (Scott, 2026-11-28 9:33 AM Central: "one root UX atom that each app inherits. Optional UX atoms per flow (which is undefined now). Honestly with a root layout we just need what maps to pages and error message handling."). The name is Scott's own term for the part of software a person touches, and UX is an abbreviation no named standard carries (Scott, 2026-11-17: "even front end is not frontend it is the contact layer").
+One root that every app takes keeps what a person sees the same from app to app, because the frame, the map from actions to pages and the wording of refusals recur in every app and differ only in their content (Scott, 2026-11-28 9:33 in the morning Central: "one root UX atom that each app inherits. Optional UX atoms per flow (which is undefined now). Honestly with a root layout we just need what maps to pages and error message handling."). The name is Scott's own term for the part of software a person touches, and UX is an abbreviation no named standard carries (Scott, 2026-11-17: "even front end is not frontend it is the contact layer").
 
-The atom is copied down, not inherited, because an app that owns its copy can change it without waiting on the library, and a diff against the pinned source shows every change it made (Scott, 2026-11-28 9:36 AM Central: "I would rather follow the shadcn style of just copying it down"). Style lives in the app's Tailwind configuration and this one layout, and nothing else (Scott, 9:37 AM: "The way I do styles now is simply tailwind config and a layout"). Dark mode follows the system's preference the way shadcn/ui documents it, with no toggle (Scott, 10:14 AM and 10:18 AM: "shadcn/ui does auto darkmode by default so just use their system for default. We will build out our own headless version if it constrains us"; "NO TOGGLES"). Per-flow atoms are not made: a flow takes optional hints, kept with its app (Scott, 9:37 AM: "after that it is just (flow) hints and those can iterate if needed").
+The atom is copied down, not inherited, because an app that owns its copy can change it without waiting on the library, and a diff against the pinned source shows every change it made (Scott, 2026-11-28 9:36 in the morning Central: "I would rather follow the shadcn style of just copying it down"). Style lives in the app's Tailwind configuration and this one layout, and nothing else (Scott, 9:37 in the morning: "The way I do styles now is simply tailwind config and a layout"). Dark mode follows the system's preference the way shadcn/ui documents it, with no toggle (Scott, 10:14 in the morning and 10:18 in the morning: "shadcn/ui does auto darkmode by default so just use their system for default. We will build out our own headless version if it constrains us"; and at 10:18, in capitals, no toggles). Per-flow atoms are not made: a flow takes optional hints, kept with its app (Scott, 9:37 in the morning: "after that it is just (flow) hints and those can iterate if needed").
 
 </details>
 
@@ -40,6 +40,8 @@ The atom keeps no records. It keeps three parts of an app's render, each derived
 
   Term header action: the person's sign out, the one action the header of the layout holds on every page; the page map places it on no page.
 
+  Term style home: one of the two places a style of the app stands, the app's Tailwind configuration and the layout.
+
   ```
   Layout 1: EVERY page of the app MUST sit in the layout the page map names for the page.
   Layout 14: The copy MUST hold a set of named layouts, EXACTLY ONE layout of the set marked default.
@@ -47,14 +49,16 @@ The atom keeps no records. It keeps three parts of an app's render, each derived
   Layout 16: EVERY rule that names the layout MUST hold for EVERY named layout of the set.
   Layout 17: The header MUST hold the header action on EVERY page.
   Layout 2: The layout MUST mark up the header, the nav, the main region AND the footer as the elements `header`, `nav`, `main` AND `footer`.
-  Layout 3: A page MUST mark up its parts as the elements their roles name: `section`, `article`, `aside`, `form`, `button` AND `label`.
-  Layout 4: A `div` MAY wrap a part ONLY IF a comment beside the `div` states its reason.
+  Layout 3: A page MUST mark up the page's parts as the elements the parts' roles name: `section`, `article`, `aside`, `form`, `button` AND `label`.
+  Layout 4: A `div` MAY wrap a part ONLY IF a comment beside the `div` states the reason for the `div`.
   Layout 5: The layout MUST place the header, the nav, the main region AND the footer on one grid.
   Layout 6: A sticky region of the layout MUST carry the classes `sticky top-0 self-start`.
-  Layout 7: An ancestor of a sticky region MUST NOT carry `overflow: hidden` OR `overflow: auto`.
+  Layout 7: An ancestor of a sticky region MUST NOT carry `overflow: hidden`.
+  Layout 18: An ancestor of a sticky region MUST NOT carry `overflow: auto`.
   Layout 8: The layout MUST take EVERY colour from the theme variables of `shadcn/ui`.
-  Layout 9: The layout MUST NOT declare a design token OR a style rule.
-  Layout 10: The app MUST set EVERY style in the app's Tailwind configuration OR the layout.
+  Layout 9: The layout MUST NOT declare a design token.
+  Layout 19: The layout MUST NOT declare a style rule.
+  Layout 10: The app MUST set EVERY style in a style home.
   Layout 11: The layout MUST follow the system's colour scheme preference as the `ThemeProvider` of `shadcn/ui` sets the preference: `attribute="class"`, `defaultTheme="system"`, `enableSystem` AND `disableTransitionOnChange`.
   Layout 12: The render MUST NOT show a theme toggle.
   Layout 13: The layout MUST NOT use the layout of the `Sidebar` block of `shadcn/ui`.
@@ -64,25 +68,27 @@ The atom keeps no records. It keeps three parts of an app's render, each derived
 
   Term grid: a grid container of CSS Grid Layout (CSS Grid Layout Module Level 1), whose items are the regions it places.
 
-  A grid item stretches to the height of its row by default, and a stretched item has no room to stick in, so the sticky header or nav takes `self-start` (Layout 6); an ancestor with overflow hidden or auto becomes the scroll container and stops the stick there (Layout 7). The worked case is jtd-inks 9f921ee and a57848e (Scott, 2026-11-28 9:53 AM Central: "you have removed the only problem with CSS grid as main layout. Now we can move main sections anywhere").
+  A grid item stretches to the height of its row by default, and a stretched item has no room to stick in, so the sticky header or nav takes `self-start` (Layout 6); an ancestor with overflow hidden or auto becomes the scroll container and stops the stick there (Layout 7). The worked case is jtd-inks 9f921ee and a57848e (Scott, 2026-11-28 9:53 in the morning Central: "you have removed the only problem with CSS grid as main layout. Now we can move main sections anywhere").
 
 ### Page map
 
 - **page map**
   Term page map: the table of an app's pages, each with its path, its layout and the actions of the app called from it, which the generator derives from the app's page: its Jobs, its Actions table and the answers of the atoms' actions each row calls.
 
+  Term holding reads: of an action's success, the reads whose answers hold the record the action acted on.
+
   ```
   Page map 1: The generator MUST derive the page map from the app's Jobs AND the app's Actions table.
   Page map 2: The page map MUST give EVERY read of the app EXACTLY ONE page, which shows the read's answer.
   Page map 3: The page map MUST place EVERY action but the header action that acts on a record a read answers on the page of that read.
-  Page map 4: The page map MUST give EVERY action but the header action that acts on no record a read answers a page of its own, which holds the action's form.
+  Page map 4: The page map MUST give EVERY action but the header action that acts on no record a read answers a page of the action's own, which holds the action's form.
   Page map 5: The page map MUST name, for EVERY job of the app, the page whose answer shows the job's check.
   Page map 6: The page map MUST NOT hold a page that no read AND no action of the app gives.
-  Page map 7: IF an action placed on the page of a read answers its success THEN the render MUST show that page, with its read called again.
-  Page map 8: IF an action with a page of its own answers its success THEN the render MUST show the page of the read whose answer holds the record the action acted on, the read whose answer holds the fewest records where more than one read's answer holds it, the first of those in the page map where more than one ties.
-  Page map 9: IF no read's answer holds the record an action with a page of its own acted on THEN the render MUST show the first page.
+  Page map 7: IF an action placed on the page of a read answers the action's success THEN the render MUST show the page of the read, with the read called again.
+  Page map 8: IF an action with a page of the action's own answers the action's success THEN the render MUST show the page of the holding read whose answer holds the fewest records, the first in the page map of the holding reads that tie on the fewest.
+  Page map 9: IF no read's answer holds the record an action with a page of the action's own acted on THEN the render MUST show the first page.
   Page map 10: The page map MAY name, for a page, a layout of the set.
-  Page map 11: IF the header action answers its success THEN the render MUST show the first page.
+  Page map 11: IF the header action answers the header action's success THEN the render MUST show the first page.
   ```
   Term page path: the path a page answers at. *Default:* the name of the page's read or action, lower case, its words joined by hyphens, after a slash (`/read-list`).
 
@@ -100,7 +106,9 @@ The atom keeps no records. It keeps three parts of an app's render, each derived
   ```
   Message 1: EVERY refusal an action of the app answers MUST show a message.
   Message 2: EVERY message MUST carry a what happened AND a what to do.
-  Message 3: A message MUST NOT show a refusal code, an id OR a value the person did not enter.
+  Message 3: A message MUST NOT show a refusal code.
+  Message 7: A message MUST NOT show an id.
+  Message 8: A message MUST NOT show a value the person did not enter.
   Message 4: A message MUST stand on the page the action was called from, beside the form that called the action.
   Message 5: IF the form's action answers a refusal THEN the form MUST keep EVERY value the person entered.
   Message 6: IF the message table words no message for a refusal THEN the render MUST show the default message.
@@ -121,8 +129,9 @@ The atom keeps no records. It keeps three parts of an app's render, each derived
   ```
   Copy 1: EVERY app MUST take a copy of this atom.
   Copy 2: EVERY copy MUST carry the commit the copy was taken from AND the digest of the text at that commit.
-  Copy 3: The app MAY change its copy.
-  Copy 4: The gate MUST flag a copy whose message handling drops what happened OR what to do.
+  Copy 3: The app MAY change the app's copy.
+  Copy 4: The gate MUST flag a copy whose message handling drops what happened.
+  Copy 6: The gate MUST flag a copy whose message handling drops what to do.
   Copy 5: The app MUST NOT take a second copy of this atom.
   NOTE: a flow's hints, the form a flow takes once a flow is defined, are forthcoming; they stand with the app's copy and change as the app needs.
   ```
@@ -150,7 +159,7 @@ open_page(page_path)
 
 ```
 Operation 1: [Open Page] MUST answer the [Page] the page map gives at the path, sitting in the layout (Layout 1).
-Operation 2: IF the page map holds no page at the path THEN [Open Page] MUST answer not-found AND show its message in the main region of the layout, with a link to the first page.
+Operation 2: IF the page map holds no page at the path THEN [Open Page] MUST answer not-found AND show the message of not-found in the main region of the layout, with a link to the first page.
 Operation 3: IF the page has a read THEN [Open Page] MUST call the page's read AND show the read's answer.
 Operation 4: IF the page's read answers a refusal THEN [Open Page] MUST show the refusal's message (Message 1).
 ```
@@ -178,11 +187,14 @@ call_action(action, inputs)
   refuses refusal
 ```
 
+Term callable actions: of a page, the actions the page map places on the page, and the header action.
+
 ```
-Operation 5: [Call Action] MUST call the app's action with the inputs the form holds.
-Operation 6: IF the app's action answers its success THEN [Call Action] MUST answer the page Page map 7, Page map 8, Page map 9 OR Page map 11 gives.
-Operation 7: IF the app's action answers a refusal THEN [Call Action] MUST answer the refusal AND show its message on the page the action was called from (Message 4).
-Operation 8: [Call Action] MUST NOT call an action the page map does not place on the page, the header action excepted.
+
+Operation 5: IF the app's action IS IN the callable actions of the page THEN [Call Action] MUST call the app's action with the inputs the form holds.
+Operation 6: IF the app's action answers the action's success THEN [Call Action] MUST answer the page the render shows (Page map 7, Page map 8, Page map 9, Page map 11).
+Operation 7: IF the app's action answers a refusal THEN [Call Action] MUST answer the refusal AND show the refusal's message on the page the action was called from (Message 4).
+Operation 8: IF the app's action IS NOT IN the callable actions of the page THEN [Call Action] MUST NOT call the app's action.
 ```
 
 #### Refusal
@@ -201,7 +213,8 @@ Projection: refusal
 - **Invariant 1 — Every refusal reaches the person in plain words.**
   ```
   Invariant 1.1: EVERY refusal an action of the app answers MUST reach the person as a message that says what happened AND what to do.
-  Invariant 1.2: A message MUST NOT carry a refusal code OR an id.
+  Invariant 1.2: A message MUST NOT carry a refusal code.
+  Invariant 1.3: A message MUST NOT carry an id.
   ```
 - **Invariant 2 — Every page comes from the app's page.**
   ```
@@ -233,13 +246,15 @@ Contact Layer needs no atom by name. It reads the app's page, its Jobs, its Acti
 ```
 Non-goal 1: Contact Layer MUST NOT hold the actions of an app; the app's page holds the actions.
 Non-goal 2: Contact Layer MUST NOT word a flow's hints; the app's copy holds the hints.
-Non-goal 3: Contact Layer MUST NOT declare a colour, a font OR a spacing; the theme of `shadcn/ui` and the app's Tailwind configuration hold each.
+Non-goal 3: Contact Layer MUST NOT declare a colour.
+Non-goal 4: Contact Layer MUST NOT declare a font.
+Non-goal 5: Contact Layer MUST NOT declare a spacing.
 ```
-NOTE: the owners — the app's page (what the app does, its Jobs and its Actions table); the app's copy (its flow hints and the wording of its messages); the theme of `shadcn/ui` and the app's Tailwind configuration (colour, font and spacing).
+NOTE: the owners — the app's page (what the app does, its Jobs and its Actions table); the app's copy (its flow hints and the wording of its messages); the theme of `shadcn/ui` and the app's Tailwind configuration (colour, font and spacing, Non-goal 3 through 5).
 
 ```
-Composition note 1: An app MUST name its copy of Contact Layer in its page.
-Composition note 2: An app MUST word a message for EVERY refusal its message table holds, OR show the default message for the refusal.
+Composition note 1: An app MUST name the app's copy of Contact Layer in the app's page.
+Composition note 2: An app MAY word a message for EVERY refusal the app's message table holds, the default message standing for each the app words none for (Message 6).
 ```
 
 ## Example
@@ -302,11 +317,11 @@ A derived render is acceptable when the following are provable from the render a
 #### Conformance checks
 
 ```
-Check 1: EVERY refusal of the app's message table MUST show a message that carries a what happened AND a what to do.
-Check 2: EVERY page of the render MUST stand in the page map, at its page path.
-Check 3: EVERY action of the app's Actions table but the header action MUST stand on EXACTLY ONE page.
-Check 4: IF the main region scrolls THEN a sticky region MUST stay in view.
-Check 5: The copy MUST carry a commit AND a digest that match the library's text at that commit, the app's changes aside.
+Check 1: EVERY refusal of the app's message table MUST show a message that carries a what happened AND a what to do (Message 1, Message 2, Invariant 1.1).
+Check 2: EVERY page of the render MUST stand in the page map, at the page's page path (Invariant 2.1, Page map 2).
+Check 3: EVERY action of the app's Actions table but the header action MUST stand on EXACTLY ONE page (Invariant 2.2, Page map 3, Page map 4).
+Check 4: IF the main region scrolls THEN a sticky region MUST stay in view (Layout 6, Layout 7, Layout 18).
+Check 5: The copy MUST carry a commit AND a digest that match the library's text at that commit, the app's changes aside (Copy 2, Invariant 3.1).
 ```
 
 ### Vocabulary
@@ -316,7 +331,6 @@ Check 5: The copy MUST carry a commit AND a digest that match the library's text
 One screen of an app's render, at one path of the page map, sitting in the layout.
 
 Kind:       Type
-Role:       the rendered screen
 Projection: page
 
 Term actors: person; app; generator; render; gate; auditor.
@@ -327,9 +341,11 @@ Term record verbs: show, sit, mark, wrap, place, carry, take, declare, set, foll
 
 Term value sets: open page answers = page | not-found. call action answers = page | refusal.
 
+Term qualifiers: migrated — drafted in GRACE lang v0.76 (2026-11-29) from Scott's ruling of 2026-11-28 at 9:33 in the morning, Central time.
+
 Term cited: App answer 1, App answer 2, App check 1, App check 2, App check 3, App check 4, App check 5, App permission 1, App permission 2: Shared Todo as an app.
 
-Term terms: element, grid, digest, layout, layouts, default layout, page map, page path, read, job, first page, message, message table, default message, what happened, what to do, copy, sticky region, main region, header, nav, footer, header action.
+Term terms: element, grid, digest, layout, layouts, default layout, page map, page path, read, job, first page, message, message table, default message, what happened, what to do, copy, sticky region, main region, header, nav, footer, header action, style home, holding reads, callable actions.
 
 [Open Page]: #open-page
 [Call Action]: #call-action
