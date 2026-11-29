@@ -3,7 +3,7 @@ title: GRACE lang
 nav_order: 2
 ---
 
-# GRACE lang v0.76 — Minimal Earned Grammar
+# GRACE lang v0.77 — Minimal Earned Grammar
 
 GRACE is a small domain-specific language for specifying software behaviour, written as a controlled subset of English: a person reads it as plain English, and a machine parses it.
 
@@ -362,9 +362,13 @@ Earned vocabulary 23: A writer MAY write a condition's clause as a predicate.
 Earned vocabulary 24: A subject, an object or a clause MAY carry one relative comparison.
 Earned vocabulary 25: A phrase MAY carry could or cannot, stating what is possible and obliging nothing.
 Earned vocabulary 26: A rule MAY carry a proper name.
+Earned vocabulary 27: The parser MUST read a name on an action's signature, in a rule about that action, as the value the call carries.
+Earned vocabulary 28: The parser MUST read `the <name> the call carries` and `a supplied <name>` as Earned vocabulary 27 reads the name.
 ```
 
 WHY:
+Earned vocabulary 27 and 28 are v0.77's, the maintainer's ruling of 2026-11-28, 2:44 PM Central ("yes to all six", on the language fixes the to-do app's lowering measure found): `IF the list id EQUALS blank` in List Operation 1 names the list id the call carries, as `the list id the call carries` and `a supplied ttl` do in other specifications, and twelve rules of the to-do app's atoms rest on reading it so. The longer spellings stay legal and mean the same.
+
 Earned vocabulary 23 through 26 are v0.76's, the maintainer's ruling of 2026-11-27, 8:02 to 8:06 AM Central. A predicate is the corpus's commonest condition, `IF the database refuses the write`, 382 rules when the grammar first read the corpus: a declared verb reads one way, and rephrasing each as a comparison buys nothing. A relative comparison names a thing by a test, `a value that DOES NOT EQUAL blank`; one to a subject, an object or a clause, because the phrase *a field whose value EQUALS blank* reads the same as the comparison of *a field whose value* with blank, and a second operator in one phrase has two readings. Could and cannot inside a phrase say what is possible, `every code that could land on more than one side of the commit`, and the three modals stay the only obligations. A proper name is the dictionary's, never minted: *European* in *the European Union*; a negative number stays a named term (Closed vocabulary 34).
 
 One operator, one sense: EXISTS asks whether a thing is there, EQUALS blank whether a value is missing, IS IN whether a value belongs to a set. The operators are English words so a rule read aloud says what it means. `=` and `|` stay only where a value set is declared. The rule nouns are the grammar's for the reason blank is: every spec's rules lean on them, so a declaration in each spec would redeclare a constituent's term (Closed vocabulary 17); words a spec declares for itself stay the spec's. Renamed second senses (*argument*, State Machine's *instance*, Party Identity's *identifier*, Audit Trail's *tail*, bare *section* beside *critical section*) are history, in the Changes section.
@@ -573,6 +577,7 @@ Closed vocabulary 31: A writer MUST write a definition's arithmetic as declared 
 Closed vocabulary 32: A writer MUST name the rounding of EVERY division in a definition.
 Closed vocabulary 33: A writer MUST NOT write a division outside a definition.
 Closed vocabulary 34: A writer MUST declare a negative constant as a term.
+Closed vocabulary 35: The parser MUST read an effect verb that follows a modal in the sense Term effect verbs gives the verb.
 ```
 
 Term category: actor | record | record verb | value set | bound | cadence | term | qualifier | cited | composing pattern.
@@ -587,6 +592,8 @@ Term name: a spec's name is the spec's file stem, case preserved; this document'
 
 Term definitional sentence: *X is Y*, *X counts Z*, *the key is (kind, act_key)* — a sentence with no modal.
 
+Term effect verbs: the record verbs whose obligation changes what an action leaves or answers, each in one sense — record, adds one record to the database; stand, puts a record in a state; stamp, sets an instant field from the injected now; give, sets a field of a record from an input or from a value the host allocates; replace, sets a field that holds a value to another value; take out, ends a record or an entry, so that a later read answers none for it; append, adds one record at the end of a journal's stream; leave, keeps a record or a field as it stands; write, any change an action makes to the database, so that a rule saying MUST NOT write forbids every change; answer, lands the action's outcome for the caller. A specification still declares each one it uses among its own record verbs (Closed vocabulary 6).
+
 Term reserved grammar verbs: EXCEED (in MUST NOT EXCEED), PRECEDE (in DOES NOT PRECEDE) and IS AUTHORITATIVE FOR carry grammar semantics; a specification never declares them as record verbs. Every other verb in a rule is a record verb the specification declares.
 
 Term identifier: a subject, an object, a term name or a value in a rule; every identifier resolves to a declaration (Closed vocabulary 4).
@@ -596,6 +603,8 @@ Term actor: a declared identifier that may serve as a rule's subject.
 Term agent: an actor that can perform a rule's verb — the grammar; the lock list; the parser; a specification; a citing spec; an owner; a system; a reader; a writer; a drafter; a human; a language model; the reverse diff; a maintainer; a party. A rule whose subject is an actor and not an agent constrains the writer (obey).
 
 WHY:
+Closed vocabulary 35 and Term effect verbs are v0.77's, the maintainer's ruling of 2026-11-28, 2:44 PM Central. The 190 rules of the to-do app's ten atoms that step an action's records carry 27 verbs after the modal, and these ten carry 158 of them: record 46, answer 32, write 29, stand 18, stamp 16, take out 6, append 6, give 2, leave 2, replace 1. Each specification's Term record verbs still lists the verbs flat and stays as it is. The other seventeen, carry first among them, which states what a record holds rather than a change, keep the sense their specification gives them.
+
 A named expression has one owner, and a diff can match it by name. Closed vocabulary 8 is what rejects the passive — no declared record verb after the modal. A citation form lets a composition use a constituent's term without restating it.
 
 ```
