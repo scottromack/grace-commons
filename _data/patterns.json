@@ -1548,7 +1548,7 @@
   "composed_by": [],
   "domain": null,
   "done": false,
-  "invariants": 2,
+  "invariants": 3,
   "kind": "atom",
   "models": {
    "als": false,
@@ -1558,7 +1558,7 @@
   "regulated_by": [],
   "security": false,
   "standards": [],
-  "status": "todo",
+  "status": "doing",
   "title": "Profile"
  },
  "propagate-consent-revocation-downstream": {
