@@ -878,7 +878,7 @@ Check 7.3: An auditor MUST find no entry id repeated within a chain (Identity 16
 Check 7.4: An auditor MUST find no chain id repeated within a database instance (Identity 15).
 ```
 
-Term cited: chain id, actor id: Declarations.
+Term cited: malformed, chain id, actor id: Declarations.
 
 Term committed version: a record as it stood at the commit that wrote it, as Execution Contract Generation acceptance 1 declares it.
 

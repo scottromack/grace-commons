@@ -117,6 +117,8 @@ Projection: done
 
 Term active set: of one list, the tasks that carry the list's list id and whose task state EQUALS pending — what uniqueness ranges over; a done task is in no active set.
 
+Term matches: of two descriptions, the normalized form of the one EQUALS the normalized form of the other, letter case kept (Description 6, Description 7).
+
 Term matched add: an [Add] call whose normalized description matches a task in the active set of the list id the call carries; it answers that task's task id and writes nothing (Operation 4, Operation 60).
 
 ```
@@ -715,9 +717,9 @@ Term cadences: empty.
 
 Term qualifiers: migrated — rewritten in GRACE lang v0.35 (2026-09-12).
 
-Term terms: now, task, description, description cap, normal form C, task state, addition instant, last edit instant, completion instant, completer, active set, matched add, new description, window, window start, default window, seam.
+Term terms: now, task, description, description cap, normal form C, task state, addition instant, last edit instant, completion instant, completer, active set, matches, matched add, new description, window, window start, default window, seam.
 
-Term cited: task id, list id, actor id, task events: Declarations.
+Term cited: malformed, omitted, task id, list id, actor id, task events: Declarations.
 
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above (kramdown

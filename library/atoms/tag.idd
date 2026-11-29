@@ -475,6 +475,8 @@ Term qualifiers: migrated — drafted in GRACE lang (2026-11-18) through the Gra
 
 Term terms: tag, tags, tag id, tag name, tagging, taggings, item reference, string cap, seam, naming action, tag action, tagging action, changing action, reading action, version.
 
+Term cited: malformed: Declarations.
+
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above. -->
 

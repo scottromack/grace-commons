@@ -703,6 +703,8 @@ Term qualifiers: migrated — drafted in GRACE lang v0.73 (2026-11-16) through t
 
 Term terms: tenure, tenures, tenure id, person reference, person references, role, roles, role set, one-holder set, item reference, item references, string cap, seam, date, dates, start date, end date, withdrawn instant, withdrawn tenure, days, held, upcoming, ended, detail, details, placing action, dating action, keyed action, writing action, proposed tenure, overlap, twin, overlapping twin, rival, overlapping rival, reference, match, matches, version.
 
+Term cited: malformed, omitted: Declarations.
+
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above. -->
 

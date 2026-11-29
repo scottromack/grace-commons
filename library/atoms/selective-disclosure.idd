@@ -571,7 +571,7 @@ Term qualifiers: migrated — rewritten in GRACE lang v0.40 (2026-09-12).
 
 Term terms: disclosure record, disclosure id, subject reference, recipient, scope, database instance, seam, receipt instant, now, clock allowance, future bound, authority, authority type, authority types, authority reference, disclosure instant, resolved disclosure instant, filter axes, admitted record, admitted read, string input, reference, correction narrative, committed version, string cap, record sequence, authority records, egress record.
 
-Term cited: now, resolved disclosure instant, reference, string cap, committed version, admitted record — `execution-contract.md` Logic confinement 11, 12 and 13, Input 2, Generation acceptance 1 and Read 4.
+Term cited: now, resolved disclosure instant, reference, string cap, committed version, admitted record — `execution-contract.md` Logic confinement 11, 12 and 13, Input 2, Generation acceptance 1 and Read 4. malformed: Declarations.
 
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above (kramdown

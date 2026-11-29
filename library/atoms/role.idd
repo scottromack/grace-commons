@@ -579,6 +579,8 @@ Term qualifiers: migrated — drafted in GRACE lang (2026-11-18) through the Gra
 
 Term terms: holding, holdings, holding id, person reference, granter reference, role name, role names, action name, action names, role table, parent role, allowed actions, hierarchy, self-grant, string cap, seam, status, held, revoked, granted instant, revoker reference, revoked instant, holding action, reading action, decision, version.
 
+Term cited: malformed: Declarations.
+
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above. -->
 

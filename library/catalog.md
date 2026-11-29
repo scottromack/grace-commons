@@ -18,7 +18,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints actor id. Offers key actor id.
 
-**[Approval Step](./atoms/approval-step.idd)** (863 lines). Approval Step records a single authorization gate.
+**[Approval Step](./atoms/approval-step.idd)** (865 lines). Approval Step records a single authorization gate.
 
 - Mints step id. Needs key actor id. Offers key step id.
 
@@ -30,7 +30,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints place id. Offers key place id.
 
-**[Capability](./atoms/capability.idd)** (903 lines). Capability is bearer-token authorization: holding a capability's token grants a right, no matter who holds it, and nothing else is asked for to use it.
+**[Capability](./atoms/capability.idd)** (905 lines). Capability is bearer-token authorization: holding a capability's token grants a right, no matter who holds it, and nothing else is asked for to use it.
 
 - Mints capability id. Needs key actor id. Offers key capability id.
 
@@ -42,7 +42,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints cart id, line id. Offers key cart id; key line id.
 
-**[Category](./atoms/category.idd)** (805 lines). Category lets a business arrange named categories as a tree — Gardening, and under it Soil and Seeds — and file each item in one home category.
+**[Category](./atoms/category.idd)** (807 lines). Category lets a business arrange named categories as a tree — Gardening, and under it Soil and Seeds — and file each item in one home category.
 
 - Mints category id. Needs key opaque. Offers key category id.
 
@@ -50,15 +50,15 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints comment id. Needs key actor id; key opaque. Offers key comment id.
 
-**[Communication](./atoms/communication.idd)** (792 lines). Communication keeps the history of exchanges between a business and people outside the business: a phone call, an email, a meeting, a message, a letter or a visit.
+**[Communication](./atoms/communication.idd)** (794 lines). Communication keeps the history of exchanges between a business and people outside the business: a phone call, an email, a meeting, a message, a letter or a visit.
 
 - Mints communication id. Offers key communication id.
 
-**[Condition Register](./atoms/condition-register.idd)** (801 lines). Condition Register keeps the permanent record of what a background run observed.
+**[Condition Register](./atoms/condition-register.idd)** (803 lines). Condition Register keeps the permanent record of what a background run observed.
 
 - Mints standing id. Offers key standing id.
 
-**[Consent](./atoms/consent.idd)** (877 lines). Consent records a person's agreement to have their personal data used for one named purpose, such as "marketing emails" or "behavioural analytics": when the agreement was given, who collected it, what it covers, and how it ends — the person withdraws it, or it runs out because a time limit was set at grant.
+**[Consent](./atoms/consent.idd)** (879 lines). Consent records a person's agreement to have their personal data used for one named purpose, such as "marketing emails" or "behavioural analytics": when the agreement was given, who collected it, what it covers, and how it ends — the person withdraws it, or it runs out because a time limit was set at grant.
 
 - Mints consent id. Needs key actor id. Offers key consent id.
 
@@ -78,7 +78,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints invocation id. Needs guard critical section key; journal closing record, intent record. Offers key invocation id.
 
-**[Erasure Tombstone](./atoms/erasure-tombstone.idd)** (622 lines). Erasure Tombstone keeps the permanent record that one record was destroyed, and under what authority.
+**[Erasure Tombstone](./atoms/erasure-tombstone.idd)** (624 lines). Erasure Tombstone keeps the permanent record that one record was destroyed, and under what authority.
 
 - No bond lines yet.
 
@@ -86,7 +86,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs guard critical section key; key invocation id; journal closing record.
 
-**[Event Log](./atoms/event-log.idd)** (543 lines). Event Log is an append-only record: what is written to it stays in the order it arrived, and by design the log itself never changes or removes it.
+**[Event Log](./atoms/event-log.idd)** (545 lines). Event Log is an append-only record: what is written to it stays in the order it arrived, and by design the log itself never changes or removes it.
 
 - Offers journal.
 
@@ -106,7 +106,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Offers guard opaque.
 
-**[Legal Hold](./atoms/legal-hold.idd)** (776 lines). Legal Hold records a formal instruction to keep one record intact, overriding any normal deletion schedule, until the legal matter behind it ends.
+**[Legal Hold](./atoms/legal-hold.idd)** (778 lines). Legal Hold records a formal instruction to keep one record intact, overriding any normal deletion schedule, until the legal matter behind it ends.
 
 - Mints hold id. Needs key actor id. Offers key hold id.
 
@@ -122,7 +122,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints preference id. Needs key actor id. Offers key preference id.
 
-**[Moderation](./atoms/moderation.idd)** (630 lines). Moderation lets people flag an item that needs a moderator's eye — a post, a comment, a review — and lets a moderator act on it: hide it or show it again, lock its replies or open them, pin it to the top or unpin it, or dismiss the flags.
+**[Moderation](./atoms/moderation.idd)** (632 lines). Moderation lets people flag an item that needs a moderator's eye — a post, a comment, a review — and lets a moderator act on it: hide it or show it again, lock its replies or open them, pin it to the top or unpin it, or dismiss the flags.
 
 - No bond lines yet.
 
@@ -130,11 +130,11 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - No bond lines yet.
 
-**[Notification](./atoms/notification.idd)** (767 lines). Notification records whether a single piece of information was accepted by the transport for a single recipient.
+**[Notification](./atoms/notification.idd)** (769 lines). Notification records whether a single piece of information was accepted by the transport for a single recipient.
 
 - Mints notification id. Needs key opaque. Offers key notification id.
 
-**[Observation](./atoms/observation.idd)** (858 lines). Observation records a single measurement about a subject — a vital sign, a lab value, a sensor reading, a financial mark — in a permanent, attributed form that cannot be silently edited.
+**[Observation](./atoms/observation.idd)** (860 lines). Observation records a single measurement about a subject — a vital sign, a lab value, a sensor reading, a financial mark — in a permanent, attributed form that cannot be silently edited.
 
 - Mints observation id. Needs key actor id. Offers key observation id.
 
@@ -142,7 +142,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs key opaque; key list id.
 
-**[Owed Record](./atoms/owed-record.idd)** (759 lines). Owed Record keeps the durable record that something is owed.
+**[Owed Record](./atoms/owed-record.idd)** (761 lines). Owed Record keeps the durable record that something is owed.
 
 - No bond lines yet.
 
@@ -154,7 +154,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs key actor id; follow-up Grant. Offers permission opaque.
 
-**[Post](./atoms/post.idd)** (599 lines). Post lets a person write a piece with a title and a body in markdown, keep it as a draft, change it, publish it for readers and take it back down.
+**[Post](./atoms/post.idd)** (601 lines). Post lets a person write a piece with a title and a body in markdown, keep it as a draft, change it, publish it for readers and take it back down.
 
 - No bond lines yet.
 
@@ -182,7 +182,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints series id. Offers key series id.
 
-**[Restorable Delete](./atoms/restorable-delete.idd)** (549 lines). Restorable Delete makes deleting something a two-step act: delete marks an item deleted and opens a window to bring it back, 30 days unless the business sets another; restore brings it back inside that window; purge makes the delete final, and nothing brings back a purged item.
+**[Restorable Delete](./atoms/restorable-delete.idd)** (551 lines). Restorable Delete makes deleting something a two-step act: delete marks an item deleted and opens a window to bring it back, 30 days unless the business sets another; restore brings it back inside that window; purge makes the delete final, and nothing brings back a purged item.
 
 - No bond lines yet.
 
@@ -190,7 +190,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints retention id. Offers key retention id.
 
-**[Role](./atoms/role.idd)** (641 lines). Role lets a business name sets of allowed actions — member, moderator, admin — and put people in them.
+**[Role](./atoms/role.idd)** (643 lines). Role lets a business name sets of allowed actions — member, moderator, admin — and put people in them.
 
 - Mints holding id. Offers key holding id.
 
@@ -214,7 +214,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs guard critical section key; key invocation id; journal closing record, recovery_intended.
 
-**[Tag](./atoms/tag.idd)** (528 lines). Tag lets a business keep a flat list of named tags — clay, cover-crops, beginners — and put several on one item, so the item is found through any of them.
+**[Tag](./atoms/tag.idd)** (530 lines). Tag lets a business keep a flat list of named tags — clay, cover-crops, beginners — and put several on one item, so the item is found through any of them.
 
 - Needs key opaque.
 
@@ -222,11 +222,11 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints evidence id. Offers key evidence id.
 
-**[Task](./atoms/task.idd)** (784 lines). Task keeps the tasks of a list: it records a task in one list, edits it while it is still open, marks it done and saves who did it, and deletes it, or deletes every task of a list when the list ends.
+**[Task](./atoms/task.idd)** (786 lines). Task keeps the tasks of a list: it records a task in one list, edits it while it is still open, marks it done and saves who did it, and deletes it, or deletes every task of a list when the list ends.
 
 - Mints task id. Needs key list id; key actor id; journal task events. Offers key task id.
 
-**[Tenure](./atoms/tenure.idd)** (768 lines). Tenure records who holds which role in what, and since when: a person, a role such as buyer, billing contact or account manager, the thing the role is held in — a customer, a deal, a club — a start date, and an end date once the tenure ends.
+**[Tenure](./atoms/tenure.idd)** (770 lines). Tenure records who holds which role in what, and since when: a person, a role such as buyer, billing contact or account manager, the thing the role is held in — a customer, a deal, a club — a start date, and an end date once the tenure ends.
 
 - Mints tenure id. Offers key tenure id.
 

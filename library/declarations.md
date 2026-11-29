@@ -18,13 +18,15 @@ Declaration 3: A specification MUST NOT declare a word this page declares.
 Declaration 4: A declared word that a key offer names as the offer's key MUST name ONE key in an app AND ONE atom of the app MUST mint the key (Bonds Key 2).
 ```
 
-Term declaration type: opaque | duration | adverb.
+Term declaration type: opaque | duration | adverb | predicate.
 
 Term opaque: a value compared by byte identity and never read for meaning.
 
 Term duration: a length of time.
 
 Term adverb: a manner word, saying how an act is done or how a claim holds, that no rephrase in the grammar's words keeps (GRACE-lang v0.76, the maintainer's ruling of 2026-11-27, 8:06 AM Central).
+
+Term predicate: a word that tests an input of a call and answers whether the test holds, read as a condition's clause (GRACE-lang Earned vocabulary 23); its words are malformed and omitted.
 
 ### The words
 
@@ -139,6 +141,10 @@ Term independently: adverb — with no value, record or act of one taken from or
 Term provably: adverb — in a way an auditor can check from the records alone, with no word of the actor's.
 
 Term idempotency key: opaque — the value a caller sends with a request so that a repeat of the request carrying the same value is answered as the first was and never acted on twice.
+
+Term malformed: predicate — of an input a call carries, holding a value of a type other than the one its specification declares for it, or no string where it declares none (Execution Contract Input 1, Input 3); a blank input is not malformed.
+
+Term omitted: predicate — of an input of a call, absent from the call; an optional input the call leaves blank reads as omitted (GRACE-lang Earned vocabulary 22).
 
 ## Status
 

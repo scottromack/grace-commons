@@ -566,6 +566,8 @@ Term qualifiers: migrated — drafted in GRACE lang v0.69 (2026-11-01) through t
 
 Term terms: erasure tombstone, destroyed record, destroyed id, destroyed pattern, authority reference, actor reference, seam, authority kind, deployment kind, reference cap, pattern name cap, page size, zero, now, destruction instant, recognized kinds, string input, derived from a person's data, window, window start, window end, listing key, continuation key, matching erasure tombstone, none, committed version.
 
+Term cited: malformed: Declarations.
+
 <!-- Term registry — shortcut-reference definitions. -->
 
 [Record Destruction]: #record-destruction

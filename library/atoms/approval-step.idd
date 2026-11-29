@@ -792,6 +792,8 @@ Term qualifiers: migrated — rewritten in GRACE lang v0.40 (2026-09-12).
 
 Term terms: step, step id, subject reference, approver reference, submitter reference, scope, reference, database instance, seam, transition, now, business caller, states, terminal state, resolving action, deciding action, writing action, deciding reference, resolved decision instant, resolved submission instant, submission field, attribution field, attribution reference, terminal instant, attribution check, attribution fault, filter axes, string axes, query, carried reason, admitted submit, authorization anchor, admitted resolve, admitted approve, admitted reject, admitted withdraw, admitted read, matching steps, landing read, success token, committed version, string input, blank, string cap.
 
+Term cited: malformed: Declarations.
+
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above (kramdown
      auto-generates the heading anchors on GitHub Pages). Standard CommonMark /

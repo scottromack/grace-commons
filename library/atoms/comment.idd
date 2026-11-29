@@ -582,7 +582,7 @@ Term qualifiers: migrated — drafted in GRACE lang (2026-11-18) through the Gra
 
 Term terms: comment, comments, reply, replies, parent, comment id, target reference, author reference, text, string cap, text cap, seam, added instant, status, shown, retracted, writing action, recording action, wording action, comment action, version.
 
-Term cited: actor id: Declarations.
+Term cited: malformed, actor id: Declarations.
 
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above. -->
