@@ -38,6 +38,10 @@ The atom keeps no records. It keeps three parts of an app's render, each derived
 
   Term default layout: the layout of the set marked default.
 
+  Term sign in: an action of the app whose success starts the person's session, such as the to-do app's sign in.
+
+  Term sign out: an action of the app whose success ends the person's session, such as the to-do app's sign out.
+
   Term header action: the person's sign out, the one action the header of the layout holds on every page; the page map places it on no page.
 
   Term style home: one of the two places a style of the app stands, the app's Tailwind configuration and the layout.
@@ -59,61 +63,77 @@ The atom keeps no records. It keeps three parts of an app's render, each derived
   Layout 9: The layout MUST NOT declare a design token.
   Layout 19: The layout MUST NOT declare a style rule.
   Layout 10: The app MUST set EVERY style in a style home.
-  Layout 11: The layout MUST follow the system's colour scheme preference as the `ThemeProvider` of `shadcn/ui` sets the preference: `attribute="class"`, `defaultTheme="system"`, `enableSystem` AND `disableTransitionOnChange`.
+  Layout 11: The layout MUST follow the system's colour scheme preference, with no transition shown on a change of the preference, by the mechanism the `ThemeProvider` of `shadcn/ui` documents for the preference (at this writing the props `attribute="class"`, `defaultTheme="system"`, `enableSystem` AND `disableTransitionOnChange`).
   Layout 12: The render MUST NOT show a theme toggle.
   Layout 13: The layout MUST NOT use the layout of the `Sidebar` block of `shadcn/ui`.
   NOTE: the page shell (the grid, the sticky header and the nav) is the layout's own, and the components of `shadcn/ui` sit inside it.
   ```
+  Term part: one piece of a page's content: a group of the read's answer, one record the answer holds, a side note, an action's form, a control that calls an action, or the name of a field.
+
+  Term role: what a part is for, which names the element that marks the part up: a group, `section`; one record, `article`; a side note, `aside`; an action's form, the element named form; a control that calls an action, `button`; the name of a field, `label`.
+
+  Term form: the part of a page that holds the inputs of one action and the control that calls the action; the header action has no form.
+
   Term element: an element of the HyperText Markup Language (the HTML Living Standard), named by its tag.
 
-  Term grid: a grid container of CSS Grid Layout (CSS Grid Layout Module Level 1), whose items are the regions it places.
+  Term grid: a grid container of Cascading Style Sheets (CSS) Grid Layout (CSS Grid Layout Module Level 1), whose items are the regions it places.
 
   A grid item stretches to the height of its row by default, and a stretched item has no room to stick in, so the sticky header or nav takes `self-start` (Layout 6); an ancestor with overflow hidden or auto becomes the scroll container and stops the stick there (Layout 7). The worked case is jtd-inks 9f921ee and a57848e (Scott, 2026-11-28 9:53 in the morning Central: "you have removed the only problem with CSS grid as main layout. Now we can move main sections anywhere").
 
 ### Page map
 
 - **page map**
-  Term page map: the table of an app's pages, each with its path, its layout and the actions of the app called from it, which the generator derives from the app's page: its Jobs, its Actions table and the answers of the atoms' actions each row calls.
+  Term page map: the table of an app's pages, each with its path, its layout and the actions of the app called from it, which the generator derives from the app's page: its Jobs, its Actions table and the inputs and answers of the atoms' actions each row calls.
 
-  Term holding reads: of an action's success, the reads whose answers hold the record the action acted on.
+  Term reached records: of an action, the records the action acts on and the records whose ids the action's inputs carry, the call's session aside.
+
+  Term holding reads: of some records, the reads of the app whose answers, the answers of the atoms' actions each read calls included, hold records of an atom that holds one of those records.
+
+  Term nearest read: of some records and some ids, the first holding read of the records, in page-map order, that takes one of the ids as the read's input; where no holding read of the records takes one of the ids, the first holding read of the records in page-map order.
+
+  Term arrived records: of an action's success, the records whose ids the success answers or names that a read's answer, the read called with the call's session, holds after the success and did not hold before the success.
 
   ```
   Page map 1: The generator MUST derive the page map from the app's Jobs AND the app's Actions table.
   Page map 2: The page map MUST give EVERY read of the app EXACTLY ONE page, which shows the read's answer.
-  Page map 3: The page map MUST place EVERY action but the header action that acts on a record a read answers on the page of that read.
-  Page map 4: The page map MUST give EVERY action but the header action that acts on no record a read answers a page of the action's own, which holds the action's form.
+  Page map 3: The page map MUST place EVERY action whose reached records have a holding read, the header action and the reads aside, on the page of the nearest read of the action's reached records and the ids the action's inputs carry, the call's session aside.
+  Page map 4: The page map MUST give EVERY action whose reached records have no holding read, the header action and the reads aside, a page of the action's own, which holds the action's form AND no other action's form.
   Page map 5: The page map MUST name, for EVERY job of the app, the page whose answer shows the job's check.
   Page map 6: The page map MUST NOT hold a page that no read AND no action of the app gives.
   Page map 7: IF an action placed on the page of a read answers the action's success THEN the render MUST show the page of the read, with the read called again.
-  Page map 8: IF an action with a page of the action's own answers the action's success THEN the render MUST show the page of the holding read whose answer holds the fewest records, the first in the page map of the holding reads that tie on the fewest.
-  Page map 9: IF no read's answer holds the record an action with a page of the action's own acted on THEN the render MUST show the first page.
+  Page map 8: IF an action with a page of the action's own answers the action's success AND the success has an arrived record THEN the render MUST show the page of the nearest read of the arrived records and the ids of the arrived records, the read called with the first of those ids the read takes, in the order the success answers the ids.
+  Page map 9: IF an action with a page of the action's own answers the action's success AND the success has no arrived record THEN the render MUST show the first page.
   Page map 10: The page map MAY name, for a page, a layout of the set.
   Page map 11: IF the header action answers the header action's success THEN the render MUST show the first page.
   ```
+  Term page-map order: the order of the page map's rows: the pages of the app's reads first, in the order the app's Actions table lists the reads, then the pages of the actions that have a page of their own, in the order the Actions table lists those actions.
+
   Term page path: the path a page answers at. *Default:* the name of the page's read or action, lower case, its words joined by hyphens, after a slash (`/read-list`).
 
   Term read: an action of the app that commits nothing and answers records, such as the to-do app's read list.
 
   Term job: a numbered entry of the app's Jobs, each with one acceptance check.
 
-  Term first page: the page the render shows where no read's answer holds what an action acted on, sign in's success and the header action's success included. *Default:* the first page of the page map, in page-map order, that holds a form and does not hold sign in; where no page does, the first page of the page map that does not hold sign in; where the page map holds no other page, the page that holds sign in.
+  Term first page: the page the render shows after a success with no arrived record of an action with a page of the action's own, sign in's success included, and after the header action's success. *Default:* the first page of the page map, in page-map order, that holds a form and does not hold sign in; where no page does, the first page of the page map, in page-map order, that does not hold sign in; where every page of the page map holds sign in, the first page of the page map, in page-map order.
 
 ### Messages
 
 - **message**
-  Term message: the words the render shows a person for one refusal an action of the app answers: what happened, then what to do.
+  Term message: the words the render shows a person for one refusal an action of the app answers, or for state-unavailable, which every action answers (Execution Contract Read 1): what happened, then what to do.
 
   ```
-  Message 1: EVERY refusal an action of the app answers MUST show a message.
+  Message 1: EVERY refusal an action of the app answers, AND state-unavailable, MUST show a message.
   Message 2: EVERY message MUST carry a what happened AND a what to do.
   Message 3: A message MUST NOT show a refusal code.
   Message 7: A message MUST NOT show an id.
   Message 8: A message MUST NOT show a value the person did not enter.
-  Message 4: A message MUST stand on the page the action was called from, beside the form that called the action.
+  Message 4: IF a form called the action THEN a message MUST stand on the page the action was called from, beside the form that called the action.
   Message 5: IF the form's action answers a refusal THEN the form MUST keep EVERY value the person entered.
   Message 6: IF the message table words no message for a refusal THEN the render MUST show the default message.
+  Message 10: IF the header action was called THEN a message MUST stand at the top of the main region of the page the header action was called from.
+  Message 9: The generator MUST derive the message table from the app's Actions table AND the refuses lines of the atoms' actions each row calls, with one row for state-unavailable.
   ```
-  Term message table: the table of an app's messages, one row for each refusal an action of the app can answer, which the generator derives from the app's Actions table and the refuses lines of the atoms' actions each row calls, and whose wording the app's copy holds.
+  Term message table: the table of an app's messages, one row for each refusal an action of the app can answer and one for state-unavailable, which the generator derives from the app's Actions table and the refuses lines of the atoms' actions each row calls, and whose wording the app's copy holds.
 
   Term default message: "That did not go through. Try again, and if it happens again, come back later." *Default:* this wording; the app's copy changes it.
 
@@ -124,17 +144,21 @@ The atom keeps no records. It keeps three parts of an app's render, each derived
 ### The app's copy
 
 - **copy**
-  Term copy: an app's own copy of this atom, kept in the app's `.grace/` folder, pinned to the commit of the library it was copied from and to the SHA-256 digest of the copied text.
+  Term copy: an app's own copy of this atom, kept in the app's `.grace/` folder, pinned to the commit of the library it was copied from and to the Secure Hash Algorithm 256 (SHA-256) digest of the copied text.
 
   ```
   Copy 1: EVERY app MUST take a copy of this atom.
   Copy 2: EVERY copy MUST carry the commit the copy was taken from AND the digest of the text at that commit.
   Copy 3: The app MAY change the app's copy.
-  Copy 4: The gate MUST flag a copy whose message handling drops what happened.
-  Copy 6: The gate MUST flag a copy whose message handling drops what to do.
+  Copy 4: The gate MUST flag a copy whose message handling holds a message with no what happened.
+  Copy 6: The gate MUST flag a copy whose message handling holds a message with no what to do.
   Copy 5: The app MUST NOT take a second copy of this atom.
+  Copy 7: The gate MUST run on the copy when the app takes the copy AND on EVERY change of the copy, before the generator builds the render from the copy.
+  Copy 8: The generator MUST NOT build the render from a copy the gate flags.
   NOTE: a flow's hints, the form a flow takes once a flow is defined, are forthcoming; they stand with the app's copy and change as the app needs.
   ```
+  Term message handling: the copy's message table AND default message, the two places the copy words a message the render shows.
+
   Term digest: the SHA-256 digest (Federal Information Processing Standard 180-4) of the copied text, as the library held it at the copy's commit.
 
   A diff of a copy against the text of its pinned commit shows every change the app made (Copy 2).
@@ -159,9 +183,10 @@ open_page(page_path)
 
 ```
 Operation 1: [Open Page] MUST answer the [Page] the page map gives at the path, sitting in the layout (Layout 1).
-Operation 2: IF the page map holds no page at the path THEN [Open Page] MUST answer not-found AND show the message of not-found in the main region of the layout, with a link to the first page.
+Operation 2: IF the page map holds no page at the path THEN [Open Page] MUST answer not-found AND show the message of not-found in the main region of the layout, with a link to the first page, on a screen that is no page of the page map (Invariant 2.1).
 Operation 3: IF the page has a read THEN [Open Page] MUST call the page's read AND show the read's answer.
 Operation 4: IF the page's read answers a refusal THEN [Open Page] MUST show the refusal's message (Message 1).
+Operation 9: IF the page's read answers state-unavailable THEN [Open Page] MUST show the message of state-unavailable (Message 1) in the main region of the layout.
 ```
 
 #### Not Found
@@ -191,10 +216,11 @@ Term callable actions: of a page, the actions the page map places on the page, a
 
 ```
 
-Operation 5: IF the app's action IS IN the callable actions of the page THEN [Call Action] MUST call the app's action with the inputs the form holds.
+Operation 5: IF the app's action IS IN the callable actions of the page THEN [Call Action] MUST call the app's action with the inputs the form holds, and with no inputs where the action is the header action, which no form holds.
 Operation 6: IF the app's action answers the action's success THEN [Call Action] MUST answer the page the render shows (Page map 7, Page map 8, Page map 9, Page map 11).
-Operation 7: IF the app's action answers a refusal THEN [Call Action] MUST answer the refusal AND show the refusal's message on the page the action was called from (Message 4).
-Operation 8: IF the app's action IS NOT IN the callable actions of the page THEN [Call Action] MUST NOT call the app's action.
+Operation 7: IF the app's action answers a refusal THEN [Call Action] MUST answer the refusal AND show the refusal's message on the page the action was called from (Message 4, Message 10).
+Operation 10: IF the app's action answers state-unavailable THEN [Call Action] MUST answer state-unavailable AND show the message of state-unavailable on the page the action was called from (Message 4, Message 10).
+Operation 8: IF the app's action IS NOT IN the callable actions of the page THEN [Call Action] MUST NOT call the app's action AND MUST answer the page the action was called from.
 ```
 
 #### Refusal
@@ -212,7 +238,7 @@ Projection: refusal
 
 - **Invariant 1 — Every refusal reaches the person in plain words.**
   ```
-  Invariant 1.1: EVERY refusal an action of the app answers MUST reach the person as a message that says what happened AND what to do.
+  Invariant 1.1: EVERY refusal an action of the app answers, AND state-unavailable, MUST reach the person as a message that says what happened AND what to do.
   Invariant 1.2: A message MUST NOT carry a refusal code.
   Invariant 1.3: A message MUST NOT carry an id.
   ```
@@ -232,7 +258,7 @@ Projection: refusal
 
 - **page path**: *Default:* the read's or the action's name, lower case, hyphenated (Term page path).
 - **default message**: *Default:* the wording of Term default message.
-- **first page**: *Default:* the first page of the page map, in page-map order, that holds a form and does not hold sign in; where no page does, the first page of the page map that does not hold sign in; where the page map holds no other page, the page that holds sign in (Term first page).
+- **first page**: *Default:* the first page of the page map, in page-map order, that holds a form and does not hold sign in; where no page does, the first page of the page map, in page-map order, that does not hold sign in; where every page of the page map holds sign in, the first page of the page map, in page-map order (Term first page).
 - **layouts**: *Default:* one layout, named `default` and marked default (Term layouts); an app adds a named layout to its copy and names it for a page (Page map 10).
 
 Every setting has a default, so an app's copy runs with none changed (spec-format, *Defaults, not decisions*).
@@ -261,14 +287,15 @@ Composition note 2: An app MAY word a message for EVERY refusal the app's messag
 
 ### The to-do app
 
-The Shared Todo app ([its page](../apps/todo/index.md)) has seventeen actions and two reads, read my lists and read list. The page map gives each read its page (Page map 2): read my lists' page holds make list, whose new list read my lists answers, and read list's page every action that acts on a list's name or its tasks (Page map 3); sign in, accept and decline act on nothing a read answers, so each takes a page of its own (Page map 4). Sign out is the header action: it sits in the header, on every page (Layout 17), and in no row of the page map. The app names no layout for any page, so every page sits in the default layout (Layout 15).
+The Shared Todo app ([its page](../apps/todo/index.md)) has seventeen actions and two reads, read my lists and read list. The page map gives each read its page (Page map 2): read my lists' page holds make list, whose inputs carry no id a read takes, so make list stands on the first holding read of a list in page-map order, and read list's page holds every action whose inputs carry a list id, the id read list takes (Page map 3); sign in, accept and decline reach no record a read answers, so each takes a page of its own (Page map 4). Sign out is the header action: it sits in the header, on every page (Layout 17), and in no row of the page map. The app names no layout for any page, so every page sits in the default layout (Layout 15).
 
 | Page | Path | Read shown | Actions called from it | Jobs it shows |
 |---|---|---|---|---|
-| Sign in | `/sign-in` | none | sign in | none |
 | My lists | `/read-my-lists` | read my lists | make list | 5 |
 | List | `/read-list` | read list | rename list, delete list, add task, edit task, move task, delete task, claim, recall, reassign, complete, invite | 1, 2, 3 and 4 |
-| Invitation | `/accept` | none | accept, decline | none |
+| Sign in | `/sign-in` | none | sign in | none |
+| Accept | `/accept` | none | accept | none |
+| Decline | `/decline` | none | decline | none |
 
 My lists is the home page: after sign in the render shows the first page, my lists (Page map 9), and so it does after sign out (Page map 11); after make list it shows my lists again with the new list in it (Page map 7). After accept it shows the list page of the list joined (Page map 8).
 
@@ -319,7 +346,7 @@ A derived render is acceptable when the following are provable from the render a
 ```
 Check 1: EVERY refusal of the app's message table MUST show a message that carries a what happened AND a what to do (Message 1, Message 2, Invariant 1.1).
 Check 2: EVERY page of the render MUST stand in the page map, at the page's page path (Invariant 2.1, Page map 2).
-Check 3: EVERY action of the app's Actions table but the header action MUST stand on EXACTLY ONE page (Invariant 2.2, Page map 3, Page map 4).
+Check 3: EVERY action of the app's Actions table but the header action MUST stand on EXACTLY ONE page (Invariant 2.2, Page map 2, Page map 3, Page map 4).
 Check 4: IF the main region scrolls THEN a sticky region MUST stay in view (Layout 6, Layout 7, Layout 18).
 Check 5: The copy MUST carry a commit AND a digest that match the library's text at that commit, the app's changes aside (Copy 2, Invariant 3.1).
 ```
@@ -337,15 +364,15 @@ Term actors: person; app; generator; render; gate; auditor.
 
 Term records: none.
 
-Term record verbs: show, sit, mark, wrap, place, carry, take, declare, set, follow, use, derive, give, name, hold, answer, call, stand, keep, word, flag, change, drop, reach, match, stay, scroll, read, open, pass.
+Term record verbs: run, build, show, sit, mark, wrap, place, carry, take, declare, set, follow, use, derive, give, name, hold, answer, call, stand, keep, word, flag, change, drop, reach, match, stay, scroll, read, open, pass.
 
-Term value sets: open page answers = page | not-found. call action answers = page | refusal.
+Term value sets: open page answers = page | not-found. call action answers = page | refusal. open page rejections — not-found. call action rejections — refusal.
 
 Term qualifiers: migrated — drafted in GRACE lang v0.76 (2026-11-29) from Scott's ruling of 2026-11-28 at 9:33 in the morning, Central time.
 
 Term cited: App answer 1, App answer 2, App check 1, App check 2, App check 3, App check 4, App check 5, App permission 1, App permission 2: Shared Todo as an app.
 
-Term terms: element, grid, digest, layout, layouts, default layout, page map, page path, read, job, first page, message, message table, default message, what happened, what to do, copy, sticky region, main region, header, nav, footer, header action, style home, holding reads, callable actions.
+Term terms: element, grid, digest, layout, layouts, default layout, page map, page path, read, job, first page, message, message table, default message, what happened, what to do, copy, sticky region, main region, header, nav, footer, header action, style home, reached records, holding reads, nearest read, arrived records, callable actions, page, part, role, form, sign in, sign out, page-map order, message handling.
 
 [Open Page]: #open-page
 [Call Action]: #call-action
@@ -365,7 +392,7 @@ Term terms: element, grid, digest, layout, layouts, default layout, page map, pa
 ```
 status: doing
 formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Lean replaces the model layer
-last gate: 2026-11-29 — Final Critique 3, a delta round (the page's diff since c30569cf, Final Critique 2's cures: the header action's success shows the first page), one reader (Linus opencode-go/beam-free; GRID and EOS not run; the Claude reader off), frozen at 1361ffb5 — foundational count 1 after the first triage (no blind second triage, the count is not zero), cured, not clean, no sample (cured: Term first page's default named no page where no page holds a form without sign in, so a page map with sign in and reads alone left the first page undefined, and Page map 9, Page map 11 and Operation 2's link had no target, found by Linus: the default falls to the first page that does not hold sign in, and to the page that holds sign in where there is no other, in Term first page and in its registry line (Linus's own cure, a rule that the page map MUST hold a form page without sign in, was not taken: it would refuse a conforming app of sign in and reads); refuted: Page map 8 and Page map 11 give the header action's success two pages (Page map 8 and Page map 9 speak of an action with a page of its own, which Page map 4 and Term header action deny the header action, and Page map 7 speaks of an action placed on a read's page, which Page map 3 denies it, so Page map 11 alone applies to it and Operation 6 names the one page that holds); Term header action is not defined (it stands in the Layout section; the delta set held only the reached rules); the checker's four hits placed none: no case table is owed an action with one refusal, CSS and SHA are named standards; model redraw: none, no model exists); 2026-11-29 — Final Critique 2, a delta round (the page's diff since b4ea7611, Final Critique 1's cures: the header action, the not-found message, the named layouts' page map), one reader (Linus opencode-go/beam-free; GRID and EOS not run; the Claude reader off), frozen at c30569cf — foundational count 1 after the first triage (no blind second triage, the count is not zero), cured, not clean, no sample (cured: the header action (sign out) has no page of its own and sits on no read's page, so none of Page map 7, Page map 8 and Page map 9 gave Operation 6 a page after its success, and one build showed the first page while another left the render as it stood, found by Linus: Page map 11 shows the first page after the header action's success, Operation 6 and Term first page name it, the Example's home-page line says so; model redraw: none, no model exists); 2026-11-29 — Final Critique 1, a full round (GRID opencode/gpt-6-luna, EOS opencode-go/beam-free, Linus opencode/minimax-m3; the Claude reader off), frozen at b4ea7611 — foundational count 3 after the first triage (no blind second triage, the count is not zero), cured, not clean, no sample (the first GRID pass lapsed on a forbidden read and reran in the round; its one refining line and the rerun's one foundational stand; cured: sign out sat in the header on every page while Invariant 2.2, Page map 3, Page map 4, Check 3 and Operation 8 stood it on exactly one page of the page map or none, so one build copied it onto every page and one gave it a page of its own: the header action is declared (Term header action, Layout 17) and the five rules but it, found by EOS and GRID; Operation 3 obliged [Open Page] to call a read on the Sign in and Invitation pages that have none, found by EOS, Linus and the GRID rerun: it reads IF the page has a read; Page map 8 named no choice where more than one read's answer holds the record an action acted on, so accept showed my lists in one build and the list in another, found by EOS: the read whose answer holds the fewest records, the first in the page map on a tie; refining cured: Term first page's default reads in page-map order and does not hold sign in, Operation 2 shows its not-found message in the main region with a link to the first page, Copy 5 loses the undefined flow, the registry drops the undeclared flow hint; refuted: Layout 15 for a named layout not of the set (Page map 10 names a layout of the set), the typed terminal failures of Operation 7 (storage-failure and state-unavailable stand on the refuses lines of the atoms' actions, and the message table holds their rows), Page map 5 and Layout 3; rhetorical left: the shadcn/ui link, the ThemeProvider props written as a string, the closing wording of Needs, the flow of Copy's NOTE; the checker's four hits placed none: no case table is owed an action with one refusal, CSS and SHA are named standards; model redraw: none, no model exists);
+last gate: 2026-11-29 — Final Critique 4, a full round (GRID opencode/glm-5.3-flash, EOS opencode/gpt-6-luna, Linus opencode-go/beam-free; the Claude reader off), frozen at 207652fa — foundational count 8 after the first triage (no blind second triage, the count is not zero), cured, not clean, no sample (GRID filed 6, EOS 0, Linus 4, and the outside read carried from the void round filed 2 foundational, one of which GRID also filed; cured: Page map 3 named no page where two reads answer the record an action acts on, so rename list stood on My lists in one build and on List in another, found by GRID and Linus: one rule now, the nearest read, the first holding read in page-map order that takes an id the action's inputs carry, else the first holding read in page-map order (GRID's own cure, the holding read with the fewest records, was not taken: the page map is derived once, and a count of records is known only at run time); Page map 9 sent accept to the first page while Page map 8 and the Example sent it to the list joined, the settle's own: both turn on the arrived record now; page-map order was defined nowhere, found by GRID and by the void round's blind second triage: the reads' pages first, in the order of the Actions table, then the pages of the actions of their own (GRID's cure, the order of the table's rows, put the accept page first, against the Example); sign in and sign out were defined nowhere, found by the void round's blind second triage; Copy 4 and Copy 6 named a gate and a message handling no rule defined, so a copy edited to drop what happened was caught in one deployment and not in another, found by GRID: Term message handling, Copy 7 and Copy 8; the header action stood among the callable actions with no form to give its inputs or to stand its message beside, found by GRID: Operation 5 and Message 4; the page path of a page holding accept and decline was undefined because the Example gave the two one page against Page map 4's page of the action's own, found by GRID: each action its page; held: the Execution Contract's UI projection contract says a specification carries no wording for people while Message 6 and Term default message carry the default wording, found by GRID, cured by the held replacement of the maintenance window (GRID's replacement dropped the wording of each answer and was rewritten); refining cured: state-unavailable had no message and no operation, found by Linus (Message 1, Message 9, Operation 9, Operation 10), Operation 8 answered nothing, the not-found screen is no page, Terms for part, role, form and page, the message table's derivation, Layout 11's mechanism, the two Member of sets, Term first page's fallbacks, the CSS and SHA glosses; refuted: Linus's two signature findings (Closed vocabulary 30 gives every action the answers of the Execution Contract's families) and the storage-failure arm of the other two (it stands on the atoms' refuses lines); the checker's two arm-row hits placed none: Operation 2 and Operation 7 answer each refusal and the Examples show each call; model redraw: none, no model exists); 2026-11-29 — Final Critique 3, a delta round (the page's diff since c30569cf, Final Critique 2's cures: the header action's success shows the first page), one reader (Linus opencode-go/beam-free; GRID and EOS not run; the Claude reader off), frozen at 1361ffb5 — foundational count 1 after the first triage (no blind second triage, the count is not zero), cured, not clean, no sample (cured: Term first page's default named no page where no page holds a form without sign in, so a page map with sign in and reads alone left the first page undefined, and Page map 9, Page map 11 and Operation 2's link had no target, found by Linus: the default falls to the first page that does not hold sign in, and to the page that holds sign in where there is no other, in Term first page and in its registry line (Linus's own cure, a rule that the page map MUST hold a form page without sign in, was not taken: it would refuse a conforming app of sign in and reads); refuted: Page map 8 and Page map 11 give the header action's success two pages (Page map 8 and Page map 9 speak of an action with a page of its own, which Page map 4 and Term header action deny the header action, and Page map 7 speaks of an action placed on a read's page, which Page map 3 denies it, so Page map 11 alone applies to it and Operation 6 names the one page that holds); Term header action is not defined (it stands in the Layout section; the delta set held only the reached rules); the checker's four hits placed none: no case table is owed an action with one refusal, CSS and SHA are named standards; model redraw: none, no model exists); 2026-11-29 — Final Critique 2, a delta round (the page's diff since b4ea7611, Final Critique 1's cures: the header action, the not-found message, the named layouts' page map), one reader (Linus opencode-go/beam-free; GRID and EOS not run; the Claude reader off), frozen at c30569cf — foundational count 1 after the first triage (no blind second triage, the count is not zero), cured, not clean, no sample (cured: the header action (sign out) has no page of its own and sits on no read's page, so none of Page map 7, Page map 8 and Page map 9 gave Operation 6 a page after its success, and one build showed the first page while another left the render as it stood, found by Linus: Page map 11 shows the first page after the header action's success, Operation 6 and Term first page name it, the Example's home-page line says so; model redraw: none, no model exists); 2026-11-29 — Final Critique 1, a full round (GRID opencode/gpt-6-luna, EOS opencode-go/beam-free, Linus opencode/minimax-m3; the Claude reader off), frozen at b4ea7611 — foundational count 3 after the first triage (no blind second triage, the count is not zero), cured, not clean, no sample (the first GRID pass lapsed on a forbidden read and reran in the round; its one refining line and the rerun's one foundational stand; cured: sign out sat in the header on every page while Invariant 2.2, Page map 3, Page map 4, Check 3 and Operation 8 stood it on exactly one page of the page map or none, so one build copied it onto every page and one gave it a page of its own: the header action is declared (Term header action, Layout 17) and the five rules but it, found by EOS and GRID; Operation 3 obliged [Open Page] to call a read on the Sign in and Invitation pages that have none, found by EOS, Linus and the GRID rerun: it reads IF the page has a read; Page map 8 named no choice where more than one read's answer holds the record an action acted on, so accept showed my lists in one build and the list in another, found by EOS: the read whose answer holds the fewest records, the first in the page map on a tie; refining cured: Term first page's default reads in page-map order and does not hold sign in, Operation 2 shows its not-found message in the main region with a link to the first page, Copy 5 loses the undefined flow, the registry drops the undeclared flow hint; refuted: Layout 15 for a named layout not of the set (Page map 10 names a layout of the set), the typed terminal failures of Operation 7 (storage-failure and state-unavailable stand on the refuses lines of the atoms' actions, and the message table holds their rows), Page map 5 and Layout 3; rhetorical left: the shadcn/ui link, the ThemeProvider props written as a string, the closing wording of Needs, the flow of Copy's NOTE; the checker's four hits placed none: no case table is owed an action with one refusal, CSS and SHA are named standards; model redraw: none, no model exists);
 open: none
 ```
 
