@@ -1,0 +1,550 @@
+---
+title: Profile
+id: 82
+audience: common
+---
+
+# Profile
+
+<details markdown="block">
+<summary>Table of contents</summary>
+1. TOC
+{:toc}
+</details>
+
+## What it is
+
+Profile holds who a person is to other people: their email and, where they set one, a user name, under the actor id the system knows them by. Make a profile, set or clear the user name, read it by actor id, find it by email, destroy it. The email is the identity people use; the actor id is the identity the system uses. It holds no password, proves nothing about the email and sends no mail.
+
+<details markdown="block">
+<summary>WHY</summary>
+
+The to-do app had no pattern for who a person is to other people, and Scott passed this sketch of one ("sure", 2026-11-29 at 11:24 Central time). The email is trimmed and lowercased on every path so that matching is plain equality ("if it is possible to constrain the email input to lowercase life is easier?", "user may paste it in..."). It never changes ("change their email no"). The user name is optional and set by the person ("Email is the identity but an optional User Name field can be added by user."). A person who leaves destroys the profile and starts over ("Delete then they simply start over?").
+
+</details>
+
+## What it keeps
+
+### The profiles
+
+Term profile: one person's email and optional user name under the person's actor id — a [Profile Record]; one for each actor id while the profile stands.
+
+#### Profile Record
+
+Holds the owner, the email, the user name where one is set, and the creation instant. An actor id that no record carries owner of names no profile, and a destroyed profile's record and every earlier version of it are gone.
+
+Kind: Type
+
+```
+Identity 1: The atom MUST identify a profile by the profile's owner.
+Identity 2: [Find By Email] MUST identify a profile by the profile's email.
+```
+
+Term owner: the actor id of the person the profile belongs to — an [Owner]; the atom reads nothing in it.
+
+#### Owner
+
+Set by [Create] from its input (Execution Contract Input 4) and held as supplied: this atom declares no reference, so Execution Contract Logic confinement 13 canonicalizes nothing in it; the same actor id is the one every other record that names that person carries.
+
+Kind:       Field
+Field of:   Profile Record
+Projection: actor_id
+
+Term email: the address people know the person by, held as the normalized email — an [Email]; set once by [Create] and never changed.
+
+Term normalized email: an email as the call carries it, with its leading and trailing whitespace taken off (GRACE-lang Term blank) and every letter A to Z made the matching letter a to z; nothing else in it changes.
+
+Term valid emails: the normalized emails that are valid email addresses as the HTML Living Standard defines them for the input element's E-mail state; every such address is written in ASCII, so lowering A to Z lowers every letter it holds.
+
+Term email cap: 254 code points, the longest address the path of RFC 5321 (Simple Mail Transfer Protocol), section 4.5.3.1.3, carries: 256 octets less its two angle brackets; the normalized email is measured against it.
+
+#### Email
+
+Set by [Create] from the normalized email; no action changes it (Profile 3), so matching an email is plain equality of code points.
+
+Kind:       Field
+Field of:   Profile Record
+Projection: email
+
+Term user name: the text a person may give to be called by — a [User Name]; held with its leading and trailing whitespace taken off (GRACE-lang Term blank) and otherwise as supplied; never unique and never a key.
+
+Term trimmed user name: a user name as the call carries it, with its leading and trailing whitespace taken off (GRACE-lang Term blank).
+
+Term user name cap: the bound on a trimmed user name's length, in code points; 64 where a deployment declares none.
+
+#### User Name
+
+Set by [Create] where the call carries one and by [Set User Name], and cleared by [Set User Name]; two profiles may carry one user name.
+
+Kind:       Field
+Field of:   Profile Record
+Projection: user_name
+
+Term creation instant: the instant a profile was made, the now [Create] read (Execution Contract Logic confinement 11) — a [Creation Instant].
+
+#### Creation Instant
+
+Stamped by [Create] from the injected now; no action changes it.
+
+Kind:       Field
+Field of:   Profile Record
+Projection: creation_instant
+
+Term display name: the name a profile is shown by: its user name where it carries one, and its email where it carries none.
+
+```
+State 1: EVERY profile MUST carry owner, email AND creation instant.
+```
+
+### The rules of a profile
+
+```
+Profile 1: [Create] MUST give the profile the normalized email.
+Profile 2: [Create] MUST stamp the profile's creation instant from the injected now.
+Profile 3: An action MUST NOT change a profile's email.
+Profile 4: An action MUST NOT change a profile's owner.
+Profile 5: An action MUST NOT change a profile's creation instant.
+Profile 6: IF a profile carries the actor id as the profile's owner THEN [Destroy] MUST erase EVERY version of the profile (Execution Contract Database 5, Execution Contract Undo 1).
+```
+
+## What people do
+
+### Every action
+
+```
+Operation 1: IF the actor id EQUALS blank THEN [Create], [Set User Name] and [Destroy] MUST answer invalid-actor.
+Operation 2: IF the normalized email IS NOT IN the valid emails OR the normalized email EXCEEDS the email cap THEN [Create] MUST answer invalid-email.
+Operation 3: IF the trimmed user name EXCEEDS the user name cap THEN [Create] and [Set User Name] MUST answer invalid-user-name.
+```
+
+The case space, and the rule that owns each case:
+
+| Call | Case | Answer | Effect on the profiles |
+|---|---|---|---|
+| a writing action | an input is no string | [Invalid Request] | none (Execution Contract Input 3) |
+| a writing action | the actor id is blank | [Invalid Actor] | none (Operation 1) |
+| [Create] | the normalized email is blank, not a valid email, or over the email cap | [Invalid Email] | none (Operation 2) |
+| [Create] or [Set User Name] | the trimmed user name is over the user name cap | [Invalid User Name] | none (Operation 3) |
+| any writing call | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
+| any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
+| any writing call | more than one refusal applies | the refusal listed first on the action's refuses line | none (Execution Contract Refusal 1) |
+
+#### Invalid Actor
+
+The refusal of a blank actor id (Operation 1).
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: invalid-actor
+
+#### Invalid Email
+
+The refusal of an email that, normalized, is no valid email or runs over the email cap, a blank one included (Operation 2).
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: invalid-email
+
+#### Invalid User Name
+
+The refusal of a user name that, trimmed, runs over the user name cap (Operation 3).
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: invalid-user-name
+
+#### Invalid Request
+
+The refusal a writing action answers when an input is malformed, as no string where the input has no declared type (Execution Contract Input 1, Input 3).
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: invalid-request
+
+#### Storage Failure
+
+The refusal a writing action answers when the database refuses its write after every precondition passes: the Execution Contract's Step 3 failure (Execution Contract Read 4).
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: storage-failure
+
+### Create
+
+Makes a person's profile from an actor id, an email and, where the call carries one, a user name. Answers ok.
+
+Kind: Operation
+
+```
+create(actor_id, email, optional user_name)
+  answers ok
+  refuses invalid-request | invalid-actor | invalid-email | invalid-user-name | profile-exists | email-taken | storage-failure
+```
+
+```
+Operation 4: IF a profile carries the actor id as the profile's owner THEN [Create] MUST answer profile-exists.
+Operation 5: IF a profile carries the normalized email THEN [Create] MUST answer email-taken.
+Operation 6: [Create] MUST record EXACTLY ONE profile, carrying the actor id as the profile's owner.
+Operation 7: IF the trimmed user name DOES NOT EQUAL blank THEN [Create] MUST give the profile the trimmed user name.
+Operation 8: IF the trimmed user name EQUALS blank THEN [Create] MUST record the profile with no user name.
+Operation 9: [Create] MUST answer ok.
+```
+
+| Call | Case | Answer | Effect on the profiles |
+|---|---|---|---|
+| [Create] | a new actor id and a new email, no user name | [Ok] | one profile lands, carrying the owner, the normalized email and the creation instant, and no user name (Operation 6, Profile 1, Profile 2, Operation 8, Operation 9) |
+| [Create] | a new actor id and a new email, with a user name | [Ok] | as above, carrying the trimmed user name (Operation 6, Operation 7, Operation 9) |
+| [Create] | a profile already carries the actor id | [Profile Exists] | none (Operation 4) |
+| [Create] | a profile already carries the normalized email | [Email Taken] | none (Operation 5) |
+
+- `create("a1", "  Ana@Example.com ")` — answers ok: the profile of a1 carries `ana@example.com` and no user name.
+- `create("a2", "ANA@example.com")` — rejected as [Email Taken]: normalized, it is the email a1's profile carries.
+- `create("a1", "ana.r@example.org")` — rejected as [Profile Exists]: a1 has a profile.
+- `create("a3", "ana at example dot com")` — rejected as [Invalid Email]: no valid email.
+
+#### Profile Exists
+
+The refusal of a create for an actor id a profile already carries as its owner (Operation 4).
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: profile-exists
+
+#### Email Taken
+
+The refusal of a create for an email that, normalized, a profile already carries (Operation 5).
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: email-taken
+
+#### Ok
+
+The answer [Create] and [Set User Name] give once the call is admitted (Operation 9, Operation 14); it carries nothing.
+
+Kind:       Member
+Member of:  the action answer
+Role:       Outcome
+Projection: ok
+
+### Set User Name
+
+Sets, changes or clears the user name of one profile: a user name blank once trimmed clears it. A call that would leave the user name as it stands writes nothing. Answers ok.
+
+Kind: Operation
+
+```
+set_user_name(actor_id, user_name)
+  answers ok
+  refuses invalid-request | invalid-actor | invalid-user-name | unknown-profile | storage-failure
+```
+
+```
+Operation 10: IF no profile carries the actor id as the profile's owner THEN [Set User Name] MUST answer unknown-profile.
+Operation 11: IF the trimmed user name DOES NOT EQUAL blank AND the trimmed user name DOES NOT EQUAL the profile's user name THEN [Set User Name] MUST replace the profile's user name with the trimmed user name.
+Operation 12: IF the trimmed user name EQUALS blank AND the profile carries a user name THEN [Set User Name] MUST clear the profile's user name.
+Operation 13: IF the trimmed user name EQUALS the profile's user name THEN [Set User Name] MUST NOT write.
+Operation 14: [Set User Name] MUST answer ok.
+Operation 23: IF the trimmed user name EQUALS blank AND the profile carries no user name THEN [Set User Name] MUST NOT write.
+```
+
+| Call | Case | Answer | Effect on the profiles |
+|---|---|---|---|
+| [Set User Name] | the profile exists and the trimmed user name is new | [Ok] | the user name becomes the trimmed user name; owner, email and creation instant stay (Operation 11, Profile 3, Profile 4, Profile 5, Operation 14) |
+| [Set User Name] | the profile carries a user name and the trimmed user name is blank | [Ok] | the user name is cleared (Operation 12, Operation 14) |
+| [Set User Name] | the trimmed user name is the profile's own, or blank where the profile carries none | [Ok] | none, no write (Operation 13, Operation 23, Operation 14) |
+| [Set User Name] | no profile carries the actor id | [Unknown Profile] | none (Operation 10) |
+
+- `set_user_name("a1", " Ana R ")` — answers ok: a1's profile carries the user name `Ana R`.
+- `set_user_name("a1", "")` — answers ok: the user name is cleared, and the profile is shown by its email.
+- `set_user_name("zz", "Bo")` — rejected as [Unknown Profile]: no profile is zz's.
+
+#### Unknown Profile
+
+The refusal of a user name for an actor id no profile carries as its owner (Operation 10).
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: unknown-profile
+
+### Read Profile
+
+Answers one person's profile by actor id, or none; changes nothing. An actor id no profile carries answers none, a blank one, one over its cap (Execution Contract Input 2, Query 5) or one that is no string included.
+
+Kind: Operation
+
+```
+read_profile(actor_id)
+  answers found(email, user_name, display_name, creation_instant) | none
+```
+
+```
+Operation 15: IF a profile carries the actor id as the profile's owner THEN [Read Profile] MUST answer found, carrying the profile's email, user name, display name AND creation instant.
+Operation 16: IF no profile carries the actor id as the profile's owner THEN [Read Profile] MUST answer none.
+Operation 17: [Read Profile] MUST NOT write.
+```
+
+| Call | Case | Answer | Effect on the profiles |
+|---|---|---|---|
+| [Read Profile] | the profile exists | [Found], its email, user name, display name and creation instant | none (Operation 15, Operation 17) |
+| [Read Profile] | no profile carries the actor id, a blank, over-cap or non-string one included, or the profile was destroyed | [None] | none (Operation 16, Operation 17, Profile 6) |
+
+### Find By Email
+
+Answers the profile an email names, or none; changes nothing. The email the call carries is normalized before it is compared, so a pasted address with spaces or capitals finds the profile; an email that normalizes to no valid email answers none.
+
+Kind: Operation
+
+```
+find_by_email(email)
+  answers found(actor_id, user_name, display_name, creation_instant) | none
+```
+
+```
+Operation 18: IF a profile carries the normalized email THEN [Find By Email] MUST answer found, carrying the profile's owner, user name, display name AND creation instant.
+Operation 19: IF no profile carries the normalized email THEN [Find By Email] MUST answer none.
+Operation 20: [Find By Email] MUST NOT write.
+```
+
+| Call | Case | Answer | Effect on the profiles |
+|---|---|---|---|
+| [Find By Email] | a profile carries the normalized email | [Found], its owner, user name, display name and creation instant | none (Operation 18, Operation 20) |
+| [Find By Email] | no profile carries it, a blank, over-cap, non-string or invalid one included, or the profile was destroyed | [None] | none (Operation 19, Operation 20, Profile 6) |
+
+- `find_by_email(" ANA@example.com")` — answers found: the owner a1, the user name Ana R, the display name Ana R and the creation instant.
+
+#### Found
+
+The answer [Read Profile] and [Find By Email] give when a profile carries the actor id or the normalized email: the profile's fields each read names, and its display name (Operation 15, Operation 18).
+
+Kind:       Member
+Member of:  the Read Profile answer
+Role:       Outcome
+Projection: found
+
+#### None
+
+The answer [Read Profile] and [Find By Email] give when no profile carries the actor id or the normalized email, and for a profile that was destroyed (Operation 16, Operation 19, Profile 6); it carries nothing, and it is no rejection.
+
+Kind:       Member
+Member of:  the Read Profile answer
+Role:       Outcome
+Projection: none
+
+### Destroy
+
+Takes a person's profile out whole: the profile and every earlier version of it are erased (Execution Contract Database 5), which no action undoes (Execution Contract Undo 1). Its email is then free, and the person may start over with a new profile. An actor id no profile carries is left as it is, since an earlier call may already have destroyed it. Answers destroyed, or none.
+
+Kind: Operation
+
+```
+destroy(actor_id)
+  answers destroyed(actor_id) | none
+  refuses invalid-request | invalid-actor | storage-failure
+```
+
+```
+Operation 21: IF a profile carries the actor id as the profile's owner THEN [Destroy] MUST answer destroyed, carrying the actor id.
+Operation 22: IF no profile carries the actor id as the profile's owner THEN [Destroy] MUST NOT write.
+Operation 24: IF no profile carries the actor id as the profile's owner THEN [Destroy] MUST answer none.
+```
+
+| Call | Case | Answer | Effect on the profiles |
+|---|---|---|---|
+| [Destroy] | the profile exists | [Destroyed], the actor id | the profile and every earlier version of it are erased (Profile 6, Operation 21) |
+| [Destroy] | no profile carries the actor id | [None] | none, no write (Operation 22, Operation 24) |
+
+- `destroy("a1")` — answers destroyed, a1: `read_profile("a1")` and `find_by_email("ana@example.com")` are answered none, and `create("a4", "ana@example.com")` answers ok.
+
+#### Destroyed
+
+The answer [Destroy] gives when it erased a profile: the actor id the profile was the owner of (Operation 21). It is the answer the follow-up offer names.
+
+Kind:       Member
+Member of:  the Destroy answer
+Role:       Outcome
+Projection: destroyed
+
+## What is and what should never be (Invariants)
+
+- **Invariant 1 — One profile for each person, one person for each email.**
+  ```
+  Invariant 1.1: Two profiles MUST NOT carry one owner.
+  Invariant 1.2: Two profiles MUST NOT carry one email.
+  ```
+
+- **Invariant 2 — A profile's email is matched as it is held.**
+  ```
+  Invariant 2.1: EVERY profile MUST carry an email with no leading whitespace, no trailing whitespace AND no letter A to Z.
+  ```
+
+## When something happens
+
+### Concurrency
+
+Two calls that name one actor id or one normalized email are serialized in the commit order (Execution Contract Database 2, Order 2): of two creates racing for one email, the first committed lands and the second answers email-taken (Operation 5), and a read after a destroy answers none (Operation 16).
+
+### What undoes a write
+
+A [Set User Name] is undone by a [Set User Name] carrying the earlier user name, which the profile's earlier versions hold. A [Create] is undone by a [Destroy]. A [Destroy] is not undone by this atom: the profile and its versions are gone (Execution Contract Undo 1), and the person makes a new profile (Execution Contract Undo 4).
+
+## Optional
+
+```
+Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Order 1 through 2, Execution Contract Read 1 through 6, Execution Contract Refusal 1 AND Execution Contract Input 1 through 4.
+Capability requirement 2: The deployment MUST supply now at the seam.
+Capability requirement 3: The deployment MAY declare the user name cap.
+```
+
+## Needs
+
+The bonds this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom meets each is the app's choice (Bonds Key 27).
+
+Term need key: key actor id; pairs profiles.
+
+## Offers
+
+Term offer follow-up: after Destroy; answering destroyed; carries actor id.
+
+The app's flow calls the five actions. The follow-up offer lets an atom that records a destruction follow [Destroy] in its transaction, fed the actor id of the profile it erased.
+
+## Left to others
+
+```
+Non-goal 1: The atom MUST NOT tell whether an email is the person's.
+Non-goal 2: The atom MUST NOT hold a password.
+Non-goal 3: The atom MUST NOT tell whether a person is signed in.
+Non-goal 4: The atom MUST NOT send mail.
+Non-goal 5: The atom MUST NOT tell who may read a profile.
+Non-goal 6: The atom MUST NOT record a destruction.
+Non-goal 7: The atom MUST NOT tell whether an actor id names a real party.
+Non-goal 8: The atom MUST NOT tell whether a sign-in succeeded.
+```
+
+NOTE: the owners — the app, which makes a profile only after the person has proved the email theirs (Non-goal 1); [Credential](./credential.idd) (Non-goal 2, Non-goal 8); [Session](./session.idd) (Non-goal 3); [Notification](./notification.idd) and the transport (Non-goal 4); the app's permission, gated before the call (Non-goal 5); [Erasure Tombstone](./erasure-tombstone.idd), following [Destroy] through the follow-up offer (Non-goal 6); the atom that names parties, through the need for an actor id (Non-goal 7).
+
+```
+Composition note 1: A composing pattern MUST decide who may make, change, read, find AND destroy a profile, since no action checks a caller (Non-goal 5).
+Composition note 2: A composing pattern that keeps a record of destructions MUST record a profile's destruction in [Destroy]'s transaction, fed from the destroyed answer (Execution Contract Database 1, Non-goal 6).
+```
+
+NOTE: deliberate — [Destroy] answers none for a profile already gone, so a repeated destroy records no second destruction.
+
+NOTE: composing patterns — none yet.
+
+## Example
+
+### A profile made, named, found and destroyed
+
+Ana proves her email to the to-do app, which then calls `create("a1", "  Ana@Example.com ")`: ok, and her profile carries `ana@example.com` and no user name, so `read_profile("a1")` is answered `ana@example.com`, no user name, the display name `ana@example.com` and the instant. She adds a name: `set_user_name("a1", " Ana R ")` answers ok, and her display name is now Ana R. Bo, inviting her to a list, types her address as he remembers it: `find_by_email("ANA@example.com ")` is answered a1, Ana R. Someone else trying her address, `create("a2", "ana@example.com")`, is answered email-taken. When Ana leaves, `destroy("a1")` answers destroyed, a1, and both reads answer none. Later she signs up again under a new actor id: `create("a4", "ana@example.com")` answers ok.
+
+## Source
+
+Profile is a primitive with no regulatory anchor. It inherits from:
+
+- **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design; a profile, the name a person is shown by apart from how they sign in, is its own concept.
+- ***HTML Living Standard*** — the valid email address of the input element's E-mail state (Term valid emails).
+- **RFC 5321, *Simple Mail Transfer Protocol*** — the path's 256-octet limit, section 4.5.3.1.3 (Term email cap).
+
+## Proof
+
+### Generation acceptance
+
+Acceptable when the checks below are provable to an external auditor from the profiles the database holds, with their earlier versions (Execution Contract Database 5, Execution Contract Generation acceptance 1). The input a call gave is no record of the database, so that [Create] carried it as given (Execution Contract Input 4) lives at the seam, outside the auditor's frame; a destroyed profile leaves no version to check (Profile 6). The atom is not regulated and carries no adversarial scenarios.
+
+#### Conformance checks
+
+```
+Check 1.1: An auditor MUST find EVERY profile carrying owner, email AND creation instant (State 1).
+Check 1.2: An auditor MUST find no two profiles sharing an owner, AND no two sharing an email, at any commit (Invariant 1.1, Invariant 1.2).
+Check 1.3: An auditor MUST find EVERY profile's email trimmed AND written with no letter A to Z (Invariant 2.1, Profile 1).
+Check 1.4: An auditor MUST find, across two successive versions of a profile, the owner, the email AND the creation instant unchanged (Profile 3, Profile 4, Profile 5).
+```
+
+NOTE: EVERY check names the rule the check tests.
+
+### Vocabulary
+
+Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind**.
+
+Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; an auditor; the business caller; the person.
+
+Term records: profile — one person's email and optional user name under the person's actor id, carrying owner, email, user name and creation instant.
+
+Term record verbs: identify, carry, hold, keep, tell, give, make, set, change, clear, read, find, destroy, erase, answer, write, replace, record, stamp, supply, declare, normalize, measure, compare, decide, follow, name, prove, send.
+
+Term value sets: action rejection — invalid-request | invalid-actor | invalid-email | invalid-user-name | profile-exists | email-taken | unknown-profile | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
+
+Term bounds: email cap, user name cap.
+
+Term cadences: empty.
+
+Term qualifiers: migrated — drafted in GRACE lang v0.76 (2026-11-29) from the sketch Scott passed at 11:24 Central time.
+
+Term terms: profile, owner, email, normalized email, valid emails, email cap, user name, trimmed user name, user name cap, creation instant, display name, found, none, ok, destroyed.
+
+Term cited: actor id: Declarations.
+
+<!-- Term registry — shortcut-reference definitions. These produce no visible
+     output; each resolves a [Term] marker to its term entry heading above. -->
+
+[Create]: #create
+[Set User Name]: #set-user-name
+[Read Profile]: #read-profile
+[Find By Email]: #find-by-email
+[Destroy]: #destroy
+[Profile Record]: #profile-record
+[Owner]: #owner
+[Email]: #email
+[User Name]: #user-name
+[Creation Instant]: #creation-instant
+[Invalid Actor]: #invalid-actor
+[Invalid Email]: #invalid-email
+[Invalid User Name]: #invalid-user-name
+[Invalid Request]: #invalid-request
+[Storage Failure]: #storage-failure
+[Profile Exists]: #profile-exists
+[Email Taken]: #email-taken
+[Unknown Profile]: #unknown-profile
+[Ok]: #ok
+[Found]: #found
+[None]: #none
+[Destroyed]: #destroyed
+
+## Status
+
+`todo` — see the Ledger.
+
+<details markdown="block">
+<summary>
+    <h2 id="ledger" style="display: inline-block; margin-left: 1.5rem;">Ledger</h2>
+</summary>
+
+```
+status: todo
+formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Lean replaces the model layer
+last gate: none
+
+open: none
+```
+
+</details>
+
+<details markdown="block">
+<summary>
+    <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
+</summary>
+
+Decisions are kept in [the pattern's history](./profile.hist.md#decisions), one dated entry for each turn the pattern took; everything smaller lives in the commit that made it: `git log -- library/atoms/profile.idd`.
+
+</details>
+
+NOTE: End of Profile.

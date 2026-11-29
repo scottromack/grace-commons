@@ -18,7 +18,7 @@ has_children: true
 
 The freestanding semantic units of Grace Commons — each fully specifiable without naming another atom. Atoms are stored flat (`library/atoms/<name>.md`); their classification is not a folder but a set of **lenses** over the Intent Graph. Overlays (regulated · security · standards) are read off the composition graph and **report usage, not essence** — a standard shows as *HIPAA via audit-trail*, an uncomposed atom as *composed by: (none yet)*, never a bare boolean. **Domain** is the one intrinsic axis: an optional, EOS-gated tag, default absent. The design and its rationale are in [the taxonomy note](./_TAXONOMY.md).
 
-_26 compositions (26 regulated) · 54 atoms · 92 composition→atom edges. Generated from `tools/taxonomy/reverse_index.py`; regenerate with `python3 tools/taxonomy/generate_views.py .`_
+_26 compositions (26 regulated) · 55 atoms · 92 composition→atom edges. Generated from `tools/taxonomy/reverse_index.py`; regenerate with `python3 tools/taxonomy/generate_views.py .`_
 
 ## All atoms
 
@@ -60,6 +60,7 @@ _26 compositions (26 regulated) · 54 atoms · 92 composition→atom edges. Gene
 | [Party Identity](./party-identity.idd) | — | yes (2) | yes | customer-onboarding, external-onboarding |
 | [Permissions](./permissions.idd) | — | yes (9) | yes | actor-suspension, attributed-permissions-admin, execute-gated-workflow, multi-party-approval, privileged-access-provisioning, propagate-consent-revocation-downstream, session-gated-authorization, shared-cart, shared-todo |
 | [Post](./post.idd) | — | — | — | *(none yet)* |
+| [Profile](./profile.idd) | — | — | — | *(none yet)* |
 | [Provenance](./provenance.idd) | — | yes (1) | — | chain-of-custody |
 | [Provisional Commitment](./provisional-commitment.idd) | — | yes (2) | — | idempotent-reservation, reserve-from-pool |
 | [Punch Card](./punch-card.idd) | — | — | — | *(none yet)* |
@@ -188,6 +189,7 @@ Atoms no composition yet composes. The overlays say nothing about them — an ho
 - [Ordering](./ordering.idd)
 - [Owed Record](./owed-record.idd)
 - [Post](./post.idd)
+- [Profile](./profile.idd)
 - [Punch Card](./punch-card.idd)
 - [Reaction](./reaction.idd)
 - [Recurrence](./recurrence.idd)

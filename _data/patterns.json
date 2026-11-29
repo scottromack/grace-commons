@@ -1543,6 +1543,24 @@
   ],
   "title": "Privileged Access Provisioning"
  },
+ "profile": {
+  "audience": "common",
+  "composed_by": [],
+  "domain": null,
+  "done": false,
+  "invariants": 2,
+  "kind": "atom",
+  "models": {
+   "als": false,
+   "tla": false,
+   "twins": 0
+  },
+  "regulated_by": [],
+  "security": false,
+  "standards": [],
+  "status": "todo",
+  "title": "Profile"
+ },
  "propagate-consent-revocation-downstream": {
   "audience": "common",
   "composes": [

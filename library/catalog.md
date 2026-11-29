@@ -10,7 +10,7 @@ nav_order: 8
 
 Every atom and app in one page, small enough to keep loaded whole: what each one is, the ids it mints, and what it needs and offers, by bond kind and declared word ([Bonds](./bonds.md), [Declarations](./declarations.md)). Read this first; open a page only for its rules. The [bond graph](./graph.md) draws the same needs and offers.
 
-54 atoms, 44 with bond lines; 1 app(s).
+55 atoms, 45 with bond lines; 1 app(s).
 
 ## Atoms
 
@@ -157,6 +157,10 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 **[Post](./atoms/post.idd)** (599 lines). Post lets a person write a piece with a title and a body in markdown, keep it as a draft, change it, publish it for readers and take it back down.
 
 - No bond lines yet.
+
+**[Profile](./atoms/profile.idd)** (551 lines). Profile holds who a person is to other people: their email and, where they set one, a user name, under the actor id the system knows them by.
+
+- Needs key actor id. Offers follow-up Destroy.
 
 **[Provenance](./atoms/provenance.idd)** (980 lines). Provenance answers one question: who has held this artifact, in what order, from intake to disposition.
 
