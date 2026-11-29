@@ -457,7 +457,7 @@ Profile is a primitive with no regulatory anchor. It inherits from:
 
 ### Generation acceptance
 
-Acceptable when the conformance checks below are provable to an external auditor from the profiles the database holds, with their earlier versions (Execution Contract Database 5, Execution Contract Generation acceptance 1). The input a call gave is no record of the database, so that [Create] carried it as given (Execution Contract Input 4) lives at the seam, outside the auditor's frame; a destroyed profile leaves no version to check (Profile 6). External check 1 reads the email cap and the user name cap the instance holds from the instance, since no profile carries a cap and a cap change that a profile's email or user name exceeds does not take effect at a start (Execution Contract Input 2, Execution Contract Logic confinement 17); it reads the profiles as they stand at the read, since an earlier version may exceed a cap that took effect after it. The atom is not regulated and carries no adversarial scenarios.
+Acceptable when the conformance checks below are provable to an external auditor from the profiles the database holds, with their earlier versions (Execution Contract Database 5, Execution Contract Generation acceptance 1). The input a call gave is no record of the database, so that [Create] carried it as given (Execution Contract Input 4) lives at the seam, outside the auditor's frame; a destroyed profile leaves no version to check (Profile 6). External check 1 and External check 2 reads the email cap and the user name cap the instance holds from the instance, since no profile carries a cap and a cap change that a profile's email or user name exceeds does not take effect at a start (Execution Contract Input 2, Execution Contract Logic confinement 17); it reads the profiles as they stand at the read, since an earlier version may exceed a cap that took effect after it. The atom is not regulated and carries no adversarial scenarios.
 
 #### Conformance checks
 
@@ -474,7 +474,8 @@ NOTE: EVERY check names the rule the check tests.
 #### External checks
 
 ```
-External check 1: An auditor needing the email cap AND the user name cap the instance holds MUST read both from the instance, AND find EVERY profile, as the profile stands at the auditor's read, carrying an email within the email cap AND no user name over the user name cap (Invariant 3.2, Invariant 3.3; Execution Contract Input 2, Execution Contract Logic confinement 17).
+External check 1: An auditor needing the email cap the instance holds MUST read the email cap from the instance, AND find EVERY profile, as the profile stands at the auditor's read, carrying an email within the email cap (Invariant 3.2; Execution Contract Input 2, Execution Contract Logic confinement 17).
+External check 2: An auditor needing the user name cap the instance holds MUST read the user name cap from the instance, AND find no profile, as the profile stands at the auditor's read, carrying a user name over the user name cap (Invariant 3.3; Execution Contract Input 2, Execution Contract Logic confinement 17).
 ```
 
 ### Vocabulary
