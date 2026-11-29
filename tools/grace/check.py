@@ -2313,6 +2313,57 @@ def bond_findings(root: Path) -> list[Finding]:
     return findings
 
 
+def copy_findings(path: Path, text: str) -> list[Finding]:
+    """C-copy-message, Contact Layer Copy 4 (unit `atom: Contact Layer, named layouts and the copy check`, Scott
+    2026-11-29 9:13 AM Central, "yes"): a copy of Contact Layer whose message table drops what happened or what to
+    do. The message table is the table whose first column is Refusal; it must carry a What happened and a What to
+    do column, and every row must fill both. A copy holding no message table has dropped both."""
+    out: list[Finding] = []
+    lines = text.split("\n")
+    tables = 0
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if (line.startswith("|") and i + 1 < len(lines)
+                and re.match(r"^\|[\s:|-]+\|\s*$", lines[i + 1])):
+            head = [c.strip().lower() for c in line.strip().strip("|").split("|")]
+            j = i + 2
+            while j < len(lines) and lines[j].startswith("|"):
+                j += 1
+            if head and head[0] == "refusal":
+                tables += 1
+                missing = [n for n in ("what happened", "what to do") if n not in head]
+                if missing:
+                    out.append(Finding(path, i + 1, "C-copy-message",
+                                       f"the message table has no {' and no '.join(missing)} column "
+                                       "(Contact Layer Message 2, Copy 4)"))
+                else:
+                    cols = [(head.index(n), n) for n in ("what happened", "what to do")]
+                    for k in range(i + 2, j):
+                        cells = [c.strip() for c in lines[k].strip().strip("|").split("|")]
+                        for col, name in cols:
+                            if col >= len(cells) or not cells[col]:
+                                out.append(Finding(path, k + 1, "C-copy-message",
+                                                   f"the row for {cells[0] if cells else 'a refusal'} leaves "
+                                                   f"{name} blank (Contact Layer Message 2, Copy 4)"))
+            i = j
+            continue
+        i += 1
+    if not tables:
+        out.append(Finding(path, 1, "C-copy-message",
+                           "the copy holds no message table, so it drops what happened and what to do "
+                           "(Contact Layer Message 2, Copy 4)"))
+    return out
+
+
+def contact_layer_copies(root: Path) -> list[Path]:
+    """The library's Contact Layer and every app's copy of it in the app's `.grace/` folder (Copy 1, Copy 2)."""
+    found = [root / "library" / "atoms" / "contact-layer.idd"]
+    for pattern in ("library/apps/*/.grace/contact-layer.idd", "demos/*/.grace/contact-layer.idd"):
+        found += sorted(root.glob(pattern))
+    return [p for p in found if p.exists()]
+
+
 def main(argv: list[str]) -> int:
     args = [a for a in argv[1:] if not a.startswith("--")]
     gate = "--gate" in argv
@@ -2340,6 +2391,8 @@ def main(argv: list[str]) -> int:
         findings += bond_findings(root)
         for app in sorted((root / "library" / "apps").glob("*/index.md")):
             findings += abbreviation_findings(app, app.read_text(encoding="utf-8").split("\n"))
+        for copy in contact_layer_copies(root):
+            findings += copy_findings(copy, copy.read_text(encoding="utf-8"))
     findings.sort(key=lambda f: (str(f.path), f.line, f.code))
     for f in findings:
         try:

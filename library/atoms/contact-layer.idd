@@ -27,15 +27,22 @@ The atom is copied down, not inherited, because an app that owns its copy can ch
 
 ## What it keeps
 
-The atom keeps no records. It keeps three parts of an app's render, each derived from the app's page or fixed here: the layout, the page map and the messages.
+The atom keeps no records. It keeps three parts of an app's render, each derived from the app's page or fixed here: the layouts, the page map and the messages.
 
 ### Layout
 
 - **layout**
-  Term layout: the page frame every page of an app sits in: a header holding the app's name and the person's sign out, a nav naming the app's pages, the main region holding the page, and a footer.
+  Term layout: a named page frame a page of an app sits in: a header holding the app's name and the person's sign out, a nav naming the app's pages, the main region holding the page, and a footer.
+
+  Term layouts: the set of named layouts the copy holds, EXACTLY ONE of them marked default. *Default:* one layout, named `default` and marked default.
+
+  Term default layout: the layout of the set marked default.
 
   ```
-  Layout 1: EVERY page of the app MUST sit in the layout.
+  Layout 1: EVERY page of the app MUST sit in the layout the page map names for the page.
+  Layout 14: The copy MUST hold a set of named layouts, EXACTLY ONE layout of the set marked default.
+  Layout 15: IF the page map names no layout for a page THEN the page MUST sit in the default layout.
+  Layout 16: EVERY rule that names the layout MUST hold for EVERY named layout of the set.
   Layout 2: The layout MUST mark up the header, the nav, the main region AND the footer as the elements `header`, `nav`, `main` AND `footer`.
   Layout 3: A page MUST mark up its parts as the elements their roles name: `section`, `article`, `aside`, `form`, `button` AND `label`.
   Layout 4: A `div` MAY wrap a part ONLY IF a comment beside the `div` states its reason.
@@ -59,7 +66,7 @@ The atom keeps no records. It keeps three parts of an app's render, each derived
 ### Page map
 
 - **page map**
-  Term page map: the table of an app's pages, each with its path and the actions of the app called from it, which the generator derives from the app's page: its Jobs, its Actions table and the answers of the atoms' actions each row calls.
+  Term page map: the table of an app's pages, each with its path, its layout and the actions of the app called from it, which the generator derives from the app's page: its Jobs, its Actions table and the answers of the atoms' actions each row calls.
 
   ```
   Page map 1: The generator MUST derive the page map from the app's Jobs AND the app's Actions table.
@@ -71,6 +78,7 @@ The atom keeps no records. It keeps three parts of an app's render, each derived
   Page map 7: IF an action placed on the page of a read answers its success THEN the render MUST show that page, with its read called again.
   Page map 8: IF an action with a page of its own answers its success THEN the render MUST show the page of the read whose answer holds the record the action acted on.
   Page map 9: IF no read's answer holds the record an action with a page of its own acted on THEN the render MUST show the first page.
+  Page map 10: The page map MAY name, for a page, a layout of the set.
   ```
   Term page path: the path a page answers at. *Default:* the name of the page's read or action, lower case, its words joined by hyphens, after a slash (`/read-list`).
 
@@ -208,6 +216,7 @@ Projection: refusal
 - **page path**: *Default:* the read's or the action's name, lower case, hyphenated (Term page path).
 - **default message**: *Default:* the wording of Term default message.
 - **first page**: *Default:* the first page of the page map that holds a form and is not sign in's (Term first page).
+- **layouts**: *Default:* one layout, named `default` and marked default (Term layouts); an app adds a named layout to its copy and names it for a page (Page map 10).
 
 Every setting has a default, so an app's copy runs with none changed (spec-format, *Defaults, not decisions*).
 
@@ -233,7 +242,7 @@ Composition note 2: An app MUST word a message for EVERY refusal its message tab
 
 ### The to-do app
 
-The Shared Todo app ([its page](../apps/todo/index.md)) has seventeen actions and two reads, read my lists and read list. The page map gives each read its page (Page map 2): read my lists' page holds make list, whose new list read my lists answers, and read list's page every action that acts on a list's name or its tasks (Page map 3); sign in, accept and decline act on nothing a read answers, so each takes a page of its own (Page map 4). Sign out sits in the header, on every page (Layout 1).
+The Shared Todo app ([its page](../apps/todo/index.md)) has seventeen actions and two reads, read my lists and read list. The page map gives each read its page (Page map 2): read my lists' page holds make list, whose new list read my lists answers, and read list's page every action that acts on a list's name or its tasks (Page map 3); sign in, accept and decline act on nothing a read answers, so each takes a page of its own (Page map 4). Sign out sits in the header, on every page (Layout 1). The app names no layout for any page, so every page sits in the default layout (Layout 15).
 
 | Page | Path | Read shown | Actions called from it | Jobs it shows |
 |---|---|---|---|---|
@@ -317,7 +326,7 @@ Term value sets: open page answers = page | not-found. call action answers = pag
 
 Term cited: App answer 1, App answer 2, App check 1, App check 2, App check 3, App check 4, App check 5, App permission 1, App permission 2: Shared Todo as an app.
 
-Term terms: element, grid, digest, layout, page map, page path, read, job, first page, message, message table, default message, what happened, what to do, copy, sticky region, main region, header, nav, footer, flow hint.
+Term terms: element, grid, digest, layout, layouts, default layout, page map, page path, read, job, first page, message, message table, default message, what happened, what to do, copy, sticky region, main region, header, nav, footer, flow hint.
 
 [Open Page]: #open-page
 [Call Action]: #call-action
