@@ -12,6 +12,67 @@ The dated record of how [Contact Layer](./contact-layer.idd) got here, moved out
 
 - **2026-11-29 — One root atom every app copies, holding the layout, the page map and the messages.** *Chose:* one atom with three parts, copied down into each app's `.grace/` and pinned to its commit and digest *Over:* an atom per flow, or a root the apps inherit and cannot change *Because:* Scott, 2026-11-28 9:33 to 9:37 AM Central: "one root UX atom that each app inherits"; "I would rather follow the shadcn style of just copying it down"; flows take hints, which "can iterate if needed".
 - **2026-11-29 — A page for each read, and the actions on the page of the read they act on.** *Chose:* Page map 2 through 4, a page for each read and for each action that acts on nothing a read answers *Over:* a page for each job *Because:* a job's check is shown by a read's answer, and the to-do app's four jobs all show on its one read, read list; a page for each job would show one list four times. Drafted for Scott's review (unit `atom: Contact Layer, the root every app inherits`).
+- **2026-11-30 — What a call that gets no answer shows is split out as Dropped Connection, an atom an app may pick.** *Chose:* Contact Layer keeps its frame, page map, messages and copy, and what it shows for each answer; the no answer handling, its timers, its out of date notice and Non-goal 6 through 8 leave for [Dropped Connection](./dropped-connection.idd), and the message table holds no no answer row. *Over:* keeping the cluster, fifteen rules with three timers, whose full rounds counted 3, 8 and 10. *Because:* Scott ruled on 2026-11-30 at 3:49 in the afternoon Central, answering the council's ask of 21:39Z: "Yes. Approve the split, the simpler person-driven rules, and the name Dropped Connection."
+
+## Deleted rules
+
+The spec's tombstones, moved here from the page: each `Deleted:` line in the page's order, under the heading it stood under there. A tombstone carries no obligation, and each still keeps its label from reuse. The twenty-one below left on 2026-11-30, when the handling of a call that gets no answer was split out as [Dropped Connection](./dropped-connection.idd) (Scott's ruling of 2026-11-30, 3:49 in the afternoon Central).
+
+### What it keeps › Page map
+
+```
+Deleted: Page map 14. Dropped Connection No answer 5 owns it: a page's read that meets no answer shows the no answer message at the top of the main region.
+```
+
+### What it keeps › Messages
+
+```
+Deleted: Message 12. Dropped Connection No answer 3 and No answer 5 own it.
+Deleted: Message 13. Dropped Connection No answer 4 owns it.
+Deleted: Message 14. Retired with no successor: Dropped Connection shows no out of date notice; an unconfirmed page turns its action controls off (Dropped Connection Unconfirmed 1).
+Deleted: Message 15. Retired with no successor, with Message 14.
+Deleted: Message 16. Retired with no successor: the render reads a page again only when the person taps check again (Dropped Connection [Check Again], Non-goal 4).
+```
+
+### What people do › Open Page
+
+```
+Deleted: Operation 16. Dropped Connection No answer 5 owns it.
+```
+
+### What people do › Call Action
+
+```
+Deleted: Operation 12. Dropped Connection No answer 1 and No answer 3 own it.
+Deleted: Operation 13. Dropped Connection No answer 2 owns it.
+Deleted: Operation 14. Retired with no successor: the render calls no read of its own after a no answer (Dropped Connection No answer 8, Non-goal 4).
+Deleted: Operation 18. Dropped Connection Unconfirmed 2 and Unconfirmed 3 own it.
+Deleted: Operation 19. Dropped Connection Unconfirmed 5 owns it.
+Deleted: Operation 15. Dropped Connection Invariant 1.1 owns it.
+Deleted: Operation 17. Dropped Connection No answer 8 owns it.
+Deleted: Operation 20. Dropped Connection Invariant 1.1 owns it.
+Deleted: Operation 21. Dropped Connection Unconfirmed 1 owns it: the action controls of an unconfirmed page show as off.
+```
+
+### What is and what should never be (Invariants)
+
+```
+Deleted: Invariant 1.5. Dropped Connection Term no answer message owns it: the message says what happened and what to do.
+```
+
+### Proof › Generation acceptance
+
+```
+Deleted: Check 6. Retired with no successor: the message table holds no no answer row; Dropped Connection's Term no answer message words the message.
+```
+
+### Left to others
+
+```
+Deleted: Non-goal 6. Dropped Connection Non-goal 1 owns it.
+Deleted: Non-goal 7. Dropped Connection Non-goal 2 owns it.
+Deleted: Non-goal 8. Dropped Connection Non-goal 3 owns it.
+```
 
 ## Gate history
 

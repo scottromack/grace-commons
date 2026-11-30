@@ -1,0 +1,205 @@
+---
+title: Dropped Connection
+id: 83
+audience: common
+---
+
+# Dropped Connection
+
+<details markdown="block">
+<summary>Table of contents</summary>
+1. TOC
+{:toc}
+</details>
+
+## What it is
+
+Dropped Connection is what an app's render does when a person's connection drops: a call that gets no answer shows one message beside the form, keeps what the person typed, and sends nothing more from that page until the person taps check again and the page's read answers. An app picks it; it keeps no records, and the render makes no call of its own.
+
+<details markdown="block">
+<summary>WHY</summary>
+
+The one case is a person working who goes through a dead spot and drops connection (Scott, 2026-11-30 9:07 in the morning Central: "The only use case I can see for offline mode in most apps is someone is working and goes through a dead spot and drops connection. We just need to handle that case cleanly..."). A call that got no answer may have landed all the same (Execution Contract Error model 1), so sending it again before the page is read fresh can do it twice; the person, not a timer, decides when to look again (Scott, 2026-11-30 3:49 in the afternoon Central: "Proceed with the split, the four-rule version, and the name.").
+
+The reply window is short because a save answers in milliseconds on the host the apps run on, so a longer wait is the network's (Scott, 2026-11-30 4:05 in the afternoon Central: "well on the new server it is ms. vs. seconds."); a wrong guess costs one tap of check again, never a lost or doubled save.
+
+</details>
+
+## What it keeps
+
+The atom keeps no records. It keeps one state of a page, the message of no answer and one timer, the reply window.
+
+### No answer
+
+- **no answer**
+  Term no answer: of a call of an action or of a page's read, the case where the call left the page and no answer came back within the reply window, or the call could not leave the page; the call may have landed all the same (Execution Contract Error model 1).
+
+  Term reply window: of a call that left the page, the time the render waits for the call's answer before it counts the call as having met no answer; a call that could not leave the page meets no answer at once, and the render waits no reply window for it. *Default:* 10 seconds; the app's copy changes it.
+
+  Term no answer message: the message the render shows for a no answer: what happened, then what to do, and the check again control where the page has a read. *Default:* "No connection. That may not have been saved." for what happened and "Your words are still here. Tap Check again when you are back." for what to do; the app's copy changes it.
+
+  Term check again control: the one control the no answer message carries on a page that has a read, which calls [Check Again]. *Default:* the words "Check again"; the app's copy changes them.
+
+  ```
+  No answer 1: IF an action of the app meets no answer THEN the render MUST show the page the action was called from.
+  No answer 2: IF an action of the app meets no answer THEN the render MUST NOT show the page the render shows after the action's success.
+  No answer 3: IF a form's action meets no answer THEN the render MUST show EXACTLY ONE no answer message, beside the form that called the action.
+  No answer 4: IF a form's action meets no answer THEN the form MUST keep EVERY value the person entered, until a call of the form's action answers the action's success.
+  No answer 5: IF the read of a page the render shows meets no answer THEN the render MUST show EXACTLY ONE no answer message, at the top of the main region of the page.
+  No answer 6: IF the page has a read THEN the no answer message MUST carry the check again control.
+  No answer 7: IF the page has no read THEN the no answer message MUST NOT carry the check again control.
+  No answer 8: IF a call meets no answer THEN the render MUST NOT call an action of the app but on a call the person makes.
+  ```
+
+### Unconfirmed
+
+- **unconfirmed**
+  Term unconfirmed: of a page that has a read, the span from a call of an action from the page, or a call of the page's read, that met no answer until a call of the page's read answers, whatever the read answers.
+
+  Term action controls: of a page, the controls that call the actions placed on the page.
+
+  ```
+  Unconfirmed 1: IF a page is unconfirmed THEN the render MUST show EVERY one of the page's action controls as off.
+  Unconfirmed 2: IF a call of the read of an unconfirmed page answers THEN the render MUST show what the read answered.
+  Unconfirmed 3: IF a call of the read of an unconfirmed page answers THEN the render MUST take the no answer message away.
+  Unconfirmed 4: IF a call of the read of an unconfirmed page answers THEN the render MUST show EVERY one of the page's action controls as on.
+  Unconfirmed 5: IF a call of the read of an unconfirmed page meets no answer THEN the render MUST keep the no answer message on the page.
+  ```
+
+## What people do
+
+### Check Again
+
+The person taps the check again control on a page that has a read.
+
+Kind: Operation
+
+```
+check_again(page_path)
+  answers page
+```
+
+```
+Operation 1: [Check Again] MUST call the page's read.
+Operation 2: [Check Again] MUST answer the [Page] at the path (Unconfirmed 2, Unconfirmed 3, Unconfirmed 4, Unconfirmed 5).
+```
+
+**[Check Again] → page:** Out of the tunnel the person taps Check again; the list's read answers, the list shows with "buy milk" on it, the message goes and the list's buttons turn on (Unconfirmed 2, Unconfirmed 3, Unconfirmed 4).
+
+## What is and what should never be (Invariants)
+
+- **Invariant 1 — Never resend blind.**
+  ```
+  Invariant 1.1: The render MUST NOT call an action placed on an unconfirmed page.
+  Invariant 1.2: A form MUST keep EVERY value the person entered across a no answer of the form's action, until a call of the form's action answers the action's success.
+  Invariant 1.3: The render MUST NOT show an action's success that no answer of the app gave.
+  ```
+
+## Optional
+
+### Settings the app may change
+
+- **reply window**: *Default:* 10 seconds (Term reply window). An app on a host that starts slowly sets it longer in its copy.
+- **no answer message**: *Default:* "No connection. That may not have been saved." and "Your words are still here. Tap Check again when you are back." (Term no answer message).
+- **check again control**: *Default:* "Check again" (Term check again control).
+
+Every setting has a default, so an app that picks the atom runs with none changed (spec-format, *Defaults, not decisions*).
+
+## Needs
+
+Dropped Connection needs no atom by name. It needs a place for its message and the page's read, which an app's render holds: Contact Layer's layout and page map, in every app. No bond kind of [Bonds](../bonds.md) carries that need: it is a candidate kind, met by the app's render.
+
+## Left to others
+
+```
+Non-goal 1: Dropped Connection MUST NOT keep a queue of actions on the device.
+Non-goal 2: Dropped Connection MUST NOT keep a store of records on the device, the answer a page shows aside.
+Non-goal 3: Dropped Connection MUST NOT show an action's success that no answer of the app gave.
+Non-goal 4: Dropped Connection MUST NOT call a page's read on a timer.
+```
+NOTE: the owners — none for Non-goal 1 through 4: an app is online first, and work without a connection is out of scope (Scott, 2026-11-30 9:07 in the morning Central); the person, by check again, is the only one who reads a page again after a no answer. An answer is not a no answer: state-unavailable, storage-failure and a refusal, their messages and the values a form keeps on them, are Contact Layer's.
+
+```
+Composition note 1: An app that picks Dropped Connection MUST name Dropped Connection in the app's page.
+Composition note 2: An app MAY pass an action that is not safe to repeat through Duplicate Prevention, with an id the page gives the form when the render shows the form, so a form sent twice is applied once.
+```
+NOTE: Dropped Connection stops a blind resend; it cannot stop a first call that lands late, after the person's check again read, from being followed by the person's second. Composition note 2 is the cure where that matters; the atom itself wires nothing and keeps nothing.
+
+## Example
+
+### The to-do app
+
+A person on a train adds the task "buy milk" as the train enters a tunnel. No answer comes within ten seconds, so the render stays on the list page and shows "No connection. That may not have been saved. Your words are still here. Tap Check again when you are back." beside the add task form, "buy milk" still in it, with a Check again button (No answer 1, No answer 3, No answer 4, No answer 6). The list page is unconfirmed: its buttons show as off, and nothing is sent from it (Invariant 1.1, Unconfirmed 1). Still in the tunnel the person taps Check again; the read meets no answer too, and the message stays (Unconfirmed 5). Out of the tunnel the person taps Check again; the read answers, the list shows and the message goes (Unconfirmed 2, Unconfirmed 3). Where "buy milk" stands in it, the first call landed and the person sends nothing; where it does not, the person taps add task again, the words still in the form. On the sign in page, which has no read, a no answer leaves the message and the typed email in place with no Check again button, and the person taps sign in again (No answer 7, No answer 8).
+
+## Source
+
+A call that gets no answer may have landed (Execution Contract Error model 1).
+
+## Proof
+
+### Generation acceptance
+
+A derived render is acceptable when the following are provable from the render and the app's copy.
+
+#### Conformance checks
+
+```
+Check 1: The render MUST call no action placed on an unconfirmed page (Invariant 1.1).
+Check 2: EVERY form whose action met no answer MUST keep EVERY value the person entered, until a call of the form's action answers the action's success (Invariant 1.2, No answer 4).
+Check 3: The render MUST show no action's success that no answer of the app gave (Invariant 1.3, No answer 2).
+```
+
+### Vocabulary
+
+#### Page
+
+One screen of an app's render, at one path of the app's page map.
+
+Kind:       Type
+Projection: page
+
+Term actors: person; app; render; auditor.
+
+Term records: none.
+
+Term record verbs: show, keep, carry, call, take, meet, answer, enter, pass, give, name, pick, send.
+
+Term value sets: check again answers = page.
+
+Term qualifiers: migrated — drafted in GRACE lang v0.76 (2026-11-30) from Scott's ruling of 2026-11-30 at 3:49 in the afternoon, Central time.
+
+Term terms: no answer, reply window, no answer message, check again control, unconfirmed, action controls, page.
+
+[Check Again]: #check-again
+[Page]: #page
+
+## Status
+
+`todo` — see the Ledger.
+
+<details markdown="block">
+<summary>
+    <h2 id="ledger" style="display: inline-block; margin-left: 1.5rem;">Ledger</h2>
+</summary>
+
+```
+status: todo
+formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Lean replaces the model layer
+last gate: none
+
+retired labels: 0
+open: none
+```
+
+</details>
+
+<details markdown="block">
+<summary>
+    <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
+</summary>
+
+Decisions are kept in [the pattern's history](./dropped-connection.hist.md#decisions), one dated entry for each turn the pattern took; everything smaller lives in the commit that made it: `git log -- library/atoms/dropped-connection.idd`.
+
+</details>
+
+NOTE: End of Dropped Connection.

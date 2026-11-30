@@ -10,7 +10,7 @@ nav_order: 8
 
 Every atom and app in one page, small enough to keep loaded whole: what each one is, the ids it mints, and what it needs and offers, by bond kind and declared word ([Bonds](./bonds.md), [Shared vocabulary](./shared-vocabulary.md)). Read this first; open a page only for its rules. The [bond graph](./graph.md) draws the same needs and offers.
 
-55 atoms, 45 with bond lines; 1 app(s).
+56 atoms, 45 with bond lines; 1 app(s).
 
 ## Atoms
 
@@ -62,13 +62,17 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints consent id. Needs key actor id. Offers key consent id.
 
-**[Contact Layer](./atoms/contact-layer.idd)** (512 lines). Contact Layer is what a person sees and touches of an app: one page frame that every page of the app sits in, one page for each read the app answers and one for each action that acts on nothing a read shows, and a message for every refusal, and for a call that gets no answer, saying what happened and what to do, in plain words.
+**[Contact Layer](./atoms/contact-layer.idd)** (471 lines). Contact Layer is what a person sees and touches of an app: one page frame that every page of the app sits in, one page for each read the app answers and one for each action that acts on nothing a read shows, and a message for every refusal, saying what happened and what to do, in plain words; what a call that gets no answer shows is Dropped Connection's, an atom an app may pick.
 
 - No bond lines yet.
 
 **[Credential](./atoms/credential.idd)** (979 lines). Credential answers one question: *does this presented material belong to this principal, for this kind of credential?*
 
 - Mints credential id. Needs key actor id. Offers key credential id; follow-up Verify.
+
+**[Dropped Connection](./atoms/dropped-connection.idd)** (206 lines). Dropped Connection is what an app's render does when a person's connection drops: a call that gets no answer shows one message beside the form, keeps what the person typed, and sends nothing more from that page until the person taps check again and the page's read answers.
+
+- No bond lines yet.
 
 **[Duplicate Prevention](./atoms/duplicate-prevention.idd)** (396 lines). Duplicate Prevention gives a system a short-term memory of things it has recently seen, so it can spot repeats.
 
@@ -236,7 +240,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 ## Apps
 
-**[Shared Todo as an app](./apps/todo/index.md)**. Atoms: Actor Identity, Assignment, Credential, Erasure Tombstone, Event Log, Invitation, List, Notification, Ordering, Permissions, Profile, Session, Task.
+**[Shared Todo as an app](./apps/todo/index.md)**. Atoms: Actor Identity, Assignment, Credential, Dropped Connection, Erasure Tombstone, Event Log, Invitation, List, Notification, Ordering, Permissions, Profile, Session, Task.
 
 - Assignment needs key task id: met by Task.
 - Assignment needs key actor id: met by Actor Identity.

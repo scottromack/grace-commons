@@ -675,6 +675,24 @@
   ],
   "title": "Defensible Retention"
  },
+ "dropped-connection": {
+  "audience": "common",
+  "composed_by": [],
+  "domain": null,
+  "done": false,
+  "invariants": 1,
+  "kind": "atom",
+  "models": {
+   "als": false,
+   "tla": false,
+   "twins": 0
+  },
+  "regulated_by": [],
+  "security": false,
+  "standards": [],
+  "status": "todo",
+  "title": "Dropped Connection"
+ },
  "duplicate-prevention": {
   "audience": "common",
   "composed_by": [

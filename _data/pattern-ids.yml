@@ -186,3 +186,5 @@ patterns:
     file: library/atoms/contact-layer.idd
   - id: 82
     file: library/atoms/profile.idd
+  - id: 83
+    file: library/atoms/dropped-connection.idd
