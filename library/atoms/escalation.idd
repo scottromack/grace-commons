@@ -96,16 +96,17 @@ resolve 2: The substrate MUST validate the operator's credential at the closing 
 resolve 3: A credential failure MUST land invalid-credential with the critical section released and nothing appended.
 resolve 4: [Resolve] MUST take the critical section: `take((kind, act key), operator run id, sweep lease)`.
 resolve 4a: IF caller kind EQUALS service THEN [Resolve] MUST land `invalid-request(malformed)` with no take and nothing appended.
-resolve 6: A failed take, a storage-failure and no answer included, MUST land section-unavailable (Execution Contract Constituent failure 1, Bonds guard 2).
+resolve 6: A failed take, a state-unavailable, a registry-unavailable, a storage-failure and no answer included, MUST land section-unavailable (Execution Contract Constituent failure 1, Constituent failure 2, Constituent failure 3, Bonds guard 2).
 resolve 7: WHEN a remaining [Resolve] queried DOES NOT EXCEED write floor:
     resolve 7a: [Resolve] MUST NOT write.
     resolve 7b: [Resolve] MUST release.
     resolve 7c: [Resolve] MUST land section-unavailable.
 resolve 38: [Resolve] MUST NOT re-read BEFORE querying `remaining((kind, act key), operator run id)`.
 resolve 39: [Resolve] MUST NOT write the closing record of resolve 21 BEFORE querying `remaining((kind, act key), operator run id)` again, behind the re-read of resolve 8, for the closing record.
+NOTE: a remaining that exceeds write floor (resolve 7) holds the section through the closing write (Term write floor), so the pause between the second query and the write is resolve 7's.
 resolve 8: [Resolve] MUST re-read the journal from sequence high water for the act key under the critical section.
 NOTE: watch rule inheritance.
-resolve 9: IF an outcome or a refusal names the invocation id THEN [Resolve] MUST land `already-accounted(closing event id)`, an outcome carrying a resolving actor excepted.
+resolve 9: IF an outcome carrying no resolving actor or a refusal names the invocation id THEN [Resolve] MUST land `already-accounted(closing event id)`; an outcome carrying a resolving actor is left to resolve 36.
 resolve 10: An intent event id read_record answers not-known for MUST land not-known, an intent whose payload the substrate reports Purged excepted.
 resolve 11: [Resolve] MUST read the intent by `read_record(intent event id)`.
 resolve 12: An intent whose payload the substrate reports Purged MUST land `invalid-request(purged)`.
@@ -116,17 +117,19 @@ resolve 15: WHEN an escalated record stands:
     resolve 15a: [Resolve] MUST name the record in supersedes for any disposition.
 resolve 16: WHEN an abandoned record stands:
     resolve 16a: [Resolve] MAY supersede the record ONLY IF disposition EQUALS outcome.
-    resolve 16b: IF disposition DOES NOT EQUAL outcome THEN [Resolve] MUST land `invalid-request(already-abandoned)`.
+    resolve 16b: IF disposition DOES NOT EQUAL outcome THEN [Resolve] MUST land `invalid-request(already-abandoned)`, the code for an abandoned record that stands.
 resolve 36: WHEN an outcome carrying a resolving actor stands:
     resolve 36a: [Resolve] MAY supersede the outcome ONLY IF disposition EQUALS outcome.
-    resolve 36b: IF disposition DOES NOT EQUAL outcome THEN [Resolve] MUST land `already-accounted(closing event id)`.
+    resolve 36b: IF disposition DOES NOT EQUAL outcome THEN [Resolve] MUST land `already-accounted(closing event id)`, the code for an outcome carrying a resolving actor that stands.
 resolve 18: An abandoned disposition for an in-flight intent MUST land `invalid-request(too-young)`.
 resolve 19: The too-young guard MUST compare against now injected at the operator's seam.
 resolve 32: [Resolve] MUST admit the operator's abandoned disposition for an elapsed intent as the operator's attestation that the database stood quiet for as long as the operator's judgment requires.
 resolve 21: [Resolve] MUST write the closing record under the operator's own credential with recovery set to true, resolving actor set to actor reference, acting actor reference set to the intent's actor reference, and no recovery_intended.
 resolve 22: [Resolve] MUST release after the write.
 resolve 23: The closing write's arms MUST follow the resolution position of resolve 24 through 29.
-resolve 24: After `invalid-request(step-4)`, [Resolve] MUST read the record back by invocation id and return success with a hard alert.
+resolve 24: After `invalid-request(step-4)` or a lost reply, [Resolve] MUST read the record back by invocation id.
+resolve 24a: IF the read-back of resolve 24 finds the record THEN [Resolve] MUST return success with a hard alert.
+resolve 24b: IF the read-back of resolve 24 finds no record after `invalid-request(step-4)` THEN [Resolve] MUST land `recording-failure(resolution)` with a hard alert.
 resolve 25: [Resolve] MUST NOT retry after `invalid-request(step-3)` or `invalid-request(step-4)`.
 resolve 26: `recording-failure(step-2)` and a lost reply, a `recording-failure(step-3)` included, MUST land `recording-failure(resolution)`, a lost reply whose read-back finds the record excepted.
 resolve 27: invalid-request MUST carry the cause: malformed, candidates-over-cap, purged, already-abandoned, too-young.
@@ -147,7 +150,7 @@ resolve 37: IF [Resolve] holds the critical section AND [Resolve] lands a refusa
 
 #### Section Unavailable
 
-[Resolve]'s refusal when the critical section cannot be had or has too little term left to write under: the take failed, a storage-failure and no answer included (resolve 6), or the remaining term the call queried does not exceed the write floor (resolve 7). Nothing is written, and a section the call held is released.
+[Resolve]'s refusal when the critical section cannot be had or has too little term left to write under: the take failed, a state-unavailable, a registry-unavailable, a storage-failure and no answer included (resolve 6), or the remaining term the call queried does not exceed the write floor (resolve 7). Nothing is written, and a section the call held is released.
 
 Kind:       Member
 Member of:  the resolve rejections
@@ -200,12 +203,12 @@ Capability requirement 10: A read_record failing to reach the journal MUST NOT a
 ```
 Capability requirement 18: A read_record that answers state-unavailable MUST land `recording-failure(resolution)` at [Resolve] (Execution Contract Read 1).
 NOTE: watch the constituent's failed read.
-Capability requirement 19: A read_record at [Resolve] that returns nothing within read bound MUST land `recording-failure(resolution)`.
+Capability requirement 19: A read_record at [Resolve] that returns no answer within read bound MUST land `recording-failure(resolution)`.
 ```
 ### Bounds the deployment declares
 
 - **intent candidates cap**
-  Term intent candidates cap: the most database candidates an `<kind>.escalated` record names, each under reference length cap. Sizes the escalation. *Default:* 16.
+  Term intent candidates cap: the most database candidates one list names, counted alike on the list a call supplies (resolve 28) and on the list an `<kind>.escalated` record carries, each under reference length cap (Audit Trail). Sizes the escalation. *Default:* 16.
 
 ## Needs
 
@@ -317,7 +320,7 @@ Term terms: (named expressions, each declared where it is used) worst closure, e
 ```
 status: doing
 formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Lean replaces the model layer
-last gate: 2026-11-27 — Final Critique 4, a delta round (diff base 028724ad, 7 labels), one reader (Linus opencode-go/beam-free; GRID and EOS not run), frozen at 6d80e43b — foundational count 0 after the blind second triage, clean, one sample; Linus's four foundational claims refuted (resolve 6 writes the corpus's appositive `<set>, <members> included`, a failed take with its storage-failure and its no answer among its cases, as resolve 26 and Assignment Operation 26 write it; resolve 32's quiet duration is the operator's own attestation, which no build computes (Invariant 5.8, Invariant 4.9); Invariant 4.7's two degradations each stand on their own condition, and 4.6 binds no kind whose credential-refused stands; a read_record writes no journal record, so Capability requirement 9 and 18 land one recording-failure(resolution) for every failed read), two refining and one rhetorical placed with no edit; two refining cures from the checker's code-entry hits: a term entry for Section Unavailable and for Invalid Credential in Resolve's branch; re-placed 2026-11-27 18:40Z, foundational count 1, not clean, no sample: the officer's blind second triage had been shown the threshold, and its blind rerun places the intent candidates cap foundational, Kind A (Execution Contract Input 2 states a call-carried bound as a cap with a default a deployment never has to supply, while Term intent candidates cap reads `*Default:* none, required at start`, so conforming builds choose different defaults and one admits a candidate list another refuses); the cure waits on Scott's ruling (a default, or an Input 2 exception), the same Term as Durable Intent's
+last gate: 2026-11-30 — Final Critique 5, a delta round (diff base 6d80e43b, 32 labels), one reader (Linus opencode-go/mimo-v2.6-pro; GRID and EOS not run; the Claude reader off), frozen at be649c0d — foundational count 3, not clean, no sample; all three cured: Capability requirement 19 now reads no answer within read bound, where "returns nothing" read as the not-known an empty result lands under resolve 10 and resolve 34; the closing write's read-back is resolve 24 for `invalid-request(step-4)` and for a lost reply, resolve 24a lands success with a hard alert where it finds the record (resolve 26's exception had named no landing) and resolve 24b lands recording-failure(resolution) where an `invalid-request(step-4)` read-back finds none (Durable Intent Primitive policy 40's form); the finder's `recording-failure(step-4)` trace refuted (Execution Contract Constituent failure 4 lands it through resolve 26); five refining cured (resolve 9 leaves an outcome carrying a resolving actor to resolve 36, resolve 16b and resolve 36b name their standing record, resolve 6 names the take answers state-unavailable and registry-unavailable, the intent candidates cap Term states one count for the call's list and the record's, a NOTE names resolve 7 as the owner of the pause before the closing write), one rhetorical placed with no edit, the checker's already-accounted and four acronym hits placed no defect as in Final Critique 4; the next round is a delta round; 2026-11-27 — Final Critique 4, a delta round (diff base 028724ad, 7 labels), one reader (Linus opencode-go/beam-free; GRID and EOS not run), frozen at 6d80e43b — foundational count 0 after the blind second triage, clean, one sample; Linus's four foundational claims refuted (resolve 6 writes the corpus's appositive `<set>, <members> included`, a failed take with its storage-failure and its no answer among its cases, as resolve 26 and Assignment Operation 26 write it; resolve 32's quiet duration is the operator's own attestation, which no build computes (Invariant 5.8, Invariant 4.9); Invariant 4.7's two degradations each stand on their own condition, and 4.6 binds no kind whose credential-refused stands; a read_record writes no journal record, so Capability requirement 9 and 18 land one recording-failure(resolution) for every failed read), two refining and one rhetorical placed with no edit; two refining cures from the checker's code-entry hits: a term entry for Section Unavailable and for Invalid Credential in Resolve's branch; re-placed 2026-11-27 18:40Z, foundational count 1, not clean, no sample: the officer's blind second triage had been shown the threshold, and its blind rerun places the intent candidates cap foundational, Kind A (Execution Contract Input 2 states a call-carried bound as a cap with a default a deployment never has to supply, while Term intent candidates cap reads `*Default:* none, required at start`, so conforming builds choose different defaults and one admits a candidate list another refuses); the cure waits on Scott's ruling (a default, or an Input 2 exception), the same Term as Durable Intent's
 open: none
 ```
 
