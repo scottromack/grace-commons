@@ -1,0 +1,22 @@
+import sys, re, shutil, subprocess, pathlib
+G = pathlib.Path(sys.argv[1]); svc = G / "task_service.ts"; orig = svc.read_text()
+M = {
+ "edit-no-stamp": ('                          const changedTask = {\n                            description : normalizedNewDescription,\n                            addedAt : task.addedAt,\n                            lastEditedAt : ({\n                              tag : "given",\n                              value : read.now} as any),',
+                   '                          const changedTask = {\n                            description : normalizedNewDescription,\n                            addedAt : task.addedAt,\n                            lastEditedAt : task.lastEditedAt,'),
+ "complete-wrong-completer": ('                    value : completer} as any),', '                    value : "someone"} as any),'),
+ "matched-add-new-id": ('                      answer : thatTask.taskId,', '                      answer : read.allocatedTaskId,'),
+ "read-no-window": ('$mod_core_lib_logic.not ($mod_core_lib_ordering.lt (rt.instantKey (c), rt.instantKey (windowStart)))', 'true'),
+ "add-lands-done": ('                      listId : listId,\n                      state : ({\n                        tag : "pending"} as any)};', '                      listId : listId,\n                      state : ({\n                        tag : "done"} as any)};'),
+ "readtask-wrong-record": ('          answer : task,', '          answer : read.tasks[read.tasks.length - 1],'),
+}
+try:
+    for name, (a, b) in M.items():
+        n = orig.count(a)
+        if n != 1:
+            print(f"{name}: site found {n} times, skipped"); continue
+        svc.write_text(orig.replace(a, b))
+        p = subprocess.run(["npx", "tsx", "--test", str(G / "task.test.ts")], cwd="/Users/sromack/Develop/grace-scratch/hydra-ts", capture_output=True, text=True)
+        fails = sorted(set(re.findall(r"^✖ (.+?) \(\d", p.stdout, re.M)))
+        print(f"{name}: {len(fails)} fail: " + "; ".join(f[:60] for f in fails))
+finally:
+    svc.write_text(orig)

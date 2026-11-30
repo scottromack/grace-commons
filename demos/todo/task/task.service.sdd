@@ -1,0 +1,84 @@
+# Generated from library/atoms/task.idd by tools/grace/emit_demo.py: every Must line is a rule of the page, with its label.
+# Do not edit: change the pattern and rebuild (todo.sdd, Must not).
+# The service spec: the actions, one function each; the seam types are the service's, in their own generated file because Hydra's printer cannot hold types and terms in one module.
+
+Spec: Task actions (service)
+
+Owns:
+  ./task.service.ts
+  ./gen/task_service.ts
+  ./gen/task_seam.ts
+
+Can modify:
+  ./task.service.ts
+  ./gen/task_service.ts
+  ./gen/task_seam.ts
+
+Exposes:
+  add(list id, description) answers task id; refuses invalid-list-id, invalid-description, storage-failure ([Add])
+  edit(task id, new description) answers ok; refuses not-known, not-editable, invalid-description, duplicate-active, storage-failure ([Edit])
+  complete(task id, completer) answers ok; refuses invalid-completer, not-known, not-pending, storage-failure ([Complete])
+  delete(task id) answers ok; refuses not-known, storage-failure ([Delete])
+  delete_list_tasks(list id) answers ok; refuses storage-failure ([Delete List Tasks])
+  read(list id, window) answers tasks ([Read])
+  read_task(task id) answers task; refuses not-known ([Read Task])
+
+Must:
+  Identity 4: [Add] MUST NOT take a task id from the business caller.
+  State 5: IF the normalized description matches no task in the active set of the list id the call carries THEN [Add] MUST stamp addition instant from the injected now.
+  State 6: IF the normalized new description DOES NOT EQUAL the task's description THEN [Edit] MUST stamp last edit instant from the injected now.
+  State 7: [Complete] MUST stamp completion instant from the injected now.
+  Operation 35: IF the task id is malformed THEN [Edit] MUST answer not-known (Execution Contract Input 1).
+  Operation 36: IF the task id is malformed THEN [Complete] MUST answer not-known (Execution Contract Input 1).
+  Operation 37: IF the task id is malformed THEN [Delete] MUST answer not-known (Execution Contract Input 1).
+  Operation 48: [Add], [Edit], [Complete] and [Delete] MUST append one task events record through the atom's journal need for EVERY admitted call that is no matched add.
+  Operation 1: IF the normalized description matches no task in the active set of the list id the call carries THEN [Add] MUST record EXACTLY ONE task per successful call, the task carrying the normalized description.
+  Operation 2: [Add] MUST stand the task in pending.
+  Operation 4: IF the normalized description matches a task in the active set of the list id the call carries THEN [Add] MUST answer that task's task id.
+  Operation 60: IF the normalized description matches a task in the active set of the list id the call carries THEN [Add] MUST NOT write.
+  Operation 38: [Add] MUST give the task the list id the call carries.
+  Operation 39: IF the list id EQUALS blank THEN [Add] MUST answer invalid-list-id.
+  Operation 40: IF the list id is malformed THEN [Add] MUST answer invalid-list-id (Execution Contract Input 1).
+  Operation 7: IF no task EXISTS for the task id THEN [Edit] MUST answer not-known.
+  Operation 8: IF the task state EQUALS done THEN [Edit] MUST answer not-editable.
+  Operation 9: IF the task state EQUALS pending AND the normalized new description matches another task in the active set of the task's list THEN [Edit] MUST answer duplicate-active.
+  Operation 10: IF the task state EQUALS pending AND the normalized new description EQUALS the task's description AND the new description the call carries DOES NOT EXCEED the description cap AND the new description is not malformed THEN [Edit] MUST answer ok.
+  Operation 12: IF the normalized new description EQUALS the task's description THEN [Edit] MUST NOT stamp last edit instant.
+  Operation 13: IF the normalized new description DOES NOT EQUAL the task's description THEN [Edit] MUST replace the task's description with the normalized new description.
+  Operation 14: [Edit] MUST leave the task standing in pending.
+  Operation 32: IF the task state EQUALS pending AND the normalized new description DOES NOT EQUAL the task's description AND the normalized new description EQUALS blank THEN [Edit] MUST answer invalid-description.
+  Operation 33: IF the task state EQUALS pending AND the new description the call carries EXCEEDS the description cap THEN [Edit] MUST answer invalid-description (Execution Contract Input 2).
+  Operation 34: IF the task state EQUALS pending AND the new description is malformed THEN [Edit] MUST answer invalid-description (Execution Contract Input 1).
+  Operation 15: IF no task EXISTS for the task id THEN [Complete] MUST answer not-known.
+  Operation 16: IF the task state EQUALS done THEN [Complete] MUST answer not-pending.
+  Operation 17: [Complete] MUST stand the task in done.
+  Operation 41: [Complete] MUST give the task the completer the call carries.
+  Operation 42: IF the completer EQUALS blank THEN [Complete] MUST answer invalid-completer.
+  Operation 43: IF the completer is malformed THEN [Complete] MUST answer invalid-completer (Execution Contract Input 1).
+  Operation 18: IF no task EXISTS for the task id THEN [Delete] MUST answer not-known.
+  Operation 19: [Delete] MUST take a pending task out of the tasks.
+  Operation 20: [Delete] MUST take a done task out of the tasks.
+  Operation 50: [Delete List Tasks] MUST take EVERY task carrying the list id out of the tasks, pending AND done.
+  Operation 51: [Delete List Tasks] MUST answer ok.
+  Operation 52: IF no task carries the list id THEN [Delete List Tasks] MUST NOT write.
+  Operation 59: IF the list id is malformed THEN [Delete List Tasks] MUST answer ok (Execution Contract Input 3).
+  Operation 53: IF a task carries the list id THEN [Delete List Tasks] MUST append one task events record through the atom's journal need for EVERY task the call takes out.
+  Operation 28: IF the window the call carries or takes is not malformed THEN [Read] MUST answer EVERY pending task that carries the list id the call carries.
+  Operation 29: IF [Read] answers a task THEN [Read] MUST answer the task's task id, list id, description, task state, addition instant, last edit instant, completion instant AND completer.
+  Operation 30: [Read] MUST NOT write.
+  Operation 44: IF the call omits the optional window THEN [Read] MUST take the window as the default window.
+  Operation 45: IF the window the call carries or takes is not malformed AND a done task carries the list id the call carries AND the task's completion instant DOES NOT PRECEDE the window start THEN [Read] MUST answer the task.
+  Operation 46: IF the window the call carries or takes is not malformed AND a done task's completion instant PRECEDES the window start THEN [Read] MUST NOT answer the task.
+  Operation 47: IF no task carries the list id the call carries THEN [Read] MUST answer no tasks.
+  Operation 49: IF the window the call carries is malformed THEN [Read] MUST answer no tasks.
+  Operation 54: IF no task EXISTS for the task id THEN [Read Task] MUST answer not-known.
+  Operation 55: [Read Task] MUST answer the task's task id, list id, description, addition instant AND task state.
+  Operation 57: [Read Task] MUST answer EVERY last edit instant, completion instant AND completer the task carries.
+  Operation 56: [Read Task] MUST NOT write.
+  Operation 58: IF the task id is malformed THEN [Read Task] MUST answer not-known (Execution Contract Query 5).
+  Concurrency 1: The atom MUST assume a linear sequence of calls from one actor.
+  Re-adding 1: The atom MUST accept a description equal to a deleted task's description.
+  Description 4: IF the normalized description EQUALS blank THEN [Add] MUST answer invalid-description.
+  Description 5: IF the description the call carries EXCEEDS the description cap THEN [Add] MUST answer invalid-description (Execution Contract Input 2).
+  Description 9: IF the description is malformed THEN [Add] MUST answer invalid-description (Execution Contract Input 1).
+

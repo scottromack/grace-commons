@@ -8,7 +8,7 @@ An **AI-built** piece is code built under its `.sdd` contract where its form has
 
     ai-built: <file> · form: <the form that would replace it> · replace when: its lowering exists
 
-The render has not run, so no finding, preference or AI-built line yet; they come with the build (release 0.3). The one stand-in line is the contract layer's (Scott, 2026-11-28 12:59 PM Central: "SDD should be marked for 'maybe replace' now that we see how light it is").
+The render has not run, so no finding or preference yet; they come with the build (release 0.3). The AI-built lines below are Task's, the first atom the build lowers (unit `build: Task lowers by form`, step 5): the shared runtime pieces, written once for the target, one line each, printed by tools/grace/emit_demo.py. The one stand-in line is the contract layer's (Scott, 2026-11-28 12:59 PM Central: "SDD should be marked for 'maybe replace' now that we see how light it is").
 
 ---
 
@@ -19,3 +19,14 @@ The render has not run, so no finding, preference or AI-built line yet; they com
 ## Stand-ins
 
     stand-in: the contract layer ← SpecDD 1.6 (the .sdd format, its spec types, specdd lint) · replace when: a contract form of our own says the same and our gate checks every line
+
+## AI-built
+
+    ai-built: runtime/runtime.ts rt.isBlank (GRACE-lang Term blank) · form: a lowering of GRACE-lang's Term blank (White_Space code points) to a predicate · replace when: its lowering exists
+    ai-built: runtime/runtime.ts rt.isMalformed (Execution Contract Input 1) · form: a lowering of Input 1's well-formed text to a predicate · replace when: its lowering exists
+    ai-built: runtime/runtime.ts rt.normalize (Term description; Description 1, 2, 3, 8 (the description policy)) · form: a lowering of the description policy: trim by Term blank, then normal form C (Term normal form C, Unicode 16.0) · replace when: its lowering exists
+    ai-built: runtime/runtime.ts rt.descriptionCap (Term description cap; Capability requirement 5) · form: a bound read from the deployment's declarations · replace when: its lowering exists
+    ai-built: runtime/runtime.ts rt.defaultWindow (Term default window) · form: a duration constant lowered from the Term's text · replace when: its lowering exists
+    ai-built: runtime/runtime.ts rt.isMalformedWindow (Term window) · form: a lowering of Term window's malformed clause (not blank and not a duration, or below zero) · replace when: its lowering exists
+    ai-built: runtime/runtime.ts rt.instantKey (Execution Contract Logic confinement 10; PRECEDES) · form: the runtime layer's instant type and its order · replace when: its lowering exists
+    ai-built: runtime/runtime.ts rt.instantMinus (Term window start (now - the window)) · form: the runtime layer's declared instant arithmetic · replace when: its lowering exists

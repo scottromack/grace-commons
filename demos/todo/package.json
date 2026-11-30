@@ -1,0 +1,15 @@
+{
+  "name": "shared-todo",
+  "private": true,
+  "type": "module",
+  "description": "The render of the shared to-do list (todo.sdd); the atoms' code is lowered by form (tools/grace).",
+  "scripts": {
+    "test": "tsx --test task/task.test.ts"
+  },
+  "dependencies": {
+    "hydra-kernel": "0.18.1"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
+  }
+}

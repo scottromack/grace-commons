@@ -1,0 +1,33 @@
+import { add, complete, delete_ as del, readTask } from "../build-out/gen/src/main/typescript/grace/task_service.js";
+const rt = {
+  isBlank: (s: string) => s == null || /^[\s\u0085]*$/u.test(s),
+  isMalformed: (s: string) => /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/.test(s),
+  normalize: (s: string) => s.trim().normalize("NFC"),
+  descriptionCap: 1024,
+};
+let tasks: any[] = []; let n = 0;
+const apply = (r: any) => {
+  if (r.tag === "right") for (const w of r.value.writes) {
+    if (w.tag === "record") tasks = tasks.filter(t => t.taskId !== w.value.taskId).concat([w.value]);
+    if (w.tag === "takeOut") tasks = tasks.filter(t => t.taskId !== w.value);
+  }
+  return r;
+};
+const read = () => ({ now: `2026-11-29T23:0${n}:00Z`, allocatedTaskId: `t${++n}`, tasks });
+const show = (r: any) => r.tag === "left" ? `refused ${r.value.tag}` : `answers ${typeof r.value.answer === "string" ? r.value.answer : JSON.stringify(r.value.answer)}; writes ${r.value.writes.map((w: any) => w.tag).join(",") || "none"}`;
+const cases: [string, () => any, string][] = [
+  ["add t1", () => apply(add(rt, read(), "l1", "buy milk")), "answers t1; writes record,append"],
+  ["326 complete pending", () => apply(complete(rt, read(), "t1", "a1")), "answers ok; writes record,append"],
+  ["327 complete done", () => apply(complete(rt, read(), "t1", "a2")), "refused notPending"],
+  ["328 completer blank", () => apply(complete(rt, read(), "t1", " ")), "refused invalidCompleter"],
+  ["328 completer malformed", () => apply(complete(rt, read(), "t1", "x\udc00")), "refused invalidCompleter"],
+  ["complete unknown", () => apply(complete(rt, read(), "nope", "a1")), "refused notKnown"],
+  ["467 read task", () => apply(readTask(rt, read(), "t1")), "writes none"],
+  ["468 read unknown", () => apply(readTask(rt, read(), "t9")), "refused notKnown"],
+  ["468 read malformed", () => apply(readTask(rt, read(), "\ud800")), "refused notKnown"],
+  ["371 delete done", () => apply(del(rt, read(), "t1")), "answers ok; writes takeOut,append"],
+  ["delete unknown", () => apply(del(rt, read(), "t1")), "refused notKnown"],
+];
+let pass = 0;
+for (const [name, f, want] of cases) { const got = show(f()); const ok = got.includes(want); pass += +ok; console.log(ok ? "ok  " : "FAIL", name, "|", got); }
+console.log(`${pass} of ${cases.length}`); console.log("first completer stands:", JSON.stringify(readTask(rt, read(), "t1")));

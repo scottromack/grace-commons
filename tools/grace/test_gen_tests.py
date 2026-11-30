@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""Tests for tools/grace/gen_tests.py and gen_cases.py, read on Task's own rules: two tests for each guard, every
+guard in a form the generator reads, the boundary witness for a bound, the stop for a condition in no form; one
+test for each world of each case-table row, the database's rows listed as the runtime's, and the stops for a Case
+clause in no form and for a row the guards answer otherwise; one property test for each Check, and the stop for
+a Check in no form.
+
+    python3 tools/grace/test_gen_tests.py
+"""
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(HERE))
+import gen_tests as GT  # noqa: E402
+import gen_cases as GC  # noqa: E402
+import gen_checks as GK  # noqa: E402
+import group as G  # noqa: E402
+import resolve as R  # noqa: E402
+
+PAGE = ROOT / "library" / "atoms" / "task.idd"
+
+
+def pretest() -> dict:
+    p = subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(PAGE)],
+                       capture_output=True, text=True, check=True)
+    return json.loads(p.stdout)
+
+
+def main() -> int:
+    pt = pretest()
+    src, stops = GT.gen(PAGE, pt)
+    fails = []
+    n = src.count("\ntest(\"Operation ") + src.count("\ntest(\"Description ") + src.count("\ntest(\"Identity ")
+    c = src.count("\ntest(\"case row ")
+    if stops:
+        fails.append(f"stops: {stops}")
+    if n != 42:
+        fails.append(f"{n} guard tests, not 42 (two for each of Task's 21 guards)")
+    if c != 44:
+        fails.append(f"{c} case-row tests, not 44 (24 rows of the service, one test per world)")
+    if src.count("// not the service's: ") != 2:
+        fails.append("the two database rows (lines 158, 159) are not listed as the runtime's")
+    for want in ('"case row 224.3: [Add] description blank, over the cap or malformed answers [Invalid Description]"',
+                 '"case row 292.4: [Edit] task is done, whatever the new description answers [Not Editable]"',
+                 'read(rt, inj, "l1", undefined)'):
+        if want not in src:
+            fails.append(f"missing {want}")
+    lx = R.build_lexicon(PAGE)
+    text = R.above_status(PAGE.read_text(encoding="utf-8"))
+    res = {r["label"]: r for r in R.run(PAGE, pt)}
+    grp = G.group(PAGE, pt)
+    act = lx.actions["Edit"]
+    guards = sorted(((g, res[g["label"]]) for g in grp["Edit"]["guard"]), key=lambda x: x[0]["order"])
+    try:
+        GC.read_case(GC.Case(lx, text, act, guards), "task is pending, new description rhymes")
+        fails.append("a Case clause in no form did not stop")
+    except GT.Stop:
+        pass
+    bad = text.replace("| [Edit] | task is done, whatever the new description | [Not Editable] |",
+                       "| [Edit] | task is done, whatever the new description | [Duplicate Active] |")
+    _, bstops, _, _ = GC.gen_cases(PAGE, lx, bad, res, grp)
+    if not any("the row answers left:duplicateActive, the guards left:notEditable" in s for s in bstops):
+        fails.append(f"a row the guards answer otherwise did not stop: {bstops}")
+    k = src.count("\ntest(\"Check ")
+    if k != 16:
+        fails.append(f"{k} property tests, not 16 (one for each of Task's Checks)")
+    if "seeded sequences" not in src or "mulberry32" not in src:
+        fails.append("the property harness is missing")
+    try:
+        GK.predicate(lx, "An auditor MUST find EVERY task humming a tune (State 1).", "Edit")
+        fails.append("a Check in no form did not stop")
+    except GT.Stop:
+        pass
+    for want in ('"Operation 8 fires: [Edit] answers notEditable"',
+                 '"Operation 9 fires: [Edit] answers duplicateActive"',
+                 '"Operation 16 does not fire: [Complete] answers right"'):
+        if want not in src:
+            fails.append(f"missing {want}")
+    if f'"{"x" * 1024}"' not in src or f'"{"x" * 1025}"' not in src:
+        fails.append("the cap's witnesses are not 1024 (at the bound) and 1025 (over it)")
+    try:
+        GT.form({"pred": {"detail": {"predicate": "omits", "of": {"shape": "input"}}}})
+        fails.append("a condition in no form did not stop")
+    except GT.Stop:
+        pass
+    for f in fails:
+        print("FAIL", f)
+    print(f"test_gen_tests: {13 - len(fails)} of 13")
+    return 1 if fails else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

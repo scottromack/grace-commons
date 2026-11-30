@@ -1,0 +1,38 @@
+import sys, re, subprocess, pathlib
+G = pathlib.Path(sys.argv[1]); svc = G / "task_service.ts"; orig = svc.read_text()
+C_STAMP = '                  completedAt : ({\n                    tag : "given",\n                    value : read.now} as any),\n                  completedBy : ({\n                    tag : "given",\n                    value : completer} as any),'
+E_TAIL = '                            taskId : task.taskId,\n                            listId : task.listId,\n                            state : task.state};'
+E_STAMP = '                            lastEditedAt : ({\n                              tag : "given",\n                              value : read.now} as any),'
+M = {
+ "1.1 complete-unknown-state": [('                  state : ({\n                    tag : "done"} as any)};', '                  state : ({\n                    tag : "archived"} as any)};')],
+ "1.2 add-no-description": [('                    const newTask = {\n                      description : normalizedDescription,', '                    const newTask = {\n                      description : undefined,')],
+ "1.3 complete-no-stamp": [(C_STAMP, C_STAMP.replace('({\n                    tag : "given",\n                    value : read.now} as any)', '({ tag: "none" } as any)', 1))],
+ "1.4 add-no-list": [('                      listId : listId,\n                      state : ({\n                        tag : "pending"} as any)};', '                      listId : undefined,\n                      state : ({\n                        tag : "pending"} as any)};')],
+ "1.5 complete-no-completer": [(C_STAMP, C_STAMP.replace('({\n                    tag : "given",\n                    value : completer} as any)', '({ tag: "none" } as any)'))],
+ "2.1 delete-writes-back": [('              value : task.taskId} as any), ({\n              tag : "append",\n              value : {\n                action : "Delete",', '              value : task.taskId} as any), ({ tag: "record", value: task } as any), ({\n              tag : "append",\n              value : {\n                action : "Delete",')],
+ "2.2 edit-new-addition": [('                            description : normalizedNewDescription,\n                            addedAt : task.addedAt,', '                            description : normalizedNewDescription,\n                            addedAt : read.now,')],
+ "2.3 edit-renames-key": [(E_TAIL, E_TAIL.replace('taskId : task.taskId', 'taskId : task.taskId + "x"'))],
+ "2.4 edit-reopens-done": [('          $mod_core_lib_equality.equal (task.state, ({\n            tag : "done"} as any)),\n          () => ({\n            tag : "left",\n            value : ({\n              tag : "notEditable"', '          false,\n          () => ({\n            tag : "left",\n            value : ({\n              tag : "notEditable"'),
+                           (E_TAIL, E_TAIL.replace('state : task.state}', 'state : ({ tag: "pending" } as any)}'))],
+ "2.5 edit-moves-list": [(E_TAIL, E_TAIL.replace('listId : task.listId', 'listId : "l2"'))],
+ "3.1 add-no-dup": [('                const matchedTask = $mod_core_lib_lists.find (\n                  (t: any) => $mod_core_lib_equality.equal (rt.normalize (normalizedDescription), rt.normalize (t.description)),', '                const matchedTask = $mod_core_lib_lists.find (\n                  (t: any) => false,')],
+ "3.3 edit-touches-completer": [(E_TAIL, E_TAIL.replace('listId : task.listId', 'listId : task.listId, completedBy : ({ tag: "given", value: "x" } as any)'))],
+ "3.4 edit-stamps-noop": [('                        $mod_core_lib_equality.equal (normalizedNewDescription, task.description),\n                        () => ({', '                        false,\n                        () => ({')],
+ "4.1 edit-stamps-past": [(E_STAMP, E_STAMP.replace('value : read.now', 'value : "2000-01-01T00:00:00Z"'))],
+ "4.2 complete-stamps-past": [(C_STAMP, C_STAMP.replace('value : read.now', 'value : "2000-01-01T00:00:00Z"'))],
+ "4.3 complete-at-addition": [(C_STAMP, C_STAMP.replace('value : read.now', 'value : task.addedAt'))],
+}
+try:
+    for name, edits in M.items():
+        s = orig; okk = True
+        for a, b in edits:
+            if s.count(a) != 1 or a == b:
+                print(f"{name}: site found {s.count(a)} times, skipped"); okk = False; break
+            s = s.replace(a, b)
+        if not okk: continue
+        svc.write_text(s)
+        p = subprocess.run(["npx", "tsx", "--test", str(G / "task.test.ts")], cwd="/Users/sromack/Develop/grace-scratch/hydra-ts", capture_output=True, text=True)
+        fails = sorted(set(re.findall(r"^✖ (Check [\d.]+|case row [\d.]+|Operation \d+[^:]*|Description \d+[^:]*)", p.stdout, re.M)))
+        print(f"{name}: {', '.join(fails) or 'NONE FAIL'}")
+finally:
+    svc.write_text(orig)

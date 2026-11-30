@@ -1,0 +1,24 @@
+# The shared runtime pieces (lowering-task.md, *Runtime pieces every atom shares*): written once per target,
+# AI-built in their first version and counted in CORNERS.md, one ai-built line each.
+
+Spec: Runtime (service)
+
+Owns:
+  ./runtime.ts
+
+Can modify:
+  ./runtime.ts
+
+Exposes:
+  rt.isBlank: GRACE-lang Term blank
+  rt.isMalformed: Execution Contract Input 1
+  rt.normalize: Term description; Description 1, 2, 3, 8 (the description policy)
+  rt.descriptionCap: Term description cap; Capability requirement 5
+  rt.defaultWindow: Term default window
+  rt.isMalformedWindow: Term window
+  rt.instantKey: Execution Contract Logic confinement 10; PRECEDES
+  rt.instantMinus: Term window start (now - the window)
+
+Must:
+  Each piece holds the rule it names, and nothing else; a piece whose lowering exists is replaced by it.
+

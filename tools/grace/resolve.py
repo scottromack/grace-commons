@@ -1,0 +1,644 @@
+#!/usr/bin/env python3
+"""The resolver: every phrase of every rule's tree, resolved to one of the eight shapes, from the page's
+own lines (assets/design/lowering-task.md, *The resolver's eight shapes*; unit `build: Task lowers by
+form, the first atom`, step 2).
+
+    python3 tools/grace/resolve.py library/atoms/task.idd [--pretest <json>] [--json]
+
+A phrase that resolves to nothing stops the build at that rule and names it: the rule is reported
+`stop` with the phrase and why, and nothing is guessed. The eight shapes:
+
+    input            a name on the action's signature (GRACE-lang Earned vocabulary 27, 28)
+    field            a field of the addressed record (Execution Contract, the pipeline: the record a
+                     rule names with no other qualifier is the one the call's key names)
+    derived          a value a Term line or a policy computes from an input or a field
+    constant         a bound, a default, blank or the injected now
+    member           a value-set member: a state, an answer or a refusal the page declares
+    lookup           a set of records, or one record, found by a key or a filter
+    predicate        a test: malformed, omitted (Declarations), matches (the page's own Term), EXISTS
+    effect           a verb from GRACE-lang Term effect verbs, after the modal
+
+The trees come from tools/grammar/grammar.py's pretest (`rows[].tree`); the words in them are written as
+grammar.py's fun_name writes them, decoded here.
+"""
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+DETERMINERS = {"the", "a", "an", "that", "this", "its", "one", "every", "exactly", "another", "any", "each"}
+QUANTIFIERS = {"EVERY": "every", "EXACTLY": "exactly", "ONE": "one", "no": "none", "another": "another"}
+
+
+# ---------------------------------------------------------------- trees
+
+def decode(name: str) -> str:
+    """grammar.py's fun_name, read back: the prefix off, each _<hex>_ the character it names."""
+    name = re.sub(r"^[a-z]_", "", name, count=1)
+    return re.sub(r"_([0-9a-f]+)_", lambda m: chr(int(m.group(1), 16)), name)
+
+
+def parse_tree(s: str):
+    """A GF abstract tree as nested lists: [fun, arg, ...]; a bare name is a string."""
+    toks = re.findall(r"\(|\)|[^\s()]+", s)
+    pos = 0
+
+    def expr():
+        nonlocal pos
+        items = []
+        while pos < len(toks) and toks[pos] != ")":
+            t = toks[pos]
+            if t == "(":
+                pos += 1
+                items.append(expr())
+                pos += 1  # ")"
+            else:
+                items.append(t)
+                pos += 1
+        return items[0] if len(items) == 1 else items
+
+    return expr()
+
+
+def words_of(node) -> list[str]:
+    """The words of an AWords node (a ConsW / BaseW chain), decoded."""
+    out = []
+
+    def walk(n):
+        if isinstance(n, str):
+            if n.startswith("w_"):
+                w = decode(n)
+                # a bracketed name of several words is one token, its spaces written as underscores
+                out.append(w.replace("_", " ") if w.startswith("[") else w)
+            return
+        for x in n[1:] if n and isinstance(n[0], str) and n[0] in ("ConsW", "BaseW", "AWords") else n:
+            walk(x)
+    walk(node)
+    return out
+
+
+def atoms_of(node) -> list[list[str]]:
+    """The atoms of an OAnd / OOr object (a BaseAtom / ConsAtom list), each as its words."""
+    out: list[list[str]] = []
+
+    def walk(n):
+        if isinstance(n, list) and n and n[0] == "AWords":
+            out.append(words_of(n))
+        elif isinstance(n, list):
+            for x in n[1:]:
+                walk(x)
+    walk(node)
+    return out
+
+
+# ---------------------------------------------------------------- the page's lexicon
+
+@dataclass
+class Action:
+    name: str                       # Add
+    sig: str                        # add
+    inputs: list[str]               # ["list id", "description"]
+    optional: set[str] = field(default_factory=set)
+    answers: list[str] = field(default_factory=list)
+    refuses: list[str] = field(default_factory=list)
+
+
+@dataclass
+class Lexicon:
+    record: str = ""                # task
+    records: str = ""               # tasks
+    actions: dict[str, Action] = field(default_factory=dict)
+    fields: dict[str, str] = field(default_factory=dict)        # phrase -> projection
+    members: dict[str, str] = field(default_factory=dict)       # projection -> kind of set
+    terms: dict[str, str] = field(default_factory=dict)         # name -> definition
+    bounds: set[str] = field(default_factory=set)
+    declared: dict[str, str] = field(default_factory=dict)      # Declarations: word -> type
+    effect_verbs: set[str] = field(default_factory=set)
+    record_verbs: set[str] = field(default_factory=set)
+    key: str = ""
+    defaults: dict[str, str] = field(default_factory=dict)      # optional input -> the Term it takes when omitted
+
+
+def above_status(text: str) -> str:
+    return text.split("\n## Status", 1)[0]
+
+
+def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
+    text = above_status(page.read_text(encoding="utf-8"))
+    lx = Lexicon()
+    for m in re.finditer(r"^Term ([^:]+): (.*)$", text, re.M):
+        lx.terms[m.group(1).strip()] = m.group(2).strip()
+    rec = lx.terms.get("records", "")
+    lx.record = rec.split("—")[0].split(";")[0].strip().split(",")[0].strip()
+    lx.records = lx.record + "s" if lx.record else ""
+    for b in lx.terms.get("bounds", "").rstrip(".").split(","):
+        if b.strip() and b.strip() != "empty":
+            lx.bounds.add(b.strip())
+    lx.record_verbs = {v.strip() for v in lx.terms.get("record verbs", "").rstrip(".").split(",") if v.strip()}
+    # value sets: "task state = pending | done; action rejection — a | b | c."
+    vs = lx.terms.get("value sets", "")
+    for part in re.split(r";\s*(?=[a-z][a-z ]+ (?:=|—))", vs):
+        m = re.match(r"\s*([a-z][a-z ]*?) (?:=|—) (.*)", part)
+        if not m:
+            continue
+        for mem in m.group(2).split("|"):
+            w = mem.strip().split()[0].strip(".;,") if mem.strip() else ""
+            if w:
+                lx.members[w] = m.group(1).strip()
+    # term entries: a heading, then Kind: Field / Member, then Projection
+    for m in re.finditer(r"^####? (.+)\n\n(?:.*\n)*?Kind:\s+(\w+)\n(?:(?:Field|Member) of:\s+(.*)\n)?(?:Role:.*\n)?(?:Projection:\s+(\S+))?",
+                         text, re.M):
+        head, kind, of, proj = m.group(1).strip(), m.group(2), m.group(3), m.group(4)
+        if kind == "Field" and proj:
+            lx.fields[head.lower()] = proj
+        if kind == "Member" and proj:
+            lx.members.setdefault(proj, (of or "").strip())
+    # actions: a heading `### X`, Kind: Operation, then a signature block
+    for m in re.finditer(r"^### (.+)\n(?:(?!^### ).*\n)*?```\n([a-z_]+)\(([^)]*)\)\n  answers ([^\n]*)\n(?:  refuses ([^\n]*)\n)?",
+                         text, re.M):
+        name, sig, args, ans, ref = m.groups()
+        inputs, optional = [], set()
+        for a in [x.strip() for x in args.split(",") if x.strip()]:
+            opt = a.startswith("optional ")
+            a = a.removeprefix("optional ").replace("_", " ")
+            inputs.append(a)
+            if opt:
+                optional.add(a)
+        for arm in ans.split("|"):
+            w = arm.strip().split("(")[0].strip()
+            if w and " " not in w:
+                lx.members.setdefault(w, f"{name.strip()} answer")
+        lx.actions[name.strip()] = Action(name.strip(), sig, inputs, optional,
+                                           [x.strip() for x in ans.split("|")],
+                                           [x.strip() for x in (ref or "").split("|") if x.strip()])
+    # the key: "Identity N: The atom MUST identify a task by the task id."
+    m = re.search(rf"^Identity \d+: The atom MUST identify an? {re.escape(lx.record)} by the ([a-z ]+)\.$", text, re.M)
+    if m:
+        lx.key = m.group(1)
+        lx.fields.setdefault(lx.key, lx.key.replace(" ", "_"))
+    # carried fields: "State N: EVERY task MUST carry task id, description and addition instant."
+    for m in re.finditer(rf"^State \d+: (?:EVERY|A|An) (?:[a-z]+ )?{re.escape(lx.record)} MU?S?T? ?(?:MAY )?(?:MUST )?carry (.+)\.$", text, re.M):
+        for f in re.split(r",\s*|\s+and\s+", m.group(1)):
+            f = f.strip()
+            if f:
+                lx.fields.setdefault(f, f.replace(" ", "_"))
+    # the record's state: a Term whose definition is a value set, named "<record> state"
+    st = f"{lx.record} state"
+    if st in lx.terms:
+        lx.fields.setdefault(st, "state")
+        for mem in lx.terms[st].split("—")[0].split("|"):
+            lx.members.setdefault(mem.strip(), st)
+    # a default an action takes: `IF the call omits the optional X THEN [A] MUST take the X as the Y.`, where
+    # take is one of the page's record verbs (GRACE-lang Term effect verbs: the others keep the page's sense)
+    # and Y is a Term of the page
+    if "take" in lx.record_verbs:
+        for m in re.finditer(r"^\w+ \d+: IF the call omits the optional ([a-z ]+) THEN \[([^\]]+)\] MUST take "
+                             r"the \1 as the ([a-z ]+)\.$", text, re.M):
+            inp, act, term = m.groups()
+            a = lx.actions.get(act)
+            if a and inp in a.optional and term in lx.terms:
+                lx.defaults[inp] = term
+    decl = (root / "library" / "declarations.md").read_text(encoding="utf-8")
+    for m in re.finditer(r"^Term ([^:]+): (opaque|duration|adverb|predicate) —", decl, re.M):
+        lx.declared[m.group(1).strip()] = m.group(2)
+    gl = (root / "how" / "GRACE-lang.md").read_text(encoding="utf-8")
+    m = re.search(r"^Term effect verbs: .*? — (.*?)\. A specification", gl, re.M)
+    if m:
+        for part in m.group(1).split(";"):
+            v = part.strip().split(",")[0].strip()
+            if v:
+                lx.effect_verbs.add(v)
+    return lx
+
+
+# ---------------------------------------------------------------- resolving a phrase
+
+@dataclass
+class Res:
+    shape: str
+    text: str
+    detail: dict = field(default_factory=dict)
+
+
+class Stop(Exception):
+    def __init__(self, phrase: str, why: str):
+        super().__init__(f"{phrase!r}: {why}")
+        self.phrase, self.why = phrase, why
+
+
+def strip_det(ws: list[str]) -> tuple[list[str], str | None]:
+    q = None
+    while ws and (ws[0].lower() in DETERMINERS or ws[0] in QUANTIFIERS):
+        q = QUANTIFIERS.get(ws[0], q)
+        ws = ws[1:]
+    return ws, q
+
+
+def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
+    """One phrase, as a word list, to one shape. Raises Stop where nothing on the page resolves it."""
+    phrase = " ".join(ws)
+    inputs = {i for a in acts for i in a.inputs}
+    core, quant = strip_det(list(ws))
+    s = " ".join(core)
+    if not core:
+        raise Stop(phrase, "no words after the determiners")
+    # `the X the call carries or takes`: the input as carried, or the default it takes where the call omits it
+    # (the page's own take rule, Lexicon.defaults)
+    if s.endswith(" the call carries or takes"):
+        x = " ".join(core[:-5])
+        if x in inputs and x in lx.defaults:
+            return Res("input", phrase, {"input": x, "defaulted": lx.defaults[x]})
+        raise Stop(phrase, f"carries or takes: no rule of the page has the call take a {x!r} where it omits one")
+    # Earned vocabulary 28: "the X the call carries", "a supplied X"
+    if s.endswith(" the call carries"):
+        return resolve(core[:-3], lx, acts) if " ".join(core[:-3]) not in inputs else Res("input", phrase, {"input": " ".join(core[:-3])})
+    if core[0] == "supplied" and " ".join(core[1:]) in inputs:
+        return Res("input", phrase, {"input": " ".join(core[1:])})
+    # constants the grammar and the Execution Contract name
+    if s in ("blank", "now", "injected now", "zero duration"):
+        return Res("constant", phrase, {"constant": s})
+    if s.startswith("injected now") or s == "the injected now":
+        return Res("constant", phrase, {"constant": "now"})
+    # a value-set member: a state, an answer, a refusal
+    if len(core) == 1 and core[0] in lx.members:
+        return Res("member", phrase, {"member": core[0], "of": lx.members[core[0]]})
+    # an optional input named with its mark: "the optional window"
+    if core[0] == "optional" and " ".join(core[1:]) in inputs:
+        return Res("input", phrase, {"input": " ".join(core[1:]), "optional": True})
+    # Earned vocabulary 27: a name on the action's signature
+    if s in inputs:
+        return Res("input", phrase, {"input": s})
+    # a bound or a default: Term bounds, or a Term whose definition sets a value where none is declared
+    if s in lx.bounds or (s in lx.terms and re.search(r"where a deployment declares none|\d", lx.terms[s] or "")
+                          and ("cap" in s or "default" in s)):
+        return Res("constant", phrase, {"bound": s, "term": lx.terms.get(s, "")})
+    # possessive: "the task's description", "that task's task id" (the addressed record, or the named one)
+    if "'s" in core and owner_record(core[:core.index("'s")], lx):
+        i = core.index("'s")
+        owner, tail = core[:i], core[i + 1:]
+        o, ostate = owner_record(owner, lx)
+        t = " ".join(tail)
+        first = ws[0].lower() if ws else ""
+        which = first if first in ("that", "another", "a", "an", "every") else "addressed"
+        if o == lx.record and (t in lx.fields or t.replace(" ", "_") in lx.fields.values()):
+            return Res("field", phrase, {"record": o, "field": t, "which": which, **({"state": ostate} if ostate else {})})
+        # "the task's list": the thing the record's "<x> id" field names (Declarations: "the one value naming a <x>")
+        if o == lx.record and f"{t} id" in lx.fields and f"{t} id" in lx.declared:
+            return Res("field", phrase, {"record": o, "field": f"{t} id", "which": which, "names": t})
+        raise Stop(phrase, f"no field {t!r} of {o!r} on the page")
+    # a field of the addressed record, named with no owner (Execution Contract, the pipeline)
+    if s in lx.fields:
+        return Res("field", phrase, {"record": lx.record, "field": s, "which": "addressed"})
+    # a derived value: "normalized X", where the page normalizes (its record verbs) and X resolves
+    if core[0] == "normalized" and "normalize" in lx.record_verbs:
+        inner = resolve(core[1:], lx, acts)
+        return Res("derived", phrase, {"by": "normalize", "of": inner.__dict__})
+    if s in lx.terms and s not in ("records", "record verbs", "value sets", "bounds", "terms", "actors",
+                                   "cadences", "qualifiers", "cited"):
+        d = lx.terms[s]
+        if re.match(r"(of one |of two |the tasks |an? \[)", d) or "carry" in d or "EQUALS" in d:
+            return Res("lookup" if ("tasks" in d or "the tasks" in d) else "derived", phrase, {"term": s, "definition": d})
+        return Res("derived", phrase, {"term": s, "definition": d})
+    # a set or one record: "a task in the active set of the list id the call carries",
+    # "EVERY task carrying the list id", "a pending task", "the tasks"
+    if core[0] in (lx.record, lx.records) or (len(core) > 1 and core[1] in (lx.record, lx.records)):
+        j = core.index(lx.record) if lx.record in core else core.index(lx.records)
+        adj = core[:j]
+        rest = core[j + 1:]
+        filt: dict = {}
+        for a in adj:
+            if a in lx.members:
+                filt["state"] = a
+            else:
+                raise Stop(phrase, f"no member or term {a!r} on the page")
+        if not rest:
+            return Res("lookup", phrase, {"record": lx.record, "filter": filt, "quant": quant})
+        if rest[0] == "in" and len(rest) > 2:
+            k = rest.index("of") if "of" in rest else len(rest)
+            setname = " ".join(strip_det(rest[1:k])[0])
+            if setname not in lx.terms:
+                raise Stop(phrase, f"no Term {setname!r} on the page")
+            filt["in"] = setname
+            if k < len(rest):
+                filt["of"] = resolve(rest[k + 1:], lx, acts).__dict__
+            return Res("lookup", phrase, {"record": lx.record, "filter": filt, "quant": quant})
+        if rest[0] == "carrying" or rest[:2] == ["that", "carries"]:
+            rest = rest[1:] if rest[0] == "carrying" else rest[2:]
+            filt["carrying"] = resolve(rest, lx, acts).__dict__
+            return Res("lookup", phrase, {"record": lx.record, "filter": filt, "quant": quant})
+        if rest == ["of", "the", lx.records]:
+            return Res("lookup", phrase, {"record": lx.record, "filter": filt, "quant": quant})
+        if rest[:2] == ["out", "of"]:
+            return Res("lookup", phrase, {"record": lx.record, "filter": filt, "out of": " ".join(rest[2:])})
+        raise Stop(phrase, f"no reading of {' '.join(rest)!r} after {lx.record!r}")
+    # a word Declarations declares (an id type)
+    if s in lx.declared:
+        return Res("input" if s in inputs else "constant", phrase, {"declared": s, "type": lx.declared[s]})
+    raise Stop(phrase, "no input, field, term, member, bound or record on the page reads it")
+
+
+def owner_record(owner: list[str], lx: Lexicon) -> tuple[str, str | None] | None:
+    """The owner of a possessive: the record or the atom, with at most one state member before it
+    (`a done task`). Answers (owner, state) or None."""
+    core = strip_det(owner)[0]
+    if " ".join(core) in (lx.record, "atom"):
+        return " ".join(core), None
+    if len(core) == 2 and core[1] == lx.record and lx.members.get(core[0]) == f"{lx.record} state":
+        return lx.record, core[0]
+    return None
+
+
+def resolve_pred(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
+    """A condition clause written as a predicate (CPred): malformed, omitted, matches."""
+    phrase = " ".join(ws)
+    if ws[-3:] == ["is", "not", "malformed"]:
+        return Res("predicate", phrase, {"predicate": "malformed", "negated": True, "of": resolve(ws[:-3], lx, acts).__dict__})
+    core, q = strip_det(list(ws))
+    st = None
+    if ws[0] in ("a", "an") and len(ws) > 3 and ws[2] == lx.record and ws[3] == "carries" \
+            and lx.members.get(ws[1]) == f"{lx.record} state":
+        st, ws = ws[1], [ws[0]] + ws[2:]
+    # `[A] answers a <record>`: a predicate on the action's own answer, which answers records
+    if len(ws) == 4 and re.fullmatch(r"\[[^\]]+\]", ws[0]) and ws[1] == "answers" and ws[2] in ("a", "an") \
+            and ws[3] == lx.record:
+        a = lx.actions.get(ws[0][1:-1])
+        if a and a in acts and lx.records in a.answers:
+            return Res("predicate", phrase, {"predicate": "answers", "action": a.name, "record": lx.record})
+        raise Stop(phrase, "answers: the action's signature answers no records")
+    if ws[0] in ("no", "a", "an") and len(ws) > 2 and ws[1] == lx.record and ws[2] == "carries":
+        val = resolve(ws[3:], lx, acts)
+        name = val.detail.get("input") or val.detail.get("field")
+        if name not in lx.fields:
+            raise Stop(phrase, f"carries: {name!r} is no field of {lx.record!r}")
+        return Res("predicate", phrase, {"predicate": "exists", "negated": ws[0] == "no", "record": lx.record,
+                                         "where": {name: val.__dict__}, **({"state": st} if st else {})})
+    if ws[-2:] == ["is", "malformed"]:
+        return Res("predicate", phrase, {"predicate": "malformed", "of": resolve(ws[:-2], lx, acts).__dict__})
+    if "omits" in ws and ws[:3] == ["the", "call", "omits"]:
+        return Res("predicate", phrase, {"predicate": "omitted", "of": resolve(ws[3:], lx, acts).__dict__})
+    if "matches" in ws:
+        i = ws.index("matches")
+        if "matches" not in lx.terms:
+            raise Stop(phrase, "matches, with no Term matches on the page")
+        right = ws[i + 1:]
+        neg = bool(right) and right[0] == "no"
+        return Res("predicate", phrase, {"predicate": "matches", "negated": neg,
+                                         "left": resolve(ws[:i], lx, acts).__dict__,
+                                         "right": resolve(right, lx, acts).__dict__})
+    raise Stop(phrase, "a predicate no declared word reads")
+
+
+# ---------------------------------------------------------------- an effect's object, by verb
+
+def split_at(ws: list[str], word: str) -> tuple[list[str], list[str]] | None:
+    return (ws[:ws.index(word)], ws[ws.index(word) + 1:]) if word in ws else None
+
+
+def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list[Res]:
+    """The object of an effect verb, read in the form the verb takes (GRACE-lang Term effect verbs)."""
+    phrase = " ".join(o)
+    if v == "stamp" and (p := split_at(o, "from")):
+        return [Res("field", " ".join(p[0]), {"record": lx.record, "field": " ".join(strip_det(p[0])[0]),
+                                              "which": "addressed"}), resolve(p[1], lx, acts)]
+    if v in ("stand", "leave"):
+        ws = [w for w in o if w != "standing"]
+        if (p := split_at(ws, "in")) and len(p[1]) == 1 and p[1][0] in lx.members:
+            return [resolve(p[0], lx, acts), Res("member", p[1][0], {"member": p[1][0], "sets": f"{lx.record} state"})]
+    if v == "replace" and (p := split_at(o, "with")):
+        return [resolve(p[0], lx, acts), resolve(p[1], lx, acts)]
+    if v == "give":
+        core, _ = strip_det(o)
+        if core and core[0] == lx.record:
+            val = resolve(core[1:], lx, acts)
+            name = val.detail.get("input") or val.detail.get("field")
+            if name not in lx.fields:
+                raise Stop(phrase, f"give: {name!r} is no field of {lx.record!r}")
+            return [Res("field", name, {"record": lx.record, "field": name, "which": "addressed"}), val]
+    if v == "record":
+        # "EXACTLY ONE task per successful call, the task carrying the normalized description"
+        parts = phrase.split(" , ")
+        head = parts[0].split()
+        core, q = strip_det(head)
+        if core and core[0] == lx.record and core[1:] in ([], ["per", "successful", "call"]):
+            out = [Res("lookup", parts[0], {"record": lx.record, "new": True, "quant": q})]
+            for extra in parts[1:]:
+                ws = strip_det(extra.split())[0]
+                if ws[:2] == [lx.record, "carrying"]:
+                    out.append(resolve(ws[2:], lx, acts))
+                else:
+                    raise Stop(extra, "record: no reading of this clause")
+            return out
+    if v == "take out":
+        ws = [w for w in o if w != "out"]
+        states = []
+        if "," in ws:
+            i = ws.index(",")
+            states = [w for w in ws[i + 1:] if w not in (",", "AND", "and")]
+            if not all(x in lx.members for x in states):
+                raise Stop(phrase, f"take out: {states} are not all members")
+            ws = ws[:i]
+        if ws[-3:] == ["of", "the", lx.records]:
+            ws = ws[:-3]
+        out = [resolve(ws, lx, acts)]
+        out += [Res("member", x, {"member": x, "of": lx.members[x]}) for x in states]
+        return out
+    if v == "append":
+        # "one task events record through the atom's journal need [for EVERY admitted call that is no <term>]"
+        m2 = re.match(rf"(?:one |an? )?(.+?) record through the atom 's journal need for EVERY {re.escape(lx.record)} the call takes out$", phrase)
+        if m2 and m2.group(1) in lx.declared:
+            return [Res("constant", m2.group(1), {"record type": m2.group(1), "journal": "the atom's journal need",
+                                                  "per": f"every {lx.record} the call takes out"})]
+        m = re.match(r"(?:one |an? )?(.+?) record through the atom 's journal need(?: for EVERY admitted call(?: that is no (.+))?)?$", phrase)
+        if m:
+            rtype = m.group(1)
+            if rtype not in lx.declared:
+                raise Stop(phrase, f"append: the record type {rtype!r} is no word Declarations declares")
+            out = [Res("constant", rtype, {"record type": rtype, "journal": "the atom's journal need"})]
+            if m.group(2):
+                t = m.group(2)
+                if t not in lx.terms:
+                    raise Stop(phrase, f"append: no Term {t!r} on the page")
+                out.append(Res("predicate", t, {"predicate": "term", "term": t, "negated": True}))
+            return out
+    if v == "answer" and len(o) == 1 and o[0] in lx.members:
+        return [Res("member", o[0], {"member": o[0]})]
+    return [resolve(o, lx, acts)]
+
+
+# ---------------------------------------------------------------- a rule
+
+def subject_actions(ws: list[str], lx: Lexicon) -> list[Action]:
+    names = re.findall(r"\[([^\]]+)\]", " ".join(ws))
+    return [lx.actions[n] for n in names if n in lx.actions]
+
+
+def resolve_rule(tree, lx: Lexicon) -> dict:
+    """Every phrase of one tree. Returns {"shapes": [...]} or raises Stop at the first phrase that fails."""
+    shapes: list[Res] = []
+    acts: list[Action] = []
+
+    def subj(n):
+        nonlocal acts
+        if n[0] == "SAtom":
+            ws = words_of(n[1])
+            acts = subject_actions(ws, lx)
+            if not acts:
+                shapes.append(Res("actor", " ".join(ws)))
+        else:
+            raise Stop(str(n)[:60], "a subject form the resolver does not read yet")
+
+    def clause(n) -> dict:
+        # each clause also answers its structure, so the lowering reads the operator the shapes drop
+        f = n[0]
+        if f == "CCmp":
+            left = resolve(words_of(n[1]), lx, acts)
+            right = resolve(words_of(n[3]), lx, acts)
+            shapes.extend([left, right])
+            return {"cmp": decode(n[2]) if isinstance(n[2], str) else str(n[2]),
+                    "left": left.__dict__, "right": right.__dict__}
+        elif f == "CPred":
+            p = resolve_pred(words_of(n[1]), lx, acts)
+            shapes.append(p)
+            return {"pred": p.__dict__}
+        elif f in ("CExists", "CExistsFor"):
+            shapes.append(Res("predicate", "EXISTS", {"predicate": "exists"}))
+            args = [resolve(words_of(a), lx, acts) for a in n[1:]]
+            shapes.extend(args)
+            return {"exists": [a.__dict__ for a in args]}
+        else:
+            raise Stop(f, "a clause form the resolver does not read yet")
+
+    def cond(n) -> dict | None:
+        if n[0] == "COne":
+            return clause(n[1])
+        elif n[0] in ("CAnd", "COr"):
+            parts: list[dict] = []
+
+            def walk(x):
+                if isinstance(x, list) and x and x[0] in ("BaseClause", "ConsClause"):
+                    for y in x[1:]:
+                        walk(y)
+                elif isinstance(x, list):
+                    parts.append(clause(x))
+            walk(n[1])
+            return {"and" if n[0] == "CAnd" else "or": parts}
+        return None
+
+    def obl(n):
+        _, modal, verb, obj, *_ = n
+        v = decode(verb)
+        if isinstance(obj, list) and obj[0] in ("OAnd", "OOr") and v == "answer":
+            shapes.append(Res("effect", v, {"modal": modal, "verb": v}))
+            items: list[list[str]] = []
+            for a in atoms_of(obj):
+                cur: list[str] = []
+                for w in a + [","]:
+                    if w == ",":
+                        if cur:
+                            items.append(cur)
+                        cur = []
+                    else:
+                        cur.append(w)
+            for ws in items:
+                ws = [w for w in ws if w.lower() != "every"]
+                if len(ws) > 3 and ws[-3:] == ["the", lx.record, "carries"]:
+                    ws = ws[:-3]
+                shapes.append(resolve(ws, lx, acts))
+            return
+        if isinstance(obj, list) and obj[0] in ("OAnd", "OOr"):
+            o = [w for a in atoms_of(obj) for w in a + [","]][:-1]
+        else:
+            o = words_of(obj) if obj != "ONone" else []
+        if v == "take" and "out" in o:
+            v = "take out"
+        if v == "take" and modal == "Must" and (p := split_at(o, "as")):
+            # `take the X as the Y`, the page's default (Lexicon.defaults): a binding, no effect
+            x, y = " ".join(strip_det(p[0])[0]), " ".join(strip_det(p[1])[0])
+            if lx.defaults.get(x) == y:
+                shapes.append(Res("binding", v, {"verb": v, "input": x, "default": y}))
+                shapes.append(resolve(p[1], lx, acts))
+                return
+        if v in lx.effect_verbs:
+            shapes.append(Res("effect", v, {"modal": modal, "verb": v}))
+        else:
+            raise Stop(v, f"the verb {v!r} is no effect verb (GRACE-lang Term effect verbs)")
+        if o:
+            shapes.extend(effect_object(v, o, lx, acts))
+
+    f = tree[0]
+    c = None
+    if f == "RPlain":
+        subj(tree[1]); obl(tree[2])
+    elif f == "RIf":
+        subj(tree[2]); c = cond(tree[1]); obl(tree[3])
+    else:
+        raise Stop(f, "a rule form the resolver does not read yet")
+    return {"shapes": [r.__dict__ for r in shapes], "cond": c}
+
+
+TEST_KINDS = ("Check", "Invariant")
+
+
+def rule_kind(label: str, tree, lx: Lexicon) -> str:
+    """code: the rule's subject names one of the page's actions, so it lowers into that action's function;
+    test: a Check or an Invariant, which becomes a property test; contract: every other rule (a Non-goal, a
+    Capability requirement, a Composition note, a rule addressed to the host or the deployment), which
+    becomes a `Must` line of the module's .sdd and bears no code (assets/design/lowering-task.md)."""
+    if label.rsplit(" ", 1)[0] in TEST_KINDS:
+        return "test"
+    subj = tree[2] if tree[0] == "RIf" else tree[1] if tree[0] == "RPlain" else None
+    if subj and subj[0] == "SAtom" and subject_actions(words_of(subj[1]), lx):
+        return "code"
+    return "contract"
+
+
+def run(page: Path, pretest: dict, root: Path = ROOT) -> list[dict]:
+    lx = build_lexicon(page, root)
+    out = []
+    for row in pretest["rows"]:
+        if not row.get("tree"):
+            out.append({"label": row["label"], "kind": "?", "verdict": "no tree"})
+            continue
+        tree = parse_tree(row["tree"])
+        kind = rule_kind(row["label"], tree, lx)
+        if kind != "code":
+            out.append({"label": row["label"], "kind": kind, "verdict": "not lowered here"})
+            continue
+        try:
+            r = resolve_rule(tree, lx)
+            out.append({"label": row["label"], "kind": kind, "verdict": "resolved", **r})
+        except Stop as e:
+            out.append({"label": row["label"], "kind": kind, "verdict": "stop", "phrase": e.phrase, "why": e.why})
+    return out
+
+
+def main(argv: list[str]) -> int:
+    page = Path(argv[1])
+    if "--pretest" in argv:
+        pre = json.loads(Path(argv[argv.index("--pretest") + 1]).read_text())
+    else:
+        p = subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(page)],
+                           capture_output=True, text=True, check=True)
+        pre = json.loads(p.stdout)
+    res = run(page, pre)
+    if "--json" in argv:
+        print(json.dumps(res, indent=1, ensure_ascii=False))
+    else:
+        for r in res:
+            if r["verdict"] == "stop":
+                print(f"{r['label']}: stop at {r['phrase']!r} — {r['why']}")
+        code = [r for r in res if r["kind"] == "code"]
+        n = sum(r["verdict"] == "resolved" for r in code)
+        kinds = {k: sum(r["kind"] == k for r in res) for k in ("code", "test", "contract")}
+        print(f"resolve: {n} of {len(code)} code-bearing rules resolve every phrase; rules by kind {kinds}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

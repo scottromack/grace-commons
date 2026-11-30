@@ -1,0 +1,67 @@
+// Read's smoke: the four case rows of [Read] (task.idd, the table under Term window start), its two examples,
+// and the edges its rules decide. Hand-written, not step 4's generated tests.
+import { read as readList } from "../build-out/gen/src/main/typescript/grace/task_service.js";
+const ms = (d: string) => {
+  const m = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?$/.exec(d);
+  return m && d !== "P" && d !== "PT" ? ((+(m[1] ?? 0) * 24 + +(m[2] ?? 0)) * 60 + +(m[3] ?? 0)) * 60000 : null;
+};
+const rt = {
+  isBlank: (s: string) => s == null || /^[\s\u0085]*$/u.test(s),
+  isMalformed: (s: string) => false,
+  normalize: (s: string) => s.trim().normalize("NFC"),
+  descriptionCap: 1024,
+  defaultWindow: "P7D",
+  // Term window: not blank and not a duration, or below zero ("-P1D" is no duration here, so malformed)
+  isMalformedWindow: (w: string) => !(w == null || /^[\s\u0085]*$/u.test(w)) && ms(w) === null,
+  instantKey: (i: string) => String(Date.parse(i)).padStart(16, "0"),
+  instantMinus: (i: string, d: string) => new Date(Date.parse(i) - (ms(d) ?? 0)).toISOString(),
+};
+const none = { tag: "none" };
+const given = (v: string) => ({ tag: "given", value: v });
+const task = (taskId: string, listId: string, addedAt: string, done?: string) => ({
+  taskId, listId, description: taskId, addedAt, lastEditedAt: none,
+  state: { tag: done ? "done" : "pending" },
+  completedAt: done ? given(done) : none, completedBy: done ? given("a1") : none,
+});
+const now = "2026-11-30T12:00:00.000Z";
+const tasks = [
+  task("t3", "l1", "2026-11-20T09:00:00Z"),                          // pending
+  task("t1", "l1", "2026-11-20T09:00:00Z"),                          // pending, same addition instant as t3
+  task("t2", "l1", "2026-11-19T09:00:00Z", "2026-11-28T12:00:00Z"), // done two days ago
+  task("t4", "l1", "2026-11-01T09:00:00Z", "2026-11-10T12:00:00Z"), // done twenty days ago
+  task("t5", "l1", "2026-11-02T09:00:00Z", "2026-11-23T12:00:00.000Z"), // done exactly seven days ago
+  task("t6", "l2", "2026-11-21T09:00:00Z"),                          // another list
+];
+const read = { now, allocatedTaskId: "unused", tasks };
+const ids = (r: any) => r.tag !== "right" ? `refused ${JSON.stringify(r.value)}` :
+  `${r.value.answer.map((t: any) => t.taskId).join(",") || "none"}; writes ${r.value.writes.length}`;
+const cases: [string, () => any, string][] = [
+  // case row 1: the database answers and the window is not malformed (one week, carried)
+  ["row 1: pending and done inside the window, in Read 5's order", () => readList(rt, read, "l1", "P7D"), "t5,t2,t1,t3; writes 0"],
+  // case row 2: the call omits the window, so the default window, a week
+  ["row 2: the call omits the window", () => readList(rt, read, "l1", ""), "t5,t2,t1,t3; writes 0"],
+  ["row 2: a window of white space only is omitted", () => readList(rt, read, "l1", "  "), "t5,t2,t1,t3; writes 0"],
+  // case row 3: a done task whose completion instant lies before the window start is left out
+  ["row 3: one day leaves out a task done two days ago", () => readList(rt, read, "l1", "P1D"), "t1,t3; writes 0"],
+  ["edge: a completion instant at the window start is answered (DOES NOT PRECEDE)", () => readList(rt, read, "l1", "P7D"), "t5,t2,t1,t3; writes 0"],
+  ["edge: a long window answers every done task of the list", () => readList(rt, read, "l1", "P30D"), "t4,t5,t2,t1,t3; writes 0"],
+  // case row 4: no task carries the list id, or the window is malformed
+  ["row 4: no task carries the list id", () => readList(rt, read, "l9", "P7D"), "none; writes 0"],
+  ["row 4: a window that is no duration", () => readList(rt, read, "l1", "a week"), "none; writes 0"],
+  ["row 4: a window below zero", () => readList(rt, read, "l1", "-P1D"), "none; writes 0"],
+  // the examples
+  ["example: read(\"l1\")", () => readList(rt, read, "l1", ""), "t5,t2,t1,t3; writes 0"],
+  ["example: read(\"l1\", 1 day)", () => readList(rt, read, "l1", "P1D"), "t1,t3; writes 0"],
+  ["another list's task is not answered", () => readList(rt, read, "l2", ""), "t6; writes 0"],
+  ["each task answered whole (Operation 29)", () => {
+    const r: any = readList(rt, read, "l1", "P1D");
+    return { tag: "x", s: Object.keys(r.value.answer[0]).sort().join(",") };
+  }, "addedAt,completedAt,completedBy,description,lastEditedAt,listId,state,taskId"],
+];
+let ok = 0;
+for (const [name, f, want] of cases) {
+  const r = f(); const got = r.tag === "x" ? r.s : ids(r);
+  const pass = got === want; ok += pass ? 1 : 0;
+  console.log(`${pass ? "ok  " : "FAIL"} ${name}: ${got}${pass ? "" : ` (want ${want})`}`);
+}
+console.log(`${ok} of ${cases.length}`);

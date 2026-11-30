@@ -1,0 +1,536 @@
+#!/usr/bin/env python3
+"""An example test for each case-table row of an atom's page, with no AI (unit `build: Task lowers by form`,
+step 4; assets/design/lowering-task.md, *Tests, generated with no AI*). gen_tests.py calls `gen_cases` and writes
+the tests into the same <atom>.test.ts, after the guard tests.
+
+A row's four cells are read by form, from the page's own lexicon (its actions' inputs, the record's fields, the
+value-set members), never by guessing:
+
+- **Call**: the bracketed actions it names (one test per action), or `any` / `any writing call` with a Case of
+  the database's own (the database refuses, the read fails): that row is the runtime's arm (Execution Contract
+  Read 1, 3 and 4), not the service's, and is listed, not tested.
+- **Case**: clauses, each one form of CLAUSES below, joined by `,` and `and` (both hold) or `or` (each is one
+  world). A clause makes the test's world (gen_tests.World) so, and states what must hold there; a clause that
+  does not hold in the finished world stops the row. An input's list of values (`blank, over the cap or
+  malformed`) and `whatever the <input>` give one world each.
+- **Answer**: one form of ANSWERS. A refusal member is checked against the guard oracle too (gen_tests.expected,
+  the first guard in the refuses line's order whose condition holds): the row and the guards are two statements
+  of the page, and a disagreement stops the row.
+- **Effect**: clauses of EFFECTS (the cited labels in parentheses dropped), each an assertion on the writes the
+  service answers. `its task id is not reused` is the host's (Identity 5: the host allocates), and is noted.
+
+Two value witnesses besides gen_tests' MALFORMED and BLANK: a duration (an input whose Term says it is one)
+takes DURATION, a length other than the default's, and a duration's malformed witness is NOT_DURATION.
+"""
+from __future__ import annotations
+
+import json
+import re
+from datetime import datetime, timedelta, timezone
+
+import gen_tests as GT
+import lower_types as T
+import resolve as R
+
+DURATION, NOT_DURATION = "P6D", "a week or so"
+NUMBERS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
+           "ten": 10, "fourteen": 14, "thirty": 30}
+Stop = GT.Stop
+
+
+# -- small readers --
+
+def cells(line: str) -> list[str]:
+    return [c.strip() for c in line.strip().strip("|").split("|")]
+
+
+def case_rows(text: str) -> list[tuple[int, list[str]]]:
+    out, lines, i = [], text.splitlines(), 0
+    while i < len(lines):
+        if re.match(r"^\| *Call *\| *Case *\| *Answer *\| *Effect", lines[i]):
+            i += 2
+            while i < len(lines) and lines[i].startswith("|"):
+                out.append((i + 1, cells(lines[i])))
+                i += 1
+        i += 1
+    return out
+
+
+def strip_cites(s: str) -> str:
+    return re.sub(r"\s*\([^)]*\)", "", s).strip()
+
+
+def alt(names) -> str:
+    return "|".join(re.escape(n) for n in sorted(names, key=len, reverse=True))
+
+
+def duration(v) -> timedelta | None:
+    m = re.fullmatch(r"P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?", v or "")
+    if not m or v in ("P", "PT"):
+        return None
+    return timedelta(days=int(m[1] or 0), hours=int(m[2] or 0), minutes=int(m[3] or 0))
+
+
+def iso(t: datetime) -> str:
+    return t.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def at(s: str) -> datetime:
+    return datetime.strptime(s, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+
+
+# -- the case world --
+
+class Case:
+    """One world of one row: gen_tests.World plus what the clauses named."""
+
+    def __init__(self, lx: R.Lexicon, text: str, act: R.Action, guards):
+        self.w = GT.World(lx, text, act)
+        self.lx, self.act, self.guards = lx, act, guards
+        self.holds: list[tuple[str, callable]] = []
+        self.that = None          # a record a clause named (`that task`, `the task is left out`)
+        for i in act.inputs:
+            if self.is_duration(i):
+                self.w.inputs[i] = DURATION
+
+    def is_duration(self, i: str) -> bool:
+        return "a duration" in self.lx.terms.get(i, "")
+
+    # guard atoms of this action over one input, by gen_tests' forms
+    def atoms_on(self, i: str) -> list[dict]:
+        out = []
+        for g, r in self.guards:
+            for a in GT.atoms(r["cond"]):
+                f = GT.form(a)
+                src = a["pred"]["detail"]["of"]["detail"]["input"] if f == "malformed" else \
+                    GT.side_input(a["pred"]["detail"]["left"]) if f == "matches-another" else \
+                    a["exists"][1]["detail"]["input"] if f == "absent" else GT.side_input(a.get("left", {})) \
+                    if "cmp" in a else None
+                if src == i:
+                    out.append(a)
+        return out
+
+    def atom(self, i: str, f: str) -> dict:
+        a = next((a for a in self.atoms_on(i) if GT.form(a) == f), None)
+        if a is None:
+            raise Stop(f"no guard of [{self.act.name}] reads {i} in the {f} form")
+        return a
+
+    def text_input(self) -> str:
+        i = next((i for i in self.act.inputs if any(GT.form(a) == "exceeds" for a in self.atoms_on(i))), None)
+        if i is None:
+            raise Stop(f"[{self.act.name}] has no input under a bound")
+        return i
+
+    def group(self) -> str:
+        return self.w.inputs.get(self.w.group_field) if self.w.group_field in self.act.inputs else \
+            (self.w.addressed() or {}).get(self.w.group_field)
+
+    def window_start(self) -> datetime:
+        i = next(i for i in self.act.inputs if self.is_duration(i))
+        v = self.w.inputs[i]
+        if v is None or GT.normalize(v) == "":
+            v = self.default_duration(i)
+        d = duration(v)
+        if d is None:
+            raise Stop(f"the window start of a malformed {i}")
+        return at(GT.NOW) - d
+
+    def default_duration(self, i: str) -> str:
+        term = self.lx.terms.get(self.lx.defaults.get(i, ""), "")
+        m = re.search(r"\b(\w+) days? of twenty-four hours", term)
+        if not m or m[1] not in NUMBERS:
+            raise Stop(f"Term {self.lx.defaults.get(i)} names no count of days the generator reads")
+        return f"P{NUMBERS[m[1]]}D"
+
+    # value forms for an input: (make, holds)
+    def set_form(self, i: str, f: str):
+        w = self.w
+        if f == "valid":
+            if self.is_duration(i):
+                w.inputs[i] = DURATION
+            for a in self.atoms_on(i):
+                if GT.form(a) in ("blank", "exceeds", "malformed", "absent"):
+                    if GT.truth(w, a):
+                        GT.make(w, a, False)
+            self.holds.append((f"{i} valid", lambda: not any(
+                GT.truth(w, a) for a in self.atoms_on(i) if GT.form(a) in ("blank", "exceeds", "malformed", "absent"))
+                and (not self.is_duration(i) or duration(w.inputs[i]) is not None)))
+        elif f == "malformed" and self.is_duration(i):
+            w.inputs[i] = NOT_DURATION
+            self.holds.append((f"{i} malformed", lambda: duration(w.inputs[i]) is None and GT.normalize(w.inputs[i]) != ""))
+        elif f in ("blank", "malformed") and not any(GT.form(a) == f for a in self.atoms_on(i)):
+            # no guard reads it: the value witness alone (GRACE-lang Term blank; Execution Contract Input 1)
+            v = {"blank": GT.BLANK, "malformed": GT.MALFORMED}[f]
+            w.inputs[i] = v
+            self.holds.append((f"{i} {f}", lambda: w.inputs[i] == v))
+        elif f in ("blank", "malformed", "over the cap"):
+            a = self.atom(i, {"over the cap": "exceeds"}.get(f, f))
+            GT.make(w, a, True)
+            self.holds.append((f"{i} {f}", lambda: GT.truth(w, a)))
+        elif f == "names nothing":
+            a = self.atom(i, "absent")
+            GT.make(w, a, True)
+            self.holds.append((f"{i} names nothing", lambda: GT.truth(w, a)))
+        elif f == "blank and different":
+            self.set_form(i, "blank")
+            self.holds.append((f"{i} different", lambda: GT.truth(w, self.atom(i, "differs"))))
+        else:
+            raise Stop(f"a value form {f!r}")
+
+
+ITEMS = r"(?:is )?(?:blank and different|blank|malformed|over the cap|names nothing)"
+
+
+def clause_forms(c: Case):
+    """CLAUSES: (regex, handler(case, match) -> list of world-makers). Each maker takes a fresh Case."""
+    lx, act = c.lx, c.act
+    I, M, F = alt(act.inputs), alt(m for m, of in lx.members.items() if of == f"{lx.record} state"), alt(lx.fields)
+    rec = re.escape(lx.record)
+
+    def items(i, s):
+        fs = [re.sub(r"^is ", "", x) for x in re.findall(ITEMS, s)]
+        return [lambda k, i=i, f=f: k.set_form(i, f) for f in fs]
+
+    def state(m):
+        def mk(k):
+            k.w.set_state(m)
+            k.holds.append((f"the {lx.record} is {m}", lambda: (k.w.addressed() or {}).get(k.w.state) == m))
+        return mk
+
+    def whatever(i):
+        fs = ["valid"] + [{"exceeds": "over the cap"}.get(GT.form(a), GT.form(a)) for a in c.atoms_on(i)
+                          if GT.form(a) in ("blank", "exceeds", "malformed")]
+        return [lambda k, f=f: k.set_form(i, f) for f in dict.fromkeys(fs)]
+
+    def differs(k, want):
+        i = k.text_input()
+        a = k.atom(i, "differs")
+        if want is False:
+            k.w.inputs[i] = "  " + k.w.addressed()[a["right"]["detail"]["field"]] + " "
+        k.holds.append((f"{i} {'different' if want else 'the same normalized text'}", lambda: GT.truth(k.w, a) == want))
+
+    def within(k):
+        i = k.text_input()
+        k.holds.append((f"{i} within the cap and not malformed", lambda: not any(
+            GT.truth(k.w, a) for a in k.atoms_on(i) if GT.form(a) in ("exceeds", "malformed"))))
+
+    def active_match(k, want):
+        i = k.text_input()
+        g = k.group()
+
+        def hits():
+            me = k.w.addressed()
+            v = GT.normalize(k.w.inputs[i])
+            return [t for t in k.w.tasks if t is not me and t[k.w.group_field] == k.group() and GT.active(k.w, t)
+                    and GT.normalize(t[k.w.desc]) == v]
+        if want:
+            a = k.atom(i, "matches-another")
+            GT.make(k.w, a, True)
+        k.holds.append((f"{'a' if want else 'no'} match in the list's active set", lambda: bool(hits()) == want))
+        del g
+
+    def matches_member(i, m):
+        def mk(k):
+            t = next((t for t in k.w.tasks if t[k.w.group_field] == k.group() and t[k.w.state] == m), None)
+            if t is None:
+                raise Stop(f"no {m} {lx.record} of the list in the world")
+            k.w.inputs[i] = t[k.w.desc]
+            k.that = t
+            k.holds.append((f"{i} matches a {m} {lx.record}", lambda: GT.normalize(k.w.inputs[i]) == GT.normalize(t[k.w.desc])))
+        return mk
+
+    def carries(want, i=None):
+        def mk(k):
+            j = i or k.w.group_field
+            if not want:
+                k.w.inputs[j] = "l9" if j == k.w.group_field else "t9"
+            fld = k.w.group_field if j == k.w.group_field else k.w.key
+            k.holds.append((f"{'a' if want else 'no'} {lx.record} carries the {j}",
+                            lambda: any(t[fld] == k.w.inputs[j] for t in k.w.tasks) == want))
+        return mk
+
+    def omits(i):
+        def mk(k):
+            if i not in act.optional:
+                raise Stop(f"{i} is not optional on [{act.name}]")
+            k.w.inputs[i] = None
+        return mk
+
+    def before_start(m, f):
+        def mk(k):
+            t = next(t for t in k.w.tasks if t[k.w.group_field] == k.group() and t is not k.w.tasks[0])
+            t[k.w.state] = m
+            for p in GT.member_required(k.w.text, lx.record, m):
+                t[p] = GT.T1 if "instant" in p else f"a {p}"
+            t[f] = iso(k.window_start() - timedelta(days=1))
+            k.that = t
+            k.holds.append((f"a {m} {lx.record}'s {f} before the window start", lambda: at(t[f]) < k.window_start()))
+        return mk
+
+    return [
+        (rf"(?:the )?(?P<i>{I}) and (?:the )?(?P<j>{I}) valid", lambda m: [lambda k: (k.set_form(m["i"], "valid"),
+                                                                                     k.set_form(m["j"], "valid"))]),
+        (rf"(?:the )?(?P<i>{I}) (?:is )?valid", lambda m: [lambda k: k.set_form(m["i"], "valid")]),
+        (rf"(?:the )?(?P<i>{I}) is not malformed", lambda m: [lambda k: k.set_form(m["i"], "valid")]),
+        (rf"(?:the )?(?P<i>{I}) matches another {rec} in its list's active set",
+         lambda m: [lambda k: active_match(k, True)]),
+        (rf"(?:the )?(?P<i>{I}) matches an? \[(?P<m>{M})\] {rec} of the list",
+         lambda m: [matches_member(m["i"], m["m"].lower())]),
+        (rf"(?:the )?(?P<i>{I}) (?P<s>{ITEMS}(?:(?:, or |, | or ){ITEMS})*)", lambda m: items(m["i"], m["s"])),
+        (rf"(?:the )?{rec} is (?P<m>{M})(?: or (?P<n>{M}))?",
+         lambda m: [state(m["m"].lower())] + ([state(m["n"].lower())] if m["n"] else [])),
+        (rf"whatever the (?P<i>{I})", lambda m: whatever(m["i"])),
+        (r"different", lambda m: [lambda k: differs(k, True)]),
+        (r"same normalized text", lambda m: [lambda k: differs(k, False)]),
+        (r"within the cap and not malformed", lambda m: [within]),
+        (rf"no active match in the list|no {rec} of the list's active set matches",
+         lambda m: [lambda k: active_match(k, False)]),
+        (r"(?:the )?database (?:accepts|answers the read)", lambda m: [lambda k: None]),
+        (rf"the list carries {rec}s", lambda m: [carries(True)]),
+        (rf"no {rec} carries the (?P<i>{I})", lambda m: [carries(False, m["i"])]),
+        (rf"no {rec} exists for the (?P<i>{I})", lambda m: [carries(False, m["i"])]),
+        (rf"an? {rec} carries the (?P<i>{I})", lambda m: [carries(True, m["i"])]),
+        (rf"the call omits the (?P<i>{I})", lambda m: [omits(m["i"])]),
+        (rf"an? (?P<m>{M}) {rec}'s (?P<f>{F}) lies before the window start",
+         lambda m: [before_start(m["m"].lower(), m["f"].lower())]),
+    ]
+
+
+def read_case(c: Case, s: str) -> list[list]:
+    """The Case cell as groups of alternatives: a world takes one maker from each group."""
+    forms = clause_forms(c)
+    groups: list[list] = []
+    rest, first = s.strip(), True
+    while rest:
+        sep = re.match(r"(, or |, and |, | and | or )", rest) if not first else None
+        if not first and not sep:
+            raise Stop(f"a Case clause in no form: {rest!r}")
+        is_or = bool(sep and "or" in sep.group(1).split())
+        if sep:
+            rest = rest[sep.end():]
+        for rx, h in forms:
+            m = re.match(rx + r"(?=$|,| and | or )", rest, re.I)
+            if m:
+                makers = h(m)
+                if is_or and groups:
+                    groups[-1].extend(makers)
+                else:
+                    groups.append(makers)
+                rest = rest[m.end():]
+                break
+        else:
+            raise Stop(f"a Case clause in no form: {rest!r}")
+        first = False
+    return groups
+
+
+def worlds(groups: list[list]) -> list[list]:
+    out = [[]]
+    for g in groups:
+        out = [o + [mk] for o in out for mk in g]
+    return out
+
+
+# -- answers and effects, as TypeScript assertions --
+
+def read_answer(k: Case, s: str, prev: str | None) -> tuple[str, list[str]]:
+    """ANSWERS: the expected outcome ("left:<tag>" or "right") and the assertions on r.value.answer."""
+    lx, w = k.lx, k.w
+    M = alt(m for m, of in lx.members.items() if of == f"{lx.record} state")
+    s = strip_cites(s)
+    if m := re.fullmatch(r"\[([^\]]+)\]", s):
+        tag = T.lower_camel(m[1].lower().replace(" ", "-"))
+        return f"left:{tag}", []
+    if s == "ok":
+        return "right", ['assert.equal(r.value.answer, "ok");']
+    if s == f"a new {lx.record} id":
+        return "right", [f'assert.equal(r.value.answer, inj.allocated{T.camel(lx.record)}Id);',
+                         f'assert.ok(!inj.{lx.record}s.some((t: any) => t.{T.lower_camel(lx.fields[w.key])} === r.value.answer));']
+    if s == f"that {lx.record}'s {w.key}":
+        if k.that is None:
+            raise Stop(f"`that {lx.record}` with no {lx.record} named by the Case")
+        return "right", [f"assert.equal(r.value.answer, {json.dumps(k.that[w.key])});"]
+    if s == "the call's answer":
+        return "right", []
+    if s == f"the {lx.record}, with its stored fields":
+        return "right", [f"assert.deepEqual(r.value.answer, {w.ts_record(w.addressed())});"]
+    if s == f"no {lx.record}s":
+        return "right", ["assert.deepEqual(r.value.answer, []);"]
+    if s == f"the {lx.record} is left out":
+        if k.that is None:
+            raise Stop(f"`the {lx.record} is left out` with no {lx.record} named by the Case")
+        kf = T.lower_camel(lx.fields[w.key])
+        return "right", [f"assert.ok(!r.value.answer.some((t: any) => t.{kf} === {json.dumps(k.that[w.key])}));"]
+    if s.startswith("as above, the window the default window") and prev:
+        return read_answer(k, prev, None)
+    if m := re.fullmatch(rf"the list's (?P<a>{M}) {lx.record}s and its (?P<b>{M}) {lx.record}s inside the window, "
+                         rf"with their stored fields", s):
+        start = k.window_start()
+        f = "completion instant"
+        mine = [t for t in w.tasks if t[w.group_field] == k.group()]
+        if not any(t[w.state] == m["b"] for t in mine):     # a witness for the part the answer names
+            t = mine[-1]
+            t[w.state] = m["b"]
+            for p in GT.member_required(w.text, lx.record, m["b"]):
+                t[p] = GT.T1 if "instant" in p else f"a {p}"
+            if at(t[f]) < start:
+                raise Stop("the witness done task falls before the window start")
+        want = [t for t in mine if t[w.state] == m["a"] or (t[w.state] == m["b"] and at(t[f]) >= start)]
+        want.sort(key=lambda t: (t["addition instant"], t[w.key]))
+        return "right", [f"assert.deepEqual(r.value.answer, [{', '.join(w.ts_record(t) for t in want)}]);"]
+    raise Stop(f"an Answer in no form: {s!r}")
+
+
+def read_effect(k: Case, s: str) -> list[str]:
+    """EFFECTS: assertions on the writes (ws: every write; recs, appends, outs: by tag)."""
+    lx, w = k.lx, k.w
+    F = alt(lx.fields)
+    M = alt(m for m, of in lx.members.items() if of == f"{lx.record} state")
+    cf = lambda p: T.lower_camel(lx.fields[p])  # noqa: E731
+    kf = cf(w.key)
+    me = w.addressed()
+    out, named = [], []
+    rest, first = strip_cites(s), True
+    rec_of_me = f"recs.find((x: any) => x.{kf} === {json.dumps(me[w.key]) if me else 'undefined'})"
+    while rest:
+        if not first:
+            sep = re.match(r"(, and |, |; | and )", rest)
+            if not sep:
+                raise Stop(f"an Effect clause in no form: {rest!r}")
+            rest = rest[sep.end():]
+        first = False
+        pats = [
+            (r"none", lambda m: ["assert.deepEqual(ws, []);"]),
+            (r"no write", lambda m: ["assert.equal(recs.length + outs.length, 0);"]),
+            (rf"no {lx.record} events record", lambda m: ["assert.equal(appends.length, 0);"]),
+            (rf"one {lx.record} events record (?:is )?appended for each",
+             lambda m: ["assert.equal(appends.length, outs.length);"]),
+            (rf"one {lx.record} events record (?:is )?appended", lambda m: ["assert.equal(appends.length, 1);"]),
+            (rf"one {lx.record} lands in \[(?P<m>{M})\]",
+             lambda m: ["assert.equal(recs.length, 1);",
+                        f'assert.deepEqual(recs[0].state, {{ tag: {json.dumps(m["m"].lower())} }});',
+                        f"assert.equal(recs[0].{kf}, inj.allocated{T.camel(lx.record)}Id);"]),
+            (rf"carrying the (?P<f>{F})",
+             lambda m: [f"assert.equal(recs[0].{cf(m['f'])}, {json.dumps(w.inputs[m['f']])});"]),
+            (rf"(?P<f>{F})(?: and (?P<g>{F}))? changes?", lambda m: named.extend(x for x in (m["f"], m["g"]) if x) or
+             [f"assert.ok({rec_of_me});"] + [f"assert.ok(changed(me, {rec_of_me}).includes({json.dumps(cf(x))}));"
+                                             for x in (m["f"], m["g"]) if x]),
+            (r"no other field", lambda m: [f"assert.deepEqual(changed(me, {rec_of_me}), "
+                                           f"{json.dumps(sorted(cf(x) for x in named))});"]),
+            (rf"not the (?P<f>{F})", lambda m: [f"assert.deepEqual({rec_of_me}.{cf(m['f'])}, me.{cf(m['f'])});"]),
+            (r"no field changes", lambda m: [f"assert.ok(!{rec_of_me} || changed(me, {rec_of_me}).length === 0);"]),
+            (rf"\[(?P<a>{M})\] → \[(?P<b>{M})\]",
+             lambda m: [f'assert.deepEqual(me.state, {{ tag: {json.dumps(m["a"].lower())} }});',
+                        f'assert.deepEqual({rec_of_me}.state, {{ tag: {json.dumps(m["b"].lower())} }});']),
+            (rf"(?P<f>{F}) stamped",
+             lambda m: [f'assert.deepEqual({rec_of_me}.{cf(m["f"])}, {{ tag: "given", value: inj.now }});']),
+            (rf"(?P<f>{F}) saved",
+             lambda m: [f'assert.deepEqual({rec_of_me}.{cf(m["f"])}, '
+                        f'{{ tag: "given", value: {json.dumps(w.inputs[m["f"]])} }});']),
+            (rf"the first (?P<f>{F}) stands",
+             lambda m: [f"assert.ok(!{rec_of_me} || JSON.stringify({rec_of_me}.{cf(m['f'])}) === "
+                        f"JSON.stringify(me.{cf(m['f'])}));"]),
+            (rf"the (?P<f>{F}) stands", lambda m: [f"assert.deepEqual({rec_of_me}.{cf(m['f'])}, me.{cf(m['f'])});"]),
+            (rf"(?:its|each) {re.escape(w.key)} (?:is )?not reused",
+             lambda m: [f"// {w.key} not reused: the host's, which allocates it (Identity 5); no service assertion"]),
+            (rf"every {lx.record} of the list leaves",
+             lambda m: [f"assert.deepEqual([...outs].sort(), "
+                        f"{json.dumps(sorted(t[w.key] for t in w.tasks if t[w.group_field] == k.group()))});"]),
+            (rf"the {lx.record} leaves", lambda m: [f"assert.deepEqual(outs, [{json.dumps(me[w.key])}]);"]),
+        ]
+        for rx, h in pats:
+            m = re.match(rx + r"(?=$|,|;| and )", rest, re.I)
+            if m:
+                out.extend(h(m))
+                rest = rest[m.end():]
+                break
+        else:
+            raise Stop(f"an Effect clause in no form: {rest!r}")
+    return out
+
+
+def call_actions(lx: R.Lexicon, call: str) -> tuple[list[str], bool, bool]:
+    """(the actions, admitted only, a matched add excepted)."""
+    names = re.findall(r"\[([^\]]+)\]", call)
+    for n in names:
+        if n not in lx.actions:
+            raise Stop(f"the Call cell names [{n}], no action of the page")
+    return names, call.startswith("any admitted call"), "a matched add excepted" in call
+
+
+def gen_cases(page, lx: R.Lexicon, text: str, res: dict, grp: dict) -> tuple[list[str], list[str], list[str], set]:
+    """(tests, stops, runtime rows, functions used)."""
+    tests, stops, runtime, used = [], [], [], set()
+    last_answer: str | None = None
+    for line, row in case_rows(text):
+        if len(row) != 4:
+            stops.append(f"row at line {line}: {len(row)} cells")
+            continue
+        call, case, answer, effect = row
+        if re.match(r"any\b", call) and re.fullmatch(r"(?:the )?database (?:refuses|read fails)", case):
+            runtime.append(f"line {line}: {case} answers {strip_cites(answer)}, the runtime's arm "
+                           f"({re.search(r'[(]([^)]*)[)]', effect)[1] if '(' in effect else 'Execution Contract'})")
+            continue
+        try:
+            names, admitted, no_matched = call_actions(lx, call)
+        except Stop as e:
+            stops.append(f"row at line {line}: {e}")
+            continue
+        for name in names:
+            act = lx.actions[name]
+            guards = sorted(((g, res[g["label"]]) for g in grp[name]["guard"]), key=lambda x: x[0]["order"])
+            fn = GT.fn_name(act.sig)
+            try:
+                probe = Case(lx, text, act, guards)
+                alts = worlds(read_case(probe, case))
+                for n, makers in enumerate(alts, 1):
+                    k = Case(lx, text, act, guards)
+                    for mk in makers:
+                        mk(k)
+                    for what, ok in k.holds:
+                        if not ok():
+                            raise Stop(f"the Case clause `{what}` does not hold in the world it made")
+                    exp, a_asserts = read_answer(k, answer, last_answer)
+                    oracle = GT.expected(k.w, guards)
+                    if exp != oracle:
+                        raise Stop(f"the row answers {exp}, the guards {oracle}")
+                    if admitted and oracle != "right":
+                        raise Stop(f"an admitted call the guards refuse ({oracle})")
+                    if no_matched and name == "Add" and k.that is not None:
+                        raise Stop("a matched add in a row that excepts it")
+                    if exp != "right" and not strip_cites(effect).startswith("none"):
+                        raise Stop(f"a refusal whose Effect is not none: {effect!r}")
+                    e_asserts = read_effect(k, effect) if exp == "right" else []
+                    args = ", ".join("undefined" if k.w.inputs[i] is None else json.dumps(k.w.inputs[i])
+                                     for i in act.inputs)
+                    recs = ",\n      ".join(k.w.ts_record(t) for t in k.w.tasks)
+                    me = k.w.addressed()
+                    title = json.dumps(f"case row {line}" + (f".{n}" if len(alts) > 1 else "") +
+                                       f": [{name}] {case} answers {strip_cites(answer)}")
+                    body = [f"const inj = {{ now: {json.dumps(GT.NOW)}, allocatedTaskId: \"t4\", tasks: [\n      {recs}] }};",
+                            f"const me: any = {k.w.ts_record(me) if me else 'undefined'};",
+                            f"const r: any = {fn}(rt, inj, {args});",
+                            f"assert.equal(outcome(r), {json.dumps(exp)});"]
+                    if exp == "right":
+                        body += ["const ws: any[] = r.value.writes;", *writes_by_tag(), *a_asserts]
+                    else:
+                        body += ["// a refusal is Either's left, which carries no writes: the Effect's none holds by form"]
+                    body += e_asserts
+                    tests.append(f"test({title}, () => {{\n  " + "\n  ".join(body) + "\n});\n")
+                    used.add(fn)
+                last_answer = answer
+            except Stop as e:
+                stops.append(f"case row at line {line} ([{name}]): {e}")
+    return tests, stops, runtime, used
+
+
+def writes_by_tag() -> list[str]:
+    return ['const recs = ws.filter((x: any) => x.tag === "record").map((x: any) => x.value);',
+            'const appends = ws.filter((x: any) => x.tag === "append");',
+            'const outs = ws.filter((x: any) => x.tag === "takeOut").map((x: any) => x.value);',
+            'void me; void recs; void appends; void outs;']
+
+
+HELPERS = ('const changed = (a: any, b: any) => Object.keys(a).filter((f) => JSON.stringify(a[f]) !== '
+           'JSON.stringify(b[f])).sort();\n')

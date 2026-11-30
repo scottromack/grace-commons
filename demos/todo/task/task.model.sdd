@@ -1,0 +1,35 @@
+# Generated from library/atoms/task.idd by tools/grace/emit_demo.py: every Must line is a rule of the page, with its label.
+# Do not edit: change the pattern and rebuild (todo.sdd, Must not).
+# The model spec: the record, its states, its Identity, State and Description rules.
+
+Spec: Task record (model)
+
+Owns:
+  ./task.model.ts
+  ./gen/task.ts
+
+Can modify:
+  ./task.model.ts
+  ./gen/task.ts
+
+Must:
+  Identity 1: The atom MUST identify a task by the task id.
+  Identity 2: The host MUST allocate a task id for [Add] at the atom's seam.
+  Identity 5: The atom MUST NOT reuse a task id.
+  Identity 6: The atom MUST NOT identify a task by the description.
+  Identity 7: The implementation MUST own the task id's scheme.
+  State 1: EVERY known task MUST stand in EXACTLY ONE OF pending, done.
+  State 2: EVERY task MUST carry task id, description and addition instant.
+  State 3: A task MAY carry last edit instant.
+  State 4: A done task MUST carry completion instant.
+  State 9: The atom MUST NOT offer a done-to-pending transition.
+  State 10: The atom MUST NOT hold a deleted task.
+  State 11: EVERY task MUST carry list id.
+  State 12: A done task MUST carry completer.
+  Description 1: The atom MUST trim a description's leading and trailing white space PER the grammar's definition of blank.
+  Description 2: The atom MUST normalize a description to normal form C.
+  Description 3: The atom MUST preserve a description's internal white space as Description 2's normal form leaves the white space.
+  Description 6: The atom MUST compare two descriptions with letter case kept.
+  Description 7: The atom MUST compare two descriptions on the normalized form.
+  Description 8: The atom MUST show the normalized form.
+

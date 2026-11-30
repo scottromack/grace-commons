@@ -1,0 +1,24 @@
+import { add } from "../build-out/gen/src/main/typescript/grace/task_service.js";
+const rt = {
+  isBlank: (s: string) => s == null || /^[\s\u0085᠎]*$/u.test(s) && !/᠎/.test(s) || s === "",
+  isMalformed: (s: string) => /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/.test(s),
+  normalize: (s: string) => s.trim().normalize("NFC"),
+  descriptionCap: 1024,
+};
+let tasks: any[] = []; let n = 0;
+function call(listId: string, d: string) {
+  const r: any = add(rt, { now: "2026-11-29T23:00:00Z", allocatedTaskId: `t${n + 1}`, tasks }, listId, d);
+  if (r.tag === "right") for (const w of r.value.writes) if (w.tag === "record") { tasks = tasks.filter(t => t.taskId !== w.value.taskId).concat([w.value]); n++; }
+  return r;
+}
+const show = (r: any) => r.tag === "left" ? `refused ${r.value.tag}` : `answers ${r.value.answer}, ${r.value.writes.length} writes`;
+console.log(1, show(call("l1", "buy milk")));
+console.log(2, show(call("l1", " buy milk ")));
+console.log(3, show(call("l2", "buy milk")));
+tasks = tasks.map(t => t.taskId === "t1" ? { ...t, state: { tag: "done" } } : t);
+console.log(4, show(call("l1", "buy milk")));
+console.log(5, show(call("", "buy milk")));
+console.log(6, show(call("l1", "   ")));
+console.log(7, show(call("l1", "x".repeat(1025))));
+console.log(8, show(call("l1", "bad\ud800")));
+console.log(9, JSON.stringify(tasks[0]));

@@ -1,0 +1,36 @@
+import { add, complete, deleteListTasks } from "../build-out/gen/src/main/typescript/grace/task_service.js";
+const rt = {
+  isBlank: (s: string) => s == null || /^[\s\u0085]*$/u.test(s),
+  isMalformed: (s: string) => /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/.test(s),
+  normalize: (s: string) => s.trim().normalize("NFC"),
+  descriptionCap: 1024,
+};
+let tasks: any[] = []; let n = 0; let journal: any[] = [];
+const apply = (r: any) => {
+  if (r.tag === "right") for (const w of r.value.writes) {
+    if (w.tag === "record") tasks = tasks.filter(t => t.taskId !== w.value.taskId).concat([w.value]);
+    if (w.tag === "takeOut") tasks = tasks.filter(t => t.taskId !== w.value);
+    if (w.tag === "append") journal.push(w.value);
+  }
+  return r;
+};
+const read = () => ({ now: `2026-11-29T23:${String(40 + n).padStart(2, "0")}:00Z`, allocatedTaskId: `t${++n}`, tasks });
+const show = (r: any) => r.tag === "left" ? `refused ${r.value.tag}` : `answers ${r.value.answer}; writes ${r.value.writes.map((w: any) => w.tag).join(",") || "none"}`;
+const cases: [string, () => any, string][] = [
+  ["add t1 l1", () => apply(add(rt, read(), "l1", "a")), "answers t1; writes record,append"],
+  ["add t2 l1", () => apply(add(rt, read(), "l1", "b")), "answers t2; writes record,append"],
+  ["add t3 l2", () => apply(add(rt, read(), "l2", "c")), "answers t3; writes record,append"],
+  ["complete t2", () => apply(complete(rt, read(), "t2", "a1")), "answers ok; writes record,append"],
+  ["the list carries tasks, pending and done", () => { journal = []; return apply(deleteListTasks(rt, read(), "l1")); }, "answers ok; writes takeOut,append,takeOut,append"],
+  ["every task of the list left, one record each", () => ({ tag: "x", s: `${tasks.map(t => t.taskId).join(",")}|${journal.map(e => `${e.action}:${e.task.taskId}`).join(",")}` }), "t3|Delete List Tasks:t1,Delete List Tasks:t2"],
+  ["no task carries the list id", () => apply(deleteListTasks(rt, read(), "l1")), "answers ok; writes none"],
+  ["the list id is malformed", () => apply(deleteListTasks(rt, read(), "l\ud800")), "answers ok; writes none"],
+  ["another list's task stays", () => ({ tag: "x", s: tasks.map(t => t.taskId).join(",") }), "t3"],
+];
+let ok = 0;
+for (const [name, f, want] of cases) {
+  const r = f(); const got = r.tag === "x" ? r.s : show(r);
+  const pass = got === want; ok += pass ? 1 : 0;
+  console.log(`${pass ? "ok  " : "FAIL"} ${name}: ${got}${pass ? "" : ` (want ${want})`}`);
+}
+console.log(`${ok} of ${cases.length}`);
