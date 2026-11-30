@@ -897,7 +897,7 @@ Term qualifiers: migrated — rewritten in GRACE lang v0.35 (2026-09-12).
 
 Term terms: session, session token, session token digest, principal reference, credential id, issued by reference, seam, transition, default session duration, token entropy, now, business caller, session duration, window length, zero duration, issuance instant, expiry deadline, expiry instant, lapsed, effective status, revocation instant, revoked by reference, revocation reason, reason, filter, liveness query, status, maximum length, validation failure, verified answer, invalid answer, authentication credential, claim set token, committed version.
 
-Term cited: malformed, actor id, session id, credential id: Declarations.
+Term cited: malformed, actor id, session id, credential id: Shared vocabulary.
 
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above (kramdown

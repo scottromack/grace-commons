@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The bonds (unit `bonds: the fifty`): check.py's bond_findings reads bonds.md, declarations.md and
+"""The bonds (unit `bonds: the fifty`): check.py's bond_findings reads bonds.md, shared-vocabulary.md and
 the atoms' `Term need <kind>:` and `Term offer <kind>:` lines, and matches each need to its offers by type.
 Unit `bonds: five rulings`: an offer's arms per call, a key need's pairs within carried by, and an app's unmet need gating."""
 import os
@@ -23,7 +23,7 @@ Term key need fields: key, the value; pairs, the records.
 Term key offer fields: key, the value; carried by, the records.
 """
 
-DECLARATIONS = """# Declarations
+DECLARATIONS = """# Shared vocabulary
 
 Term declaration type: opaque | duration.
 
@@ -66,7 +66,7 @@ class BondTest(unittest.TestCase):
         self.root = Path(self._tmp.name)
         (self.root / "library" / "atoms").mkdir(parents=True)
         (self.root / "library" / "bonds.md").write_text(BONDS)
-        (self.root / "library" / "declarations.md").write_text(DECLARATIONS)
+        (self.root / "library" / "shared-vocabulary.md").write_text(DECLARATIONS)
         self.write("guard-offerer", atom("Guard Offerer", OFFER))
         self.write("guard-needer", atom("Guard Needer", NEED))
 
@@ -290,7 +290,7 @@ class BondTest(unittest.TestCase):
 
     def test_a_tamper_need_meets_the_same_word_or_the_type_the_offer_names(self):
         (self.root / "library" / "bonds.md").write_text(BONDS + JOURNAL)
-        (self.root / "library" / "declarations.md").write_text(DECLARATIONS + "\nTerm sealed: opaque — a seal covers it.\n")
+        (self.root / "library" / "shared-vocabulary.md").write_text(DECLARATIONS + "\nTerm sealed: opaque — a seal covers it.\n")
         self.write("writer", atom("Writer", "Term need journal: records action record; calls append; arms place; tamper sealed.\n"))
         self.write("log", atom("Log", "Term offer journal: calls append; arms append: place; keep duration; tamper opaque; order per stream.\n"))
         self.assertEqual(self.codes(), [])

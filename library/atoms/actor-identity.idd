@@ -145,7 +145,7 @@ Kind: Type
 
 #### Actor Id
 
-The actor id the atom minted, the value [Mint Actor Id] answers; the one value naming a party who acts, as the declaration space declares it.
+The actor id the atom minted, the value [Mint Actor Id] answers; the one value naming a party who acts, as the shared vocabulary declares it.
 
 Kind:       Field
 Field of:   Actor
@@ -752,7 +752,7 @@ Term qualifiers: migrated — rewritten in GRACE lang v0.35 (2026-09-12); uncomp
 
 Term terms: actor, now, verification set, attestation, attestation id, action reference, action content, actor reference, seam, transition, business caller, attested, proof, attestation instant, credential, public material, current material, attestation field, cryptographic material, registry answer, registry view, credential check, proof check, verification failure, string cap, string input, revocation status, admitted attest, era, current material at attestation instant.
 
-Term cited: actor id: Declarations.
+Term cited: actor id: Shared vocabulary.
 
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above (kramdown

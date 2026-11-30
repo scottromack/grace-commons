@@ -737,7 +737,7 @@ Term qualifiers: migrated — drafted in GRACE lang (2026-11-18) through the Gra
 
 Term terms: category, categories, category id, category name, parent category, siblings, sibling, ancestor, ancestors, position, home, homes, item reference, string cap, seam, status, listed, hidden, naming action, creating action, category action, filing action, changing action, reading action, named category, highest position, next position, items, menu, version.
 
-Term cited: malformed: Declarations.
+Term cited: malformed: Shared vocabulary.
 
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above. -->

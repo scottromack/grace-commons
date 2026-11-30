@@ -7,7 +7,7 @@ nav_order: 5
 
 ## What it is
 
-An outside-world contract is what an app asks of a system that is not Grace's: a database, a service, a device (Scott, 2026-11-23 6:40 PM Central: "Proceed to the outside-world contract pattern so the 31 can shrink"). It is stated once, here, and tested at the edge, where the outside system connects, never trusted: what Grace does not prove inside itself is named here and checked there. An atom states a contract need the way it states a bond need ([Bonds](./bonds.md)), by the contract's name and the words of [the declaration space](./declarations.md), and never names the outside system. A Grace pattern an app composes is no outside system, and nor is the database the Execution Contract's Database rules already hold: neither is a contract.
+An outside-world contract is what an app asks of a system that is not Grace's: a database, a service, a device (Scott, 2026-11-23 6:40 PM Central: "Proceed to the outside-world contract pattern so the 31 can shrink"). It is stated once, here, and tested at the edge, where the outside system connects, never trusted: what Grace does not prove inside itself is named here and checked there. An atom states a contract need the way it states a bond need ([Bonds](./bonds.md)), by the contract's name and the words of [the shared vocabulary](./shared-vocabulary.md), and never names the outside system. A Grace pattern an app composes is no outside system, and nor is the database the Execution Contract's Database rules already hold: neither is a contract.
 
 ## The contract line
 

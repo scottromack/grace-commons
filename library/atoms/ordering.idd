@@ -404,7 +404,7 @@ Term qualifiers: migrated — drafted in GRACE lang v0.73 (2026-11-24) from GLM'
 
 Term terms: sequence, entry, item id, place, first place, last place, bottom, items, ok.
 
-Term cited: list id: Declarations.
+Term cited: list id: Shared vocabulary.
 
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above. -->

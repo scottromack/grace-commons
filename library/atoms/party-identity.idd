@@ -845,7 +845,7 @@ NOTE: Invariant 1.1 owes no check here: Execution Contract Database 6 binds the 
 
 Term permitted transition: unverified-to-verified | verified-to-suspended | suspended-to-verified | unverified-to-closed | verified-to-closed | suspended-to-closed — every transition a transition record may record.
 
-Term cited: party id, actor id, party events: Declarations.
+Term cited: party id, actor id, party events: Shared vocabulary.
 
 Term committed version: a record as it stood at the commit that wrote it, as Execution Contract Generation acceptance 1 declares it.
 

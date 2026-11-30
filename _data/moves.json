@@ -8,7 +8,8 @@
  "files": {
   "execution-contract.md": "library/execution-contract.md",
   "execution-contract.hist.md": "library/execution-contract.hist.md",
-  "declarations.md": "library/declarations.md",
+  "declarations.md": "library/shared-vocabulary.md",
+  "library/declarations.md": "library/shared-vocabulary.md",
   "bonds.md": "library/bonds.md",
   "contracts.md": "library/contracts.md",
   "graph.md": "library/graph.md",

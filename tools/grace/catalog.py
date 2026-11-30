@@ -91,7 +91,7 @@ def catalog(root: Path, data: dict | None = None) -> str:
          "# Catalog", "",
          "Every atom and app in one page, small enough to keep loaded whole: what each one is, the ids it mints, "
          "and what it needs and offers, by bond kind and declared word ([Bonds](./bonds.md), "
-         "[Declarations](./declarations.md)). Read this first; open a page only for its rules. "
+         "[Shared vocabulary](./shared-vocabulary.md)). Read this first; open a page only for its rules. "
          "The [bond graph](./graph.md) draws the same needs and offers.", ""]
     bonded = sum(1 for p in d["atoms"] if d["lines"][p])
     L += [f"{len(d['atoms'])} atoms, {bonded} with bond lines; {len(d['apps'])} app(s).", "", "## Atoms", ""]

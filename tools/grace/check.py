@@ -1775,7 +1775,7 @@ def map_findings(root: Path) -> list[Finding]:
 
 # the bonds (unit `bonds: the fifty`, Scott 2026-11-23 5:17 PM Central): a bond kind is stated once on bonds.md,
 # an atom states what it needs and offers on `Term need <kind>:` and `Term offer <kind>:` lines, and the
-# fields are typed by the words of declarations.md. A line naming a kind bonds.md does not state, a field the
+# fields are typed by the words of shared-vocabulary.md. A line naming a kind bonds.md does not state, a field the
 # kind does not carry, a typed value that is neither a declared word nor a declared type, or an atom's name
 # gates; a need that meets no offer, or more than one, by its declared types alone is reported, never forced.
 # Unit `bonds: five rulings` (Scott 2026-11-23 10:56 PM Central, "as recommended"): an offer names its arms per
@@ -1819,8 +1819,8 @@ def bond_kinds(root: Path) -> dict[str, dict[str, list[str]]]:
 
 
 def declared_words(root: Path) -> tuple[dict[str, str], set[str]]:
-    """The declaration space: word -> type, and the type names, read from declarations.md."""
-    path = root / "library" / "declarations.md"
+    """The shared vocabulary: word -> type, and the type names, read from shared-vocabulary.md."""
+    path = root / "library" / "shared-vocabulary.md"
     if not path.exists():
         return {}, set()
     text = path.read_text(encoding="utf-8")
@@ -2220,11 +2220,11 @@ def bond_findings(root: Path) -> list[Finding]:
                                         f"`{f}` is no {b['side']} field of the kind {b['kind']} (bonds.md)"))
             elif f in BOND_TYPED and v not in words and v not in types and not (f == "keep" and length_seconds(v) is not None):
                 findings.append(Finding(b["path"], b["line"], "B-bond-type",
-                                        f"`{v}` is neither a word nor a type declarations.md declares"))
+                                        f"`{v}` is neither a word nor a type shared-vocabulary.md declares"))
             elif f in BOND_TYPED_LISTS:
                 for w in (x for x in v if x not in words and x not in types):
                     findings.append(Finding(b["path"], b["line"], "B-bond-type",
-                                            f"`{w}` is neither a word nor a type declarations.md declares"))
+                                            f"`{w}` is neither a word nor a type shared-vocabulary.md declares"))
             elif f == "arms" and b["side"] == "offer" and (v is None or not set(v) <= b["fields"].get("calls", set())):
                 findings.append(Finding(b["path"], b["line"], "B-bond-arms",
                                         "an offer names its arms per call (`call: arms / call: arms`), each call one of its calls (bonds.md Term per-call field)"))
@@ -2392,8 +2392,8 @@ def main(argv: list[str]) -> int:
     if args:
         paths = [Path(a) for a in args]
     else:
-        # the bonds page and the declaration space are read as a pattern is (unit `bonds: the fifty`)
-        paths = [root / "how" / "GRACE-lang.md", root / "library" / "bonds.md", root / "library" / "declarations.md",
+        # the bonds page and the shared vocabulary are read as a pattern is (unit `bonds: the fifty`)
+        paths = [root / "how" / "GRACE-lang.md", root / "library" / "bonds.md", root / "library" / "shared-vocabulary.md",
                  root / "library" / "contracts.md"]
         for d in ("library/atoms", "library/compositions"):
             for p in sorted([*(root / d).glob("*.md"), *(root / d).glob("*.idd")]):

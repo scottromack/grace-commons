@@ -1082,7 +1082,7 @@ Term qualifiers: migrated — rewritten in GRACE lang v0.36 (2026-09-12).
 
 Term terms: actor reference, state, declaration instant, declaring actor reference, declaration reason, event id, prior capacity, prior state, new state, allocating actor reference, releasing actor reference, adjusting actor reference, acting actor reference, suspending actor reference, resuming actor reference, closing actor reference, reason, purge boundary, state change pair, audit-log read, pool, pool id, event class, seam, transition, now, business caller, capacity, allocated, available, count, whole count, positive count, requested total, released total, new capacity, pool state, addressed action, state-changing action, writing action, addressed writing action, pool snapshot, audit event, declaration field, opening balance, closing balance, recording instant, colliding write, integer width, attribution surface, reason cap, actor reference cap, control character, zero-width character, bidi-override character, maximum length.
 
-Term cited: pool events: Declarations.
+Term cited: pool events: Shared vocabulary.
 
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above (kramdown

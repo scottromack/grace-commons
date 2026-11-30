@@ -501,7 +501,7 @@ Term qualifiers: migrated — drafted in GRACE lang v0.73 (2026-11-14) through t
 
 Term terms: reaction, reactions, triple, pair, person reference, item reference, reaction name, reaction names, reaction set, holding rule, string cap, seam, first reacted instant, status, held, withdrawn, writing action, rival, tally, tallies, version.
 
-Term cited: malformed, actor id: Declarations.
+Term cited: malformed, actor id: Shared vocabulary.
 
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above. -->

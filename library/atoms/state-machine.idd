@@ -813,7 +813,7 @@ Check 10.1: An auditor MUST find EVERY workflow a committed version holds standi
 Check 9.1: An auditor MUST find the workflow ids [Workflows About] answers for a subject reference to be the workflow ids of EVERY workflow carrying that subject reference, ordered by instantiation instant, earliest first, and then by recording commit, earliest first, and then by workflow id, ascending (Operation 80, Operation 82, Operation 83, Operation 93).
 ```
 
-Term cited: malformed, workflow id, actor id, workflow events, idempotency key: Declarations.
+Term cited: malformed, workflow id, actor id, workflow events, idempotency key: Shared vocabulary.
 
 Term committed version: a record as it stood at the commit that wrote it, as Execution Contract Generation acceptance 1 declares it.
 

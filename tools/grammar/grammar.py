@@ -12,7 +12,7 @@ This script builds one lexicon per page, each word from the first source that ha
 2026-11-26 12:23 PM Central):
 
   1. the page's own Term lines (with its term-entry headings and signature blocks);
-  2. library/declarations.md;
+  2. library/shared-vocabulary.md;
   3. GRACE-lang.md sections 13 and 14;
   4. GF's resource-library English dictionary, DictEng.gf, for any plain English word left.
 
@@ -66,7 +66,7 @@ EVERY EXACTLY ONE OF NO , . ; : 's '""".split()
 FORM_WORDS = ["needing"]
 # the comparison verbs a modal takes in place of a record verb (normalize.py: act EXCEED)
 OP_VERBS = ["EXCEED", "PRECEDE", "EQUAL"]
-SOURCES = ["page", "declarations.md", "GRACE-lang sections 13-14", "DictEng", "compound", "function words",
+SOURCES = ["page", "shared-vocabulary.md", "GRACE-lang sections 13-14", "DictEng", "compound", "function words",
            "code span"]
 # the closed vocabulary a meaning swap exchanges, each class's members as token runs
 SWAP_CLASSES = {
@@ -259,11 +259,11 @@ def page_sources(page: Path, root: Path) -> dict[str, list[str]]:
     # the library's pattern names, each a spec's name as its title gives it (GRACE-lang Term name), named in a
     # rule as Execution Contract and GRACE-lang are: "MUST compose Restorable Delete"
     pg += pattern_names(root)
-    decl = (root / "library" / "declarations.md").read_text(encoding="utf-8")
+    decl = (root / "library" / "shared-vocabulary.md").read_text(encoding="utf-8")
     dc = [ln[5:] for ln in decl.splitlines() if ln.startswith("Term ")]
     gl = (root / "how" / "GRACE-lang.md").read_text(encoding="utf-8")
     m = re.search(r"^### 13\. .*?(?=^### 15\. )", gl, re.M | re.S)
-    return {"page": pg, "declarations.md": dc, "GRACE-lang sections 13-14": [m.group(0)] if m else []}
+    return {"page": pg, "shared-vocabulary.md": dc, "GRACE-lang sections 13-14": [m.group(0)] if m else []}
 
 
 def lexicon(page: Path, root: Path, need: set[str] | None = None) -> tuple[dict[str, str], list[str]]:
@@ -271,7 +271,7 @@ def lexicon(page: Path, root: Path, need: set[str] | None = None) -> tuple[dict[
     `need`, the tokens the page's rules use, bounds what DictEng contributes."""
     src = page_sources(page, root)
     lex: dict[str, str] = {}
-    for name in ("page", "declarations.md", "GRACE-lang sections 13-14"):
+    for name in ("page", "shared-vocabulary.md", "GRACE-lang sections 13-14"):
         for w in sorted(words_of(src[name])):
             lex.setdefault(w, name)
     for w in FUNCTION_WORDS + FORM_WORDS:

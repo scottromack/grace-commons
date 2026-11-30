@@ -393,7 +393,7 @@ Term qualifiers: migrated — drafted in GRACE lang v0.73 (2026-11-25) from Scot
 
 Term terms: list, name, author, found, none, ok.
 
-Term cited: list id, actor id: Declarations.
+Term cited: list id, actor id: Shared vocabulary.
 
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above. -->

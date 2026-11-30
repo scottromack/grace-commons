@@ -1,21 +1,21 @@
 ---
-title: Declarations
+title: Shared vocabulary
 nav_order: 2
 ---
 
-# Declarations
+# Shared vocabulary
 
 ## What it is
 
-The declaration space: the words two or more atoms use, declared once and owned by no atom (Scott, 2026-11-23 5:23 PM Central: "I have no problems with some sort of global declaration space"; 5:26 PM: "it is a pattern not a 'page'"). An atom may use a word declared here, as it uses a word the Execution Contract declares; it may not use another atom's term. Each declaration is a name, a type and one line of meaning, in the corpus's own `Term` form, and the gate reads this page as it reads a pattern (`tools/grace/check.py`). It holds the words the Needs and Offers lines of the atoms use as a field's value, every id an atom mints ([Bonds](./bonds.md) Key 18), and the record types an atom appends to a journal, which one atom alone may append (Scott's to-do design, 2026-11-24 2:03 PM Central, "Declarations owed"). A word only a contract's rules use is that contract's, stated on [Contracts](./contracts.md), as the pairing datum is. It is not [the glossary](../how/glossary.md), which defines English words for readers.
+The shared vocabulary: the words two or more atoms use, declared once and owned by no atom (Scott, 2026-11-23 5:23 PM Central: "I have no problems with some sort of global shared vocabulary"; 5:26 PM: "it is a pattern not a 'page'"). An atom may use a word declared here, as it uses a word the Execution Contract declares; it may not use another atom's term. Each declaration is a name, a type and one line of meaning, in the corpus's own `Term` form, and the gate reads this page as it reads a pattern (`tools/grace/check.py`). It holds the words the Needs and Offers lines of the atoms use as a field's value, every id an atom mints ([Bonds](./bonds.md) Key 18), and the record types an atom appends to a journal, which one atom alone may append (Scott's to-do design, 2026-11-24 2:03 PM Central, "Declarations owed"). A word only a contract's rules use is that contract's, stated on [Contracts](./contracts.md), as the pairing datum is. It is not [the glossary](../how/glossary.md), which defines English words for readers.
 
-## Declarations
+## Shared vocabulary
 
 ```
-Declaration 1: EVERY declaration of a word MUST carry a name, a type and one line of meaning.
-Declaration 2: A specification MAY use a declared word ONLY IF the specification's Term cited line names the word under Declarations.
-Declaration 3: A specification MUST NOT declare a word this page declares.
-Declaration 4: A declared word that a key offer names as the offer's key MUST name ONE key in an app AND ONE atom of the app MUST mint the key (Bonds Key 2).
+Shared vocabulary 1: EVERY declaration of a word MUST carry a name, a type and one line of meaning.
+Shared vocabulary 2: A specification MAY use a declared word ONLY IF the specification's Term cited line names the word under Shared vocabulary.
+Shared vocabulary 3: A specification MUST NOT declare a word this page declares.
+Shared vocabulary 4: A declared word that a key offer names as the offer's key MUST name ONE key in an app AND ONE atom of the app MUST mint the key (Bonds Key 2).
 ```
 
 Term declaration type: opaque | duration | adverb | predicate.
@@ -150,4 +150,6 @@ Term omitted: predicate — of an input of a call, absent from the call; an opti
 
 `todo` — written by the unit `bonds: the fifty` (2026-11-23); passed Scott's design review with the bond shape (2026-11-23 6:39 and 6:40 PM Central). Final Critique 1 (2026-11-24), a full round of three readers in a scratch slot, frozen at ca124ecf, under the unit `pressure test: bonds, contracts, declarations, glue`: three foundational cured (Declaration 1 binds a word's declaration, Declaration 2 and 3 bind every specification, the critical section key's encoding keeps two pairs apart), one held for Scott (the meanings use words the page does not declare). The unit `bonds: the fixes` (2026-11-25, ruled by Scott 10:48 AM Central) declared `closing record` and `invocation journal`, which three atoms' need lines use. The unit `bonds: every atom mints its id` (2026-11-25, ruled by Scott 3:22 PM Central) made the page hold every id an atom mints (Bonds Key 18); the scope line owes a delta round. The unit `composition: Login dissolved, the first dissolve` (2026-11-28) declared credential id, the key Credential offers and Session pairs on, and action scope, the value Invitation's accept carries and Permissions' grant takes, so the two follow-up bonds of the to-do app meet only their own offers.
 
-NOTE: End of Declarations.
+retired labels: Declaration 1 to Declaration 4, retired 2026-11-30 for Shared vocabulary 1 to Shared vocabulary 4 when the page took its name (Scott, 2026-11-28 10:50 AM Central: "Declaration to 'Shared vocabulary'").
+
+NOTE: End of Shared vocabulary.

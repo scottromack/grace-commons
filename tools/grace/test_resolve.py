@@ -63,7 +63,7 @@ def main() -> int:
     # lookup: a set by a page Term, keyed by the call's input
     lk = R.resolve("a task in the active set of the list id the call carries".split(), lx, add)
     check("lookup", lk.shape == "lookup" and lk.detail["filter"]["in"] == "active set", lk)
-    # predicate: malformed (Declarations) and matches (the page's Term matches)
+    # predicate: malformed (Shared vocabulary) and matches (the page's Term matches)
     p1 = R.resolve_pred("the list id is malformed".split(), lx, add)
     p2 = R.resolve_pred("the normalized description matches a task in the active set of the list id the call carries".split(), lx, add)
     check("predicate", p1.detail["predicate"] == "malformed" and p2.detail["predicate"] == "matches", (p1, p2))

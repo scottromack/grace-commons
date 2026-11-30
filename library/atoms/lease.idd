@@ -516,7 +516,7 @@ Term cadences: empty.
 
 Term qualifiers: migrated — rewritten in GRACE lang v0.35 (2026-09-11).
 
-Term cited: separately, independently: Declarations.
+Term cited: separately, independently: Shared vocabulary.
 
 Term terms: fresh holder value, call in flight, unfenced write, key, holder, take, process, grant, waiter's bound, waiter's last reading, lease state, passed instant, host's reading, question, lease call, host, waiting term, remaining term, arrival term, arrival order, successful take, asking party, the holder, unit of work, unit's start, unit's bound, work's bound, budget, write margin, unanswered, start floor, unit's elapsed time, share term, work item, taken effect, holder's span, fence, fence ceiling, effect instant, clock allowance, fenced party, bare, fence margin, call pause bound ([Call Pause Bound]), live, expired, no answer, and expires_at ([Expiry Instant]).
 

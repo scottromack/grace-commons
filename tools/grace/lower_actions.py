@@ -151,7 +151,7 @@ class Lowering:
         event = rec(f"{self.seam}.Event", [("action", S, "the action whose admitted call this is"),
                                           (lower_camel(self.lx.record), V(self.rec_t), "the record as the call leaves it")],
                     f"What the journal need is handed for one admitted call; the {self.lx.record} events record itself is "
-                    "opaque (Declarations), so the journal's offer gives it its form")
+                    "opaque (Shared vocabulary), so the journal's offer gives it its form")
         return [rec(self.rt_t, rt, "The shared runtime pieces, written once per target (lowering-task.md)"),
                 rec(self.read_t, read, "What the transaction read and the host injected for one call"),
                 event, write]

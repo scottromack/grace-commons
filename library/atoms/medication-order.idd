@@ -1320,7 +1320,7 @@ Term reason field: amendment reason | hold reason | cancellation reason | discon
 
 Term composing pattern: a pattern an app composes beside this atom — one that decides who may call, attests an actor, seals the records against a rewrite, bounds retention, holds records against a purge or makes an order idempotent; a dose-event pattern, a decision-support pattern, a trusted timestamping pattern, a formulary.
 
-Term cited: `execution-contract.md` Logic confinement — the seam and the transition. malformed: Declarations.
+Term cited: `execution-contract.md` Logic confinement — the seam and the transition. malformed: Shared vocabulary.
 
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above. -->

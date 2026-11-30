@@ -837,7 +837,7 @@ External check 2: An auditor needing the time zone rules confirmed MUST read the
 
 Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind**.
 
-Term cited: place id: Declarations.
+Term cited: place id: Shared vocabulary.
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern (also: a pattern); the database; a place; a person; a reader; a zone action; a place action; a date action; a query action; an auditor.
 

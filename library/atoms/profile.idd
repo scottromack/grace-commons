@@ -492,7 +492,7 @@ Term qualifiers: migrated — rewritten in GRACE lang v0.77 (2026-11-29).
 
 Term terms: profile, owner, email, normalized email, valid emails, email cap, user name, trimmed user name, user name cap, creation instant, display name, found, none, destroyed.
 
-Term cited: actor id: Declarations.
+Term cited: actor id: Shared vocabulary.
 
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above. -->

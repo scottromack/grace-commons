@@ -7,7 +7,7 @@ nav_order: 4
 
 ## What it is
 
-A bond is how two atoms connect without either naming the other (Scott, 2026-11-23 5:17 PM Central, on the bond shape; 5:19 PM: "make atoms truely atomic"). A bond kind is stated once, here. Each atom states what it needs, on a Needs line, and what it offers, on an Offers line, each line of a bond kind this page states and typed by the words of [the declaration space](./declarations.md). Where an app picks two atoms and one's need meets exactly one offer, the bond forms and the app writes nothing; an app writes a bond only where a need could meet more than one offer. No bond instance lives outside an app, and no page stands between atoms as a container. An app's page states a need the same way, and never an offer. This page names no atom.
+A bond is how two atoms connect without either naming the other (Scott, 2026-11-23 5:17 PM Central, on the bond shape; 5:19 PM: "make atoms truely atomic"). A bond kind is stated once, here. Each atom states what it needs, on a Needs line, and what it offers, on an Offers line, each line of a bond kind this page states and typed by the words of [the shared vocabulary](./shared-vocabulary.md). Where an app picks two atoms and one's need meets exactly one offer, the bond forms and the app writes nothing; an app writes a bond only where a need could meet more than one offer. No bond instance lives outside an app, and no page stands between atoms as a container. An app's page states a need the same way, and never an offer. This page names no atom.
 
 Atoms are siblings on one plane (Scott, with GLM, 2026-11-24). Each knows only its own joint: its needs and offers by bond kind. The route through them is the app's, and the app may call any atom of the app at any point of its flow, the same atom more than once. Bond kinds are the only doors between atoms. Direction 2 fails a cycle of needs, never an app calling an atom twice: the app's flow writes no edges.
 
@@ -19,11 +19,11 @@ Term need line: a `Term need <kind>:` declaration on an atom or on an app's page
 
 Term offer line: a `Term offer <kind>:` declaration on an atom, one for each offer of the bond kind the atom makes, in the need line's form, with the bond kind's offer fields.
 
-Term typed field: a field whose value is a word the declaration space declares or a type it names; key, holder, span, keep, tamper, subject and scope are typed fields.
+Term typed field: a field whose value is a word the shared vocabulary declares or a type it names; key, holder, span, keep, tamper, subject and scope are typed fields.
 
 Term list field: a field whose value is a list of words, separated by commas; calls, a need's arms, writes, carried by, pairs, actions, ends, answering, takes and carries are list fields, and on end, runs and after are list fields of one action.
 
-Term typed list field: a list field whose order counts and each of whose words is a word the declaration space declares or a type it names; takes and carries are typed list fields.
+Term typed list field: a list field whose order counts and each of whose words is a word the shared vocabulary declares or a type it names; takes and carries are typed list fields.
 
 Term matches: two typed words match where the two name one word, or one of the two names a declaration type and the other names a word of that type.
 
@@ -124,7 +124,7 @@ Key 14: An atom MUST NOT offer an id the atom carries and does not mint.
 Key 15: The host MUST supply EVERY minted id at the atom's seam, fresh and opaque.
 Key 16: An atom MUST NOT reuse a minted id.
 Key 17: EVERY minted id's word MUST name the record the minted id names, followed by "id".
-Key 18: EVERY minted id's word MUST stand under Declarations.
+Key 18: EVERY minted id's word MUST stand under Shared vocabulary.
 Key 19: An action MUST NOT take an id as the action's authority to act.
 Key 20: An atom MUST NOT use a name, an email address or a token digest as a record's id.
 Key 21: A write MUST meet a key need ONLY IF a record of the offering atom carries the written key at that write.
@@ -150,7 +150,7 @@ Term journal: records an atom appends, which the offer keeps, and which the atom
 
 Term journal need fields: records, the records the needing atom appends; calls, the journal calls it makes, and it makes no call the list leaves out; arms, the journal's answers it reads, and it discards a journal answer the list leaves out, while a failure the Execution Contract answers, such as state-unavailable or storage-failure, is no answer of the journal and the needing atom lands it as the Execution Contract says (Read 1, Constituent failure 1 and Constituent failure 3); keep, how long it needs each record it appends kept, where it needs a keeping period the offer's keep does not already give; tamper, how it needs a change to a kept record to show, where it needs the change to show; stream, the stream it appends to and reads from, where it names one.
 
-Term journal offer fields: calls, the journal calls offered; arms, every answer each of those calls gives, named per call; keep, how long the offer keeps a record, the type duration where the app sets it to the keep of the needs it serves; tamper, how a change to a kept record shows: a word of the declaration space, or the type opaque where the app sets it to the evidence of the needs it serves, as keep is set; order, the order a read by range answers in, per stream at least.
+Term journal offer fields: calls, the journal calls offered; arms, every answer each of those calls gives, named per call; keep, how long the offer keeps a record, the type duration where the app sets it to the keep of the needs it serves; tamper, how a change to a kept record shows: a word of the shared vocabulary, or the type opaque where the app sets it to the evidence of the needs it serves, as keep is set; order, the order a read by range answers in, per stream at least.
 
 Term append: the journal call that adds one record at the end of a stream and answers the record's place in the stream's order.
 

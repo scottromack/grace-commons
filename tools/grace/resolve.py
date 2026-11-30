@@ -15,7 +15,7 @@ A phrase that resolves to nothing stops the build at that rule and names it: the
     constant         a bound, a default, blank or the injected now
     member           a value-set member: a state, an answer or a refusal the page declares
     lookup           a set of records, or one record, found by a key or a filter
-    predicate        a test: malformed, omitted (Declarations), matches (the page's own Term), EXISTS
+    predicate        a test: malformed, omitted (Shared vocabulary), matches (the page's own Term), EXISTS
     effect           a verb from GRACE-lang Term effect verbs, after the modal
 
 The trees come from tools/grammar/grammar.py's pretest (`rows[].tree`); the words in them are written as
@@ -118,7 +118,7 @@ class Lexicon:
     members: dict[str, str] = field(default_factory=dict)       # projection -> kind of set
     terms: dict[str, str] = field(default_factory=dict)         # name -> definition
     bounds: set[str] = field(default_factory=set)
-    declared: dict[str, str] = field(default_factory=dict)      # Declarations: word -> type
+    declared: dict[str, str] = field(default_factory=dict)      # Shared vocabulary: word -> type
     effect_verbs: set[str] = field(default_factory=set)
     record_verbs: set[str] = field(default_factory=set)
     key: str = ""
@@ -204,7 +204,7 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
             a = lx.actions.get(act)
             if a and inp in a.optional and term in lx.terms:
                 lx.defaults[inp] = term
-    decl = (root / "library" / "declarations.md").read_text(encoding="utf-8")
+    decl = (root / "library" / "shared-vocabulary.md").read_text(encoding="utf-8")
     for m in re.finditer(r"^Term ([^:]+): (opaque|duration|adverb|predicate) —", decl, re.M):
         lx.declared[m.group(1).strip()] = m.group(2)
     gl = (root / "how" / "GRACE-lang.md").read_text(encoding="utf-8")
@@ -288,7 +288,7 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
         which = first if first in ("that", "another", "a", "an", "every") else "addressed"
         if o == lx.record and (t in lx.fields or t.replace(" ", "_") in lx.fields.values()):
             return Res("field", phrase, {"record": o, "field": t, "which": which, **({"state": ostate} if ostate else {})})
-        # "the task's list": the thing the record's "<x> id" field names (Declarations: "the one value naming a <x>")
+        # "the task's list": the thing the record's "<x> id" field names (Shared vocabulary: "the one value naming a <x>")
         if o == lx.record and f"{t} id" in lx.fields and f"{t} id" in lx.declared:
             return Res("field", phrase, {"record": o, "field": f"{t} id", "which": which, "names": t})
         raise Stop(phrase, f"no field {t!r} of {o!r} on the page")
@@ -337,7 +337,7 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
         if rest[:2] == ["out", "of"]:
             return Res("lookup", phrase, {"record": lx.record, "filter": filt, "out of": " ".join(rest[2:])})
         raise Stop(phrase, f"no reading of {' '.join(rest)!r} after {lx.record!r}")
-    # a word Declarations declares (an id type)
+    # a word Shared vocabulary declares (an id type)
     if s in lx.declared:
         return Res("input" if s in inputs else "constant", phrase, {"declared": s, "type": lx.declared[s]})
     raise Stop(phrase, "no input, field, term, member, bound or record on the page reads it")
@@ -458,7 +458,7 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
         if m:
             rtype = m.group(1)
             if rtype not in lx.declared:
-                raise Stop(phrase, f"append: the record type {rtype!r} is no word Declarations declares")
+                raise Stop(phrase, f"append: the record type {rtype!r} is no word Shared vocabulary declares")
             out = [Res("constant", rtype, {"record type": rtype, "journal": "the atom's journal need"})]
             if m.group(2):
                 t = m.group(2)

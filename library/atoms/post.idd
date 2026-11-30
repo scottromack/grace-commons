@@ -541,7 +541,7 @@ Term qualifiers: migrated — drafted in GRACE lang (2026-11-18) through the Gra
 
 Term terms: post, posts, post id, author reference, title, body, string cap, body cap, seam, written instant, published instant, status, draft, published, text action, post action, reading action, version.
 
-Term cited: malformed: Declarations.
+Term cited: malformed: Shared vocabulary.
 
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above. -->

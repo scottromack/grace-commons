@@ -723,7 +723,7 @@ Term qualifiers: migrated — drafted in GRACE lang unknown (2026-11-16) through
 
 Term terms: communication, communications, communication id, detail, details, medium, media, medium set, outcome, outcomes, outcome set, person reference, person references, outside participant, outside participants, inside participant, inside participants, item reference, item references, string cap, clock allowance, future bound, seam, occurred instant, direction, inbound, outbound, summary, status, active, withdrawn, detail action, keyed action, writing action, history action, reference, start instant, end instant, range, match, matches, history, version.
 
-Term cited: malformed, omitted: Declarations.
+Term cited: malformed, omitted: Shared vocabulary.
 
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above. -->

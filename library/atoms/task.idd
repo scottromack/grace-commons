@@ -719,7 +719,7 @@ Term qualifiers: migrated — rewritten in GRACE lang v0.35 (2026-09-12).
 
 Term terms: now, task, description, description cap, normal form C, task state, addition instant, last edit instant, completion instant, completer, active set, matches, matched add, new description, window, window start, default window, seam.
 
-Term cited: malformed, omitted, task id, list id, actor id, task events: Declarations.
+Term cited: malformed, omitted, task id, list id, actor id, task events: Shared vocabulary.
 
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above (kramdown
