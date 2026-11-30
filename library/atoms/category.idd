@@ -785,8 +785,9 @@ Term cited: malformed: Shared vocabulary.
 ```
 status: done — 2026-11-27
 formal: pending — no model yet
-last gate: 2026-11-28 — Final Critique 7, a delta round (diff base 29e021c7, 3 labels), one reader (Linus opencode/minimax-m3 on Zen; GRID and EOS not run), frozen at 99f2dd54 — foundational count 0 after the blind second triage, clean, one sample (Linus's one foundational report, that Non-goal 8 has three readings of count, was placed refining by both triages: the answer of [List Items] is fixed by its signature and Operation 23, and a derived counter no action reads is no behaviour; it is cured by Non-goal 8 reading `record or answer a count`, and the Needs sentence at line 629 now reads `each name a record this atom keeps`); 2026-11-27 — Final Critique 6, a delta round (diff base 3e5074a7, 52 labels), one reader (Linus opencode/beam-free; GRID and EOS not run), frozen at 29e021c7 — foundational count 0 after the blind second triage, clean, one sample (Linus's one foundational report, that Term highest position has no named category on a creating action, was refuted by Term named category, which the delta set did not hold: for [Create] and [Create Under] it is the category the call would record, whose siblings are the parent's children or the top-level categories; the one refining finding, that the `items` arm of [List Items] was no declared name, is cured by Term items)
+last gate: 2026-11-28 — Final Critique 7, a delta round, frozen at 99f2dd54 — foundational count 0, clean
 
+retired labels: 2, listed in [the history](category.hist.md)
 open: none
 ```
 

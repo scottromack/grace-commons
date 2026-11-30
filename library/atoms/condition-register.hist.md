@@ -44,3 +44,10 @@ Deleted: Check 5.1. Execution Contract Database 6 owns it.
 ```
 Deleted: String 5. GRACE-lang Term blank owns it: a value carrying only white space is blank.
 ```
+
+## Gate history
+
+Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
+
+- 2026-11-28 — Final Critique 8, a delta round (diff base 29e021c7, 4 labels: Identity 5, Identity 6, Operation 45 and Check 5.2), one reader (Linus opencode/minimax-m3; GRID and EOS not run), frozen at 486a3730 — foundational count 0 after the blind second triage, clean, one sample; Linus's two refining findings (the spelling of whitespace in Identity 5 and 6 cured; Operation 45's four-action list refuted, the page has five actions and read_standing takes no condition) and the settle's own Identity 7 carve-out (a whitespace-only run id read as blank, as Operation 3, Operation 10 and Operation 11 already read it) were cured
+- 2026-11-27 — Final Critique 7, a delta round (diff base 79cac81e, 121 labels, the reach of Final Critique 6's settle and the sweeps since), one reader (Linus opencode/beam-free; GRID and EOS not run), frozen at 29e021c7 — foundational count 0 after the blind second triage, clean, one sample; Linus's one foundational-rated finding (a blank run id reaching Operation 16) was refuted: Operation 10 and Operation 11 refuse a blank run id before any write, and no cure was owed

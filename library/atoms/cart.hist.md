@@ -49,3 +49,9 @@ Deleted: Identity 11. Execution Contract Logic confinement 22 owns it.
 Deleted: Identity 12. Execution Contract Logic confinement 22 owns it.
 Deleted: Identity 13. Execution Contract Logic confinement 22 owns it.
 ```
+
+## Gate history
+
+Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
+
+- 2026-11-27 — Final Critique 12, a delta round, one reader (Linus opencode/beam-free; GRID and EOS not run), frozen at 29e021c7 — foundational count 0 after the blind second triage, clean, one sample

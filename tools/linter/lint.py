@@ -2406,6 +2406,8 @@ def check_term_registry(patterns: dict[Path, Pattern]) -> list[Finding]:
 #   status: <token — identical to the Status line's token>
 #   formal: <verified — model.tla + N twin(s), YYYY-MM-DD | pending — <why>>
 #   last gate: <YYYY-MM-DD — <kind> — <result>> | none
+#   foundational: <YYYY-MM-DD — Final Critique N — finding>   (one line each; none where the count is 0)
+#   retired labels: <n>[, listed in [the history](<page>.hist.md)]
 #
 #   open:
 #   - <YYYY-MM-DD-x> · <foundational|refining|rhetorical> · <where> · <defect> → <fix>
@@ -2427,6 +2429,8 @@ LEDGER_FORMAL = re.compile(
     r"|pending — .+)$"
 )
 LEDGER_GATE = re.compile(r"^(?:none|\d{4}-\d{2}-\d{2} — [^—]+ — .+)$")
+LEDGER_FOUNDATIONAL = re.compile(r"^\d{4}-\d{2}-\d{2} — Final Critique \d+ — .+$")
+LEDGER_RETIRED = re.compile(r"^\d+(?:, listed in \[the history\]\([^)]+\.hist\.md\))?$")
 DECISION_ENTRY = re.compile(
     r"^- \*\*\d{4}-\d{2}-\d{2} — [^*]+\*\* \*Chose:\* .+ \*Over:\* .+ \*Because:\* .+$"
 )
@@ -2507,7 +2511,7 @@ def parse_ledger(text: str) -> Ledger | None:
             continue
         key, _, val = line.partition(":")
         key, val = key.strip(), val.strip()
-        if key in seen_keys:
+        if key in seen_keys and key != "foundational":
             led.problems.append((ln, f"duplicate key `{key}`"))
         seen_keys.add(key)
         if key == "status":
@@ -2523,6 +2527,14 @@ def parse_ledger(text: str) -> Ledger | None:
             led.gate = val
             if not LEDGER_GATE.match(val):
                 led.problems.append((ln, "last gate is not `YYYY-MM-DD — kind — result` or `none`"))
+        elif key == "foundational":
+            # one line per foundational finding of the last gate (unit `library: retired labels in every Ledger, one
+            # form of last gate`, Scott 2026-11-27 8:02 to 8:06 AM Central)
+            if not LEDGER_FOUNDATIONAL.match(val):
+                led.problems.append((ln, "foundational line is not `YYYY-MM-DD — Final Critique N — finding`"))
+        elif key == "retired labels":
+            if not LEDGER_RETIRED.match(val):
+                led.problems.append((ln, "retired labels is not `<n>` or `<n>, listed in [the history](<file>)`"))
         elif key == "open":
             if val == "none":
                 in_open = False
