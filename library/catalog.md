@@ -82,7 +82,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - No bond lines yet.
 
-**[Escalation](./atoms/escalation.idd)** (336 lines). Escalation is how a person finishes what the sweep could not: the findings the instance leaves on the deployment's compliance surface (the place an auditor and an operator read what the system reports about itself: what the sweep, the background run that closes the acts it can prove and escalates the rest, could not close, and what the instance could not do), the closure-at-risk finding that tells a person an act's window is running out, and [Resolve], the operator's own closing of an act under the same critical section (the one hold on an act that only one of the invocation, the sweep and the operator has at a time) the invocation and the sweep use.
+**[Escalation](./atoms/escalation.idd)** (338 lines). Escalation is how a person finishes what the sweep could not: the findings the instance leaves on the deployment's compliance surface (the place an auditor and an operator read what the system reports about itself: what the sweep, the background run that closes the acts it can prove and escalates the rest, could not close, and what the instance could not do), the closure-at-risk finding that tells a person an act's window is running out, and [Resolve], the operator's own closing of an act under the same critical section (the one hold on an act that only one of the invocation, the sweep and the operator has at a time) the invocation and the sweep use.
 
 - Needs guard critical section key; key invocation id; journal closing record.
 
