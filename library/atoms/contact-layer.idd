@@ -142,19 +142,22 @@ NOTE: the mechanism of Layout 11 and Layout 20, at this writing — the props `a
   Message 13: IF the form's action meets no answer THEN the form MUST keep EVERY value the person entered.
   Message 6: IF the message table words no message for a refusal THEN the render MUST show the default message.
   Message 10: IF the header action was called THEN a message MUST stand at the top of the main region of the page the header action was called from.
-  Message 9: The generator MUST derive the message table from the app's Actions table AND the refuses lines of the atoms' actions each row calls, with one row for not-found, one row for state-unavailable AND one row for no answer.
+  Message 9: The generator MUST derive the message table from the app's Actions table AND the refuses lines of the atoms' actions each row calls, with each rejection the row renames, or lands as a code of the app's own, under the code the row gives, with one row for not-found, one row for state-unavailable AND one row for no answer.
   Message 14: IF a page is in no connection THEN the page MUST show EXACTLY ONE out of date notice, at the top of the main region, above any message that stands at the top of the main region.
   Message 15: IF a read of the page answers something other than state-unavailable THEN the page MUST drop the out of date notice.
+  Message 16: IF a page is in no connection THEN the render MUST call the page's read again one reply window after the page's last call of the read, until a read of the page answers something other than state-unavailable (Message 14, Execution Contract Error model 1).
   ```
-  Term message table: the table of an app's messages, one row for each refusal an action of the app can answer, one for not-found, one for state-unavailable and one for no answer, which the generator derives from the app's Actions table and the refuses lines of the atoms' actions each row calls, and whose wording the app's copy holds.
+  Term message table: the table of an app's messages, one row for each refusal an action of the app can answer, one for not-found, one for state-unavailable and one for no answer, which the generator derives from the app's Actions table and the refuses lines of the atoms' actions each row calls, a rejection the row renames, or lands as a code of the app's own, standing under the code the row gives (Execution Contract Mapping an atom's answers), and whose wording the app's copy holds.
 
   Term default message: "That did not go through. Try again, and if it happens again, come back later." *Default:* this wording; the app's copy changes it.
 
   Term no answer: of a call of an action, the case where the call left the page and no answer came back within the reply window, or the call could not leave the page; the call may have landed all the same (Execution Contract Error model 1).
 
-  Term no connection: of a page, the span from a call or a read of the page that met no answer until a read of the page answers something other than state-unavailable.
+  Term no connection: of a page that has a read, the span from a call or a read of the page that met no answer until a read of the page answers something other than state-unavailable.
 
-  Term reply window: of a call, the time the render waits for the call's answer before it counts the call as having met no answer. *Default:* 30 seconds; the app's copy changes it.
+  Term reply window: of a call that left the page, the time the render waits for the call's answer before it counts the call as having met no answer; a call that could not leave the page meets no answer at once (Term no answer), and the render waits no reply window for it. *Default:* 30 seconds; the app's copy changes it.
+
+  Term read outcome: of a page's read, the answer the read answers, or the message of no answer the render shows where the read meets no answer.
 
   Term no answer message: the message of no answer. *Default:* "No connection. That may not have been saved." for what happened and "Your words are still here. Check what the page shows, then try again when you are back." for what to do; the app's copy changes it.
 
@@ -245,9 +248,13 @@ Operation 7: IF the app's action answers a refusal THEN [Call Action] MUST answe
 Operation 10: IF the app's action answers state-unavailable THEN [Call Action] MUST answer state-unavailable AND show the message of state-unavailable on the page the action was called from (Message 4, Message 10).
 Operation 12: IF the app's action meets no answer THEN [Call Action] MUST answer the page the action was called from AND show the no answer message on that page (Message 4, Message 10, Message 12).
 Operation 13: IF the app's action meets no answer THEN [Call Action] MUST NOT show the page the render shows after the action's success.
-Operation 14: IF the app's action met no answer AND the page the action was called from has a read THEN [Call Action] MUST call the page's read AND show the read's answer (Execution Contract Error model 1).
-Operation 15: IF the app's action met no answer AND the page the action was called from has a read THEN [Call Action] MUST NOT call the app's action again before the render has shown the page's read's answer.
+Operation 14: IF the app's action met no answer AND the page the action was called from has a read THEN [Call Action] MUST call the page's read (Execution Contract Error model 1).
+Operation 18: IF the page's read, called after the app's action met no answer, answers something THEN [Call Action] MUST show the read's answer.
+Operation 19: IF the page's read, called after the app's action met no answer, meets no answer THEN [Call Action] MUST show the message of no answer in the main region of the layout (Message 12).
+Operation 15: IF the app's action met no answer AND the page the action was called from has a read THEN [Call Action] MUST NOT call the app's action again before the render has shown the page's read outcome.
 Operation 17: IF the app's action met no answer THEN [Call Action] MUST NOT call the app's action again but on a new call the person makes.
+Operation 20: IF the app's action met no answer AND the page the action was called from has a read AND the person makes a new call of the app's action before the render has shown the page's read outcome THEN [Call Action] MUST NOT call the app's action.
+Operation 21: IF the app's action met no answer AND the page the action was called from has a read AND the person makes a new call of the app's action before the render has shown the page's read outcome THEN [Call Action] MUST answer the page the action was called from AND show the no answer message on that page (Message 4, Message 10, Message 12).
 Operation 16: IF the page's read meets no answer THEN [Open Page] MUST show the message of no answer in the main region of the layout (Message 12).
 Operation 8: IF the app's action IS NOT IN the callable actions of the page THEN [Call Action] MUST NOT call the app's action.
 Operation 11: IF the app's action IS NOT IN the callable actions of the page THEN [Call Action] MUST answer the page the action was called from.
@@ -264,7 +271,7 @@ Projection: refusal
 
 **[Call Action] → [Refusal]:** A member of a to-do list taps rename list; the app answers `denied`, so [Call Action] answers [Refusal] and the person reads "Only the list's author can rename it. Ask the author if it needs a new name." beside the rename form, the name they typed still in it.
 
-**[Call Action] → no answer:** A person on a train adds the task "buy milk" as the train enters a tunnel; no answer comes, so [Call Action] answers the list page and the person reads "No connection. That may not have been saved. Your words are still here. Check what the page shows, then try again when you are back." beside the add task form, "buy milk" still in it, and once above the list, "What you see may be out of date." Out of the tunnel the render reads the list again: where "buy milk" stands in it, the first call landed and the person sends nothing; where it does not, the person taps add task again.
+**[Call Action] → no answer:** A person on a train adds the task "buy milk" as the train enters a tunnel; no answer comes, so [Call Action] answers the list page and the person reads "No connection. That may not have been saved. Your words are still here. Check what the page shows, then try again when you are back." beside the add task form, "buy milk" still in it. The render calls the list's read at once (Operation 14) and, still in the tunnel, the read meets no answer too, so the top of the main region shows "What you see may be out of date." and under it the same words once more (Message 14, Operation 19). The render calls the read again each reply window (Message 16); out of the tunnel a call of it answers, the list shows and the notice goes (Message 15), and where "buy milk" stands in it, the first call landed and the person sends nothing; where it does not, the person taps add task again.
 
 ## What is and what should never be (Invariants)
 
@@ -392,6 +399,7 @@ Check 3: EVERY action of the app's Actions table but the header action MUST stan
 Check 4: IF the main region scrolls THEN a sticky region MUST stay in view (Layout 6, Layout 7, Layout 18).
 Check 5: The copy MUST carry a commit AND a digest that match the library's text at that commit, the app's changes aside (Copy 2, Invariant 3.1).
 Check 6: The app's message table MUST hold a no answer row that carries a what happened AND a what to do (Message 9, Message 12, Invariant 1.5).
+Check 7: EVERY message of the app's message table MUST carry no refusal code, no id AND no value the person did not enter (Message 3, Message 7, Message 8, Invariant 1.2, Invariant 1.3).
 ```
 
 ### Vocabulary
@@ -415,7 +423,7 @@ Term qualifiers: migrated — drafted in GRACE lang v0.76 (2026-11-29) from Scot
 
 Term cited: App answer 1, App answer 2, App check 1, App check 2, App check 3, App check 4, App check 5, App permission 1, App permission 2: Shared Todo as an app.
 
-Term terms: element, grid, digest, layout, layouts, default layout, page map, page path, read, job, first page, message, message table, default message, what happened, what to do, copy, sticky region, main region, header, nav, footer, header action, style home, reached records, holding reads, nearest read, arrived records, callable actions, page, part, role, form, sign in, sign out, page-map order, message handling, no answer, no connection, reply window, no answer message, out of date notice.
+Term terms: element, grid, digest, layout, layouts, default layout, page map, page path, read, job, first page, message, message table, default message, what happened, what to do, copy, sticky region, main region, header, nav, footer, header action, style home, reached records, holding reads, nearest read, arrived records, callable actions, page, part, role, form, sign in, sign out, page-map order, message handling, no answer, no connection, reply window, read outcome, no answer message, out of date notice.
 
 [Open Page]: #open-page
 [Call Action]: #call-action
@@ -435,11 +443,11 @@ Term terms: element, grid, digest, layout, layouts, default layout, page map, pa
 ```
 status: doing
 formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Lean replaces the model layer
-last gate: 2026-11-30 — Final Critique 8, a delta round, frozen at b867826c — foundational count 4, not clean
-foundational: 2026-11-30 — Final Critique 8 — the default no answer message said "That was not saved." where the call may have landed (Execution Contract Error model 1), so the message said a fact the case makes unknowable; cured to "may not have been saved" and "Check what the page shows", in the term, the setting, the example and the message table
-foundational: 2026-11-30 — Final Critique 8 — Message 15 and Term no connection ended the no-connection span on any answer of a read, state-unavailable included, so a page still showing out of date content dropped its notice; cured to end it on an answer other than state-unavailable
-foundational: 2026-11-30 — Final Critique 8 — Operation 14 and Operation 15 left the person's next call of the action unordered against the re-read, and Operation 15's "on the person's behalf" forbade the call the example shows; cured so no call goes before the read's answer is shown and none goes except a new call of the person's, and a page with no read is no longer bound to a read
-foundational: 2026-11-30 — Final Critique 8 — no rule placed the message of no answer where the page's read, or the read of a page shown after a success, meets no answer, though Message 12 spoke only of an action; cured by Operation 16 and Page map 14, and Message 12 and Invariant 1.5 speak of a call
+last gate: 2026-11-30 — Final Critique 9, a delta round, frozen at 7b141963 — foundational count 4, not clean
+foundational: 2026-11-30 — Final Critique 9 — Operation 14 obliged the render to show the read's answer where the read, called in the same tunnel, meets no answer and answers nothing, and only [Open Page] had a rule for that case; cured by Operation 18 and Operation 19, which split the show into an answer and a no answer
+foundational: 2026-11-30 — Final Critique 9 — Operation 15 held the person's next call until the read's answer was shown, so where the read met no answer the gate never passed and the resend the message promises was dead, and a tap before the read's outcome was owned by no rule; cured by Term read outcome in Operation 15 and by Operation 20
+foundational: 2026-11-30 — Final Critique 9 — no rule obliged the render to read the page again once the connection returned, the re-read Message 15, Term no connection and the worked example rest on, so a build could hold the notice and the stale list until the person navigated away and lost the form; cured by Message 16, one read a reply window until a read answers, and by Term no connection holding for a page with a read
+foundational: 2026-11-30 — Final Critique 9 — Term reply window had the render wait the window for a call that could not leave the page, which Term no answer counts at once; cured so a call that could not leave meets no answer at once and waits no window
 retired labels: 0
 open: none
 ```
