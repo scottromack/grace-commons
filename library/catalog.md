@@ -94,7 +94,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs key actor id; key opaque.
 
-**[Gift Card](./atoms/gift-card.idd)** (594 lines). Gift Card is a store gift card: a gift card loaded once with a value in one currency, then spent down, in part or in full, until nothing is left.
+**[Gift Card](./atoms/gift-card.idd)** (597 lines). Gift Card is a store gift card: a gift card loaded once with a value in one currency, then spent down, in part or in full, until nothing is left.
 
 - No bond lines yet.
 

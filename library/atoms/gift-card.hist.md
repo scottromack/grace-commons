@@ -34,6 +34,8 @@ Deleted: Identity 11. Execution Contract Logic confinement 22 owns it.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-11-30 — Final Critique 14, a delta round, frozen at ae9a3a84 — foundational count 1, not clean
+  foundational: 2026-11-30 — Final Critique 14 — the pattern treats a card id and a card code as strings (the string cap, Operation 14, Operation 7's row, Capability requirement 12, 15 and 16) but Term card id and Term card code say "value", so a seam that supplied a non-string id or code made Operation 14 and Operation 15 oblige opposite answers to one read, and a stored non-string code kept Operation 7 from firing on a presented one; cured so both terms say string, which gives Capability requirement 16 and the rows that say a non-string code names nothing the same ground
 - 2026-11-30 — Final Critique 13, a delta round, frozen at 34b46df7 — foundational count 1, not clean
   foundational: 2026-11-30 — Final Critique 13 — Capability requirement 16 forbids the deployment to supply a digest of a card code that is not a string, so the seam's mechanism supplies no result and the call answers state-unavailable, where Operation 7 answers not-known
 - 2026-11-30 — Final Critique 12, a full round, frozen at b867826c — foundational count 2, not clean

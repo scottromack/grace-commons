@@ -389,7 +389,7 @@ No action of the atom erases a record: Execution Contract Database 5 keeps every
 ```
 Capability requirement 1: The deployment MUST supply at the seam a card id no gift card of the instance has carried PER Execution Contract Logic confinement 3.
 Capability requirement 2: The deployment MUST supply at the seam a card code no gift card of the instance has carried PER Execution Contract Logic confinement 3.
-Capability requirement 15: EVERY card code the deployment supplies MUST NOT EXCEED the string cap PER Execution Contract Input 2.
+Capability requirement 15: EVERY card code the deployment has supplied or supplies MUST NOT EXCEED the string cap PER Execution Contract Input 2.
 Capability requirement 3: The deployment MUST draw a card code from a cryptographically secure random source.
 Capability requirement 4: The code entropy MUST NOT EXCEED the card code's random material.
 Capability requirement 5: The deployment MUST supply the accepted currencies, each a currency whose code gives a minor unit.
@@ -401,15 +401,17 @@ Capability requirement 10: The deployment MUST supply each card id PER Execution
 Capability requirement 11: The deployment MUST supply each card code PER Execution Contract Logic confinement 16.
 Capability requirement 12: The deployment MUST supply at the seam the card code digest of each card code the deployment supplies and of each card code a call presents, a card code that is not a string included (Capability requirement 16, Execution Contract Logic confinement 8).
 Capability requirement 16: The deployment MUST NOT supply the card code digest of any string for a card code that is not a string (Operation 7, Execution Contract Logic confinement 8).
-Capability requirement 13: The deployment MAY declare the string cap PER Execution Contract Input 2.
+Capability requirement 13: The deployment MAY declare the string cap ONLY IF the code length floor DOES NOT EXCEED the string cap PER Execution Contract Input 2.
 Capability requirement 14: The deployment MUST NOT normalize a card id at the seam.
 ```
 
 Term code entropy: 64 bits, the least random material a card code carries.
 
+Term code length floor: 4 code points, the least string cap at which a card code can carry the code entropy, since a string of three Unicode code points takes one of 1,114,112 cubed values, fewer than 2 to the 64th, and one of four takes more (Capability requirement 4, Capability requirement 13).
+
 Term seam: the atom's I/O boundary as the section titled Logic Confinement Principle in `execution-contract.md` declares it; the host injects each card id, each card code and each card code digest here.
 
-Term string cap: the bound on a card id's and a card code's length in Unicode code points; 1,024 code points where a deployment declares none.
+Term string cap: the bound on a card id's and a card code's length in Unicode code points; 1,024 code points where a deployment declares none, and never under the code length floor (Capability requirement 13); a card code is no record, so Execution Contract Input 2's guard cannot see its length, and Capability requirement 15 holds every card code the deployment has supplied to the cap in its place.
 
 Term accepted currencies: the currencies the deployment sells gift cards in — the set [Issue] checks a currency against; where the deployment supplies none, the set is empty and Operation 1 refuses every currency.
 
@@ -423,7 +425,7 @@ Kind:       Parameter
 Parameter of: Issue
 Projection: card_cap
 
-NOTE: the atom declares no reference, so Execution Contract Logic confinement 13 reaches neither the card id nor the card code nor the currency (Capability requirement 14, Capability requirement 8, Capability requirement 9).
+NOTE: the atom declares no reference, so Execution Contract Logic confinement 13 reaches neither the card id nor the card code nor the card code digest nor the currency (Capability requirement 14, Capability requirement 8, Capability requirement 9).
 
 NOTE: watch the id the host supplies to two calls (Capability requirement 10, Capability requirement 11).
 
@@ -476,7 +478,7 @@ A bookshop in euros sells a €20 gift card: `issue("EUR", 2000)` answers `issue
 Gift Card is a primitive whose regulatory anchor it deliberately stays clear of. It inherits from:
 
 - **15 U.S.C. (the United States Code) 1693l-1 and Regulation E (12 CFR (the Code of Federal Regulations) 1005.20)** — the federal gift card rule, which limits when a gift card's money may expire and when an inactivity fee may be charged. A gift card under this atom never expires and carries no fee (Non-goal 6, Non-goal 7), so the rule's two limits are never reached.
-- **The prepaid access rule of FinCEN (the Financial Crimes Enforcement Network)** — store gift cards are mostly outside it below $2,000 per device per day, a device being one gift card here, which is loaded once and never reloaded, so the card cap bounds what each device holds; the card cap defaults to 50000 of the currency's minor unit and the deployment may declare its own (Capability requirement 6).
+- **The prepaid access rule of FinCEN (the Financial Crimes Enforcement Network)** — store gift cards are mostly outside it below $2,000 per device per day, a device being one gift card here, which is loaded once and never reloaded, so the card cap bounds what each device holds in its currency; the card cap defaults to 50000 of the currency's minor unit, which is $500 in United States dollars, and it is no conversion of $2,000 into another currency: a deployment that declares its own for a currency chooses it (Capability requirement 6).
 - **ISO 4217** — the codes a currency is commonly named by, and the minor unit every amount on a gift card is counted in.
 - **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design, leaving payment, checkout and loyalty to concepts of their own.
 
@@ -486,7 +488,7 @@ State unclaimed-property laws, which may oblige a seller to report a balance lef
 
 ### Generation acceptance
 
-Acceptable when the checks below are provable to an external auditor from the gift cards the database holds, with their earlier versions (Execution Contract Database 5). The atom carries no adversarial scenarios: it neither expires a gift card nor charges a fee, the two acts the federal gift card rule regulates (Non-goal 6, Non-goal 7).
+Acceptable when the checks below are provable to an external auditor from the gift cards the database holds, with their earlier versions (Execution Contract Database 5, Execution Contract Database 8, Execution Contract Generation acceptance 1). The atom carries no adversarial scenarios: it neither expires a gift card nor charges a fee, the two acts the federal gift card rule regulates (Non-goal 6, Non-goal 7).
 
 #### Conformance checks
 
@@ -505,7 +507,7 @@ Check 5.1: An auditor MUST find EVERY gift card carrying a positive amount as th
 Check 6.1: An auditor MUST find EVERY gift card of one commit carried by the gift cards of each later commit, the commits Execution Contract Database 5 keeps readable (State 2).
 ```
 
-Term version: a record as it stood at the commit that wrote it, which Execution Contract Database 5 keeps readable after the record changes.
+Term version: a record as it stood at the commit that wrote it, which Execution Contract Database 5 keeps readable after the record changes and Execution Contract Generation acceptance 1 has a check read.
 
 NOTE: EVERY check names the rule the check tests.
 
@@ -528,13 +530,13 @@ Term record verbs: identify, find, serve, reuse, normalize, compare, carry, remo
 
 Term value sets: code action is declared above and cited here (GRACE-lang Closed vocabulary 15).
 
-Term bounds: positive amount (one, the floor of a value and an amount); whole amount (zero, the floor of a balance); code entropy (64 bits, the floor of a card code's random material); string cap (the bound on a card id's and a card code's length in Unicode code points, 1,024 where a deployment declares none).
+Term bounds: positive amount (one, the floor of a value and an amount); whole amount (zero, the floor of a balance); code entropy (64 bits, the floor of a card code's random material); string cap (the bound on a card id's and a card code's length in Unicode code points, 1,024 where a deployment declares none); code length floor (4 code points, the floor of the string cap).
 
 Term cadences: empty.
 
 Term qualifiers: migrated — drafted in GRACE lang v0.69 (2026-10-30) through the Grace connector.
 
-Term terms: gift card, card id, card code, card code digest, code entropy, string cap, seam, value, balance, currency, minor unit, whole amount, positive amount, accepted currencies, card cap, amount, spent balance, code action, version.
+Term terms: gift card, card id, card code, card code digest, code entropy, code length floor, string cap, seam, value, balance, currency, minor unit, whole amount, positive amount, accepted currencies, card cap, amount, spent balance, code action, version.
 
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above. -->
@@ -572,8 +574,9 @@ Term terms: gift card, card id, card code, card code digest, code entropy, strin
 ```
 status: doing
 formal: verified — gift-card.als + 12 twins (the static data model: State 1, Identity 5 through 9, Invariant 1.1 and 2.2, Operation 1, 2, 3 and 5 checked on every version a sequence of admitted calls leaves, Identity 1 caught by the Identity 5 check, Identity 2 and 4 by the Identity 8 check, Identity 10 by the Operation 1 check and Operation 11 by the Invariant 1.1 check); gift-card.tla + 16 twins (across steps: Invariant 2.1, 3.1 through 3.3 and 4.1, State 2, Term balance (the value less every spend), Operation 4, 6 through 10, 12, 13, 16 and 17); the vote no of 2026-10-30 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; owed rows: Identity 11, Operation 14 and 15, State 3 (the models' stored code reads as the card code digest since 2026-11-23, Final Critique 5, no twin re-derived), 2026-11-11; model redraw deferred to Lean: gift-card.tla, Identity 11, 2026-11-27
-last gate: 2026-11-30 — Final Critique 14, a delta round, frozen at ae9a3a84 — foundational count 1, not clean
-foundational: 2026-11-30 — Final Critique 14 — the pattern treats a card id and a card code as strings (the string cap, Operation 14, Operation 7's row, Capability requirement 12, 15 and 16) but Term card id and Term card code say "value", so a seam that supplied a non-string id or code made Operation 14 and Operation 15 oblige opposite answers to one read, and a stored non-string code kept Operation 7 from firing on a presented one; cured so both terms say string, which gives Capability requirement 16 and the rows that say a non-string code names nothing the same ground
+last gate: 2026-11-30 — Final Critique 15, a delta round, frozen at e50667c0 — foundational count 2, not clean
+foundational: 2026-11-30 — Final Critique 15 — a card code is no record, so Execution Contract Input 2's guard against a cap a stored value exceeds cannot see a card code's length, and a deployment that lowered the string cap under the length of a card code it had already supplied made Operation 7 answer not-known for a gift card that exists, two conforming deployments answering one spend differently; cured so Capability requirement 15 holds every card code the deployment has supplied, not only those it supplies, to the cap
+foundational: 2026-11-30 — Final Critique 15 — Capability requirement 13 let a deployment declare any string cap above zero while Capability requirement 15 and Capability requirement 4 obliged every supplied card code to be both within the cap and at least 64 bits of random material, which no code of under four Unicode code points carries, so a cap of three obliged the impossible; cured so Capability requirement 13 permits the declaration only if the code length floor, four code points, does not exceed it
 
 retired labels: 2, listed in [the history](gift-card.hist.md)
 open: none
