@@ -160,6 +160,8 @@ Term stream: the records one offer keeps in one order.
 
 Term place: a record's position in its stream's order.
 
+Term payload cap: the bound an offer sets on the size of one record an append admits, where the offer sets one, such as Event Log's Term payload cap; the host holds it, by the cap it declares or by the offer's default.
+
 ```
 journal 1: An offer MUST keep EVERY record an append answered a place for, unchanged, for the keep of EVERY need the offer serves.
 journal 2: A read MUST answer EVERY record whose place lies in the range AND no other record, in the stream's order.
@@ -170,6 +172,7 @@ journal 6: An atom that needs a keeping period other than the offer's keep MUST 
 journal 7: IF a record is wanted by the place an append answered THEN the read MUST name the range whose first place and last place are that place.
 journal 8: EVERY need an offer serves MUST keep the need's records in a stream of the need's own, unless the need names a stream.
 journal 9: IF the keep of a need EXCEEDS the keep of an offer THEN the need MUST NOT meet the offer.
+journal 10: IF an offer sets a payload cap THEN the host MUST hold a payload cap that EVERY record a need the offer serves appends DOES NOT EXCEED.
 ```
 
 ## Permission

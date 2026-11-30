@@ -152,7 +152,7 @@ The app's programming interface, generated, never written by hand. Every action 
 
 Invite passes Invitation's Initiate no invitee and no lifespan, so the lifespan is Invitation's default lifespan, unless the deployment declares another (Invitation Capability requirement 4). Sign in passes Session's Issue no session duration, so the duration is Session's default session duration, unless the deployment configures another (Session Capability requirement 2).
 
-Task, Assignment and Invitation each append their events to the one Event Log, as their journal needs say; the app writes nothing for it.
+Task, Assignment and Invitation each append their events to the one Event Log, as their journal needs say; the app writes nothing for it. The host holds Event Log's payload cap at a size that every event the three append does not exceed (Bonds journal 10), so no event the app's actions append is refused as over the cap.
 
 ## Status
 
