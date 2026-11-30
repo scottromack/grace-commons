@@ -18,10 +18,23 @@ For each code-bearing rule (resolve.py's kind `code`), it asks two things:
    - `stops`: the lowering or Hydra fails outright (named with the error's last line).
    The runtime pieces (the AI-built rt.*) the removed lines call are listed per rule, so a rule that lowers by form
    around an AI-built predicate is counted apart.
+3. A rule whose knockout is `load-bearing` is flipped instead (unit `tooling: the measure flips a rule the build cannot
+   lose`, 2026-11-30): its line is rewritten in a copy of the page, the copy is lowered, and the tests generated from
+   the unchanged page run against it. The flips, tried in this order, each on the rule's own words:
+   - `answer`: an answered member swapped for the next of its action's answers and refusals (storage-failure last);
+   - `state`: a state of the record swapped for another of its states;
+   - `field`: a field swapped for another the record types alike (lower_types.py: instant, state or string);
+   - `bound`: the number of a bound the rule names (its Term line) moved by one.
+   The first flip that lowers to different code is the rule's flip: `bites` where a named test fails, `untested`
+   where none does (a test the generator owes). Where none does: `refused` when the lowering refuses every
+   candidate that changes the code (its own checks, a required field, every state taken out, a frame placed, hold
+   the rule: no build that loses it exists), and `no flip` otherwise (no candidate, or one the lowering or Hydra
+   fails on outright).
 
 A rule lowers by form with its tests passing when (1) holds, the whole suite passes on the built atom, and its
-knockout bites, is `load-bearing` or is `same code`; the strict share counts only `bites`. `untested` and `stops`
-are listed for review, never folded into either share.
+knockout bites, is `load-bearing` or is `same code`; the strict share counts only `bites`, and the share by
+knockout or flip counts a knockout that bites and a load-bearing rule whose flip bites. `untested` and `stops` are
+listed for review, never folded into any share.
 """
 from __future__ import annotations
 
@@ -38,6 +51,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 ROLES = ("bind", "guard", "effect", "answer", "frame")
+FLIPS = ROOT / ".measure-flip"
 
 
 def knock_lower(page: str, json_dir: str, label: str) -> int:
@@ -129,6 +143,102 @@ def build(page: Path, hydra: Path, out: Path, label: str | None, base_src: Path 
     return res
 
 
+def lowered_type(phrase: str, proj: str) -> str:
+    """lower_types.py's representation of a field: the state union, an annotated instant, or a string."""
+    return "state" if proj == "state" else "instant" if "instant" in phrase else "string"
+
+
+def spans(line: str, phrases) -> list[tuple[int, int, str]]:
+    """Word-bounded occurrences of `phrases` in `line`, a longer phrase covering a shorter one it contains."""
+    hits = []
+    for ph in sorted(phrases, key=len, reverse=True):
+        for m in re.finditer(rf"(?<![\w-]){re.escape(ph)}(?![\w-])", line):
+            if not any(a < m.end() and m.start() < b for a, b, _ in hits):
+                hits.append((m.start(), m.end(), ph))
+    return sorted(hits)
+
+
+def cycle(xs: list[str], x: str) -> list[str]:
+    """The others of `xs` after `x`, in order and wrapping, storage-failure last."""
+    i = xs.index(x)
+    rest = xs[i + 1:] + xs[:i]
+    return [y for y in rest if y != "storage-failure"] + [y for y in rest if y == "storage-failure"]
+
+
+def flips(line: str, lx, page_text: str = "") -> list[tuple[str, str, str]]:
+    """The candidate flips of one rule's line, in the order they are tried: (kind, what, flipped line). `line` is
+    the whole rule line, label included; `page_text` is the page, for a bound's Term line (a bound flip rewrites
+    the Term line, so its third item is the flipped Term line and its second names it)."""
+    out: list[tuple[str, str, str, int]] = []
+    head, _, body = line.partition(": ")
+    pre = head + ": "
+    modal = re.search(r"\b(MUST|MAY|SHOULD)\b", body)
+    after = modal.start() if modal else 0   # a flip of what the rule obliges is tried before one of its condition
+    acts = [a for a in lx.actions.values() if f"[{a.name}]" in body]
+    for a in acts:
+        vs = [m for m in a.answers if m in lx.members] + list(a.refuses)
+        for m in re.finditer(r"\banswer ([a-z]+(?:-[a-z]+)*)\b", body):
+            if m[1] in vs:
+                for y in cycle(vs, m[1]):
+                    out.append(("answer", f"{m[1]} -> {y}", pre + body[:m.start(1)] + y + body[m.end(1):],
+                                m.start(1)))
+    states = [m for m, of in lx.members.items() if of == f"{lx.record} state"]
+    for a, b, ph in spans(body, states):
+        for y in cycle(states, ph):
+            out.append(("state", f"{ph} -> {y}", pre + body[:a] + y + body[b:], a))
+    kind = {ph: lowered_type(ph, pr) for ph, pr in lx.fields.items()}
+    for a, b, ph in spans(body, kind):
+        if kind[ph] == "state":
+            continue
+        same = [f for f in kind if kind[f] == kind[ph]]
+        for y in cycle(same, ph):
+            out.append(("field", f"{ph} -> {y}", pre + body[:a] + y + body[b:], a))
+    for bd in sorted(lx.bounds):
+        name = bd.split(" (")[0]
+        if re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", body):
+            t = re.search(rf"^Term {re.escape(name)}:.*$", page_text, re.M)
+            n = re.search(r"\b\d+\b", t[0]) if t else None
+            if n:
+                for d in (1, -1):
+                    out.append(("bound", f"Term {name}: {n[0]} -> {int(n[0]) + d}",
+                                t[0][:n.start()] + str(int(n[0]) + d) + t[0][n.end():], len(body)))
+    order = {k: i for i, k in enumerate(("answer", "state", "field", "bound"))}
+    out.sort(key=lambda c: (c[3] < after, order[c[0]]))   # stable: within a key, the words' own order
+    return [c[:3] for c in out]
+
+
+def flipped_page(text: str, label: str, kind: str, new: str) -> str:
+    """The page with one flip made: the rule's line replaced, or for a bound its Term line."""
+    if kind == "bound":
+        name = re.match(r"Term ([^:]+):", new)[1]
+        return re.sub(rf"^Term {re.escape(name)}:.*$", lambda _: new, text, count=1, flags=re.M)
+    return re.sub(rf"^{re.escape(label)}: .*$", lambda _: new, text, count=1, flags=re.M)
+
+
+def flip_one(page: Path, hydra: Path, out: Path, label: str, base_src: Path, atom: str) -> dict:
+    """Try each flip of `label` in order; the first that lowers to different code is the rule's flip."""
+    import resolve as R
+    text = page.read_text(encoding="utf-8")
+    line = re.search(rf"^{re.escape(label)}: .*$", text, re.M)
+    tried = []
+    if not line:
+        return {"outcome": "no flip", "why": "no line", "tried": tried}
+    slug = re.sub(r"\W+", "-", label).strip("-").lower()
+    for i, (kind, what, new) in enumerate(flips(line[0], R.build_lexicon(page), text)):
+        d = FLIPS / slug / f"f{i}"          # grammar.py's pretest reads only a page under the repository
+        shutil.rmtree(d, ignore_errors=True)
+        d.mkdir(parents=True)
+        fp = d / page.name
+        fp.write_text(flipped_page(text, label, kind, new), encoding="utf-8")
+        r = build(fp, hydra, out / f"f{i}", None, base_src, atom)
+        tried.append(f"{kind} {what}: {r['outcome']}")
+        if r["outcome"] in ("bites", "untested"):
+            return {"outcome": r["outcome"], "flip": f"{kind} {what}", "failed": r.get("failed", []), "tried": tried}
+    outs = {t.rsplit(": ", 1)[1] for t in tried}
+    held = "load-bearing" in outs and outs <= {"load-bearing", "same code"}
+    return {"outcome": "refused" if held else "no flip", "why": "; ".join(tried) or "no candidate", "tried": tried}
+
+
 def main(argv: list[str]) -> int:
     if argv[1] == "--knock":
         return knock_lower(argv[2], argv[3], argv[4])
@@ -165,6 +275,17 @@ def main(argv: list[str]) -> int:
 
     with ThreadPoolExecutor(jobs) as ex:
         knocks = dict(ex.map(one, enumerate(labels)))
+    bearing = [lab for lab in labels if knocks[lab]["outcome"] == "load-bearing"]
+
+    def flip(i_lab):
+        i, lab = i_lab
+        return lab, flip_one(page, hydra, work / f"x{i}", lab, base["src"], atom)
+
+    try:
+        with ThreadPoolExecutor(jobs) as ex:
+            flipped = dict(ex.map(flip, enumerate(bearing)))
+    finally:
+        shutil.rmtree(FLIPS, ignore_errors=True)
     report = []
     for r in rows:
         lab = r["label"]
@@ -172,9 +293,11 @@ def main(argv: list[str]) -> int:
         lowers = r["verdict"] == "resolved" and lab not in stopped_in and re.search(
             rf"[:;] {re.escape(lab)} \(", docs) is not None
         counted = lowers and suite_ok and k["outcome"] in ("bites", "load-bearing", "same code")
+        f = flipped.get(lab, {})
         report.append({"label": lab, "lowers": lowers, "roles": roles.get(lab, []), "knockout": k["outcome"],
                        "failed": k.get("failed", []), "rt": k.get("rt", []), "why": k.get("why", ""),
-                       "counted": counted})
+                       "counted": counted, "flip": f.get("outcome", ""), "flipped": f.get("flip", ""),
+                       "flip_failed": f.get("failed", []), "flip_why": f.get("why", "")})
     shutil.rmtree(work, ignore_errors=True)
     n = len(report)
     c = sum(x["counted"] for x in report)
@@ -182,17 +305,33 @@ def main(argv: list[str]) -> int:
                                                                  "stops")}
     strict = sum(x["counted"] and x["knockout"] == "bites" for x in report)
     ai = [x["label"] for x in report if x["rt"]]
+    fby = {o: sum(x["flip"] == o for x in report) for o in ("bites", "untested", "refused", "no flip")}
+    either = sum(x["counted"] and (x["knockout"] == "bites" or x["flip"] == "bites") for x in report)
     print(f"{page}: {n} code-bearing rules; {sum(x['lowers'] for x in report)} lower by form; "
           f"suite {sum(suite.values())} of {len(suite)} pass")
     print(f"knockouts: {by['bites']} bite, {by['load-bearing']} load-bearing, {by['same code']} same code, "
           f"{by['untested']} untested, {by['stops']} stop")
     print(f"counted (lower by form, suite passing, knockout bites, load-bearing or same code): {c} of {n} = "
           f"{100 * c / n:.1f}%; strict (knockout bites): {strict} of {n} = {100 * strict / n:.1f}%")
+    print(f"flips of the {by['load-bearing']} load-bearing: {fby['bites']} bite, {fby['untested']} untested, "
+          f"{fby['refused']} refused by the lowering, {fby['no flip']} no flip")
+    print(f"by knockout or flip (counted, and the knockout or the flip bites): {either} of {n} = "
+          f"{100 * either / n:.1f}%")
     print(f"knockouts that take out a call of an AI-built runtime piece: {len(ai)} ({', '.join(ai)})")
     for x in report:
         extra = (f" fails {len(x['failed'])}: {x['failed'][0]}" + (" ..." if len(x["failed"]) > 1 else "")
                  if x["knockout"] == "bites" else f" {x['why']}" if x["why"] else "")
-        print(f"  {x['label']}: {x['knockout']}{extra}" + (f" [rt: {', '.join(x['rt'])}]" if x["rt"] else ""))
+        fl = ""
+        if x["flip"] == "bites":
+            fl = f"; flip {x['flipped']} bites, fails {len(x['flip_failed'])}: {x['flip_failed'][0]}" + (
+                " ..." if len(x["flip_failed"]) > 1 else "")
+        elif x["flip"] == "untested":
+            fl = f"; flip {x['flipped']} untested"
+        elif x["flip"] == "refused":
+            fl = f"; every flip refused by the lowering ({x['flip_why']})"
+        elif x["flip"]:
+            fl = f"; no flip ({x['flip_why']})"
+        print(f"  {x['label']}: {x['knockout']}{extra}" + (f" [rt: {', '.join(x['rt'])}]" if x["rt"] else "") + fl)
     if jout:
         jout.write_text(json.dumps({"suite": suite, "rules": report}, indent=1) + "\n", encoding="utf-8")
     return 0
