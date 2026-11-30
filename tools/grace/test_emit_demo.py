@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Tests for tools/grace/emit_demo.py, on Task: every rule of the page placed once (a spec's Must or Must not, or the
-tests), each spec owning its own files and modifying nothing else, the generated files copied unedited, and the
-specs passing `specdd lint`.
+"""Tests for tools/grace/emit_demo.py, on Task: every rule of the page kinded, no spec restating a rule of the page
+(unit `tooling: SpecDD is used minimally`), each spec owning its own files and modifying nothing else, no file owned
+twice, each spec's one Must line naming the page at its pin, the generated files copied unedited, and the specs
+passing `specdd lint`.
 
     python3 tools/grace/test_emit_demo.py
 """
@@ -18,6 +19,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 PAGE = ROOT / "library" / "atoms" / "task.idd"
+N = 6
 BUILT = Path("/Users/sromack/Develop/grace-scratch/hydra-ts/build-out/gen/src/main/typescript/grace")
 
 
@@ -37,23 +39,32 @@ def main() -> int:
                            capture_output=True, text=True)
         if p.returncode != 0:
             print(p.stdout, p.stderr)
-            print("test_emit_demo: 0 of 5")
+            print(f"test_emit_demo: 0 of {N}")
             return 1
-        m = re.search(r"model (\d+), service (\d+), module must (\d+), must not (\d+), tests (\d+)", p.stdout)
-        total = sum(int(x) for x in m.groups())
-        if total != 127:
-            fails.append(f"{total} rules placed, not Task's 127")
-        quoted = []
-        for f in ("task.sdd", "task.model.sdd", "task.service.sdd"):
-            quoted += re.findall(r"^  ([A-Z][a-z-]+(?: [a-z]+)*? \d+[a-z]?(?:\.\d+)?): ", (render / "task" / f).read_text(), re.M)
-        if len(quoted) != len(set(quoted)):
-            fails.append("a rule quoted in two specs")
-        for f, own in (("task.model.sdd", "./task.model.ts"), ("task.service.sdd", "./task.service.ts")):
+        m = re.search(r"(\d+) rules kinded, built from library/atoms/task.idd at (\w+)", p.stdout)
+        if not m or int(m[1]) != 127:
+            fails.append(f"not Task's 127 rules kinded: {p.stdout.splitlines()[:1]}")
+        pin = subprocess.run(["git", "-C", str(ROOT), "log", "-1", "--format=%h", "--", "library/atoms/task.idd"],
+                             capture_output=True, text=True).stdout.strip()
+        labels = set(re.findall(r"^\s*([A-Z][a-z-]+(?: [a-z]+)*? \d+[a-z]?(?:\.\d+)?): ", PAGE.read_text(), re.M))
+        owned = []
+        for f in ("task.sdd", "task.model.sdd", "task.service.sdd", "task.store.sdd"):
             t = (render / "task" / f).read_text()
-            owns = re.search(r"^Owns:\n((?:  .+\n)+)", t, re.M)[1].split()
-            mod = re.search(r"^Can modify:\n((?:  .+\n)+)", t, re.M)[1].split()
-            if own not in owns or set(mod) != set(owns):
+            if any(re.search(rf"\b{re.escape(lab)}:", t) for lab in labels):
+                fails.append(f"{f} restates a rule of the page")
+            owns = (re.search(r"^Owns:\n((?:  .+\n)+)", t, re.M) or [None, ""])[1].split()
+            mod = (re.search(r"^Can modify:\n((?:  .+\n)+)", t, re.M) or [None, ""])[1].split()
+            if (f == "task.sdd") != (not owns):
+                fails.append(f"{f}: Owns {owns}")
+            if set(mod) != set(owns):
                 fails.append(f"{f}: Owns {owns}, Can modify {mod}")
+            owned += owns
+            must = re.search(r"^Must:\n((?:  .+\n)+)", t, re.M)[1].splitlines()
+            if must != [f"  Be built from library/atoms/task.idd at {pin} and never edited: change the pattern and "
+                        "build again."]:
+                fails.append(f"{f}: Must {must}")
+        if len(owned) != len(set(owned)):
+            fails.append(f"a file owned twice: {sorted(owned)}")
         for g in ("task.ts", "task_service.ts", "task_seam.ts", "task.test.ts", "task_store.ts"):
             if not filecmp.cmp(built / g, render / "task" / "gen" / g, shallow=False):
                 fails.append(f"gen/{g} differs from the built file")
@@ -62,7 +73,7 @@ def main() -> int:
             fails.append(f"specdd lint: {(lint.stdout + lint.stderr).strip()[-200:]}")
     for f in fails:
         print("FAIL", f)
-    print(f"test_emit_demo: {5 - min(5, len(fails))} of 5")
+    print(f"test_emit_demo: {N - min(N, len(fails))} of {N}")
     return 1 if fails else 0
 
 

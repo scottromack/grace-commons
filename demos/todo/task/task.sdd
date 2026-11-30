@@ -1,11 +1,9 @@
-# Generated from library/atoms/task.idd by tools/grace/emit_demo.py: every Must line is a rule of the page, with its label.
-# Do not edit: change the pattern and rebuild (todo.sdd, Must not).
-# The module spec: what the atom owns, needs and offers.
+# Built from library/atoms/task.idd at ccabad73 by tools/grace/emit_demo.py; never edited.
 
 Spec: Task (module)
 
 Purpose:
-  Task keeps the tasks of a list: it records a task in one list, edits it while it is still open, marks it done and saves who did it, and deletes it, or deletes every task of a list when the list ends. Every task gets a permanent task id that never changes, so editing the wording of a task does not change which task it is. Each task is always in exactly one state — open (Pending) or finished (Done) — until it is deleted. No two open tasks in one list can share the same wording (adding an open task's wording again answers the task already there, and a finished task's wording may be added anew), ignoring whitespace at either end but not a difference of capital letters (*Buy milk* and *buy milk* are two tasks), and the same text typed two different ways (an accented letter entered as one character, or as a plain letter followed by an accent mark) still counts as a match. Reading a list answers its open tasks and the tasks finished within a window back from now, a week where the call names none. The atom is given a list id and makes none, and it is given the completer and judges no one.
+  The Task atom (library/atoms/task.idd), lowered by form.
 
 Structure:
   ./task.model.ts
@@ -15,50 +13,10 @@ Structure:
   ./task.test.ts
   ./gen/
 
-References:
-  ../../../library/atoms/task.idd
-  ../runtime/runtime.sdd
-  ../store/store.sdd
-
 Depends on:
   ../runtime/
   ../store/
 
-Exposes:
-  add(list id, description) answers task id; refuses invalid-list-id, invalid-description, storage-failure ([Add])
-  edit(task id, new description) answers ok; refuses not-known, not-editable, invalid-description, duplicate-active, storage-failure ([Edit])
-  complete(task id, completer) answers ok; refuses invalid-completer, not-known, not-pending, storage-failure ([Complete])
-  delete(task id) answers ok; refuses not-known, storage-failure ([Delete])
-  delete_list_tasks(list id) answers ok; refuses storage-failure ([Delete List Tasks])
-  read(list id, window) answers tasks ([Read])
-  read_task(task id) answers task; refuses not-known ([Read Task])
-
 Must:
-  # Rules addressed to the deployment, a composing pattern or an auditor: contract lines, no code.
-  Capability requirement 1: The deployment MUST supply now at the seam.
-  Capability requirement 4: The deployment MUST supply the database PER Execution Contract Database 1 through 7 and Execution Contract Input 1.
-  Capability requirement 5: The deployment MAY declare the description cap.
-  Composition note 1: A composing pattern MUST own what this atom declines.
-  Composition note 2: A composing pattern needing a recency guard MUST record a deleted description with the guard.
-  Composition note 3: A composing pattern needing a recency guard MUST NOT call [Add] BEFORE the guard's check.
-  Composition note 5: A composing pattern needing a shared list MUST decide who may act on each task AND who a task is assigned to.
-  Composition note 6: A composing pattern needing a recency guard MUST NOT call [Delete] BEFORE the guard's record of the task's description.
-  External check 1: An auditor needing the guarantee that the clock never goes backward confirmed MUST read the deployment's own clock discipline (Invariant 7.1 through 7.3; Execution Contract Logic confinement 7).
-
-Must not:
-  Non-goal 1: The atom MUST NOT judge who acts: the atom carries the completer the call gives and checks no one.
-  Non-goal 2: The atom MUST NOT tell a second actor's standing in a list.
-  Non-goal 3: The atom MUST NOT assign a task to an actor.
-  Non-goal 4: The atom MUST NOT remember a deleted description.
-  Non-goal 5: The atom MUST NOT keep a guard against a description seen a short time before.
-  Non-goal 6: The atom MUST NOT restore a deleted task.
-  Non-goal 8: The atom MUST NOT reopen a done task.
-  Non-goal 9: The atom MUST NOT regenerate a task on a schedule.
-  Non-goal 10: The atom MUST NOT keep an order of tasks other than the answer order of Execution Contract Read 5.
-  Non-goal 11: The atom MUST NOT hold a due date.
-  Non-goal 12: The atom MUST NOT hold a dependency between tasks.
-  Non-goal 13: The atom MUST NOT keep a description's history.
-  Non-goal 14: The atom MUST NOT resolve two concurrent calls on one task.
-  Non-goal 15: The atom MUST NOT match descriptions with letter case ignored.
-  Non-goal 16: The atom MUST NOT keep a defensible timeline of a task's instants.
+  Be built from library/atoms/task.idd at ccabad73 and never edited: change the pattern and build again.
 

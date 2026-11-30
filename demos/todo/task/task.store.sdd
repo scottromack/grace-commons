@@ -1,6 +1,4 @@
-# Generated from library/atoms/task.idd by tools/grace/lower_store.py and tools/grace/emit_demo.py.
-# Do not edit: change the pattern and rebuild (todo.sdd, Must not).
-# The store spec: the atom's table and the read plan of each action, read off the lowered actions' terms.
+# Built from library/atoms/task.idd at ccabad73 by tools/grace/emit_demo.py; never edited.
 
 Spec: Task table and read plans (schema)
 
@@ -14,11 +12,6 @@ Can modify:
   ./gen/task_store.ts
   ./task.stored.ts
 
-References:
-  ../store/store.sdd
-  ../store/runner.sdd
-
 Must:
-  One table per record type, one column per field the record carries and no other (Execution Contract, Data layer contract).
-  Each action reads only what its read plan names, and each read is a find or a filter over the records the lowered action reads.
+  Be built from library/atoms/task.idd at ccabad73 and never edited: change the pattern and build again.
 

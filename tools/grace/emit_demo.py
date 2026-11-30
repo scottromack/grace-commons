@@ -10,17 +10,20 @@ form`, step 5; assets/design/lowering-task.md, *Files and their spec types*), wi
 - gen/: the generated files as Hydra and gen_tests.py wrote them, never edited (their import shims included).
 - <atom>.model.ts and <atom>.service.ts: the design's names, each a re-export of the generated module, a file
   beside it as the import shims are; <atom>.test.ts runs the generated tests.
-- <atom>.sdd (module), <atom>.model.sdd (model), <atom>.service.sdd (service): `Owns` and `Can modify` their own
-  files and nothing else, and every `Must` / `Must not` line is a rule of the page, quoted with its label.
+- <atom>.model.sdd (model), <atom>.service.sdd (service) and <atom>.store.sdd (schema): `Owns` and `Can modify`
+  their own files and nothing else; with <atom>.sdd (module), which names the folder and owns no file, each has one
+  `Must` line: built from the named pattern at its pin (the last commit of the page, which must have no uncommitted
+  edits), never edited; change the pattern and build again. No spec restates a rule of the atom: the rule-to-code
+  link is the generated code's own labels (unit `tooling: SpecDD is used minimally`, Scott 2026-11-30 10:50 AM
+  Central, "Use it minimally and probably replace in future").
 
 and under <render>/runtime/ the shared runtime pieces (AI-built, tools/grace/testdata/<atom>-test-runtime.ts.txt) with
-runtime.sdd; the generated tests' runtime import is pointed there by a shim. The `ai-built:` lines for CORNERS.md
-are printed, one per runtime piece, for the render's CORNERS.md.
+runtime.sdd, which keeps its full contract: a piece written by hand or by AI is built under its spec. The generated
+tests' runtime import is pointed there by a shim. The `ai-built:` lines for CORNERS.md are printed, one per runtime
+piece, for the render's CORNERS.md.
 
-Placement of a rule: every rule the resolver calls code goes to the service, whatever its label (Description 4, 5 and
-9 are Add's guards); otherwise by label, Identity, State and Description to the model, Concurrency and Re-adding to
-the service; Capability requirement, Composition note and External check to the
-module's Must, Non-goal to its Must not. Check and Invariant rules are the tests'. A label in no place stops it.
+Every rule of the page must be one the grammar reads and the resolver kinds (a label it cannot read stops the build);
+Check and Invariant rules are the tests'.
 """
 from __future__ import annotations
 
@@ -36,12 +39,6 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 import resolve as R  # noqa: E402
 
-MODEL = ("Identity", "State", "Description")
-SERVICE = ("Operation", "Concurrency", "Re-adding")
-MODULE_MUST = ("Capability requirement", "Composition note", "External check")
-MODULE_MUST_NOT = ("Non-goal",)
-TESTS = ("Check", "Invariant")
-
 # The runtime pieces (Runtime in the seam), each with the form that would replace it.
 PIECES = [
     ("isBlank", "GRACE-lang Term blank", "a lowering of GRACE-lang's Term blank (White_Space code points) to a predicate"),
@@ -56,22 +53,6 @@ PIECES = [
 ]
 
 
-def rule_lines(text: str) -> dict[str, str]:
-    out = {}
-    for m in re.finditer(r"^\s*([A-Z][a-z-]+(?: [a-z]+)*? \d+[a-z]?(?:\.\d+)?): (.+)$", text, re.M):
-        out.setdefault(m[1], m[2].strip())
-    return out
-
-
-def place(label: str) -> str:
-    head = re.sub(r" \d.*$", "", label)
-    for name, heads in (("model", MODEL), ("service", SERVICE), ("must", MODULE_MUST), ("must not", MODULE_MUST_NOT),
-                        ("tests", TESTS)):
-        if head in heads:
-            return name
-    raise SystemExit(f"stop: {label}: a label in no place")
-
-
 def section(name: str, lines: list[str]) -> str:
     return f"{name}:\n" + "".join(f"  {x}\n" for x in lines) + "\n"
 
@@ -80,24 +61,21 @@ def sdd(header: list[str], spec: str, sections: list[tuple[str, list[str]]]) -> 
     return "".join(f"# {h}\n" for h in header) + f"\nSpec: {spec}\n\n" + "".join(section(n, ls) for n, ls in sections if ls)
 
 
-def quote(lines: dict[str, str], labels: list[str]) -> list[str]:
-    return [f"{lab}: {lines[lab]}" for lab in labels]
-
-
 def main(argv: list[str]) -> int:
     page, built, render = Path(argv[1]), Path(argv[2]), Path(argv[3])
-    text = R.above_status(page.read_text(encoding="utf-8"))
     lx = R.build_lexicon(page)
     atom = page.stem
     pt = json.loads(subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(page)],
                                    capture_output=True, text=True, check=True).stdout)
     kinds = {r["label"]: r["kind"] for r in R.run(page, pt)}
-    lines = rule_lines(text)
-    by = {"model": [], "service": [], "must": [], "must not": [], "tests": []}
-    for lab in kinds:
-        if lab not in lines:
-            raise SystemExit(f"stop: {lab}: no line of the page carries it")
-        by["service" if kinds[lab] == "code" else place(lab)].append(lab)
+    # the pin: the commit the page stands at, so the spec names what the code was built from
+    git = ["git", "-C", str(page.resolve().parent)]
+    if subprocess.run(git + ["diff", "--quiet", "HEAD", "--", page.resolve().name]).returncode:
+        raise SystemExit(f"stop: {page} has uncommitted edits; commit the page before building from it")
+    pin = subprocess.run(git + ["log", "-1", "--format=%h", "--", page.resolve().name],
+                         capture_output=True, text=True, check=True).stdout.strip()
+    if not pin:
+        raise SystemExit(f"stop: {page} is in no commit")
 
     d = render / atom
     if d.exists():
@@ -134,55 +112,24 @@ def main(argv: list[str]) -> int:
         + "".join(f"export const {fn} = s[{json.dumps(fn.rstrip('_'))}];\n" for fn in fns), encoding="utf-8")
 
     src = f"library/atoms/{page.name}"
-    head = [f"Generated from {src} by tools/grace/emit_demo.py: every Must line is a rule of the page, with its label.",
-            "Do not edit: change the pattern and rebuild (todo.sdd, Must not)."]
-    what = re.search(r"^## What it is\n\n(.+?)\n", text, re.M | re.S)
-    purpose = what[1].strip() if what else f"The {lx.record} atom, lowered by form."
-    acts = []
-    for name, a in lx.actions.items():
-        ins = ", ".join(a.inputs)
-        acts.append(f"{a.sig}({ins}) answers {' or '.join(a.answers)}" +
-                    (f"; refuses {', '.join(a.refuses)}" if a.refuses else "") + f" ([{name}])")
-    (d / f"{atom}.sdd").write_text(sdd(head + ["The module spec: what the atom owns, needs and offers."],
-        f"{lx.record.capitalize()} (module)", [
-        ("Purpose", [purpose]),
+    head = [f"Built from {src} at {pin} by tools/grace/emit_demo.py; never edited."]
+    must = [("Must", [f"Be built from {src} at {pin} and never edited: change the pattern and build again."])]
+
+    def spec(name: str, kind: str, files: list[str], extra: list[tuple[str, list[str]]] = ()) -> None:
+        (d / name).write_text(sdd(head, f"{lx.record.capitalize()} {kind}", [
+            *extra, ("Owns", files), ("Can modify", files), *must]), encoding="utf-8")
+
+    # the module spec owns no file: it names the folder; the generated tests carry no spec (lowering-task.md)
+    spec(f"{atom}.sdd", "(module)", [], [
+        ("Purpose", [f"The {lx.record.capitalize()} atom ({src}), lowered by form."]),
         ("Structure", [f"./{atom}.model.ts", f"./{atom}.service.ts", f"./{atom}.store.ts", f"./{atom}.stored.ts",
                        f"./{atom}.test.ts", "./gen/"]),
-        ("References", [f"../../../{src}", "../runtime/runtime.sdd", "../store/store.sdd"]),
         ("Depends on", ["../runtime/", "../store/"]),
-        ("Exposes", acts),
-        ("Must", ["# Rules addressed to the deployment, a composing pattern or an auditor: contract lines, no code."]
-         + quote(lines, by["must"])),
-        ("Must not", quote(lines, by["must not"])),
-    ]), encoding="utf-8")
-    (d / f"{atom}.model.sdd").write_text(sdd(head + ["The model spec: the record, its states, its Identity, State and "
-                                                     "Description rules."], f"{lx.record.capitalize()} record (model)", [
-        ("Owns", [f"./{atom}.model.ts", f"./gen/{model_src}"]),
-        ("Can modify", [f"./{atom}.model.ts", f"./gen/{model_src}"]),
-        ("Must", quote(lines, by["model"])),
-    ]), encoding="utf-8")
-    (d / f"{atom}.service.sdd").write_text(sdd(head + ["The service spec: the actions, one function each; the seam "
-                                                       "types are the service's, in their own generated file because "
-                                                       "Hydra's printer cannot hold types and terms in one module."],
-        f"{lx.record.capitalize()} actions (service)", [
-        ("Owns", [f"./{atom}.service.ts", f"./gen/{service_src}", f"./gen/{seam_src}"]),
-        ("Can modify", [f"./{atom}.service.ts", f"./gen/{service_src}", f"./gen/{seam_src}"]),
-        ("Exposes", acts),
-        ("Must", quote(lines, by["service"])),
-    ]), encoding="utf-8")
-    (d / f"{atom}.store.sdd").write_text(sdd([
-        f"Generated from {src} by tools/grace/lower_store.py and tools/grace/emit_demo.py.",
-        "Do not edit: change the pattern and rebuild (todo.sdd, Must not).",
-        "The store spec: the atom's table and the read plan of each action, read off the lowered actions' terms."],
-        f"{lx.record.capitalize()} table and read plans (schema)", [
-        ("Owns", [f"./{atom}.store.ts", f"./gen/{store_src}", f"./{atom}.stored.ts"]),
-        ("Can modify", [f"./{atom}.store.ts", f"./gen/{store_src}", f"./{atom}.stored.ts"]),
-        ("References", ["../store/store.sdd", "../store/runner.sdd"]),
-        ("Must", ["One table per record type, one column per field the record carries and no other (Execution "
-                  "Contract, Data layer contract).",
-                  "Each action reads only what its read plan names, and each read is a find or a filter over the "
-                  "records the lowered action reads."]),
-    ]), encoding="utf-8")
+    ])
+    spec(f"{atom}.model.sdd", "record (model)", [f"./{atom}.model.ts", f"./gen/{model_src}"])
+    spec(f"{atom}.service.sdd", "actions (service)", [f"./{atom}.service.ts", f"./gen/{service_src}", f"./gen/{seam_src}"])
+    spec(f"{atom}.store.sdd", "table and read plans (schema)",
+         [f"./{atom}.store.ts", f"./gen/{store_src}", f"./{atom}.stored.ts"])
     (rt_dir / "runtime.sdd").write_text(sdd([
         "The shared runtime pieces (lowering-task.md, *Runtime pieces every atom shares*): written once per target,",
         "AI-built in their first version and counted in CORNERS.md, one ai-built line each."], "Runtime (service)", [
@@ -191,8 +138,8 @@ def main(argv: list[str]) -> int:
         ("Exposes", [f"rt.{p}: {why}" for p, why, _ in PIECES]),
         ("Must", ["Each piece holds the rule it names, and nothing else; a piece whose lowering exists is replaced by it."]),
     ]), encoding="utf-8")
-    print(f"{d}: model {len(by['model'])}, service {len(by['service'])}, module must {len(by['must'])}, "
-          f"must not {len(by['must not'])}, tests {len(by['tests'])} (in {atom}.test.ts)")
+    print(f"{d}: {len(kinds)} rules kinded, built from {src} at {pin}; specs: {atom}.sdd, {atom}.model.sdd, "
+          f"{atom}.service.sdd, {atom}.store.sdd")
     for p, why, form in PIECES:
         print(f"ai-built: runtime/runtime.ts rt.{p} ({why}) · form: {form} · replace when: its lowering exists")
     return 0
