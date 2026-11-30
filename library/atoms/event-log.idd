@@ -62,13 +62,13 @@ Term stream: the opaque sequence of bytes, never empty, naming one order of the 
 
 #### Stream
 
-Supplied by the app at the seam on [Append] and on [Read], one stream for each need the log serves, and carried by the [Event]. A stream names no record and is made by no call: the first [Append] that carries a stream begins its order, and a [Read] of a stream no event carries answers an empty sequence (Operation 16).
+Supplied by the app at the seam on [Append], on [Read] and on [Read Event], one stream for each need the log serves, and carried by the [Event]. A stream names no record and is made by no call: the first [Append] that carries a stream begins its order, and a [Read] of a stream no event carries answers an empty sequence (Operation 16).
 
 Kind:       Field
 Field of:   Event
 Projection: stream
 
-Term supplied stream: the stream the app supplies at the seam for one call of [Append] or [Read]. A supplied stream is malformed where the seam supplies none, where it is empty, or where it is not a sequence of bytes.
+Term supplied stream: the stream the app supplies at the seam for one call of [Append], [Read] or [Read Event]. A supplied stream is malformed where the seam supplies none, where it is empty, or where it is not a sequence of bytes.
 
 ```
 Identity 11: The atom MUST compare streams by equality, byte for byte.
@@ -288,6 +288,33 @@ Member of:  the Read rejection
 Role:       Outcome
 Projection: invalid-query
 
+### Read Event
+
+The read that answers one [Event] of the supplied [Stream] by its event id, with its stream, [Sequence Number], [Recording Instant] and [Data], or none where no event of the supplied stream carries the id. It is the existence read the event id offer names (Offers; Bonds Key 26). It reads one stream and no other, as [Read] does; the log is unchanged.
+
+Kind: Operation
+
+```
+read_event(event_id)
+  answers event | none
+```
+
+```
+Operation 28: IF a landed event of the supplied stream carries the event id THEN [Read Event] MUST answer the event.
+Operation 29: IF no landed event of the supplied stream carries the event id THEN [Read Event] MUST answer none, a blank or malformed event id and a malformed supplied stream included (Execution Contract Input 3).
+Operation 30: [Read Event] MUST NOT write.
+```
+
+The case space, and the rule that owns each case:
+
+| Call | Case | Answer | Effect on the log |
+|---|---|---|---|
+| [Read Event] | an event of the supplied stream carries the id | that event | none — the call reads (Operation 28, Operation 30) |
+| [Read Event] | no event of the supplied stream carries the id, a blank or malformed id or a malformed supplied stream included | none | none (Operation 29, Operation 30) |
+
+- On the stream `ledger`, `read_event(e1)` → answers `e1`, `sequence_number 1`, with its recording instant and data.
+- On the stream `fees`, `read_event(e1)` → answers none: `e1` is an event of `ledger` (Invariant 5.4).
+
 ## What is and what should never be (Invariants)
 
 - **Invariant 3 — Total order.**
@@ -353,6 +380,8 @@ Term payload cap: the per-instance bound on the number of bytes the composing pa
 The bonds this atom offers, each of a bond kind [Bonds](../bonds.md) states. Its own checks of whether a call may happen, a malformed supplied stream (Operation 25, Operation 27), data over the payload cap (Operation 5), data omitted or no sequence of bytes (Operation 22) and a malformed query (Operation 15), are rules of the offer, answered on its arms, and no need it declares (Bonds Direction 4). The stream is the app's to supply at the seam: one for each need the offer serves, the need's own unless the need names a stream (Bonds journal 8), so one instance keeps the records of every need it serves apart, each in its own order (Bonds Bond 9), and needs that must read one order name one stream. A read of one event is the read of the range that holds the event's sequence number, the place an append answers (Operation 23), and no other (Bonds journal 7). The atom keeps no seal of its own, so the app sets its tamper to the evidence of the needs it serves, as it sets its keep.
 
 Term offer journal: calls append, read; arms append: event_id, sequence_number, invalid-stream, invalid-payload / read: events, invalid-stream, invalid-query; keep duration; tamper opaque; order sequence number per stream.
+
+Term offer key: key event id; carried by events; calls Read Event.
 
 ## Left to others
 
@@ -489,6 +518,7 @@ Term cited: malformed, omitted, event id: Shared vocabulary.
 [Event]: #event
 [Append]: #append
 [Read]: #read
+[Read Event]: #read-event
 [Sequence Number]: #sequence-number
 [Recording Instant]: #recording-instant
 [Data]: #data

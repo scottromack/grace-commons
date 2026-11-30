@@ -459,6 +459,32 @@ Operation 47: [Read Actor] MUST answer the actor's actor id.
 Operation 48: [Read Actor] MUST NOT write.
 ```
 
+### Read Attestation
+
+The read that answers one [Attestation] by its attestation id, with its stored fields, or none where no attestation carries the id. It is the existence read the attestation id offer names (Offers; Bonds Key 26), as [Read Actor] is for actor ids. It writes nothing and verifies nothing: whether the attestation still verifies is [Verify]'s.
+
+Kind: Operation
+
+```
+read_attestation(attestation_id)
+  answers attestation | none
+```
+
+```
+Operation 49: IF an attestation carries the attestation id THEN [Read Attestation] MUST answer the attestation's attestation id, action reference, actor reference, proof AND attestation instant.
+Operation 50: IF no attestation carries the attestation id THEN [Read Attestation] MUST answer none, a blank or malformed attestation id included (Execution Contract Input 3).
+Operation 51: [Read Attestation] MUST NOT write.
+```
+
+The case space, and the rule that owns each case:
+
+| Call | Case | Answer | Effect on the attestation records |
+|---|---|---|---|
+| [Read Attestation] | an attestation carries the id | that attestation, with its stored fields | none — the call reads (Operation 49, Operation 51) |
+| [Read Attestation] | no attestation carries the id, a blank or malformed one included | none | none (Operation 50, Operation 51) |
+
+- `read_attestation(att-3)`, where `att-3` names an attestation → answers `att-3` with its action reference, actor reference, proof and attestation instant; `read_attestation(att-404)`, which names none, → answers none.
+
 ## What is and what should never be (Invariants)
 
 - **Invariant 2 — Action binding.**
@@ -586,9 +612,11 @@ NOTE: watch the cap's floor (Capability requirement 5).
 
 ## Offers
 
-The bond this atom offers, of a bond kind [Bonds](../bonds.md) states; the atom needs none.
+The bonds this atom offers, each of a bond kind [Bonds](../bonds.md) states; the atom needs none.
 
 Term offer key: key actor id; carried by actors; calls Read Actor.
+
+Term offer key: key attestation id; carried by attestations; calls Read Attestation.
 
 ## Left to others
 
@@ -754,6 +782,7 @@ Term cited: actor id, attestation id: Shared vocabulary.
 [Verify]: #verify
 [Read]: #read
 [Read Actor]: #read-actor
+[Read Attestation]: #read-attestation
 [Mint Actor Id]: #mint-actor-id
 [Actor]: #actor
 [Actor Id]: #actor-id

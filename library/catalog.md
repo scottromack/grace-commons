@@ -14,17 +14,17 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 ## Atoms
 
-**[Actor Identity](./atoms/actor-identity.idd)** (807 lines). Actor Identity answers one question: "who authorized this action, and can you prove it?"
+**[Actor Identity](./atoms/actor-identity.idd)** (836 lines). Actor Identity answers one question: "who authorized this action, and can you prove it?"
 
-- Mints actor id. Offers key actor id.
+- Mints actor id, attestation id. Offers key actor id; key attestation id.
 
 **[Approval Step](./atoms/approval-step.idd)** (866 lines). Approval Step records a single authorization gate.
 
 - Mints step id. Needs key actor id. Offers key step id.
 
-**[Assignment](./atoms/assignment.idd)** (658 lines). Assignment records who is responsible for a piece of work, and keeps the history of everyone who has held that responsibility.
+**[Assignment](./atoms/assignment.idd)** (691 lines). Assignment records who is responsible for a piece of work, and keeps the history of everyone who has held that responsibility.
 
-- Needs key task id; key actor id; journal assignment events.
+- Mints assignment id. Needs key task id; key actor id; journal assignment events. Offers key assignment id.
 
 **[Calendar Time](./atoms/calendar-time.idd)** (930 lines). Calendar Time says what a date and a time of day mean in a place.
 
@@ -86,9 +86,9 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs guard critical section key; key invocation id; journal closing record.
 
-**[Event Log](./atoms/event-log.idd)** (535 lines). Event Log is an append-only record: what is written to it stays in the order it arrived, and by design the log itself never changes or removes it.
+**[Event Log](./atoms/event-log.idd)** (565 lines). Event Log is an append-only record: what is written to it stays in the order it arrived, and by design the log itself never changes or removes it.
 
-- Offers journal.
+- Mints event id. Offers journal; key event id.
 
 **[Favorite](./atoms/favorite.idd)** (484 lines). Favorite lets a person mark an item so they can find it again later: a product, a recipe, an article, anything the business shows them.
 
@@ -150,9 +150,9 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints party id. Needs key actor id; journal party events. Offers key party id.
 
-**[Permissions](./atoms/permissions.idd)** (651 lines). Permissions answers one question: "is this actor allowed to do this thing right now?"
+**[Permissions](./atoms/permissions.idd)** (680 lines). Permissions answers one question: "is this actor allowed to do this thing right now?"
 
-- Needs key actor id; follow-up Grant. Offers permission opaque.
+- Mints grant id. Needs key actor id; follow-up Grant. Offers permission opaque; key grant id.
 
 **[Post](./atoms/post.idd)** (602 lines). Post lets a person write a piece with a title and a body in markdown, keep it as a draft, change it, publish it for readers and take it back down.
 
@@ -246,8 +246,8 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 - Invitation needs key actor id: met by Actor Identity.
 - Invitation needs journal invitation events: met by Event Log.
 - List needs key actor id: met by Actor Identity.
-- Notification needs key opaque: met by Actor Identity, Credential, List, Session, Task.
-- Ordering needs key opaque: met by Actor Identity, Credential, List, Notification, Session, Task.
+- Notification needs key opaque: met by Actor Identity, Actor Identity, Assignment, Credential, Event Log, List, Permissions, Session, Task.
+- Ordering needs key opaque: met by Actor Identity, Actor Identity, Assignment, Credential, Event Log, List, Notification, Permissions, Session, Task.
 - Ordering needs key list id: met by List.
 - Permissions needs key actor id: met by Actor Identity.
 - Permissions needs follow-up Grant: met by Invitation.

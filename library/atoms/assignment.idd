@@ -403,6 +403,32 @@ The case space, and the rule that owns each case:
 |---|---|---|---|
 | [History For] | any task reference | every assignment for the task, by assignment instant, earliest first, two sharing one by recording commit | none (Operation 27, Operation 28, Operation 28a, Operation 30) |
 
+### Read Assignment
+
+The read query that answers one [Assignment] by its assignment id, in any status, with its stored fields, or none where no assignment carries the id. It is the existence read the assignment id offer names (Offers; Bonds Key 26). Read-only.
+
+Kind: Operation
+
+```
+read_assignment(assignment_id)
+  answers assignment | none
+```
+
+```
+Operation 54: IF an assignment carries the assignment id THEN [Read Assignment] MUST answer the assignment.
+Operation 55: IF no assignment carries the assignment id THEN [Read Assignment] MUST answer none, a blank or malformed assignment id included (Execution Contract Input 3).
+Operation 56: [Read Assignment] MUST NOT write.
+```
+
+The case space, and the rule that owns each case:
+
+| Call | Case | Answer | Effect on the assignment records |
+|---|---|---|---|
+| [Read Assignment] | an assignment carries the id, in any status | that assignment | none — the call reads (Operation 54, Operation 56) |
+| [Read Assignment] | no assignment carries the id, a blank or malformed one included | none | none (Operation 55, Operation 56) |
+
+- `read_assignment(a1)` after `recall(a1)` → answers `a1`, standing in [Recalled]; `read_assignment(unknown_id)` → answers none.
+
 ## What is and what should never be (Invariants)
 
 - **Invariant 1 — At most one Active assignment per task.**
@@ -485,6 +511,12 @@ Term need key: key task id; pairs assignments; on end Recall For Task.
 Term need key: key actor id; pairs assignees.
 
 Term need journal: records assignment events; calls append; arms event_id.
+
+## Offers
+
+The bond this atom offers, of a bond kind [Bonds](../bonds.md) states; which atom needs it is the app's choice.
+
+Term offer key: key assignment id; carried by assignments; calls Read Assignment.
 
 ## Left to others
 
@@ -608,6 +640,7 @@ Term cited: task id, actor id, assignment events, assignment id: Shared vocabula
 [Reassign]: #reassign
 [Active For]: #active-for
 [History For]: #history-for
+[Read Assignment]: #read-assignment
 [Task Reference]: #task-reference
 [Assignee Reference]: #assignee-reference
 [Assignment Instant]: #assignment-instant
