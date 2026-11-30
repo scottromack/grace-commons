@@ -187,6 +187,8 @@ Deleted: String 5. GRACE-lang Term blank owns it: a value carrying only white sp
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-11-30 — Final Critique 23, a delta round, frozen at 05bf7689 — foundational count 1, not clean
+  - foundational: 2026-11-30 — Final Critique 23 — Check 1.2 omits the capability token digest that Invariant 1.1 lists first, so a digest rewritten after the commit that wrote it passes every check of the Proof section and the surface Invariant 1.1 claims verifies five of its six fields; cured by Check 1.2 and the Example's regulator audit naming the capability token digest beside the five
 - 2026-11-30 — Final Critique 22, a delta round, frozen at a6bb2e1b — foundational count 1, not clean
   - foundational: 2026-11-30 — Final Critique 22 — Invariant 5.2 and the rules that say a redeemer's identity are false in a reachable state: the allocator or revoker who also redeems is a redeemer, and its reference stands in the record; cured by Term redeemer's identity (a reference carried in another role is that role's)
 - 2026-11-28 — Final Critique 21, a delta round, frozen at fbfecb18 — foundational count 0, clean

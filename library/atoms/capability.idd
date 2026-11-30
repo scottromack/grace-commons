@@ -286,7 +286,7 @@ Term revocable: the capability's status EQUALS allocated and the capability is n
 
 Term reason: the [Revoke] input the capability keeps as revocation reason — a [Reason].
 
-Term filter: the selection a [Read] call scopes the answer by — a [Filter] naming capability id, capability token (matched by its token digest), allocator reference, any combination of them OR no field; a capability matches a filter when it carries EVERY value the filter names (String 1) and the filter names no other field, so a filter naming no field matches EVERY capability; consumed per call, never stored.
+Term filter: the selection a [Read] call scopes the answer by — a [Filter] naming capability id, capability token (matched by its token digest), allocator reference, any combination of them OR no field; a capability matches a filter when it carries EVERY value the filter names (String 1) and the filter names no other field and one value for each field it names, so a filter naming no field matches EVERY capability; consumed per call, never stored.
 
 Term liveness query: any query for the capabilities still redeemable — the administrative surfaces, and the auditor's triage.
 
@@ -343,7 +343,7 @@ Operation 2: [Allocate] MUST stand the capability in allocated.
 Operation 4: IF allocator reference EQUALS blank THEN [Allocate] MUST answer invalid-request.
 Operation 5: IF scope EQUALS blank THEN [Allocate] MUST answer invalid-request.
 Operation 6: IF max redemptions EQUALS blank THEN [Allocate] MUST apply the single-use default.
-Operation 7: [Allocate] MUST accept a max redemptions ONLY IF the max redemptions EXCEEDS zero.
+Operation 7: [Allocate] MUST accept a supplied max redemptions ONLY IF the max redemptions EXCEEDS zero.
 Operation 8: IF zero EXCEEDS max redemptions THEN [Allocate] MUST answer invalid-request.
 Operation 9: IF max redemptions EQUALS zero THEN [Allocate] MUST answer invalid-request.
 Operation 10: IF lifespan EQUALS blank THEN [Allocate] MUST apply the default capability lifespan.
@@ -513,7 +513,7 @@ The case space, and the rule that owns each case:
 | Call | Case | Answer | Effect on the database |
 |---|---|---|---|
 | [Read] | a filter naming capability id, capability token, allocator reference, any combination or none | the matching capabilities, each carrying its effective status and capability id | none (Operation 50, Operation 51, Operation 74, Term filter) |
-| [Read] | a filter naming a blank value or a value over the cap, a field other than capability id, capability token and allocator reference, or two values for one field | no capability | none (Operation 50, Operation 68, Operation 77, Operation 78) |
+| [Read] | a filter naming a blank value or a value over the cap, a field other than capability id, capability token and allocator reference, or two values for one field | no capability: the empty answer, since [Read] declares no refusal | none (Operation 50, Operation 68, Operation 77, Operation 78) |
 
 #### Filter
 
@@ -656,7 +656,7 @@ Term token entropy: 128 bits of cryptographically secure random material — the
 
 #### Now
 
-The current clock reading every action consumes — the pipeline's `clock_t`, injected at the I/O (input and output) seam, never read inside a transition and never a signature parameter. It stamps the immutable write timestamps ([Allocation Instant], [Redemption Instant], [Revocation Instant]) and drives the pure expiry derivation in guards and [Read] (no write).
+The current clock reading every action consumes — the pipeline's `clock_t`, injected at the input and output seam, never read inside a transition and never a signature parameter. It stamps the immutable write timestamps ([Allocation Instant], [Redemption Instant], [Revocation Instant]) and drives the pure expiry derivation in guards and [Read] (no write).
 
 Kind:         Parameter
 Parameter of: Allocate, Redeem, Revoke and Read
@@ -723,7 +723,7 @@ Non-goal 28: The atom MUST NOT reconcile two readers disagreeing across the dead
 Non-goal 29: A deployment re-scoping an authorization MUST call [Allocate].
 ```
 
-NOTE: the owners — an audit pattern (Non-goal 5, Non-goal 6); the composing pattern that delivers the capability token (Non-goal 7, Non-goal 8; Composition note 5); the app's permission (Non-goal 13); an invitation pattern (Non-goal 15); a tamper-evidence pattern (Non-goal 19); a retention pattern (Non-goal 21, Non-goal 22); the deployment (Non-goal 23, Non-goal 29); an attestation pattern (Non-goal 25); Execution Contract Logic confinement 7 (Non-goal 28).
+NOTE: the owners — an audit pattern (Non-goal 5, Non-goal 6, Non-goal 17); a composing pattern that owns the scope's meaning (Non-goal 3; Composition note 2) and one that wants a stronger replay bound (Non-goal 24); the composing pattern that delivers the capability token (Non-goal 7, Non-goal 8; Composition note 5); the caller of [Allocate] (Non-goal 9, Non-goal 10); a notification pattern (Non-goal 11, Non-goal 12); the app's permission (Non-goal 1, Non-goal 13); an invitation pattern (Non-goal 15); a tamper-evidence pattern (Non-goal 19); a retention pattern (Non-goal 21, Non-goal 22); the deployment (Non-goal 23, Non-goal 29); an attestation pattern (Non-goal 25, Non-goal 26); Execution Contract Logic confinement 7 (Non-goal 28).
 
 ```
 Composition note 2: A composing pattern MUST own the scope's meaning.
@@ -752,9 +752,9 @@ The window closes with two redemptions unspent. **Nothing is called and nothing 
 
 ### Regulated adversarial scenarios
 
-- **Regulator audit — who authorized a disclosure.** An auditor asks under what authority a document was released. The database yields the capability: the capability token digest, `allocator_ref: share_svc_s02`, `scope: "read::document::doc_d448"`, `max_redemptions: 5`, allocation instant, expiry instant. Invariant 1.1 is the answer — the envelope is immutable and readable from one record. What the database *cannot* answer is who fetched the document, and the auditor must be told that up front: attribution for the redemption side lives in the composing audit pattern, never here (Invariant 5.2, Composition note 4).
+- **Regulator audit — who authorized a disclosure.** An auditor asks under what authority a document was released. The capability records yield the capability, read as Generation acceptance reads them and not through [Read], whose filter names no scope (Operation 77): the capability token digest, `allocator_ref: share_svc_s02`, `scope: "read::document::doc_d448"`, `max_redemptions: 5`, allocation instant, expiry instant. Invariant 1.1 is the answer — the envelope is immutable and readable from one record. What the database *cannot* answer is who fetched the document, and the auditor must be told that up front: attribution for the redemption side lives in the composing audit pattern, never here (Invariant 5.2, Composition note 4).
 - **Disputed reset — the account owner denies resetting.** The database shows the capability carrying the digest of `cap_tok_7f3a` allocated to `recovery_svc_r01` at `09:00`, redeemed at `09:12`, exhausted. It does not show who redeemed it, and no amount of reading will make it. That is the structural finding, not a gap: the capability is evidence that *someone holding the link* reset the password within the window, which is exactly what a bearer credential attests (Invariant 3.4, Invariant 5.3).
-- **Breach triage — which capabilities are still redeemable.** Tokens appear in an exposed log. The investigator reads each record's effective status against the investigation clock: which are live, which lapsed, which exhausted or revoked. Every live one is revoked with attribution. The lapsed ones **cannot** be revoked — they answer [Already Terminal] — so the attributed closure a session atom's breach response can record is not available here, and the triage record has to lean on the composing audit pattern instead (Operation 38).
+- **Breach triage — which capabilities are still redeemable.** Tokens appear in an exposed log. The investigator reads each record's effective status against the read-time clock: which are live, which lapsed, which exhausted or revoked. Every live one is revoked with attribution. The lapsed ones **cannot** be revoked — they answer [Already Terminal] — so the attributed closure a session atom's breach response can record is not available here, and the triage record has to lean on the composing audit pattern instead (Operation 38).
 
 ---
 
@@ -785,7 +785,7 @@ This atom's acceptance is provable: an external auditor clears it from the capab
 
 ```
 Check 1.1: An auditor MUST find EVERY capability's allocator reference, scope, max redemptions, allocation instant and expiry instant present (Invariant 5.1, Invariant 10.1).
-Check 1.2: An auditor MUST find one capability token digest, allocator reference, scope, max redemptions, allocation instant and expiry instant per capability the database retains, across the capability's whole life while retained (Invariant 1.1, Invariant 8.1, Invariant 12.4; Execution Contract Generation acceptance 1).
+Check 1.2: An auditor MUST find one value of each of capability token digest, allocator reference, scope, max redemptions, allocation instant and expiry instant per capability the database retains, across the capability's whole life while retained (Invariant 1.1, Invariant 8.1, Invariant 12.4; Execution Contract Generation acceptance 1).
 Check 2.1: An auditor MUST find no capability's remaining redemptions below zero (Invariant 2.5).
 Check 2.2: An auditor MUST find EVERY capability's remaining redemptions no higher than the max redemptions (Invariant 2.3).
 Check 2.3: An auditor MUST find a remaining redemptions of zero AND a redemption instant on EVERY redeemed capability (Invariant 6.1).
@@ -875,7 +875,7 @@ Term cited: malformed: Shared vocabulary.
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-11-30` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -883,10 +883,9 @@ Term cited: malformed: Shared vocabulary.
 </summary>
 
 ```
-status: doing
+status: done — 2026-11-30
 formal: verified — capability.als + 12 twins (the static data model, 2026-06-23; coverage 2026-11-10, unit formal: more coverage for the yes votes); capability.tla + 12 twins (across steps: Invariant 1.1, 2.1, 2.3, 2.5, 4.4, 6.1, 7.1 through 7.3, 9, 10, 11.2, 12.1 and 13.3, Operation 31 and 71, and the two entailed properties, a zero counter only in redeemed and a revoked capability's counter above zero, over every sequence of calls as the clock moves), 2026-11-11; model redraw deferred to Lean: the capability models, Identity 1, 6, 7 and 14 through 17, State 2, 16 and 17, Invariant 1.1 and 12, Operation 72 through 74 and 79, 2026-11-26
-last gate: 2026-11-30 — Final Critique 23, a delta round, frozen at 05bf7689 — foundational count 1, not clean
-foundational: 2026-11-30 — Final Critique 23 — Check 1.2 omits the capability token digest that Invariant 1.1 lists first, so a digest rewritten after the commit that wrote it passes every check of the Proof section and the surface Invariant 1.1 claims verifies five of its six fields; cured by Check 1.2 and the Example's regulator audit naming the capability token digest beside the five
+last gate: 2026-11-30 — Final Critique 24, a delta round, frozen at 6692e153 — foundational count 0, clean
 
 retired labels: 68, listed in [the history](capability.hist.md)
 open: none
