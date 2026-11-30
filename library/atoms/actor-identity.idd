@@ -31,7 +31,7 @@ Term attestation: one recorded binding of an actor to an action — an [Attestat
 
 #### Attestation
 
-The record this atom defines: an immutable, verifiable binding of one action to the actor who authorized it. It carries its [Attestation Id], [Action Reference], [Actor Reference], [Proof], and [Attestation Instant]; nothing about it changes once recorded, and the atom offers no surface to revoke or modify it.
+The record this atom defines: an immutable, verifiable binding of one action to the actor who authorized it. It carries its attestation id, [Action Reference], [Actor Reference], [Proof], and [Attestation Instant]; nothing about it changes once recorded, and the atom offers no surface to revoke or modify it.
 
 Kind: Type
 
@@ -48,16 +48,6 @@ Deleted: Identity 9. Invariant 5.1 owns it.
 ```
 
 NOTE: watch the allocation ban (Identity 3).
-
-Term attestation id: the opaque value naming one attestation — an [Attestation Id].
-
-#### Attestation Id
-
-The opaque, immutable identity of an [Attestation], host-allocated at the I/O seam on [Attest] and never reused. The [Action Reference], [Actor Reference], [Proof], and [Attestation Instant] are properties of the [Attestation], not its identity.
-
-Kind:       Field
-Field of:   Attestation
-Projection: attestation_id
 
 Term action reference: the opaque reference naming what was attested — an [Action Reference]; the host owns what an action is.
 
@@ -209,7 +199,7 @@ Projection: storage-failure
 
 ### Attest
 
-The behavior a composing pattern invokes at action time to record a new [Attestation]. It consumes the supplied [Credential], records the [Proof] the deployment's credential mechanism computed from it at the seam, binds the [Actor Reference] to the [Action Reference], stamps [Attestation Instant], and returns the [Attestation Id]. It always creates a new record — it never modifies an existing one — and never persists the [Credential].
+The behavior a composing pattern invokes at action time to record a new [Attestation]. It consumes the supplied [Credential], records the [Proof] the deployment's credential mechanism computed from it at the seam, binds the [Actor Reference] to the [Action Reference], stamps [Attestation Instant], and returns the attestation id. It always creates a new record — it never modifies an existing one — and never persists the [Credential].
 
 Kind: Operation
 
@@ -369,7 +359,7 @@ Projection: failed-verification
 
 #### Not Known
 
-The outcome [Verify] returns when the supplied [Attestation Id] references no recorded [Attestation] — a lookup miss, not a verification failure. A composing pattern reads it as a missing record, not as a denial of authorship.
+The outcome [Verify] returns when the supplied attestation id references no recorded [Attestation] — a lookup miss, not a verification failure. A composing pattern reads it as a missing record, not as a denial of authorship.
 
 Kind:       Member
 Member of:  the Verify outcome
@@ -396,7 +386,7 @@ Projection: actor-unknown-in-registry
 
 **[Verify] → [Failed Verification] ([Proof Invalid]):** An auditor reviewing a batch of wire authorizations calls `verify(attestation_a44)`. The actor's key has been rotated since the [Attestation] was recorded, the registry kept no historical material, and the registry's current public material for `actor_ref: supervisor_s12` no longer matches the stored [Proof]. The atom returns `failed-verification(proof-invalid)`. The auditor notes the failure; the composing audit workflow escalates for manual review. The [Attestation] record is unchanged — Invariant 1 prevents modification; the failure is a verification-time result, not a record defect.
 
-**[Verify] → [Not Known]:** A composing pattern references an [Attestation Id] that was never written (a partial-failure scenario where the host allocated the id at the seam (Identity 2), [Attest] answered [Storage Failure], and the composing pattern, whose call crossed that seam, cached the id before confirming success). `verify(attestation_a_unknown)` returns not-known — the id is not in the attestation records. This is structurally distinct from [Failed Verification]: the id does not reference any [Attestation]. The composing pattern reads [Not Known] as a missing record, not as a verification failure.
+**[Verify] → [Not Known]:** A composing pattern references an attestation id that was never written (a partial-failure scenario where the host allocated the id at the seam (Identity 2), [Attest] answered [Storage Failure], and the composing pattern, whose call crossed that seam, cached the id before confirming success). `verify(attestation_a_unknown)` returns not-known — the id is not in the attestation records. This is structurally distinct from [Failed Verification]: the id does not reference any [Attestation]. The composing pattern reads [Not Known] as a missing record, not as a verification failure.
 
 ### Read
 
@@ -674,7 +664,7 @@ The mechanic is identical across all five. What differs: the credential mechanis
 
 Three scenarios the atom must survive in regulated contexts:
 
-- **Regulator audit.** A regulator asks *"who confirmed commitment c41?"* The auditor follows the commitment record to its [Attestation Id], calls [Verify], and reads [Actor Reference] from the verified [Attestation]. The verification is performed against stored fields and registry public material, so the answer is provable. Invariants 2 and 3 are the structural answer.
+- **Regulator audit.** A regulator asks *"who confirmed commitment c41?"* The auditor follows the commitment record to its attestation id, calls [Verify], and reads [Actor Reference] from the verified [Attestation]. The verification is performed against stored fields and registry public material, so the answer is provable. Invariants 2 and 3 are the structural answer.
 - **Disputed transaction.** An actor claims they did not authorize an action. The investigator retrieves the [Attestation] and calls [Verify]. If [Verified], the [Proof] binds the named actor to the named action at [Attestation Instant] (Invariant 8). The actor cannot plausibly deny it without claiming credential compromise — an out-of-band investigation a separate pattern governs. If [Failed Verification] with [Proof Invalid] while the registry still holds the material in force at [Attestation Instant], the dispute is upheld and the system's record is corrected, the [Attestation] itself unchanged (Invariant 1.1); after a rotation the registry kept no history of, [Proof Invalid] says nothing about who authorized the action (Registry view 1).
 - **Compromised credential discovered.** A [Credential] is later determined to have been compromised before some date. The atom does *not* retroactively invalidate attestations made with that [Credential] — Invariant 1 forbids modifying recorded attestations, and Invariant 8 is conditional on credential integrity. Reinterpretation of attestations made during the compromise window belongs to a composing pattern that discloses compromises, which produces *new* records that reframe the previously-verified attestations as untrustworthy. The atom's attestation records remain immutable; the meaning of its records changes via composition, not via mutation.
 
@@ -750,9 +740,9 @@ Term cadences: empty.
 
 Term qualifiers: migrated — rewritten in GRACE lang v0.35 (2026-09-12); uncompromised — a credential no disclosure names as compromised at or before the instant in question.
 
-Term terms: actor, now, verification set, attestation, attestation id, action reference, action content, actor reference, seam, transition, business caller, attested, proof, attestation instant, credential, public material, current material, attestation field, cryptographic material, registry answer, registry view, credential check, proof check, verification failure, string cap, string input, revocation status, admitted attest, era, current material at attestation instant.
+Term terms: actor, now, verification set, attestation, action reference, action content, actor reference, seam, transition, business caller, attested, proof, attestation instant, credential, public material, current material, attestation field, cryptographic material, registry answer, registry view, credential check, proof check, verification failure, string cap, string input, revocation status, admitted attest, era, current material at attestation instant.
 
-Term cited: actor id: Shared vocabulary.
+Term cited: actor id, attestation id: Shared vocabulary.
 
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above (kramdown
@@ -769,7 +759,6 @@ Term cited: actor id: Shared vocabulary.
 [Actor Id]: #actor-id
 [Action Reference]: #action-reference
 [Actor Reference]: #actor-reference
-[Attestation Id]: #attestation-id
 [Proof]: #proof
 [Attestation Instant]: #attestation-instant
 [Credential]: #credential

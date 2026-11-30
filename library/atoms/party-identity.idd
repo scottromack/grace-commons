@@ -53,8 +53,6 @@ Term verification event: the record of one identity check — its method, result
 
 Term transition record: the party events record a transitioning action appends through the atom's journal need (Operation 62) — one transition of one party, carrying the party id, the prior state, the new state, the acting reference, the instant and, for a reasoned action, the reason; the journal keeps it, not the party.
 
-Term event id: the value the journal's append answers for the party events record an admitted action appended (Operation 62), a transition record among them — an [Event Id]; the journal need's arm event_id.
-
 Term journal order: the order the app's journal reads the party events back in, the place each append answered (Bonds journal 2).
 
 Term enrollment field: name | date of birth | document type | document reference | enrollment instant | enrolling actor reference — what a party carries from enrollment and the atom never changes.
@@ -99,7 +97,7 @@ Projection: verification_event
 
 #### Transition Record
 
-One party events record a transitioning action appends through the atom's journal need (Operation 62): one transition of one party, carrying the [Party Id], the [Prior State], the [New State], the acting reference, the instant and — for a suspend, a reinstate or a close — a [Reason], and named by the [Event Id] the journal's append answers. The journal keeps it; the party carries none.
+One party events record a transitioning action appends through the atom's journal need (Operation 62): one transition of one party, carrying the [Party Id], the [Prior State], the [New State], the acting reference, the instant and — for a suspend, a reinstate or a close — a [Reason], and named by the event id the journal's append answers. The journal keeps it; the party carries none.
 
 Kind: Type
 
@@ -222,14 +220,6 @@ The instant the check was recorded, stamped from [Now]. Advisory: insertion orde
 Kind:       Field
 Field of:   Verification Event
 Projection: verified_at
-
-#### Event Id
-
-The value the journal's append answers for the party events record an admitted action appended, a transition record among them. Answered directly by every transitioning action, so an attestation binds to one specific suspension rather than to whichever was most recent when the caller looked.
-
-Kind:       Field
-Field of:   Transition Record
-Projection: event_id
 
 #### Prior State
 
@@ -845,7 +835,7 @@ NOTE: Invariant 1.1 owes no check here: Execution Contract Database 6 binds the 
 
 Term permitted transition: unverified-to-verified | verified-to-suspended | suspended-to-verified | unverified-to-closed | verified-to-closed | suspended-to-closed — every transition a transition record may record.
 
-Term cited: party id, actor id, party events: Shared vocabulary.
+Term cited: party id, actor id, party events, event id: Shared vocabulary.
 
 Term committed version: a record as it stood at the commit that wrote it, as Execution Contract Generation acceptance 1 declares it.
 
@@ -882,7 +872,7 @@ Term cadences: empty.
 
 Term qualifiers: migrated — rewritten in GRACE lang v0.40 (2026-09-13).
 
-Term terms: party, verify answer, verification event, transition record, event id, journal order, suspension mark, verification place, mark-keeping action, assigned id, enrollment field, acting reference, reference, database instance, seam, transition, now, date form, date of birth start, party action, transitioning action, state, state check, required string input, fresh verification, insertion order, length bound, reasoned action, evidence reference, query axes, admitted enroll, admitted verify, admitted suspend, admitted reinstate, admitted close, admitted read, string input, blank, verification result, committed version.
+Term terms: party, verify answer, verification event, transition record, journal order, suspension mark, verification place, mark-keeping action, assigned id, enrollment field, acting reference, reference, database instance, seam, transition, now, date form, date of birth start, party action, transitioning action, state, state check, required string input, fresh verification, insertion order, length bound, reasoned action, evidence reference, query axes, admitted enroll, admitted verify, admitted suspend, admitted reinstate, admitted close, admitted read, string input, blank, verification result, committed version.
 
 Term cited: Execution Contract Database 1 through 7 — one transaction per action, guards read inside it, committed means kept, the database never edits, every committed version stays readable, an atom's no-removal rules bind its own actions, every call goes to one database instance. Execution Contract Error model 1 — a lost answer is none of the three. Execution Contract Generation acceptance 1 — a check comparing a record with an earlier state reads its committed versions. Execution Contract Input 2 — a bound is a default cap. Execution Contract Logic confinement 7 — the clock's guarantees are the deployment's. Execution Contract Logic confinement 11 — now is the clock reading at the call. Execution Contract Order 1 — commits have one order. Execution Contract Query 1 through 4 — a filter carries one value of its axis or a range, a range holds both its ends, a record without the filtered value fails the filter, filters combine as all-of. Execution Contract Read 4 — a rule saying what an action does holds only for a call the action admits. Execution Contract Refusal 1 — the refusal listed first answers.
 
@@ -913,7 +903,6 @@ Term cited: Execution Contract Database 1 through 7 — one transaction per acti
 [Verification Result]: #verification-result
 [Evidence Reference]: #evidence-reference
 [Verification Instant]: #verification-instant
-[Event Id]: #event-id
 [Prior State]: #prior-state
 [New State]: #new-state
 [Reason]: #reason

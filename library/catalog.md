@@ -14,7 +14,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 ## Atoms
 
-**[Actor Identity](./atoms/actor-identity.idd)** (818 lines). Actor Identity answers one question: "who authorized this action, and can you prove it?"
+**[Actor Identity](./atoms/actor-identity.idd)** (807 lines). Actor Identity answers one question: "who authorized this action, and can you prove it?"
 
 - Mints actor id. Offers key actor id.
 
@@ -22,7 +22,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints step id. Needs key actor id. Offers key step id.
 
-**[Assignment](./atoms/assignment.idd)** (669 lines). Assignment records who is responsible for a piece of work, and keeps the history of everyone who has held that responsibility.
+**[Assignment](./atoms/assignment.idd)** (658 lines). Assignment records who is responsible for a piece of work, and keeps the history of everyone who has held that responsibility.
 
 - Needs key task id; key actor id; journal assignment events.
 
@@ -34,7 +34,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints capability id. Needs key actor id. Offers key capability id.
 
-**[Capacity Constraint Enforcement](./atoms/capacity-constraint-enforcement.idd)** (1174 lines). Capacity Constraint Enforcement holds one number against another.
+**[Capacity Constraint Enforcement](./atoms/capacity-constraint-enforcement.idd)** (1163 lines). Capacity Constraint Enforcement holds one number against another.
 
 - Mints pool id. Needs journal pool events. Offers key pool id.
 
@@ -86,7 +86,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs guard critical section key; key invocation id; journal closing record.
 
-**[Event Log](./atoms/event-log.idd)** (546 lines). Event Log is an append-only record: what is written to it stays in the order it arrived, and by design the log itself never changes or removes it.
+**[Event Log](./atoms/event-log.idd)** (535 lines). Event Log is an append-only record: what is written to it stays in the order it arrived, and by design the log itself never changes or removes it.
 
 - Offers journal.
 
@@ -146,11 +146,11 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - No bond lines yet.
 
-**[Party Identity](./atoms/party-identity.idd)** (969 lines). Party Identity is a lasting, verifiable identity record for an external party — a customer, a patient, a counterparty or a beneficial owner (the person who ultimately owns or controls a company).
+**[Party Identity](./atoms/party-identity.idd)** (958 lines). Party Identity is a lasting, verifiable identity record for an external party — a customer, a patient, a counterparty or a beneficial owner (the person who ultimately owns or controls a company).
 
 - Mints party id. Needs key actor id; journal party events. Offers key party id.
 
-**[Permissions](./atoms/permissions.idd)** (662 lines). Permissions answers one question: "is this actor allowed to do this thing right now?"
+**[Permissions](./atoms/permissions.idd)** (651 lines). Permissions answers one question: "is this actor allowed to do this thing right now?"
 
 - Needs key actor id; follow-up Grant. Offers permission opaque.
 

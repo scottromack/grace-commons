@@ -54,8 +54,6 @@ Term pool: one bounded resource with a declared maximum and a running total — 
 
 Term pool id: the opaque value naming one pool — a [Pool Id]; deployment-allocated at the seam, compared by exact byte identity.
 
-Term event id: the value the journal's append answers for the audit event an admitted call appended — an [Event Id]; the journal need's arm event_id.
-
 
 Term event class: allocation | release | adjustment | state change — the four kinds of audit event.
 
@@ -244,14 +242,6 @@ Term allocated: the pool's running total — an [Allocated]; changed only by [Al
 One pool events record the atom appends through its journal need for an admitted change: an allocation, a release, an adjustment or a state change. The journal keeps it; the pool carries none.
 
 Kind: Type
-
-#### Event Id
-
-The value the journal's append answers for the audit event an admitted [Allocate], [Release], [Adjust Capacity], [Suspend Pool], [Resume Pool] or [Close Pool] appended; the action answers it, and composing patterns key against it.
-
-Kind:       Field
-Field of:   Audit Event
-Projection: event_id
 
 #### Count
 
@@ -471,7 +461,7 @@ The case space, and the rule that owns each case:
 
 #### Allocate
 
-The behavior that consumes units against a pool, incrementing [Allocated] by [Count] when the pool is [Open] and the bound admits it. Returns the [Event Id]. Rejected [Over Capacity] when [Allocated] + [Count] > [Capacity], [Suspended] or [Closed] when the pool is not [Open].
+The behavior that consumes units against a pool, incrementing [Allocated] by [Count] when the pool is [Open] and the bound admits it. Returns the event id. Rejected [Over Capacity] when [Allocated] + [Count] > [Capacity], [Suspended] or [Closed] when the pool is not [Open].
 
 Kind: Operation
 
@@ -522,7 +512,7 @@ Projection: over-capacity
 
 #### Release
 
-The behavior that returns units to a pool, decrementing [Allocated] by [Count]. Admitted in every state ([Open], [Suspended], [Closed]) so in-flight allocations can be unwound. Returns the [Event Id]; rejected [Over Release] when [Count] > [Allocated].
+The behavior that returns units to a pool, decrementing [Allocated] by [Count]. Admitted in every state ([Open], [Suspended], [Closed]) so in-flight allocations can be unwound. Returns the event id; rejected [Over Release] when [Count] > [Allocated].
 
 Kind: Operation
 
@@ -565,7 +555,7 @@ Projection: over-release
 
 #### Adjust Capacity
 
-The behavior that revises a pool's [Capacity] to a [New Capacity] without changing [Allocated]. Permitted while not [Closed], when [New Capacity] differs from the current [Capacity] and is ≥ [Allocated]. Returns the [Event Id]; rejected [Over Allocated] when [New Capacity] < [Allocated], [Invalid Request] on a no-op, [Closed] when the pool is closed.
+The behavior that revises a pool's [Capacity] to a [New Capacity] without changing [Allocated]. Permitted while not [Closed], when [New Capacity] differs from the current [Capacity] and is ≥ [Allocated]. Returns the event id; rejected [Over Allocated] when [New Capacity] < [Allocated], [Invalid Request] on a no-op, [Closed] when the pool is closed.
 
 Kind: Operation
 
@@ -613,7 +603,7 @@ Projection: over-allocated
 
 #### Suspend Pool
 
-The behavior that moves a pool [Open] → [Suspended], halting new allocations while still admitting [Release] and [Adjust Capacity]. Returns the [Event Id]; rejected [Not Open] if already suspended, [Already Closed] if closed.
+The behavior that moves a pool [Open] → [Suspended], halting new allocations while still admitting [Release] and [Adjust Capacity]. Returns the event id; rejected [Not Open] if already suspended, [Already Closed] if closed.
 
 Kind: Operation
 
@@ -656,7 +646,7 @@ Projection: not-open
 
 #### Resume Pool
 
-The behavior that moves a pool [Suspended] → [Open], readmitting allocations. Returns the [Event Id]; rejected [Not Suspended] if already open, [Already Closed] if closed.
+The behavior that moves a pool [Suspended] → [Open], readmitting allocations. Returns the event id; rejected [Not Suspended] if already open, [Already Closed] if closed.
 
 Kind: Operation
 
@@ -699,7 +689,7 @@ Projection: not-suspended
 
 #### Close Pool
 
-The behavior that moves a pool to the terminal [Closed] state. New allocations and capacity adjustments are refused thereafter; [Release] is still admitted. Returns the [Event Id]; rejected [Already Closed] if already closed.
+The behavior that moves a pool to the terminal [Closed] state. New allocations and capacity adjustments are refused thereafter; [Release] is still admitted. Returns the event id; rejected [Already Closed] if already closed.
 
 Kind: Operation
 
@@ -1080,9 +1070,9 @@ Term cadences: empty.
 
 Term qualifiers: migrated — rewritten in GRACE lang v0.36 (2026-09-12).
 
-Term terms: actor reference, state, declaration instant, declaring actor reference, declaration reason, event id, prior capacity, prior state, new state, allocating actor reference, releasing actor reference, adjusting actor reference, acting actor reference, suspending actor reference, resuming actor reference, closing actor reference, reason, purge boundary, state change pair, audit-log read, pool, pool id, event class, seam, transition, now, business caller, capacity, allocated, available, count, whole count, positive count, requested total, released total, new capacity, pool state, addressed action, state-changing action, writing action, addressed writing action, pool snapshot, audit event, declaration field, opening balance, closing balance, recording instant, colliding write, integer width, attribution surface, reason cap, actor reference cap, control character, zero-width character, bidi-override character, maximum length.
+Term terms: actor reference, state, declaration instant, declaring actor reference, declaration reason, prior capacity, prior state, new state, allocating actor reference, releasing actor reference, adjusting actor reference, acting actor reference, suspending actor reference, resuming actor reference, closing actor reference, reason, purge boundary, state change pair, audit-log read, pool, pool id, event class, seam, transition, now, business caller, capacity, allocated, available, count, whole count, positive count, requested total, released total, new capacity, pool state, addressed action, state-changing action, writing action, addressed writing action, pool snapshot, audit event, declaration field, opening balance, closing balance, recording instant, colliding write, integer width, attribution surface, reason cap, actor reference cap, control character, zero-width character, bidi-override character, maximum length.
 
-Term cited: pool events: Shared vocabulary.
+Term cited: pool events, event id: Shared vocabulary.
 
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above (kramdown
@@ -1108,7 +1098,6 @@ Term cited: pool events: Shared vocabulary.
 [Declaration Instant]: #declaration-instant
 [Declaring Actor Reference]: #declaring-actor-reference
 [Declaration Reason]: #declaration-reason
-[Event Id]: #event-id
 [Count]: #count
 [Opening Balance]: #opening-balance
 [Closing Balance]: #closing-balance

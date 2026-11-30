@@ -37,19 +37,9 @@ Term event: one recorded fact in the log — an [Event]; fixed in place once lan
 
 #### Event
 
-One entry in one [Stream] of an [Event Log]; it carries its [Event Id], [Stream], [Sequence Number], [Recording Instant] and [Data].
+One entry in one [Stream] of an [Event Log]; it carries its event id, [Stream], [Sequence Number], [Recording Instant] and [Data].
 
 Kind: Type
-
-Term event id: the opaque value naming one event — an [Event Id]; allocated once, never again.
-
-#### Event Id
-
-Allocated by the host at the seam on [Append]; one event id names one event in the whole instance, whatever the event's [Stream] (Invariant 6.1). It supports equality but carries no ordering — ordering is [Sequence Number]'s job.
-
-Kind:       Field
-Field of:   Event
-Projection: event_id
 
 Term seam: the atom's I/O (input and output) boundary as Execution Contract Logic confinement 14 declares it; the host injects the clock reading and the event id here, and the app supplies the stream.
 Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it.
@@ -162,7 +152,7 @@ A read of the database that fails answers state-unavailable on either action ins
 
 ### Append
 
-The behavior a composing pattern invokes to record a new [Event] at the end of the supplied [Stream]. It carries the stream and the stream's [Next Sequence Number] into the [Event] and raises that number by one, stamps [Recording Instant], and returns the [Event Id] and the [Sequence Number] the event carries. It is the only way data enters the log.
+The behavior a composing pattern invokes to record a new [Event] at the end of the supplied [Stream]. It carries the stream and the stream's [Next Sequence Number] into the [Event] and raises that number by one, stamps [Recording Instant], and returns the event id and the [Sequence Number] the event carries. It is the only way data enters the log.
 
 Kind: Operation
 
@@ -212,7 +202,7 @@ Each example names the stream the app supplies at the seam; the call itself carr
 
 #### Appended
 
-The answer [Append] gives once the call is admitted (Operation 4, Operation 23): the [Event Id] and the [Sequence Number] the new [Event] carries. The [Event] has landed.
+The answer [Append] gives once the call is admitted (Operation 4, Operation 23): the event id and the [Sequence Number] the new [Event] carries. The [Event] has landed.
 
 Kind:       Member
 Member of:  the Append answer
@@ -486,9 +476,9 @@ Term cadences: empty.
 
 Term qualifiers: migrated — rewritten in GRACE lang v0.35 (2026-09-11); landed (declared once, at `Term landed`; cited here by GRACE-lang Closed vocabulary 15).
 
-Term terms: event id, seam, now, transition, business caller, event, stream, supplied stream, sequence number, recording instant, data, log name, next sequence number, landed, event field, query, payload cap, committed version.
+Term terms: seam, now, transition, business caller, event, stream, supplied stream, sequence number, recording instant, data, log name, next sequence number, landed, event field, query, payload cap, committed version.
 
-Term cited: malformed, omitted: Shared vocabulary.
+Term cited: malformed, omitted, event id: Shared vocabulary.
 
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above (kramdown
@@ -499,7 +489,6 @@ Term cited: malformed, omitted: Shared vocabulary.
 [Event]: #event
 [Append]: #append
 [Read]: #read
-[Event Id]: #event-id
 [Sequence Number]: #sequence-number
 [Recording Instant]: #recording-instant
 [Data]: #data

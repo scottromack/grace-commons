@@ -33,7 +33,7 @@ Term assignment: one binding of a unit of work to a responsible actor — an [As
 
 #### Assignment
 
-The record this atom defines: a binding of a unit of work to the actor responsible for completing it. It carries its [Assignment Id], [Task Reference], [Assignee Reference], [Assignment Instant], [Status], and — where applicable — [Recall Instant] or [Transfer Instant]. The [Assignment Id], [Task Reference], [Assignee Reference], and [Assignment Instant] are immutable from creation. Its status field holds one of [Active], [Recalled], or [Transferred]; at most one [Assignment] per task is [Active] at any time.
+The record this atom defines: a binding of a unit of work to the actor responsible for completing it. It carries its assignment id, [Task Reference], [Assignee Reference], [Assignment Instant], [Status], and — where applicable — [Recall Instant] or [Transfer Instant]. The assignment id, [Task Reference], [Assignee Reference], and [Assignment Instant] are immutable from creation. Its status field holds one of [Active], [Recalled], or [Transferred]; at most one [Assignment] per task is [Active] at any time.
 
 Kind: Type
 
@@ -43,16 +43,6 @@ Identity 2: The host MUST allocate an assignment id at the atom's seam.
 Identity 6: The atom MUST NOT identify an assignment by the task reference.
 Identity 7: The atom MUST NOT identify an assignment by the task reference with the assignee reference.
 ```
-
-Term assignment id: the opaque value naming one assignment — an [Assignment Id].
-
-#### Assignment Id
-
-The opaque, immutable identity of an [Assignment], host-allocated from injected id material at the I/O seam and never reused. The [Task Reference] and [Assignee Reference] are properties of the [Assignment], not its identity.
-
-Kind:       Field
-Field of:   Assignment
-Projection: assignment_id
 
 Term task reference: the task id naming the unit of work — a [Task Reference]; the host owns what a task is.
 
@@ -187,7 +177,7 @@ Projection: invalid-request
 
 #### Not Known
 
-The refusal [Recall] or [Reassign] returns when the supplied [Assignment Id] references no known [Assignment]. A lookup miss, distinct from a state rejection.
+The refusal [Recall] or [Reassign] returns when the supplied assignment id references no known [Assignment]. A lookup miss, distinct from a state rejection.
 
 Kind:       Member
 Member of:  the resolving-action rejection
@@ -214,7 +204,7 @@ Projection: storage-failure
 
 ### Assign
 
-The behavior that binds a unit of work to a responsible actor, recording a new [Assignment]. It assigns a fresh [Assignment Id] from injected id material at the seam, sets [Task Reference], [Assignee Reference], and [Assignment Instant] = [Now], enters the [Assignment] in [Active], and returns the [Assignment Id] (or a rejection naming the failed precondition). It refuses [Already Assigned] if an [Active] [Assignment] already exists for the [Task Reference].
+The behavior that binds a unit of work to a responsible actor, recording a new [Assignment]. It assigns a fresh assignment id from injected id material at the seam, sets [Task Reference], [Assignee Reference], and [Assignment Instant] = [Now], enters the [Assignment] in [Active], and returns the assignment id (or a rejection naming the failed precondition). It refuses [Already Assigned] if an [Active] [Assignment] already exists for the [Task Reference].
 
 Kind: Operation
 
@@ -317,7 +307,7 @@ Operation 53: IF [Recall For Task] stands an assignment in recalled THEN [Recall
 
 ### Reassign
 
-The behavior that hands an [Active] [Assignment] off to a new actor. It moves the old [Assignment] [Active] → [Transferred] (stamping [Transfer Instant]) and creates a new [Active] [Assignment] for the same [Task Reference] with the [New Assignee Reference]; it returns the new [Assignment Id].
+The behavior that hands an [Active] [Assignment] off to a new actor. It moves the old [Assignment] [Active] → [Transferred] (stamping [Transfer Instant]) and creates a new [Active] [Assignment] for the same [Task Reference] with the [New Assignee Reference]; it returns the new assignment id.
 
 Kind: Operation
 
@@ -602,9 +592,9 @@ Term cadences: empty.
 
 Term qualifiers: migrated — rewritten in GRACE lang v0.35 (2026-09-12).
 
-Term terms: assignment, assignment id, task reference, assignee reference, seam, transition, business caller, now, status, assignment instant, recall instant, transfer instant, new assignee reference, recording commit, terminal status.
+Term terms: assignment, task reference, assignee reference, seam, transition, business caller, now, status, assignment instant, recall instant, transfer instant, new assignee reference, recording commit, terminal status.
 
-Term cited: task id, actor id, assignment events: Shared vocabulary.
+Term cited: task id, actor id, assignment events, assignment id: Shared vocabulary.
 
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above (kramdown
@@ -618,7 +608,6 @@ Term cited: task id, actor id, assignment events: Shared vocabulary.
 [Reassign]: #reassign
 [Active For]: #active-for
 [History For]: #history-for
-[Assignment Id]: #assignment-id
 [Task Reference]: #task-reference
 [Assignee Reference]: #assignee-reference
 [Assignment Instant]: #assignment-instant

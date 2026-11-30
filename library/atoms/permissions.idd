@@ -38,16 +38,6 @@ Identity 7: A subject reference MUST NOT hold two active grants over one action 
 Identity 8: [Revoke] MUST reach EXACTLY ONE grant.
 ```
 
-Term grant id: the opaque value naming one grant — a [Grant Id]; the handle revocation takes.
-
-#### Grant Id
-
-The opaque, immutable identity of a grant, host-allocated at the I/O seam on [Grant] and never reused. The [Subject Reference] and [Action Scope] are properties of the grant, not its identity; the id is the handle [Revoke] uses.
-
-Kind:       Field
-Field of:   Permissions
-Projection: grant_id
-
 Term subject reference: the actor id naming who holds the grant — a [Subject Reference]; the actor registry is a separate concept.
 
 #### Subject Reference
@@ -152,7 +142,7 @@ Projection: storage-failure
 
 ### Grant
 
-The behavior an administrator or composing pattern invokes to record a new grant binding a [Subject Reference] to an [Action Scope]. Where no active grant matches the pair, it allocates a fresh [Grant Id], stamps [Grant Instant], records the grant in [Active], and returns the [Grant Id]. A pair an active grant already matches is no ground for refusal and no ground for a second record: the call answers the [Grant Id] of the grant in force and writes nothing, so a (subject, scope) pair is held once.
+The behavior an administrator or composing pattern invokes to record a new grant binding a [Subject Reference] to an [Action Scope]. Where no active grant matches the pair, it allocates a fresh grant id, stamps [Grant Instant], records the grant in [Active], and returns the grant id. A pair an active grant already matches is no ground for refusal and no ground for a second record: the call answers the grant id of the grant in force and writes nothing, so a (subject, scope) pair is held once.
 
 Kind: Operation
 
@@ -196,7 +186,7 @@ Projection: invalid-request
 
 ### Revoke
 
-The behavior that withdraws a recorded grant, by id. It moves the grant at [Grant Id] from [Active] to [Revoked] and stamps [Revocation Instant]. Revocation is terminal: a grant already in [Revoked] is rejected with [Not Active].
+The behavior that withdraws a recorded grant, by id. It moves the grant at grant id from [Active] to [Revoked] and stamps [Revocation Instant]. Revocation is terminal: a grant already in [Revoked] is rejected with [Not Active].
 
 Kind: Operation
 
@@ -227,7 +217,7 @@ Where two [Revoke] cases hold at once, the refusal listed first on [Revoke]'s re
 
 #### Not Known
 
-The refusal [Revoke] returns when the supplied [Grant Id] references no grant the database holds, an id over the string cap or one that is not a string among them (String 8).
+The refusal [Revoke] returns when the supplied grant id references no grant the database holds, an id over the string cap or one that is not a string among them (String 8).
 
 Kind:       Member
 Member of:  the Revoke rejection
@@ -599,9 +589,9 @@ Term cadences: empty.
 
 Term qualifiers: migrated — rewritten in GRACE lang v0.35 (2026-09-12).
 
-Term terms: grant record, live at an instant, grant id, subject reference, seam, transition, business caller, now, string cap, status, grant instant, revocation instant, pair, grant set, active grant set, high-assurance deployment.
+Term terms: grant record, live at an instant, subject reference, seam, transition, business caller, now, string cap, status, grant instant, revocation instant, pair, grant set, active grant set, high-assurance deployment.
 
-Term cited: actor id, action scope: Shared vocabulary.
+Term cited: actor id, action scope, grant id: Shared vocabulary.
 
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above (kramdown
@@ -612,7 +602,6 @@ Term cited: actor id, action scope: Shared vocabulary.
 [Revoke]: #revoke
 [Check]: #permitted
 [Read]: #read
-[Grant Id]: #grant-id
 [Subject Reference]: #subject-reference
 [Action Scope]: #action-scope
 [Grant Instant]: #grant-instant

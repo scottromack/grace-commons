@@ -114,6 +114,14 @@ Term consent id: opaque — the one value naming one consent record, minted when
 
 Term order id: opaque — the one value naming one medication order, minted when the order is placed or amended and never reused.
 
+Term assignment id: opaque — the one value naming one assignment of a unit of work to an actor, minted when the assignment is made and never reused.
+
+Term grant id: opaque — the one value naming one grant of an action scope to a subject, minted when the grant is recorded and never reused; the handle a revoke takes.
+
+Term event id: opaque — the one value naming one event of an event log, minted when the event is appended and never reused, one event in the log's whole instance whatever its stream; it carries no order, the event's sequence number does.
+
+Term attestation id: opaque — the one value naming one attestation binding an action to the actor who authorized it, minted when the attestation is recorded and never reused.
+
 Term task events: opaque — the record type of the journal records a to-do app appends for a task's actions; plain, carrying no seal.
 
 Term assignment events: opaque — the record type of the journal records a to-do app appends for an assignment's actions; plain, carrying no seal.
