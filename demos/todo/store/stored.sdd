@@ -1,0 +1,34 @@
+# The generated tests run against a store: each call through the runner, on a store instance seeded with the records the
+# test hands it (Execution Contract, The seeding rule). AI-built and counted in ../CORNERS.md.
+
+Spec: Stored tests (adapter)
+
+Purpose:
+  Run an atom's generated tests, unchanged, against a store: under GRACE_STORE a generated test's import of its service is pointed at the atom's stored service, whose every call opens a store instance holding exactly the records the call is handed, runs through the runner, and is checked to leave the store holding what its writes say.
+
+Owns:
+  ./stored.ts
+  ./swap.mjs
+  ./swap-hooks.mjs
+
+Can modify:
+  ./stored.ts
+  ./swap.mjs
+  ./swap-hooks.mjs
+
+References:
+  ./runner.sdd
+  ./store.sdd
+
+Depends on:
+  ./runner.ts
+  ./memory.ts
+  ./xtdb.ts
+
+Must:
+  Seed each call's instance from the records the test hands it, never a mock; reuse an instance already holding them, or seed a free one again (erase, then put), so the tables a run makes stay few.
+  Check after every call that the store holds what the call's writes say, and nothing a refusal asked.
+  Point only a generated test's import of its own service, and only where GRACE_STORE names a store.
+
+Must not:
+  Edit a generated test or a generated service.

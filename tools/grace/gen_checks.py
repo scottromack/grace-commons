@@ -155,7 +155,8 @@ class History {{
   records() {{ return [...this.store.values()]; }}
   versionsByKey() {{ return [...this.versions.values()]; }}
 }}
-function run(seed: number, steps: number, check: (h: History) => string | null) {{
+async function run(seed: number, steps: number, checks: ((h: History) => string | null)[]) {{
+  const bads: (string | null)[] = checks.map(() => null);
   const rnd = mulberry32(seed); const h = new History(); let next = 1;
   const pick = (xs: any[]) => xs[Math.floor(rnd() * xs.length)];
   const t0 = Date.parse("2026-11-20T09:00:00Z");
@@ -169,7 +170,7 @@ function run(seed: number, steps: number, check: (h: History) => string | null) 
     }});
     const inj = {{ now: new Date(t0 + s * 60000).toISOString().replace(".000Z", "Z"), allocated{T.camel(lx.record)}Id: `n${{next}}`,
       {lx.records}: h.records() }};
-    const r: any = FNS[a.fn](rt, inj, ...args);
+    const r: any = await FNS[a.fn](rt, inj, ...args);
     if (r.tag !== "right") continue;
     if (r.value.writes.some((w: any) => w.tag === "record" && w.value.{key} === inj.allocated{T.camel(lx.record)}Id)) next++;
     if (name === {json.dumps(edit_action)}) {{
@@ -183,14 +184,29 @@ function run(seed: number, steps: number, check: (h: History) => string | null) 
       else if (w.tag === "takeOut") {{ h.store.delete(w.value); h.deleted.add(w.value); }}
       else h.journal.push(w.value);
     }}
-    const bad = check(h);
-    if (bad) return `seed ${{seed}} step ${{s}} ([${{name}}] ${{JSON.stringify(args).slice(0, 120)}}): ${{bad}}`;
+    for (const [i, check] of checks.entries()) {{
+      if (bads[i] !== null) continue;
+      const bad = check(h);
+      if (bad) bads[i] = `seed ${{seed}} step ${{s}} ([${{name}}] ${{JSON.stringify(args).slice(0, 120)}}): ${{bad}}`;
+    }}
+    if (bads.every((b) => b !== null)) break;
   }}
-  return null;
+  return bads;
 }}
-const property = (check: (h: History) => string | null) => {{
-  for (let seed = 1; seed <= {SEEDS}; seed++) {{ const bad = run(seed, {STEPS}, check); if (bad) return bad; }}
-  return null;
+// No check moves a call, so each sequence runs once and every check is read at every step of it; a check's answer
+// is its first failure in seed order, as a run of its own would find. Sequences run eight at a time.
+const CHECKS: ((h: History) => string | null)[] = [];
+let answers: Promise<(string | null)[]> | null = null;
+const property = async (i: number) => {{
+  answers ??= (async () => {{
+    const out: (string | null)[] = CHECKS.map(() => null);
+    for (let seed = 1; seed <= {SEEDS}; seed += 8) {{
+      const runs = await Promise.all(Array.from({{ length: Math.min(8, {SEEDS} - seed + 1) }}, (_, k) => run(seed + k, {STEPS}, CHECKS)));
+      for (const bads of runs) bads.forEach((b, j) => {{ out[j] ??= b; }});
+    }}
+    return out;
+  }})();
+  return (await answers)[i];
 }};
 """
 
@@ -212,9 +228,11 @@ def gen_checks(lx: R.Lexicon, text: str, res: dict, grp: dict) -> tuple[str, lis
     for label, body in checks(text):
         try:
             pred = predicate(lx, body, edit_action)
-            tests.append(f"test({json.dumps(label + ' holds over ' + str(SEEDS) + ' seeded sequences of ' + str(STEPS) + ' calls')}, () => {{\n"
+            i = len(tests)
+            tests.append(f"CHECKS.push((h) => {pred});\n"
+                         f"test({json.dumps(label + ' holds over ' + str(SEEDS) + ' seeded sequences of ' + str(STEPS) + ' calls')}, async () => {{\n"
                          f"  // {label}: {body}\n"
-                         f"  assert.equal(property((h) => {pred}), null);\n}});\n")
+                         f"  assert.equal(await property({i}), null);\n}});\n")
         except Stop as e:
             stops.append(f"{label}: {e}")
     return harness(lx, ps, edit_action, desc_field) + "\n" + "\n".join(tests), stops, len(tests)

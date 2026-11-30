@@ -65,7 +65,7 @@ export interface Read {
 
 
 /**
- * What the journal need is handed for one admitted call; the task events record itself is opaque (Declarations), so the journal's offer gives it its form
+ * What the journal need is handed for one admitted call; the task events record itself is opaque (Shared vocabulary), so the journal's offer gives it its form
  */
 export interface Event {
   /**

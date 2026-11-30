@@ -111,7 +111,8 @@ def main(argv: list[str]) -> int:
         "// A shim the build writes: the generated tests' runtime, pointed at the render's runtime (AI-built).\n"
         'export { rt } from "../../runtime/runtime.js";\n', encoding="utf-8")
     model_src, seam_src, service_src = f"{atom}.ts", f"{atom}_seam.ts", f"{atom}_service.ts"
-    for f in (model_src, seam_src, service_src, f"{atom}.test.ts"):
+    store_src = f"{atom.replace('-', '_')}_store.ts"
+    for f in (model_src, seam_src, service_src, f"{atom}.test.ts", store_src):
         if not (gen / f).exists():
             raise SystemExit(f"stop: the built dir holds no {f}")
     note = "A file the build writes beside the generated module (lowering-task.md, the design's name); never edited."
@@ -120,6 +121,17 @@ def main(argv: list[str]) -> int:
                                           f"export type * from \"./gen/{atom}_seam.js\";\n", encoding="utf-8")
     (d / f"{atom}.test.ts").write_text(f"// {note} It runs the generated tests.\nimport \"./gen/{atom}.test.js\";\n",
                                        encoding="utf-8")
+    (d / f"{atom}.store.ts").write_text(f"// {note}\nexport * from \"./gen/{store_src[:-3]}.js\";\n", encoding="utf-8")
+    # the generated service run through the store's runner: what the generated tests import under GRACE_STORE
+    fns = re.findall(r"^export function (\w+) ", (gen / service_src).read_text(encoding="utf-8"), re.M)
+    (d / f"{atom}.stored.ts").write_text(
+        f"// {note} The generated tests' service, run through the store's runner (../store/stored.ts):\n"
+        f"// ../store/swap-hooks.mjs points the generated tests here when GRACE_STORE names a store.\n"
+        f"import * as service from \"./gen/{service_src[:-3]}.js\";\n"
+        f"import {{ table, plans }} from \"./gen/{store_src[:-3]}.js\";\n"
+        f"import {{ stored }} from \"../store/stored.js\";\n\n"
+        f"const s = stored({{ service, table, plans }}, Object.keys(plans));\n"
+        + "".join(f"export const {fn} = s[{json.dumps(fn.rstrip('_'))}];\n" for fn in fns), encoding="utf-8")
 
     src = f"library/atoms/{page.name}"
     head = [f"Generated from {src} by tools/grace/emit_demo.py: every Must line is a rule of the page, with its label.",
@@ -134,9 +146,10 @@ def main(argv: list[str]) -> int:
     (d / f"{atom}.sdd").write_text(sdd(head + ["The module spec: what the atom owns, needs and offers."],
         f"{lx.record.capitalize()} (module)", [
         ("Purpose", [purpose]),
-        ("Structure", [f"./{atom}.model.ts", f"./{atom}.service.ts", f"./{atom}.test.ts", "./gen/"]),
-        ("References", [f"../../../{src}", "../runtime/runtime.sdd"]),
-        ("Depends on", ["../runtime/"]),
+        ("Structure", [f"./{atom}.model.ts", f"./{atom}.service.ts", f"./{atom}.store.ts", f"./{atom}.stored.ts",
+                       f"./{atom}.test.ts", "./gen/"]),
+        ("References", [f"../../../{src}", "../runtime/runtime.sdd", "../store/store.sdd"]),
+        ("Depends on", ["../runtime/", "../store/"]),
         ("Exposes", acts),
         ("Must", ["# Rules addressed to the deployment, a composing pattern or an auditor: contract lines, no code."]
          + quote(lines, by["must"])),
@@ -156,6 +169,19 @@ def main(argv: list[str]) -> int:
         ("Can modify", [f"./{atom}.service.ts", f"./gen/{service_src}", f"./gen/{seam_src}"]),
         ("Exposes", acts),
         ("Must", quote(lines, by["service"])),
+    ]), encoding="utf-8")
+    (d / f"{atom}.store.sdd").write_text(sdd([
+        f"Generated from {src} by tools/grace/lower_store.py and tools/grace/emit_demo.py.",
+        "Do not edit: change the pattern and rebuild (todo.sdd, Must not).",
+        "The store spec: the atom's table and the read plan of each action, read off the lowered actions' terms."],
+        f"{lx.record.capitalize()} table and read plans (schema)", [
+        ("Owns", [f"./{atom}.store.ts", f"./gen/{store_src}", f"./{atom}.stored.ts"]),
+        ("Can modify", [f"./{atom}.store.ts", f"./gen/{store_src}", f"./{atom}.stored.ts"]),
+        ("References", ["../store/store.sdd", "../store/runner.sdd"]),
+        ("Must", ["One table per record type, one column per field the record carries and no other (Execution "
+                  "Contract, Data layer contract).",
+                  "Each action reads only what its read plan names, and each read is a find or a filter over the "
+                  "records the lowered action reads."]),
     ]), encoding="utf-8")
     (rt_dir / "runtime.sdd").write_text(sdd([
         "The shared runtime pieces (lowering-task.md, *Runtime pieces every atom shares*): written once per target,",

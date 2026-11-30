@@ -510,14 +510,14 @@ def gen_cases(page, lx: R.Lexicon, text: str, res: dict, grp: dict) -> tuple[lis
                                        f": [{name}] {case} answers {strip_cites(answer)}")
                     body = [f"const inj = {{ now: {json.dumps(GT.NOW)}, allocatedTaskId: \"t4\", tasks: [\n      {recs}] }};",
                             f"const me: any = {k.w.ts_record(me) if me else 'undefined'};",
-                            f"const r: any = {fn}(rt, inj, {args});",
+                            f"const r: any = await {fn}(rt, inj, {args});",
                             f"assert.equal(outcome(r), {json.dumps(exp)});"]
                     if exp == "right":
                         body += ["const ws: any[] = r.value.writes;", *writes_by_tag(), *a_asserts]
                     else:
                         body += ["// a refusal is Either's left, which carries no writes: the Effect's none holds by form"]
                     body += e_asserts
-                    tests.append(f"test({title}, () => {{\n  " + "\n  ".join(body) + "\n});\n")
+                    tests.append(f"test({title}, async () => {{\n  " + "\n  ".join(body) + "\n});\n")
                     used.add(fn)
                 last_answer = answer
             except Stop as e:

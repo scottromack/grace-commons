@@ -27,7 +27,13 @@ def main() -> int:
         render = Path(td) / "todo"
         render.mkdir()
         shutil.copy(ROOT / "demos/todo/todo.sdd", render / "todo.sdd")
-        p = subprocess.run([sys.executable, str(HERE / "emit_demo.py"), str(PAGE), str(BUILT), str(render)],
+        shutil.copytree(ROOT / "demos/todo/store", render / "store", ignore=shutil.ignore_patterns("*.ts", "*.mjs", "*.sh"))
+        # the built dir as lower_build.py leaves it: Hydra's output with the store's table and read plans beside it
+        built = Path(td) / "built"
+        shutil.copytree(BUILT, built)
+        subprocess.run([sys.executable, str(HERE / "lower_store.py"), str(PAGE), str(built / "task_store.ts")],
+                       check=True, capture_output=True)
+        p = subprocess.run([sys.executable, str(HERE / "emit_demo.py"), str(PAGE), str(built), str(render)],
                            capture_output=True, text=True)
         if p.returncode != 0:
             print(p.stdout, p.stderr)
@@ -48,8 +54,8 @@ def main() -> int:
             mod = re.search(r"^Can modify:\n((?:  .+\n)+)", t, re.M)[1].split()
             if own not in owns or set(mod) != set(owns):
                 fails.append(f"{f}: Owns {owns}, Can modify {mod}")
-        for g in ("task.ts", "task_service.ts", "task_seam.ts", "task.test.ts"):
-            if not filecmp.cmp(BUILT / g, render / "task" / "gen" / g, shallow=False):
+        for g in ("task.ts", "task_service.ts", "task_seam.ts", "task.test.ts", "task_store.ts"):
+            if not filecmp.cmp(built / g, render / "task" / "gen" / g, shallow=False):
                 fails.append(f"gen/{g} differs from the built file")
         lint = subprocess.run(["specdd", "lint", str(render)], capture_output=True, text=True)
         if "0 errors" not in lint.stdout + lint.stderr:

@@ -1,0 +1,58 @@
+# The store contract (assets/design/database-layer.md; Scott's ruling of 2026-11-30, 8:52 AM Central): what every store
+# guarantees, written once for every atom. Each Must line is a rule of the Execution Contract, cited by its label, as a
+# store keeps it. Two stores keep it, memory.sdd and xtdb.sdd, and both pass store.test.sdd's tests.
+
+Spec: Store contract (interface)
+
+Purpose:
+  One small surface every atom's actions run through: read at one named moment of the database, then commit the writes an action decided, all or none, only where what was read is still there. The atom's own code stays pure; its table and read plans are generated from the atom (tools/grace/lower_store.py), and only the stores and the runner are written, once for all atoms.
+
+Structure:
+  ./store.ts
+  ./memory.ts
+  ./xtdb.ts
+  ./runner.ts
+  ./stored.ts
+  ./proof/
+
+Owns:
+  ./store.ts
+
+Can modify:
+  ./store.ts
+
+References:
+  ../../../library/execution-contract.md
+  ./memory.sdd
+  ./xtdb.sdd
+  ./runner.sdd
+  ./store.test.sdd
+
+Exposes:
+  Store: declare, snapshot, snapshotAt, readKey, readSet, commit, history, positions, close
+  Table, Plan, ReadSpec: an atom's table and read plans, generated
+  Check: version, absent, set; Write: put, remove, erase, append
+  Unavailable, Conflict, StorageFailure, NoAnswer
+
+Must:
+  Database 1: every write of one commit is visible together or none of it is; a commit that fails midway leaves nothing any reader can see.
+  Database 2: a commit carries one check per read the call made (the record is still the version read, there is still no such record, or the set is still the set read) and commits only where every check holds; a check that fails answers Conflict, so the call reads again and decides again and never overwrites.
+  Database 3: a commit is acknowledged only once kept; every later snapshot, on any handle on the instance, reads it, and it survives a restart of the database.
+  Database 4: the store writes, changes and removes a record only by a commit that names it; it runs no trigger, default, cascade or expiry, and declaring a table leaves no record in any version.
+  Database 5: every committed version of a record stays readable, a removed record's included; only an erase, which only a declared action asks, removes every version.
+  Database 6: a commit takes out only the records its writes name.
+  Database 7: every handle on one instance reads every record the instance's calls wrote; another instance (another table prefix, another memory image) reads none of them.
+  Database 8: the state as it stood at any past commit is readable, read from the versions Database 5 keeps.
+  Order 1: every commit takes a position in one order, each its own, only increasing, and every reader reads the same order.
+  Order 2: of two commits that read one record, the one with the lower position wins and the later one is refused by its check, never decided by a clock reading.
+  Read 1: a read the database does not answer throws Unavailable, which the call answers as state-unavailable.
+  Read 2: a read either answers what the database holds or throws; it never answers an empty or partial result a guard could decide on.
+  Read 3: a read writes nothing.
+  Read 4: a commit the database refuses throws StorageFailure and none of its writes is visible; a refusal never reaches a commit (runner.sdd).
+  Read 5: a set read answers its records in one order: by the commit that first wrote the record, then by key.
+  Read 6: a set read answers every record its conditions match, at one snapshot, with no cap.
+  Read 7: a commit keeps every write an admitted call asks, its journal record included.
+
+Must not:
+  Hold a rule of an atom: what a call decides is the generated code's, and the store only reads, checks and writes.
+  Name an atom: a table, a plan and a record are data the store is handed.

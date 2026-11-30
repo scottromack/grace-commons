@@ -1,0 +1,39 @@
+# The runner: read, decide, commit (assets/design/database-layer.md, *Rules of the runner*). AI-built and counted in
+# ../CORNERS.md.
+
+Spec: Runner (service)
+
+Purpose:
+  The one machine every action of every atom runs through: read what the action's read plan names at one snapshot, decide with the generated pure function, and commit its writes with one check per read.
+
+Owns:
+  ./runner.ts
+
+Can modify:
+  ./runner.ts
+
+References:
+  ./store.sdd
+  ../../../library/execution-contract.md
+
+Depends on:
+  ./store.ts
+
+Exposes:
+  run(store, atom, deps, action, args): the generated function's Either, state-unavailable, storage-failure, or no answer
+  readPlan(store, table, plan, args): the records a plan reads at one snapshot, and a check per read
+
+Must:
+  Read the clock and the id once per call and hand them in; the generated code reads neither (the pipeline's injection rule).
+  Make every read of a call at one snapshot, in the plan's order; a read whose condition names a record another read did not find is not made.
+  Read 1: answer state-unavailable where a read fails, ahead of every refusal, and decide nothing.
+  Read 3: write nothing for a call whose read failed.
+  Read 4: never commit for a refusal; answer storage-failure where the commit fails, with none of the call's writes visible.
+  Database 2: where a check fails, read again and decide again, five tries by default, then answer storage-failure.
+  Database 1: commit every write of one call, its journal records included, in one commit.
+  Error model 1: where a commit's answer never comes, give no answer, neither a refusal nor storage-failure.
+  Commit nothing for an admitted call that asks no write; its answer stands on the snapshot it was decided on.
+
+Must not:
+  Decide anything the generated function decides.
+  Overwrite a record whose check failed.

@@ -1,0 +1,27 @@
+# The memory store: the store contract in one process's memory, for the fast rule tests (assets/design/database-layer.md).
+# AI-built and counted in ../CORNERS.md.
+
+Spec: Memory store (adapter)
+
+Purpose:
+  The store contract kept in memory: each commit takes the next position, and every record keeps each of its versions stamped with the position of the commit that wrote it, so a snapshot is a position and a version is a position too.
+
+Owns:
+  ./memory.ts
+
+Can modify:
+  ./memory.ts
+
+References:
+  ./store.sdd
+
+Depends on:
+  ./store.ts
+
+Must:
+  Keep every Must line of store.sdd, held to store.test.sdd's tests run with GRACE_STORE=memory.
+  Check and apply one commit in one synchronous block, so no other commit comes between its checks and its writes.
+  Database 3: keep what was committed for a store reopened over the same image; a restart of the process loses it, which the memory store does not claim to survive.
+
+Must not:
+  Stand in for XTDB anywhere but the tests.

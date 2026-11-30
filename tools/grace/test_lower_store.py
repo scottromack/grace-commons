@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Tests for tools/grace/lower_store.py, on Task: the table is one column per field of the record and no other, the
+key field the table's key; and the read plan of each action is the one its lowered terms make, read off them.
+
+    python3 tools/grace/test_lower_store.py
+"""
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+PAGE = ROOT / "library" / "atoms" / "task.idd"
+
+# What each of Task's actions reads, as its guards and answers name it (task.idd, Operations).
+WANT = {
+    "add": "r1 set listId=listId, state=pending",               # the active set of the list id the call carries
+    "edit": "r1 key taskId=taskId; r2 set listId=r1.listId, state=pending",  # the task, then its list's active set
+    "complete": "r1 key taskId=taskId",
+    "delete": "r1 key taskId=taskId",
+    "deleteListTasks": "r1 set listId=listId",                   # EVERY task carrying the list id, every state
+    "read": "r1 set listId=listId, state=pending; r2 set listId=listId, state=done",
+    "readTask": "r1 key taskId=taskId",
+}
+
+
+def main() -> int:
+    fails = []
+    with tempfile.TemporaryDirectory() as td:
+        out = Path(td) / "task_store.ts"
+        p = subprocess.run([sys.executable, str(HERE / "lower_store.py"), str(PAGE), str(out)], capture_output=True, text=True)
+        if p.returncode != 0:
+            print(p.stdout, p.stderr)
+            print("test_lower_store: 0 of 3")
+            return 1
+        got = dict(re.findall(r"^(\w+): (.+)$", p.stdout, re.M))
+        for a, w in WANT.items():
+            if got.get(a) != w:
+                fails.append(f"{a}: read plan {got.get(a)!r}, not {w!r}")
+        src = out.read_text()
+        table = json.loads(re.search(r"^export const table: .*? = (\{.*\});$", src, re.M)[1])
+        fields = [c["field"] for c in table["columns"]]
+        want_fields = ["description", "addedAt", "lastEditedAt", "completedAt", "completedBy", "taskId", "listId", "state"]
+        if sorted(fields) != sorted(want_fields) or table["key"] != "taskId" or \
+                next(c for c in table["columns"] if c["field"] == "taskId")["column"] != "_id":
+            fails.append(f"table: {table}")
+        kinds = {c["field"]: c["kind"] for c in table["columns"]}
+        if kinds != {"description": "text", "addedAt": "text", "lastEditedAt": "optional", "completedAt": "optional",
+                     "completedBy": "optional", "taskId": "text", "listId": "text", "state": "member"}:
+            fails.append(f"column kinds: {kinds}")
+    for f in fails:
+        print("FAIL", f)
+    print(f"test_lower_store: {3 - min(3, len(fails))} of 3")
+    return 1 if fails else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

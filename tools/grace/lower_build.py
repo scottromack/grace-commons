@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build an atom's lowering end to end: lower_types.py and lower_actions.py to Hydra JSON, Hydra's generator
-to TypeScript, then the import shims that point the generated files at Hydra's published runtime.
+to TypeScript, then the import shims that point the generated files at Hydra's published runtime, and the
+atom's table and read plans for the store contract (lower_store.py).
 
     python3 tools/grace/lower_build.py library/atoms/task.idd <hydra-ts dir> <out dir> [Action ...]
 
@@ -42,6 +43,10 @@ def main(argv: list[str]) -> int:
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(f'// A shim the build writes: the generated import, pointed at Hydra\'s published runtime.\n'
                      f'export * from "hydra-kernel/dist/hydra/{s}.js";\n', encoding="utf-8")
+    # the atom's table and read plans for the store contract (lower_store.py), beside the generated modules
+    r = subprocess.run([sys.executable, str(HERE / "lower_store.py"), str(page), str(src / f"{page.stem.replace('-', '_')}_store.ts")],
+                       check=True, capture_output=True, text=True)
+    print(r.stdout, end="")
     print(f"{src} ({len(list(src.glob('*.ts')))} generated, {len(shims)} shims)")
     return 0
 

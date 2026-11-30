@@ -1,0 +1,23 @@
+# The store's own tests and the runner's, run against the store GRACE_STORE names (memory or xtdb). A store that passes
+# store.test.ts keeps the contract. AI-built and counted in ../CORNERS.md.
+
+Spec: Store and runner tests (test)
+
+Owns:
+  ./store.test.ts
+  ./runner.test.ts
+  ./fixtures.ts
+
+Can modify:
+  ./store.test.ts
+  ./runner.test.ts
+  ./fixtures.ts
+
+References:
+  ./store.sdd
+  ./runner.sdd
+
+Must:
+  Test every Must line of store.sdd at least once, each test named by the label it tests, against both stores.
+  Test the runner with Task's generated service: two calls racing for one record (one commits, the other is decided again on the new state), two adds racing on one list, a commit that fails midway (nothing visible), a check that fails on every try, a failed read, a lost answer, and a refusal reaching no commit.
+  Report the time one action takes, median and 90th percentile over 40 calls.

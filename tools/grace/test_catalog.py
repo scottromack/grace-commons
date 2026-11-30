@@ -137,14 +137,17 @@ class Connections(unittest.TestCase):
         # follow-up bond, Permissions' Grant after Invitation's Accept, a green arrow
         # unit `composition: Login dissolved, the first dissolve` (2026-11-28): sign in left the glue as a follow-up
         # bond, Session's Issue after Credential's Verify, and Session pairs on Credential's credential id
-        self.assertIn("**18 bonds**: 2 follow-up arrows, 5 key arrows, 10 tags (actor id 7, journal 3), and 1 bond instance. "
+        # unit `app: to-do, people sign up, sign in and leave by email` (0296fd00, 2026-11-30): Credential's actor id
+        # tag, and the second bond instance, Notification on Actor Identity's actor id; atomic weight 13, 3 lines
+        self.assertIn("**20 bonds**: 2 follow-up arrows, 5 key arrows, 11 tags (actor id 8, journal 3), and 2 bond instances. "
                       "**1 glue line**, which is not a bond: claim.", page)
+        self.assertIn('  c_notification -->|"instance 2: actor id"| c_actor_identity', page)
         self.assertIn('  c_permissions -->|"follow-up: Grant after Accept"| c_invitation', page)
         self.assertIn('  c_session -->|"follow-up: Issue after Verify"| c_credential', page)
         self.assertIn('  c_session -->|"credential id"| c_credential', page)
         self.assertIn("- **Green arrow:**", page)
         self.assertIn('  c_ordering -->|"instance 1: task id"| c_task', page)
-        self.assertIn("title: atomic weight 10 · lines written 2", page)
+        self.assertIn("title: atomic weight 13 · lines written 3", page)
         self.assertNotIn("glue: sign in", page)
 
     def test_every_app_gets_one_and_glue_naming_no_atom_is_listed(self):

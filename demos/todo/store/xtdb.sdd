@@ -1,0 +1,43 @@
+# The XTDB store: the store contract on XTDB 2.2.1 over its Postgres wire port, with the statements proved in ./proof/
+# (rounds/escalations.md, 2026-11-30, step 1). AI-built and counted in ../CORNERS.md; XTDB and the driver are stand-ins.
+
+Spec: XTDB store (adapter)
+
+Platform: XTDB 2.2.1 (ghcr.io/xtdb/xtdb, digest 9d16fd47), postgres 4.1.1
+
+Purpose:
+  The store contract on XTDB: a read at a named snapshot (SETTING SNAPSHOT_TOKEN), a commit on one reserved connection carrying one ASSERT per read, and the commit's position and await token read after COMMIT on the same connection.
+
+Structure:
+  ./proof/
+
+Owns:
+  ./xtdb.ts
+  ./xtdb.sh
+  ./proof/
+
+Can modify:
+  ./xtdb.ts
+  ./xtdb.sh
+  ./proof/
+
+References:
+  ./store.sdd
+  ./proof/
+
+Depends on:
+  ./store.ts
+
+Must:
+  Keep every Must line of store.sdd, held to store.test.sdd's tests run with GRACE_STORE=xtdb.
+  Read and compare a record's version as text: _system_from keeps microseconds, which a JavaScript Date drops.
+  Declare a table by a placeholder written and erased in one transaction, so no commit shows it in any version.
+  Bind every parameter of a write transaction with its type.
+  Set the await token of the latest acknowledged commit before naming a snapshot, so a call reads every write acknowledged before it.
+  Map a failed ASSERT (P0004) to Conflict; any other failure before or at COMMIT to StorageFailure; a connection lost once COMMIT was sent to NoAnswer.
+  Return every connection to the pool outside any transaction.
+  Run its tests on a fresh container started by xtdb.sh and removed after.
+
+Must not:
+  Read inside a write transaction: XTDB makes a transaction that starts with a query read-only.
+  Hold an atom's table but by its generated Table.

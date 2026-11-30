@@ -1,0 +1,134 @@
+// ai-built: the runner (runner.sdd), one small machine every action of every atom runs through: read at one named
+// snapshot, decide with the generated pure function, commit its writes with one check per read, all or none
+// (assets/design/database-layer.md, *Rules of the runner*).
+import { randomUUID } from "node:crypto";
+import {
+  Conflict, NoAnswer, StorageFailure, Unavailable, keyOf,
+  type Check, type Eq, type Found, type Plan, type Rec, type ReadSpec, type Store, type Table, type Write,
+} from "./store.js";
+
+/** What an atom hands the runner: its generated service, table and read plans, and the runtime pieces. The table
+ *  names the fields of the generated Read: the clock reading, the allocated id and the records read. */
+export type Atom = {
+  service: Record<string, (...a: any[]) => any>;
+  table: Table & { read: { now: string; allocated: string; records: string } };
+  plans: Record<string, Plan>;
+  rt: unknown;
+  /** The journal a stand-in keeps the atom's journal records in, until Event Log's offer is wired. */
+  journal: string;
+};
+
+/** What a call answers: the generated function's own Either, a failed read (Read 1), a failed commit (Read 4),
+ *  or no answer at all (Error model 1). */
+export type Outcome =
+  | { tag: "right"; value: { answer: any; writes: any[] } }
+  | { tag: "left"; value: { tag: string } }
+  | { tag: "noAnswer" };
+
+export type Deps = {
+  /** The clock and the id source, each read once per call and handed in (the pipeline's injection rule). */
+  clock: () => string;
+  id: () => string;
+  /** Tries before a call whose checks keep failing answers storage-failure. Five by default. */
+  tries?: number;
+  /** Called between the decision and the commit: tests use it to make another call commit in between. */
+  beforeCommit?: (attempt: number) => Promise<void>;
+};
+
+const refusal = (tag: string): Outcome => ({ tag: "left", value: { tag } });
+export const STATE_UNAVAILABLE = "stateUnavailable";
+export const STORAGE_FAILURE = "storageFailure";
+
+/** The service function for a plan's name: Hydra writes a reserved word with a trailing underscore. */
+const fnOf = (atom: Atom, action: string) => atom.service[action] ?? atom.service[action + "_"];
+
+export async function run(store: Store, atom: Atom, deps: Deps, action: string, args: unknown[]): Promise<Outcome> {
+  const plan = atom.plans[action];
+  const fn = fnOf(atom, action);
+  if (!plan || !fn) throw new Error(`no action ${action} in the atom`);
+  const now = deps.clock();
+  const id = deps.id();
+  const tries = deps.tries ?? 5;
+  for (let attempt = 1; attempt <= tries; attempt++) {
+    // 1. Read, at one moment of the database.
+    let read: { records: Rec[]; checks: Check[] };
+    try {
+      read = await readPlan(store, atom.table, plan, args);
+    } catch (e) {
+      if (e instanceof Unavailable) return refusal(STATE_UNAVAILABLE); // Read 1, Read 3: nothing is written
+      throw e;
+    }
+    // 2. Decide: the generated function, on what was read and what was handed in.
+    const inj = { [atom.table.read.now]: now, [atom.table.read.allocated]: id, [atom.table.read.records]: read.records };
+    const out = fn(atom.rt, inj, ...args);
+    if (out.tag !== "right") return out; // Read 4: a refusal never reaches commit
+    const writes = toWrites(atom, out.value.writes);
+    if (!writes.length) return out; // nothing to commit: the answer stands on the snapshot it was decided on
+    // 3. Commit, all or none, only where what was read is still there.
+    if (deps.beforeCommit) await deps.beforeCommit(attempt);
+    try {
+      await store.commit(writes, read.checks);
+      return out;
+    } catch (e) {
+      if (e instanceof Conflict) continue; // Database 2: read again and decide again, never overwrite
+      if (e instanceof NoAnswer) return { tag: "noAnswer" }; // Error model 1: no answer it cannot stand behind
+      if (e instanceof StorageFailure) return refusal(STORAGE_FAILURE); // Database 1, 3: nothing is visible
+      throw e;
+    }
+  }
+  return refusal(STORAGE_FAILURE); // the checks failed every try
+}
+
+/** Make the reads a plan names, at one snapshot, in the plan's order; a read that depends on a record another read
+ *  did not find is not made (its condition names nothing). Answers the records, each once, and a check per read. */
+export async function readPlan(store: Store, table: Table, plan: Plan, args: unknown[]) {
+  const snap = await store.snapshot();
+  const input = Object.fromEntries(plan.inputs.map((n, i) => [n, args[i]]));
+  const found = new Map<string, Found | null>();
+  const sets = new Map<string, Found[]>();
+  const checks: Check[] = [];
+  const records = new Map<string, Rec>();
+  for (const r of plan.reads) {
+    const where = conditions(r, input, found);
+    if (!where) continue;
+    if (r.kind === "key") {
+      const key = String(where[0].value ?? "");
+      const f = await store.readKey(snap, table, key);
+      found.set(r.name, f);
+      checks.push(f ? { kind: "version", table, key, version: f.version } : { kind: "absent", table, key });
+      if (f) records.set(keyOf(table, f.record), f.record);
+    } else {
+      const fs = await store.readSet(snap, table, where);
+      sets.set(r.name, fs);
+      checks.push({ kind: "set", table, where, members: fs.map((f) => ({ key: keyOf(table, f.record), version: f.version })) });
+      for (const f of fs) records.set(keyOf(table, f.record), f.record);
+    }
+  }
+  return { records: [...records.values()], checks };
+}
+
+function conditions(r: ReadSpec, input: Record<string, unknown>, found: Map<string, Found | null>): Eq[] | null {
+  const out: Eq[] = [];
+  for (const c of r.where) {
+    const f = c.from;
+    if ("input" in f) out.push({ field: c.field, value: input[f.input] ?? "" });
+    else if ("member" in f) out.push({ field: c.field, value: { tag: f.member } });
+    else {
+      const rec = found.get(f.read);
+      if (!rec) return null;
+      out.push({ field: c.field, value: rec.record[f.field] });
+    }
+  }
+  return out;
+}
+
+/** The generated writes as the store's: a record stands, a record is taken out, a journal record is appended. */
+function toWrites(atom: Atom, ws: any[]): Write[] {
+  return ws.map((w): Write => {
+    if (w.tag === "record") return { kind: "put", table: atom.table, record: w.value };
+    if (w.tag === "takeOut") return { kind: "remove", table: atom.table, key: String(w.value) };
+    // the stand-in journal names its own records; Event Log mints its own event id once it is wired
+    if (w.tag === "append") return { kind: "append", journal: atom.journal, id: randomUUID(), event: w.value };
+    throw new Error(`a write the store does not know: ${w.tag}`);
+  });
+}

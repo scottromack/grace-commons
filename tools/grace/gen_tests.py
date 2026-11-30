@@ -307,9 +307,9 @@ def gen(page: Path, pretest: dict) -> tuple[str, list[str]]:
                     tasks = ",\n      ".join(w.ts_record(t) for t in w.tasks)
                     title = json.dumps("%s %s: [%s] answers %s" % (g["label"], how, name, exp.replace("left:", "")))
                     tests.append(
-                        f'test({title}, () => {{\n'
+                        f'test({title}, async () => {{\n'
                         f'  const inj = {{ now: {json.dumps(NOW)}, allocatedTaskId: "t4", tasks: [\n      {tasks}] }};\n'
-                        f'  assert.equal(outcome({fn}(rt, inj, {args})), {json.dumps(exp)});\n'
+                        f'  assert.equal(outcome(await {fn}(rt, inj, {args})), {json.dumps(exp)});\n'
                         f'}});\n')
             except Stop as e:
                 stops.append(f"{g['label']} ([{name}]): {e}")

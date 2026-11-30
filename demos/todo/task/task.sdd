@@ -10,15 +10,19 @@ Purpose:
 Structure:
   ./task.model.ts
   ./task.service.ts
+  ./task.store.ts
+  ./task.stored.ts
   ./task.test.ts
   ./gen/
 
 References:
   ../../../library/atoms/task.idd
   ../runtime/runtime.sdd
+  ../store/store.sdd
 
 Depends on:
   ../runtime/
+  ../store/
 
 Exposes:
   add(list id, description) answers task id; refuses invalid-list-id, invalid-description, storage-failure ([Add])

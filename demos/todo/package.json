@@ -2,12 +2,16 @@
   "name": "shared-todo",
   "private": true,
   "type": "module",
-  "description": "The render of the shared to-do list (todo.sdd); the atoms' code is lowered by form (tools/grace).",
+  "description": "The render of the shared to-do list (todo.sdd); the atoms' code is lowered by form (tools/grace), and runs through the store contract (store/) on memory or XTDB.",
   "scripts": {
-    "test": "tsx --test task/task.test.ts"
+    "test": "npm run test:pure && npm run test:memory && bash store/xtdb.sh run npm run test:xtdb",
+    "test:pure": "tsx --test task/task.test.ts",
+    "test:memory": "GRACE_STORE=memory tsx --import ./store/swap.mjs --test --test-concurrency=1 task/task.test.ts store/store.test.ts store/runner.test.ts store/proof/prove.test.ts",
+    "test:xtdb": "GRACE_STORE=xtdb tsx --import ./store/swap.mjs --test --test-concurrency=1 task/task.test.ts store/store.test.ts store/runner.test.ts store/proof/prove.test.ts"
   },
   "dependencies": {
-    "hydra-kernel": "0.18.1"
+    "hydra-kernel": "0.18.1",
+    "postgres": "4.1.1"
   },
   "devDependencies": {
     "tsx": "4.23.15"
