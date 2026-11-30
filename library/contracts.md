@@ -49,6 +49,7 @@ Commit 3: WHEN the commit mints the act's key:
     Commit 3c: IF no read of the database finds the minted record from the bound key THEN the app MUST declare the act probe undecidable for EVERY act the commit makes.
     Commit 3d: The app MUST declare the minted key variant.
 Commit 4: IF the commit's answer is unanswered THEN the app MUST transcribe the commit as unknown.
+Commit 5: IF the database holds an act under the act key THEN the commit MUST answer pre-commit.
 ```
 
 ### Commit edge test
@@ -57,6 +58,7 @@ Commit 4: IF the commit's answer is unanswered THEN the app MUST transcribe the 
 Commit edge 1: A connection MUST show, from the database's own declaration of the commit's arms, that EVERY arm lands in EXACTLY ONE of pre-commit, committed and unknown.
 Commit edge 2: A connection MUST show that a commit the database answers on a pre-commit arm leaves no record the act probe finds.
 Commit edge 3: A connection MUST show that a commit the database answers on a committed arm leaves a record the act probe finds.
+Commit edge 4: A connection MUST show, from the database's own declaration, that a commit under an act key the database holds answers on a pre-commit arm.
 ```
 
 ## Act probe

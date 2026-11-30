@@ -127,7 +127,7 @@ Action wiring 6: An adopter's action MUST NOT write to the journal for the act o
 | the unknown partition, after [Yield] | `recording-failure(outcome)` | the act may exist; its record is the sweep's; never re-run |
 | [Close] | `recording-failure(outcome)` | the same |
 
-*Never re-run* holds while the invocation is unclosed; once [Read Invocation] shows its closing, a new call is the caller's decision: a new act where the kind is repeatable, and where it is not, a second attempt that [Open] or the commit refuses wherever act closings or the adopter's database holds the act (open step 3.9). [Resolve]'s codes are the operator's; [Reconcile]'s journal-unavailable goes to the sweep's starter. [Read Invocation] is not in the table because it is not called around the commit; it answers journal-unavailable (the act's state unreadable for now) and not-known ([Not Known] — no readable intent), and Action wiring 3 keeps a re-entry arm from re-running an irreversible act whose record is sitting in the journal.
+*Never re-run* holds while the invocation is unclosed; once [Read Invocation] shows its closing, a new call is the caller's decision: a new act where the kind is repeatable, and where it is not, a second attempt that [Open] or the commit refuses wherever act closings or the adopter's database holds the act (open step 3.9, Contracts Commit 5). [Resolve]'s codes are the operator's; [Reconcile]'s journal-unavailable goes to the sweep's starter. [Read Invocation] is not in the table because it is not called around the commit; it answers journal-unavailable (the act's state unreadable for now) and not-known ([Not Known] — no readable intent), and Action wiring 3 keeps a re-entry arm from re-running an irreversible act whose record is sitting in the journal.
 
 ### Open
 
@@ -853,7 +853,7 @@ Projection: already_accounted
 
 #### Act Landed
 
-[Open]'s refusal for a non-repeatable act whose outcome act closings holds; carries the outcome event id. The adopter's own re-entry arm answers the caller. Where act closings holds none for an act the adopter's database holds — its outcome's payload destroyed at the horizon, or an escalation standing — the commit's own refusal answers instead.
+[Open]'s refusal for a non-repeatable act whose outcome act closings holds; carries the outcome event id. The adopter's own re-entry arm answers the caller. Where act closings holds none for an act the adopter's database holds — its outcome's payload destroyed at the horizon, or an escalation standing — the commit's own refusal answers instead: the commit answers pre-commit for an act key the adopter's database holds (Contracts Commit 5).
 
 Kind:       Member
 Member of:  the open rejections
