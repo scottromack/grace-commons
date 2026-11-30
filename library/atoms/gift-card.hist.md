@@ -34,6 +34,8 @@ Deleted: Identity 11. Execution Contract Logic confinement 22 owns it.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-11-30 — Final Critique 10, a delta round, frozen at a6bb2e1b — foundational count 1, not clean
+  foundational: 2026-11-30 — Final Critique 10 — Execution Contract's pipeline sentence runs every mechanism after Step 1, while Logic confinement 21 makes the digest the key Step 1 reads by, so a record keyed by a card code digest cannot be read; cured by a held replacement to the contract's injection paragraph
 - 2026-11-30 — Final Critique 9, a delta round, frozen at 15fd2698 — foundational count 1, not clean
   foundational: 2026-11-30 — Final Critique 9 — Execution Contract Logic confinement 21's sizing bound (the value's entropy does not exceed the digest's output, counted in bits) names no declared term for either, so two builds read it as binding or as vacuous and State 1's card code digest holds 256 or 160 bits; cured by a held replacement to Logic confinement 21
 - 2026-11-28 — Final Critique 8, a delta round, frozen at 5826cae6 — foundational count 0, clean
