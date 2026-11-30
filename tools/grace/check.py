@@ -2165,6 +2165,18 @@ def need_cycle(lines: list[dict], words: dict[str, str], types: set[str]) -> lis
     return []
 
 
+def irreversible_actions(text: str) -> set[str]:
+    """The actions a page declares irreversible (Execution Contract Undo 1): every [Action] a labelled rule names where
+    the rule cites Undo 1 or obliges an erase, a purge or a shred (unit `bonds: no follow-up after an action that
+    cannot be undone`)."""
+    out: set[str] = set()
+    for line in text.splitlines():
+        m = LABEL.match(line.strip())
+        if m and (re.search(r"\bUndo 1\b", m.group(2)) or re.search(r"\bMUST (?:erase|purge|shred)\b", m.group(2))):
+            out.update(re.findall(r"\[([A-Z][A-Za-z ]*)\]", m.group(2)))
+    return out
+
+
 def bond_findings(root: Path) -> list[Finding]:
     kinds = bond_kinds(root)
     words, types = declared_words(root)
@@ -2216,6 +2228,15 @@ def bond_findings(root: Path) -> list[Finding]:
             elif f == "arms" and b["side"] == "offer" and (v is None or not set(v) <= b["fields"].get("calls", set())):
                 findings.append(Finding(b["path"], b["line"], "B-bond-arms",
                                         "an offer names its arms per call (`call: arms / call: arms`), each call one of its calls (bonds.md Term per-call field)"))
+        # unit `bonds: no follow-up after an action that cannot be undone` (Scott 2026-11-29): a follow-up offer
+        # never names under after an action Execution Contract Undo 1 makes irreversible (bonds.md Follow-up 9)
+        if b["kind"] == "follow-up" and b["side"] == "offer" and "after" in b["fields"]:
+            after = b["fields"]["after"]
+            after = after if isinstance(after, str) else next(iter(after), "")
+            if after in irreversible_actions(b["path"].read_text(encoding="utf-8")):
+                findings.append(Finding(b["path"], b["line"], "B-bond-follow-up",
+                                        f"the follow-up offer follows [{after}], an action Execution Contract Undo 1 "
+                                        "makes irreversible (bonds.md Follow-up 9)"))
         # unit `bonds: on end` (Scott 2026-11-25 10:48 AM Central): a key need's on end names one action the needing atom
         # declares, taking one input, the ended value; a key offer's ends names actions the offering atom declares
         # (bonds.md Key, Bond 6)

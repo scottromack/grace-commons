@@ -405,6 +405,15 @@ Term follow-up offer fields: after, the action; answering, the answers; carries,
         self.follow_up_app(("Follower", "follower"))
         self.assertEqual(self.codes(), [])
 
+    def test_a_follow_up_offer_after_an_irreversible_action_gates(self):
+        # bonds.md Follow-up 9 (unit `bonds: no follow-up after an action that cannot be undone`)
+        (self.root / "library" / "bonds.md").write_text(self.FOLLOW_BONDS)
+        self.write("followed", atom("Followed", self.FOLLOWED))
+        self.assertNotIn("B-bond-follow-up", self.codes())
+        erase = "```\nOperation 1: [Accept] MUST erase the token (Execution Contract Undo 1).\n```\n\n"
+        self.write("followed", atom("Followed", erase + self.FOLLOWED))
+        self.assertIn("B-bond-follow-up", self.codes())
+
     def test_a_follow_up_naming_no_own_action_or_an_answer_the_action_does_not_give_gates(self):
         (self.root / "library" / "bonds.md").write_text(self.FOLLOW_BONDS)
         self.write("followed", atom("Followed", self.FOLLOWED.replace("after Accept", "after Redeem")))

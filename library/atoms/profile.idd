@@ -357,7 +357,7 @@ Operation 24: IF no profile carries the actor id as the profile's owner THEN [De
 
 #### Destroyed
 
-The answer [Destroy] gives when it erased a profile: the actor id that was the profile's owner (Operation 21). It is the answer the follow-up offer names.
+The answer [Destroy] gives when it erased a profile: the actor id that was the profile's owner (Operation 21).
 
 Kind:       Member
 Member of:  the Destroy answer
@@ -408,12 +408,6 @@ Capability requirement 4: The deployment MAY declare the email cap PER Execution
 The bonds this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom meets each is the app's choice (Bonds Key 27).
 
 Term need key: key actor id; pairs profiles.
-
-## Offers
-
-Term offer follow-up: after Destroy; answering destroyed; carries actor id.
-
-The app's flow calls the five actions. The follow-up offer lets an atom that records a destruction follow [Destroy] in its transaction, fed the actor id of the profile it erased.
 
 ## Left to others
 
