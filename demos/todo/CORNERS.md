@@ -8,7 +8,7 @@ An **AI-built** piece is code built under its `.sdd` contract where its form has
 
     ai-built: <file> · form: <the form that would replace it> · replace when: its lowering exists
 
-The render has not run, so no finding or preference yet; they come with the build (release 0.3). The AI-built lines below are Task's, the first atom the build lowers (unit `build: Task lowers by form`, step 5): the shared runtime pieces, written once for the target, one line each, printed by tools/grace/emit_demo.py. The one stand-in line is the contract layer's (Scott, 2026-11-28 12:59 PM Central: "SDD should be marked for 'maybe replace' now that we see how light it is").
+The render has not run, so no finding or preference yet; they come with the build (release 0.3). The AI-built lines below are Task's, the first atom the build lowers (unit `build: Task lowers by form`, step 5): the shared runtime pieces, written once for the target, one line each, printed by tools/grace/emit_demo.py. One stand-in line is the contract layer's (Scott, 2026-11-28 12:59 PM Central: "SDD should be marked for 'maybe replace' now that we see how light it is"). The generator's line is Hydra's, with the upstream head the build was checked on (unit `tooling: Hydra at upstream head in a copy, Task built again`, 2026-11-30).
 
 ---
 
@@ -19,6 +19,7 @@ The render has not run, so no finding or preference yet; they come with the buil
 ## Stand-ins
 
     stand-in: the contract layer ← SpecDD 1.6 (the .sdd format, its spec types, specdd lint) · replace when: a contract form of our own says the same and our gate checks every line
+    stand-in: the generator (Hydra modules to TypeScript) ← Hydra at upstream main 1ad7c1b (2026-11-28), its kernel and TypeScript coder generated from its own dist/json; npm 0.18.1 prints Task byte for byte the same · passes 102 of 102 atom tests (Task) · replace when: a later head builds every atom with its tests passing, which moves the pin
 
 ## AI-built
 

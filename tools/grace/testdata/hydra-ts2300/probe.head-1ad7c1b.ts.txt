@@ -1,0 +1,27 @@
+// Note: this is an automatically generated file. Do not edit.
+
+/**
+ * TS2300 probe: one type and one term in one module
+ */
+
+import type * as $type_task from "./task.js";
+
+export interface Holder {
+  readonly state: $type_task.TaskState;
+}
+
+
+// Note: this is an automatically generated file. Do not edit.
+
+/**
+ * TS2300 probe: one type and one term in one module
+ */
+
+import type * as $type_task from "./task.js";
+
+/**
+ * The smallest module holding a type and a term.
+ */
+export function label (s: any) : any {
+  return "a state";
+}

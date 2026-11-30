@@ -1,0 +1,190 @@
+{
+  "name": "grace.task",
+  "metadata": {
+    "description": "Generated from library/atoms/task.idd by tools/grace/lower_types.py",
+    "comments": [],
+    "seeAlso": [],
+    "provisions": []
+  },
+  "dependencies": [],
+  "definitions": [
+    {
+      "type": {
+        "name": "grace.task.TaskState",
+        "body": {
+          "variables": [],
+          "body": {
+            "annotated": {
+              "body": {
+                "union": [
+                  {
+                    "name": "pending",
+                    "type": "unit"
+                  },
+                  {
+                    "name": "done",
+                    "type": "unit"
+                  }
+                ]
+              },
+              "annotation": {
+                "map": [
+                  {
+                    "key": {
+                      "variable": "description"
+                    },
+                    "value": {
+                      "literal": {
+                        "string": "The task state (Term task state): pending | done"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "constraints": []
+        }
+      }
+    },
+    {
+      "type": {
+        "name": "grace.task.Task",
+        "body": {
+          "variables": [],
+          "body": {
+            "annotated": {
+              "body": {
+                "record": [
+                  {
+                    "name": "description",
+                    "type": {
+                      "literal": "string"
+                    }
+                  },
+                  {
+                    "name": "addedAt",
+                    "type": {
+                      "annotated": {
+                        "body": {
+                          "literal": "string"
+                        },
+                        "annotation": {
+                          "map": [
+                            {
+                              "key": {
+                                "variable": "description"
+                              },
+                              "value": {
+                                "literal": {
+                                  "string": "instant"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "name": "lastEditedAt",
+                    "type": {
+                      "optional": {
+                        "annotated": {
+                          "body": {
+                            "literal": "string"
+                          },
+                          "annotation": {
+                            "map": [
+                              {
+                                "key": {
+                                  "variable": "description"
+                                },
+                                "value": {
+                                  "literal": {
+                                    "string": "instant"
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "name": "completedAt",
+                    "type": {
+                      "optional": {
+                        "annotated": {
+                          "body": {
+                            "literal": "string"
+                          },
+                          "annotation": {
+                            "map": [
+                              {
+                                "key": {
+                                  "variable": "description"
+                                },
+                                "value": {
+                                  "literal": {
+                                    "string": "instant"
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "name": "completedBy",
+                    "type": {
+                      "optional": {
+                        "literal": "string"
+                      }
+                    }
+                  },
+                  {
+                    "name": "taskId",
+                    "type": {
+                      "literal": "string"
+                    }
+                  },
+                  {
+                    "name": "listId",
+                    "type": {
+                      "literal": "string"
+                    }
+                  },
+                  {
+                    "name": "state",
+                    "type": {
+                      "variable": "grace.task.TaskState"
+                    }
+                  }
+                ]
+              },
+              "annotation": {
+                "map": [
+                  {
+                    "key": {
+                      "variable": "description"
+                    },
+                    "value": {
+                      "literal": {
+                        "string": "One task (Term records: task \u2014 one thing to do in one list, carrying task id, list id, description, addition instant, a task state and, once they land, last edit instant, completion instant and completer; completer \u2014 the actor id a done task carries for the party who finished it.)"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "constraints": []
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+ "name": "grace.probe",
+ "metadata": {
+  "description": "TS2300 probe: one type and one term in one module",
+  "comments": [],
+  "seeAlso": [],
+  "provisions": []
+ },
+ "dependencies": [
+  {
+   "module": "grace.task"
+  }
+ ],
+ "definitions": [
+  {
+   "type": {
+    "name": "grace.probe.Holder",
+    "body": {
+     "variables": [],
+     "body": {
+      "record": [
+       {
+        "name": "state",
+        "type": {
+         "variable": "grace.task.TaskState"
+        }
+       }
+      ]
+     },
+     "constraints": []
+    }
+   }
+  },
+  {
+   "term": {
+    "name": "grace.probe.label",
+    "signature": {
+     "typeParameters": [],
+     "parameters": [
+      {
+       "name": "s",
+       "type": {
+        "variable": "grace.task.TaskState"
+       },
+       "isLazy": false
+      }
+     ],
+     "result": {
+      "type": {
+       "literal": "string"
+      }
+     }
+    },
+    "body": {
+     "annotated": {
+      "body": {
+       "lambda": {
+        "parameter": "s",
+        "domain": {
+         "variable": "grace.task.TaskState"
+        },
+        "body": {
+         "literal": {
+          "string": "a state"
+         }
+        }
+       }
+      },
+      "annotation": {
+       "map": [
+        {
+         "key": {
+          "variable": "description"
+         },
+         "value": {
+          "literal": {
+           "string": "The smallest module holding a type and a term."
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  }
+ ]
+}
