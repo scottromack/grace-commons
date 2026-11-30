@@ -645,7 +645,7 @@ Capability requirement 10: The deployment MUST supply at the seam, for each [All
 Capability requirement 11: The deployment MUST supply the token digests at the seam (Execution Contract Logic confinement 8).
 Capability requirement 12: The deployment MUST supply a capability id and token material that are not blank and whose length, counted in Unicode code points as supplied, DOES NOT EXCEED the maximum length (Execution Contract Input 2).
 Capability requirement 13: The deployment MUST NOT hold a maximum length, declared or by default, on the capability token of [Redeem], of [Revoke] or of a [Read] filter below the length, counted in Unicode code points as supplied, of the token material the deployment supplied for any retained capability (Execution Contract Input 2).
-Capability requirement 14: The deployment MUST supply a token digest that is a one-way, collision-resistant function of the capability token, the same function for every call naming one retained capability, and whose output, counted in bits and not in the length of the encoding, the token entropy DOES NOT EXCEED (Execution Contract Logic confinement 8).
+Capability requirement 14: The deployment MUST supply the token digest PER Execution Contract Logic confinement 21.
 ```
 
 NOTE: watch the deployment's composition note (Capability requirement 9).

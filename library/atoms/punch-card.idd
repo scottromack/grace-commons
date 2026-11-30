@@ -369,7 +369,7 @@ Capability requirement 7: The deployment MUST NOT normalize a card code at the s
 Capability requirement 8: The deployment MUST supply each card id PER Execution Contract Logic confinement 16.
 Capability requirement 9: The deployment MUST supply each card code PER Execution Contract Logic confinement 16.
 Capability requirement 10: The deployment MUST supply at the seam the card code digest of each card code the deployment supplies and of each card code a call presents that is a string (Execution Contract Logic confinement 8).
-Capability requirement 11: The deployment MUST supply a card code digest that is a one-way, collision-resistant function of the card code as supplied or presented, the same function for every call, and whose output, counted in bits and not in the length of the encoding, the code entropy DOES NOT EXCEED (Execution Contract Logic confinement 8).
+Capability requirement 11: The deployment MUST supply the card code digest PER Execution Contract Logic confinement 21.
 ```
 
 NOTE: the atom declares no reference, so Execution Contract Logic confinement 13 does not reach the card code (Capability requirement 7).
