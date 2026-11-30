@@ -142,7 +142,7 @@ Projection: storage-failure
 
 ### Grant
 
-The behavior an administrator or composing pattern invokes to record a new grant binding a [Subject Reference] to an [Action Scope]. Where no active grant matches the pair, it allocates a fresh grant id, stamps [Grant Instant], records the grant in [Active], and returns the grant id. A pair an active grant already matches is no ground for refusal and no ground for a second record: the call answers the grant id of the grant in force and writes nothing, so a (subject, scope) pair is held once.
+The behavior an administrator or composing pattern invokes to record a new grant binding a [Subject Reference] to an [Action Scope]. Where no active grant matches the pair, it allocates a fresh grant id, stamps [Grant Instant], records the grant in [Active], and returns the grant id. A pair an active grant already matches is no ground for refusal and no ground for a second record: the call answers the grant id of the grant in force and writes nothing, so one active grant holds a (subject, scope) pair at a time.
 
 Kind: Operation
 
@@ -233,7 +233,7 @@ Member of:  the Revoke rejection
 Role:       Outcome
 Projection: not-active
 
-- `revoke(g7)` → not-known: no grant carries the id g7 (Operation 9).
+- `revoke(g7)` → not-known: no grant carries the id g7 (Operation 9); a [Revoke] of a grant id of 300 code points, or of the number 7 for a grant id, answers not-known too: the first is over the string cap (256 code points where a deployment declares none) and the second is not a string, so neither names a grant (Operation 9, String 8).
 - `revoke(g1)` → ok: g1 moves from [Active] to [Revoked], its revocation instant stamped from the injected now (Operation 11, State 5), and `permitted(teller_t9, initiate:transfer)` now answers denied, g1 having been teller_t9's only grant over the scope.
 - `revoke(g1)` again → not-active: g1 is already revoked, the answer a retry of a landed revoke gets too (Operation 10, Revoke persistence 3).
 - The database refuses the write. `revoke(g2)` → storage-failure: g2 stays active and supervisor_s4 keeps the access, which is how the caller reads the answer before retrying (Operation 13, Operation 15, Revoke persistence 2). Retried, the write commits: `revoke(g2)` → ok.
@@ -319,7 +319,7 @@ read_grant(grant_id)
 
 ```
 Operation 36: IF a grant carries the grant id THEN [Read Grant] MUST answer the grant's grant id, subject reference, action scope, grant instant, status AND revocation instant.
-Operation 37: IF no grant carries the grant id THEN [Read Grant] MUST answer none, a blank or malformed grant id included (Execution Contract Input 3).
+Operation 37: IF no grant carries the grant id THEN [Read Grant] MUST answer none, a blank or malformed grant id included (Execution Contract Query 1, Execution Contract Query 5).
 Operation 38: [Read Grant] MUST NOT write.
 ```
 
@@ -659,7 +659,7 @@ Term cited: actor id, action scope, grant id: Shared vocabulary.
 ```
 status: done — 2026-11-28
 formal: verified — permissions.als + 11 twins (the static data model, re-derived 2026-11-12 as every version an ordered sequence of admitted [Grant] and [Revoke] calls leaves, and 2026-11-19 over the rule of 2026-11-16: State 1 through 5, Identity 1, Invariant 8.1 and 11.1, Operation 2, 4 and 5, String 6, with Identity 7 checked through Invariant 11.1 on the records as they stand after every call; the 2026-06-03 model's pre/post checks of Invariant 1, 2, 3 and 10 and its checks of [Check]'s answer taken over by the TLA+ model); permissions.tla + 27 twins (the operation sequences, 2026-11-12, re-derived 2026-11-19 with [Grant] calls in flight together, while the clock moves: Invariant 1.1, 2.2, 4.1, 4.2, 5.1, 7.1, 9.1, 9.2, 10.1 and 11.1, Identity 8, Check 2.1, Operation 1, 7, 9, 10, 11, 15, 17, 20, 26, 28, 33 and 34, Grant concurrency 1, with Invariant 1.2, 3.2 and 6.1, Identity 6 and 7, Operation 3, 13, 18, 21 and 22 checked through them; Operation 6's check retired with the rule, and the twins permissions-buggy-check-latest-grant-only and permissions-buggy-revoke-by-pair, which the rule made equivalent to the model, replaced); Invariant 9.2 at an instant a grant was both granted and revoked in is a finding (the grant stood in active at that instant and is not live at it; the model reads an instant at its end); Grant concurrency 1 where a [Revoke] of the first call's grant commits between two concurrent calls' commits, the 2026-11-19 re-derivation's one finding against Operation 1 (two calls, two grants), is cured the same day (page-finding 41), with the third call in flight and the refused write that restating the check found: the rule now speaks of the admitted calls with no [Revoke] of the pair's grant between the calls' commits, and the check states it as it reads, holding with two calls in flight and, on a scratch copy, three; Invariant 6.2 cannot be stated; coverage 2026-11-19 (unit `atoms/permissions.md formal layer`): owed rows: Operation 27; String 1 through 4 and 7, 2026-11-19; State 11; String 8; model redraw deferred to Lean: permissions.als, State 11, 2026-11-25; model redraw deferred to Lean: permissions.als, String 8, 2026-11-26
-last gate: 2026-11-28 — Final Critique 22, a delta round, frozen at 0e583c83 — foundational count 0, clean
+last gate: 2026-11-30 — Final Critique 23, a delta round, frozen at ae9a3a84 — foundational count 0, clean
 
 retired labels: 39, listed in [the history](permissions.hist.md)
 open: none
