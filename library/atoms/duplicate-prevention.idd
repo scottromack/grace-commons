@@ -291,9 +291,9 @@ The same two calls serve the others. A comment box records the normalized commen
 
 Duplicate Prevention is a primitive integrity concept. It has no direct anchor in ISO (International Organization for Standardization) or IEEE (Institute of Electrical and Electronics Engineers) standards, or in regulation, in this generic form, though specific instantiations have widely-used standards behind them:
 
-- **HTTP (HyperText Transfer Protocol — the request/response protocol of the web) idempotency keys** (IETF (Internet Engineering Task Force — the body that develops internet standards) draft and de-facto convention for safe retry of state-changing requests).
+- **HTTP (HyperText Transfer Protocol — the request/response protocol of the web) idempotency keys** (Internet Engineering Task Force (the body that develops internet standards) draft and de-facto convention for safe retry of state-changing requests).
 - **Stripe / payment-processor idempotency** (industry-standard pattern for at-most-once charge semantics within a window).
-- **Message-queue exactly-once-within-window semantics** (Kafka, SQS (Amazon Simple Queue Service), Pub/Sub deduplication).
+- **Message-queue exactly-once-within-window semantics** (Kafka, Amazon Simple Queue Service, Pub/Sub deduplication).
 
 It inherits from:
 

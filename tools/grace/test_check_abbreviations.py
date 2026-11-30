@@ -38,8 +38,17 @@ class AbbreviationTest(unittest.TestCase):
     def test_below_status_is_history_and_silent(self):
         self.assertEqual(tokens("## Status\nlast gate: GRID and EOS not run"), [])
 
-    def test_it_is_advisory_until_the_atoms_are_at_zero(self):
-        self.assertIn("A-abbreviation", check.ADVISORY)
+    def test_it_gates_since_the_atoms_are_at_zero(self):
+        self.assertNotIn("A-abbreviation", check.ADVISORY)
+
+    def test_the_passed_calls_are_silent(self):
+        # Scott 2026-11-29 8:08 AM Central: AM and PM whitelisted, UTC, IANA, SOC, FIDO and EC standard names,
+        # the MIT License and TLA+ names, Roman numerals exempt
+        self.assertEqual(tokens("At 9 AM UTC, per the IANA database, SOC 2 and FIDO2 and 2002/58/EC under the MIT "
+                                "License, in TLA+, a Schedule II drug and Basel III."), [])
+
+    def test_an_institute_or_an_agency_alone_still_fires(self):
+        self.assertEqual(tokens("From MIT's sync-engine, audited by the FDA."), ["MIT", "FDA"])
 
 
 if __name__ == "__main__":

@@ -19,7 +19,7 @@ Tag lets a business keep a flat list of named tags — clay, cover-crops, beginn
 <details markdown="block">
 <summary>WHY</summary>
 
-A category says where an item lives; a tag says what an item is about, and an item is about several things at once, so tags are flat and many-to-many and no tag sits under another. A rename keeps every item the tag is on, so fixing a typo never loses anything, and putting a tag on and taking one off are each safe to repeat, so a double click never errors. Tags are never removed, which keeps every item's tags real; a tag no longer wanted is simply taken off its items. Taken in from the Massachusetts Institute of Technology's (MIT) sync-engine Labeling concept (Daniel Jackson's group), narrowed to one list per deployment and made safe to repeat. Scott, 2026-11-18: a forum gets both categories and tags, and communities graduate a busy tag into a category, which is Tag Promotion's job.
+A category says where an item lives; a tag says what an item is about, and an item is about several things at once, so tags are flat and many-to-many and no tag sits under another. A rename keeps every item the tag is on, so fixing a typo never loses anything, and putting a tag on and taking one off are each safe to repeat, so a double click never errors. Tags are never removed, which keeps every item's tags real; a tag no longer wanted is simply taken off its items. Taken in from the Massachusetts Institute of Technology's sync-engine Labeling concept (Daniel Jackson's group), narrowed to one list per deployment and made safe to repeat. Scott, 2026-11-18: a forum gets both categories and tags, and communities graduate a busy tag into a category, which is Tag Promotion's job.
 
 </details>
 
@@ -427,7 +427,7 @@ A photo library tags one photo `beach`, `sunset` and `family`; taking `family` o
 Tag is a primitive with no regulatory anchor. It inherits from:
 
 - **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design, and its Label concept.
-- **The Massachusetts Institute of Technology's (MIT) sync-engine, Labeling concept** (github.com/mit-sdg/sync-engine) — the taken-in source: several stable names on one item, a rename that keeps assignments. This atom keeps one list per deployment and makes putting a tag on and taking it off safe to repeat.
+- **The Massachusetts Institute of Technology's sync-engine, Labeling concept** (github.com/mit-sdg/sync-engine) — the taken-in source: several stable names on one item, a rename that keeps assignments. This atom keeps one list per deployment and makes putting a tag on and taking it off safe to repeat.
 
 ## Proof
 
@@ -471,7 +471,7 @@ Term bounds: string cap (the bound on an item reference's length and on a tag na
 
 Term cadences: empty.
 
-Term qualifiers: migrated — drafted in GRACE lang (2026-11-18) through the Grace connector, from MIT's sync-engine Labeling concept.
+Term qualifiers: migrated — drafted in GRACE lang (2026-11-18) through the Grace connector, from the Massachusetts Institute of Technology's sync-engine Labeling concept.
 
 Term terms: tag, tags, tag id, tag name, tagging, taggings, item reference, string cap, seam, naming action, tag action, tagging action, changing action, reading action, version.
 

@@ -127,7 +127,8 @@ CAPITAL_WORD = re.compile(r"\b[A-Z][A-Z0-9]+\b")
 # of 2 to 7 letters in an atom or an app page is the name of a published standard, law or
 # regulation, a dictionary word on the whitelist, a reserved token, or a finding. GRACE is the
 # language's own name, not an abbreviation.
-ABBREVIATION_WHITELIST = {"SMS", "GPS", "URL", "HTML", "US", "USA", "ID", "PDF", "FAQ"}
+ABBREVIATION_WHITELIST = {"SMS", "GPS", "URL", "HTML", "US", "USA", "ID", "PDF", "FAQ", "AM", "PM",
+                          "GLM"}  # AM and PM are dictionary words; GLM a model's name (Scott, 2026-11-29 8:08 AM Central)
 NAMED_STANDARDS = {
     # privacy, health, finance and records law and regulation
     "HIPAA", "GDPR", "CCPA", "CPRA", "COPPA", "TCPA", "CASL", "CAN", "SPAM", "SOX", "BSA",
@@ -138,7 +139,10 @@ NAMED_STANDARDS = {
     "FHIR", "CDA", "LOINC", "SNOMED", "CT", "UCUM", "PMBOK", "ITIL", "OWASP", "ASVS",
     "SAML", "OIDC", "JWT", "SCIM", "XMPP", "XEP", "AMQP", "SMTP", "HTTP", "JSON", "XML",
     "RDF", "PROV", "BPMN", "UML", "SHA", "HMAC", "RSA", "ECDSA", "CLDR", "ASCII",
+    # passed 2026-11-29 8:08 AM Central (the 09:43Z entry, group C), and CSS, a W3C specification by name
+    "UTC", "IANA", "SOC", "FIDO", "EC", "CSS",
 }
+ROMAN_NUMERAL = re.compile(r"^(?=[IVX]{2})X{0,3}(?:IX|IV|V?I{0,3})$")  # Schedule II, Basel III (group E)
 ABBREVIATION = re.compile(r"(?<![A-Za-z0-9_-])([A-Z]{2,7})(?![A-Za-z0-9_])")
 
 
@@ -148,9 +152,10 @@ def abbreviations(line: str) -> list[str]:
     t = re.sub(r"`[^`]*`", " ", line)
     t = re.sub(r"\]\([^)]*\)", "]", t)
     t = re.sub(r"https?://\S+", " ", t)
+    t = re.sub(r"\bMIT License\b|\bTLA\+", " ", t)  # the license's and the specification language's names
     return [w for w in ABBREVIATION.findall(t)
             if w not in RESERVED_CAPITALS and w not in GRAMMAR_SHAPED and w != "GRACE"
-            and w not in ABBREVIATION_WHITELIST and w not in NAMED_STANDARDS]
+            and w not in ABBREVIATION_WHITELIST and w not in NAMED_STANDARDS and not ROMAN_NUMERAL.match(w)]
 
 
 def unreserved_capitals(text: str) -> tuple[list[str], list[str]]:
@@ -499,8 +504,9 @@ ADVISORY = {"W-or-word", "W-watch-word", "W-term-unused", "W-lowercase-after",
             "W-condition-operator", "W-duplicate-proposition",
             "D-decl-modal", "D-decl-selfref", "D-decl-unresolved",
             "K-check-bare", "S-action-unused", "E-not-exclusive",
-            "W-unstated-exception", "B-bond-unmet", "B-bond-ambiguous", "B-bond-on-end-idle", "B-record-no-need",
-            "A-abbreviation"}  # advisory until the atoms and app pages are at 0, then a gate (2026-11-29)
+            "W-unstated-exception", "B-bond-unmet", "B-bond-ambiguous", "B-bond-on-end-idle", "B-record-no-need"}
+# A-abbreviation gates since the abbreviations left were cured (unit `library: the abbreviations left are cured, and
+# the check is a gate`, Scott 2026-11-29 8:08 AM Central)
 # D-tombstone-form gates: a tombstone in any other shape reserves nothing
 # A declaration may carry arithmetic and comparison where a rule carries no
 # arithmetic (Closed vocabulary 9, Closed vocabulary 11) — which is where

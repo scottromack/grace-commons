@@ -545,7 +545,7 @@ A developer pushes a commit. Git computes the cryptographic hash (a fixed-length
 
 ### Legal — document notarization under RFC 3161 trusted timestamping
 
-A law firm timestamps an executed contract via a qualified time-stamp authority (a trusted third party that issues signed proofs that data existed at a given time). The mechanism is RFC 3161: a hash of the contract is submitted to the authority; the authority returns a signed TimeStampToken binding the hash to a trusted time. The token *is* the [Proof]; [Anchoring Instant] is set from the authority's timestamp. Any future dispute — opposing counsel claims the contract was modified post-signing — is resolved by `verify(evidence, contract_pdf) → verified | failed-verification(proof-invalid)`. eIDAS Regulation (Electronic Identification, Authentication and Trust Services — the EU (European Union) regulation governing electronic signatures and timestamps) gives qualified electronic timestamps presumed evidentiary effect across the EU.
+A law firm timestamps an executed contract via a qualified time-stamp authority (a trusted third party that issues signed proofs that data existed at a given time). The mechanism is RFC 3161: a hash of the contract is submitted to the authority; the authority returns a signed TimeStampToken binding the hash to a trusted time. The token *is* the [Proof]; [Anchoring Instant] is set from the authority's timestamp. Any future dispute — opposing counsel claims the contract was modified post-signing — is resolved by `verify(evidence, contract_pdf) → verified | failed-verification(proof-invalid)`. eIDAS Regulation (Electronic Identification, Authentication and Trust Services — the European Union regulation governing electronic signatures and timestamps) gives qualified electronic timestamps presumed evidentiary effect across the European Union.
 
 ### Payments — card-number audit under PCI DSS
 
@@ -614,16 +614,16 @@ Tamper Evidence is a foundational compliance primitive with deep cryptographic a
 
 - **ISO/IEC 27001 clause A.12.4 (Logging and Monitoring)** — the International Organization for Standardization / International Electrotechnical Commission information-security baseline for log integrity. The atom's no-silent-rewrite guarantee is the structural form.
 - **FIPS 180-4 (Secure Hash Standard)** — a Federal Information Processing Standard (mandatory US government computing standard); the cryptographic foundation for hash-chain and Merkle-tree mechanisms. The atom is hash-function-neutral; FIPS 180-4 is the canonical family anchor.
-- **RFC 3161 (Time-Stamp Protocol)** — the IETF (Internet Engineering Task Force) standard for trusted timestamping. Qualified RFC 3161 timestamps are the canonical external-anchoring mechanism for time-of-seal verifiability under eIDAS and elsewhere.
+- **RFC 3161 (Time-Stamp Protocol)** — the Internet Engineering Task Force standard for trusted timestamping. Qualified RFC 3161 timestamps are the canonical external-anchoring mechanism for time-of-seal verifiability under eIDAS and elsewhere.
 - **NIST (National Institute of Standards and Technology — US federal standards body) SP (Special Publication) 800-92 (Guide to Computer Security Log Management)** — names log-integrity protection as a baseline requirement; tamper-evidence is the structural mechanism.
-- **21 CFR Part 11 — FDA (US Food and Drug Administration) electronic records and electronic signatures** — requires electronic records to be protected against unauthorized modification and to bear evidence of any change. Composes with an attestation pattern for the attribution of any modification (which Part 11 also requires).
+- **21 CFR Part 11 — US Food and Drug Administration electronic records and electronic signatures** — requires electronic records to be protected against unauthorized modification and to bear evidence of any change. Composes with an attestation pattern for the attribution of any modification (which Part 11 also requires).
 - **DoD (US Department of Defense) 5015.02-STD — Design criteria for electronic records management software** — requires records-management systems to protect against unauthorized alteration of records and audit data.
-- **GDPR (EU General Data Protection Regulation) Article 32 (Security of Processing)** — names integrity as a property of processing that controllers must ensure with appropriate technical measures.
+- **GDPR (European Union General Data Protection Regulation) Article 32 (Security of Processing)** — names integrity as a property of processing that controllers must ensure with appropriate technical measures.
 - **W3C (World Wide Web Consortium — the web standards body) Verifiable Credentials Data Model** — a standards-track format for tamper-evident attestations, with cryptographic proofs that travel with the data.
 - **Certificate Transparency (RFC 9162)** — a worked public Merkle-tree append-only (records can be added but never changed or deleted) log; the canonical real-world deployment of public, verifiable, externally-anchored tamper-evidence at internet scale.
 - **Git's commit graph** — a widely deployed open-source reference for hash-chain tamper-evidence. Every modern source-control system inherits the design.
 - **PCI DSS Requirement 10 (Track and monitor all access to network resources and cardholder data)** — including 10.5 (secure audit trails so they cannot be altered). The atom is the structural form.
-- **eIDAS Regulation (EU 910/2014)** — qualified electronic timestamps carry presumed evidentiary effect; the atom's [Anchoring Instant] carries such a timestamp's time, and what that time proves is a trusted-timestamping pattern's (Non-goal 9).
+- **eIDAS Regulation (`EU 910/2014`)** — qualified electronic timestamps carry presumed evidentiary effect; the atom's [Anchoring Instant] carries such a timestamp's time, and what that time proves is a trusted-timestamping pattern's (Non-goal 9).
 
 It inherits from:
 

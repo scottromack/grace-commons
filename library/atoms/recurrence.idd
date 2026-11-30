@@ -57,7 +57,7 @@ Term frequency: daily | weekly | monthly | yearly — how long one period of a s
 
 Term interval: every how many periods a series repeats, as the call carries it — an [Interval]; 1 for every period, 2 for every other one.
 
-Term week start: the day of the week a series' weeks start on — a [Week Start]; RFC 5545's WKST.
+Term week start: the day of the week a series' weeks start on — a [Week Start]; RFC 5545's `WKST`.
 
 Term months: the months of the year a series keeps or picks, each as the call carries it — the [Months]; none, or month numbers.
 
@@ -67,9 +67,9 @@ Term day entries: the days of the week a series keeps or picks, each as the call
 
 Term positions: which of each period's picked dates a series keeps, each as the call carries it — the [Positions]; none, or position numbers, 1 for the first and -1 for the last.
 
-Term end date: the last date a series may fall on, as the call carries it — an [End Date]; RFC 5545's UNTIL, inclusive; blank for a series without one.
+Term end date: the last date a series may fall on, as the call carries it — an [End Date]; RFC 5545's `UNTIL`, inclusive; blank for a series without one.
 
-Term exceptions: the dates taken out of a series — the [Exceptions]; RFC 5545's EXDATE; none when the series opens; a date the series does not generate may be held all the same, and takes nothing out.
+Term exceptions: the dates taken out of a series — the [Exceptions]; RFC 5545's `EXDATE`; none when the series opens; a date the series does not generate may be held all the same, and takes nothing out.
 
 Term month number: a whole number from 1 through 12.
 
@@ -107,7 +107,7 @@ Projection: start
 
 #### Frequency
 
-How long one period of a series is: daily, weekly, monthly or yearly, as RFC 5545's FREQ; repeats within a day are left to others (Non-goal 1).
+How long one period of a series is: daily, weekly, monthly or yearly, as RFC 5545's `FREQ`; repeats within a day are left to others (Non-goal 1).
 
 Kind:       Field
 Field of:   Series
@@ -115,7 +115,7 @@ Projection: frequency
 
 #### Interval
 
-Every how many periods a series repeats, a whole number of one or more: 2 for every other week on a weekly series; RFC 5545's INTERVAL.
+Every how many periods a series repeats, a whole number of one or more: 2 for every other week on a weekly series; RFC 5545's `INTERVAL`.
 
 Kind:       Field
 Field of:   Series
@@ -123,7 +123,7 @@ Projection: interval
 
 #### Week Start
 
-The day of the week a series' weeks start on; it decides which days share a week, and so which weeks repeat; RFC 5545's WKST.
+The day of the week a series' weeks start on; it decides which days share a week, and so which weeks repeat; RFC 5545's `WKST`.
 
 Kind:       Field
 Field of:   Series
@@ -131,7 +131,7 @@ Projection: week_start
 
 #### Months
 
-The months of the year a series keeps or picks, numbers from 1 through 12, or none; RFC 5545's BYMONTH.
+The months of the year a series keeps or picks, numbers from 1 through 12, or none; RFC 5545's `BYMONTH`.
 
 Kind:       Field
 Field of:   Series
@@ -139,7 +139,7 @@ Projection: months
 
 #### Month Days
 
-The days of the month a series keeps or picks, from 1 through 31, or from -1 for the last day back to -31, or none; never on a weekly series; RFC 5545's BYMONTHDAY.
+The days of the month a series keeps or picks, from 1 through 31, or from -1 for the last day back to -31, or none; never on a weekly series; RFC 5545's `BYMONTHDAY`.
 
 Kind:       Field
 Field of:   Series
@@ -147,7 +147,7 @@ Projection: month_days
 
 #### Day Entries
 
-The days of the week a series keeps or picks, each with, on a monthly or yearly series, an optional ordinal such as 2 for the second or -1 for the last, or none; RFC 5545's BYDAY.
+The days of the week a series keeps or picks, each with, on a monthly or yearly series, an optional ordinal such as 2 for the second or -1 for the last, or none; RFC 5545's `BYDAY`.
 
 Kind:       Field
 Field of:   Series
@@ -155,7 +155,7 @@ Projection: day_entries
 
 #### Positions
 
-Which of each period's picked dates a series keeps, from 1 for the first and -1 for the last, or none; only beside a month, a month day or a day entry; RFC 5545's BYSETPOS.
+Which of each period's picked dates a series keeps, from 1 for the first and -1 for the last, or none; only beside a month, a month day or a day entry; RFC 5545's `BYSETPOS`.
 
 Kind:       Field
 Field of:   Series
@@ -163,7 +163,7 @@ Projection: positions
 
 #### Limit
 
-How many dates a series generates, counted from the start, a whole number of one or more and no more than the limit cap, or none; the dates taken out still count; RFC 5545's COUNT.
+How many dates a series generates, counted from the start, a whole number of one or more and no more than the limit cap, or none; the dates taken out still count; RFC 5545's `COUNT`.
 
 Kind:       Field
 Field of:   Series
@@ -171,7 +171,7 @@ Projection: limit
 
 #### End Date
 
-The last date a series may fall on, the date itself included, or none; set by [Open] or moved sooner by [End]; RFC 5545's UNTIL.
+The last date a series may fall on, the date itself included, or none; set by [Open] or moved sooner by [End]; RFC 5545's `UNTIL`.
 
 Kind:       Field
 Field of:   Series
@@ -179,7 +179,7 @@ Projection: end_date
 
 #### Exceptions
 
-The dates taken out of a series by [Except], less those put back by [Restore]; none when the series opens; RFC 5545's EXDATE.
+The dates taken out of a series by [Except], less those put back by [Restore]; none when the series opens; RFC 5545's `EXDATE`.
 
 Kind:       Field
 Field of:   Series
@@ -187,7 +187,7 @@ Projection: exceptions
 
 Term series id: the opaque value naming one series — a [Series Id]; unique for the system's life.
 
-Term limit: how many generated dates a series holds, counted from the start, the dates taken out still counting, as the call carries it — a [Limit]; RFC 5545's COUNT; blank for a series without one.
+Term limit: how many generated dates a series holds, counted from the start, the dates taken out still counting, as the call carries it — a [Limit]; RFC 5545's `COUNT`; blank for a series without one.
 
 ## What people do
 
@@ -444,7 +444,7 @@ The case space, and the rule that owns each case:
 
 #### Except
 
-Takes one date out of a series, as RFC 5545's EXDATE does; a date already taken out writes nothing, and a date the series does not generate is taken out to no effect.
+Takes one date out of a series, as RFC 5545's `EXDATE` does; a date already taken out writes nothing, and a date the series does not generate is taken out to no effect.
 
 Kind: Operation
 
@@ -669,7 +669,7 @@ Non-goal 11: The atom MUST NOT hold a series' owner.
 
 NOTE: the owners — Scheduler *(forthcoming)*, for repeats within a day and for acting on an occurrence, such as a reminder (Non-goal 1, 9); Calendar Event *(forthcoming)*, the pattern that keeps an event, its time of day, its one-off dates and its moved occurrences, and resolves each date in the event's place through Calendar Time (Non-goal 2, 3, 7, 8; External check 1); Business Calendar *(forthcoming)* (Non-goal 4, 5; External check 2); Calendar System *(forthcoming)* (Non-goal 6); Localization *(forthcoming)*, which says a series in the reader's words (Non-goal 10); the composing pattern that knows the person, such as one built on a party or a session pattern (Non-goal 11).
 
-Where the atom breaks down: a series by week number or by day of the year, RFC 5545's BYWEEKNO and BYYEARDAY; a series in a calendar other than the Gregorian, RFC 7529's RSCALE; a series whose next date depends on when the last one was done, such as every three months after the last service.
+Where the atom breaks down: a series by week number or by day of the year, RFC 5545's `BYWEEKNO` and `BYYEARDAY`; a series in a calendar other than the Gregorian, RFC 7529's `RSCALE`; a series whose next date depends on when the last one was done, such as every three months after the last service.
 
 ```
 Composition note 1: A composing pattern MUST own what this atom declines.
@@ -713,9 +713,9 @@ A team meets on Mondays, ten times: `open(2026-11-02, weekly, 1, monday, none, n
 
 Recurrence is a primitive with no regulatory anchor of its own. It inherits from:
 
-- **RFC 5545 (iCalendar), sections 3.3.10 and 3.8.5** — the answer key: FREQ, INTERVAL, WKST, BYMONTH, BYMONTHDAY, BYDAY with ordinals, BYSETPOS, COUNT, UNTIL and EXDATE; a recurrence's invalid date ignored and never counted; DTSTART (the series' start)'s part in a rule.
-- **RFC 5545 errata 1911 and 4271** — an ordinal on BYDAY only for MONTHLY and YEARLY rules; a recurrence's nonexistent local time read as section 3.3.5 reads an explicit one, not dropped.
-- **RFC 7529** — RSCALE and SKIP, not adopted: the Gregorian calendar alone, and a missing date written around with month days and a position rather than skipped forward or back.
+- **RFC 5545 (iCalendar), sections 3.3.10 and 3.8.5** — the answer key: `FREQ`, `INTERVAL`, `WKST`, `BYMONTH`, `BYMONTHDAY`, `BYDAY` with ordinals, `BYSETPOS`, `COUNT`, `UNTIL` and `EXDATE`; a recurrence's invalid date ignored and never counted; `DTSTART` (the series' start)'s part in a rule.
+- **RFC 5545 errata 1911 and 4271** — an ordinal on `BYDAY` only for `MONTHLY` and `YEARLY` rules; a recurrence's nonexistent local time read as section 3.3.5 reads an explicit one, not dropped.
+- **RFC 7529** — `RSCALE` and `SKIP`, not adopted: the Gregorian calendar alone, and a missing date written around with month days and a position rather than skipped forward or back.
 - **ISO 8601** — the Gregorian calendar run back as if always in force, and calendar dates.
 - **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design, leaving time of day, place and holidays to concepts of their own.
 
@@ -727,7 +727,7 @@ Recurrence is a primitive with no regulatory anchor of its own. It inherits from
 
 Acceptable when the checks below are provable to an external auditor: the series from the records the database holds, with their earlier versions (Execution Contract Database 5), and the occurrences from calls to the atom with the conformance table's inputs. The atom is not regulated and carries no adversarial scenarios.
 
-The conformance table, each row a series as its [Open] call makes it, a window, and the occurrences the atom owes; the WKST rows are RFC 5545's own example, and every answer matches an implementation of RFC 5545's repeat rules:
+The conformance table, each row a series as its [Open] call makes it, a window, and the occurrences the atom owes; the `WKST` rows are RFC 5545's own example, and every answer matches an implementation of RFC 5545's repeat rules:
 
 | Series | Window | Occurrences | Rules |
 |---|---|---|---|

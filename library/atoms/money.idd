@@ -599,7 +599,7 @@ A shop sells in United States dollars. A basket holds a book at $19.99 and a pen
 
 ### Shared bill
 
-Three friends split a $100.00 dinner evenly: `split(money("USD", 10000), [1, 1, 1])` answers parts of 3334, 3333 and 3333. Each base size is 3333, one minor unit is left over, and the first short part takes it. A landlord splits ¥1000, in Japanese yen (JPY), between two tenants, one share to two: `split(money("JPY", 1000), [1, 2])` answers 334 and 666. A part due a whole number of minor units takes no leftover: `split(money("USD", 2), [2, 1, 1])` answers 1, 1 and 0, because the first part's division leaves no remainder, and the one minor unit left over goes to the first part the rounding down took from.
+Three friends split a $100.00 dinner evenly: `split(money("USD", 10000), [1, 1, 1])` answers parts of 3334, 3333 and 3333. Each base size is 3333, one minor unit is left over, and the first short part takes it. A landlord splits ¥1000, in Japanese yen (`JPY`), between two tenants, one share to two: `split(money("JPY", 1000), [1, 2])` answers 334 and 666. A part due a whole number of minor units takes no leftover: `split(money("USD", 2), [2, 1, 1])` answers 1, 1 and 0, because the first part's division leaves no remainder, and the one minor unit left over goes to the first part the rounding down took from.
 
 ### Refund
 

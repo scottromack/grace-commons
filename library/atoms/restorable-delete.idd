@@ -19,7 +19,7 @@ Restorable Delete makes deleting something a two-step act: delete marks an item 
 <details markdown="block">
 <summary>WHY</summary>
 
-People delete by mistake, and businesses need some deletes to be final. This atom holds both. Three decisions carry the weight. Purge is refused on an item standing present, so nothing is made final in one slip. The restore window is fixed when the item is deleted, so a reader can always tell a person how long they have, and a restore past the window is refused rather than silently honoured. And the atom keeps only where an item stands: the item's own record is another pattern's, the database's history keeps every earlier version of the item, and destroying those versions is a separate pattern's job, with Erasure Tombstone recording that a lawful destruction happened. An item with no deletion record stands present, so nothing is written for the many items never deleted. Taken in from the Massachusetts Institute of Technology's (MIT's) sync-engine Trashing concept (Daniel Jackson's group). Its spec names the normal state "kept" while its actions say "active"; here the one word is present.
+People delete by mistake, and businesses need some deletes to be final. This atom holds both. Three decisions carry the weight. Purge is refused on an item standing present, so nothing is made final in one slip. The restore window is fixed when the item is deleted, so a reader can always tell a person how long they have, and a restore past the window is refused rather than silently honoured. And the atom keeps only where an item stands: the item's own record is another pattern's, the database's history keeps every earlier version of the item, and destroying those versions is a separate pattern's job, with Erasure Tombstone recording that a lawful destruction happened. An item with no deletion record stands present, so nothing is written for the many items never deleted. Taken in from the Massachusetts Institute of Technology's sync-engine Trashing concept (Daniel Jackson's group). Its spec names the normal state "kept" while its actions say "active"; here the one word is present.
 
 </details>
 
@@ -443,7 +443,7 @@ A forum member deletes her own post, `p-7`: `delete("p-7")` answers ok, and `loo
 Restorable Delete is a primitive with no regulatory anchor. It inherits from:
 
 - **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design, and its Trash concept, which this atom narrows to the rules alone (the database remembers where the item was).
-- **MIT's sync-engine, Trashing concept** (github.com/mit-sdg/sync-engine) — the taken-in source: a reversible removal recorded before an irreversible one. This atom adds the restore window and names the normal state once, present.
+- **The Massachusetts Institute of Technology's sync-engine, Trashing concept** (github.com/mit-sdg/sync-engine) — the taken-in source: a reversible removal recorded before an irreversible one. This atom adds the restore window and names the normal state once, present.
 
 ## Proof
 
@@ -488,7 +488,7 @@ Term bounds: string cap (the bound on an item reference's length in Unicode code
 
 Term cadences: empty.
 
-Term qualifiers: migrated — drafted in GRACE lang (2026-11-18) through the Grace connector, from MIT's sync-engine Trashing concept.
+Term qualifiers: migrated — drafted in GRACE lang (2026-11-18) through the Grace connector, from the Massachusetts Institute of Technology's sync-engine Trashing concept.
 
 Term terms: deletion, deletions, item reference, restore window, string cap, seam, status, present, deleted, purged, deleted instant, restore deadline, writing action, reading action, stands present, stands deleted, stands purged, stamp, stamps, standing, standings, item, items, version.
 

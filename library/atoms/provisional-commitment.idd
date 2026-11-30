@@ -650,7 +650,7 @@ The same atom, five regulated domains, one mechanic.
 
 ### Airline — seat hold
 
-`place_hold(seat, passenger, 900)` → `seat_a22`, the carrier's fare-lock per IATA (International Air Transport Association) practice. Payment confirms; backing out releases; abandonment expires. The attached fare quote is invalidated whenever the hold leaves availability, which a composing fare-quote pattern *(forthcoming)* observes from the terminal state.
+`place_hold(seat, passenger, 900)` → `seat_a22`, the carrier's fare-lock per International Air Transport Association practice. Payment confirms; backing out releases; abandonment expires. The attached fare quote is invalidated whenever the hold leaves availability, which a composing fare-quote pattern *(forthcoming)* observes from the terminal state.
 
 What differs across the five: resource semantics, window length, the regulatory framing of the trail, and which patterns compose. What does not differ: an undecided hold ends in a recorded expire, on which the registry returns the resource.
 
@@ -668,7 +668,7 @@ What differs across the five: resource semantics, window length, the regulatory 
 - **ISO 9001:2015 clause 8.5.4 (Preservation)** — the resource is preserved in its committed state for the window's length; Capability requirement 17 is the operational form.
 - **Basel III liquidity framework (BCBS 238, the Liquidity Coverage Ratio)** — credit-limit holds and intraday liquidity reservations follow this lifecycle. Terminal absorption matches Basel's expectation that settlement events are facts about the past.
 - **The Joint Commission, *Provision of Care, Treatment, and Services*** — bed-management and capacity coordination require resource encumbrance to be auditable and time-bounded; Invariant 7 is the structural correlate.
-- **IATA Resolution 830a and related ticketing-time-limit rules** — airline fare-lock and seat-hold semantics formalize the window contract this atom abstracts; the atom is vocabulary-neutral, IATA is one instantiation.
+- **International Air Transport Association Resolution 830a and related ticketing-time-limit rules** — airline fare-lock and seat-hold semantics formalize the window contract this atom abstracts; the atom is vocabulary-neutral, International Air Transport Association is one instantiation.
 - **PCI DSS (Payment Card Industry Data Security Standard) Requirement 10 (logging and monitoring)** — for commitments touching cardholder data, every transition must be logged: the journal the atom appends to (Operation 43, Operation 45, Operation 46).
 - **GDPR (General Data Protection Regulation — the European Union's data-protection law) Article 30 (records of processing activities)** — a commitment record carrying personal data is itself a processing activity; [Requester], [Placement Instant], [Expiry Instant] and the terminal instant supply the data points Art. 30 expects. What counts as a processing purpose is host policy (Non-goal 18).
 - **Sarbanes-Oxley section 404 (internal control over financial reporting)** — where a confirmed commitment is material to reporting, the controls around the held-to-confirmed transition are section 404-scope. The journal the atom appends to holds the evidence an attestation requires (Operation 43, Operation 45, Operation 46).

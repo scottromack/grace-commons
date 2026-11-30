@@ -598,7 +598,7 @@ Cart is a primitive with no regulatory anchor of its own. It inherits from:
 - **ISO 4217** — the codes a currency is commonly named by, and the minor unit every amount on a cart is counted in.
 - **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design, leaving pricing, stock and checkout to concepts of their own.
 
-Rules on showing and confirming a price before a purchase, such as the Consumer Rights Directive (2011/83/EU), bind the checkout that composes this atom, not the cart.
+Rules on showing and confirming a price before a purchase, such as the Consumer Rights Directive (`2011/83/EU`), bind the checkout that composes this atom, not the cart.
 
 ---
 

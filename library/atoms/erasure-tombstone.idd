@@ -508,7 +508,7 @@ A deployment overrides the page size to 2 (Capability requirement 8), and three 
 ## Source
 
 - **GDPR (General Data Protection Regulation — the European Union's data-protection law) Article 17 (Right to erasure)** and **Article 5(2) (Accountability)** — a controller must erase on a valid request and be able to demonstrate compliance; the erasure tombstone is the demonstration that holds none of the erased data.
-- **SEC (U.S. Securities and Exchange Commission) Rule 17a-4** and **HIPAA (Health Insurance Portability and Accountability Act) section 164.530(j)** — records kept for a set period and then lawfully disposed of; the erasure tombstone records the disposal and its authority.
+- **U.S. Securities and Exchange Commission Rule 17a-4** and **HIPAA (Health Insurance Portability and Accountability Act) section 164.530(j)** — records kept for a set period and then lawfully disposed of; the erasure tombstone records the disposal and its authority.
 
 Inherited from:
 
