@@ -14,7 +14,7 @@ audience: common
 
 ## What it is
 
-Gift Card is a store gift card: a gift card loaded once with a value in one currency, then spent down, in part or in full, until nothing is left. Whoever holds the gift card's code can spend it, so the code is drawn at random where nobody can guess it, the seller's records keep only a digest of the code and never the code, and they name the gift card by a separate card id that spends nothing. A spend takes exactly the amount asked or is refused, so a balance never goes below zero, and nothing ever raises a balance: the gift card is never reloaded, never refunded to, never cancelled, never expires and carries no fee. Applying a gift card to a purchase, splitting a payment between a gift card and another method, refunds, and loyalty features such as reloading or transferring a balance each belong to another pattern, which is why one gift card serves an online store, a café and a bookshop alike.
+Gift Card is a store gift card: a gift card loaded once with a value in one currency, then spent down, in part or in full, until nothing is left. Whoever holds the gift card's code can spend it, so the code is drawn at random with at least 64 bits of random material, the seller's records keep only a digest of the code, a one-way fingerprint from which the code cannot be read back, and never the code, and they name the gift card by a separate card id that spends nothing. A spend takes exactly the amount asked or is refused, so a balance never goes below zero, and nothing ever raises a balance: the gift card is never reloaded, never refunded to, never cancelled, never expires and carries no fee. Applying a gift card to a purchase, splitting a payment between a gift card and another method, refunds, and loyalty features such as reloading or transferring a balance each belong to another pattern, which is why one gift card serves an online store, a café and a bookshop alike.
 
 <details markdown="block">
 <summary>WHY</summary>
@@ -57,7 +57,7 @@ Term card code: the random value whose holder may spend a gift card — a [Card 
 
 #### Card Code
 
-The random value whose holder may spend a gift card, allocated by the host at the seam on [Issue] from a cryptographically secure random source, with at least 64 bits of random material; never reused, never changed, answered only by [Issue] and never stored (State 3); the gift card carries its card code digest in its place, computed over the card code exactly as the seam supplied or a call presented it, and a card code over the string cap names nothing (Operation 7).
+The random value whose holder may spend a gift card, allocated by the host at the seam on [Issue] from a cryptographically secure random source, with at least 64 bits of random material and no longer than the string cap; never reused, never changed, answered only by [Issue] and never stored (State 3); the gift card carries its card code digest in its place, computed over the card code exactly as the seam supplied or a call presented it, and a card code over the string cap names nothing (Operation 7).
 
 Kind:       Field
 Field of:   Gift Card
@@ -98,7 +98,7 @@ Term currency: the unit of account a gift card's value and balance are counted i
 
 #### Currency
 
-The unit of account a gift card's [Value] and [Balance] are counted in, an ISO 4217 code; set by [Issue] from the accepted currencies, never changed, stored as supplied and compared codepoint for codepoint.
+The unit of account a gift card's [Value] and [Balance] are counted in, a code from ISO 4217 (the International Organization for Standardization's standard for currency codes); set by [Issue] from the accepted currencies, never changed, stored as supplied and compared code point for code point.
 
 Kind:       Field
 Field of:   Gift Card
@@ -128,7 +128,7 @@ State 3: The atom MUST NOT store a card code.
 Term code action: [Check Balance] | [Spend] — the actions that name a gift card by the card code.
 
 ```
-Operation 7: IF no gift card EXISTS for the card code, including a card code that is not a string, OR the card code EXCEEDS the string cap, THEN a code action MUST answer not-known.
+Operation 7: IF no gift card EXISTS for the card code digest of the card code, including a card code that is not a string, OR the card code EXCEEDS the string cap, THEN a code action MUST answer not-known.
 ```
 
 The case space, and the rule that owns each case:
@@ -146,7 +146,7 @@ The refusal of a [Card Code] naming no gift card, on [Check Balance] or [Spend],
 
 Kind:       Member
 Member of:  the action rejection
-Role:       Outcome
+Role:       Rejection
 Projection: not-known
 
 #### Storage Failure
@@ -155,12 +155,8 @@ The refusal [Issue] or [Spend] answers when the database refuses its write after
 
 Kind:       Member
 Member of:  the action rejection
-Role:       Outcome
+Role:       Rejection
 Projection: storage-failure
-
-A deployment that accepts `"USD"` with a card cap of 50000, and gift card `g1` above holding a balance of 1782:
-
-This covers every refusal but [Storage Failure], which answers when the database refuses a write.
 
 ### Issue
 
@@ -175,19 +171,19 @@ issue(currency, value)
 ```
 
 ```
-Operation 1: IF the currency IS NOT IN the accepted currencies THEN [Issue] MUST answer invalid-currency.
-Operation 2: IF the value IS NOT IN the positive amounts THEN [Issue] MUST answer invalid-value.
+Operation 1: IF the currency IS NOT IN the accepted currencies, including a currency that is not a string, THEN [Issue] MUST answer invalid-currency.
+Operation 2: IF the value IS NOT IN the positive amounts, including a value that is not a number, THEN [Issue] MUST answer invalid-value.
 Operation 3: IF the value EXCEEDS the card cap of the currency THEN [Issue] MUST answer over-cap.
 Operation 4: [Issue] MUST record EXACTLY ONE gift card carrying the card id AND the card code digest the seam supplied, the currency and the value of the call.
 Operation 5: [Issue] MUST set the gift card's balance to the value.
-Operation 6: [Issue] MUST answer the card id AND the card code.
+Operation 6: [Issue] MUST answer issued carrying the card id AND the card code.
 ```
 
 The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the gift cards |
 |---|---|---|---|
-| [Issue] | currency accepted, value within the card cap, database accepts | the card id and the card code | one gift card lands, its balance the value (Operation 4, Operation 5) |
+| [Issue] | currency accepted, value within the card cap, database accepts | [Issued], carrying the card id and the card code | one gift card lands, its balance the value (Operation 4, Operation 5, Operation 6) |
 | [Issue] | currency not accepted | [Invalid Currency] | none (Operation 1) |
 | [Issue] | value not a positive amount | [Invalid Value] | none (Operation 2) |
 | [Issue] | value over the card cap | [Over Cap] | none (Operation 3) |
@@ -207,7 +203,7 @@ Projection: issued
 
 Kind:       Member
 Member of:  the action rejection
-Role:       Outcome
+Role:       Rejection
 Projection: invalid-currency
 
 #### Invalid Value
@@ -216,7 +212,7 @@ Projection: invalid-currency
 
 Kind:       Member
 Member of:  the action rejection
-Role:       Outcome
+Role:       Rejection
 Projection: invalid-value
 
 #### Over Cap
@@ -225,7 +221,7 @@ Projection: invalid-value
 
 Kind:       Member
 Member of:  the action rejection
-Role:       Outcome
+Role:       Rejection
 Projection: over-cap
 
 - `issue("XYZ", 5000)` — rejected as [Invalid Currency].
@@ -270,7 +266,7 @@ spend(card_code, amount)
 ```
 
 ```
-Operation 10: IF the amount IS NOT IN the positive amounts THEN [Spend] MUST answer invalid-amount.
+Operation 10: IF the amount IS NOT IN the positive amounts, including an amount that is not a number, THEN [Spend] MUST answer invalid-amount.
 Operation 11: IF the amount EXCEEDS the gift card's balance THEN [Spend] MUST answer insufficient-balance.
 Operation 12: [Spend] MUST set balance to the spent balance PER Execution Contract Logic confinement 9.
 Operation 13: [Spend] MUST answer the gift card's new balance.
@@ -302,7 +298,7 @@ The case space, and the rule that owns each case:
 
 Kind:       Member
 Member of:  the action rejection
-Role:       Outcome
+Role:       Rejection
 Projection: invalid-amount
 
 #### Insufficient Balance
@@ -311,12 +307,14 @@ Projection: invalid-amount
 
 Kind:       Member
 Member of:  the action rejection
-Role:       Outcome
+Role:       Rejection
 Projection: insufficient-balance
+
+A deployment that accepts `"USD"` with a card cap of 50000, and gift card `g1`, whose code is `"7KQ9M2XV4RTP8HNC"`, holding a balance of 1782:
 
 - `spend("7KQ9M2XV4RTP8HNC", 0)` — rejected as [Invalid Amount].
 - `spend("7KQ9M2XV4RTP8HNC", 2000)` — rejected as [Insufficient Balance]; the balance stays 1782 (Invariant 4.1), and a checkout spends 1782 and charges the rest elsewhere.
-- `spend("7kq9m2xv4rtp8hnc", 100)` — rejected as [Not Known]: two codes are compared codepoint for codepoint, and neither the atom nor the deployment normalizes one (Identity 7, Identity 8, Capability requirement 8).
+- `spend("7kq9m2xv4rtp8hnc", 100)` — rejected as [Not Known]: the digest of the lowercase code is not the digest of the code the gift card carries, since neither the atom nor the deployment normalizes a code (Identity 2, Identity 7, Identity 8, Capability requirement 8).
 
 ### Read
 
@@ -380,13 +378,18 @@ Two spends on one gift card are serialized (Execution Contract Database 2): the 
 
 ### Indeterminate outcome
 
-A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Spend] where the first landed takes the amount a second time, or is refused as [Insufficient Balance]; so a caller whose answer to [Spend] is lost calls [Check Balance] before it spends again, and a composing pattern needing a repeat to take the amount once composes Duplicate Prevention (Non-goal 15). A repeated [Issue] records a second gift card; the first keeps its full balance, its card code known to the deployment alone, since the code reaches a caller only in [Issue]'s answer (Operation 6, Operation 16).
+A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Spend] where the first landed takes the amount a second time, or is refused as [Insufficient Balance]; so a caller whose answer to [Spend] is lost calls [Check Balance] before it spends again, and a composing pattern needing a repeat to take the amount once composes Duplicate Prevention (Non-goal 15). A repeated [Issue] records a second gift card; the first keeps its full balance, its card code lost with the answer, since the gift card carries only the card code digest, which answers no card code back (State 1, State 3, Execution Contract Logic confinement 21), and the code reaches a caller only in [Issue]'s answer (Operation 6, Operation 16); a balance no holder can spend falls to the owner Non-goal 12 names.
+
+### What undoes a write
+
+No action of the atom erases a record: Execution Contract Database 5 keeps every earlier version of a gift card readable, and [Issue] answers the card code to its caller alone, so none is irreversible (Execution Contract Undo 1, Execution Contract Undo 2). [Issue] is not undone by this atom, which cancels no gift card (Non-goal 5): State 2 keeps the gift card, and one never spent loses nothing; [Spend] is not undone either, since nothing raises a balance (Invariant 2.1) and the atom refunds nothing to a gift card (Non-goal 4), the composing pattern that knows a purchase was returned owning the refund (Composition note 1; Execution Contract Undo 4).
 
 ## Optional
 
 ```
 Capability requirement 1: The deployment MUST supply at the seam a card id no gift card of the instance has carried PER Execution Contract Logic confinement 3.
 Capability requirement 2: The deployment MUST supply at the seam a card code no gift card of the instance has carried PER Execution Contract Logic confinement 3.
+Capability requirement 15: EVERY card code the deployment supplies MUST NOT EXCEED the string cap PER Execution Contract Input 2.
 Capability requirement 3: The deployment MUST draw a card code from a cryptographically secure random source.
 Capability requirement 4: The code entropy MUST NOT EXCEED the card code's random material.
 Capability requirement 5: The deployment MUST supply the accepted currencies, each a currency whose code gives a minor unit.
@@ -397,6 +400,7 @@ Capability requirement 9: The deployment MUST NOT normalize a currency at the se
 Capability requirement 10: The deployment MUST supply each card id PER Execution Contract Logic confinement 16.
 Capability requirement 11: The deployment MUST supply each card code PER Execution Contract Logic confinement 16.
 Capability requirement 12: The deployment MUST supply at the seam the card code digest of each card code the deployment supplies and of each card code a call presents that is a string (Execution Contract Logic confinement 8).
+Capability requirement 16: The deployment MUST NOT supply a card code digest of a card code that is not a string (Operation 7, Execution Contract Logic confinement 8).
 Capability requirement 13: The deployment MAY declare the string cap PER Execution Contract Input 2.
 Capability requirement 14: The deployment MUST NOT normalize a card id at the seam.
 ```
@@ -409,11 +413,11 @@ Term string cap: the bound on a card id's and a card code's length in Unicode co
 
 Term accepted currencies: the currencies the deployment sells gift cards in — the set [Issue] checks a currency against; where the deployment supplies none, the set is empty and Operation 1 refuses every currency.
 
-Term card cap: the largest value the deployment issues a gift card for in one currency — a [Card Cap]; a positive amount; 50000 of the currency's minor unit where a deployment declares none, which is $500 in US dollars.
+Term card cap: the largest value the deployment issues a gift card for in one currency — a [Card Cap]; a positive amount; 50000 of the currency's minor unit where a deployment declares none, which is $500 in United States dollars.
 
 #### Card Cap
 
-The largest [Value] the deployment issues a gift card for in one [Currency]; 50000 of the currency's minor unit where a deployment declares none, which is $500 in US dollars.
+The largest [Value] the deployment issues a gift card for in one [Currency]; 50000 of the currency's minor unit where a deployment declares none, which is $500 in United States dollars.
 
 Kind:       Parameter
 Parameter of: Issue
@@ -457,11 +461,11 @@ NOTE: composing patterns — none yet. Forthcoming: Checkout.
 
 ## Example
 
-The same pattern in two domains; each action's rejection paths stand in its branch. Amounts are whole numbers of the currency's minor unit, so `5000` in US dollars is $50.00.
+The same pattern in two domains; each action's rejection paths stand in its branch. Amounts are whole numbers of the currency's minor unit, so `5000` in United States dollars is $50.00.
 
 ### Online store
 
-A shop selling gift cards in US dollars, with a card cap of 50000 ($500), sells a $50 gift card: `issue("USD", 5000)` answers `issued(g1, "7KQ9M2XV4RTP8HNC")`. The buyer gives the code away. The recipient checks it — `check_balance("7KQ9M2XV4RTP8HNC")` answers 5000 in US dollars — and spends $32.18 on an order: `spend("7KQ9M2XV4RTP8HNC", 3218)` answers 1782. On the next visit the order comes to $21.82; the shop's checkout reads the balance, spends all of it — `spend("7KQ9M2XV4RTP8HNC", 1782)` answers 0 — and charges the remaining $4.00 to another payment. The gift card is used up. The shop's support desk reads the gift card by its id — `read(g1)` answers US dollars, a value of 5000 and a balance of 0, and no code.
+A shop selling gift cards in United States dollars, with a card cap of 50000 ($500), sells a $50 gift card: `issue("USD", 5000)` answers `issued(g1, "7KQ9M2XV4RTP8HNC")`. The buyer gives the code away. The recipient checks it — `check_balance("7KQ9M2XV4RTP8HNC")` answers 5000 in United States dollars — and spends $32.18 on an order: `spend("7KQ9M2XV4RTP8HNC", 3218)` answers 1782. On the next visit the order comes to $21.82; the shop's checkout reads the balance, spends all of it — `spend("7KQ9M2XV4RTP8HNC", 1782)` answers 0 — and charges the remaining $4.00 to another payment. The gift card is used up. The shop's support desk reads the gift card by its id — `read(g1)` answers United States dollars, a value of 5000 and a balance of 0, and no code.
 
 ### Bookshop
 
@@ -498,6 +502,7 @@ Check 4.1: An auditor MUST find EVERY version of a gift card carrying the card c
 Check 4.2: An auditor MUST find EVERY version of a gift card carrying the currency of the gift card's first version (Invariant 3.2).
 Check 4.3: An auditor MUST find EVERY version of a gift card carrying the value of the gift card's first version (Invariant 3.3).
 Check 5.1: An auditor MUST find EVERY gift card carrying a positive amount as the gift card's value (Invariant 5.1).
+Check 6.1: An auditor MUST find EVERY gift card of one commit carried by the gift cards of each later commit, the commits Execution Contract Database 5 keeps readable (State 2).
 ```
 
 Term version: a record as it stood at the commit that wrote it, which Execution Contract Database 5 keeps readable after the record changes.
@@ -508,6 +513,7 @@ NOTE: EVERY check names the rule the check tests.
 
 ```
 External check 1: An auditor MUST clear from the deployment's own random source that EVERY card code is drawn from a cryptographically secure random source carrying the code entropy (Capability requirement 3, Capability requirement 4).
+External check 2: An auditor MUST clear from the deployment's own declaration of the card code digest function and of the process that drew each card code that the function meets Execution Contract Logic confinement 21, with the min-entropy in bits of that process as the value's entropy, and takes each card code as supplied or presented with no normalizing (Capability requirement 8, Capability requirement 12).
 ```
 
 ### Vocabulary
@@ -566,8 +572,9 @@ Term terms: gift card, card id, card code, card code digest, code entropy, strin
 ```
 status: doing
 formal: verified — gift-card.als + 12 twins (the static data model: State 1, Identity 5 through 9, Invariant 1.1 and 2.2, Operation 1, 2, 3 and 5 checked on every version a sequence of admitted calls leaves, Identity 1 caught by the Identity 5 check, Identity 2 and 4 by the Identity 8 check, Identity 10 by the Operation 1 check and Operation 11 by the Invariant 1.1 check); gift-card.tla + 16 twins (across steps: Invariant 2.1, 3.1 through 3.3 and 4.1, State 2, Term balance (the value less every spend), Operation 4, 6 through 10, 12, 13, 16 and 17); the vote no of 2026-10-30 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; owed rows: Identity 11, Operation 14 and 15, State 3 (the models' stored code reads as the card code digest since 2026-11-23, Final Critique 5, no twin re-derived), 2026-11-11; model redraw deferred to Lean: gift-card.tla, Identity 11, 2026-11-27
-last gate: 2026-11-30 — Final Critique 11, a delta round, frozen at 05bf7689 — foundational count 1, not clean
-foundational: 2026-11-30 — Final Critique 11 — Execution Contract's injection paragraph and Error model name no answer for a seam mechanism that supplies no result, so a deployment whose digest is a facility answers state-unavailable, storage-failure or neither, and State 1's card code digest has no pinned failure arm; cured by held replacements to the contract
+last gate: 2026-11-30 — Final Critique 12, a full round, frozen at b867826c — foundational count 2, not clean
+foundational: 2026-11-30 — Final Critique 12 — Capability requirement 2 bounds no card code the host allocates, so a code over the string cap names nothing (Operation 7) and its gift card is unspendable for good, where a host that caps the code spends it
+foundational: 2026-11-30 — Final Critique 12 — Capability requirement 12 supplies a digest for a card code that is a string and says nothing of one that is not, so a call presenting 42 answers state-unavailable in one build and not-known in another
 
 retired labels: 2, listed in [the history](gift-card.hist.md)
 open: none
