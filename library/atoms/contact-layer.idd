@@ -14,7 +14,7 @@ audience: common
 
 ## What it is
 
-Contact Layer is what a person sees and touches of an app: one page frame that every page of the app sits in, one page for each read the app answers and one for each action that acts on nothing a read shows, and a message for every refusal, saying what happened and what to do, in plain words. Every app takes its own copy of this atom, pinned to the commit it was copied from, and may change its copy; the copy is what the app's render is built from.
+Contact Layer is what a person sees and touches of an app: one page frame that every page of the app sits in, one page for each read the app answers and one for each action that acts on nothing a read shows, and a message for every refusal, and for a call that gets no answer, saying what happened and what to do, in plain words. Every app takes its own copy of this atom, pinned to the commit it was copied from, and may change its copy; the copy is what the app's render is built from.
 
 <details markdown="block">
 <summary>WHY</summary>
@@ -22,6 +22,8 @@ Contact Layer is what a person sees and touches of an app: one page frame that e
 One root that every app takes keeps what a person sees the same from app to app, because the frame, the map from actions to pages and the wording of refusals recur in every app and differ only in their content (Scott, 2026-11-28 9:33 in the morning Central: "one root UX atom that each app inherits. Optional UX atoms per flow (which is undefined now). Honestly with a root layout we just need what maps to pages and error message handling."). The name is Scott's own term for the part of software a person touches, and UX is an abbreviation no named standard carries (Scott, 2026-11-17: "even front end is not frontend it is the contact layer").
 
 The atom is copied down, not inherited, because an app that owns its copy can change it without waiting on the library, and a diff against the pinned source shows every change it made (Scott, 2026-11-28 9:36 in the morning Central: "I would rather follow the shadcn style of just copying it down"). Style lives in the app's Tailwind configuration and this one layout, and nothing else (Scott, 9:37 in the morning: "The way I do styles now is simply tailwind config and a layout"). Dark mode follows the system's preference the way shadcn/ui documents it, with no toggle (Scott, 10:14 in the morning and 10:18 in the morning: "shadcn/ui does auto darkmode by default so just use their system for default. We will build out our own headless version if it constrains us"; and at 10:18, in capitals, no toggles). Per-flow atoms are not made: a flow takes optional hints, kept with its app (Scott, 9:37 in the morning: "after that it is just (flow) hints and those can iterate if needed").
+
+Offline means one case only: a person working goes through a dead spot and the connection drops (Scott, 2026-11-30 9:07 in the morning Central: "The only use case I can see for offline mode in most apps is someone is working and goes through a dead spot and drops connection. We just need to handle that case cleanly..."). So the render says plainly that nothing was saved, keeps what the person typed, reads the page again before anything is sent a second time, since the first call may have landed (Execution Contract Error model 1), and keeps nothing on the device.
 
 </details>
 
@@ -108,7 +110,8 @@ NOTE: the mechanism of Layout 11 and Layout 20, at this writing — the props `a
   Page map 9: IF an action with a page of the action's own answers the action's success AND the success has no arrived record THEN the render MUST show the first page.
   Page map 10: The page map MAY name, for a page, a layout of the set.
   Page map 11: IF the header action answers the header action's success THEN the render MUST show the first page.
-  Page map 12: IF the read of a page the render shows after an action's success (Page map 7, Page map 8, Page map 9, Page map 11) answers a refusal THEN the render MUST show the refusal's message in the main region of the layout (Message 1); IF the read answers state-unavailable THEN the render MUST show the message of state-unavailable in the main region of the layout (Message 11).
+  Page map 12: IF the read of a page the render shows after an action's success answers a refusal THEN the render MUST show the refusal's message in the main region of the layout (Page map 7, Page map 8, Page map 9, Page map 11, Message 1).
+  Page map 13: IF the read of a page the render shows after an action's success answers state-unavailable THEN the render MUST show the message of state-unavailable in the main region of the layout (Page map 7, Page map 8, Page map 9, Page map 11, Message 11).
   ```
   Term page-map order: the order of the page map's rows: the pages of the app's reads first, in the order the app's Actions table lists the reads, then the pages of the actions that have a page of their own, in the order the Actions table lists those actions.
 
@@ -123,24 +126,36 @@ NOTE: the mechanism of Layout 11 and Layout 20, at this writing — the props `a
 ### Messages
 
 - **message**
-  Term message: the words the render shows a person for one refusal an action of the app answers, for not-found, which [Open Page] answers, or for state-unavailable, which every action answers (Execution Contract Read 1): what happened, then what to do.
+  Term message: the words the render shows a person for one refusal an action of the app answers, for not-found, which [Open Page] answers, or for state-unavailable, which every action answers (Execution Contract Read 1), or for no answer, which any call can meet (Execution Contract Error model 1): what happened, then what to do.
 
   ```
   Message 1: EVERY refusal an action of the app answers MUST show a message.
   Message 11: A state-unavailable answer of an action of the app MUST show a message.
+  Message 12: A no answer of an action of the app MUST show a message.
   Message 2: EVERY message MUST carry a what happened AND a what to do.
   Message 3: A message MUST NOT show a refusal code.
   Message 7: A message MUST NOT show an id.
   Message 8: A message MUST NOT show a value the person did not enter.
   Message 4: IF a form called the action THEN a message MUST stand on the page the action was called from, beside the form that called the action.
   Message 5: IF the form's action answers a refusal THEN the form MUST keep EVERY value the person entered.
+  Message 13: IF the form's action meets no answer THEN the form MUST keep EVERY value the person entered.
   Message 6: IF the message table words no message for a refusal THEN the render MUST show the default message.
   Message 10: IF the header action was called THEN a message MUST stand at the top of the main region of the page the header action was called from.
-  Message 9: The generator MUST derive the message table from the app's Actions table AND the refuses lines of the atoms' actions each row calls, with one row for not-found AND one row for state-unavailable.
+  Message 9: The generator MUST derive the message table from the app's Actions table AND the refuses lines of the atoms' actions each row calls, with one row for not-found, one row for state-unavailable AND one row for no answer.
+  Message 14: IF a page is in no connection THEN the page MUST show EXACTLY ONE out of date notice, at the top of the main region.
+  Message 15: IF a read of the page answers THEN the page MUST drop the out of date notice.
   ```
-  Term message table: the table of an app's messages, one row for each refusal an action of the app can answer, one for not-found and one for state-unavailable, which the generator derives from the app's Actions table and the refuses lines of the atoms' actions each row calls, and whose wording the app's copy holds.
+  Term message table: the table of an app's messages, one row for each refusal an action of the app can answer, one for not-found, one for state-unavailable and one for no answer, which the generator derives from the app's Actions table and the refuses lines of the atoms' actions each row calls, and whose wording the app's copy holds.
 
   Term default message: "That did not go through. Try again, and if it happens again, come back later." *Default:* this wording; the app's copy changes it.
+
+  Term no answer: of a call of an action, the case where the call left the page and no answer came back, or the call could not leave the page; the call may have landed all the same (Execution Contract Error model 1).
+
+  Term no connection: of a page, the span from a call or a read of the page that met no answer until a read of the page answers.
+
+  Term no answer message: the message of no answer. *Default:* "No connection. That was not saved." for what happened and "Your words are still here. Try again when you are back." for what to do; the app's copy changes it.
+
+  Term out of date notice: the one line a page in no connection shows, saying that what the page shows may be out of date. *Default:* "What you see may be out of date."; the app's copy changes it.
 
   Term what happened: the part of a message that says, in the person's words, what the app did not do and why.
 
@@ -225,6 +240,10 @@ Operation 5: IF the app's action IS IN the callable actions of the page THEN [Ca
 Operation 6: IF the app's action answers the action's success THEN [Call Action] MUST answer the page the render shows (Page map 7, Page map 8, Page map 9, Page map 11).
 Operation 7: IF the app's action answers a refusal THEN [Call Action] MUST answer the refusal AND show the refusal's message on the page the action was called from (Message 4, Message 10).
 Operation 10: IF the app's action answers state-unavailable THEN [Call Action] MUST answer state-unavailable AND show the message of state-unavailable on the page the action was called from (Message 4, Message 10).
+Operation 12: IF the app's action meets no answer THEN [Call Action] MUST answer the page the action was called from AND show the no answer message on that page (Message 4, Message 10, Message 12).
+Operation 13: IF the app's action meets no answer THEN [Call Action] MUST NOT show the page the render shows after the action's success.
+Operation 14: IF the app's action met no answer THEN [Call Action] MUST call the page's read AND show the read's answer before the form calls the app's action again (Execution Contract Error model 1).
+Operation 15: [Call Action] MUST NOT call the app's action again on the person's behalf after the action met no answer.
 Operation 8: IF the app's action IS NOT IN the callable actions of the page THEN [Call Action] MUST NOT call the app's action.
 Operation 11: IF the app's action IS NOT IN the callable actions of the page THEN [Call Action] MUST answer the page the action was called from.
 ```
@@ -240,12 +259,15 @@ Projection: refusal
 
 **[Call Action] → [Refusal]:** A member of a to-do list taps rename list; the app answers `denied`, so [Call Action] answers [Refusal] and the person reads "Only the list's author can rename it. Ask the author if it needs a new name." beside the rename form, the name they typed still in it.
 
+**[Call Action] → no answer:** A person on a train adds the task "buy milk" as the train enters a tunnel; no answer comes, so [Call Action] answers the list page and the person reads "No connection. That was not saved. Your words are still here. Try again when you are back." beside the add task form, "buy milk" still in it, and once above the list, "What you see may be out of date." Out of the tunnel the render reads the list again: where "buy milk" stands in it, the first call landed and the person sends nothing; where it does not, the person taps add task again.
+
 ## What is and what should never be (Invariants)
 
 - **Invariant 1 — Every refusal reaches the person in plain words.**
   ```
   Invariant 1.1: EVERY refusal an action of the app answers MUST reach the person as a message that says what happened AND what to do.
   Invariant 1.4: A state-unavailable answer of an action of the app MUST reach the person as a message that says what happened AND what to do.
+  Invariant 1.5: A no answer of an action of the app MUST reach the person as a message that says what happened AND what to do.
   Invariant 1.2: A message MUST NOT carry a refusal code.
   Invariant 1.3: A message MUST NOT carry an id.
   ```
@@ -266,6 +288,8 @@ Projection: refusal
 - **page path**: *Default:* the read's or the action's name, lower case, hyphenated (Term page path).
 - **default message**: *Default:* the wording of Term default message.
 - **first page**: *Default:* the first page of the page map, in page-map order, that holds a form and does not hold sign in; where no page does, the first page of the page map, in page-map order, that does not hold sign in; where every page of the page map holds sign in, the first page of the page map, in page-map order (Term first page).
+- **no answer message**: *Default:* "No connection. That was not saved." and "Your words are still here. Try again when you are back." (Term no answer message).
+- **out of date notice**: *Default:* "What you see may be out of date." (Term out of date notice).
 - **layouts**: *Default:* one layout, named `default` and marked default (Term layouts); an app adds a named layout to its copy and names it for a page (Page map 10).
 
 Every setting has a default, so an app's copy runs with none changed (spec-format, *Defaults, not decisions*).
@@ -282,8 +306,11 @@ Non-goal 2: Contact Layer MUST NOT word a flow's hints; the app's copy holds the
 Non-goal 3: Contact Layer MUST NOT declare a colour.
 Non-goal 4: Contact Layer MUST NOT declare a font.
 Non-goal 5: Contact Layer MUST NOT declare a spacing.
+Non-goal 6: Contact Layer MUST NOT keep a queue of actions on the device.
+Non-goal 7: Contact Layer MUST NOT keep a store of records on the device.
+Non-goal 8: Contact Layer MUST NOT show an action's success that no answer of the app gave.
 ```
-NOTE: the owners — the app's page (what the app does, its Jobs and its Actions table); the app's copy (its flow hints and the wording of its messages); the theme of `shadcn/ui` and the app's Tailwind configuration (colour, font and spacing, Non-goal 3 through 5).
+NOTE: the owners — the app's page (what the app does, its Jobs and its Actions table); the app's copy (its flow hints and the wording of its messages); the theme of `shadcn/ui` and the app's Tailwind configuration (colour, font and spacing, Non-goal 3 through 5); none for Non-goal 6 through 8: an app is online first, and work without a connection is out of scope (Scott, 2026-11-30 9:07 in the morning Central).
 
 ```
 Composition note 1: An app MUST name the app's copy of Contact Layer in the app's page.
@@ -306,7 +333,7 @@ The Shared Todo app ([its page](../apps/todo/index.md)) has seventeen actions an
 
 My lists is the home page: after sign in the render shows the first page, my lists (Page map 9), and so it does after sign out (Page map 11); after make list it shows my lists again with the new list in it (Page map 7). After accept it shows the list page of the list joined (Page map 8).
 
-The message table for the to-do app, one row for each refusal its actions can answer and one each for state-unavailable and not-found, each the atom's own answer passed through or the app's own check:
+The message table for the to-do app, one row for each refusal its actions can answer and one each for state-unavailable, not-found and no answer, each the atom's own answer passed through or the app's own check:
 
 | Refusal | Actions that answer it | What happened | What to do |
 |---|---|---|---|
@@ -336,6 +363,7 @@ The message table for the to-do app, one row for each refusal its actions can an
 | `storage-failure` | any action | The app could not save that. | Try again in a moment. |
 | `state-unavailable` | any action | The app could not read your list. | Try again in a moment. |
 | not-found | open page | That page is not here. | Go to your lists. |
+| no answer | any action | No connection. That was not saved. | Your words are still here. Try again when you are back. |
 
 The `invalid-list-id`, `invalid-id`, `invalid-author` and `invalid-completer` refusals of the atoms take the `invalid-request` row's wording, since the render supplies those values and a person never types them.
 
@@ -357,6 +385,7 @@ Check 2: EVERY page of the render MUST stand in the page map, at the page's page
 Check 3: EVERY action of the app's Actions table but the header action MUST stand on EXACTLY ONE page (Invariant 2.2, Page map 2, Page map 3, Page map 4).
 Check 4: IF the main region scrolls THEN a sticky region MUST stay in view (Layout 6, Layout 7, Layout 18).
 Check 5: The copy MUST carry a commit AND a digest that match the library's text at that commit, the app's changes aside (Copy 2, Invariant 3.1).
+Check 6: The app's message table MUST hold a no answer row that carries a what happened AND a what to do (Message 9, Message 12, Invariant 1.5).
 ```
 
 ### Vocabulary
@@ -372,7 +401,7 @@ Term actors: person; app; generator; render; gate; auditor.
 
 Term records: none.
 
-Term record verbs: run, build, show, sit, mark, wrap, place, carry, take, declare, set, follow, use, derive, give, name, hold, answer, call, stand, keep, word, flag, change, drop, reach, match, stay, scroll, read, open, pass.
+Term record verbs: run, build, show, sit, mark, wrap, place, carry, take, declare, set, follow, use, derive, give, name, hold, answer, call, stand, keep, word, flag, change, drop, reach, match, stay, scroll, read, open, pass, meet.
 
 Term value sets: open page answers = page | not-found. call action answers = page | refusal. open page rejections — not-found. call action rejections — refusal.
 
@@ -380,7 +409,7 @@ Term qualifiers: migrated — drafted in GRACE lang v0.76 (2026-11-29) from Scot
 
 Term cited: App answer 1, App answer 2, App check 1, App check 2, App check 3, App check 4, App check 5, App permission 1, App permission 2: Shared Todo as an app.
 
-Term terms: element, grid, digest, layout, layouts, default layout, page map, page path, read, job, first page, message, message table, default message, what happened, what to do, copy, sticky region, main region, header, nav, footer, header action, style home, reached records, holding reads, nearest read, arrived records, callable actions, page, part, role, form, sign in, sign out, page-map order, message handling.
+Term terms: element, grid, digest, layout, layouts, default layout, page map, page path, read, job, first page, message, message table, default message, what happened, what to do, copy, sticky region, main region, header, nav, footer, header action, style home, reached records, holding reads, nearest read, arrived records, callable actions, page, part, role, form, sign in, sign out, page-map order, message handling, no answer, no connection, no answer message, out of date notice.
 
 [Open Page]: #open-page
 [Call Action]: #call-action
