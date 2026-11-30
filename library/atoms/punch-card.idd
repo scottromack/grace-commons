@@ -350,7 +350,7 @@ Two stamps on one punch card are serialized (Execution Contract Database 2): the
 
 ### Indeterminate outcome
 
-A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Stamp] where the first landed adds a second stamp, or is refused as [Full]; so a caller whose answer to [Stamp] is lost calls [Check Stamps] first, and a composing pattern needing a repeat to stamp once composes Duplicate Prevention (Non-goal 13). A repeated [Redeem] where the first landed is refused as [Not Full] and gives nothing more, unless stamps have reached the goal again in between, when the repeat redeems that second full punch card (Operation 12). A repeated [Issue] records a second punch card; the first stays empty, its card code known to the deployment alone, which drew it, since the record keeps only the digest and the code reaches a caller only in [Issue]'s answer (State 3, Operation 5, Operation 18, Operation 20).
+A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Stamp] where the first landed adds a second stamp, or is refused as [Full]; the atom tells a caller's own stamp from another's no more than a repeated stamp from a new one (Non-goal 13), so [Check Stamps] answers a stamp count and no more, and a composing pattern needing a repeat to stamp once, or needing to know that its own call landed, composes Duplicate Prevention (Non-goal 13). A repeated [Redeem] where the first landed is refused as [Not Full] and gives nothing more, unless stamps have reached the goal again in between, when the repeat redeems that second full punch card (Operation 12). A repeated [Issue] records a second punch card; the first stays at zero stamps and zero redemptions, its card code lost with the answer, since the record keeps only the digest and the code reaches a caller only in [Issue]'s answer (State 3, Operation 5, Operation 18, Operation 20).
 
 ### What undoes a write
 
@@ -459,7 +459,7 @@ NOTE: EVERY check names the rule the check tests.
 
 ```
 External check 1: An auditor MUST clear from the deployment's own random source that EVERY card code is drawn from a cryptographically secure random source carrying the code entropy (Capability requirement 3, Capability requirement 4).
-External check 2: An auditor MUST clear from the deployment's own declaration of the card code digest function that the function is one-way and collision-resistant, is the same function for every call, takes each card code as supplied or presented with no normalizing, and has an output, counted in bits and not in the length of the encoding, the code entropy DOES NOT EXCEED (Capability requirement 7, Capability requirement 11).
+External check 2: An auditor MUST clear from the deployment's own declaration of the card code digest function and of the process that drew each card code that the function meets Execution Contract Logic confinement 21, with the min-entropy in bits of that process as the value's entropy, and takes each card code as supplied or presented with no normalizing (Capability requirement 7, Capability requirement 11).
 ```
 
 ### Vocabulary
@@ -505,7 +505,7 @@ Term terms: punch card, card id, card code, card code digest, code entropy, seam
 
 ## Status
 
-`done — 2026-11-28` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -513,9 +513,10 @@ Term terms: punch card, card id, card code, card code digest, code entropy, seam
 </summary>
 
 ```
-status: done — 2026-11-28
+status: doing
 formal: verified — punch-card.als + 11 twins (the static data model: State 1, Identity 6 through 9, Operation 1 through 4, Invariant 1.1 and 1.2 checked on every version a sequence of admitted calls leaves, Identity 1 caught by the Identity 6 check, Identity 2, 4 and 5 by the Identity 9 check); punch-card.tla + 23 twins (across steps and restarts: State 2, Invariant 2.1 through 2.3 and 3.1 through 3.3, Operation 1 and 5 through 19, Identity 3 caught by the Operation 6 and 7 checks, Identity 10 by the Operation 16 check); the vote yes of 2026-11-13, on the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed, 2026-11-13; model redraw deferred to Lean: punch-card.als, Identity 10, 2026-11-27; model redraw deferred to Lean: punch-card.tla, Identity 10, 2026-11-27; model redraw deferred to Lean: punch-card.als, State 1, Identity 7, Identity 9, Operation 1, 2026-11-28; model redraw deferred to Lean: punch-card.tla, Operation 1, Invariant 2.1, 2026-11-28
-last gate: 2026-11-28 — Final Critique 9, a delta round, frozen at d5359594 — foundational count 0, clean
+last gate: 2026-11-30 — Final Critique 10, a delta round, frozen at a6bb2e1b — foundational count 1, not clean
+foundational: 2026-11-30 — Final Critique 10 — External check 2's "the code entropy DOES NOT EXCEED" names no operand the digest function's declaration carries, and the pattern's Term code entropy (64 bits) and Logic confinement 21's value's entropy (the drawing process's min-entropy) read two ways, so a 128-bit process on a 64-bit digest passes or fails by the reading; cured by citing Logic confinement 21 and naming the process's min-entropy as the value's entropy
 
 retired labels: 1, listed in [the history](punch-card.hist.md)
 open: none
