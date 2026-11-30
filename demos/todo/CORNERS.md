@@ -19,6 +19,8 @@ The render has not run, so no finding or preference yet; they come with the buil
 ## Stand-ins
 
     stand-in: the contract layer ← SpecDD 1.6 (the .sdd format, its spec types, specdd lint) · replace when: a contract form of our own says the same and our gate checks every line
+    stand-in: the mail transport (the app's App answer 6; Notification's Non-goal 5, Non-goal 6 and Composition note 4) ← a mail-sending library, named when the build picks it · passes none yet, not built · replace when: a pattern sends mail and records each notification's outcome by Deliver, Fail or Expire
+    stand-in: the Google check (the app's App permission 15; the check function of Credential's type `google`) ← Google's own library for checking a signed sign-in answer, named when the build picks it · passes none yet, not built · replace when: a pattern of our own checks a signed answer from an identity provider
     stand-in: the generator (Hydra modules to TypeScript) ← Hydra at upstream main 1ad7c1b (2026-11-28), its kernel and TypeScript coder generated from its own dist/json; npm 0.18.1 prints Task byte for byte the same · passes 102 of 102 atom tests (Task) · replace when: a later head builds every atom with its tests passing, which moves the pin
 
 ## AI-built

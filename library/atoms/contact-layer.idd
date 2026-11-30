@@ -46,6 +46,8 @@ The atom keeps no records. It keeps three parts of an app's render, each derived
 
   Term header action: the person's sign out, the one action the header of the layout holds on every page; the page map places it on no page.
 
+  Term signed-out action: an action of the app called with no session, such as the to-do app's sign in and its request sign up.
+
   Term style home: one of the two places a style of the app stands, the app's Tailwind configuration and the layout.
 
   ```
@@ -101,13 +103,14 @@ NOTE: the mechanism of Layout 11 and Layout 20, at this writing — the props `a
   ```
   Page map 1: The generator MUST derive the page map from the app's Jobs AND the app's Actions table.
   Page map 2: The page map MUST give EVERY read of the app EXACTLY ONE page, which shows the read's answer.
-  Page map 3: The page map MUST place EVERY action whose reached records have a holding read, the header action and the reads aside, on the page of the nearest read of the action's reached records and the ids the action's inputs carry, the call's session aside.
-  Page map 4: The page map MUST give EVERY action whose reached records have no holding read, the header action and the reads aside, a page of the action's own, which holds the action's form AND no other action's form.
+  Page map 3: The page map MUST place EVERY action whose reached records have a holding read, the header action, the reads and the signed-out actions aside, on the page of the nearest read of the action's reached records and the ids the action's inputs carry, the call's session aside.
+  Page map 4: The page map MUST give EVERY signed-out action, AND EVERY action whose reached records have no holding read, the header action and the reads aside, a page of the action's own, which holds the action's form AND no other action's form.
   Page map 5: The page map MUST name, for EVERY job of the app, the page whose answer shows the job's check.
   Page map 6: The page map MUST NOT hold a page that no read AND no action of the app gives.
   Page map 7: IF an action placed on the page of a read answers the action's success THEN the render MUST show the page of the read, with the read called again.
   Page map 8: IF an action with a page of the action's own answers the action's success AND the success has an arrived record THEN the render MUST show the page of the nearest read of the arrived records and the ids of the arrived records, the read called with the first of those ids the read takes, in the order the success answers the ids, AND with none of the ids where the read takes none.
-  Page map 9: IF an action with a page of the action's own answers the action's success AND the success has no arrived record THEN the render MUST show the first page.
+  Page map 9: IF an action with a page of the action's own, a signed-out action that starts no session aside, answers the action's success AND the success has no arrived record THEN the render MUST show the first page.
+  Page map 15: IF a signed-out action that starts no session answers the action's success THEN the render MUST show the action's own page, with the action's done notice in the main region of the layout above the action's form.
   Page map 10: The page map MAY name, for a page, a layout of the set.
   Page map 11: IF the header action answers the header action's success THEN the render MUST show the first page.
   Page map 12: IF the read of a page the render shows after an action's success answers a refusal THEN the render MUST show the refusal's message in the main region of the layout (Page map 7, Page map 8, Page map 9, Page map 11, Message 1).
@@ -166,6 +169,14 @@ NOTE: the mechanism of Layout 11 and Layout 20, at this writing — the props `a
   Term what happened: the part of a message that says, in the person's words, what the app did not do, or may not have done, and why.
 
   Term what to do: the part of a message that says what the person can do next.
+
+  Term done notice: of a signed-out action that starts no session, the words the render shows a person for the action's success, such as the to-do app's request sign up: what happened, then what to do. *Default:* "Done." for what happened and "Follow the next step you were sent." for what to do; the app's copy words it for each action.
+
+  Term warning: of an action, the words its form shows above the form's control, which the app's copy words for the action: what the action ends that no action undoes; an action the copy words no warning for shows none.
+
+  ```
+  Message 17: IF the app's copy words a warning for an action THEN the action's form MUST show the warning above the form's control.
+  ```
 
 ### The app's copy
 
@@ -256,6 +267,7 @@ Operation 17: IF the app's action met no answer THEN [Call Action] MUST NOT call
 Operation 20: IF the app's action met no answer AND the page the action was called from has a read AND the person makes a new call of the app's action before the render has shown the page's read outcome THEN [Call Action] MUST NOT call the app's action.
 Operation 21: IF the app's action met no answer AND the page the action was called from has a read AND the person makes a new call of the app's action before the render has shown the page's read outcome THEN [Call Action] MUST answer the page the action was called from AND show the no answer message on that page (Message 4, Message 10, Message 12).
 Operation 16: IF the page's read meets no answer THEN [Open Page] MUST show the message of no answer in the main region of the layout (Message 12).
+Operation 22: IF the app's copy words a warning for the app's action THEN [Call Action] MUST NOT call the app's action BEFORE the person confirms the warning, once (Message 17).
 Operation 8: IF the app's action IS NOT IN the callable actions of the page THEN [Call Action] MUST NOT call the app's action.
 Operation 11: IF the app's action IS NOT IN the callable actions of the page THEN [Call Action] MUST answer the page the action was called from.
 ```
@@ -334,34 +346,58 @@ Composition note 2: An app MAY word a message for EVERY refusal the app's messag
 
 ### The to-do app
 
-The Shared Todo app ([its page](../apps/todo/index.md)) has seventeen actions and two reads, read my lists and read list. The page map gives each read its page (Page map 2): read my lists' page holds make list, whose inputs carry no id a read takes, so make list stands on the first holding read of a list in page-map order, and read list's page holds every action whose inputs carry a list id, the id read list takes (Page map 3); sign in, accept and decline reach no record a read answers, so each takes a page of its own (Page map 4). Sign out is the header action: it sits in the header, on every page (Layout 17), and in no row of the page map. The app names no layout for any page, so every page sits in the default layout (Layout 15).
+The Shared Todo app ([its page](../apps/todo/index.md)) has twenty-five actions and two reads, read my lists and read list. The page map gives each read its page (Page map 2): read my lists' page holds make list, set user name and delete account, whose inputs carry no id a read takes, so each stands on the first holding read of its records in page-map order (a list, and the profile whose display name read my lists shows), and read list's page holds every action whose inputs carry a list id, the id read list takes (Page map 3); accept, decline and change password reach no record a read answers, so each takes a page of its own, and so does each of the seven signed-out actions, whatever it reaches (Page map 4). The page of finish sign up is the page a sign-up link opens, and accept and sign up's is the page the link of an invitation to a new person opens. Sign out is the header action: it sits in the header, on every page (Layout 17), and in no row of the page map. The app names no layout for any page, so every page sits in the default layout (Layout 15).
 
 | Page | Path | Read shown | Actions called from it | Jobs it shows |
 |---|---|---|---|---|
-| My lists | `/read-my-lists` | read my lists | make list | 5 |
-| List | `/read-list` | read list | rename list, delete list, add task, edit task, move task, delete task, claim, recall, reassign, complete, invite | 1, 2, 3 and 4 |
+| My lists | `/read-my-lists` | read my lists | make list, set user name, delete account | 5 and 6 |
+| List | `/read-list` | read list | rename list, delete list, add task, edit task, move task, delete task, claim, recall, reassign, complete, invite | 1, 2, 3, 4 and 6 |
 | Sign in | `/sign-in` | none | sign in | none |
 | Accept | `/accept` | none | accept | none |
 | Decline | `/decline` | none | decline | none |
+| Change password | `/change-password` | none | change password | none |
+| Sign in with Google | `/sign-in-with-google` | none | sign in with Google | none |
+| Sign up | `/request-sign-up` | none | request sign up | none |
+| Finish sign up | `/finish-sign-up` | none | finish sign up | none |
+| Join a list | `/accept-and-sign-up` | none | accept and sign up | none |
+| Forgot password | `/request-reset` | none | request reset | none |
+| New password | `/finish-reset` | none | finish reset | none |
 
-My lists is the home page: after sign in the render shows the first page, my lists (Page map 9), and so it does after sign out (Page map 11); after make list it shows my lists again with the new list in it (Page map 7). After accept it shows the list page of the list joined (Page map 8).
+Job 6's check shows on two pages, a person signed in on my lists and a former member's completed task on the list (Page map 5).
+
+My lists is the home page: after sign in, sign in with Google, finish sign up, accept and sign up and change password the render shows the first page, my lists (Page map 9), and so it does after sign out (Page map 11); after make list and set user name it shows my lists again (Page map 7), and after delete account too, where its read answers `invalid` and the page shows that message, since the session ended with the account (Page map 12). After accept it shows the list page of the list joined (Page map 8). After request sign up, request reset and finish reset, which start no session, it shows the action's own page with its done notice (Page map 15). The delete account form shows the warning "You will lose all history." and calls the action only once the person confirms it (Message 17, Operation 22).
+
+The done notices for the to-do app:
+
+| Action | What happened | What to do |
+|---|---|---|
+| request sign up | If that address can sign up, a link is on its way to it. | Open the link in the email to finish. |
+| request reset | If that address has an account, a link is on its way to it. | Open the link within the hour to set a new password. |
+| finish reset | Your new password is set, and you are signed out everywhere. | Sign in with your new password. |
 
 The message table for the to-do app, one row for each refusal its actions can answer and one each for state-unavailable, not-found and no answer, each the atom's own answer passed through or the app's own check:
 
 | Refusal | Actions that answer it | What happened | What to do |
 |---|---|---|---|
-| `invalid` | every action but sign in (App answer 1) | You are signed out. | Sign in again. |
-| `failed-verification` | sign in (App answer 2) | That sign in did not match. | Check what you typed and try again. |
+| `invalid` | every action called with a session (App answer 1) | You are signed out. | Sign in again. |
+| `failed-verification` | sign in (App answer 2), sign in with Google | That sign in did not match. | Check what you typed and try again. |
+| `failed-verification` | finish sign up, accept and sign up, finish reset (App answer 7) | That link has been used, has run out, or was replaced by a newer one. | Ask for a new link. |
+| `failed-verification` | change password | That is not your current password. | Check what you typed and try again. |
+| `email-taken` | finish sign up, accept and sign up | That email already has an account. | Sign in, or reset your password. |
+| `profile-exists` | finish sign up, accept and sign up | That link was already used. | Sign in. |
+| `invalid-email` | finish sign up, accept and sign up, sign in with Google | That email will not work. | Check the address and ask for a new link. |
+| `invalid-user-name` | finish sign up, accept and sign up, set user name | That user name is too long. | Use a shorter one. |
+| `unknown-profile` | set user name | Your account is not set up. | Sign in again. |
 | `denied` | every gated action (App permission 1, App permission 2) | Only the list's author can do that. | Ask the author. |
 | `denied` | reassign (App check 2) | That person is not on this list. | Invite them first, then reassign. |
 | `not-known` | edit task, delete task, move task, claim, complete, recall, reassign (App check 1) | That task is not on this list any more. | Read the list again. |
 | `not-known` | claim, recall, reassign, move task (App check 5) | That task is done. | Leave it, or add a new one. |
 | `not-known` | add task, invite, read list (App check 3) | That list is gone. | Make a new list. |
-| `not-known` | sign in (App check 4) | Your sign in is not set up. | Ask whoever gave you access. |
+| `not-known` | sign in, sign in with Google, finish sign up, accept and sign up, finish reset, change password (App check 4) | Your sign in is not set up. | Try again, and if it happens again, come back later. |
 | `not-known` | reassign (no claim to give) | No one has claimed that task. | Claim it, or leave it open. |
-| `not-known` | accept, decline | That invitation is not one we know. | Ask for a new invitation. |
-| `expired` | accept, decline | That invitation has run out. | Ask for a new invitation. |
-| `already-resolved` | accept, decline | That invitation was already answered. | Open the list. |
+| `not-known` | accept, decline, accept and sign up | That invitation is not one we know. | Ask for a new invitation. |
+| `expired` | accept, decline, accept and sign up | That invitation has run out. | Ask for a new invitation. |
+| `already-resolved` | accept, decline, accept and sign up | That invitation was already answered. | Open the list. |
 | `already-assigned` | claim | Someone has already claimed that task. | Pick another task. |
 | `not-active` | reassign | That claim has ended. | Read the list again. |
 | `not-pending` | complete | That task is already done. | Nothing to do. |
@@ -378,7 +414,7 @@ The message table for the to-do app, one row for each refusal its actions can an
 | not-found | open page | That page is not here. | Go to your lists. |
 | no answer | any action | No connection. That may not have been saved. | Your words are still here. Check what the page shows, then try again when you are back. |
 
-The `invalid-list-id`, `invalid-id`, `invalid-author` and `invalid-completer` refusals of the atoms take the `invalid-request` row's wording, since the render supplies those values and a person never types them.
+The `invalid-list-id`, `invalid-id`, `invalid-author`, `invalid-completer` and `invalid-actor` refusals of the atoms take the `invalid-request` row's wording, since the render supplies those values and a person never types them. Credential's `duplicate-active-credential`, `not-active` and `already-terminal`, Permissions' and Assignment's `not-known` and `not-active`, and Erasure Tombstone's `duplicate`, which the sign-up, reset and delete account calls answer only where two calls race, take the default message (Message 6).
 
 ## Source
 
@@ -423,7 +459,7 @@ Term qualifiers: migrated — drafted in GRACE lang v0.76 (2026-11-29) from Scot
 
 Term cited: App answer 1, App answer 2, App check 1, App check 2, App check 3, App check 4, App check 5, App permission 1, App permission 2: Shared Todo as an app.
 
-Term terms: element, grid, digest, layout, layouts, default layout, page map, page path, read, job, first page, message, message table, default message, what happened, what to do, copy, sticky region, main region, header, nav, footer, header action, style home, reached records, holding reads, nearest read, arrived records, callable actions, page, part, role, form, sign in, sign out, page-map order, message handling, no answer, no connection, reply window, read outcome, no answer message, out of date notice.
+Term terms: element, grid, digest, layout, layouts, default layout, page map, page path, read, job, first page, message, message table, default message, what happened, what to do, copy, sticky region, main region, header, nav, footer, header action, style home, reached records, holding reads, nearest read, arrived records, callable actions, page, part, role, form, sign in, sign out, page-map order, message handling, no answer, no connection, reply window, read outcome, no answer message, out of date notice, signed-out action, done notice, warning.
 
 [Open Page]: #open-page
 [Call Action]: #call-action

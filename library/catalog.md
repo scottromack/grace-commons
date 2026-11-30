@@ -62,7 +62,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints consent id. Needs key actor id. Offers key consent id.
 
-**[Contact Layer](./atoms/contact-layer.idd)** (467 lines). Contact Layer is what a person sees and touches of an app: one page frame that every page of the app sits in, one page for each read the app answers and one for each action that acts on nothing a read shows, and a message for every refusal, and for a call that gets no answer, saying what happened and what to do, in plain words.
+**[Contact Layer](./atoms/contact-layer.idd)** (503 lines). Contact Layer is what a person sees and touches of an app: one page frame that every page of the app sits in, one page for each read the app answers and one for each action that acts on nothing a read shows, and a message for every refusal, and for a call that gets no answer, saying what happened and what to do, in plain words.
 
 - No bond lines yet.
 
@@ -236,7 +236,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 ## Apps
 
-**[Shared Todo as an app](./apps/todo/index.md)**. Atoms: Actor Identity, Assignment, Credential, Event Log, Invitation, List, Ordering, Permissions, Session, Task.
+**[Shared Todo as an app](./apps/todo/index.md)**. Atoms: Actor Identity, Assignment, Credential, Erasure Tombstone, Event Log, Invitation, List, Notification, Ordering, Permissions, Profile, Session, Task.
 
 - Assignment needs key task id: met by Task.
 - Assignment needs key actor id: met by Actor Identity.
@@ -246,10 +246,12 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 - Invitation needs key actor id: met by Actor Identity.
 - Invitation needs journal invitation events: met by Event Log.
 - List needs key actor id: met by Actor Identity.
-- Ordering needs key opaque: met by Actor Identity, Credential, List, Session, Task.
+- Notification needs key opaque: met by Actor Identity, Credential, List, Session, Task.
+- Ordering needs key opaque: met by Actor Identity, Credential, List, Notification, Session, Task.
 - Ordering needs key list id: met by List.
 - Permissions needs key actor id: met by Actor Identity.
 - Permissions needs follow-up Grant: met by Invitation.
+- Profile needs key actor id: met by Actor Identity.
 - Session needs key actor id: met by Actor Identity.
 - Session needs key credential id: met by Credential.
 - Session needs follow-up Issue: met by Credential.
