@@ -14,7 +14,7 @@ audience: common
 
 ## What it is
 
-Capability is bearer-token authorization: holding a capability's token grants a right, no matter who holds it, and nothing else is asked for to use it. Each capability ties a scope — what it authorizes, handed back on each use but never interpreted — to how many times it may be used (once, unless its creator asks for more) and until when, and it is named by a token drawn at random so that no one can guess it. Who created a capability is always recorded and who used it never is, so the record reads *allocated by X, scope Y, redeemed N times* — never *redeemed by Z*. A capability ends in one of three clearly separated ways: it runs out of uses or is deliberately cancelled, each an end state written into the record, or its window passes and it is shown expired, a status worked out by comparing the clock with the deadline and never written down. This is the mechanism behind password-reset links, pre-signed file URLs, scoped programming-interface tokens and OAuth (Open Authorization — the web's delegated-authorization framework) authorization codes. It deliberately does not decide when a capability should be issued, interpret what it authorizes or record what was done after it was used, and where using one must bind an identity, that is an invitation pattern's, not this pattern's.
+Capability is bearer-token authorization: holding a capability's token grants a right, no matter who holds it, and nothing else is asked for to use it. Each capability ties a scope — what it authorizes, handed back on each use but never interpreted — to how many times it may be used (once, unless its creator asks for more) and until when, and it is named by a token drawn at random so that no one can guess it. Who created a capability is always recorded and who used it is never recorded as its user, so the record reads *allocated by X, scope Y, redeemed N times* — never *redeemed by Z*. A capability ends in one of three clearly separated ways: it runs out of uses or is deliberately cancelled, each an end state written into the record, or its window passes and it is shown expired, a status worked out by comparing the clock with the deadline and never written down. This is the mechanism behind password-reset links, pre-signed file URLs, scoped programming-interface tokens and OAuth (Open Authorization — the web's delegated-authorization framework) authorization codes. It deliberately does not decide when a capability should be issued, interpret what it authorizes or record what was done after it was used, and where using one must bind an identity, that is an invitation pattern's, not this pattern's.
 
 <details markdown="block">
 <summary>WHY</summary>
@@ -54,6 +54,8 @@ NOTE: watch the allocation ban (Execution Contract Logic confinement 3).
 Term capability: one bearer-token authorization with a redemption envelope — the record this atom holds.
 
 Term allocator reference: the opaque reference naming the actor that created the capability — an [Allocator Reference].
+
+Term redeemer's identity: the identity of the party that presented a capability token to [Redeem] as its redeemer; a reference a record carries in another role (the allocator reference, the revoked by reference) is that role's and never a redeemer's identity, even where the one party that allocated or revoked a capability also redeems it.
 
 Term scope: the opaque value describing what the capability authorizes — a [Scope]; stored at allocation, answered at redemption, never evaluated; "opaque" throughout this pattern means never interpreted by the atom, so each value it names so is a string held to String 1 through 10, never opaque content of any value (Execution Contract Input 3).
 
@@ -250,7 +252,7 @@ Term revocation reason: the stated ground for the cancellation — a [Revocation
 
 Term capability token: the opaque value naming one capability — a [Capability Token]; unguessable, assigned from the token material the seam supplies, and the bearer credential [Redeem] and [Revoke] accept; the record carries its token digest in its place (State 17).
 
-Term token material: the random value the deployment draws from a cryptographically secure random source (Identity 9) and supplies at the seam for one [Allocate] call; the atom answers that value, unchanged, as the capability token.
+Term token material: the random value the deployment draws from a cryptographically secure random source (Identity 9) and supplies at the seam for one [Allocate] call; the atom answers that value, unchanged, as the capability token; a value whose digest another retained capability carries is refused by the database's write (Invariant 12.2), so [Allocate] answers storage-failure and writes none (Identity 6, Identity 17, Execution Contract Read 4).
 
 Term token digest: the digest of a capability token, computed at the seam (Execution Contract Logic confinement 8); the record carries it in place of the token and every rule that keys, compares or refuses by the capability token reads it, so no stored field and no answer of a read is the live bearer credential (Execution Contract Logic confinement 21).
 
@@ -363,8 +365,8 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the database |
 |---|---|---|---|
-| [Allocate] | both references present, a default configured, count and duration positive or defaulted, database accepts | the new capability token and capability id | one record lands in [Allocated], the counter set to [Max Redemptions] (Operation 1, Operation 17) |
-| [Allocate] | a blank or over-long reference, a count that is not a whole number above zero, or a duration that is no window length or is not positive | [Invalid Request] | none (Operation 4, Operation 5, Operation 8, Operation 9, Operation 13, String 7, Operation 70) |
+| [Allocate] | allocator reference and scope present, a default configured, count and duration positive or defaulted, database accepts | the new capability token and capability id | one record lands in [Allocated], the counter set to [Max Redemptions] (Operation 1, Operation 17) |
+| [Allocate] | a blank or over-long allocator reference or scope, a count that is not a whole number above zero, or a duration that is no window length or is not positive | [Invalid Request] | none (Operation 4, Operation 5, Operation 8, Operation 9, Operation 13, String 7, Operation 70) |
 | [Allocate], [Redeem], [Revoke] | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
 
 `allocate(allocator_ref: share_svc_s02, scope: "read::document::doc_d448", max_redemptions: 0, lifespan: 3600)` → invalid-request. A capability redeemable zero times authorizes nothing (Operation 9).
@@ -664,7 +666,7 @@ Term seam: the atom's I/O boundary per Execution Contract Logic confinement 14; 
 
 Term transition: the atom's evaluation of one call against the capability records, per Execution Contract Logic confinement 14.
 
-Term now: the deployment's clock reading at the call — a [Now], as Execution Contract Logic confinement 11 declares it.
+Term now: the deployment's clock reading at the call — a [Now], as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance, since [Redeem], [Revoke] and [Read] (Expiry 6, Invariant 13.4) compare a call's reading only with an expiry instant an earlier [Allocate] call stamped from the deployment's one clock, whose agreement across nodes the deployment owns (Execution Contract Logic confinement 7 and Execution Contract Logic confinement 18).
 
 Term business caller: the business caller per Execution Contract Logic confinement 14.
 
@@ -783,12 +785,12 @@ This atom's acceptance is provable: an external auditor clears it from the capab
 
 ```
 Check 1.1: An auditor MUST find EVERY capability's allocator reference, scope, max redemptions, allocation instant and expiry instant present (Invariant 5.1, Invariant 10.1).
-Check 1.2: An auditor MUST find one allocator reference, scope, max redemptions, allocation instant and expiry instant per capability across the capability's whole life (Invariant 1.1, Invariant 8.1; Execution Contract Generation acceptance 1).
+Check 1.2: An auditor MUST find one allocator reference, scope, max redemptions, allocation instant and expiry instant per capability the database retains, across the capability's whole life while retained (Invariant 1.1, Invariant 8.1, Invariant 12.4; Execution Contract Generation acceptance 1).
 Check 2.1: An auditor MUST find no capability's remaining redemptions below zero (Invariant 2.5).
 Check 2.2: An auditor MUST find EVERY capability's remaining redemptions no higher than the max redemptions (Invariant 2.3).
 Check 2.3: An auditor MUST find a remaining redemptions of zero AND a redemption instant on EVERY redeemed capability (Invariant 6.1).
 Check 2.4: An auditor MUST find a remaining redemptions above zero on EVERY allocated capability (Operation 32).
-Check 3.1: An auditor MUST find no redeemer identity in any capability field (Invariant 3.4, Invariant 5.2).
+Check 3.1: An auditor MUST find no redeemer's identity in any capability field (Invariant 3.4, Invariant 5.2).
 Check 4.1: An auditor MUST find no stored expired status on any capability (Invariant 13.1).
 Check 4.2: An auditor MUST find no stamp of a lapse beside expiry instant (Invariant 13.2).
 Check 4.3: An auditor MUST reproduce the effective status from the stored status and the expiry instant against the read-time clock (Invariant 13.4).
@@ -831,7 +833,7 @@ Term cadences: empty.
 
 Term qualifiers: migrated — rewritten in GRACE lang v0.35 (2026-09-12).
 
-Term terms: capability, capability token, token material, token digest, allocator reference, scope, seam, transition, token entropy, now, business caller, max redemptions, single-use default, remaining redemptions, lifespan, default capability lifespan, window length, zero duration, zero, whole count, allocation instant, expiry deadline, expiry instant, lapsed, revocable, effective status, redemption instant, revocation instant, revoked by reference, revocation reason, reason, filter, liveness query, status, revocation field, maximum length, redemption failure, committed version.
+Term terms: capability, capability token, token material, token digest, allocator reference, redeemer's identity, scope, seam, transition, token entropy, now, business caller, max redemptions, single-use default, remaining redemptions, lifespan, default capability lifespan, window length, zero duration, zero, whole count, allocation instant, expiry deadline, expiry instant, lapsed, revocable, effective status, redemption instant, revocation instant, revoked by reference, revocation reason, reason, filter, liveness query, status, revocation field, maximum length, redemption failure, committed version.
 
 Term cited: malformed: Shared vocabulary.
 
@@ -873,7 +875,7 @@ Term cited: malformed: Shared vocabulary.
 
 ## Status
 
-`done — 2026-11-28` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -881,9 +883,10 @@ Term cited: malformed: Shared vocabulary.
 </summary>
 
 ```
-status: done — 2026-11-28
+status: doing
 formal: verified — capability.als + 12 twins (the static data model, 2026-06-23; coverage 2026-11-10, unit formal: more coverage for the yes votes); capability.tla + 12 twins (across steps: Invariant 1.1, 2.1, 2.3, 2.5, 4.4, 6.1, 7.1 through 7.3, 9, 10, 11.2, 12.1 and 13.3, Operation 31 and 71, and the two entailed properties, a zero counter only in redeemed and a revoked capability's counter above zero, over every sequence of calls as the clock moves), 2026-11-11; model redraw deferred to Lean: the capability models, Identity 1, 6, 7 and 14 through 17, State 2, 16 and 17, Invariant 1.1 and 12, Operation 72 through 74 and 79, 2026-11-26
-last gate: 2026-11-28 — Final Critique 21, a delta round, frozen at fbfecb18 — foundational count 0, clean
+last gate: 2026-11-30 — Final Critique 22, a delta round, frozen at a6bb2e1b — foundational count 1, not clean
+foundational: 2026-11-30 — Final Critique 22 — Invariant 5.2 and the rules that say a redeemer's identity are false in a reachable state: the allocator or revoker who also redeems is a redeemer, and its reference stands in the record; cured by Term redeemer's identity (a reference carried in another role is that role's)
 
 retired labels: 68, listed in [the history](capability.hist.md)
 open: none
