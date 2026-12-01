@@ -17,4 +17,12 @@ The dated record of how [Dropped Connection](./dropped-connection.idd) got here,
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-11-30 — Final Critique 1, a full round, frozen at 18f23bf0 — foundational count 7, not clean
+  - foundational: 2026-11-30 — Final Critique 1 — No answer 3 put the message beside a form and No answer 5 at the top of the page, so a form's no answer followed by the read's no answer in the tunnel owed two messages where each rule says EXACTLY ONE, and one build showed one and another two
+  - foundational: 2026-11-30 — Final Critique 1 — a no answer of an action that is no form's action owed no message, and the check again control lives in the message, so the page was unconfirmed with every control off and no way out
+  - foundational: 2026-11-30 — Final Critique 1 — Invariant 1.1 and Unconfirmed 1 barred every action control of an unconfirmed page while the check again control, which calls [Check Again], stands on it, so one build turned check again off and the page could never be read again
+  - foundational: 2026-11-30 — Final Critique 1 — No answer 1 showed the page the action was called from and No answer 2 barred the page shown after the action's success, one page for the to-do app's add task, so the Example itself breached No answer 2
+  - foundational: 2026-11-30 — Final Critique 1 — an answer arriving after its call met no answer, or while the page was unconfirmed, had no rule, so one build cleared the form and showed the success while the message said the words were kept, and another kept them; the span of unconfirmed also began at the call or at its no answer
+  - foundational: 2026-11-30 — Final Critique 1 — the page's message, its timer and the values a form keeps had no lawful owner, since the Execution Contract allows a UI component no local state not derivable from Q; cured by naming the page's view state in the atom, the Contract's replacement held for the maintenance window
+  - foundational: 2026-11-30 — Final Critique 1 — the atom carried the words a person reads while the Execution Contract allows only Contact Layer to carry wording for people; the wording is back with its owner, the no answer row of Contact Layer's message table, which Contact Layer owes
 - last gate: none
