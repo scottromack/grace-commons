@@ -18,6 +18,8 @@ The dated record of how [Dropped Connection](./dropped-connection.idd) got here,
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-01 — Final Critique 4, a delta round, frozen at 1734bced — foundational count 1, not clean
+  - foundational: 2026-12-01 — Final Critique 4 — a form's no answer beside a message already held beside another form showed the message at the top of the main region without taking the first away, so the page showed two where Check 4 requires exactly one, and one build kept both and another moved the one; cured so the message beside the other form is taken away (No answer 14)
 - 2026-12-01 — Final Critique 3, a delta round, frozen at c355a85c — foundational count 1, not clean
   - foundational: 2026-12-01 — Final Critique 3 — an answer of the page's read that came back after its reply window had ended had no rule once the span of unconfirmed was over, so one build showed it over a newer read's answer and the list went back, and another dropped it, and while the span lasted any late answer ended it; cured so such an answer is never shown (No answer 10) and only an answer inside the reply window takes the page out of unconfirmed
 - 2026-12-01 — Final Critique 2, a delta round, frozen at 55172f22 — foundational count 4, not clean
