@@ -16,7 +16,13 @@ The dated record of how [Contact Layer](./contact-layer.idd) got here, moved out
 
 ## Deleted rules
 
-The spec's tombstones, moved here from the page: each `Deleted:` line in the page's order, under the heading it stood under there. A tombstone carries no obligation, and each still keeps its label from reuse. The twenty-one below left on 2026-11-30, when the handling of a call that gets no answer was split out as [Dropped Connection](./dropped-connection.idd) (Scott's ruling of 2026-11-30, 3:49 in the afternoon Central).
+The spec's tombstones, moved here from the page: each `Deleted:` line in the page's order, under the heading it stood under there. A tombstone carries no obligation, and each still keeps its label from reuse. Twenty-one of those below left on 2026-11-30, when the handling of a call that gets no answer was split out as [Dropped Connection](./dropped-connection.idd) (Scott's ruling of 2026-11-30, 3:49 in the afternoon Central). Layout 18 left on 2026-12-01, folded into Layout 7 by Final Critique 15.
+
+### What it keeps › Layout
+
+```
+Deleted: Layout 18. Layout 7 owns it: an ancestor of a sticky region carries no overflow but visible, on either axis.
+```
 
 ### What it keeps › Page map
 
@@ -78,6 +84,8 @@ Deleted: Non-goal 8. Dropped Connection Non-goal 3 owns it.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-11-30 — Final Critique 14, a delta round, frozen at 676177ce — foundational count 1, not clean
+  - foundational: 2026-11-30 — Final Critique 14 — Operation 24 held a tapped control off until the render shows the call outcome, and what the render shows for a call that gets no answer was Dropped Connection's only where the app picks it, so in an app that picks none no rule obliged any outcome and one build left the control off for ever while another showed a notice; cured so the app's page declares what the render shows for a call that gets no answer (Composition note 3, Execution Contract Error model 1)
 - 2026-11-30 — Final Critique 13, a delta round, frozen at 318253fb — foundational count 2, not clean
   - foundational: 2026-11-30 — Final Critique 13 — Message 9, Term message table and Page map 13 gave one state-unavailable row to an action's own answer, where the ask did not run, and to a read the render calls after a success, where it ran, so the one wording was false on one of them and Copy 4 and Copy 6 test only that the parts stand; cured with a row of its own for state-unavailable after a success
   - foundational: 2026-11-30 — Final Critique 13 — Page map 8 called the nearest read with the first of the arrived ids the read takes, so a read taking two ids was called with the second input blank, which Execution Contract Query 5 makes malformed and the page shows as a refusal; cured so every input of the read that takes one of the ids is given the first of those ids it takes

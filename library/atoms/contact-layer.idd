@@ -14,7 +14,7 @@ audience: common
 
 ## What it is
 
-Contact Layer is what a person sees and touches of an app: one page frame that every page of the app sits in, one page for each read the app answers and one for each action that acts on nothing a read shows, and a message for every refusal, saying what happened and what to do, in plain words; what a call that gets no answer shows is Dropped Connection's, an atom an app may pick. Every app takes its own copy of this atom, pinned to the commit it was copied from, and may change its copy; the copy is what the app's render is built from.
+Contact Layer is what a person sees and touches of an app: one page frame that every page of the app sits in, one page for each read the app answers and one for each action that acts on nothing a read shows, and a message for every refusal or failure, saying what happened and what to do, in plain words; what a call that gets no answer shows is Dropped Connection's, an atom an app may pick. Every app takes its own copy of this atom, a freestanding piece of the library, tied to the commit, the saved version of the library, it was copied from, and may change its copy; the copy is what the app's render, the screens the app builds for the person, is built from.
 
 <details markdown="block">
 <summary>WHY</summary>
@@ -33,6 +33,16 @@ The atom keeps no records. It keeps three parts of an app's render, each derived
 
 - **layout**
   Term layout: a named page frame a page of an app sits in: a header holding the app's name and the person's sign out, a nav naming the app's pages, the main region holding the page, and a footer.
+
+  Term header: the region of a layout that holds the app's name and the header action.
+
+  Term nav: the region of a layout that names the app's pages.
+
+  Term main region: the region of a layout that holds the page.
+
+  Term footer: the region of a layout that closes the page, below the main region.
+
+  Term sticky region: the header or the nav of a layout where the layout holds it in view while the main region scrolls.
 
   Term layouts: the set of named layouts the copy holds, EXACTLY ONE of them marked default. *Default:* one layout, named `default` and marked default.
 
@@ -55,12 +65,11 @@ The atom keeps no records. It keeps three parts of an app's render, each derived
   Layout 16: EVERY rule that names the layout MUST hold for EVERY named layout of the set.
   Layout 17: The header MUST hold the header action on EVERY page.
   Layout 2: The layout MUST mark up the header, the nav, the main region AND the footer as the elements `header`, `nav`, `main` AND `footer`.
-  Layout 3: A page MUST mark up the page's parts as the elements the parts' roles name: `section`, `article`, `aside`, `form`, `button` AND `label`.
+  Layout 3: A page MUST mark up the page's parts as the elements the parts' roles name: `section`, `article`, `aside`, `form`, `button`, `label` AND `p`.
   Layout 4: A `div` MAY wrap a part ONLY IF a comment beside the `div` states the reason for the `div`.
   Layout 5: The layout MUST place the header, the nav, the main region AND the footer on one grid.
   Layout 6: A sticky region of the layout MUST carry the classes `sticky top-0 self-start`.
-  Layout 7: An ancestor of a sticky region MUST NOT carry `overflow: hidden`.
-  Layout 18: An ancestor of a sticky region MUST NOT carry `overflow: auto`.
+  Layout 7: An ancestor of a sticky region MUST NOT carry an `overflow` other than `visible`, on either axis.
   Layout 8: The layout MUST take EVERY colour from the theme variables of `shadcn/ui`.
   Layout 9: The layout MUST NOT declare a design token.
   Layout 19: The layout MUST NOT declare a style rule.
@@ -73,22 +82,24 @@ The atom keeps no records. It keeps three parts of an app's render, each derived
   ```
 
 NOTE: the mechanism of Layout 11 and Layout 20, at this writing — the props `attribute="class"`, `defaultTheme="system"`, `enableSystem` and `disableTransitionOnChange` of the `ThemeProvider` of `shadcn/ui`.
-  Term part: one piece of a page's content: a group of the read's answer, one record the answer holds, a side note, an action's form, a control that calls an action, or the name of a field.
+  Term part: one piece of a page's content: a group of the read's answer, one record the answer holds, a side note, an action's form, a control that calls an action, the name of a field, or a message the render shows.
 
-  Term role: what a part is for, which names the element that marks the part up: a group, `section`; one record, `article`; a side note, `aside`; an action's form, the element named form; a control that calls an action, `button`; the name of a field, `label`.
+  Term role: what a part is for, which names the element that marks the part up: a group, `section`; one record, `article`; a side note, `aside`; an action's form, the element named form; a control that calls an action, `button`; the name of a field, `label`; a message, `p`.
 
-  Term form: the part of a page that holds the inputs of one action and the control that calls the action; the header action has no form.
+  Term form: the part of a page that holds the inputs of one action and the control that calls the action; every action a page places but the header action has one, so a control outside a form calls the header action or a read.
 
   Term element: an element of the HyperText Markup Language (the HTML Living Standard), named by its tag.
 
   Term grid: a grid container of Cascading Style Sheets (CSS) Grid Layout (CSS Grid Layout Module Level 1), whose items are the regions it places.
 
-  A grid item stretches to the height of its row by default, and a stretched item has no room to stick in, so the sticky header or nav takes `self-start` (Layout 6); an ancestor with overflow hidden or auto becomes the scroll container and stops the stick there (Layout 7). The worked case is jtd-inks 9f921ee and a57848e (Scott, 2026-11-28 9:53 in the morning Central: "you have removed the only problem with CSS grid as main layout. Now we can move main sections anywhere").
+  A grid item stretches to the height of its row by default, and a stretched item has no room to stick in, so the sticky header or nav takes `self-start` (Layout 6); an ancestor with any overflow but visible becomes the scroll container and stops the stick there (Layout 7). The worked case is jtd-inks 9f921ee and a57848e (Scott, 2026-11-28 9:53 in the morning Central: "you have removed the only problem with CSS grid as main layout. Now we can move main sections anywhere").
 
 ### Page map
 
 - **page map**
-  Term page map: the table of an app's pages, each with its path, its layout, the actions of the app called from it and the jobs whose checks its answer shows, which the generator derives from the app's page: its Jobs, its Actions table and the inputs and answers of the atoms' actions each row calls.
+  Term page map: the table of an app's pages, each with its path, its layout, the read whose answer it shows, the actions of the app called from it and the jobs whose checks its answer shows, which the generator derives from the app's page: its Jobs, its Actions table and the inputs and answers of the atoms' actions each row calls.
+
+  Term call's session: the session of the person who made the call, which the render passes with every call of an action but a signed-out action's.
 
   Term reached records: of an action, the records the action acts on and the records whose ids the action's inputs carry, the call's session aside.
 
@@ -96,7 +107,7 @@ NOTE: the mechanism of Layout 11 and Layout 20, at this writing — the props `a
 
   Term nearest read: of some records and some ids, the first holding read of any of the records, in page-map order, that takes one of the ids as the read's input; where no holding read of any of the records takes one of the ids, the first holding read of any of the records in page-map order.
 
-  Term arrived records: of an action's success, the records whose ids the success answers or names that a read's answer, a read called with the call's session, holds after the success and did not hold before the success, the answer before the success being the answer the page the action was called from showed when the action was called, no answer where that page showed none; the arrived records are none where no read called with the call's session holds one of those records, and none where a read the render calls with the call's session after the success answers a refusal or state-unavailable (Page map 12, Page map 13).
+  Term arrived records: of an action's success, the records whose ids the success answers or names that a read's answer, a read called with the call's session, holds after the success and did not hold before the success, the answer before the success being the answer the page the action was called from showed when the action was called, no answer where that page showed none; the arrived records are none where no read called with the call's session holds one of those records, the render deciding the arrived records from the answers of the reads it calls with the call's session after the success.
 
   ```
   Page map 1: The generator MUST derive the page map from the app's Jobs AND the app's Actions table.
@@ -108,15 +119,18 @@ NOTE: the mechanism of Layout 11 and Layout 20, at this writing — the props `a
   Page map 7: IF an action placed on the page of a read answers the action's success THEN the render MUST show the page of the read, with the read called again.
   Page map 8: IF an action with a page of the action's own, a signed-out action that starts no session aside, answers the action's success AND the success has an arrived record THEN the render MUST show the page of the nearest read of the arrived records and the ids of the arrived records, the read called with EVERY input that takes one of those ids given the first of those ids the input takes, in the order the success answers or names the ids, AND with none of the ids where the read takes none.
   Page map 9: IF an action with a page of the action's own, a signed-out action that starts no session aside, answers the action's success AND the success has no arrived record THEN the render MUST show the first page, with the first page's read, where the first page has a read, called.
+  Page map 16: The page map MUST NOT give ONE page the answers of two reads.
   Page map 15: IF a signed-out action that starts no session answers the action's success THEN the render MUST show the action's own page, with the action's done notice in the main region of the layout above the action's form.
   Page map 10: The page map MAY name, for a page, a layout of the set.
   Page map 11: IF the header action answers the header action's success THEN the render MUST show the first page, with the first page's read, where the first page has a read, called.
-  Page map 12: IF the read of a page the render shows after an action's success answers a refusal OR a read the render calls with the call's session after the success answers a refusal THEN the render MUST show the refusal's message at the top of the main region of the layout (Page map 7, Page map 8, Page map 9, Page map 11, Message 1).
-  Page map 13: IF the read of a page the render shows after an action's success answers state-unavailable OR a read the render calls with the call's session after the success answers state-unavailable THEN the render MUST show the message of state-unavailable after a success at the top of the main region of the layout (Page map 7, Page map 8, Page map 9, Page map 11, Message 9, Message 11).
+  Page map 12: IF the read of a page the render shows after an action's success answers a refusal OR a read the render calls with the call's session after the success answers a refusal THEN the render MUST show the refusal's message at the top of the main region of the layout of the page the render shows (Page map 7, Page map 8, Page map 9, Page map 11, Message 1).
+  Page map 13: IF the read of a page the render shows after an action's success answers state-unavailable OR a read the render calls with the call's session after the success answers state-unavailable THEN the render MUST show the message of state-unavailable after a success at the top of the main region of the layout of the page the render shows (Page map 7, Page map 8, Page map 9, Page map 11, Message 9, Message 11).
   ```
   Term page-map order: the order of the page map's rows: the pages of the app's reads first, in the order the app's Actions table lists the reads, then the pages of the actions that have a page of their own, in the order the Actions table lists those actions.
 
   Term page path: the path a page answers at. *Default:* the name of the page's read or action, lower case, its words joined by hyphens, after a slash (`/read-list`).
+
+  Term link values: of a page opened by a link, the values the link the person followed carries, each named for an input of the page's read or of an action the page places; a person who types the path carries none.
 
   Term read: an action of the app that commits nothing and answers records, such as the to-do app's read list.
 
@@ -143,7 +157,7 @@ NOTE: the mechanism of Layout 11 and Layout 20, at this writing — the props `a
   Message 5: IF the form's action answers a refusal THEN the form MUST keep EVERY value the person entered, until a call of the form's action answers the action's success.
   Message 19: IF the form's action answers state-unavailable OR the form's action answers storage-failure THEN the form MUST keep EVERY value the person entered, until a call of the form's action answers the action's success.
   Message 6: IF the message table words no message for a refusal THEN the render MUST show the default message.
-  Message 10: IF the header action answers a message answer THEN a message MUST stand at the top of the main region of the page the header action was called from.
+  Message 10: IF a control outside a form calls an action AND the action answers a message answer THEN a message MUST stand at the top of the main region of the page the action was called from.
   Message 9: The generator MUST derive the message table from the app's Actions table, the app's copy AND the refuses lines of the atoms' actions each row calls, with each rejection the row renames, or lands as a code of the app's own, under the code the row gives, with one row for not-found, one row for storage-failure, one row for state-unavailable AND one row for state-unavailable after a success.
   Message 17: IF the app's copy words a warning for an action THEN the action's form MUST show the warning above the form's control.
   Message 20: IF the app picks Dropped Connection THEN the generator MUST derive one no answer row of the message table.
@@ -179,10 +193,12 @@ NOTE: the mechanism of Layout 11 and Layout 20, at this writing — the props `a
   Copy 6: The gate MUST flag a copy whose message handling holds a message with no what to do, or whose done notice for an action has none.
   Copy 7: The gate MUST run on the copy when the app takes the copy AND on EVERY change of the copy, before the generator builds the render from the copy.
   Copy 8: The generator MUST NOT build the render from a copy the gate flags.
+  Copy 11: EVERY copy MUST carry the release of `shadcn/ui` the copy was written against.
+  Copy 10: The gate MUST flag a copy whose message handling lacks a message for not-found, for storage-failure, for state-unavailable or for state-unavailable after a success (Message 9).
   Copy 9: The app's copy MUST word a warning for EVERY irreversible action of the app (Execution Contract Undo 1, Undo 3).
   NOTE: a flow's hints, the form a flow takes once a flow is defined, are forthcoming; they stand with the app's copy and change as the app needs.
   ```
-  Term message handling: the copy's message table AND default message, the two places the copy words a message the render shows.
+  Term message handling: the copy's message table, default message AND done notices, the three places the copy words what the render shows a person after a call.
 
   Term digest: the SHA-256 digest (Federal Information Processing Standard 180-4) of the copied text, as the library held it at the copy's commit.
 
@@ -200,7 +216,7 @@ One tap makes one call: the control the person tapped is off from the call until
 
   Term call outcome: of a control's call, what the render shows the call came to: the page the call's answer shows, the message the call's answer shows, or what the render shows for a call that gets no answer, which Dropped Connection owns in an app that picks it (Dropped Connection No answer 3, No answer 5, No answer 9) and the app's page declares in an app that picks none (Composition note 3, Execution Contract Error model 1).
 
-  Term off: of a control, shown as taking no tap; how an off control looks is the layout's, and an off control shows no words of its own.
+  Term off: of a control, shown as taking no tap; how an off control looks is a style the app sets in a style home (Layout 10), and an off control shows no words of its own.
 
 ```
 Operation 24: IF the render makes a control's call THEN the render MUST show the control as off from the call until the render shows the call outcome.
@@ -223,9 +239,9 @@ open_page(page_path)
 ```
 Operation 1: [Open Page] MUST answer the [Page] the page map gives at the path, sitting in the layout (Layout 1).
 Operation 2: IF the page map holds no page at the path THEN [Open Page] MUST answer not-found AND show the message of not-found in the main region of the default layout, with a link to the first page, on a screen of the render that is no page standing at a path of the page map (Invariant 2.1, Check 2).
-Operation 3: IF the page has a read THEN [Open Page] MUST call the page's read AND show the read's answer.
-Operation 4: IF the page's read answers a refusal THEN [Open Page] MUST show the refusal's message in the main region of the layout (Message 1).
-Operation 9: IF the page's read answers state-unavailable THEN [Open Page] MUST show the message of state-unavailable in the main region of the layout (Message 11).
+Operation 3: IF the page has a read THEN [Open Page] MUST call the page's read with the link values named for the read's inputs AND show the read's answer.
+Operation 4: IF the page's read answers a refusal THEN [Open Page] MUST answer the [Page] AND show the refusal's message in the main region of the layout (Message 1).
+Operation 9: IF the page's read answers state-unavailable THEN [Open Page] MUST answer the [Page] AND show the message of state-unavailable in the main region of the layout (Message 11).
 ```
 
 #### Not Found
@@ -251,7 +267,9 @@ call_action(action, inputs)
   refuses refusal
 ```
 
-Term callable actions: of a page, the actions the page map places on the page, and the header action.
+Term page the action was called from: of a call of an action, the page of the render, or the screen Operation 2 shows, on which the person tapped the action's control.
+
+Term callable actions: of a page, the actions the page map places on the page, and the header action; of the screen Operation 2 shows, the header action.
 
 ```
 
@@ -261,6 +279,8 @@ Operation 7: IF the app's action answers a refusal THEN [Call Action] MUST answe
 Operation 10: IF the app's action answers state-unavailable THEN [Call Action] MUST answer the page the action was called from AND show the message of state-unavailable on that page (Message 4, Message 10, Message 11).
 Operation 23: IF the app's action answers storage-failure THEN [Call Action] MUST answer the page the action was called from AND show the message of storage-failure on that page (Message 4, Message 10, Message 18).
 Operation 22: IF the app's copy words a warning for the app's action THEN [Call Action] MUST NOT call the app's action BEFORE the person confirms the warning, once for each call the person makes (Message 17).
+Operation 27: IF the page was opened by a link AND the link carries a link value named for an input of the app's action THEN the form of the action MUST hold the link value as the input's value.
+Operation 28: IF the app's copy words a warning for the app's action THEN the render MUST take a second tap of the control that calls the action as the person's confirmation of the warning AND make no call for the first tap.
 Operation 8: IF the app's action IS NOT IN the callable actions of the page THEN [Call Action] MUST NOT call the app's action.
 Operation 11: IF the app's action IS NOT IN the callable actions of the page THEN [Call Action] MUST answer the page the action was called from.
 ```
@@ -280,11 +300,11 @@ Projection: refusal
 
 - **Invariant 1 — Every refusal reaches the person in plain words.**
   ```
-  Invariant 1.1: EVERY refusal an action of the app answers MUST reach the person as a message that says what happened AND what to do.
-  Invariant 1.4: A state-unavailable answer of an action of the app MUST reach the person as a message that says what happened AND what to do.
-  Invariant 1.6: A storage-failure answer of an action of the app MUST reach the person as a message that says what happened AND what to do.
-  Invariant 1.2: A message MUST NOT carry a refusal code.
-  Invariant 1.3: A message MUST NOT carry an id.
+  Invariant 1.1: EVERY refusal an action of the app answers MUST reach the person as a message that says what happened AND what to do (Message 1, Message 2).
+  Invariant 1.4: A state-unavailable answer of an action of the app MUST reach the person as a message that says what happened AND what to do (Message 11, Message 2).
+  Invariant 1.6: A storage-failure answer of an action of the app MUST reach the person as a message that says what happened AND what to do (Message 18, Message 2).
+  Invariant 1.2: A message MUST NOT carry a refusal code (Message 3).
+  Invariant 1.3: A message MUST NOT carry an id (Message 7).
   ```
 - **Invariant 2 — Every page comes from the app's page.**
   ```
@@ -293,7 +313,7 @@ Projection: refusal
   ```
 - **Invariant 3 — A copy says where it came from.**
   ```
-  Invariant 3.1: EVERY copy MUST carry the commit AND the digest the copy was taken at.
+  Invariant 3.1: EVERY copy MUST carry the commit AND the digest the copy was taken at (Copy 2).
   ```
 - **Invariant 4 — One tap, one call.**
   ```
@@ -356,7 +376,7 @@ The Shared Todo app ([its page](../apps/todo/index.md)) has twenty-five actions 
 
 Job 6's check shows on two pages, a person signed in on my lists and a former member's completed task on the list (Page map 5).
 
-My lists is the home page: after sign in, sign in with Google, finish sign up, accept and sign up and change password the render shows the first page, my lists (Page map 9), and so it does after sign out (Page map 11); after make list and set user name it shows my lists again (Page map 7), and after delete account too, where its read answers `invalid` and the page shows that message, since the session ended with the account (Page map 12). After accept it shows the list page of the list joined (Page map 8). After request sign up, request reset and finish reset, which start no session, it shows the action's own page with its done notice (Page map 15). The delete account form shows the warning "You will lose all history." and calls the action only once the person confirms it (Message 17, Operation 22).
+My lists is the home page: after sign in, sign in with Google, finish sign up, accept and sign up and change password the render shows the first page, my lists (Page map 9), and so it does after sign out (Page map 11), where its read answers `invalid` and the page shows that message, since the session ended (Page map 12); after make list and set user name it shows my lists again (Page map 7), and after delete account too, where its read answers `invalid` and the page shows that message, since the session ended with the account (Page map 12). After accept it shows the list page of the list joined (Page map 8). After request sign up, request reset and finish reset, which start no session, it shows the action's own page with its done notice (Page map 15). The delete account form shows the warning "You will lose all history." and calls the action only once the person confirms it (Message 17, Operation 22).
 
 The done notices for the to-do app:
 
@@ -370,7 +390,7 @@ The message table for the to-do app, one row for each wording of a refusal its a
 
 | Refusal | Actions that answer it | What happened | What to do |
 |---|---|---|---|
-| `invalid` | every action called with a session (App answer 1) | You are signed out. | Sign in again. |
+| `invalid` | every action called with a session (App answer 1), and a read the render calls after the session ended (Page map 11, Page map 12) | You are signed out. | Sign in again. |
 | `failed-verification` | sign in (App answer 2), sign in with Google | That sign in did not match. | Check what you typed and try again. |
 | `failed-verification` | finish sign up, accept and sign up, finish reset (App answer 7) | That link has been used, has run out, or was replaced by a newer one. | Ask for a new link. |
 | `failed-verification` | change password | That is not your current password. | Check what you typed and try again. |
@@ -408,7 +428,7 @@ The message table for the to-do app, one row for each wording of a refusal its a
 
 The no answer row's check again control reads "Check again" (Term no answer row).
 
-The `invalid-list-id`, `invalid-id`, `invalid-author`, `invalid-completer` and `invalid-actor` refusals of the atoms take the `invalid-request` row's wording, since the render supplies those values and a person never types them. Credential's `duplicate-active-credential`, `not-active` and `already-terminal`, Permissions' and Assignment's `not-known` and `not-active`, and Erasure Tombstone's `duplicate`, which the sign-up, reset and delete account calls answer only where two calls race, take the default message (Message 6).
+The `invalid-list-id`, `invalid-id`, `invalid-author`, `invalid-completer` and `invalid-actor` refusals of the atoms take the `invalid-request` row's wording, since the render supplies those values and a person never types them. Credential's `duplicate-active-credential`, `not-active` and `already-terminal`, Permissions' and Assignment's `not-known` and `not-active`, and Erasure Tombstone's `duplicate`, which the sign-up, reset and delete account calls answer only where two calls race, take the default message (Message 6) on those calls: a row above words a code for the actions it lists and no others.
 
 ## Source
 
@@ -426,7 +446,7 @@ A derived render is acceptable when the following are provable from the render a
 Check 1: EVERY row of the app's message table MUST show a message that carries a what happened AND a what to do (Message 1, Message 2, Message 11, Message 18, Invariant 1.1).
 Check 2: EVERY page of the render MUST stand in the page map, at the page's page path (Invariant 2.1, Page map 2).
 Check 3: EVERY action of the app's Actions table but the header action MUST stand on EXACTLY ONE page (Invariant 2.2, Page map 2, Page map 3, Page map 4).
-Check 4: IF the main region scrolls THEN a sticky region MUST stay in view (Layout 6, Layout 7, Layout 18).
+Check 4: IF the main region scrolls THEN a sticky region MUST stay in view (Layout 6, Layout 7).
 Check 5: The copy MUST carry a commit AND a digest that match the library's text at that commit, the app's changes aside (Copy 2, Invariant 3.1).
 Check 7: EVERY message of the app's message table MUST carry no refusal code, no id AND no value the person did not enter (Message 3, Message 7, Message 8, Invariant 1.2, Invariant 1.3).
 Check 8: EVERY irreversible action of the app's Actions table MUST show a warning the app's copy words above the form's control (Copy 9, Message 17, Operation 22).
@@ -455,7 +475,7 @@ Term qualifiers: migrated — drafted in GRACE lang v0.76 (2026-11-29) from Scot
 
 Term cited: App answer 1, App answer 2, App check 1, App check 2, App check 3, App check 4, App check 5, App permission 1, App permission 2: Shared Todo as an app.
 
-Term terms: element, grid, digest, layout, layouts, default layout, page map, page path, read, job, first page, message, message answer, message table, no answer row, default message, what happened, what to do, copy, sticky region, main region, header, nav, footer, header action, style home, reached records, holding reads, nearest read, arrived records, callable actions, control's call, call outcome, off, page, part, role, form, sign in, sign out, page-map order, message handling, signed-out action, done notice, warning.
+Term terms: element, grid, digest, layout, layouts, default layout, page map, page path, read, job, first page, message, message answer, message table, no answer row, default message, what happened, what to do, copy, sticky region, main region, header, nav, footer, call's session, link values, page the action was called from, header action, style home, reached records, holding reads, nearest read, arrived records, callable actions, control's call, call outcome, off, page, part, role, form, sign in, sign out, page-map order, message handling, signed-out action, done notice, warning.
 
 [Open Page]: #open-page
 [Call Action]: #call-action
@@ -475,9 +495,13 @@ Term terms: element, grid, digest, layout, layouts, default layout, page map, pa
 ```
 status: doing
 formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Lean replaces the model layer
-last gate: 2026-11-30 — Final Critique 14, a delta round, frozen at 676177ce — foundational count 1, not clean
-foundational: 2026-11-30 — Final Critique 14 — Operation 24 held a tapped control off until the render shows the call outcome, and what the render shows for a call that gets no answer was Dropped Connection's only where the app picks it, so in an app that picks none no rule obliged any outcome and one build left the control off for ever while another showed a notice; cured so the app's page declares what the render shows for a call that gets no answer (Composition note 3, Execution Contract Error model 1)
-retired labels: 21, listed in [the history](contact-layer.hist.md)
+last gate: 2026-11-30 — Final Critique 15, a full round, frozen at 55172f22 — foundational count 5, not clean
+foundational: 2026-11-30 — Final Critique 15 — Term arrived records held a read's answer to be none where a read the render calls after the success answers a refusal or state-unavailable, the very read Page map 8 names, so the exclusion un-fired Page map 8's own condition and handed the render to Page map 9, and two builds showed the reached page with its message or the first page; cured by dropping the exclusion, so Page map 12 and Page map 13 own the called read's answer
+foundational: 2026-11-30 — Final Critique 15 — Term control's call admitted a control outside a form that calls an action or a read, and Message 4 placed a message beside a form and Message 10 only for the header action, so no rule placed the message of such a control's refused call; cured by Term form (every action a page places but the header action has a form) and Message 10 for every control outside a form
+foundational: 2026-11-30 — Final Critique 15 — no rule carried the values a link brings to a page's read or form (Operation 3 called the read with no inputs and Operation 5 took the form's inputs, so the sign-up link's token reached neither), and two builds showed a person following a link different pages; cured by Term link values, Operation 3 and Operation 27
+foundational: 2026-11-30 — Final Critique 15 — the header action stood in the callable actions of a page and the not-found screen of Operation 2 is none, so one build left sign out dead there and one signed the person out; cured so the screen's callable actions are the header action and the page the action was called from may be that screen
+foundational: 2026-11-30 — Final Critique 15 — Operation 22 forbade the call before the person confirms the warning and no rule said what confirms it, so one build opened a dialog whose own button called and one called on a second tap; cured by Operation 28, a second tap of the control with no call for the first
+retired labels: 22, listed in [the history](contact-layer.hist.md)
 open: none
 ```
 
