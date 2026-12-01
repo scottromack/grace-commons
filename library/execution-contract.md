@@ -362,7 +362,7 @@ The model has two kinds of runtime entity, and no third.
 | **Atom** | Persistent state machine | Yes — its own records | Its own records' only |
 | **App** | Stateless flow over atoms | No — the call stack only | No |
 
-Event Log is an atom, not a third kind: its offer is the journal ([`bonds.md`](./bonds.md), the section titled Journal), and an app that must remember what happened reads an atom's journal, governed by that atom's invariants. A derived index (the section titled App state) is no kind either: a rebuildable projection that owns neither state nor history. Anything truth-bearing is an atom.
+Event Log is an atom, not a third kind: its offer is the journal ([`bonds.md`](./bonds.md), the section titled Journal), and an app that must remember what happened reads an atom's journal, governed by that atom's invariants. A derived index (the section titled App state) is no kind either: a rebuildable projection that owns neither state nor history. Nor is a page's view state (the section titled UI projection contract): the render's own, it holds no record and no truth. Anything truth-bearing is an atom.
 
 ---
 
@@ -376,7 +376,8 @@ The UI is a pure function of projected state. Q is the query surface — the nam
 
 Rules:
 - UI components have no direct database access. All data arrives through Q.
-- UI components have no local state that is not derivable from Q. Hidden component state is a violation of the contract.
+- UI components have no local state that is not derivable from Q, a page's view state aside. Hidden component state, any other, is a violation of the contract.
+- A page's view state is the render's own, kept for the page the render shows and written to no store: the values a person entered in a form, until the render shows the success of a call of the form's action; whether a call from the page waits for its answer and whether a warned tap stands (Contact Layer Term busy, Term warned tap); the answer or the no answer the last call from the page met, and the message the render shows for it; and the timer of a call that waits for its answer. It holds no record, and no fact of one that Q answers.
 - Subscriptions, reactive bindings, and implicit update triggers are not permitted. When state changes (after a successful Step 3), Q is re-invoked and render is called with the new result. The mechanism that re-invokes Q is explicit and named — it is not a framework lifecycle.
 - A UI component that caches a result and displays stale state after a transition has violated the contract.
 - Every word the UI shows a person is the plainest wording that keeps the meaning: the render words each answer from what the specification names and each refusal as the app's copy of Contact Layer words its message, and a specification other than Contact Layer carries no wording for people.
