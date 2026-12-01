@@ -56,6 +56,7 @@ The atom keeps no records. What it keeps is the view state of the page the rende
   No answer 11: IF the page has no read THEN the no answer message MUST NOT name the check again control.
   No answer 12: IF a call of an action of the app from a page that has no read answers inside the reply window AND the page holds a no answer message AND no form of the page but the form that called the action keeps a value across a no answer of the form's action THEN the render MUST take the no answer message away.
   No answer 13: IF a form's action meets no answer AND the page holds a no answer message beside another form THEN the render MUST show the no answer message at the top of the main region of the page.
+  No answer 14: IF a form's action meets no answer AND the page holds a no answer message beside another form THEN the render MUST take the no answer message away from beside that other form.
   ```
 
 ### Unconfirmed
@@ -150,7 +151,7 @@ A derived render is acceptable when the following are provable from the render a
 Check 1: The render MUST call no action of the app placed on an unconfirmed page (Invariant 1.1).
 Check 2: EVERY form whose action met no answer MUST keep EVERY value the form holds, until the render shows the success of a call of the form's action (Invariant 1.2, No answer 10).
 Check 3: The render MUST show no action's success that no answer of the app gave (Invariant 1.3).
-Check 4: IF the render shows a page in answer to a call that met no answer THEN the page MUST show EXACTLY ONE no answer message (No answer 3, No answer 5, No answer 9, No answer 13).
+Check 4: IF the render shows a page in answer to a call that met no answer THEN the page MUST show EXACTLY ONE no answer message (No answer 3, No answer 5, No answer 9, No answer 13, No answer 14).
 Check 5: The render MUST show nothing of an answer of a call of an action that arrives after the call met no answer or while the call's page is unconfirmed, or of an answer of a call of the page's read that arrives after the call met no answer (No answer 10).
 Check 6: IF the page has a read THEN the no answer message MUST carry the check again control (No answer 6).
 Check 7: IF the page has no read THEN the no answer message MUST NOT carry the check again control (No answer 7).
@@ -195,8 +196,8 @@ Term terms: no answer, page's read, reply window, no answer message, check again
 ```
 status: doing
 formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Lean replaces the model layer
-last gate: 2026-12-01 — Final Critique 3, a delta round, frozen at c355a85c — foundational count 1, not clean
-foundational: 2026-12-01 — Final Critique 3 — an answer of the page's read that came back after its reply window had ended had no rule once the span of unconfirmed was over, so one build showed it over a newer read's answer and the list went back, and another dropped it, and while the span lasted any late answer ended it; cured so such an answer is never shown (No answer 10) and only an answer inside the reply window takes the page out of unconfirmed
+last gate: 2026-12-01 — Final Critique 4, a delta round, frozen at 1734bced — foundational count 1, not clean
+foundational: 2026-12-01 — Final Critique 4 — a form's no answer beside a message already held beside another form showed the message at the top of the main region without taking the first away, so the page showed two where Check 4 requires exactly one, and one build kept both and another moved the one; cured so the message beside the other form is taken away (No answer 14)
 
 retired labels: 2, listed in [the history](dropped-connection.hist.md)
 open: none
