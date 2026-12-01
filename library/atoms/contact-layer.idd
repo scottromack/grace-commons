@@ -94,9 +94,9 @@ NOTE: the mechanism of Layout 11 and Layout 20, at this writing — the props `a
 
   Term holding reads: of some records, the reads of the app whose answers, the answers of the atoms' actions each read calls included, hold records of an atom that holds one of those records.
 
-  Term nearest read: of some records and some ids, the first holding read of the records, in page-map order, that takes one of the ids as the read's input; where no holding read of the records takes one of the ids, the first holding read of the records in page-map order.
+  Term nearest read: of some records and some ids, the first holding read of any of the records, in page-map order, that takes one of the ids as the read's input; where no holding read of any of the records takes one of the ids, the first holding read of any of the records in page-map order.
 
-  Term arrived records: of an action's success, the records whose ids the success answers or names that a read's answer, the read called with the call's session, holds after the success and did not hold before the success, the answer before the success being the answer the page the action was called from showed when the action was called, none where that page showed none.
+  Term arrived records: of an action's success, the records whose ids the success answers or names that a read's answer, a read called with the call's session, holds after the success and did not hold before the success, the answer before the success being the answer the page the action was called from showed when the action was called, no answer where that page showed none; the arrived records are none where no read called with the call's session holds one of those records, and none where a read the render calls with the call's session after the success answers a refusal or state-unavailable (Page map 12, Page map 13).
 
   ```
   Page map 1: The generator MUST derive the page map from the app's Jobs AND the app's Actions table.
@@ -106,13 +106,13 @@ NOTE: the mechanism of Layout 11 and Layout 20, at this writing — the props `a
   Page map 5: The page map MUST name, for EVERY job of the app, EVERY page whose answer shows the job's check.
   Page map 6: The page map MUST NOT hold a page that no read AND no action of the app gives.
   Page map 7: IF an action placed on the page of a read answers the action's success THEN the render MUST show the page of the read, with the read called again.
-  Page map 8: IF an action with a page of the action's own, a signed-out action that starts no session aside, answers the action's success AND the success has an arrived record THEN the render MUST show the page of the nearest read of the arrived records and the ids of the arrived records, the read called with the first of those ids the read takes, in the order the success answers or names the ids, AND with none of the ids where the read takes none.
+  Page map 8: IF an action with a page of the action's own, a signed-out action that starts no session aside, answers the action's success AND the success has an arrived record THEN the render MUST show the page of the nearest read of the arrived records and the ids of the arrived records, the read called with the first of those ids the read takes, given to the input that takes that id, in the order the success answers or names the ids, AND with none of the ids where the read takes none.
   Page map 9: IF an action with a page of the action's own, a signed-out action that starts no session aside, answers the action's success AND the success has no arrived record THEN the render MUST show the first page, with the first page's read, where the first page has a read, called.
   Page map 15: IF a signed-out action that starts no session answers the action's success THEN the render MUST show the action's own page, with the action's done notice in the main region of the layout above the action's form.
   Page map 10: The page map MAY name, for a page, a layout of the set.
   Page map 11: IF the header action answers the header action's success THEN the render MUST show the first page, with the first page's read, where the first page has a read, called.
-  Page map 12: IF the read of a page the render shows after an action's success answers a refusal THEN the render MUST show the refusal's message at the top of the main region of the layout (Page map 7, Page map 8, Page map 9, Page map 11, Message 1).
-  Page map 13: IF the read of a page the render shows after an action's success answers state-unavailable THEN the render MUST show the message of state-unavailable at the top of the main region of the layout (Page map 7, Page map 8, Page map 9, Page map 11, Message 11).
+  Page map 12: IF the read of a page the render shows after an action's success answers a refusal OR a read the render calls with the call's session after the success answers a refusal THEN the render MUST show the refusal's message at the top of the main region of the layout (Page map 7, Page map 8, Page map 9, Page map 11, Message 1).
+  Page map 13: IF the read of a page the render shows after an action's success answers state-unavailable OR a read the render calls with the call's session after the success answers state-unavailable THEN the render MUST show the message of state-unavailable at the top of the main region of the layout (Page map 7, Page map 8, Page map 9, Page map 11, Message 11).
   ```
   Term page-map order: the order of the page map's rows: the pages of the app's reads first, in the order the app's Actions table lists the reads, then the pages of the actions that have a page of their own, in the order the Actions table lists those actions.
 
@@ -122,12 +122,14 @@ NOTE: the mechanism of Layout 11 and Layout 20, at this writing — the props `a
 
   Term job: a numbered entry of the app's Jobs, each with one acceptance check.
 
-  Term first page: the page the render shows after a success with no arrived record of an action with a page of the action's own, sign in's success included, and after the header action's success. *Default:* the first page of the page map, in page-map order, that holds a form and does not hold sign in; where no page does, the first page of the page map, in page-map order, that does not hold sign in; where every page of the page map holds sign in, the first page of the page map, in page-map order.
+  Term first page: the page the render shows after a success with no arrived record of an action with a page of the action's own, a signed-out action that starts no session aside, sign in's success included, and after the header action's success. *Default:* the first page of the page map, in page-map order, that holds a form and does not hold sign in; where no page does, the first page of the page map, in page-map order, that does not hold sign in; where every page of the page map holds sign in, the first page of the page map, in page-map order.
 
 ### Messages
 
 - **message**
   Term message: the words the render shows a person for one refusal an action of the app answers, for not-found, which [Open Page] answers, or for state-unavailable, which every action answers (Execution Contract Read 1), or for storage-failure, which an action that writes answers (Execution Contract Effect failure): what happened, then what to do.
+
+  Term message answer: an answer of an action of the app that a message is worded for: a refusal, state-unavailable or storage-failure (Message 1, Message 11, Message 18).
 
   ```
   Message 1: EVERY refusal an action of the app answers MUST show a message.
@@ -137,11 +139,11 @@ NOTE: the mechanism of Layout 11 and Layout 20, at this writing — the props `a
   Message 3: A message MUST NOT show a refusal code.
   Message 7: A message MUST NOT show an id.
   Message 8: A message MUST NOT show a value the person did not enter.
-  Message 4: IF a form called the action THEN a message MUST stand on the page the action was called from, beside the form that called the action.
+  Message 4: IF a form called the action AND the action answers a message answer THEN a message MUST stand on the page the action was called from, beside the form that called the action.
   Message 5: IF the form's action answers a refusal THEN the form MUST keep EVERY value the person entered, until a call of the form's action answers the action's success.
   Message 19: IF the form's action answers state-unavailable OR the form's action answers storage-failure THEN the form MUST keep EVERY value the person entered, until a call of the form's action answers the action's success.
   Message 6: IF the message table words no message for a refusal THEN the render MUST show the default message.
-  Message 10: IF the header action was called THEN a message MUST stand at the top of the main region of the page the header action was called from.
+  Message 10: IF the header action answers a message answer THEN a message MUST stand at the top of the main region of the page the header action was called from.
   Message 9: The generator MUST derive the message table from the app's Actions table AND the refuses lines of the atoms' actions each row calls, with each rejection the row renames, or lands as a code of the app's own, under the code the row gives, with one row for not-found, one row for storage-failure AND one row for state-unavailable.
   Message 17: IF the app's copy words a warning for an action THEN the action's form MUST show the warning above the form's control.
   ```
@@ -235,7 +237,7 @@ Term callable actions: of a page, the actions the page map places on the page, a
 ```
 
 Operation 5: IF the app's action IS IN the callable actions of the page THEN [Call Action] MUST call the app's action with the inputs the form holds, and with no inputs where the action is the header action, which no form holds.
-Operation 6: IF the app's action answers the action's success THEN [Call Action] MUST answer the page the render shows (Page map 7, Page map 8, Page map 9, Page map 11).
+Operation 6: IF the app's action answers the action's success THEN [Call Action] MUST answer the page the render shows (Page map 7, Page map 8, Page map 9, Page map 11, Page map 15).
 Operation 7: IF the app's action answers a refusal THEN [Call Action] MUST answer the refusal AND show the refusal's message on the page the action was called from (Message 4, Message 10).
 Operation 10: IF the app's action answers state-unavailable THEN [Call Action] MUST answer the page the action was called from AND show the message of state-unavailable on that page (Message 4, Message 10, Message 11).
 Operation 23: IF the app's action answers storage-failure THEN [Call Action] MUST answer the page the action was called from AND show the message of storage-failure on that page (Message 4, Message 10, Message 18).
@@ -374,7 +376,7 @@ The message table for the to-do app, one row for each wording of a refusal its a
 | `already-terminal` | sign out | You are already signed out. | Sign in again. |
 | `invalid-request` | any action (a malformed input) | Something in that request was not right. | Check what you entered and try again. |
 | `storage-failure` | any action | The app could not save that. | Try again in a moment. |
-| `state-unavailable` | any action | The app could not get to your lists just now. | Try again in a moment. |
+| `state-unavailable` | any action | The app could not reach what you asked for just now. | Try again in a moment. |
 | not-found | open page | That page is not here. | Go to your lists. |
 
 The `invalid-list-id`, `invalid-id`, `invalid-author`, `invalid-completer` and `invalid-actor` refusals of the atoms take the `invalid-request` row's wording, since the render supplies those values and a person never types them. Credential's `duplicate-active-credential`, `not-active` and `already-terminal`, Permissions' and Assignment's `not-known` and `not-active`, and Erasure Tombstone's `duplicate`, which the sign-up, reset and delete account calls answer only where two calls race, take the default message (Message 6).
@@ -398,6 +400,7 @@ Check 3: EVERY action of the app's Actions table but the header action MUST stan
 Check 4: IF the main region scrolls THEN a sticky region MUST stay in view (Layout 6, Layout 7, Layout 18).
 Check 5: The copy MUST carry a commit AND a digest that match the library's text at that commit, the app's changes aside (Copy 2, Invariant 3.1).
 Check 7: EVERY message of the app's message table MUST carry no refusal code, no id AND no value the person did not enter (Message 3, Message 7, Message 8, Invariant 1.2, Invariant 1.3).
+Check 8: EVERY irreversible action of the app's Actions table MUST show a warning the app's copy words above the form's control (Copy 9, Message 17, Operation 22).
 ```
 
 ### Vocabulary
@@ -421,7 +424,7 @@ Term qualifiers: migrated — drafted in GRACE lang v0.76 (2026-11-29) from Scot
 
 Term cited: App answer 1, App answer 2, App check 1, App check 2, App check 3, App check 4, App check 5, App permission 1, App permission 2: Shared Todo as an app.
 
-Term terms: element, grid, digest, layout, layouts, default layout, page map, page path, read, job, first page, message, message table, default message, what happened, what to do, copy, sticky region, main region, header, nav, footer, header action, style home, reached records, holding reads, nearest read, arrived records, callable actions, page, part, role, form, sign in, sign out, page-map order, message handling, signed-out action, done notice, warning.
+Term terms: element, grid, digest, layout, layouts, default layout, page map, page path, read, job, first page, message, message answer, message table, default message, what happened, what to do, copy, sticky region, main region, header, nav, footer, header action, style home, reached records, holding reads, nearest read, arrived records, callable actions, page, part, role, form, sign in, sign out, page-map order, message handling, signed-out action, done notice, warning.
 
 [Open Page]: #open-page
 [Call Action]: #call-action
@@ -441,17 +444,9 @@ Term terms: element, grid, digest, layout, layouts, default layout, page map, pa
 ```
 status: doing
 formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Lean replaces the model layer
-last gate: 2026-11-30 — Final Critique 11, a full round, frozen at 0296fd00 — foundational count 10, not clean
-foundational: 2026-11-30 — Final Critique 11 — Message 16 timed the page's next read from the page's last call of the read, which on a no connection begun by an action's no answer is the opening read, long past, so the instant the rule named had passed before the span began and a build could call at once or one window after the no answer; cured to run from the later of that call and the instant the call or the read that began the span met no answer
-foundational: 2026-11-30 — Final Critique 11 — Execution Contract Undo 3 binds the surface that takes a call to warn before an irreversible action, and Operation 22 warned only where the app's copy worded a warning, which no rule obliged it to word, so an irreversible action could run with no warning and no confirmation; cured by Copy 9
-foundational: 2026-11-30 — Final Critique 11 — Page map 5 named one page for each job's check and the worked table showed job 6 on two, so a build that derived the map from the Jobs and a build that obeyed the singular dropped different pages; cured to every page whose answer shows the check, and Term page map names the jobs a row shows
-foundational: 2026-11-30 — Final Critique 11 — Term message table counted one row for each refusal an action answers while the worked table held one row for each wording of a refusal and none for a refusal the default message covers, so generators built different tables and a person read different wording for one refusal; cured to one row for each wording, none where the copy words none
-foundational: 2026-11-30 — Final Critique 11 — Page map 9 and Page map 11 showed the first page and named no call of its read, which Page map 7 and 8 name and Page map 12 through 14 presuppose, so one build showed the first page with no answer in it; cured so the read is called where the page has one
-foundational: 2026-11-30 — Final Critique 11 — the no answer wording had two owners, the message table's no answer row (Message 9, Copy 4, Check 6) and Term no answer message, so one build showed the row's words and one the setting's, which the gate never saw; cured so Term no answer message is the row's words and the copy words them in that row alone
-foundational: 2026-11-30 — Final Critique 11 — Page map 8 and Page map 15 obliged two pages on the success of a signed-out action that starts no session and has an arrived record, which Page map 9 carved out and Page map 8 did not; cured by the same aside in Page map 8
-foundational: 2026-11-30 — Final Critique 11 — Term arrived records compared a read's answer after a success with the answer before it, which the render may keep nowhere (Non-goal 7), so one build counted every named record arrived and one compared a before it kept; cured so the before is the answer the page showed when the action was called, and Non-goal 7 leaves that answer aside
-foundational: 2026-11-30 — Final Critique 11 — a storage-failure answer of an action, which every action that writes can answer (Execution Contract Effect failure), was a refusal, a state-unavailable and a no answer to no rule, so no rule obliged a message for it though the worked table words one; cured by Message 18, Invariant 1.6 and Operation 23, and the message table holds a row for it
-foundational: 2026-11-30 — Final Critique 11 — no rule kept the person's values on a state-unavailable or a storage-failure answer, where Message 5 keeps them on a refusal and Message 13 on a no answer, so one build cleared the form and one kept it; cured by Message 19
+last gate: 2026-11-30 — Final Critique 12, a delta round, frozen at 18f23bf0 — foundational count 2, not clean
+foundational: 2026-11-30 — Final Critique 12 — Message 4 and Message 10 obliged a message to stand on every call of a form or of the header action, which Term message admits only for a refusal, not-found, state-unavailable or storage-failure and Message 6 words only for a refusal, so a build showed a message on a success with no wording for it and one showed none; cured to stand where the action answers a refusal, state-unavailable or storage-failure
+foundational: 2026-11-30 — Final Critique 12 — Term arrived records named a read with the definite article and left the render with no arrived-records answer where the reads it calls answer a refusal or state-unavailable, so a page's screens differed between builds and no rule carried the message of that read's answer; cured so a read called with the call's session decides, the arrived records are none where none holds them or one answers a refusal or state-unavailable, and Page map 12 and Page map 13 show that message
 retired labels: 21, listed in [the history](contact-layer.hist.md)
 open: none
 ```
