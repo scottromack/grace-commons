@@ -46,7 +46,7 @@ Term name: the text a list is called by, held as supplied — a [Name]; the atom
 
 #### Name
 
-Set by [Make List] from its input (Execution Contract Input 4) and held as supplied; changed only by [Rename List] (List 4), the one action that writes it, so no rule against the others is stated.
+Set by [Make List] from its input (Execution Contract Input 4) and held as supplied, and two lists may carry one name, as no rule asks a name to be unique; changed only by [Rename List] (List 4), the one action that writes it, so no rule against the others is stated.
 
 Kind:       Field
 Field of:   List Record
@@ -84,16 +84,16 @@ Deleted: List 7. Non-goal 1 owns it: the atom tells no one who may change a list
 
 ```
 Operation 1: IF the list id EQUALS blank THEN [Rename List] and [Delete List] MUST answer invalid-id.
-Operation 2: IF the name EQUALS blank THEN [Make List] and [Rename List] MUST answer invalid-name.
-Operation 3: IF the author EQUALS blank THEN [Make List] MUST answer invalid-author.
+Operation 2: IF the name EQUALS blank OR the name EXCEEDS the string cap THEN [Make List] and [Rename List] MUST answer invalid-name.
+Operation 3: IF the author EQUALS blank OR the author EXCEEDS the string cap THEN [Make List] MUST answer invalid-author.
 ```
 
 The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the lists |
 |---|---|---|---|
-| a writing action | an input is no string | [Invalid Request] | none (Execution Contract Input 3) |
-| a writing action | the list id, the name or the author is blank | [Invalid Id], [Invalid Name] or [Invalid Author] | none (Operation 1, Operation 2, Operation 3) |
+| a writing action | an input is no string, or the list id is over the string cap | [Invalid Request] | none (Execution Contract Input 3, Execution Contract Input 2) |
+| a writing action | the list id is blank, or the name or the author is blank or over the string cap | [Invalid Id] for a blank list id, [Invalid Name] for a name blank or over the string cap, [Invalid Author] for an author blank or over the string cap; with two at once, the last row of this table decides | none (Operation 1, Operation 2, Operation 3) |
 | any writing call | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
 | any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
 | any writing call | more than one refusal applies | the refusal listed first on the action's refuses line | none (Execution Contract Refusal 1) |
@@ -109,7 +109,7 @@ Projection: invalid-id
 
 #### Invalid Name
 
-The refusal of a blank name (Operation 2).
+The refusal of a name that is blank or over the string cap (Operation 2).
 
 Kind:       Member
 Member of:  the action rejection
@@ -118,7 +118,7 @@ Projection: invalid-name
 
 #### Invalid Author
 
-The refusal of a blank author (Operation 3).
+The refusal of an author that is blank or over the string cap (Operation 3).
 
 Kind:       Member
 Member of:  the action rejection
@@ -127,7 +127,7 @@ Projection: invalid-author
 
 #### Invalid Request
 
-The refusal a writing action answers when an input is malformed, as no string where the input has no declared type (Execution Contract Input 1, Input 3).
+The refusal a writing action answers when an input is malformed, as no string where the input has no declared type (Execution Contract Input 1, Input 3), or a list id over the string cap (Execution Contract Input 2).
 
 Kind:       Member
 Member of:  the action rejection
@@ -188,9 +188,9 @@ Term ok: the answer [Rename List] and [Delete List] give once the call is admitt
 
 | Call | Case | Answer | Effect on the lists |
 |---|---|---|---|
-| [Rename List] | the list exists and the name differs | [Ok] | the list's name becomes the name given, its list id and author stay (List 4, Execution Contract Input 4, Invariant 2.1, List 5, Operation 6) |
-| [Rename List] | the list exists and the name is its own | [Ok] | none, no write (Operation 7, Operation 6) |
-| [Rename List] | no list exists for the list id | [Unknown List] | none (Operation 5) |
+| [Rename List] | the call is admitted, the list exists and the name differs | [Ok] | the list's name becomes the name given, its list id and author stay (List 4, Execution Contract Input 4, Invariant 2.1, List 5, Operation 6) |
+| [Rename List] | the call is admitted, the list exists and the name is its own | [Ok] | none, no write (Operation 7, Operation 6) |
+| [Rename List] | the call is admitted and no list exists for the list id | [Unknown List] | none (Operation 5) |
 
 - `rename_list("l1", "Weekly shop")` — answers ok: the list reads as Weekly shop, still author a1.
 - `rename_list("zz", "x")` — rejected as [Unknown List]: no list carries zz.
@@ -233,7 +233,7 @@ Operation 9: IF no list carries the list id THEN [Delete List] MUST NOT write.
 | Call | Case | Answer | Effect on the lists |
 |---|---|---|---|
 | [Delete List] | the list exists | [Ok] | the list has ended (List 6, Operation 8) |
-| [Delete List] | no list carries the list id | [Ok] | none, no write (Operation 9, Operation 8) |
+| [Delete List] | the call is admitted and no list carries the list id | [Ok] | none, no write (Operation 9, Operation 8) |
 
 ### Read List
 
@@ -307,7 +307,10 @@ A [Rename List] is undone by a [Rename List] carrying the earlier name, which th
 ```
 Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Order 1 through 2, Execution Contract Read 1 through 6, Execution Contract Refusal 1 AND Execution Contract Input 1 through 4.
 Capability requirement 2: The host MUST supply EVERY list id PER Execution Contract Logic confinement 3, Execution Contract Logic confinement 14 AND Execution Contract Logic confinement 16.
+Capability requirement 3: The deployment MAY declare the string cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
 ```
+
+Term string cap: the bound on a list id's length, on a name's length and on an author's length in Unicode code points; 1,024 code points where a deployment declares none.
 
 ## Needs
 
@@ -365,10 +368,11 @@ Acceptable when the checks below are provable to an external auditor from the li
 
 ```
 Check 1.1: An auditor MUST find EVERY list carrying list id, name AND author (State 1).
-Check 1.2: An auditor MUST find no two lists sharing a list id across the committed versions (Identity 4, Invariant 1.1, Invariant 1.2).
+Check 1.2: An auditor MUST find no two list records sharing a list id across the committed versions (Identity 4, Invariant 1.1, Invariant 1.2).
 Check 1.3: An auditor MUST find every list's author the same in every version of the list (Invariant 2.1).
 Check 1.4: An auditor MUST find, across two successive versions of a list whose names differ, the list id and the author unchanged (Invariant 2.1, List 5).
 Check 1.5: An auditor MUST find no list record in a version that follows a version that deleted the list (List 6).
+Check 1.6: An auditor MUST find no two successive versions of a list that carry one name, neither of which deleted the list (Operation 7).
 ```
 
 NOTE: EVERY check names the rule the check tests.
@@ -381,17 +385,17 @@ Term actors: the atom; the host; the deployment (also: a deployment); a composin
 
 Term records: list — one name with its author under one list id, carrying list id, name and author.
 
-Term record verbs: identify, carry, hold, keep, tell, give, make, rename, delete, read, answer, write, change, supply, find, name, end, judge, decide, allocate, reuse, take, share, remove, replace.
+Term record verbs: identify, carry, hold, keep, tell, give, make, rename, delete, read, answer, write, change, supply, find, name, end, judge, decide, allocate, declare, reuse, take, take out, share, remove, replace.
 
 Term value sets: action rejection — invalid-request | invalid-id | invalid-name | invalid-author | unknown-list | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
 
-Term bounds: empty.
+Term bounds: string cap (the bound on a list id's length, on a name's length and on an author's length in Unicode code points, 1,024 where a deployment declares none).
 
 Term cadences: empty.
 
 Term qualifiers: migrated — drafted in GRACE lang v0.73 (2026-11-25) from Scott's ruling of 2026-11-24 10:50 PM Central.
 
-Term terms: list, name, author, found, none, ok.
+Term terms: list, name, author, found, none, ok, string cap.
 
 Term cited: list id, actor id: Shared vocabulary.
 
@@ -417,7 +421,7 @@ Term cited: list id, actor id: Shared vocabulary.
 
 ## Status
 
-`done — 2026-11-25` — see the Ledger.
+`done — 2026-12-01` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -425,9 +429,9 @@ Term cited: list id, actor id: Shared vocabulary.
 </summary>
 
 ```
-status: done — 2026-11-25
+status: done — 2026-12-01
 formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Lean replaces the model layer
-last gate: 2026-11-28 — Final Critique 6, a delta round, frozen at 5826cae6 — foundational count 0, clean
+last gate: 2026-12-01 — Final Critique 7, a delta round, frozen at 3c9484c2 — foundational count 0, clean
 
 retired labels: 4, listed in [the history](list.hist.md)
 open: none
