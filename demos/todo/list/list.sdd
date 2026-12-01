@@ -1,0 +1,22 @@
+# Built from library/atoms/list.idd at caf497e2 by tools/grace/emit_demo.py; never edited.
+
+Spec: List (module)
+
+Purpose:
+  The List atom (library/atoms/list.idd), lowered by form.
+
+Structure:
+  ./list.model.ts
+  ./list.service.ts
+  ./list.store.ts
+  ./list.stored.ts
+  ./list.test.ts
+  ./gen/
+
+Depends on:
+  ../runtime/
+  ../store/
+
+Must:
+  Be built from library/atoms/list.idd at caf497e2 and never edited: change the pattern and build again.
+

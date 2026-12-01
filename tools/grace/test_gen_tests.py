@@ -3,7 +3,9 @@
 guard in a form the generator reads, the boundary witness for a bound, the stop for a condition in no form; one
 test for each world of each case-table row, the database's rows listed as the runtime's, and the stops for a Case
 clause in no form and for a row the guards answer otherwise; one property test for each Check, and the stop for
-a Check in no form.
+a Check in no form. Then List's (build: List lowers by form): an OR guard's two firing worlds and its boundary,
+an answer member that is no refusal, a union member with its fields, a value that is no string, the key minted
+twice, and the read the service takes named from the record.
 
     python3 tools/grace/test_gen_tests.py
 """
@@ -24,12 +26,42 @@ import group as G  # noqa: E402
 import resolve as R  # noqa: E402
 
 PAGE = ROOT / "library" / "atoms" / "task.idd"
+LIST = ROOT / "library" / "atoms" / "list.idd"
 
 
-def pretest() -> dict:
-    p = subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(PAGE)],
+def pretest(page: Path = PAGE) -> dict:
+    p = subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(page)],
                        capture_output=True, text=True, check=True)
     return json.loads(p.stdout)
+
+
+def list_checks() -> list[str]:
+    """List's forms: six checks, each one a form Task's page does not use."""
+    src, stops = GT.gen(LIST, pretest(LIST))
+    fails = []
+    n = src.count("\ntest(\"Operation ")
+    c, k = src.count("\ntest(\"case row "), src.count("\ntest(\"Check ")
+    if stops or (n, c, k) != (15, 12, 6):
+        fails.append(f"List: stops {stops}, {n} guard, {c} case-row, {k} property tests, not 15, 12, 6")
+    for want, why in (
+            ('"Operation 2 fires (2 of 2): [Make List] answers invalidName"', "an OR guard's second firing world"),
+            (f'makeList(rt, inj, "{"x" * 1024}", "a author")', "an OR guard's boundary, both disjuncts false"),
+            ('assert.equal(r.value.answer, "ok");', "[Ok], an answer member that is no refusal"),
+            ('assert.deepEqual(r.value.answer, { tag: "found", value: { name: me.name, author: me.author } });',
+             "[Found], its name and author"),
+            ('assert.deepEqual(r.value.answer, { tag: "none" });', "[None], a union member"),
+            ("readList(rt, inj, (7 as any))", "a list id that is no string"),
+            ("h.creates", "Check 1.2, the key minted twice"),
+            ('allocatedListId: "l4", lists: [', "the read named from the record"),
+            ('"Execution Contract Input 3 fires (3 of 3): [Rename List] answers invalidRequest"',
+             "the seam's guard (Input 1 to 3): a malformed list id, a malformed name, a list id over the cap")):
+        if want not in src:
+            fails.append(f"List: missing {why}: {want}")
+    if src.count('\ntest("Execution Contract Input 3 ') != 10:
+        fails.append("List: the seam's guard has not 10 tests (Make 2+1, Rename 3+1, Delete 2+1)")
+    if any(g.get("seam") for a in G.group(PAGE, pretest()).values() for g in a["guard"]):
+        fails.append("Task took a seam guard, though no refuses line of it names invalid-request")
+    return fails
 
 
 def main() -> int:
@@ -89,9 +121,10 @@ def main() -> int:
         fails.append("a condition in no form did not stop")
     except GT.Stop:
         pass
+    fails += list_checks()
     for f in fails:
         print("FAIL", f)
-    print(f"test_gen_tests: {13 - len(fails)} of 13")
+    print(f"test_gen_tests: {25 - len(fails)} of 25")
     return 1 if fails else 0
 
 

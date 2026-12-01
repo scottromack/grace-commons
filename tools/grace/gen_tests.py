@@ -5,7 +5,7 @@ assets/design/lowering-task.md, *Tests, generated with no AI*).
     python3 tools/grace/gen_tests.py library/atoms/task.idd <out dir>
 
 Writes <out dir>/<atom>.test.ts (node:test, run with `npx tsx --test`) beside the generated service, and copies
-the test runtime (tools/grace/testdata/<atom>-test-runtime.ts.txt, AI-built, the shared runtime pieces) beside it.
+the test runtime (tools/grace/testdata/test-runtime.ts.txt, AI-built, the shared runtime pieces) beside it.
 
 Two tests for each guard (group.py's guards), one where it fires and one where it does not. A guard's condition
 is resolve.py's `cond`; each atom of it is one form the generator reads, with a way to make it true, a way to make
@@ -66,9 +66,10 @@ class World:
         self.key = next(p for p, f in lx.fields.items() if f == f"{lx.record}_id".replace(" ", "_"))
         self.group_field = next((p for p in lx.fields if p.endswith(" id") and p != self.key), None)
         self.desc = next((p for p in lx.fields if p == "description"), None)
-        self.state = next(p for p, f in lx.fields.items() if f == "state")
-        self.tasks = [self.record("t1", "l1", "d one"), self.record("t2", "l1", "d two"),
-                      self.record("t3", "l2", "d three")]
+        self.state = next((p for p, f in lx.fields.items() if f == "state"), None)  # List keeps no state
+        self.p = lx.record[0]   # the key values' prefix: t1 for a task, l1 for a list
+        self.tasks = [self.record(f"{self.p}1", "l1", "d one"), self.record(f"{self.p}2", "l1", "d two"),
+                      self.record(f"{self.p}3", "l2", "d three")]
         self.inputs: dict[str, str] = {}
         for i in act.inputs:
             if i in lx.fields and i.endswith(" id"):
@@ -78,7 +79,9 @@ class World:
 
     def record(self, key: str, group: str, desc: str) -> dict:
         r = {p: None for p in self.lx.fields}
-        r[self.key], r[self.state] = key, self.first_member()
+        r[self.key] = key
+        if self.state:
+            r[self.state] = self.first_member()
         if self.group_field:
             r[self.group_field] = group
         if self.desc:
@@ -104,6 +107,12 @@ class World:
             a[p] = T1 if "instant" in p else f"a {p}"
 
     # -- the ts form of the world --
+    def ts_inj(self, recs: str) -> str:
+        # the read the service takes: the instant, the key the host allocates (Identity 2's form), the records
+        key = T.lower_camel(self.lx.fields[self.key])
+        return (f'{{ now: {json.dumps(NOW)}, allocated{key[0].upper() + key[1:]}: "{self.p}4", '
+                f'{T.lower_camel(self.lx.record)}s: [\n      {recs}] }}')
+
     def ts_record(self, r: dict) -> str:
         parts = []
         req = T.required_fields(self.text, self.lx.record)
@@ -130,10 +139,10 @@ def side_input(side: dict) -> str | None:
 
 
 def bound_value(side: dict) -> int:
-    m = re.search(r"(\d+) codepoints", side["detail"].get("term", ""))
+    m = re.search(r"(\d[\d,]*) ?code ?points", side["detail"].get("term", ""))
     if not m:
         raise Stop(f"bound {side['text']!r} names no count of codepoints")
-    return int(m.group(1))
+    return int(m.group(1).replace(",", ""))
 
 
 def value_of(w: World, side: dict):
@@ -159,6 +168,17 @@ def atoms(cond: dict) -> list[dict]:
     return [cond]
 
 
+def disjuncts(cond: dict) -> list[list[dict]]:
+    """A guard's condition as its disjuncts, each a conjunction of atoms; a guard with no OR is one."""
+    if "or" in cond:
+        return [atoms(c) for c in cond["or"]]
+    return [atoms(cond)]
+
+
+def holds(w: "World", cond: dict) -> bool:
+    return any(all(truth(w, a) for a in conj) for conj in disjuncts(cond))
+
+
 def form(a: dict) -> str:
     if "cmp" in a:
         l, r = a["left"], a["right"]
@@ -180,7 +200,7 @@ def form(a: dict) -> str:
             return "matches-another"
     if "exists" in a:
         m, k = a["exists"]
-        if m["shape"] == "member" and m["text"].startswith("no ") and k["shape"] == "input":
+        if m["shape"] in ("member", "derived") and m["text"].startswith("no ") and k["shape"] == "input":
             return "absent"
     raise Stop(f"a condition in no form the generator reads: {json.dumps(a)[:200]}")
 
@@ -253,7 +273,7 @@ def make(w: World, a: dict, want: bool):
             w.inputs[i] = f"a {i}"
     elif f == "absent":
         if want:
-            w.inputs[a["exists"][1]["detail"]["input"]] = "t9"
+            w.inputs[a["exists"][1]["detail"]["input"]] = f"{w.p}9"
         elif truth(w, a):
             w.inputs[a["exists"][1]["detail"]["input"]] = w.tasks[0][w.key]
     if truth(w, a) != want:
@@ -262,7 +282,7 @@ def make(w: World, a: dict, want: bool):
 
 def expected(w: World, guards: list[tuple[dict, dict]]) -> str:
     for g, res in guards:
-        if all(truth(w, a) for a in atoms(res["cond"])):
+        if holds(w, res["cond"]):
             return "left:" + T.lower_camel(w.act.refuses[g["order"]])
     return "right"
 
@@ -282,33 +302,40 @@ def gen(page: Path, pretest: dict) -> tuple[str, list[str]]:
         gs = grp[name]["guard"]
         if not gs:
             continue
-        guards = sorted(((g, res[g["label"]]) for g in gs), key=lambda x: x[0]["order"])
+        guards = sorted(((g, g if g.get("seam") else res[g["label"]]) for g in gs), key=lambda x: x[0]["order"])
         fn = fn_name(act.sig)
         used.add(fn)
         for g, r in guards:
             want = T.lower_camel(act.refuses[g["order"]])
             try:
-                conj = atoms(r["cond"])
-                fire = World(lx, text, act)
-                for a in conj:
-                    make(fire, a, True)
+                ds = disjuncts(r["cond"])
+                worlds = []
+                for j, conj in enumerate(ds):   # one firing world for each disjunct
+                    fire = World(lx, text, act)
+                    for a in conj:
+                        make(fire, a, True)
+                    worlds.append((fire, "fires" if len(ds) == 1 else f"fires ({j + 1} of {len(ds)})"))
                 held = World(lx, text, act)
-                for a in conj[:-1]:
-                    make(held, a, True)
-                make(held, conj[-1], False)
-                for w, how in ((fire, "fires"), (held, "does not fire")):
+                if len(ds) == 1:
+                    for a in ds[0][:-1]:
+                        make(held, a, True)
+                for conj in ds:                 # every disjunct made false by its last atom
+                    make(held, conj[-1], False)
+                if holds(held, r["cond"]):
+                    raise Stop("the guard still holds with each disjunct's last condition made false")
+                for w, how in worlds + [(held, "does not fire")]:
                     exp = expected(w, guards)
-                    if how == "fires" and exp != f"left:{want}":
+                    if how.startswith("fires") and exp != f"left:{want}":
                         raise Stop(f"an earlier guard answers first in the firing world ({exp})")
                     if how == "does not fire" and exp == f"left:{want}" and \
-                            not any(o is not g and all(truth(w, a) for a in atoms(o2["cond"])) for o, o2 in guards):
+                            not any(o is not g and holds(w, o2["cond"]) for o, o2 in guards):
                         raise Stop("the guard still holds with its last condition made false")
                     args = ", ".join(json.dumps(w.inputs[i]) for i in act.inputs)
                     tasks = ",\n      ".join(w.ts_record(t) for t in w.tasks)
                     title = json.dumps("%s %s: [%s] answers %s" % (g["label"], how, name, exp.replace("left:", "")))
                     tests.append(
                         f'test({title}, async () => {{\n'
-                        f'  const inj = {{ now: {json.dumps(NOW)}, allocatedTaskId: "t4", tasks: [\n      {tasks}] }};\n'
+                        f'  const inj = {w.ts_inj(tasks)};\n'
                         f'  assert.equal(outcome(await {fn}(rt, inj, {args})), {json.dumps(exp)});\n'
                         f'}});\n')
             except Stop as e:
@@ -328,7 +355,7 @@ def gen(page: Path, pretest: dict) -> tuple[str, list[str]]:
             f'// one where it fires and one where it does not, each named by the rule it tests, then one test for\n'
             f'// each world of each case-table row (tools/grace/gen_cases.py), named by the row\'s line, then a property test\n'
             f'// for each Check over seeded call sequences (tools/grace/gen_checks.py).\n'
-            + "".join(f"// not the service's: {x}\n" for x in runtime) +
+            + "".join(f"{x}\n" if x.startswith("// ") else f"// not the service's: {x}\n" for x in runtime) +
             f'import {{ test }} from "node:test";\n'
             f'import assert from "node:assert/strict";\n'
             f'import {{ {", ".join(sorted(used))} }} from "./{page.stem.replace("-", "_")}_service.js";\n'
@@ -345,7 +372,7 @@ def main(argv: list[str]) -> int:
     src, stops = gen(page, json.loads(p.stdout))
     out.mkdir(parents=True, exist_ok=True)
     (out / f"{page.stem}.test.ts").write_text(src, encoding="utf-8")
-    shutil.copy(HERE / "testdata" / f"{page.stem}-test-runtime.ts.txt", out / f"{page.stem}-test-runtime.ts")
+    shutil.copy(HERE / "testdata" / "test-runtime.ts.txt", out / f"{page.stem}-test-runtime.ts")
     print(f"{out / (page.stem + '.test.ts')}: {src.count(chr(10) + 'test(') + src.startswith('test(')} tests")
     for s in stops:
         print(f"stop: {s}")

@@ -32,6 +32,7 @@ The render has not run, so no finding or preference yet; they come with the buil
     ai-built: runtime/runtime.ts rt.isMalformed (Execution Contract Input 1) · form: a lowering of Input 1's well-formed text to a predicate · replace when: its lowering exists
     ai-built: runtime/runtime.ts rt.normalize (Term description; Description 1, 2, 3, 8 (the description policy)) · form: a lowering of the description policy: trim by Term blank, then normal form C (Term normal form C, Unicode 16.0) · replace when: its lowering exists
     ai-built: runtime/runtime.ts rt.descriptionCap (Term description cap; Capability requirement 5) · form: a bound read from the deployment's declarations · replace when: its lowering exists
+    ai-built: runtime/runtime.ts rt.stringCap (List: Term string cap; Capability requirement 3) · form: a bound read from the deployment's declarations · replace when: its lowering exists
     ai-built: runtime/runtime.ts rt.defaultWindow (Term default window) · form: a duration constant lowered from the Term's text · replace when: its lowering exists
     ai-built: runtime/runtime.ts rt.isMalformedWindow (Term window) · form: a lowering of Term window's malformed clause (not blank and not a duration, or below zero) · replace when: its lowering exists
     ai-built: runtime/runtime.ts rt.instantKey (Execution Contract Logic confinement 10; PRECEDES) · form: the runtime layer's instant type and its order · replace when: its lowering exists

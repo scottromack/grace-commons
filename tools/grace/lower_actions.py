@@ -180,6 +180,9 @@ class Lowering:
             return V(n)
         if k == "constant" and d.get("constant") == "injected now":
             return project(self.read_t, "now", V("read"))
+        if k == "constant" and d.get("constant") == "allocated" and d.get("field") == self.key:
+            # GRACE-lang Term effect verbs, give: a value the host allocates (the page's Identity rule allocating it)
+            return project(self.read_t, "allocated" + camel(self.key), V("read"))
         if k == "constant" and d.get("bound") in self.bounds:
             return project(self.rt_t, lower_camel(d["bound"]), V("rt"))
         if k == "field" and d.get("which") == "addressed" and env.get("addressed"):
@@ -337,6 +340,10 @@ class Lowering:
             return "records", {"list": V(self.rec_t)}
         if a and self.lx.members.get(a) == f"{act.name} answer" or a == "ok":
             return "member", S
+        m = re.match(r"^([a-z]+)\(([a-z ,]+)\)$", a or "")
+        if m and self.lx.members.get(m.group(1)) == f"the {act.name} answer":
+            # `answers found(name, author) | none`: the record's named fields, or a member carrying nothing
+            return "found", V(f"{self.seam}.{camel(act.name)}Answer")
         raise NoForm(act.name, f"an admitted answer of {a!r}, which the lowering does not build yet")
 
     def lower_action(self, name: str) -> tuple[list[dict], list[str], list[dict]]:
@@ -344,6 +351,8 @@ class Lowering:
         g = self.groups[name]
         if self.answer_kind(act)[0] == "records":
             return self.lower_query(name)
+        if self.answer_kind(act)[0] == "found":
+            return self.lower_found(name)
         labels: list[str] = []
         for s in g["stopped"]:
             # a seam rule, `[A] MUST NOT take <input> from the business caller`, holds by the signature:
@@ -366,7 +375,7 @@ class Lowering:
         passed: list[tuple[dict, str]] = []  # the conditions every admitted call has been found not to meet
         bound = False
         for gd in g["guard"]:
-            r = self.resolved[gd["label"]]
+            r = gd if gd.get("seam") else self.resolved[gd["label"]]
             if not r.get("cond"):
                 raise NoForm(gd["label"], "a guard with no IF condition")
             m = act.refuses[gd["order"]]
@@ -437,6 +446,46 @@ class Lowering:
                 if self.same_term(self.cond(fr["cond"], f["label"], env), c):
                     branch_frames.append((f["label"], fsh["detail"]["verb"]))
                     frames.remove(f)
+        # a frame that writes nothing under a condition whose negation is every conditional effect's: the call
+        # splits there, its branch answering the action's one answer and writing nothing (the no-op of a change
+        # to the value the record already holds), the effects standing in the other branch
+        # `IF no <record> carries the <key> THEN [A] MUST NOT write`, with no guard looking the record up: the
+        # lookup by key, its absent branch answering the action's one answer and writing nothing, the effects
+        # standing where the record is found (the action refuses nothing for a record already gone)
+        if split is None and kind == "member" and not every and not bound:
+            for f in list(frames):
+                fr = self.resolved[f["label"]]
+                fsh = fr["shapes"][[x["shape"] for x in fr["shapes"]].index("effect")]
+                d = ((fr.get("cond") or {}).get("pred") or {}).get("detail") or {}
+                if fsh["detail"].get("verb") == "write" and fsh["detail"].get("modal") == "MustNot" \
+                        and d.get("predicate") == "exists" and d.get("negated") and d.get("record") == self.lx.record \
+                        and list((d.get("where") or {})) == [self.key] \
+                        and ((d["where"][self.key].get("detail") or {}).get("input") == self.key):
+                    env["lets"]["lookup" + camel(self.lx.record)] = self.lookup_by_key()
+                    env["addressed"] = addressed
+                    bound = True
+                    split = (None, {"literal": {"string": act.answers[0]}}, f["label"], "absent")
+                    branch_frames.append((f["label"], "write"))
+                    frames.remove(f)
+                    labels.append(f"{f['label']} (split: the lookup by key; where no {self.lx.record} carries the "
+                                  f"{self.key} the call answers {act.answers[0]} and writes nothing)")
+                    break
+        if split is None and kind == "member" and not every:
+            for f in list(frames):
+                fr = self.resolved[f["label"]]
+                fsh = fr["shapes"][[x["shape"] for x in fr["shapes"]].index("effect")]
+                if fsh["detail"].get("verb") != "write" or fsh["detail"].get("modal") != "MustNot" or not fr.get("cond"):
+                    continue
+                c = self.cond(fr["cond"], f["label"], env)
+                conds = [self.resolved[e["label"]].get("cond") for e in g["effect"]]
+                if conds and all(conds) and all(self.same_term(self.cond(ec, f["label"], env), prim("logic.not", c))
+                                                for ec in conds):
+                    split = (c, {"literal": {"string": act.answers[0]}}, f["label"], "if")
+                    branch_frames.append((f["label"], "write"))
+                    frames.remove(f)
+                    labels.append(f"{f['label']} (split: where it holds the call answers {act.answers[0]} and "
+                                  "writes nothing)")
+                    break
         writes_nothing = False
         for f in frames:
             fr = self.resolved[f["label"]]
@@ -475,6 +524,10 @@ class Lowering:
             if kind == "member" and m == act.answers[0]:
                 labels.append(f"{a['label']} (answer: {m})")
                 continue
+            if kind == "key" and len(objs) == 1 and objs[0]["shape"] == "field" \
+                    and objs[0]["detail"]["field"] == self.key:
+                labels.append(f"{a['label']} (answer: the {self.key} of the record the call leaves)")
+                continue
             if kind != "record" or any(o["shape"] != "field" for o in objs):
                 raise NoForm(a["label"], "an unconditional answer the lowering does not build")
             answered |= {o["detail"]["field"] for o in objs}
@@ -500,7 +553,13 @@ class Lowering:
             if r.get("cond") and not per_set and not (split and self.is_negation_of(r["cond"], split, env, e["label"])):
                 raise NoForm(e["label"], "an effect under a condition other than the split's other branch")
             lab = e["label"]
-            if verb in ("stamp", "give", "replace") and objs and objs[0]["shape"] == "field" and len(objs) == 2:
+            if verb == "give" and len(objs) == 2 and objs[0]["shape"] == "field" \
+                    and objs[0]["detail"]["field"] == self.key and objs[1]["shape"] == "constant" \
+                    and (objs[1]["detail"] or {}).get("constant") == "allocated":
+                # a record given the key the host allocated for the call is a new record (GRACE-lang give)
+                creates = True
+                fields[self.key] = (self.value(objs[1], lab, env), lab)
+            elif verb in ("stamp", "give", "replace") and objs and objs[0]["shape"] == "field" and len(objs) == 2:
                 fields[objs[0]["detail"]["field"]] = (self.value(objs[1], lab, env), lab)
             elif verb == "stand" and objs and objs[-1]["shape"] == "member":
                 m = objs[-1]["detail"]["member"]
@@ -531,6 +590,9 @@ class Lowering:
             elif verb == "take out" and every and lab == every[3]:
                 labels.append(f"{lab} (effect, take out: every {self.lx.record} carrying the {every[1]}, every state)")
                 continue
+            elif verb == "take out" and len(objs) == 1 and objs[0]["shape"] == "derived" and bound \
+                    and (objs[0]["detail"] or {}).get("term") == self.lx.record:
+                take_out.add("*")  # `take out the <record>`: the addressed record, whatever it holds
             elif verb == "take out" and len(objs) == 1 and objs[0]["shape"] == "lookup" and bound:
                 st = ((objs[0]["detail"] or {}).get("filter") or {}).get("state")
                 if st not in self.lx.members:
@@ -541,7 +603,7 @@ class Lowering:
             labels.append(f"{lab} (effect, {verb})")
         if writes_nothing and (fields or journal or take_out or creates):
             raise NoForm(name, "an action whose frame writes nothing carries effects")
-        state_fld = next(f for f, p in self.lx.fields.items() if p == "state")
+        state_fld = next((f for f, p in self.lx.fields.items() if p == "state"), None)
         for fl, mem in env.get("leave", []):
             if state_fld in fields or take_out or creates:
                 raise NoForm(fl, f"an effect moves the record a frame leaves standing in {mem}")
@@ -562,6 +624,11 @@ class Lowering:
                 if phrase in fields:
                     t = fields[phrase][0]
                     rec_fields.append((lower_camel(proj), t if self.is_required(phrase) else {"optional": t}))
+                elif phrase in act.inputs:
+                    # Execution Contract Input 4: an admitted call sets the field from the input of its name
+                    rec_fields.append((lower_camel(proj), V(lower_camel(phrase)) if self.is_required(phrase)
+                                       else {"optional": V(lower_camel(phrase))}))
+                    labels.append(f"Execution Contract Input 4 ({phrase}: the input of its name)")
                 elif self.is_required(phrase):
                     raise NoForm(name, f"no effect gives the required field {phrase!r}")
                 else:
@@ -578,7 +645,7 @@ class Lowering:
                     rec_fields.append((lower_camel(proj), project(self.rec_t, lower_camel(proj), V(addressed))))
             lets_after.append((rec_name, record(self.rec_t, rec_fields)))
         if take_out:
-            if take_out != set(state_members):
+            if take_out != {"*"} and take_out != set(state_members):
                 raise NoForm(name, f"a take out of {sorted(take_out)} only, not every state")
             if fields:
                 raise NoForm(name, "a record both changed and taken out")
@@ -636,6 +703,9 @@ class Lowering:
             matched = right(record(out_t, [("answer", sans), ("writes", {"list": bw})]))
             if form == "that":
                 final = prim("optionals.match", V(env["that_of"]), admitted, lam(env["that"], V(self.rec_t), matched))
+            elif form == "absent":
+                final = prim("optionals.match", V("lookup" + camel(self.lx.record)), matched,
+                             lam(addressed, V(self.rec_t), admitted))
             else:
                 final = if_else(c, matched, admitted)
         body = self.chain(steps, final, env["lets"], rej_t)
@@ -646,6 +716,68 @@ class Lowering:
         result = {"either": {"left": V(rej_t) if members else "unit", "right": V(out_t)}}
         fn_def = term_def(f"{self.svc}.{lower_camel(act.sig)}", params, result, body, doc)
         return ([self.rejection_type(act, members)] if members else []) + self.outcome_type(act) + [fn_def], labels, []
+
+    # ---- a read of one record by its key: `answers found(<fields>) | none` -------------------------------------
+    def lower_found(self, name: str) -> tuple[list[dict], list[str], list[dict]]:
+        """A read-only action answering one record's named fields where a record carries the key the call
+        carries, and a member carrying nothing where none does: the lookup by key, matched both ways."""
+        act = self.lx.actions[name]
+        g = self.groups[name]
+        if g["guard"] or g["effect"] or g["stopped"]:
+            raise NoForm(name, "a read by key with guards, effects or stopped rules")
+        found_m, flds = re.match(r"^([a-z]+)\(([a-z ,]+)\)$", act.answers[0]).groups()
+        flds = [f.strip() for f in flds.split(",")]
+        none_m = act.answers[1] if len(act.answers) == 2 else None
+        if none_m is None or self.lx.members.get(none_m) != f"the {act.name} answer" or self.key not in act.inputs:
+            raise NoForm(name, "a read by key with no member for a key no record carries")
+        labels: list[str] = []
+        got_found = got_none = False
+        for a in g["answer"]:
+            r = self.resolved[a["label"]]
+            c, sh = r.get("cond") or {}, r["shapes"]
+            objs = sh[[x["shape"] for x in sh].index("effect") + 1:]
+            d = ((c.get("pred") or {}).get("detail")) or {}
+            if d.get("predicate") == "exists" and not d.get("negated") and d.get("record") == self.lx.record \
+                    and list(d.get("where") or {}) == [self.key] \
+                    and [o["detail"].get("field") for o in objs if o["shape"] == "field"] == flds:
+                got_found = True
+                labels.append(f"{a['label']} (answer: {found_m}, the record's {', '.join(flds)})")
+            elif "exists" in c and self.absence(c, act, a["label"]) and objs and objs[-1]["shape"] == "member" \
+                    and objs[-1]["detail"]["member"] == none_m:
+                got_none = True
+                labels.append(f"{a['label']} (answer: {none_m}, where the lookup by key finds none)")
+            else:
+                raise NoForm(a["label"], "an answer of a read by key in no form the lowering builds")
+        if not (got_found and got_none):
+            raise NoForm(name, f"a read by key that does not answer both {found_m} and {none_m}")
+        for f in g["frame"]:
+            r = self.resolved[f["label"]]
+            fsh = r["shapes"][[x["shape"] for x in r["shapes"]].index("effect")]["detail"]
+            if r.get("cond") or fsh.get("verb") != "write" or fsh.get("modal") != "MustNot":
+                raise NoForm(f["label"], "a frame of a read by key other than MUST NOT write")
+            labels.append(f"{f['label']} (frame: the action writes nothing)")
+        ans_t = f"{self.seam}.{camel(act.name)}Answer"
+        found_t = f"{self.seam}.{camel(act.name)}{camel(found_m)}"
+        out_t = f"{self.seam}.{camel(act.name)}Outcome"
+        addressed = lower_camel(self.lx.record)
+        lookup = "lookup" + camel(self.lx.record)
+        none_out = right(record(out_t, [("answer", inject(ans_t, lower_camel(none_m))), ("writes", {"list": []})]))
+        found_out = right(record(out_t, [("answer", inject(ans_t, lower_camel(found_m), record(found_t, [
+            (lower_camel(self.lx.fields[f]), project(self.rec_t, lower_camel(self.lx.fields[f]), V(addressed)))
+            for f in flds]))), ("writes", {"list": []})]))
+        body = let([(lookup, self.lookup_by_key())],
+                   prim("optionals.match", V(lookup), none_out, lam(addressed, V(self.rec_t), found_out)))
+        labels.append(f"answer: {act.answers[0]} | {none_m} ({act.name}'s signature block)")
+        types = [type_def(found_t, annotated({"record": [{"name": lower_camel(self.lx.fields[f]), "type": S}
+                                                          for f in flds]}, f"Term {found_m}")),
+                 type_def(ans_t, annotated({"union": [{"name": lower_camel(found_m), "type": V(found_t)},
+                                                      {"name": lower_camel(none_m), "type": "unit"}]},
+                                           f"What {act.name} answers: {act.answers[0]} or {none_m}"))]
+        params = [("rt", V(self.rt_t)), ("read", V(self.read_t))] + [(lower_camel(i), S) for i in act.inputs]
+        result = {"either": {"left": "unit", "right": V(out_t)}}
+        doc = f"{act.name} ({act.sig}): " + "; ".join(labels)
+        fn_def = term_def(f"{self.svc}.{lower_camel(act.sig)}", params, result, body, doc)
+        return types + self.outcome_type(act) + [fn_def], labels, []
 
     # ---- a query: an action whose answer is records (`answers <records>`) ------------------------------------
     def lower_query(self, name: str) -> tuple[list[dict], list[str], list[dict]]:
@@ -967,7 +1099,8 @@ class Lowering:
         where every conjunct but one is known to hold, that one does not. The state field's members are
         exclusive and exhaustive (Term <record> state), so one member known leaves the others false, and all
         but one known false leaves that one true."""
-        clauses = [(self.leaves(c, lab), lab) for c, lab in passed]
+        # a guard `IF A OR B THEN <refusal>` passed says neither holds: one clause for each disjunct
+        clauses = [(self.leaves(x, lab), lab) for c, lab in passed for x in (c["or"] if "or" in c else [c])]
         states = [m for m, of in self.lx.members.items() if of == f"{self.lx.record} state"]
         facts: dict[str, bool] = {}
         by: dict[str, str] = {}

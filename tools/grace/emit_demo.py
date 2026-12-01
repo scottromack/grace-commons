@@ -17,7 +17,7 @@ form`, step 5; assets/design/lowering-task.md, *Files and their spec types*), wi
   link is the generated code's own labels (unit `tooling: SpecDD is used minimally`, Scott 2026-11-30 10:50 AM
   Central, "Use it minimally and probably replace in future").
 
-and under <render>/runtime/ the shared runtime pieces (AI-built, tools/grace/testdata/<atom>-test-runtime.ts.txt) with
+and under <render>/runtime/ the shared runtime pieces (AI-built, tools/grace/testdata/test-runtime.ts.txt) with
 runtime.sdd, which keeps its full contract: a piece written by hand or by AI is built under its spec. The generated
 tests' runtime import is pointed there by a shim. The `ai-built:` lines for CORNERS.md are printed, one per runtime
 piece, for the render's CORNERS.md.
@@ -46,6 +46,7 @@ PIECES = [
     ("normalize", "Term description; Description 1, 2, 3, 8 (the description policy)",
      "a lowering of the description policy: trim by Term blank, then normal form C (Term normal form C, Unicode 16.0)"),
     ("descriptionCap", "Term description cap; Capability requirement 5", "a bound read from the deployment's declarations"),
+    ("stringCap", "List: Term string cap; Capability requirement 3", "a bound read from the deployment's declarations"),
     ("defaultWindow", "Term default window", "a duration constant lowered from the Term's text"),
     ("isMalformedWindow", "Term window", "a lowering of Term window's malformed clause (not blank and not a duration, or below zero)"),
     ("instantKey", "Execution Contract Logic confinement 10; PRECEDES", "the runtime layer's instant type and its order"),
@@ -84,7 +85,7 @@ def main(argv: list[str]) -> int:
     shutil.copytree(built, gen)
     rt_dir = render / "runtime"
     rt_dir.mkdir(parents=True, exist_ok=True)
-    shutil.copy(HERE / "testdata" / f"{atom}-test-runtime.ts.txt", rt_dir / "runtime.ts")
+    shutil.copy(HERE / "testdata" / "test-runtime.ts.txt", rt_dir / "runtime.ts")
     (gen / f"{atom}-test-runtime.ts").write_text(
         "// A shim the build writes: the generated tests' runtime, pointed at the render's runtime (AI-built).\n"
         'export { rt } from "../../runtime/runtime.js";\n', encoding="utf-8")

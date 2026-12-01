@@ -95,7 +95,19 @@ def main() -> int:
     check("answers", a29.detail.get("predicate") == "answers" and a29.detail.get("action") == "Read", a29)
     o = R.resolve("a done task 's completion instant".split(), lx, rd)
     check("owner with a state", o.shape == "field" and o.detail.get("state") == "done", o)
-    n_tests = 15
+    # List's page: the key read from "by the list's list id", and give's "a value the host allocates"
+    lpage = ROOT / "library" / "atoms" / "list.idd"
+    llx = R.build_lexicon(lpage)
+    check("key with the record's possessive", llx.key == "list id", llx.key)
+    mk = [llx.actions["Make List"]]
+    al = R.resolve("the list id the host allocated for the call".split(), llx, mk)
+    check("host allocated", al.shape == "constant" and al.detail == {"constant": "allocated", "field": "list id"}, al)
+    try:
+        R.resolve("the name the host allocated for the call".split(), llx, mk)
+        check("host allocated stops on a non-key", False, "no stop")
+    except R.Stop as e:
+        check("host allocated stops on a non-key", "not the record's key" in e.why, e.why)
+    n_tests = 18
     print(f"test_resolve: {n_tests - len(problems)} of {n_tests} pass")
     for p in problems:
         print("  " + p)

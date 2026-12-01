@@ -13,6 +13,12 @@ Each code-bearing rule that resolve.py resolved goes to every action its subject
   frame    MUST NOT write, MUST NOT stamp, or leave: checked on the way out
   bind     a default the call takes where it omits an optional input (`MUST take the X as the Y`)
 A rule that resolved nothing is listed under its action as `stopped`, never placed.
+
+An action whose refuses line names invalid-request takes one more guard, the seam's, labelled `Execution Contract
+Input 3` and carrying its condition in the group (`seam`: it is no rule of the page): invalid-request where an input
+is malformed (Input 1, Input 3: no string, or text that is not well formed) and the page states no answer of its
+own for a malformed value of that input, or where an input is over a cap a Term of the page states on its length
+(Input 2) and no guard of the action reads that cap. Its place is invalid-request's in the refuses line.
 """
 from __future__ import annotations
 
@@ -43,6 +49,46 @@ def role(shapes: list[dict], act: R.Action) -> tuple[str, int]:
     return "effect", 0
 
 
+SEAM = "Execution Contract Input 3"
+
+
+def _input(i: str) -> dict:
+    return {"shape": "input", "text": f"the {i}", "detail": {"input": i}}
+
+
+def _reads(cond: dict, form: str, i: str) -> bool:
+    """Whether a page guard's condition reads the input in the form (malformed, or EXCEEDS a bound)."""
+    if "and" in cond or "or" in cond:
+        return any(_reads(c, form, i) for c in cond.get("and", []) + cond.get("or", []))
+    if form == "malformed" and "pred" in cond:
+        d = cond["pred"].get("detail") or {}
+        return d.get("predicate") == "malformed" and (d.get("of") or {}).get("detail", {}).get("input") == i
+    if form == "exceeds" and cond.get("cmp") == "Exceeds":
+        return (cond["left"].get("detail") or {}).get("input") == i
+    return False
+
+
+def seam_guard(lx, act, page_conds: list[dict]) -> dict | None:
+    """Execution Contract Input 1 to 3 as the action's first guard, where its refuses line names invalid-request."""
+    if "invalid-request" not in act.refuses:
+        return None
+    ors = []
+    for i in act.inputs:
+        if not any(_reads(c, "malformed", i) for c in page_conds):
+            ors.append({"pred": {"shape": "predicate", "text": f"the {i} is malformed",
+                                 "detail": {"predicate": "malformed", "of": _input(i)}}})
+    for i in act.inputs:
+        cap = next((t for t, d in lx.terms.items() if t.endswith("cap") and f"{i}'s length" in d), None)
+        if cap and not any(_reads(c, "exceeds", i) for c in page_conds):
+            ors.append({"cmp": "Exceeds", "left": _input(i),
+                        "right": {"shape": "constant", "text": f"the {cap}",
+                                  "detail": {"bound": cap, "term": lx.terms[cap]}}})
+    if not ors:
+        return None
+    return {"label": SEAM, "order": act.refuses.index("invalid-request"), "seam": True,
+            "cond": ors[0] if len(ors) == 1 else {"or": ors}}
+
+
 def group(page: Path, pretest: dict) -> dict:
     lx = R.build_lexicon(page)
     res = R.run(page, pretest)
@@ -63,6 +109,11 @@ def group(page: Path, pretest: dict) -> dict:
                 continue
             k, order = role(r["shapes"], a)
             g[k].append({"label": r["label"], "order": order})
+    conds = {r["label"]: r.get("cond") for r in res}
+    for a, g in out.items():
+        sg = seam_guard(lx, lx.actions[a], [conds[x["label"]] for x in g["guard"] if conds.get(x["label"])])
+        if sg:
+            g["guard"].append(sg)
     for g in out.values():
         g["guard"].sort(key=lambda x: x["order"])
         # every action that names a record by its key reads it first (the pipeline's Step 1)

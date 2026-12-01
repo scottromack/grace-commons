@@ -177,8 +177,9 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
         lx.actions[name.strip()] = Action(name.strip(), sig, inputs, optional,
                                            [x.strip() for x in ans.split("|")],
                                            [x.strip() for x in (ref or "").split("|") if x.strip()])
-    # the key: "Identity N: The atom MUST identify a task by the task id."
-    m = re.search(rf"^Identity \d+: The atom MUST identify an? {re.escape(lx.record)} by the ([a-z ]+)\.$", text, re.M)
+    # the key: "Identity N: The atom MUST identify a task by the task id." or "... a list by the list's list id."
+    m = re.search(rf"^Identity \d+: The atom MUST identify an? {re.escape(lx.record)} by the "
+                  rf"(?:{re.escape(lx.record)}'s )?([a-z ]+)\.$", text, re.M)
     if m:
         lx.key = m.group(1)
         lx.fields.setdefault(lx.key, lx.key.replace(" ", "_"))
@@ -255,6 +256,13 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
         if x in inputs and x in lx.defaults:
             return Res("input", phrase, {"input": x, "defaulted": lx.defaults[x]})
         raise Stop(phrase, f"carries or takes: no rule of the page has the call take a {x!r} where it omits one")
+    # GRACE-lang Term effect verbs, give: "a value the host allocates" — "the list id the host allocated for the
+    # call", the record's key the host allocates at the seam (the page's own Identity rule allocating it)
+    if s.endswith(" the host allocated for the call"):
+        x = " ".join(core[:-6])
+        if x == lx.key:
+            return Res("constant", phrase, {"constant": "allocated", "field": x})
+        raise Stop(phrase, f"host allocated: {x!r} is not the record's key {lx.key!r}")
     # Earned vocabulary 28: "the X the call carries", "a supplied X"
     if s.endswith(" the call carries"):
         return resolve(core[:-3], lx, acts) if " ".join(core[:-3]) not in inputs else Res("input", phrase, {"input": " ".join(core[:-3])})

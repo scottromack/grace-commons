@@ -33,6 +33,19 @@ import lower_types as T
 import resolve as R
 
 DURATION, NOT_DURATION = "P6D", "a week or so"
+
+
+class NonString:
+    """An input value that is no string (Execution Contract Input 3): rendered as a number the signature refuses."""
+    def __repr__(self):
+        return "(7 as any)"
+
+
+NON_STRING = NonString()
+
+
+def ts_arg(v) -> str:
+    return "undefined" if v is None else repr(v) if v is NON_STRING else json.dumps(v)
 NUMBERS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
            "ten": 10, "fourteen": 14, "thirty": 30}
 Stop = GT.Stop
@@ -100,7 +113,7 @@ class Case:
     def atoms_on(self, i: str) -> list[dict]:
         out = []
         for g, r in self.guards:
-            for a in GT.atoms(r["cond"]):
+            for a in (a for conj in GT.disjuncts(r["cond"]) for a in conj):
                 f = GT.form(a)
                 src = a["pred"]["detail"]["of"]["detail"]["input"] if f == "malformed" else \
                     GT.side_input(a["pred"]["detail"]["left"]) if f == "matches-another" else \
@@ -244,7 +257,7 @@ def clause_forms(c: Case):
         def mk(k):
             j = i or k.w.group_field
             if not want:
-                k.w.inputs[j] = "l9" if j == k.w.group_field else "t9"
+                k.w.inputs[j] = "l9" if j == k.w.group_field else f"{k.w.p}9"
             fld = k.w.group_field if j == k.w.group_field else k.w.key
             k.holds.append((f"{'a' if want else 'no'} {lx.record} carries the {j}",
                             lambda: any(t[fld] == k.w.inputs[j] for t in k.w.tasks) == want))
@@ -256,6 +269,50 @@ def clause_forms(c: Case):
                 raise Stop(f"{i} is not optional on [{act.name}]")
             k.w.inputs[i] = None
         return mk
+
+    def admitted(k):
+        # the call is admitted: no input check refuses it (Execution Contract Input 1 to 3; the page's blank,
+        # cap and malformed guards), whatever a lookup by key then finds
+        for i in act.inputs:
+            for a in k.atoms_on(i):
+                if GT.form(a) in ("blank", "exceeds", "malformed") and GT.truth(k.w, a):
+                    GT.make(k.w, a, False)
+        k.holds.append(("the call is admitted", lambda: not any(
+            GT.truth(k.w, a) for i in act.inputs for a in k.atoms_on(i)
+            if GT.form(a) in ("blank", "exceeds", "malformed"))))
+
+    def own(i, want):
+        # the input names the addressed record's field of its name, or another value
+        def mk(k):
+            me = k.w.addressed()
+            if me is None or i not in lx.fields:
+                raise Stop(f"`the {i}` against no addressed {lx.record}'s {i}")
+            k.w.inputs[i] = me[i] if want else f"another {i}"
+            k.holds.append((f"the {i} {'is its own' if want else 'differs'}",
+                            lambda: (k.w.inputs[i] == (k.w.addressed() or {}).get(i)) == want))
+        return mk
+
+    def cap_of(i) -> int:
+        # the bound a Term states on the input's length, in code points (Term string cap)
+        for t, d in lx.terms.items():
+            if t.endswith("cap") and f"{i}'s length" in d:
+                return GT.bound_value({"text": t, "detail": {"term": d}})
+        raise Stop(f"no Term states a cap on the {i}'s length")
+
+    def value(i, v):
+        def mk(k):
+            if v == "blank":
+                k.w.inputs[i] = GT.BLANK
+            elif v == "over-cap":
+                k.w.inputs[i] = "x" * (cap_of(i) + 1)
+            else:
+                k.w.inputs[i] = NON_STRING
+            k.holds.append((f"the {i} {v}", lambda: k.w.inputs[i] is NON_STRING if v == "non-string" else
+                            GT.normalize(k.w.inputs[i]) == "" if v == "blank" else len(k.w.inputs[i]) > cap_of(i)))
+        return mk
+
+    V = r"(?:an? )?(?:blank|over-cap|non-string)"
+    key = c.w.key
 
     def before_start(m, f):
         def mk(k):
@@ -273,6 +330,16 @@ def clause_forms(c: Case):
                                                                                      k.set_form(m["j"], "valid"))]),
         (rf"(?:the )?(?P<i>{I}) (?:is )?valid", lambda m: [lambda k: k.set_form(m["i"], "valid")]),
         (rf"(?:the )?(?P<i>{I}) is not malformed", lambda m: [lambda k: k.set_form(m["i"], "valid")]),
+        (rf"an? (?P<i>{I}) and an? (?P<j>{I})", lambda m: [lambda k: (k.set_form(m["i"], "valid"),
+                                                                    k.set_form(m["j"], "valid"))]),
+        (r"the call is admitted", lambda m: [admitted]),
+        (rf"the (?P<i>{I}) differs", lambda m: [own(m["i"], False)]),
+        (rf"the (?P<i>{I}) is its own", lambda m: [own(m["i"], True)]),
+        (rf"no {rec} exists for the (?P<i>{I}), (?P<s>{V}(?:(?:, | or ){V})*) one included",
+         lambda m: [carries(False, m["i"])] + [value(m["i"], re.sub(r"^an? ", "", v))
+                                               for v in re.findall(V, m["s"])]),
+        (rf"(?:the )?{rec} exists", lambda m: [carries(True, key)]),
+        (rf"(?:the )?{rec} was deleted", lambda m: [carries(False, key)]),
         (rf"(?:the )?(?P<i>{I}) matches another {rec} in its list's active set",
          lambda m: [lambda k: active_match(k, True)]),
         (rf"(?:the )?(?P<i>{I}) matches an? \[(?P<m>{M})\] {rec} of the list",
@@ -301,7 +368,7 @@ def read_case(c: Case, s: str) -> list[list]:
     """The Case cell as groups of alternatives: a world takes one maker from each group."""
     forms = clause_forms(c)
     groups: list[list] = []
-    rest, first = s.strip(), True
+    rest, first = strip_cites(s), True
     while rest:
         sep = re.match(r"(, or |, and |, | and | or )", rest) if not first else None
         if not first and not sep:
@@ -340,11 +407,23 @@ def read_answer(k: Case, s: str, prev: str | None) -> tuple[str, list[str]]:
     M = alt(m for m, of in lx.members.items() if of == f"{lx.record} state")
     s = strip_cites(s)
     if m := re.fullmatch(r"\[([^\]]+)\]", s):
-        tag = T.lower_camel(m[1].lower().replace(" ", "-"))
-        return f"left:{tag}", []
+        member = m[1].lower().replace(" ", "-")
+        tag = T.lower_camel(member)
+        if lx.members.get(member, "action rejection") == "action rejection":
+            return f"left:{tag}", []
+        if len(k.act.answers) > 1:     # a member of a union answer: its tag
+            return "right", [f"assert.deepEqual(r.value.answer, {{ tag: {json.dumps(tag)} }});"]
+        return "right", [f"assert.equal(r.value.answer, {json.dumps(member)});"]
+    if m := re.fullmatch(rf"\[([^\]]+)\], its ((?:{alt(lx.fields)})(?: and (?:{alt(lx.fields)}))*)", s):
+        member = m[1].lower().replace(" ", "-")
+        if lx.members.get(member) in (None, "action rejection") or w.addressed() is None:
+            raise Stop(f"[{m[1]}] with fields, where no answer member of an addressed {lx.record} is")
+        fs = re.split(r" and ", m[2])
+        val = ", ".join(f"{T.lower_camel(lx.fields[f])}: me.{T.lower_camel(lx.fields[f])}" for f in fs)
+        return "right", [f"assert.deepEqual(r.value.answer, {{ tag: {json.dumps(T.lower_camel(member))}, value: {{ {val} }} }});"]
     if s == "ok":
         return "right", ['assert.equal(r.value.answer, "ok");']
-    if s == f"a new {lx.record} id":
+    if s in (f"a new {lx.record} id", f"the new {w.key}"):
         return "right", [f'assert.equal(r.value.answer, inj.allocated{T.camel(lx.record)}Id);',
                          f'assert.ok(!inj.{lx.record}s.some((t: any) => t.{T.lower_camel(lx.fields[w.key])} === r.value.answer));']
     if s == f"that {lx.record}'s {w.key}":
@@ -411,8 +490,16 @@ def read_effect(k: Case, s: str) -> list[str]:
              lambda m: ["assert.equal(recs.length, 1);",
                         f'assert.deepEqual(recs[0].state, {{ tag: {json.dumps(m["m"].lower())} }});',
                         f"assert.equal(recs[0].{kf}, inj.allocated{T.camel(lx.record)}Id);"]),
-            (rf"carrying the (?P<f>{F})",
-             lambda m: [f"assert.equal(recs[0].{cf(m['f'])}, {json.dumps(w.inputs[m['f']])});"]),
+            (rf"one {lx.record} lands",
+             lambda m: ["assert.equal(recs.length, 1);",
+                        f"assert.equal(recs[0].{kf}, inj.allocated{T.camel(lx.record)}Id);"]),
+            (rf"carrying the (?P<f>{F})(?: and the (?P<g>{F}))?",
+             lambda m: [f"assert.equal(recs[0].{cf(x)}, {json.dumps(w.inputs[x])});" for x in (m["f"], m["g"]) if x]),
+            (rf"the {lx.record}'s (?P<f>{F}) becomes the (?P=f) given", lambda m: named.append(m["f"]) or
+             [f"assert.ok({rec_of_me});", f"assert.equal({rec_of_me}.{cf(m['f'])}, {json.dumps(w.inputs[m['f']])});"]),
+            (rf"its (?P<f>{F})(?: and (?P<g>{F}))? stays?",
+             lambda m: [f"assert.deepEqual({rec_of_me}.{cf(x)}, me.{cf(x)});" for x in (m["f"], m["g"]) if x]),
+            (rf"the {lx.record} has ended", lambda m: [f"assert.deepEqual(outs, [{json.dumps(me[w.key]) if me else 'undefined'}]);"]),
             (rf"(?P<f>{F})(?: and (?P<g>{F}))? changes?", lambda m: named.extend(x for x in (m["f"], m["g"]) if x) or
              [f"assert.ok({rec_of_me});"] + [f"assert.ok(changed(me, {rec_of_me}).includes({json.dumps(cf(x))}));"
                                              for x in (m["f"], m["g"]) if x]),
@@ -468,7 +555,8 @@ def gen_cases(page, lx: R.Lexicon, text: str, res: dict, grp: dict) -> tuple[lis
             stops.append(f"row at line {line}: {len(row)} cells")
             continue
         call, case, answer, effect = row
-        if re.match(r"any\b", call) and re.fullmatch(r"(?:the )?database (?:refuses|read fails)", case):
+        if re.match(r"any\b", call) and (re.fullmatch(r"(?:the )?database (?:refuses|read fails)", case) or
+                                          re.fullmatch(r"(?:the )?database refuses the write|its read of the database fails", case)):
             runtime.append(f"line {line}: {case} answers {strip_cites(answer)}, the runtime's arm "
                            f"({re.search(r'[(]([^)]*)[)]', effect)[1] if '(' in effect else 'Execution Contract'})")
             continue
@@ -477,9 +565,15 @@ def gen_cases(page, lx: R.Lexicon, text: str, res: dict, grp: dict) -> tuple[lis
         except Stop as e:
             stops.append(f"row at line {line}: {e}")
             continue
+        if not names:
+            # a row over every writing action names none: its clauses are the guards' (tested above), listed
+            runtime.append(f"// no test of its own, line {line}: {call}, {case} answers {strip_cites(answer)}; "
+                           f"its clauses are the guards' ({re.search(r'[(]([^)]*)[)]', effect)[1] if '(' in effect else 'none cited'})")
+            continue
         for name in names:
             act = lx.actions[name]
-            guards = sorted(((g, res[g["label"]]) for g in grp[name]["guard"]), key=lambda x: x[0]["order"])
+            guards = sorted(((g, g if g.get("seam") else res[g["label"]]) for g in grp[name]["guard"]),
+                            key=lambda x: x[0]["order"])
             fn = GT.fn_name(act.sig)
             try:
                 probe = Case(lx, text, act, guards)
@@ -502,13 +596,12 @@ def gen_cases(page, lx: R.Lexicon, text: str, res: dict, grp: dict) -> tuple[lis
                     if exp != "right" and not strip_cites(effect).startswith("none"):
                         raise Stop(f"a refusal whose Effect is not none: {effect!r}")
                     e_asserts = read_effect(k, effect) if exp == "right" else []
-                    args = ", ".join("undefined" if k.w.inputs[i] is None else json.dumps(k.w.inputs[i])
-                                     for i in act.inputs)
+                    args = ", ".join(ts_arg(k.w.inputs[i]) for i in act.inputs)
                     recs = ",\n      ".join(k.w.ts_record(t) for t in k.w.tasks)
                     me = k.w.addressed()
                     title = json.dumps(f"case row {line}" + (f".{n}" if len(alts) > 1 else "") +
                                        f": [{name}] {case} answers {strip_cites(answer)}")
-                    body = [f"const inj = {{ now: {json.dumps(GT.NOW)}, allocatedTaskId: \"t4\", tasks: [\n      {recs}] }};",
+                    body = [f"const inj = {k.w.ts_inj(recs)};",
                             f"const me: any = {k.w.ts_record(me) if me else 'undefined'};",
                             f"const r: any = await {fn}(rt, inj, {args});",
                             f"assert.equal(outcome(r), {json.dumps(exp)});"]

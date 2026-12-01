@@ -44,8 +44,8 @@ def predicate(lx: R.Lexicon, body: str, edit_action: str | None) -> str:
     rec, F = re.escape(lx.record), alt(lx.fields)
     M = alt(m for m, of in lx.members.items() if of == f"{lx.record} state")
     key = cf(lx, lx.key)
-    body = re.sub(r"\s*\((?:[A-Z][\w ]+ \d[\d.]*(?:; )?)+\)\.?$", "", body).rstrip(".")
-    body = re.sub(r"^An auditor MUST find ", "", body)
+    body = re.sub(r"\s*\((?:[A-Z][\w ]+ \d[\d.]*(?:; |, )?)+\)\.?$", "", body).rstrip(".")
+    body = re.sub(r"^An auditor MUST find,? ", "", body)
     cond = None
     if m := re.match(rf"^IF a committed version's {rec} state EQUALS (?P<a>{M}) THEN an auditor MUST find no later "
                      rf"committed version of the {rec} whose {rec} state EQUALS (?P<b>{M})$", body):
@@ -72,6 +72,27 @@ def predicate(lx: R.Lexicon, body: str, edit_action: str | None) -> str:
         if add is None:
             raise Stop("no addition field to tell one record's versions from another record")
         return f"firstBad(h.versionsByKey(), (vs) => new Set(vs.map((v) => JSON.stringify(v.{cf(lx, add)}))).size > 1)"
+    if m := re.match(rf"^no two {rec} records sharing an? (?P<k>{F}) across the committed versions$", body):
+        # one key minted twice: the creating action (Identity's `allocate the <key> for [X]`) writing a key that
+        # an earlier call already wrote or took out
+        if m["k"] != lx.key:
+            raise Stop(f"{m['k']!r} is not the record's key")
+        return "firstBad([...h.creates.entries()], ([, n]) => n > 1)"
+    if m := re.match(rf"^every {rec}'s (?P<f>{F}) the same in every version of the {rec}$", body):
+        return f"firstBad(h.versionsByKey(), (vs) => new Set(vs.map((v) => JSON.stringify(v.{cf(lx, m['f'])}))).size > 1)"
+    if m := re.match(rf"^across two successive versions of an? {rec} whose (?P<d>{F})s differ, "
+                     rf"the (?P<a>{F}) and the (?P<b>{F}) unchanged$", body):
+        d, fs = cf(lx, m["d"]), [cf(lx, m["a"]), cf(lx, m["b"])]
+        return (f"firstBad(h.versionsByKey(), (vs) => vs.some((v, i) => i > 0 && JSON.stringify(vs[i - 1].{d}) !== "
+                f"JSON.stringify(v.{d}) && {json.dumps(fs)}.some((f) => JSON.stringify(vs[i - 1][f]) !== JSON.stringify(v[f]))))")
+    if m := re.match(rf"^no {rec} record in a version that follows a version that deleted the {rec}$", body):
+        # read at every step: a record written under a key taken out stands in the store at that step
+        return f"firstBad(h.records(), (t) => h.deleted.has(t.{key}))"
+    if m := re.match(rf"^no two successive versions of an? {rec} that carry one (?P<f>{F}), neither of which "
+                     rf"deleted the {rec}$", body):
+        f = cf(lx, m["f"])
+        return (f"firstBad(h.versionsByKey(), (vs) => vs.some((v, i) => i > 0 && "
+                f"JSON.stringify(vs[i - 1].{f}) === JSON.stringify(v.{f})))")
     if m := re.match(rf"^an? {rec}'s (?P<f>{F}) unchanged across an? (?P<a>edit)$", body):
         return (f"firstBad(h.edits, (e) => e.after && e.after.{cf(lx, m['f'])} !== e.before.{cf(lx, m['f'])})")
     if m := re.match(rf"^an? {rec}'s (?P<f>{F}) unchanged across the {rec}'s committed versions$", body):
@@ -100,14 +121,14 @@ def pools(lx: R.Lexicon, text: str, grp: dict, res: dict) -> dict:
     """Per action, per input: the witness values (JSON) and the runtime kinds ('key', 'text-of-store')."""
     out = {}
     for name, act in lx.actions.items():
-        guards = [(g, res[g["label"]]) for g in grp[name]["guard"]]
+        guards = [(g, g if g.get("seam") else res[g["label"]]) for g in grp[name]["guard"]]
         per = {}
         for i in act.inputs:
             vals, kinds = [], []
             fs = set()
             for _, r in guards:
                 try:
-                    for a in GT.atoms(r["cond"]):
+                    for a in (a for conj in GT.disjuncts(r["cond"]) for a in conj):
                         f = GT.form(a)
                         src = a["pred"]["detail"]["of"]["detail"]["input"] if f == "malformed" else \
                             GT.side_input(a["pred"]["detail"]["left"]) if f == "matches-another" else \
@@ -138,8 +159,14 @@ def pools(lx: R.Lexicon, text: str, grp: dict, res: dict) -> dict:
     return out
 
 
-def harness(lx: R.Lexicon, ps: dict, edit_action: str | None, desc_field: str | None) -> str:
+def harness(lx: R.Lexicon, ps: dict, edit_action: str | None, desc_field: str | None,
+            creator: str | None = None) -> str:
     key = cf(lx, lx.key)
+    # the creating action's writes, counted by key, where a Check reads them (h.creates)
+    creates_field = " creates = new Map<string, number>();" if creator else ""
+    creates_step = (f"""
+    if (name === {json.dumps(creator)}) for (const w of r.value.writes) if (w.tag === "record") {{
+      const k = w.value.{key}; h.creates.set(k, (h.creates.get(k) ?? 0) + 1 + (h.versions.has(k) || h.deleted.has(k) ? 1 : 0)); }}""" if creator else "")
     return f"""
 // -- the property harness: seeded call sequences over an applied store (gen_checks.py) --
 const present = (v: any) => v !== undefined && v !== null && !(typeof v === "object" && v.tag === "none");
@@ -151,7 +178,7 @@ const ACTIONS: any = {json.dumps(ps)};
 const FNS: any = {{ {", ".join(f"{json.dumps(v['fn'])}: {v['fn']}" for v in ps.values())} }};
 class History {{
   store = new Map<string, any>(); versions = new Map<string, any[]>(); deleted = new Set<string>();
-  edits: any[] = []; journal: any[] = [];
+  edits: any[] = []; journal: any[] = [];{creates_field}
   records() {{ return [...this.store.values()]; }}
   versionsByKey() {{ return [...this.versions.values()]; }}
 }}
@@ -171,7 +198,7 @@ async function run(seed: number, steps: number, checks: ((h: History) => string 
     const inj = {{ now: new Date(t0 + s * 60000).toISOString().replace(".000Z", "Z"), allocated{T.camel(lx.record)}Id: `n${{next}}`,
       {lx.records}: h.records() }};
     const r: any = await FNS[a.fn](rt, inj, ...args);
-    if (r.tag !== "right") continue;
+    if (r.tag !== "right") continue;{creates_step}
     if (r.value.writes.some((w: any) => w.tag === "record" && w.value.{key} === inj.allocated{T.camel(lx.record)}Id)) next++;
     if (name === {json.dumps(edit_action)}) {{
       const before = h.store.get(args[0]);
@@ -218,12 +245,14 @@ def gen_checks(lx: R.Lexicon, text: str, res: dict, grp: dict) -> tuple[str, lis
     for name in lx.actions:
         for g in grp[name]["guard"]:
             try:
-                for a in GT.atoms(res[g["label"]]["cond"]):
+                for a in GT.atoms((g if g.get("seam") else res[g["label"]])["cond"]):
                     if GT.form(a) == "differs":
                         edit_action, desc_field = name, a["right"]["detail"]["field"]
             except GT.Stop:
                 pass
     ps = pools(lx, text, grp, res)
+    m = re.search(rf"allocate the {re.escape(lx.key)} for \[(?P<a>[^\]]+)\]", text)
+    creator = m["a"] if m else None
     tests, stops = [], []
     for label, body in checks(text):
         try:
@@ -235,4 +264,6 @@ def gen_checks(lx: R.Lexicon, text: str, res: dict, grp: dict) -> tuple[str, lis
                          f"  assert.equal(await property({i}), null);\n}});\n")
         except Stop as e:
             stops.append(f"{label}: {e}")
-    return harness(lx, ps, edit_action, desc_field) + "\n" + "\n".join(tests), stops, len(tests)
+    uses_creates = any("h.creates" in t for t in tests)
+    return (harness(lx, ps, edit_action, desc_field, creator if uses_creates else None) + "\n" + "\n".join(tests),
+            stops, len(tests))
