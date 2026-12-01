@@ -65,7 +65,7 @@ The atom keeps no records. It keeps three parts of an app's render, each derived
   Layout 16: EVERY rule that names the layout MUST hold for EVERY named layout of the set.
   Layout 17: The header MUST hold the header action on EVERY page.
   Layout 2: The layout MUST mark up the header, the nav, the main region AND the footer as the elements `header`, `nav`, `main` AND `footer`.
-  Layout 3: A page MUST mark up the page's parts as the elements the parts' roles name: `section`, `article`, `aside`, `form`, `button`, `label` AND `p`.
+  Layout 3: A page MUST mark up the page's parts as the elements the parts' roles name: `section`, `article`, `aside`, `form`, `button`, `label`, `input`, `select`, `textarea`, `a` AND `p`.
   Layout 4: A `div` MAY wrap a part ONLY IF a comment beside the `div` states the reason for the `div`.
   Layout 5: The layout MUST place the header, the nav, the main region AND the footer on one grid.
   Layout 6: A sticky region of the layout MUST carry the classes `sticky top-0 self-start`.
@@ -82,9 +82,9 @@ The atom keeps no records. It keeps three parts of an app's render, each derived
   ```
 
 NOTE: the mechanism of Layout 11 and Layout 20, at this writing — the props `attribute="class"`, `defaultTheme="system"`, `enableSystem` and `disableTransitionOnChange` of the `ThemeProvider` of `shadcn/ui`.
-  Term part: one piece of a page's content: a group of the read's answer, one record the answer holds, a side note, an action's form, a control that calls an action, the name of a field, or a message the render shows.
+  Term part: one piece of a page's content: a group of the read's answer, one record the answer holds, a side note, an action's form, a control that calls an action, the name of a field, the input of a field, a link, or a message the render shows.
 
-  Term role: what a part is for, which names the element that marks the part up: a group, `section`; one record, `article`; a side note, `aside`; an action's form, the element named form; a control that calls an action, `button`; the name of a field, `label`; a message, `p`.
+  Term role: what a part is for, which names the element that marks the part up: a group, `section`; one record, `article`; a side note, `aside`; an action's form, the element named form; a control that calls an action, `button`; the name of a field, `label`; the input of a field, `input`, `select` or `textarea`; a link, `a`; a message, `p`.
 
   Term form: the part of a page that holds the inputs of one action and the control that calls the action; every action a page places but the header action has one, so a control outside a form calls the header action or a read.
 
@@ -107,7 +107,7 @@ NOTE: the mechanism of Layout 11 and Layout 20, at this writing — the props `a
 
   Term nearest read: of some records and some ids, the first holding read of any of the records, in page-map order, that takes one of the ids as the read's input; where no holding read of any of the records takes one of the ids, the first holding read of any of the records in page-map order.
 
-  Term arrived records: of an action's success, the records whose ids the success answers or names that a read's answer, a read called with the call's session, holds after the success and did not hold before the success, the answer before the success being the answer the page the action was called from showed when the action was called, no answer where that page showed none; the arrived records are none where no read called with the call's session holds one of those records, the render deciding the arrived records from the answers of the reads it calls with the call's session after the success.
+  Term arrived records: of an action's success, the records whose ids the success answers or names that the deciding read's answer holds after the success and did not hold before the success, the deciding read being the nearest read of those records and the ids the success answers or names, called with the call's session and with EVERY input that takes one of those ids given the first of those ids the input takes, in the order the success answers or names the ids, and the answer before the success being the answer the page the action was called from showed when the action was called, no answer where that page showed none; the arrived records are none where no read holds one of those records, and are those records the answer before the success did not hold where the deciding read answers a refusal or state-unavailable, which Page map 12 and Page map 13 show.
 
   ```
   Page map 1: The generator MUST derive the page map from the app's Jobs AND the app's Actions table.
@@ -151,15 +151,15 @@ NOTE: the mechanism of Layout 11 and Layout 20, at this writing — the props `a
   Message 18: A storage-failure answer of an action of the app MUST show a message.
   Message 2: EVERY message MUST carry a what happened AND a what to do.
   Message 3: A message MUST NOT show a refusal code.
-  Message 7: A message MUST NOT show an id.
-  Message 8: A message MUST NOT show a value the person did not enter.
+  Message 7: A message or a done notice MUST NOT show an id.
+  Message 8: A message or a done notice MUST NOT show a value the person did not enter.
   Message 4: IF a form called the action AND the action answers a message answer THEN a message MUST stand on the page the action was called from, beside the form that called the action.
   Message 5: IF the form's action answers a refusal THEN the form MUST keep EVERY value the person entered, until a call of the form's action answers the action's success.
   Message 19: IF the form's action answers state-unavailable OR the form's action answers storage-failure THEN the form MUST keep EVERY value the person entered, until a call of the form's action answers the action's success.
   Message 6: IF the message table words no message for a refusal THEN the render MUST show the default message.
   Message 10: IF a control outside a form calls an action AND the action answers a message answer THEN a message MUST stand at the top of the main region of the page the action was called from.
   Message 9: The generator MUST derive the message table from the app's Actions table, the app's copy AND the refuses lines of the atoms' actions each row calls, with each rejection the row renames, or lands as a code of the app's own, under the code the row gives, with one row for not-found, one row for storage-failure, one row for state-unavailable AND one row for state-unavailable after a success.
-  Message 17: IF the app's copy words a warning for an action THEN the action's form MUST show the warning above the form's control.
+  Message 17: IF the app's copy words a warning for an action AND a form holds the action THEN the action's form MUST show the warning above the form's control.
   Message 20: IF the app picks Dropped Connection THEN the generator MUST derive one no answer row of the message table.
   Message 21: IF the app does not pick Dropped Connection THEN the message table MUST NOT hold a no answer row.
   Message 22: The no answer row MUST carry a what happened, a what to do AND the words of Dropped Connection's check again control.
@@ -176,7 +176,7 @@ NOTE: the mechanism of Layout 11 and Layout 20, at this writing — the props `a
 
   Term done notice: of a signed-out action that starts no session, the words the render shows a person for the action's success, such as the to-do app's request sign up: what happened, then what to do. *Default:* "Done." for what happened and "Follow the next step you were sent." for what to do; the app's copy words it for each action.
 
-  Term warning: of an action, the words its form shows above the form's control, which the app's copy words for the action: what the action ends that no action undoes; an action the copy words no warning for shows none.
+  Term warning: of an action, the words its form shows above the form's control, where a form holds the action, and its confirm step shows, which the app's copy words for the action: what the action ends that no action undoes; an action the copy words no warning for shows none.
 
 
 ### The app's copy
@@ -210,7 +210,7 @@ NOTE: the mechanism of Layout 11 and Layout 20, at this writing — the props `a
 
 Two actions are the person's: opening a page and calling an action from its form. Every other act of the render is one of these two.
 
-One page, one action at a time: from the person's tap of one of a page's action controls until the render shows what the call came to, every action control of the page is off, the header's sign out among them, since a sign out during a save is a second action. A link that only opens another page is no action control, so a person can always leave a slow page. Where the app's copy words a warning for the action, the hold begins at the first tap, which makes no call and shows the action's confirm step: the warning, a confirm control and a cancel control, the step's own and the only controls of the page that act while it stands. Confirm makes the one call and the hold runs on to its outcome; cancel takes the step away and lets the page go with no call. A second tap of the action's own control confirms nothing, since the control is off. A control that calls a read, such as Dropped Connection's check again control, is off only from its own call to its own outcome.
+One page, one action at a time: from the person's tap of one of a page's action controls until the render shows what the call came to, every action control of the page is off, the header's sign out among them, since a sign out during a save is a second action, and so is every input of the page's forms, since a value edited while a call is out is a value the call may or may not carry (Operation 35). A link that only opens another page is no action control, so a person can always leave a slow page. Where the app's copy words a warning for the action, the hold begins at the first tap, which makes no call and shows the action's confirm step: the warning, a confirm control and a cancel control, the step's own and the only controls of the page that act while it stands. Confirm makes the one call and the hold runs on to its outcome; cancel takes the step away and lets the page go with no call. A second tap of the action's own control confirms nothing, since the control is off. A control that calls a read, such as Dropped Connection's check again control, is off only from its own call to its own outcome.
 
 <details markdown="block">
 <summary>WHY</summary>
@@ -240,13 +240,13 @@ Scott ruled on 2026-11-30 at 5:25 in the afternoon Central, "Any button on click
 ```
 Operation 24: IF the render makes a control's call THEN the render MUST show the control, the control of the warned tap where the call is made at a tap of a confirm control, as off from the call until the render shows the call outcome.
 Operation 25: IF a control is off THEN the render MUST NOT make a call for a tap of the control.
-Operation 26: IF the render shows the call outcome of a control's call OR a warned tap of a page ends with no call THEN the render MUST NOT show as off a control of the page that no other rule holds off (Dropped Connection Unconfirmed 1).
+Operation 26: IF the render shows the call outcome of a control's call OR a warned tap of a page ends with no call THEN the render MUST NOT show as off a control of the page or an input of a form of the page that no other rule holds off (Dropped Connection Unconfirmed 1).
 Operation 29: IF a page is busy THEN the render MUST show EVERY one of the page's action controls as off.
 Operation 31: IF a confirm step stands on a page AND a tap of the step's confirm control comes THEN the render MUST make the control's call of the warned tap once AND take the confirm step away.
 Operation 32: IF a confirm step stands on a page AND a tap of the step's cancel control comes THEN the render MUST make no call AND take the confirm step away.
 Operation 33: A page MUST NOT show more than one confirm step at a time.
 Operation 34: IF an action of the app answers a message answer AND the page the render shows DOES NOT EQUAL the page the action was called from THEN the render MUST show the page the action was called from.
-Operation 35: IF a confirm step stands on a page THEN the render MUST show EVERY input of the form of the step's action as off.
+Operation 35: IF a page is busy THEN the render MUST show EVERY input of a form of the page as off.
 ```
 
 ### Open Page
@@ -342,7 +342,7 @@ Projection: refusal
   ```
 - **Invariant 4 — One page, one action at a time.**
   ```
-  Invariant 4.1: The render MUST NOT make a call of an action from a page BEFORE the render shows the call outcome of EVERY earlier call of an action from the page.
+  Invariant 4.1: The render MUST NOT make a call of an action but a read from a page BEFORE the render shows the call outcome of EVERY earlier call of an action but a read from the page.
   ```
 
 ## Optional
@@ -475,12 +475,13 @@ Check 3: EVERY action of the app's Actions table but the header action MUST stan
 Check 4: IF the main region scrolls THEN a sticky region MUST stay in view (Layout 6, Layout 7).
 Check 5: The copy MUST carry a commit AND a digest that match the library's text at that commit, the app's changes aside (Copy 2, Invariant 3.1).
 Check 7: EVERY message of the app's message table MUST carry no refusal code, no id AND no value the person did not enter (Message 3, Message 7, Message 8, Invariant 1.2, Invariant 1.3).
-Check 8: EVERY irreversible action of the app's Actions table MUST show a warning the app's copy words above the form's control (Copy 9, Message 17, Operation 22).
-Check 9: The render MUST NOT make a call of an action from a page BEFORE the render shows the call outcome of EVERY earlier call of an action from the page (Invariant 4.1, Operation 25, Operation 29, Operation 31).
+Check 8: EVERY irreversible action of the app's Actions table MUST show a warning the app's copy words in the action's confirm step, AND above the form's control where a form holds the action (Copy 9, Message 17, Operation 22, Operation 28).
+Check 9: The render MUST NOT make a call of an action but a read from a page BEFORE the render shows the call outcome of EVERY earlier call of an action but a read from the page (Invariant 4.1, Operation 25, Operation 29, Operation 31).
 Check 10: The no answer row of the app's message table, in an app that picks Dropped Connection, MUST carry the words of Dropped Connection's check again control (Message 22, Term no answer row).
 Check 11: IF a page is busy THEN the render MUST show EVERY one of the page's action controls as off (Operation 29).
-Check 12: IF a page is not busy AND no rule of an atom the app picks holds the page's action controls off THEN the render MUST NOT show an action control of the page as off (Operation 26).
+Check 12: IF a page is not busy AND no rule of an atom the app picks holds the page's action controls off THEN the render MUST NOT show an action control of the page, or an input of a form of the page, as off (Operation 26).
 Check 13: IF the app's copy words a warning for an action THEN the render MUST make the action's call for a tap of the confirm step's confirm control AND make no call for a tap of the action's control (Operation 28, Operation 31, Operation 32).
+Check 14: EVERY done notice of the app's copy MUST carry no id AND no value the person did not enter (Message 7, Message 8).
 ```
 
 ### Vocabulary
@@ -524,11 +525,12 @@ Term terms: element, grid, digest, layout, layouts, default layout, page map, pa
 ```
 status: doing
 formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Lean replaces the model layer
-last gate: 2026-12-01 — Final Critique 16, a delta round, frozen at 118c6c08 — foundational count 4, not clean
-foundational: 2026-12-01 — Final Critique 16 — Operation 27 held a link's value in the input and Message 5 and Message 19 kept the person's value after a refused call, so on a link-opened page one field held two values and two builds restored the link's or kept the person's; cured by a condition on Operation 27 that the form holds no value the person entered
-foundational: 2026-12-01 — Final Critique 16 — no rule placed a message answer that comes while the person has followed a link to another page, a link being no action control, so one build showed the message on the page left behind and one kept the render on the other page with the call busy; cured by Operation 34, the render shows the page the action was called from, as a success answer's pages do
-foundational: 2026-12-01 — Final Critique 16 — Term call's session named the calls of an action and the page map speaks of reads separately, so one build passed the session to a page's read and one passed the link values alone, which a person-scoped read cannot answer; cured by naming the read in Term call's session
-foundational: 2026-12-01 — Final Critique 16 — nothing held the form's inputs off while a confirm step stands, Term off covering a control only, so one build froze the inputs and one let the person edit them before the confirm tap called with what the form held; cured by Operation 35 and Term off covering an input
+last gate: 2026-12-01 — Final Critique 17, a delta round, frozen at 4a7a96ad — foundational count 5, not clean
+foundational: 2026-12-01 — Final Critique 17 — Operation 26 and Operation 29 held controls only and Operation 35 held a form's inputs off only while a confirm step stands, so no rule held them off in a busy span or released them when it ended, and two builds left the inputs off or let the person edit them while a call was out, the form keeping a value Message 5 owns and taking none; cured by Operation 35 holding a form's inputs off while a page is busy and Operation 26 releasing them with the controls
+foundational: 2026-12-01 — Final Critique 17 — Term arrived records left to the render which reads it calls to decide arrival, so two builds called different reads, or one read with different inputs, and showed different pages after one success; cured by the deciding read, the nearest read of the success's records and ids called as Page map 8 calls it, a refusal or state-unavailable arriving every record the person's page did not hold
+foundational: 2026-12-01 — Final Critique 17 — Message 17 and Check 8 asked the header action's warning above a form's control and the header action has no form, so one build dropped the warning and one showed it in the confirm step; cured by Message 17 for an action a form holds and Check 8 and Term warning naming the confirm step
+foundational: 2026-12-01 — Final Critique 17 — Invariant 4.1 held a read to be an action while Term action controls leaves a read's control tappable on a busy page, so one build called the read mid-flight and one swallowed the tap by a rule no page states; cured by Invariant 4.1 and Check 9 leaving a read out of the calls they order
+foundational: 2026-12-01 — Final Critique 17 — Layout 3 named no element for a form's inputs or a link, Term part and Term role leaving both out, so two builds marked an input up as an `input` or as a `div`; cured by Term part, Term role and Layout 3 naming the input (`input`, `select` or `textarea`) and the link (`a`)
 retired labels: 23, listed in [the history](contact-layer.hist.md)
 open: none
 ```
