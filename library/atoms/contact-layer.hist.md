@@ -79,6 +79,7 @@ Deleted: Non-goal 6. Dropped Connection Non-goal 1 owns it.
 Deleted: Non-goal 7. Dropped Connection Non-goal 2 owns it.
 Deleted: Non-goal 8. Dropped Connection Non-goal 3 owns it.
 ```
+- **2026-12-01 — The guard holds the whole page while a call is in flight.** *Chose:* the page's action controls (Term action controls, the header's sign out among them, a read's control and a link not) are off from the tap until the call outcome shows (Term busy, Operation 29), one release rule (Operation 26), and one invariant and its checks here alone (Invariant 4.1, Check 9, Check 11, Check 12); a warned action holds the page from its first tap, the tapped control staying on to take the confirming tap of Operation 28 and a tap elsewhere letting the warning go with no call (Term warned tap, Operation 30). *Over:* the guard on the tapped control alone, and a busy sign or a pending message between the tap and the outcome, which is the version 2 progression (assets/design/december-plan.md) and the follow-up if the build shows the silence is too much. *Because:* Scott ruled on 2026-11-30 at 5:25 in the afternoon Central, "Any button on click goes guarded.", and at 9:55 in the evening Central "yes" to one page, one call at a time: two calls in flight from one page let one hide the other's success (GLM's second review of Dropped Connection, its 2 and 3), and a hold from the call left a warned tap unguarded (GLM's re-review of Contact Layer, its 1). Unit `atom: Contact Layer, the guard holds the whole page while a call is in flight`.
 
 ## Gate history
 

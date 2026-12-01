@@ -14,7 +14,7 @@ audience: common
 
 ## What it is
 
-Dropped Connection is what an app's render does when a person's connection drops: a call counted as having met no answer shows one message, keeps what the person typed, and, where the page has a read, sends nothing more from that page until the person taps check again and the page's read answers. An app picks it; it keeps no records, and the render makes no call of its own.
+Dropped Connection is what an app's render does when a person's connection drops: a call counted as having met no answer shows one message, keeps what the person typed, and, where the page has a read, sends nothing more from that page until the person taps check again and the page's read answers. An app picks it; it keeps no records, and the render makes no call of its own. A page is idle, busy with one tap's call, or unconfirmed: a tap takes it from idle to busy and an answer back to idle, which [Contact Layer](./contact-layer.idd) owns (Contact Layer Operation 29, Contact Layer Operation 26), a no answer takes it to unconfirmed where the page has a read (Unconfirmed 1), and a read that answers takes it back to idle (Unconfirmed 4).
 
 <details markdown="block">
 <summary>WHY</summary>
@@ -27,7 +27,7 @@ The reply window is short because a save answers in milliseconds on the host the
 
 ## What it keeps
 
-The atom keeps no records. What it keeps is the view state of the page the render shows, which the render owns (the Execution Contract's section on how a page is projected): the no answer message and whether the page is unconfirmed, a reply window for each call that has left the page and not yet answered, and the values a form keeps across a no answer (Invariant 1.2).
+The atom keeps no records. What it keeps is the view state of the page the render shows, which the render owns (the Execution Contract's section on how a page is projected): the no answer message and whether the page is unconfirmed, a reply window for each call from the page in flight, which is at most one action's call (Contact Layer Invariant 4.1) and the page's read where one is out, and the values a form keeps across a no answer (Invariant 1.2).
 
 ### No answer
 
@@ -61,8 +61,6 @@ The atom keeps no records. What it keeps is the view state of the page the rende
 
 - **unconfirmed**
   Term unconfirmed: of a page that has a read, the span from the instant a call of an action from the page, or a call of the page's read, is counted as having met no answer until a call of the page's read answers, whatever the read answers.
-
-  Term action controls: of a page, the controls that call the actions of the app placed on the page, the check again control not among them.
 
   ```
   Unconfirmed 1: IF a page is unconfirmed THEN the render MUST show EVERY one of the page's action controls as off.
@@ -137,7 +135,7 @@ A person on a train adds the task "buy milk" as the train enters a tunnel. No an
 
 ## Source
 
-A call that gets no answer may have landed (Execution Contract Error model 1).
+A call that gets no answer may have landed (Execution Contract Error model 1). Invariant 1.1 holds the unconfirmed page; a page with a call in flight is held by Contact Layer Invariant 4.1, which this atom does not restate.
 
 ## Proof
 
@@ -153,6 +151,9 @@ Check 2: EVERY form whose action met no answer MUST keep EVERY value the person 
 Check 3: The render MUST show no action's success that no answer of the app gave (Invariant 1.3).
 Check 4: A page the render shows in answer to a call that met no answer MUST show EXACTLY ONE no answer message (No answer 3, No answer 5, No answer 9).
 Check 5: The render MUST show nothing of an answer of a call of an action that arrives after the call met no answer or while the call's page is unconfirmed (No answer 10).
+Check 6: IF the page has a read THEN the no answer message MUST carry the check again control (No answer 6).
+Check 7: IF the page has no read THEN the no answer message MUST NOT carry the check again control (No answer 7).
+Check 8: IF a page is unconfirmed THEN the render MUST show EVERY one of the page's action controls as off (Unconfirmed 1).
 ```
 
 ### Vocabulary
@@ -174,9 +175,9 @@ Term value sets: check again answers = page.
 
 Term qualifiers: migrated — rewritten in GRACE lang v0.76 (2026-11-30).
 
-Term cited: off: Contact Layer.
+Term cited: off, action controls, busy: Contact Layer.
 
-Term terms: no answer, page's read, reply window, no answer message, check again control, unconfirmed, action controls, page.
+Term terms: no answer, page's read, reply window, no answer message, check again control, unconfirmed, page.
 
 [Check Again]: #check-again
 [Page]: #page
