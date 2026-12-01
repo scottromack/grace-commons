@@ -65,7 +65,10 @@ Deleted: State 7. Execution Contract Database 3 owns it.
 
 ```
 Deleted: Operation 7. Execution Contract Database 2 owns it.
+Deleted: Operation 3. Operation 1 owns it: the event [Append] records carries the next sequence number of the supplied stream.
 Deleted: Operation 8. Execution Contract Database 2 owns it.
+Deleted: Operation 9. Execution Contract Read 4 owns it: a call whose write fails answers storage-failure.
+Deleted: Operation 10. Execution Contract Read 4 owns it: Operation 4's answer holds only for a call whose write commits.
 Deleted: Operation 12. Execution Contract Database 2 owns it.
 Deleted: Operation 13. Invariant 5.1 owns it.
 Deleted: Operation 14. Invariant 5.2 owns it.
