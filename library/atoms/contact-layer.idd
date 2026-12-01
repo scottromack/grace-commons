@@ -144,7 +144,7 @@ NOTE: the mechanism of Layout 11 and Layout 20, at this writing — the props `a
   Message 19: IF the form's action answers state-unavailable OR the form's action answers storage-failure THEN the form MUST keep EVERY value the person entered, until a call of the form's action answers the action's success.
   Message 6: IF the message table words no message for a refusal THEN the render MUST show the default message.
   Message 10: IF the header action answers a message answer THEN a message MUST stand at the top of the main region of the page the header action was called from.
-  Message 9: The generator MUST derive the message table from the app's Actions table AND the refuses lines of the atoms' actions each row calls, with each rejection the row renames, or lands as a code of the app's own, under the code the row gives, with one row for not-found, one row for storage-failure, one row for state-unavailable AND one row for state-unavailable after a success.
+  Message 9: The generator MUST derive the message table from the app's Actions table, the app's copy AND the refuses lines of the atoms' actions each row calls, with each rejection the row renames, or lands as a code of the app's own, under the code the row gives, with one row for not-found, one row for storage-failure, one row for state-unavailable AND one row for state-unavailable after a success.
   Message 17: IF the app's copy words a warning for an action THEN the action's form MUST show the warning above the form's control.
   Message 20: IF the app picks Dropped Connection THEN the generator MUST derive one no answer row of the message table.
   Message 21: IF the app does not pick Dropped Connection THEN the message table MUST NOT hold a no answer row.
@@ -156,9 +156,9 @@ NOTE: the mechanism of Layout 11 and Layout 20, at this writing — the props `a
 
   Term no answer row: the row of the message table for a call that gets no answer, in an app that picks Dropped Connection: a what happened, a what to do and the words of Dropped Connection's check again control, which Dropped Connection's no answer message shows. *Default:* "No connection. That may not have gone through." for what happened, "Your words are still here. Tap Check again when you are back." for what to do, and "Check again" for the control; the app's copy changes them.
 
-  Term what happened: the part of a message that says, in the person's words, what the app did not do, or may not have done, and why.
+  Term what happened: the part of a message or of a done notice that says, in the person's words, what the app did, did not do, or may not have done, and why.
 
-  Term what to do: the part of a message that says what the person can do next.
+  Term what to do: the part of a message or of a done notice that says what the person can do next.
 
   Term done notice: of a signed-out action that starts no session, the words the render shows a person for the action's success, such as the to-do app's request sign up: what happened, then what to do. *Default:* "Done." for what happened and "Follow the next step you were sent." for what to do; the app's copy words it for each action.
 
@@ -198,7 +198,7 @@ One tap makes one call: the control the person tapped is off from the call until
 
   Term control's call: of a control, the call the render makes for the person's tap of the control: a call of the form's action for a form's control, and a call of the control's own action or read for a control outside a form; where the app's copy words a warning for the action, the render makes the call at the person's confirmation of the warning (Operation 22), and a warning the person does not confirm makes no call.
 
-  Term call outcome: of a control's call, what the render shows the call came to: the page the call's answer shows, the message the call's answer shows, or what the render shows for a call that gets no answer, which Dropped Connection owns in an app that picks it (Dropped Connection No answer 3, No answer 5, No answer 9).
+  Term call outcome: of a control's call, what the render shows the call came to: the page the call's answer shows, the message the call's answer shows, or what the render shows for a call that gets no answer, which Dropped Connection owns in an app that picks it (Dropped Connection No answer 3, No answer 5, No answer 9) and the app's page declares in an app that picks none (Composition note 3, Execution Contract Error model 1).
 
   Term off: of a control, shown as taking no tap; how an off control looks is the layout's, and an off control shows no words of its own.
 
@@ -329,7 +329,8 @@ NOTE: the owners — the app's page (what the app does, its Jobs and its Actions
 
 ```
 Composition note 1: An app MUST name the app's copy of Contact Layer in the app's page.
-Composition note 2: An app MAY word a message for EVERY refusal the app's message table holds, the default message standing for each the app words none for (Message 6).
+Composition note 2: An app MAY word a message for EVERY refusal an action of the app can answer, the default message standing for each the app words none for (Message 6).
+Composition note 3: IF the app does not pick Dropped Connection THEN the app MUST declare in the app's page what the render shows for a call that gets no answer (Execution Contract Error model 1).
 ```
 
 ## Example
@@ -365,7 +366,7 @@ The done notices for the to-do app:
 | request reset | If that address has an account, a link is on its way to it. | Open the link within the hour to set a new password. |
 | finish reset | Your new password is set, and you are signed out everywhere. | Sign in with your new password. |
 
-The message table for the to-do app, one row for each wording of a refusal its actions can answer, one each for storage-failure, state-unavailable, state-unavailable after a success and not-found, and the no answer row, since the app picks Dropped Connection, each the atom's own answer passed through or the app's own check:
+The message table for the to-do app, one row for each wording of a refusal its actions can answer, one each for storage-failure, state-unavailable, state-unavailable after a success and not-found, and the no answer row, since the app picks Dropped Connection; each row is the atom's own answer passed through or the app's own check:
 
 | Refusal | Actions that answer it | What happened | What to do |
 |---|---|---|---|
@@ -474,9 +475,8 @@ Term terms: element, grid, digest, layout, layouts, default layout, page map, pa
 ```
 status: doing
 formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Lean replaces the model layer
-last gate: 2026-11-30 — Final Critique 13, a delta round, frozen at 318253fb — foundational count 2, not clean
-foundational: 2026-11-30 — Final Critique 13 — Message 9, Term message table and Page map 13 gave one state-unavailable row to an action's own answer, where the ask did not run, and to a read the render calls after a success, where it ran, so the one wording was false on one of them and Copy 4 and Copy 6 test only that the parts stand; cured with a row of its own for state-unavailable after a success
-foundational: 2026-11-30 — Final Critique 13 — Page map 8 called the nearest read with the first of the arrived ids the read takes, so a read taking two ids was called with the second input blank, which Execution Contract Query 5 makes malformed and the page shows as a refusal; cured so every input of the read that takes one of the ids is given the first of those ids it takes
+last gate: 2026-11-30 — Final Critique 14, a delta round, frozen at 676177ce — foundational count 1, not clean
+foundational: 2026-11-30 — Final Critique 14 — Operation 24 held a tapped control off until the render shows the call outcome, and what the render shows for a call that gets no answer was Dropped Connection's only where the app picks it, so in an app that picks none no rule obliged any outcome and one build left the control off for ever while another showed a notice; cured so the app's page declares what the render shows for a call that gets no answer (Composition note 3, Execution Contract Error model 1)
 retired labels: 21, listed in [the history](contact-layer.hist.md)
 open: none
 ```
