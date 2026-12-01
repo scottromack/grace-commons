@@ -183,7 +183,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the log |
 |---|---|---|---|
-| [Append] | supplied stream well-formed, data within the cap, database accepts | [Appended], carrying the event id and the sequence number the event carries | one event lands carrying the supplied stream and that stream's next sequence number, which rises, and no other stream's does; no field of the landed event changes afterward (Operation 1, Operation 23, Operation 24, State 6, State 10, Invariant 2.1) |
+| [Append] | supplied stream well-formed, data within the cap, database accepts | [Appended], carrying the event id and the sequence number the event carries | one event lands carrying the supplied stream and that stream's next sequence number, which rises, and no other stream's does; no field of the landed event changes afterward (Operation 1, Operation 4, Operation 23, Operation 24, State 6, State 10, Invariant 2.1) |
 | [Append] | supplied stream malformed | [Invalid Stream] | none — the precondition failed before the write (Operation 25, Execution Contract Read 4) |
 | [Append] | data over the cap | [Invalid Payload] | none — the precondition failed before the write (Operation 5, Execution Contract Read 4) |
 | [Append] | data omitted, or not a sequence of bytes | [Invalid Payload] | none — the precondition failed before the write (Operation 22, Execution Contract Read 4) |
@@ -195,7 +195,7 @@ Each example names the stream the app supplies at the seam; the call itself carr
 - On the stream `ledger`, `append(42)`, or an append that carries no data → rejected invalid-payload (Operation 22): the call carries no sequence of bytes, and an empty sequence of bytes is the call that is accepted (Operation 6).
 - With no stream supplied, or an empty one, `append(the bytes encoding {type: "deposit", amount: 500})` → rejected invalid-stream (Operation 25); nothing lands.
 - On the stream `ledger`, `append(the bytes encoding {type: "deposit", amount: 500})` → accepted; answers `event_id e1` and `sequence_number 1`.
-- The database refuses the write. On the stream `ledger`, `append(the bytes encoding {type: "withdrawal", amount: 100})` → rejected storage-failure; event does not land; caller must treat the rejection as definitive. Nothing is written, so the next sequence number of `ledger` stays at 2 (Execution Contract Read 4, Execution Contract Database 1).
+- The database refuses the write. On the stream `ledger`, `append(the bytes encoding {type: "withdrawal", amount: 100})` → rejected storage-failure; event does not land; the caller must read the rejection as that call's event not landing (Operation 11). Nothing is written, so the next sequence number of `ledger` stays at 2 (Execution Contract Read 4, Execution Contract Database 1).
 - Retried, the write commits. On the stream `ledger`, `append(the bytes encoding {type: "withdrawal", amount: 100})` → accepted; answers `event_id e2` and `sequence_number 2`.
 - On the stream `fees`, `append(the bytes encoding {type: "fee", amount: 2})` → accepted; answers `event_id e3` and `sequence_number 1`: the first event of `fees` carries one, whatever `ledger` holds (State 5, State 10), and its event id names no other event of the instance (Invariant 6.1).
 
@@ -435,7 +435,7 @@ A composing system wraps each Task action as an event whose data is the encoding
 
 Three scenarios the atom must survive in regulated contexts, each answered from one log instance and its read surface:
 
-- **Regulator audit.** A bank examiner asks *"show me every journal entry recorded in March, in the order it was recorded."* The auditor calls [Read] on the journal's [Stream] with a wall-time [Query] whose range starts at the first instant of March 1 and ends at the last instant of March 31, both ends inside it (Execution Contract Query 2). The log answers every landed [Event] of that stream the query matches and none of another stream (Invariant 5.1, Invariant 5.4), by [Sequence Number], rising (Invariant 5.2), the order in which a replay of the journal derives the balances the bank reported. The order is the sequence number's: a [Recording Instant] that falls between two events is a clock fault and not an order finding (Invariant 7.2, Check 5.2). What the log cannot answer from its own records is who wrote an entry and whether it is the entry first written; an examiner who needs those reads the composed Actor Identity and Tamper Evidence (External check 4, External check 5), as [Audit Trail](../compositions/audit-trail.md) wires them.
+- **Regulator audit.** A bank examiner asks *"show me every journal entry recorded in March, in the order it was recorded."* The auditor calls [Read] on the journal's [Stream] with a wall-time [Query] whose range starts at the first instant of March 1 and ends at the last instant of March 31 the deployment's clock reads, both ends inside it (Execution Contract Query 2). The log answers every landed [Event] of that stream the query matches and none of another stream (Invariant 5.1, Invariant 5.4), by [Sequence Number], rising (Invariant 5.2), the order in which a replay of the journal derives the balances the bank reported. The order is the sequence number's: a [Recording Instant] that falls between two events is a clock fault and not an order finding (Invariant 7.2, Check 5.2). What the log cannot answer from its own records is who wrote an entry and whether it is the entry first written; an examiner who needs those reads the composed Actor Identity and Tamper Evidence (External check 4, External check 5), as [Audit Trail](../compositions/audit-trail.md) wires them.
 - **Disputed transaction, or a data-subject request.** A customer says *"I never withdrew 100."* The investigator reads the journal's stream by sequence number range around the withdrawal: the event stands at its sequence number with the [Data] it landed with (Invariant 2.1), no event the log once held is gone from it (Invariant 1.1, 1.2), and a correction stands as a later event, a reversal referencing the charge, never as an edit (State 9). An append the database refused answered [Storage Failure] and never landed (Execution Contract Read 4, Operation 11), so a withdrawal the customer was told failed is in no read. A patient asking that her chart entries be erased is a different request: the atom erases nothing (Erasure 1) and is not read as meeting the obligation (Erasure 3); the deployment composes an erasure pattern (Erasure 2), and the log keeps the order it recorded.
 - **Breach or incident investigation.** After a database incident an investigator asks *"did the log lose or change anything?"* The investigator reads every committed version of the log instance against its reads now: an event with a committed version that a read whose query it matches no longer answers breaks Invariant 1.1 (Check 1.1); an event field that differs between two committed versions breaks Invariant 2.1 (Check 1.2); two events of one stream sharing a sequence number, or two events sharing an event id, break Invariant 3.1 or 6.1 (Check 2.1, Check 2.2). The atom detects no tampering of its own (Non-goal 3): an adversary who rewrites every committed version the host keeps leaves nothing this log can show, and the investigation that must survive one reads a composed Tamper Evidence (Non-goal 4, External check 4).
 
@@ -544,7 +544,7 @@ Term cited: malformed, omitted, event id: Shared vocabulary.
 
 ## Status
 
-`done — 2026-11-30` — see the Ledger.
+`done — 2026-12-01` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -552,9 +552,9 @@ Term cited: malformed, omitted, event id: Shared vocabulary.
 </summary>
 
 ```
-status: done — 2026-11-30
+status: done — 2026-12-01
 formal: verified — event-log.tla + 3 twins (2026-06-03); event-log.als + 11 twins (the static data model, 2026-11-12: State 2 through 5, Invariant 3.1, 3.2, 4.1, 5.1, 5.2 and 6.1 and Operation 5 and 16 checked on every log a fresh instance and admitted [Append] calls leave and on every answer an admitted [Read] gives over such a log, Invariant 3.1, 4.1 and 6.1 a cross-check with the TLA+ model; nothing testable in Alloy for Invariant 1.1, 1.2 and 2.1: each compares the log or an event with a later version of it, which a single state cannot show, so they are the TLA+ model's; nor for Invariant 7.2, which names the field that is the order, a definition no state can break, the Invariant 5.2 check holding a read to it); coverage 2026-11-10 (unit formal: more coverage for the yes votes): owes a TLA+ check of Invariant 2 (across steps); owed rows: Invariant 2, 2026-11-12; model redraw deferred to Lean: event-log.als and event-log.tla, Identity 11, State 1, State 2, State 4, State 5, State 6, State 10, Operation 3, Operation 24, Operation 25, Operation 26, Operation 27, Invariant 3.1, Invariant 3.2, Invariant 4.1, Invariant 5.1, Invariant 5.4, Invariant 7.2, Non-goal 17, Check 1.1, Check 2.1, Check 2.3, Check 3.2, Check 3.6, Check 3.7, Check 4.1 and Check 4.2 (the models hold one sequence per instance, and the pattern keeps one per stream, unit `atom: Event Log keeps a stream per need (Bonds journal 8)`), 2026-11-28
-last gate: 2026-11-30 — Final Critique 25, a delta round, frozen at b02199a6 — foundational count 0, clean
+last gate: 2026-12-01 — Final Critique 26, a delta round, frozen at 807f0b42 — foundational count 0, clean
 
 retired labels: 32, listed in [the history](event-log.hist.md)
 open: none
