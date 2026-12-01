@@ -210,24 +210,30 @@ NOTE: the mechanism of Layout 11 and Layout 20, at this writing — the props `a
 
 Two actions are the person's: opening a page and calling an action from its form. Every other act of the render is one of these two.
 
-One page, one action at a time: from the person's tap of one of a page's action controls until the render shows what the call came to, every action control of the page is off, the header's sign out among them, since a sign out during a save is a second action. A link that only opens another page is no action control, so a person can always leave a slow page. Where the app's copy words a warning for the action, the hold begins at the first tap: the tapped control stays on to take the confirming tap, and a tap anywhere else lets the warning go with no call. A control that calls a read, such as Dropped Connection's check again control, is off only from its own call to its own outcome.
+One page, one action at a time: from the person's tap of one of a page's action controls until the render shows what the call came to, every action control of the page is off, the header's sign out among them, since a sign out during a save is a second action. A link that only opens another page is no action control, so a person can always leave a slow page. Where the app's copy words a warning for the action, the hold begins at the first tap, which makes no call and shows the action's confirm step: the warning, a confirm control and a cancel control, the step's own and the only controls of the page that act while it stands. Confirm makes the one call and the hold runs on to its outcome; cancel takes the step away and lets the page go with no call. A second tap of the action's own control confirms nothing, since the control is off. A control that calls a read, such as Dropped Connection's check again control, is off only from its own call to its own outcome.
 
 <details markdown="block">
 <summary>WHY</summary>
 
-Scott ruled on 2026-11-30 at 5:25 in the afternoon Central, "Any button on click goes guarded.", and at 9:55 in the evening Central widened the guard from the tapped control to the page ("yes"): two calls in flight from one page let one call's reply window end while the other's is out, so the second's success is hidden and its values unkept (GLM's second review of Dropped Connection, its 2 and 3). The cost, put to him: on a slow connection a person waits for one action's outcome before starting the next. The hold begins at the tap, not at the call, because a warned action calls only at the confirmation, and a hold that began at the call let a second tap stack a second warning (GLM's re-review of Contact Layer, its 1).
+Scott ruled on 2026-11-30 at 5:25 in the afternoon Central, "Any button on click goes guarded.", and at 9:55 in the evening Central widened the guard from the tapped control to the page ("yes"): two calls in flight from one page let one call's reply window end while the other's is out, so the second's success is hidden and its values unkept (GLM's second review of Dropped Connection, its 2 and 3). The cost, put to him: on a slow connection a person waits for one action's outcome before starting the next. The hold begins at the tap, not at the call, because a warned action calls only at the confirmation, and a hold that began at the call let a second tap stack a second warning (GLM's re-review of Contact Layer, its 1). A warning is confirmed by a step of its own, never by a second tap of the same control, because a double-click is a second tap and would confirm an irreversible action by accident (Scott, 2026-12-01 9:53 in the morning Central: "Go with a separate confirm step, not a second tap on the same button").
 
 </details>
 
-  Term control's call: of a control, the call the render makes for the person's tap of the control: a call of the form's action for a form's control, and a call of the control's own action or read for a control outside a form; where the app's copy words a warning for the action, the render makes the call at the person's confirmation of the warning (Operation 22, Operation 28), and a warned tap the person does not confirm makes no call.
+  Term control's call: of a control, the call the render makes for the person's tap of the control: a call of the form's action for a form's control, and a call of the control's own action or read for a control outside a form; where the app's copy words a warning for the action, the render makes the call at a tap of the confirm step's confirm control (Operation 22, Operation 28, Operation 31), and a warned tap the person cancels makes no call (Operation 32).
 
   Term call outcome: of a control's call, what the render shows the call came to: the page the call's answer shows, the message the call's answer shows, or what the render shows for a call that gets no answer, which Dropped Connection owns in an app that picks it (Dropped Connection No answer 3, No answer 5, No answer 9) and the app's page declares in an app that picks none (Composition note 3, Execution Contract Error model 1).
 
   Term off: of a control, shown as taking no tap; how an off control looks is a style the app sets in a style home (Layout 10), and an off control shows no words of its own.
 
-  Term action controls: of a page or of the screen Operation 2 shows, the controls that call an action of the app: the control of each form, each control outside a form that calls an action, and the control of the header action; a control that calls a read, such as Dropped Connection's check again control, and a link that only opens another page are no action controls.
+  Term action controls: of a page or of the screen Operation 2 shows, the controls that call an action of the app: the control of each form, each control outside a form that calls an action, and the control of the header action; a control that calls a read, such as Dropped Connection's check again control, a link that only opens another page, and the confirm control and cancel control of a confirm step, which are the step's own, are no action controls.
 
-  Term warned tap: of an action control whose action the app's copy words a warning for, the person's first tap of the control, which stands from the tap until the person's second tap of the control confirms the warning (Operation 28) or the person taps anywhere outside the control, which confirms nothing and makes no call.
+  Term warned tap: of an action control whose action the app's copy words a warning for, the person's tap of the control, which makes no call and stands, with the confirm step it shows, until a tap of the step's confirm control makes the call (Operation 31) or a tap of the step's cancel control ends it with no call (Operation 32).
+
+  Term confirm step: of an action the app's copy words a warning for, what the render shows for a warned tap: the action's warning, a confirm control and a cancel control, both the step's own. How the step is shown, in the page beside the form or over it, is the layout's.
+
+  Term confirm control: of a confirm step, the control whose tap makes the action's call. *Default:* it reads the action's own name, as the form's control does ("Delete account"); the app's copy changes it.
+
+  Term cancel control: of a confirm step, the control whose tap takes the step away with no call. *Default:* it reads "Cancel", and where the layout gives one control of the step the first place a person lands (focus), it is the cancel control; the app's copy changes both.
 
   Term busy: of a page, the span from the person's tap of one of the page's action controls until the render shows the call outcome of the control's call, or until a warned tap ends with no call.
 
@@ -235,8 +241,10 @@ Scott ruled on 2026-11-30 at 5:25 in the afternoon Central, "Any button on click
 Operation 24: IF the render makes a control's call THEN the render MUST show the control as off from the call until the render shows the call outcome.
 Operation 25: IF a control is off THEN the render MUST NOT make a call for a tap of the control.
 Operation 26: IF the render shows the call outcome of a control's call OR a warned tap of a page ends with no call THEN the render MUST NOT show as off a control of the page that no other rule holds off (Dropped Connection Unconfirmed 1).
-Operation 29: IF a page is busy AND no warned tap stands on the page THEN the render MUST show EVERY one of the page's action controls as off.
-Operation 30: IF a warned tap stands on a page THEN the render MUST show EVERY one of the page's action controls but the tapped control as off.
+Operation 29: IF a page is busy THEN the render MUST show EVERY one of the page's action controls as off.
+Operation 31: IF a confirm step stands on a page AND a tap of the step's confirm control comes THEN the render MUST make the control's call of the warned tap once AND take the confirm step away.
+Operation 32: IF a confirm step stands on a page AND a tap of the step's cancel control comes THEN the render MUST make no call AND take the confirm step away.
+Operation 33: A page MUST NOT show more than one confirm step at a time.
 ```
 
 ### Open Page
@@ -295,7 +303,7 @@ Operation 10: IF the app's action answers state-unavailable THEN [Call Action] M
 Operation 23: IF the app's action answers storage-failure THEN [Call Action] MUST answer the page the action was called from AND show the message of storage-failure on that page (Message 4, Message 10, Message 18).
 Operation 22: IF the app's copy words a warning for the app's action THEN [Call Action] MUST NOT call the app's action BEFORE the person confirms the warning, once for each call the person makes (Message 17).
 Operation 27: IF the page was opened by a link AND the link carries a link value named for an input of the app's action THEN the form of the action MUST hold the link value as the input's value.
-Operation 28: IF the app's copy words a warning for the app's action THEN the render MUST take a second tap of the control that calls the action as the person's confirmation of the warning AND make no call for the first tap.
+Operation 28: IF the app's copy words a warning for the app's action THEN the render MUST show the action's confirm step for a tap of the control that calls the action AND make no call for the tap.
 Operation 8: IF the app's action IS NOT IN the callable actions of the page THEN [Call Action] MUST NOT call the app's action.
 Operation 11: IF the app's action IS NOT IN the callable actions of the page THEN [Call Action] MUST answer the page the action was called from.
 ```
@@ -343,6 +351,7 @@ Projection: refusal
 - **default message**: *Default:* the wording of Term default message.
 - **no answer row**: *Default:* the wording of Term no answer row, in an app that picks Dropped Connection.
 - **first page**: *Default:* the first page of the page map, in page-map order, that holds a form and does not hold sign in; where no page does, the first page of the page map, in page-map order, that does not hold sign in; where every page of the page map holds sign in, the first page of the page map, in page-map order (Term first page).
+- **confirm step**: *Default:* the confirm control reads the action's own name and the cancel control reads "Cancel", taking the focus where the layout gives one (Term confirm control, Term cancel control).
 - **layouts**: *Default:* one layout, named `default` and marked default (Term layouts); an app adds a named layout to its copy and names it for a page (Page map 10).
 
 Every setting has a default, so an app's copy runs with none changed (spec-format, *Defaults, not decisions*).
@@ -391,7 +400,7 @@ The Shared Todo app ([its page](../apps/todo/index.md)) has twenty-five actions 
 
 Job 6's check shows on two pages, a person signed in on my lists and a former member's completed task on the list (Page map 5).
 
-My lists is the home page: after sign in, sign in with Google, finish sign up, accept and sign up and change password the render shows the first page, my lists (Page map 9), and so it does after sign out (Page map 11), where its read answers `invalid` and the page shows that message, since the session ended (Page map 12); after make list and set user name it shows my lists again (Page map 7), and after delete account too, where its read answers `invalid` and the page shows that message, since the session ended with the account (Page map 12). After accept it shows the list page of the list joined (Page map 8). After request sign up, request reset and finish reset, which start no session, it shows the action's own page with its done notice (Page map 15). The delete account form shows the warning "You will lose all history." and calls the action only once the person confirms it (Message 17, Operation 22).
+My lists is the home page: after sign in, sign in with Google, finish sign up, accept and sign up and change password the render shows the first page, my lists (Page map 9), and so it does after sign out (Page map 11), where its read answers `invalid` and the page shows that message, since the session ended (Page map 12); after make list and set user name it shows my lists again (Page map 7), and after delete account too, where its read answers `invalid` and the page shows that message, since the session ended with the account (Page map 12). After accept it shows the list page of the list joined (Page map 8). After request sign up, request reset and finish reset, which start no session, it shows the action's own page with its done notice (Page map 15). The delete account form shows the warning "You will lose all history." above its control; a tap of the control makes no call and shows the confirm step, the warning with a "Delete account" control and a "Cancel" control, Cancel taking the focus, and only a tap of the step's Delete account makes the call (Message 17, Operation 22, Operation 28, Operation 31).
 
 The done notices for the to-do app:
 
@@ -465,10 +474,11 @@ Check 4: IF the main region scrolls THEN a sticky region MUST stay in view (Layo
 Check 5: The copy MUST carry a commit AND a digest that match the library's text at that commit, the app's changes aside (Copy 2, Invariant 3.1).
 Check 7: EVERY message of the app's message table MUST carry no refusal code, no id AND no value the person did not enter (Message 3, Message 7, Message 8, Invariant 1.2, Invariant 1.3).
 Check 8: EVERY irreversible action of the app's Actions table MUST show a warning the app's copy words above the form's control (Copy 9, Message 17, Operation 22).
-Check 9: The render MUST NOT make a call of an action from a page BEFORE the render shows the call outcome of EVERY earlier call of an action from the page (Invariant 4.1, Operation 25, Operation 29, Operation 30).
+Check 9: The render MUST NOT make a call of an action from a page BEFORE the render shows the call outcome of EVERY earlier call of an action from the page (Invariant 4.1, Operation 25, Operation 29, Operation 31).
 Check 10: The no answer row of the app's message table, in an app that picks Dropped Connection, MUST carry the words of Dropped Connection's check again control (Message 22, Term no answer row).
-Check 11: IF a page is busy THEN the render MUST show EVERY one of the page's action controls but the control of a warned tap as off (Operation 29, Operation 30).
+Check 11: IF a page is busy THEN the render MUST show EVERY one of the page's action controls as off (Operation 29).
 Check 12: IF a page is not busy AND no rule of an atom the app picks holds the page's action controls off THEN the render MUST NOT show an action control of the page as off (Operation 26).
+Check 13: IF the app's copy words a warning for an action THEN the render MUST make the action's call for a tap of the confirm step's confirm control AND make no call for a tap of the action's control (Operation 28, Operation 31, Operation 32).
 ```
 
 ### Vocabulary
@@ -492,7 +502,7 @@ Term qualifiers: migrated — drafted in GRACE lang v0.76 (2026-11-29) from Scot
 
 Term cited: App answer 1, App answer 2, App check 1, App check 2, App check 3, App check 4, App check 5, App permission 1, App permission 2: Shared Todo as an app.
 
-Term terms: element, grid, digest, layout, layouts, default layout, page map, page path, read, job, first page, message, message answer, message table, no answer row, default message, what happened, what to do, copy, sticky region, main region, header, nav, footer, call's session, link values, page the action was called from, header action, action controls, warned tap, busy, style home, reached records, holding reads, nearest read, arrived records, callable actions, control's call, call outcome, off, page, part, role, form, sign in, sign out, page-map order, message handling, signed-out action, done notice, warning.
+Term terms: element, grid, digest, layout, layouts, default layout, page map, page path, read, job, first page, message, message answer, message table, no answer row, default message, what happened, what to do, copy, sticky region, main region, header, nav, footer, call's session, link values, page the action was called from, header action, action controls, warned tap, confirm step, confirm control, cancel control, busy, style home, reached records, holding reads, nearest read, arrived records, callable actions, control's call, call outcome, off, page, part, role, form, sign in, sign out, page-map order, message handling, signed-out action, done notice, warning.
 
 [Open Page]: #open-page
 [Call Action]: #call-action
@@ -518,7 +528,7 @@ foundational: 2026-11-30 — Final Critique 15 — Term control's call admitted 
 foundational: 2026-11-30 — Final Critique 15 — no rule carried the values a link brings to a page's read or form (Operation 3 called the read with no inputs and Operation 5 took the form's inputs, so the sign-up link's token reached neither), and two builds showed a person following a link different pages; cured by Term link values, Operation 3 and Operation 27
 foundational: 2026-11-30 — Final Critique 15 — the header action stood in the callable actions of a page and the not-found screen of Operation 2 is none, so one build left sign out dead there and one signed the person out; cured so the screen's callable actions are the header action and the page the action was called from may be that screen
 foundational: 2026-11-30 — Final Critique 15 — Operation 22 forbade the call before the person confirms the warning and no rule said what confirms it, so one build opened a dialog whose own button called and one called on a second tap; cured by Operation 28, a second tap of the control with no call for the first
-retired labels: 22, listed in [the history](contact-layer.hist.md)
+retired labels: 23, listed in [the history](contact-layer.hist.md)
 open: none
 ```
 
