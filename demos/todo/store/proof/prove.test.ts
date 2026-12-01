@@ -62,6 +62,16 @@ test("01, 02: a call's reads in one READ ONLY transaction answer the record as i
   }
 });
 
+test("09: a read at the end of valid time answers a write whose valid time runs ahead, and no record a later commit took out", { skip: !on }, async () => {
+  // each statement its own commit, as the store's commits are; the first three on one id, the last three on another
+  const out: any[] = [];
+  for (const [i, s] of stmts("09-read-at-the-end-of-valid-time.sql").entries())
+    out.push([...await sql!.unsafe(s, [T(sql!, i < 3 ? "p09a" : "p09b")] as any[])]);
+  assert.deepEqual(out[1], []);                              // at the valid time now: not yet valid, read as absent
+  assert.deepEqual(out[2].map((r: any) => r._id), ["p09a"]); // at the end of valid time: what the commit wrote
+  assert.deepEqual(out[5], []);                              // taken out by a later commit: absent at the end too
+});
+
 test("03: a version check holds on the version read and fails once another commit wrote the record", { skip: !on }, async () => {
   const v = await version("a");
   await tx("03-check-still-the-version.sql", [["a", v]], {});

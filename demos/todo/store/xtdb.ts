@@ -23,6 +23,12 @@ export type XtdbOptions = {
 const NAME = /^[a-z_][a-z0-9_]*$/;
 const TOKEN = /^[A-Za-z0-9+/=_-]+$/;
 const VERSION = "CAST(_system_from AS VARCHAR)";
+/** Every read is at the end of valid time (./proof/09). The store writes no valid time of its own, so a record's valid
+ *  time starts at its commit's system time, and that time ran ahead of XTDB's own clock at a later query (unit `build:
+ *  the XTDB store passes ten runs in a row, two atoms`, 2026-12-01: a commit stamped 42 ms after the next query's
+ *  CURRENT_TIMESTAMP): at the valid time now, a fresh write read as absent and a fresh delete as standing. At the end of
+ *  valid time a read answers what the commits up to its snapshot wrote, and waits for nothing. */
+const VALID = "FOR VALID_TIME AS OF TIMESTAMP '9999-12-31T23:59:59Z'";
 /** A connection that broke: the database's answer never reached us. */
 const LOST = /CONNECTION_(CLOSED|ENDED|DESTROYED)|ECONNRESET|EPIPE|ETIMEDOUT|ECONNREFUSED/;
 
@@ -124,9 +130,9 @@ export class XtdbStore implements Store {
     const s = snap as XSnap;
     const on: Exec = s.conn && s.live ? s.conn : this.sql;
     if (s.asOf !== undefined)
-      return this.read(on, `SELECT ${cols} FROM ${this.t(table)} FOR SYSTEM_TIME AS OF CAST($${params.length + 1} AS TIMESTAMP WITH TIME ZONE) AS t${where}${order}`,
+      return this.read(on, `SELECT ${cols} FROM ${this.t(table)} FOR SYSTEM_TIME AS OF CAST($${params.length + 1} AS TIMESTAMP WITH TIME ZONE) ${VALID} AS t${where}${order}`,
         [...params, s.asOf]);
-    return this.read(on, `SELECT ${cols} FROM ${this.t(table)} AS t${where}${order}`, params);
+    return this.read(on, `SELECT ${cols} FROM ${this.t(table)} ${VALID} AS t${where}${order}`, params);
   }
 
   private async read(on: Exec, text: string, params: (string | null)[], system = false): Promise<any[]> {
@@ -149,7 +155,7 @@ export class XtdbStore implements Store {
     const params = where.map((w) => cellOf(table, w.field, w.value));
     const cond = where.map((w, i) => `t.${this.col(table, w.field)} = $${i + 1}`).join(" AND ");
     // Read 5's order: by the commit that first wrote the record, then by key.
-    const first = `(SELECT MIN(h._system_from) FROM ${this.t(table)} FOR ALL SYSTEM_TIME AS h WHERE h._id = t._id)`;
+    const first = `(SELECT MIN(h._system_from) FROM ${this.t(table)} FOR ALL SYSTEM_TIME ${VALID} AS h WHERE h._id = t._id)`;
     const rows = await this.at(snap, table, `t.*, CAST(t._system_from AS VARCHAR) AS _version, ${first} AS _first`,
       cond ? ` WHERE ${cond}` : "", params, ` ORDER BY _first, t._id`);
     return rows.map((r) => ({ record: fromRow(table, r), version: r._version }));
@@ -226,10 +232,10 @@ export class XtdbStore implements Store {
   }
 
   async history(table: Table, key: string): Promise<Version[]> {
-    // Every system-time version, read at the valid time now: each version as its commit wrote it. A version whose
+    // Every system-time version, read at the end of valid time: each version as its commit wrote it. A version whose
     // commit took the record out reads as no row; the gap between two rows' system times shows it.
     const rows = await this.read(this.sql, `SELECT *, ${VERSION} AS _version, CAST(_system_to AS VARCHAR) AS _until FROM ${this.t(table)} ` +
-      `FOR ALL SYSTEM_TIME WHERE _id = $1 ORDER BY _system_from`, [key]);
+      `FOR ALL SYSTEM_TIME ${VALID} WHERE _id = $1 ORDER BY _system_from`, [key]);
     const out: Version[] = [];
     for (const [i, r] of rows.entries()) {
       out.push({ record: fromRow(table, r), version: r._version });

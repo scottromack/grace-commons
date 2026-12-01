@@ -36,6 +36,7 @@ Must:
   Run every statement of a store on its own one connection, never a pool's: XTDB guarantees a query on a connection sees every transaction submitted through that connection, and another connection only likely.
   Make a call's reads (reading) in one READ ONLY transaction, so they share the snapshot fixed at its first query, and close it when the reads end, whatever they answer.
   Commit with a plain COMMIT, which waits for indexing: never COMMIT ASYNC, and no setting of the store, the driver or the container asks for it.
+  Read every record at the end of valid time (FOR VALID_TIME AS OF TIMESTAMP '9999-12-31T23:59:59Z'), writing no valid time of its own: a record's valid time starts at its commit's system time, which under load ran ahead of XTDB's clock at the next query, so a read at the valid time now missed a fresh write and showed a fresh delete (./proof/09; 2026-12-01).
   Map a failed ASSERT (P0004) to Conflict; any other failure before or at COMMIT to StorageFailure; a connection lost once COMMIT was sent to NoAnswer.
   Return every connection to the pool outside any transaction.
   Run its tests on a fresh container started by xtdb.sh and removed after, one container to a run on a port no other run holds; start never removes a container it did not start.
