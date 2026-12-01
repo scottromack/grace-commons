@@ -189,6 +189,20 @@ NOTE: the mechanism of Layout 11 and Layout 20, at this writing — the props `a
 
 Two actions are the person's: opening a page and calling an action from its form. Every other act of the render is one of these two.
 
+One tap makes one call: the control the person tapped is off from the call until the render shows what the call came to.
+
+  Term control's call: of a control, the call the render makes for the person's tap of the control: a call of the form's action for a form's control, and a call of the control's own action or read for a control outside a form; where the app's copy words a warning for the action, the render makes the call at the person's confirmation of the warning (Operation 22), and a warning the person does not confirm makes no call.
+
+  Term call outcome: of a control's call, what the render shows the call came to: the page the call's answer shows, the message the call's answer shows, or what the render shows for a call that gets no answer.
+
+  Term off: of a control, shown as taking no tap; how an off control looks is the layout's, and an off control shows no words of its own.
+
+```
+Operation 24: IF the render makes a control's call THEN the render MUST show the control as off from the call until the render shows the call outcome.
+Operation 25: IF a control is off THEN the render MUST NOT make a call for a tap of the control.
+Operation 26: IF the render shows the call outcome of a control's call AND no rule of an atom the app picks holds the control off THEN the render MUST NOT show the control as off.
+```
+
 ### Open Page
 
 The person opens one page of the app's page map by its path.
@@ -275,6 +289,10 @@ Projection: refusal
 - **Invariant 3 — A copy says where it came from.**
   ```
   Invariant 3.1: EVERY copy MUST carry the commit AND the digest the copy was taken at.
+  ```
+- **Invariant 4 — One tap, one call.**
+  ```
+  Invariant 4.1: The render MUST NOT make a second call for a tap of a control BEFORE the render shows the call outcome of the control's call.
   ```
 
 ## Optional
@@ -401,6 +419,7 @@ Check 4: IF the main region scrolls THEN a sticky region MUST stay in view (Layo
 Check 5: The copy MUST carry a commit AND a digest that match the library's text at that commit, the app's changes aside (Copy 2, Invariant 3.1).
 Check 7: EVERY message of the app's message table MUST carry no refusal code, no id AND no value the person did not enter (Message 3, Message 7, Message 8, Invariant 1.2, Invariant 1.3).
 Check 8: EVERY irreversible action of the app's Actions table MUST show a warning the app's copy words above the form's control (Copy 9, Message 17, Operation 22).
+Check 9: A control of the render MUST NOT make a second call for a tap of the control BEFORE the render shows the call outcome of the control's call (Invariant 4.1, Operation 24, Operation 25).
 ```
 
 ### Vocabulary
@@ -416,7 +435,7 @@ Term actors: person; app; generator; render; gate; auditor.
 
 Term records: none.
 
-Term record verbs: run, build, show, sit, mark, wrap, place, carry, take, declare, set, follow, use, derive, give, name, hold, answer, call, stand, keep, word, flag, change, drop, reach, match, stay, scroll, read, open, pass, meet.
+Term record verbs: run, build, show, sit, mark, wrap, place, carry, take, declare, set, follow, use, derive, give, name, hold, answer, call, stand, keep, word, flag, change, drop, reach, match, stay, scroll, read, open, pass, meet, make.
 
 Term value sets: open page answers = page | not-found. call action answers = page | refusal. open page rejections — not-found. call action rejections — refusal.
 
@@ -424,7 +443,7 @@ Term qualifiers: migrated — drafted in GRACE lang v0.76 (2026-11-29) from Scot
 
 Term cited: App answer 1, App answer 2, App check 1, App check 2, App check 3, App check 4, App check 5, App permission 1, App permission 2: Shared Todo as an app.
 
-Term terms: element, grid, digest, layout, layouts, default layout, page map, page path, read, job, first page, message, message answer, message table, default message, what happened, what to do, copy, sticky region, main region, header, nav, footer, header action, style home, reached records, holding reads, nearest read, arrived records, callable actions, page, part, role, form, sign in, sign out, page-map order, message handling, signed-out action, done notice, warning.
+Term terms: element, grid, digest, layout, layouts, default layout, page map, page path, read, job, first page, message, message answer, message table, default message, what happened, what to do, copy, sticky region, main region, header, nav, footer, header action, style home, reached records, holding reads, nearest read, arrived records, callable actions, control's call, call outcome, off, page, part, role, form, sign in, sign out, page-map order, message handling, signed-out action, done notice, warning.
 
 [Open Page]: #open-page
 [Call Action]: #call-action
