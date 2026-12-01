@@ -135,7 +135,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the gift cards |
 |---|---|---|---|
-| a code action | no gift card exists for the code's digest, the code is not a string, or the code is over the string cap | [Not Known] | none (Operation 7) |
+| a code action | no gift card exists for the code's digest, the code is not a string, or the code is over the string cap | [Not Known] | none (Operation 7, Capability requirement 16) |
 | any writing call | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
 | any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
 | any call | more than one refusal applies | the refusal listed first on the action's refuses line | none (Execution Contract Refusal 1) |
@@ -378,7 +378,7 @@ Two spends on one gift card are serialized (Execution Contract Database 2): the 
 
 ### Indeterminate outcome
 
-A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Spend] where the first landed takes the amount a second time, or is refused as [Insufficient Balance]; so a caller whose answer to [Spend] is lost calls [Check Balance] before it spends again, and a composing pattern needing a repeat to take the amount once composes Duplicate Prevention (Non-goal 15). A repeated [Issue] records a second gift card; the first keeps its full balance, its card code lost with the answer, since the gift card carries only the card code digest, which answers no card code back (State 1, State 3, Execution Contract Logic confinement 21), and the code reaches a caller only in [Issue]'s answer (Operation 6, Operation 16); a balance no holder can spend falls to the owner Non-goal 12 names.
+A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Spend] where the first landed takes the amount a second time, or is refused as [Insufficient Balance]; so a caller whose answer to [Spend] is lost calls [Check Balance] before it spends again, and a composing pattern needing a repeat to take the amount once composes Duplicate Prevention (Non-goal 15). A repeated [Issue] records a second gift card; the first keeps its full balance, its card code lost with the answer, since the gift card carries only the card code digest, which answers no card code back (State 1, State 3, Execution Contract Logic confinement 21), and the code reaches a caller only in [Issue]'s answer (Operation 6, State 3); a balance no holder can spend falls to the owner Non-goal 12 names.
 
 ### What undoes a write
 
@@ -388,7 +388,7 @@ No action of the atom erases a record: Execution Contract Database 5 keeps every
 
 ```
 Capability requirement 1: The deployment MUST supply at the seam a card id no gift card of the instance has carried PER Execution Contract Logic confinement 3.
-Capability requirement 2: The deployment MUST supply at the seam a card code no gift card of the instance has carried PER Execution Contract Logic confinement 3.
+Capability requirement 2: The deployment MUST supply at the seam a card code whose card code digest no gift card of the instance has carried PER Execution Contract Logic confinement 3.
 Capability requirement 15: EVERY card code the deployment has supplied or supplies MUST NOT EXCEED the string cap PER Execution Contract Input 2.
 Capability requirement 3: The deployment MUST draw a card code from a cryptographically secure random source.
 Capability requirement 4: The code entropy MUST NOT EXCEED the card code's random material.
@@ -402,7 +402,7 @@ Capability requirement 11: The deployment MUST supply each card code PER Executi
 Capability requirement 12: The deployment MUST supply at the seam the card code digest of each card code the deployment supplies and of each card code a call presents, a card code that is not a string included (Capability requirement 16, Execution Contract Logic confinement 8).
 Capability requirement 16: The deployment MUST NOT supply the card code digest of any string for a card code that is not a string (Operation 7, Execution Contract Logic confinement 8).
 Capability requirement 13: The deployment MAY declare the string cap ONLY IF the code length floor DOES NOT EXCEED the string cap PER Execution Contract Input 2.
-Capability requirement 14: The deployment MUST NOT normalize a card id at the seam.
+Capability requirement 14: The deployment MUST NOT normalize a card id at the seam PER Execution Contract Logic confinement 22.
 ```
 
 Term code entropy: 64 bits, the least random material a card code carries.
@@ -415,7 +415,7 @@ Term string cap: the bound on a card id's and a card code's length in Unicode co
 
 Term accepted currencies: the currencies the deployment sells gift cards in — the set [Issue] checks a currency against; where the deployment supplies none, the set is empty and Operation 1 refuses every currency.
 
-Term card cap: the largest value the deployment issues a gift card for in one currency — a [Card Cap]; a positive amount counted in the currency's minor unit, as a value is; 50000 of that unit where a deployment declares none, which is $500 in United States dollars.
+Term card cap: the largest value the deployment issues a gift card for in one currency — a [Card Cap]; a positive amount counted in the currency's minor unit, as a value is; 50000 of that unit for each currency a deployment declares none for, which is $500 in United States dollars.
 
 #### Card Cap
 
@@ -478,7 +478,7 @@ A bookshop in euros sells a €20 gift card: `issue("EUR", 2000)` answers `issue
 Gift Card is a primitive whose regulatory anchor it deliberately stays clear of. It inherits from:
 
 - **15 U.S.C. (the United States Code) 1693l-1 and Regulation E (12 CFR (the Code of Federal Regulations) 1005.20)** — the federal gift card rule, which limits when a gift card's money may expire and when an inactivity fee may be charged. A gift card under this atom never expires and carries no fee (Non-goal 6, Non-goal 7), so the rule's two limits are never reached.
-- **The prepaid access rule of FinCEN (the Financial Crimes Enforcement Network)** — store gift cards are mostly outside it below $2,000 per device per day, a device being one gift card here, which is loaded once and never reloaded, so the card cap bounds what each device holds in its currency; the card cap defaults to 50000 of the currency's minor unit, which is $500 in United States dollars, and it is no conversion of $2,000 into another currency: a deployment that declares its own for a currency chooses it (Capability requirement 6).
+- **The prepaid access rule of FinCEN (the Financial Crimes Enforcement Network)** — store gift cards are mostly outside it below $2,000 per device per day, a device being one gift card here, which is loaded once and never reloaded, so the card cap bounds what each device holds in its currency; the card cap defaults to 50000 of the currency's minor unit for each currency a deployment declares none for, which is $500 in United States dollars, and it is no conversion of $2,000 into another currency: a deployment that declares its own for a currency chooses it (Capability requirement 6).
 - **ISO 4217** — the codes a currency is commonly named by, and the minor unit every amount on a gift card is counted in.
 - **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design, leaving payment, checkout and loyalty to concepts of their own.
 
@@ -564,7 +564,7 @@ Term terms: gift card, card id, card code, card code digest, code entropy, code 
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-11-30` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -572,11 +572,9 @@ Term terms: gift card, card id, card code, card code digest, code entropy, code 
 </summary>
 
 ```
-status: doing
+status: done — 2026-11-30
 formal: verified — gift-card.als + 12 twins (the static data model: State 1, Identity 5 through 9, Invariant 1.1 and 2.2, Operation 1, 2, 3 and 5 checked on every version a sequence of admitted calls leaves, Identity 1 caught by the Identity 5 check, Identity 2 and 4 by the Identity 8 check, Identity 10 by the Operation 1 check and Operation 11 by the Invariant 1.1 check); gift-card.tla + 16 twins (across steps: Invariant 2.1, 3.1 through 3.3 and 4.1, State 2, Term balance (the value less every spend), Operation 4, 6 through 10, 12, 13, 16 and 17); the vote no of 2026-10-30 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; owed rows: Identity 11, Operation 14 and 15, State 3 (the models' stored code reads as the card code digest since 2026-11-23, Final Critique 5, no twin re-derived), 2026-11-11; model redraw deferred to Lean: gift-card.tla, Identity 11, 2026-11-27
-last gate: 2026-11-30 — Final Critique 15, a delta round, frozen at e50667c0 — foundational count 2, not clean
-foundational: 2026-11-30 — Final Critique 15 — a card code is no record, so Execution Contract Input 2's guard against a cap a stored value exceeds cannot see a card code's length, and a deployment that lowered the string cap under the length of a card code it had already supplied made Operation 7 answer not-known for a gift card that exists, two conforming deployments answering one spend differently; cured so Capability requirement 15 holds every card code the deployment has supplied, not only those it supplies, to the cap
-foundational: 2026-11-30 — Final Critique 15 — Capability requirement 13 let a deployment declare any string cap above zero while Capability requirement 15 and Capability requirement 4 obliged every supplied card code to be both within the cap and at least 64 bits of random material, which no code of under four Unicode code points carries, so a cap of three obliged the impossible; cured so Capability requirement 13 permits the declaration only if the code length floor, four code points, does not exceed it
+last gate: 2026-11-30 — Final Critique 16, a full round, frozen at 18f23bf0 — foundational count 0, clean
 
 retired labels: 2, listed in [the history](gift-card.hist.md)
 open: none
