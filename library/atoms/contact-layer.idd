@@ -99,7 +99,7 @@ NOTE: the mechanism of Layout 11 and Layout 20, at this writing — the props `a
 - **page map**
   Term page map: the table of an app's pages, each with its path, its layout, the read whose answer it shows, the actions of the app called from it and the jobs whose checks its answer shows, which the generator derives from the app's page: its Jobs, its Actions table and the inputs and answers of the atoms' actions each row calls.
 
-  Term call's session: the session of the person who made the call, which the render passes with every call of an action but a signed-out action's.
+  Term call's session: the session of the person who made the call, which the render passes with every call of an action, a read included, but a signed-out action's.
 
   Term reached records: of an action, the records the action acts on and the records whose ids the action's inputs carry, the call's session aside.
 
@@ -164,7 +164,7 @@ NOTE: the mechanism of Layout 11 and Layout 20, at this writing — the props `a
   Message 21: IF the app does not pick Dropped Connection THEN the message table MUST NOT hold a no answer row.
   Message 22: The no answer row MUST carry a what happened, a what to do AND the words of Dropped Connection's check again control.
   ```
-  Term message table: the table of an app's messages, one row for each wording of a refusal an action of the app can answer, naming the refusal and the actions that answer it with that wording, and none for a refusal the app's copy words no message for (Message 6), one for not-found, one for storage-failure, one for state-unavailable and one for state-unavailable after a success, and one no answer row in an app that picks Dropped Connection and none in an app that does not, which the generator derives from the app's Actions table and the refuses lines of the atoms' actions each row calls, a rejection the row renames, or lands as a code of the app's own, standing under the code the row gives (Execution Contract Mapping an atom's answers), and whose wording the app's copy holds.
+  Term message table: the table of an app's messages, one row for each wording of a refusal an action of the app can answer, naming the refusal and the actions, the reads the render calls included, that answer it with that wording, and none for a refusal the app's copy words no message for (Message 6), one for not-found, one for storage-failure, one for state-unavailable and one for state-unavailable after a success, and one no answer row in an app that picks Dropped Connection and none in an app that does not, which the generator derives from the app's Actions table and the refuses lines of the atoms' actions each row calls, a rejection the row renames, or lands as a code of the app's own, standing under the code the row gives (Execution Contract Mapping an atom's answers), and whose wording the app's copy holds.
 
   Term default message: "That did not go through. Try again, and if it happens again, come back later." *Default:* this wording; the app's copy changes it.
 
@@ -223,7 +223,7 @@ Scott ruled on 2026-11-30 at 5:25 in the afternoon Central, "Any button on click
 
   Term call outcome: of a control's call, what the render shows the call came to: the page the call's answer shows, the message the call's answer shows, or what the render shows for a call that gets no answer, which Dropped Connection owns in an app that picks it (Dropped Connection No answer 3, No answer 5, No answer 9) and the app's page declares in an app that picks none (Composition note 3, Execution Contract Error model 1).
 
-  Term off: of a control, shown as taking no tap; how an off control looks is a style the app sets in a style home (Layout 10), and an off control shows no words of its own.
+  Term off: of a control, shown as taking no tap, and of an input, shown as taking no entry; how an off control or input looks is a style the app sets in a style home (Layout 10), and an off control shows no words of its own.
 
   Term action controls: of a page or of the screen Operation 2 shows, the controls that call an action of the app: the control of each form, each control outside a form that calls an action, and the control of the header action; a control that calls a read, such as Dropped Connection's check again control, a link that only opens another page, and the confirm control and cancel control of a confirm step, which are the step's own, are no action controls.
 
@@ -238,13 +238,15 @@ Scott ruled on 2026-11-30 at 5:25 in the afternoon Central, "Any button on click
   Term busy: of a page, the span from the person's tap of one of the page's action controls until the render shows the call outcome of the control's call, or until a warned tap ends with no call.
 
 ```
-Operation 24: IF the render makes a control's call THEN the render MUST show the control as off from the call until the render shows the call outcome.
+Operation 24: IF the render makes a control's call THEN the render MUST show the control, the control of the warned tap where the call is made at a tap of a confirm control, as off from the call until the render shows the call outcome.
 Operation 25: IF a control is off THEN the render MUST NOT make a call for a tap of the control.
 Operation 26: IF the render shows the call outcome of a control's call OR a warned tap of a page ends with no call THEN the render MUST NOT show as off a control of the page that no other rule holds off (Dropped Connection Unconfirmed 1).
 Operation 29: IF a page is busy THEN the render MUST show EVERY one of the page's action controls as off.
 Operation 31: IF a confirm step stands on a page AND a tap of the step's confirm control comes THEN the render MUST make the control's call of the warned tap once AND take the confirm step away.
 Operation 32: IF a confirm step stands on a page AND a tap of the step's cancel control comes THEN the render MUST make no call AND take the confirm step away.
 Operation 33: A page MUST NOT show more than one confirm step at a time.
+Operation 34: IF an action of the app answers a message answer AND the page the render shows DOES NOT EQUAL the page the action was called from THEN the render MUST show the page the action was called from.
+Operation 35: IF a confirm step stands on a page THEN the render MUST show EVERY input of the form of the step's action as off.
 ```
 
 ### Open Page
@@ -302,7 +304,7 @@ Operation 7: IF the app's action answers a refusal THEN [Call Action] MUST answe
 Operation 10: IF the app's action answers state-unavailable THEN [Call Action] MUST answer the page the action was called from AND show the message of state-unavailable on that page (Message 4, Message 10, Message 11).
 Operation 23: IF the app's action answers storage-failure THEN [Call Action] MUST answer the page the action was called from AND show the message of storage-failure on that page (Message 4, Message 10, Message 18).
 Operation 22: IF the app's copy words a warning for the app's action THEN [Call Action] MUST NOT call the app's action BEFORE the person confirms the warning, once for each call the person makes (Message 17).
-Operation 27: IF the page was opened by a link AND the link carries a link value named for an input of the app's action THEN the form of the action MUST hold the link value as the input's value.
+Operation 27: IF the page was opened by a link AND the link carries a link value named for an input of the app's action AND the form holds no value the person entered for the input THEN the form of the action MUST hold the link value as the input's value.
 Operation 28: IF the app's copy words a warning for the app's action THEN the render MUST show the action's confirm step for a tap of the control that calls the action AND make no call for the tap.
 Operation 8: IF the app's action IS NOT IN the callable actions of the page THEN [Call Action] MUST NOT call the app's action.
 Operation 11: IF the app's action IS NOT IN the callable actions of the page THEN [Call Action] MUST answer the page the action was called from.
@@ -522,12 +524,11 @@ Term terms: element, grid, digest, layout, layouts, default layout, page map, pa
 ```
 status: doing
 formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Lean replaces the model layer
-last gate: 2026-11-30 — Final Critique 15, a full round, frozen at 55172f22 — foundational count 5, not clean
-foundational: 2026-11-30 — Final Critique 15 — Term arrived records held a read's answer to be none where a read the render calls after the success answers a refusal or state-unavailable, the very read Page map 8 names, so the exclusion un-fired Page map 8's own condition and handed the render to Page map 9, and two builds showed the reached page with its message or the first page; cured by dropping the exclusion, so Page map 12 and Page map 13 own the called read's answer
-foundational: 2026-11-30 — Final Critique 15 — Term control's call admitted a control outside a form that calls an action or a read, and Message 4 placed a message beside a form and Message 10 only for the header action, so no rule placed the message of such a control's refused call; cured by Term form (every action a page places but the header action has a form) and Message 10 for every control outside a form
-foundational: 2026-11-30 — Final Critique 15 — no rule carried the values a link brings to a page's read or form (Operation 3 called the read with no inputs and Operation 5 took the form's inputs, so the sign-up link's token reached neither), and two builds showed a person following a link different pages; cured by Term link values, Operation 3 and Operation 27
-foundational: 2026-11-30 — Final Critique 15 — the header action stood in the callable actions of a page and the not-found screen of Operation 2 is none, so one build left sign out dead there and one signed the person out; cured so the screen's callable actions are the header action and the page the action was called from may be that screen
-foundational: 2026-11-30 — Final Critique 15 — Operation 22 forbade the call before the person confirms the warning and no rule said what confirms it, so one build opened a dialog whose own button called and one called on a second tap; cured by Operation 28, a second tap of the control with no call for the first
+last gate: 2026-12-01 — Final Critique 16, a delta round, frozen at 118c6c08 — foundational count 4, not clean
+foundational: 2026-12-01 — Final Critique 16 — Operation 27 held a link's value in the input and Message 5 and Message 19 kept the person's value after a refused call, so on a link-opened page one field held two values and two builds restored the link's or kept the person's; cured by a condition on Operation 27 that the form holds no value the person entered
+foundational: 2026-12-01 — Final Critique 16 — no rule placed a message answer that comes while the person has followed a link to another page, a link being no action control, so one build showed the message on the page left behind and one kept the render on the other page with the call busy; cured by Operation 34, the render shows the page the action was called from, as a success answer's pages do
+foundational: 2026-12-01 — Final Critique 16 — Term call's session named the calls of an action and the page map speaks of reads separately, so one build passed the session to a page's read and one passed the link values alone, which a person-scoped read cannot answer; cured by naming the read in Term call's session
+foundational: 2026-12-01 — Final Critique 16 — nothing held the form's inputs off while a confirm step stands, Term off covering a control only, so one build froze the inputs and one let the person edit them before the confirm tap called with what the form held; cured by Operation 35 and Term off covering an input
 retired labels: 23, listed in [the history](contact-layer.hist.md)
 open: none
 ```
