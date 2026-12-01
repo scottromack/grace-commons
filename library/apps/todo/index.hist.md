@@ -16,6 +16,8 @@ The dated record of how [Shared Todo](./index.md) got here, moved out of the app
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-11-30 — Final Critique 17, a delta round, frozen at 1f721b9a — foundational count 1, not clean
+  foundational: 2026-11-30 — Final Critique 17 — the app's delete list cascade rested on a closed world the page never stated, so a task the deployment added by a direct call of Task's Add held no Ordering entry and Task's Delete List Tasks ended its id with no on end call owed a value; cured by App permission 12
 - 2026-11-30 — Final Critique 16, a delta round, frozen at 05bf7689 — foundational count 2, not clean
   foundational: 2026-11-30 — Final Critique 16 — a credential the deployment revokes outside the app kept its sessions, since Bonds Key 3 gives the on end call to the app and no rule gave it to the deployment; cured by App permission 10
   foundational: 2026-11-30 — Final Critique 16 — the literals the app itself supplies, `shared todo` and `signed out`, sat outside every bound the page states, so a deployment string cap below their length made every sign in or sign out answer invalid-request; cured by App permission 11
