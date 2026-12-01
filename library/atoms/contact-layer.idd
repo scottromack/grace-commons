@@ -127,7 +127,7 @@ NOTE: the mechanism of Layout 11 and Layout 20, at this writing — the props `a
 ### Messages
 
 - **message**
-  Term message: the words the render shows a person for one refusal an action of the app answers, for not-found, which [Open Page] answers, or for state-unavailable, which every action answers (Execution Contract Read 1), or for storage-failure, which an action that writes answers (Execution Contract Effect failure): what happened, then what to do.
+  Term message: the words the render shows a person for one refusal an action of the app answers, for not-found, which [Open Page] answers, or for state-unavailable, which every action answers (Execution Contract Read 1), or for storage-failure, which an action that writes answers (Execution Contract Effect failure), or, in an app that picks Dropped Connection, for a call that gets no answer (Term no answer row): what happened, then what to do.
 
   Term message answer: an answer of an action of the app that a message is worded for: a refusal, state-unavailable or storage-failure (Message 1, Message 11, Message 18).
 
@@ -146,10 +146,15 @@ NOTE: the mechanism of Layout 11 and Layout 20, at this writing — the props `a
   Message 10: IF the header action answers a message answer THEN a message MUST stand at the top of the main region of the page the header action was called from.
   Message 9: The generator MUST derive the message table from the app's Actions table AND the refuses lines of the atoms' actions each row calls, with each rejection the row renames, or lands as a code of the app's own, under the code the row gives, with one row for not-found, one row for storage-failure AND one row for state-unavailable.
   Message 17: IF the app's copy words a warning for an action THEN the action's form MUST show the warning above the form's control.
+  Message 20: IF the app picks Dropped Connection THEN the generator MUST derive one no answer row of the message table.
+  Message 21: IF the app does not pick Dropped Connection THEN the message table MUST NOT hold a no answer row.
+  Message 22: The no answer row MUST carry a what happened, a what to do AND the words of Dropped Connection's check again control.
   ```
-  Term message table: the table of an app's messages, one row for each wording of a refusal an action of the app can answer, naming the refusal and the actions that answer it with that wording, and none for a refusal the app's copy words no message for (Message 6), one for not-found, one for storage-failure and one for state-unavailable, which the generator derives from the app's Actions table and the refuses lines of the atoms' actions each row calls, a rejection the row renames, or lands as a code of the app's own, standing under the code the row gives (Execution Contract Mapping an atom's answers), and whose wording the app's copy holds.
+  Term message table: the table of an app's messages, one row for each wording of a refusal an action of the app can answer, naming the refusal and the actions that answer it with that wording, and none for a refusal the app's copy words no message for (Message 6), one for not-found, one for storage-failure and one for state-unavailable, and one no answer row in an app that picks Dropped Connection and none in an app that does not, which the generator derives from the app's Actions table and the refuses lines of the atoms' actions each row calls, a rejection the row renames, or lands as a code of the app's own, standing under the code the row gives (Execution Contract Mapping an atom's answers), and whose wording the app's copy holds.
 
   Term default message: "That did not go through. Try again, and if it happens again, come back later." *Default:* this wording; the app's copy changes it.
+
+  Term no answer row: the row of the message table for a call that gets no answer, in an app that picks Dropped Connection: a what happened, a what to do and the words of Dropped Connection's check again control, which Dropped Connection's no answer message shows. *Default:* "No connection. That may not have been saved." for what happened, "Your words are still here. Tap Check again when you are back." for what to do, and "Check again" for the control; the app's copy changes them.
 
   Term what happened: the part of a message that says, in the person's words, what the app did not do, or may not have done, and why.
 
@@ -301,6 +306,7 @@ Projection: refusal
 
 - **page path**: *Default:* the read's or the action's name, lower case, hyphenated (Term page path).
 - **default message**: *Default:* the wording of Term default message.
+- **no answer row**: *Default:* the wording of Term no answer row, in an app that picks Dropped Connection.
 - **first page**: *Default:* the first page of the page map, in page-map order, that holds a form and does not hold sign in; where no page does, the first page of the page map, in page-map order, that does not hold sign in; where every page of the page map holds sign in, the first page of the page map, in page-map order (Term first page).
 - **layouts**: *Default:* one layout, named `default` and marked default (Term layouts); an app adds a named layout to its copy and names it for a page (Page map 10).
 
@@ -359,7 +365,7 @@ The done notices for the to-do app:
 | request reset | If that address has an account, a link is on its way to it. | Open the link within the hour to set a new password. |
 | finish reset | Your new password is set, and you are signed out everywhere. | Sign in with your new password. |
 
-The message table for the to-do app, one row for each wording of a refusal its actions can answer and one each for storage-failure, state-unavailable and not-found, each the atom's own answer passed through or the app's own check:
+The message table for the to-do app, one row for each wording of a refusal its actions can answer, one each for storage-failure, state-unavailable and not-found, and the no answer row, since the app picks Dropped Connection, each the atom's own answer passed through or the app's own check:
 
 | Refusal | Actions that answer it | What happened | What to do |
 |---|---|---|---|
@@ -396,6 +402,9 @@ The message table for the to-do app, one row for each wording of a refusal its a
 | `storage-failure` | any action | The app could not save that. | Try again in a moment. |
 | `state-unavailable` | any action | The app could not reach what you asked for just now. | Try again in a moment. |
 | not-found | open page | That page is not here. | Go to your lists. |
+| no answer | any call (Dropped Connection) | No connection. That may not have been saved. | Your words are still here. Tap Check again when you are back. |
+
+The no answer row's check again control reads "Check again" (Term no answer row).
 
 The `invalid-list-id`, `invalid-id`, `invalid-author`, `invalid-completer` and `invalid-actor` refusals of the atoms take the `invalid-request` row's wording, since the render supplies those values and a person never types them. Credential's `duplicate-active-credential`, `not-active` and `already-terminal`, Permissions' and Assignment's `not-known` and `not-active`, and Erasure Tombstone's `duplicate`, which the sign-up, reset and delete account calls answer only where two calls race, take the default message (Message 6).
 
@@ -435,7 +444,7 @@ Term actors: person; app; generator; render; gate; auditor.
 
 Term records: none.
 
-Term record verbs: run, build, show, sit, mark, wrap, place, carry, take, declare, set, follow, use, derive, give, name, hold, answer, call, stand, keep, word, flag, change, drop, reach, match, stay, scroll, read, open, pass, meet, make.
+Term record verbs: run, build, show, sit, mark, wrap, place, carry, take, declare, set, follow, use, derive, give, name, hold, answer, call, stand, keep, word, flag, change, drop, reach, match, stay, scroll, read, open, pass, meet, make, pick.
 
 Term value sets: open page answers = page | not-found. call action answers = page | refusal. open page rejections — not-found. call action rejections — refusal.
 
@@ -443,7 +452,7 @@ Term qualifiers: migrated — drafted in GRACE lang v0.76 (2026-11-29) from Scot
 
 Term cited: App answer 1, App answer 2, App check 1, App check 2, App check 3, App check 4, App check 5, App permission 1, App permission 2: Shared Todo as an app.
 
-Term terms: element, grid, digest, layout, layouts, default layout, page map, page path, read, job, first page, message, message answer, message table, default message, what happened, what to do, copy, sticky region, main region, header, nav, footer, header action, style home, reached records, holding reads, nearest read, arrived records, callable actions, control's call, call outcome, off, page, part, role, form, sign in, sign out, page-map order, message handling, signed-out action, done notice, warning.
+Term terms: element, grid, digest, layout, layouts, default layout, page map, page path, read, job, first page, message, message answer, message table, no answer row, default message, what happened, what to do, copy, sticky region, main region, header, nav, footer, header action, style home, reached records, holding reads, nearest read, arrived records, callable actions, control's call, call outcome, off, page, part, role, form, sign in, sign out, page-map order, message handling, signed-out action, done notice, warning.
 
 [Open Page]: #open-page
 [Call Action]: #call-action
