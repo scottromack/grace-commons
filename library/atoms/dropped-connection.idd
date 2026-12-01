@@ -36,7 +36,7 @@ The atom keeps no records. What it keeps is the view state of the page the rende
 
   Term page's read: of a page, the read of the app that answers the records the page shows; a page has none where no read gives it records; the page's read is no action of the app in this atom's rules.
 
-  Term reply window: of a call that left the page, the time the render waits for the call's answer before it counts the call as having met no answer; a call that could not leave the page meets no answer at once, and the render waits no reply window for it; the render measures the window on the clock the deployment keeps (Execution Contract Logic confinement 7), from the instant the call left the page, and an answer that comes back by the window's end is inside it. *Default:* 10 seconds; the app's copy changes it.
+  Term reply window: of a call that left the page, the time the render waits for the call's answer before it counts the call as having met no answer; a call that could not leave the page meets no answer at once, and the render waits no reply window for it; the render measures the window on the clock the deployment keeps (Execution Contract Logic confinement 7), from the instant the call left the page; the render counts a call as having met no answer at the one instant its window ends, or at the instant a call that could not leave the page is made, and at no instant after; an answer is inside the window where the page has taken it in by the window's end, an answer held for a page that is not running being taken in only when the page next runs. *Default:* 10 seconds; the app's copy changes it.
 
   Term no answer message: the message the render shows for a no answer: what happened, then what to do, and the check again control where the page has a read; its words are the no answer row of the message table of the app's copy of Contact Layer, which the copy words, and on a page that has no read the render leaves out of the message the words of the row that name the check again control (Contact Layer Term message table).
 
@@ -47,16 +47,17 @@ The atom keeps no records. What it keeps is the view state of the page the rende
   No answer 2: IF an action of the app meets no answer AND the page the render shows after the action's success is not the page the action was called from THEN the render MUST NOT show the page the render shows after the action's success.
   No answer 3: IF a form's action meets no answer AND the page holds no no answer message THEN the render MUST show EXACTLY ONE no answer message, beside the form that called the action.
   Deleted: No answer 4. Invariant 1.2 owns it.
-  No answer 5: IF the read of a page the render shows meets no answer AND the page holds no no answer message AND the render counts no call of a form's action of the page as having met no answer at the instant the render counts the read as having met none THEN the render MUST show EXACTLY ONE no answer message, at the top of the main region of the page.
+  No answer 5: IF the read of a page the render shows meets no answer AND the page holds no no answer message AND the render counts no call of a form's action of the page as having met no answer at the instant the render counts the read as having met no answer THEN the render MUST show EXACTLY ONE no answer message, at the top of the main region of the page.
   No answer 6: IF the page has a read THEN the no answer message MUST carry the check again control.
   No answer 7: IF the page has no read THEN the no answer message MUST NOT carry the check again control.
   No answer 8: IF a call from a page meets no answer THEN the render MUST NOT call an action of the app or the page's read from the page but on a call the person makes.
   No answer 9: IF an action of the app that is not a form's action meets no answer AND the page holds no no answer message THEN the render MUST show EXACTLY ONE no answer message, at the top of the main region of the page the action was called from.
   No answer 10: IF a call of an action of the app answers after the call met no answer OR a call of an action of the app from a page answers while the page is unconfirmed OR a call of the page's read answers after the call met no answer THEN the render MUST NOT show what the call answered.
   No answer 11: IF the page has no read THEN the no answer message MUST NOT name the check again control.
-  No answer 12: IF a call of an action of the app from a page that has no read answers inside the reply window AND the page holds a no answer message AND no form of the page, other than the form that called the action where the action is a form's, keeps a value across a no answer of that form's own action THEN the render MUST take the no answer message away.
-  No answer 13: IF a form's action meets no answer AND the page holds a no answer message beside another form THEN the render MUST show the no answer message at the top of the main region of the page.
-  No answer 14: IF a form's action meets no answer AND the page holds a no answer message beside another form THEN the render MUST take the no answer message away from beside that other form.
+  No answer 12: IF a call of an action of the app from a page that has no read answers inside the reply window AND the page holds a no answer message AND no form of the page, other than the form that called the action where the action is a form's, keeps a value across a no answer of that form's own action until the render shows the success of a call of that form's action THEN the render MUST take the no answer message away.
+  No answer 13: IF an action of the app meets no answer AND the page holds a no answer message AND the no answer message is beside no form that called the action THEN the render MUST show the no answer message at the top of the main region of the page.
+  No answer 14: IF an action of the app meets no answer AND the page holds a no answer message beside a form that is not the form that called the action THEN the render MUST take the no answer message away from beside that form.
+  No answer 15: IF a form's action meets no answer AND the page holds a no answer message beside the form that called the action THEN the render MUST keep the no answer message beside that form.
   ```
 
 ### Unconfirmed
@@ -122,7 +123,7 @@ Non-goal 2: Dropped Connection MUST NOT keep a store of records on the device, e
 Deleted: Non-goal 3. Invariant 1.3 owns it.
 Non-goal 4: Dropped Connection MUST NOT call a page's read on a timer.
 ```
-NOTE: the owners — none for Non-goal 1, Non-goal 2 and Non-goal 4: an app is online first, and work without a connection is out of scope (Scott, 2026-11-30 9:07 in the morning Central); the person, by check again, is the only one who reads a page again after a no answer (No answer 8). An answer is not a no answer: state-unavailable, storage-failure and a refusal, their messages and the values a form keeps on them, are Contact Layer's.
+NOTE: the owners — none for Non-goal 1, Non-goal 2 and Non-goal 4: an app is online first, and work without a connection is out of scope (Scott, 2026-11-30 9:07 in the morning Central); the person, by check again, is the only one who reads a page again after a no answer (No answer 8). An answer is not a no answer: state-unavailable, storage-failure and a refusal, their messages and the values a form keeps on them, are Contact Layer's; what a form does with its values once the render shows the success of a call of its action is the app's, and this atom's retention ends there (Invariant 1.2).
 
 ```
 Composition note 1: An app that picks Dropped Connection MUST name Dropped Connection in the app's page.
@@ -152,7 +153,7 @@ A derived render is acceptable when the following are provable from the render a
 Check 1: The render MUST call no action of the app placed on an unconfirmed page (Invariant 1.1).
 Check 2: EVERY form whose action met no answer MUST keep EVERY value the form holds, until the render shows the success of a call of the form's action (Invariant 1.2, No answer 10).
 Check 3: The render MUST show the success of a call of an action only where the app answered the call with the action's success (Invariant 1.3).
-Check 4: IF the render shows a page in answer to a call that met no answer THEN the page MUST show EXACTLY ONE no answer message (No answer 3, No answer 5, No answer 9, No answer 13, No answer 14).
+Check 4: IF the render shows a page in answer to a call that met no answer THEN the page MUST show EXACTLY ONE no answer message (No answer 3, No answer 5, No answer 9, No answer 13, No answer 14, No answer 15).
 Check 5: The render MUST show nothing of an answer of a call of an action that arrives after the call met no answer or while the call's page is unconfirmed, or of an answer of a call of the page's read that arrives after the call met no answer (No answer 10).
 Check 6: IF the page has a read THEN the no answer message MUST carry the check again control (No answer 6).
 Check 7: IF the page has no read THEN the no answer message MUST NOT carry the check again control (No answer 7).
@@ -198,11 +199,11 @@ Term terms: no answer, page's read, reply window, no answer message, check again
 ```
 status: doing
 formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Lean replaces the model layer
-last gate: 2026-12-01 — Final Critique 5, a full round, frozen at f30d8afd — foundational count 4, not clean
-foundational: 2026-12-01 — Final Critique 5 — the check again control was an action control of the page, so Unconfirmed 1 held it off on every unconfirmed page and no person's call could end the span; cured so the check again control stays on (Unconfirmed 1, Check 8)
-foundational: 2026-12-01 — Final Critique 5 — what a call of an action that answered while the page was unconfirmed did to the page was left to Contact Layer's answer back to idle, so one build took the page to idle with its controls on and a resend open; cured so the page stays unconfirmed (Unconfirmed 6, Check 9)
-foundational: 2026-12-01 — Final Critique 5 — No answer 12 read two ways on which form's unresolved no answer it clears, so a message beside one form went when another form's call answered; cured so only a call of a form with no other form keeping values clears it, and a non-form call excludes no form (No answer 12)
-foundational: 2026-12-01 — Final Critique 5 — a form's action and the page's read counted as having met no answer at one instant put the message beside the form in one build and at the top of the main region in another; cured so the message goes beside the form (No answer 5)
+last gate: 2026-12-01 — Final Critique 6, a delta round, frozen at dd898983 — foundational count 4, not clean
+foundational: 2026-12-01 — Final Critique 6 — No answer 5 read two ways on whether a form's call counted earlier still counts at a later read's no answer, so a page that had recovered showed no message in one build and one at the top in another; cured so the render counts a call as having met no answer at one instant only (Term reply window, No answer 5)
+foundational: 2026-12-01 — Final Critique 6 — No answer 12 read a form as keeping a value for as long as the value stood, after the success was shown, so a message could stand with no rule to take it away; cured so a form keeps only until the success is shown (No answer 12)
+foundational: 2026-12-01 — Final Critique 6 — an answer that came back by the window's end named no owner for coming back, so a page that was not running showed the success in one build and the no answer message in another; cured so the answer the page has taken in by the window's end is inside it (Term reply window)
+foundational: 2026-12-01 — Final Critique 6 — a no answer while the message stood at the top, or beside the form that called, had no rule for where the message goes, and a non-form no answer while it stood beside a form none; cured so the message stays beside its own form and goes to the top for every other no answer (No answer 13, No answer 14, No answer 15)
 
 retired labels: 2, listed in [the history](dropped-connection.hist.md)
 open: none

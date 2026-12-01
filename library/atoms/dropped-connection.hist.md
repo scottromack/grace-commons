@@ -18,6 +18,11 @@ The dated record of how [Dropped Connection](./dropped-connection.idd) got here,
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-01 — Final Critique 5, a full round, frozen at f30d8afd — foundational count 4, not clean
+  - foundational: 2026-12-01 — Final Critique 5 — the check again control was an action control of the page, so Unconfirmed 1 held it off on every unconfirmed page and no person's call could end the span; cured so the check again control stays on (Unconfirmed 1, Check 8)
+  - foundational: 2026-12-01 — Final Critique 5 — what a call of an action that answered while the page was unconfirmed did to the page was left to Contact Layer's answer back to idle, so one build took the page to idle with its controls on and a resend open; cured so the page stays unconfirmed (Unconfirmed 6, Check 9)
+  - foundational: 2026-12-01 — Final Critique 5 — No answer 12 read two ways on which form's unresolved no answer it clears, so a message beside one form went when another form's call answered; cured so only a call of a form with no other form keeping values clears it, and a non-form call excludes no form (No answer 12)
+  - foundational: 2026-12-01 — Final Critique 5 — a form's action and the page's read counted as having met no answer at one instant put the message beside the form in one build and at the top of the main region in another; cured so the message goes beside the form (No answer 5)
 - 2026-12-01 — Final Critique 4, a delta round, frozen at 1734bced — foundational count 1, not clean
   - foundational: 2026-12-01 — Final Critique 4 — a form's no answer beside a message already held beside another form showed the message at the top of the main region without taking the first away, so the page showed two where Check 4 requires exactly one, and one build kept both and another moved the one; cured so the message beside the other form is taken away (No answer 14)
 - 2026-12-01 — Final Critique 3, a delta round, frozen at c355a85c — foundational count 1, not clean
