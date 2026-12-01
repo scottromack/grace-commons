@@ -4,7 +4,7 @@
 import { randomUUID } from "node:crypto";
 import {
   Conflict, NoAnswer, StorageFailure, Unavailable, keyOf,
-  type Check, type Eq, type Found, type Plan, type Rec, type ReadSpec, type Store, type Table, type Write,
+  type Check, type Eq, type Found, type Plan, type Rec, type ReadSpec, type Snapshot, type Store, type Table, type Write,
 } from "./store.js";
 
 /** What an atom hands the runner: its generated service, table and read plans, and the runtime pieces. The table
@@ -82,7 +82,10 @@ export async function run(store: Store, atom: Atom, deps: Deps, action: string, 
 /** Make the reads a plan names, at one snapshot, in the plan's order; a read that depends on a record another read
  *  did not find is not made (its condition names nothing). Answers the records, each once, and a check per read. */
 export async function readPlan(store: Store, table: Table, plan: Plan, args: unknown[]) {
-  const snap = await store.snapshot();
+  return store.reading((snap) => readAt(store, snap, table, plan, args));
+}
+
+async function readAt(store: Store, snap: Snapshot, table: Table, plan: Plan, args: unknown[]) {
   const input = Object.fromEntries(plan.inputs.map((n, i) => [n, args[i]]));
   const found = new Map<string, Found | null>();
   const sets = new Map<string, Found[]>();

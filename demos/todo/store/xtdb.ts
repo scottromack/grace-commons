@@ -1,7 +1,10 @@
 // ai-built: the XTDB store (xtdb.sdd), the store contract on XTDB 2.2.1 over its Postgres wire port, with the
 // statements proved in ./proof/ (rounds/escalations.md, 2026-11-30, step 1 of the unit). XTDB keeps every version
-// by nature (Database 5) and runs write transactions one at a time in one order (Order 1), so the store reads at a
-// named snapshot, the runner decides, and the commit carries one ASSERT per read: what was read is still there.
+// by nature (Database 5) and runs write transactions one at a time in one order (Order 1). The store is the boring
+// baseline (unit `build: the XTDB store passes ten runs in a row`, Scott 2026-11-30 4:33 PM Central): one store, one
+// connection; a call's reads in one READ ONLY transaction on it, so they share the snapshot fixed at its first query;
+// its commit a plain synchronous COMMIT on the same connection, carrying one ASSERT per read. XTDB guarantees a query
+// on a connection sees every transaction submitted through that connection, so no token is set by hand.
 import postgres from "postgres";
 import {
   Conflict, NoAnswer, StorageFailure, Unavailable, cellOf, fromRow, toRow,
@@ -13,7 +16,7 @@ export type XtdbOptions = {
   port?: number;
   /** A prefix on every table name: one instance of a specification in one database (Database 7). */
   prefix?: string;
-  /** A client to share, so many instances use one pool of connections. */
+  /** A client whose host and port the store connects to. The store never shares its connection: it opens its own. */
   sql?: postgres.Sql;
 };
 
@@ -23,22 +26,23 @@ const VERSION = "CAST(_system_from AS VARCHAR)";
 /** A connection that broke: the database's answer never reached us. */
 const LOST = /CONNECTION_(CLOSED|ENDED|DESTROYED)|ECONNRESET|EPIPE|ETIMEDOUT|ECONNREFUSED/;
 
-type XSnap = Snapshot & ({ token: string } | { asOf: string });
+/** A call's reads (the open READ ONLY transaction they share), the latest commit, or a past commit (Database 8). */
+type XSnap = Snapshot & { conn?: postgres.ReservedSql; live?: boolean; asOf?: string };
+type Exec = Pick<postgres.Sql, "unsafe" | "typed">;
 
 export const connect = (o: { host?: string; port?: number } = {}): postgres.Sql =>
   postgres({ host: o.host ?? "127.0.0.1", port: o.port ?? 5432, database: "xtdb", fetch_types: false, prepare: false,
              onnotice: () => {}, max: 8, connect_timeout: 5, idle_timeout: 2 });
 
 export class XtdbStore implements Store {
+  /** The store's one connection (max 1): every statement of every call runs on it, one call's at a time. */
   readonly sql: postgres.Sql;
-  private readonly own: boolean;
   private readonly prefix: string;
-  /** The await token of the latest commit this store acknowledged: a later snapshot is at or after it. */
-  private await: { position: number; token: string } | null = null;
 
   constructor(o: XtdbOptions = {}) {
-    this.own = !o.sql;
-    this.sql = o.sql ?? connect(o);
+    const opt = (o.sql as any)?.options;
+    this.sql = postgres({ host: o.host ?? opt?.host?.[0] ?? "127.0.0.1", port: o.port ?? opt?.port?.[0] ?? 5432,
+      database: "xtdb", fetch_types: false, prepare: false, onnotice: () => {}, max: 1, connect_timeout: 5, idle_timeout: 2 });
     this.prefix = o.prefix ?? "";
     if (this.prefix && !NAME.test(this.prefix)) throw new Error(`not a table prefix: ${this.prefix}`);
   }
@@ -53,8 +57,8 @@ export class XtdbStore implements Store {
     if (!c || !NAME.test(c.column)) throw new Error(`no column for ${field}`);
     return c.column;
   }
-  private bind(s: any, v: string | null) {
-    return v === null ? null : s.typed(v, 25);
+  private bind(s: Exec, v: string | null) {
+    return v === null ? null : s.typed(v as any, 25);
   }
 
   async declare(table: Table): Promise<void> {
@@ -74,44 +78,60 @@ export class XtdbStore implements Store {
     });
   }
 
+  /** The latest commit: a read at it reads, on the store's connection, every transaction submitted through it. The
+   *  database is asked once, so a store it does not answer throws Unavailable here (Read 1). */
   async snapshot(): Promise<Snapshot> {
+    await this.read(this.sql, `SELECT 1 AS up`, [], true);
+    return { name: "latest" };
+  }
+
+  /** A call's reads, at one snapshot: one READ ONLY transaction on the store's connection, open while `reads` runs
+   *  and closed after, whatever it answers. No other call's statement runs on the connection meanwhile. A reader on
+   *  another connection than a commit's is handed that commit's token (`after`) and sets it first, so XTDB waits
+   *  until the commit is indexed before the first read fixes the snapshot (./proof/01); the store itself never waits. */
+  async reading<T>(reads: (snap: Snapshot) => Promise<T>, after?: string): Promise<T> {
+    if (after !== undefined && !TOKEN.test(after)) throw new Unavailable(`not an await token: ${after}`);
+    let conn: postgres.ReservedSql | undefined;
     try {
-      const c = await this.sql.reserve();
-      try {
-        if (this.await) await c.unsafe(`SET AWAIT_TOKEN = '${this.await.token}'`);
-        const [{ snapshot_token: token }] = await c.unsafe(`SHOW SNAPSHOT_TOKEN`);
-        if (!TOKEN.test(token)) throw new Error(`an unexpected snapshot token ${token}`);
-        return { name: token, token } as XSnap;
-      } finally {
-        c.release();
-      }
+      conn = await this.sql.reserve();
+      if (after !== undefined) await conn.unsafe(`SET AWAIT_TOKEN = '${after}'`);
+      await conn.unsafe(`BEGIN READ ONLY`);
     } catch (e) {
+      conn?.release();
       throw new Unavailable(String((e as Error).message));
+    }
+    const snap: XSnap = { name: "reads", conn, live: true };
+    try {
+      return await reads(snap);
+    } finally {
+      snap.live = false;
+      await conn.unsafe(`COMMIT`).catch(() => {});
+      conn.release();
     }
   }
 
   async snapshotAt(position: number): Promise<Snapshot> {
     if (!Number.isSafeInteger(position)) throw new Unavailable(`not a commit position: ${position}`);
-    const rows = await this.read(`SELECT CAST(system_time AS VARCHAR) AS t FROM xt.txs WHERE _id = ${position} AND committed = true`, [], true);
+    const rows = await this.read(this.sql, `SELECT CAST(system_time AS VARCHAR) AS t FROM xt.txs WHERE _id = ${position} AND committed = true`, [], true);
     if (!rows.length) throw new Unavailable(`no commit at ${position}`);
     const asOf = String(rows[0].t).replace(/\[UTC\]$/, "");
     return { name: `asof:${asOf}`, asOf } as XSnap;
   }
 
-  /** A read at a snapshot: a token reads by SETTING, a past commit by FOR SYSTEM_TIME AS OF. */
+  /** A read at a snapshot: a call's in its open READ ONLY transaction, the latest on the store's connection, a past
+   *  commit by FOR SYSTEM_TIME AS OF. */
   private async at(snap: Snapshot, table: Table, cols: string, where: string, params: (string | null)[], order = "") {
     const s = snap as XSnap;
-    if ("token" in s) {
-      if (!TOKEN.test(s.token)) throw new Unavailable("not a snapshot token");
-      return this.read(`SETTING SNAPSHOT_TOKEN = '${s.token}' SELECT ${cols} FROM ${this.t(table)} AS t${where}${order}`, params);
-    }
-    return this.read(`SELECT ${cols} FROM ${this.t(table)} FOR SYSTEM_TIME AS OF CAST($${params.length + 1} AS TIMESTAMP WITH TIME ZONE) AS t${where}${order}`,
-      [...params, s.asOf]);
+    const on: Exec = s.conn && s.live ? s.conn : this.sql;
+    if (s.asOf !== undefined)
+      return this.read(on, `SELECT ${cols} FROM ${this.t(table)} FOR SYSTEM_TIME AS OF CAST($${params.length + 1} AS TIMESTAMP WITH TIME ZONE) AS t${where}${order}`,
+        [...params, s.asOf]);
+    return this.read(on, `SELECT ${cols} FROM ${this.t(table)} AS t${where}${order}`, params);
   }
 
-  private async read(text: string, params: (string | null)[], system = false): Promise<any[]> {
+  private async read(on: Exec, text: string, params: (string | null)[], system = false): Promise<any[]> {
     try {
-      const rows = await this.sql.unsafe(text, params.map((p) => this.bind(this.sql, p)) as any[]);
+      const rows = await on.unsafe(text, params.map((p) => this.bind(on, p)) as any[]);
       return rows.map((r: any) => ({ ...r }));
     } catch (e) {
       // A table no record has carried reads as empty: no record of it stands at any commit.
@@ -189,9 +209,8 @@ export class XtdbStore implements Store {
       await c.unsafe(`COMMIT`);
       const [tx] = await c.unsafe(`SHOW LATEST_SUBMITTED_TX`);
       if (!tx || tx.committed !== true) throw new StorageFailure(`the commit did not commit: ${tx?.error ?? "no answer"}`);
-      const position = Number(tx.tx_id);
-      if (!this.await || position > this.await.position) this.await = { position, token: tx.await_token };
-      return { position };
+      if (typeof tx.await_token !== "string" || !TOKEN.test(tx.await_token)) throw new StorageFailure(`no await token for commit ${tx.tx_id}`);
+      return { position: Number(tx.tx_id), token: tx.await_token };
     } catch (e) {
       const err = e as any;
       // the connection goes back to the pool outside any transaction, whatever failed
@@ -209,7 +228,7 @@ export class XtdbStore implements Store {
   async history(table: Table, key: string): Promise<Version[]> {
     // Every system-time version, read at the valid time now: each version as its commit wrote it. A version whose
     // commit took the record out reads as no row; the gap between two rows' system times shows it.
-    const rows = await this.read(`SELECT *, ${VERSION} AS _version, CAST(_system_to AS VARCHAR) AS _until FROM ${this.t(table)} ` +
+    const rows = await this.read(this.sql, `SELECT *, ${VERSION} AS _version, CAST(_system_to AS VARCHAR) AS _until FROM ${this.t(table)} ` +
       `FOR ALL SYSTEM_TIME WHERE _id = $1 ORDER BY _system_from`, [key]);
     const out: Version[] = [];
     for (const [i, r] of rows.entries()) {
@@ -221,11 +240,11 @@ export class XtdbStore implements Store {
   }
 
   async positions(): Promise<number[]> {
-    const rows = await this.read(`SELECT _id FROM xt.txs WHERE committed = true ORDER BY _id`, [], true);
+    const rows = await this.read(this.sql, `SELECT _id FROM xt.txs WHERE committed = true ORDER BY _id`, [], true);
     return rows.map((r) => Number(r._id));
   }
 
   async close(): Promise<void> {
-    if (this.own) await this.sql.end();
+    await this.sql.end();
   }
 }

@@ -29,7 +29,7 @@ References:
   ./store.test.sdd
 
 Exposes:
-  Store: declare, snapshot, snapshotAt, readKey, readSet, commit, history, positions, close
+  Store: declare, snapshot, reading, snapshotAt, readKey, readSet, commit, history, positions, close
   Table, Plan, ReadSpec: an atom's table and read plans, generated
   Check: version, absent, set; Write: put, remove, erase, append
   Unavailable, Conflict, StorageFailure, NoAnswer
@@ -51,6 +51,7 @@ Must:
   Read 4: a commit the database refuses throws StorageFailure and none of its writes is visible; a refusal never reaches a commit (runner.sdd).
   Read 5: a set read answers its records in one order: by the commit that first wrote the record, then by key.
   Read 6: a set read answers every record its conditions match, at one snapshot, with no cap.
+  A call's reads: reading(reads) hands reads one snapshot, and every read made at it while reads runs is at that one moment of the database (Database 2).
   Read 7: a commit keeps every write an admitted call asks, its journal record included.
 
 Must not:

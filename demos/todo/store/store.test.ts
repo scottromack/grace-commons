@@ -63,6 +63,20 @@ test("Database 3: an acknowledged commit is read by every later snapshot and by 
   await o.close();
 });
 
+test("Database 3: callers on many handles, each reading on another handle than it wrote on with the commit's token, read every write: 1000 times", async () => {
+  const s = fresh(); await s.declare(T);
+  const hs = [s, ...Array.from({ length: 7 }, () => again(s))];
+  await Promise.all(Array.from({ length: 8 }, async (_, c) => {
+    for (let i = 0; i < 125; i++) {
+      const w = hs[(c + i) % 8], r = hs[(c + i + 1 + (i % 7)) % 8];
+      const { token } = await w.commit([put(thing(`k${c}`, "l1", "open", `n${i}`))], []);
+      const f = await r.reading((snap) => r.readKey(snap, T, `k${c}`), token);
+      assert.equal(f?.record.note.value, `n${i}`, `caller ${c}, write ${i}: read back on another handle`);
+    }
+  }));
+  for (const h of hs.slice(1)) await h.close();
+});
+
 test("Database 3: a committed write survives a restart of the database", { skip: kind === "xtdb" && !process.env.XTDB_CONTAINER }, async () => {
   const s = fresh(); await s.declare(T);
   await s.commit([put(thing("kept"))], []);

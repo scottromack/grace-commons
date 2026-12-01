@@ -42,8 +42,10 @@ export type Write =
   | { kind: "erase"; table: Table; key: string }
   | { kind: "append"; journal: string; id: string; event: Rec };
 
-/** A commit's position in the one order every reader reads (Order 1). Positions only increase. */
-export type Committed = { position: number };
+/** A commit's position in the one order every reader reads (Order 1), which only increases, and its token: handed to
+ *  a reader on another connection than the commit's (a page's next read, through the reply), it makes that reader's
+ *  snapshot at or after this commit (Database 3). */
+export type Committed = { position: number; token: string };
 
 /** A version of a record as it stood at the commit that wrote it (Database 5); `record` is null where that commit
  *  took the record out. */
@@ -67,6 +69,10 @@ export interface Store {
   declare(table: Table): Promise<void>;
   /** Name the current moment, at or after every commit this store has acknowledged (Database 2, Database 3). */
   snapshot(): Promise<Snapshot>;
+  /** Make a call's reads at one snapshot: `reads` is handed it and every read it makes is at that one moment; the
+   *  snapshot holds only while `reads` runs (Database 2), and is at or after the commit whose token `after` is, where
+   *  one is handed (Database 3). Throws Unavailable where the database does not answer. */
+  reading<T>(reads: (snap: Snapshot) => Promise<T>, after?: string): Promise<T>;
   /** Name the moment of a past commit, to read the state as it stood there (Database 8). */
   snapshotAt(position: number): Promise<Snapshot>;
   /** The record with this key at the snapshot, and its version, or null where none stands. */

@@ -44,13 +44,22 @@ test("06: a commit of a check and writes answers its position and await token", 
   await tx("06-commit-writes-with-checks.sql", [[], ["b"], ["b", "l1", "open"], ["none"], [], []]);
 });
 
-test("01, 02: a read at a named snapshot answers the record as it stood when the snapshot was named", { skip: !on }, async () => {
-  const [, [{ snapshot_token }]] = await tx("01-name-a-snapshot.sql", [[], []], { "<await token>": "" }).catch(async () =>
-    [null, await sql!.unsafe("SHOW SNAPSHOT_TOKEN")]);
-  await sql!.begin((t) => t.unsafe(`INSERT INTO ${table} RECORDS {_id: 'a', list: 'l1', state: 'shut', note: NULL}`));
-  const [rows] = await tx("02-read-at-the-snapshot.sql", [["a"]], { "<snapshot token>": snapshot_token });
-  assert.equal(rows[0].state, "open");
-  assert.match(rows[0]._version, /\.\d{6}Z/); // microseconds, kept as text
+test("01, 02: a call's reads in one READ ONLY transaction answer the record as it stood at the first read", { skip: !on }, async () => {
+  // the await token of the latest commit, read on another connection than the one the reads run on
+  const [{ await_token }] = await sql!.unsafe("SHOW LATEST_SUBMITTED_TX");
+  const c = await sql!.reserve();
+  try {
+    for (const [i, s] of stmts("01-name-a-snapshot.sql", { "<await token>": await_token }).entries())
+      await c.unsafe(s, (i === 2 ? [T(c, "a")] : []) as any[]);
+    // another connection commits a change between the call's first read and its next
+    await sql!.begin((t) => t.unsafe(`INSERT INTO ${table} RECORDS {_id: 'a', list: 'l1', state: 'shut', note: NULL}`));
+    const [rows] = await Promise.all(stmts("02-read-at-the-snapshot.sql").map((s, i) => c.unsafe(s, (i === 0 ? [T(c, "a")] : []) as any[])));
+    assert.equal(rows[0].state, "open");
+    assert.match(rows[0]._version, /\.\d{6}Z/); // microseconds, kept as text
+  } finally {
+    await c.unsafe("ROLLBACK").catch(() => {});
+    c.release();
+  }
 });
 
 test("03: a version check holds on the version read and fails once another commit wrote the record", { skip: !on }, async () => {

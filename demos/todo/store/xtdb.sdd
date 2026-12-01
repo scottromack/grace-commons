@@ -6,7 +6,7 @@ Spec: XTDB store (adapter)
 Platform: XTDB 2.2.1 (ghcr.io/xtdb/xtdb, digest 9d16fd47), postgres 4.1.1
 
 Purpose:
-  The store contract on XTDB: a read at a named snapshot (SETTING SNAPSHOT_TOKEN), a commit on one reserved connection carrying one ASSERT per read, and the commit's position and await token read after COMMIT on the same connection.
+  The store contract on XTDB, the boring baseline (unit `build: the XTDB store passes ten runs in a row`, Scott 2026-11-30 4:33 PM Central): one store, one connection; a call's reads in one READ ONLY transaction on it; its commit a plain synchronous COMMIT on the same connection carrying one ASSERT per read, and the commit's position read after COMMIT on it.
 
 Structure:
   ./proof/
@@ -33,11 +33,15 @@ Must:
   Read and compare a record's version as text: _system_from keeps microseconds, which a JavaScript Date drops.
   Declare a table by a placeholder written and erased in one transaction, so no commit shows it in any version.
   Bind every parameter of a write transaction with its type.
-  Set the await token of the latest acknowledged commit before naming a snapshot, so a call reads every write acknowledged before it.
+  Run every statement of a store on its own one connection, never a pool's: XTDB guarantees a query on a connection sees every transaction submitted through that connection, and another connection only likely.
+  Make a call's reads (reading) in one READ ONLY transaction, so they share the snapshot fixed at its first query, and close it when the reads end, whatever they answer.
+  Commit with a plain COMMIT, which waits for indexing: never COMMIT ASYNC, and no setting of the store, the driver or the container asks for it.
   Map a failed ASSERT (P0004) to Conflict; any other failure before or at COMMIT to StorageFailure; a connection lost once COMMIT was sent to NoAnswer.
   Return every connection to the pool outside any transaction.
-  Run its tests on a fresh container started by xtdb.sh and removed after.
+  Run its tests on a fresh container started by xtdb.sh and removed after, one container to a run on a port no other run holds; start never removes a container it did not start.
+  Give the container's JVM a heap and direct memory that fit inside the Colima VM with room to spare (768 MB and 512 MB in 2 GiB).
 
 Must not:
   Read inside a write transaction: XTDB makes a transaction that starts with a query read-only.
+  Set a snapshot token or an await token by hand, or sleep, poll or retry for a read that missed a write: on one connection after a synchronous COMMIT none is needed, and a read that still misses one is XTDB's to answer, kept in ./proof/.
   Hold an atom's table but by its generated Table.

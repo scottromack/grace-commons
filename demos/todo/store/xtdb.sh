@@ -4,25 +4,39 @@
 #
 #   bash store/xtdb.sh start    start it on 127.0.0.1:$XTDB_PORT (default 5439) and wait for its wire port
 #   bash store/xtdb.sh stop     remove it
-#   bash store/xtdb.sh run CMD  start it, run CMD with XTDB_PORT set, remove it; exits with CMD's status
+#   bash store/xtdb.sh run CMD  start it on a port no other run holds (from 5439 up, or $XTDB_PORT), run CMD with
+#                               XTDB_PORT set, remove it; exits with CMD's status
+#
+# One container to a run, on a port of its own: start never removes a container it did not start, so a second run
+# cannot take the first one's database away mid-run (unit `build: the XTDB store passes ten runs in a row`). The JVM
+# fits inside the 2 GiB Colima VM with room to spare: a 768 MB heap and 512 MB of direct memory for Arrow's buffers.
 set -euo pipefail
 IMAGE="ghcr.io/xtdb/xtdb@sha256:9d16fd47d212872de8da490830a0943079c2cf415222af2585ac4d8019f8368c"   # 2.2.1
-NAME="grace-todo-xtdb-${XTDB_PORT:-5439}"
-export XTDB_PORT="${XTDB_PORT:-5439}"
-export XTDB_CONTAINER="$NAME"
+JAVA_OPTS="-Xmx768m -XX:MaxDirectMemorySize=512m"
+name() { echo "grace-todo-xtdb-$1"; }
+held() { docker ps -a --format '{{.Names}}' | grep -qx "$(name "$1")"; }
 start() {
-  docker rm -f "$NAME" >/dev/null 2>&1 || true
-  docker run -d --rm --name "$NAME" -p "127.0.0.1:$XTDB_PORT:5432" -e JDK_JAVA_OPTIONS=-Xmx2g "$IMAGE" >/dev/null
+  if held "$XTDB_PORT"; then
+    echo "another run holds $(name "$XTDB_PORT"); set XTDB_PORT to another port, or 'bash store/xtdb.sh stop' a stale one" >&2
+    return 1
+  fi
+  docker run -d --rm --name "$(name "$XTDB_PORT")" -p "127.0.0.1:$XTDB_PORT:5432" -e JDK_JAVA_OPTIONS="$JAVA_OPTS" "$IMAGE" >/dev/null
   for _ in $(seq 1 90); do
-    docker logs "$NAME" 2>&1 | grep -q 'Node started' && return 0
+    docker logs "$(name "$XTDB_PORT")" 2>&1 | grep -q 'Node started' && return 0
     sleep 1
   done
-  echo "XTDB did not start" >&2; docker logs "$NAME" 2>&1 | tail -5 >&2; return 1
+  echo "XTDB did not start" >&2; docker logs "$(name "$XTDB_PORT")" 2>&1 | tail -5 >&2; stop; return 1
 }
-stop() { docker rm -f "$NAME" >/dev/null 2>&1 || true; }
+stop() { docker rm -f "$(name "$XTDB_PORT")" >/dev/null 2>&1 || true; }
+free_port() {
+  for p in $(seq 5439 5458); do
+    held "$p" || { echo "$p"; return 0; }
+  done
+  echo "no free port from 5439 to 5458" >&2; return 1
+}
 case "${1:-}" in
-  start) start ;;
-  stop) stop ;;
-  run) shift; start; trap stop EXIT; "$@" ;;
+  start) export XTDB_PORT="${XTDB_PORT:-5439}"; start ;;
+  stop) export XTDB_PORT="${XTDB_PORT:-5439}"; stop ;;
+  run) shift; export XTDB_PORT="${XTDB_PORT:-$(free_port)}"; start; export XTDB_CONTAINER="$(name "$XTDB_PORT")"; trap stop EXIT; "$@" ;;
   *) echo "usage: bash store/xtdb.sh start|stop|run CMD" >&2; exit 2 ;;
 esac

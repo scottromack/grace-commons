@@ -30,6 +30,11 @@ export class MemoryStore implements Store {
     return { name: `m${position}`, position } as MemSnap;
   }
 
+  /** One image answers every handle, so every snapshot is after every commit and a token waits for nothing. */
+  async reading<T>(reads: (snap: Snapshot) => Promise<T>, _after?: string): Promise<T> {
+    return reads(await this.snapshot());
+  }
+
   async snapshotAt(position: number): Promise<Snapshot> {
     this.reachable();
     if (!Number.isInteger(position) || position < 0 || position > this.image.position) throw new Unavailable(`no commit at ${position}`);
@@ -89,7 +94,7 @@ export class MemoryStore implements Store {
     for (const [name, t] of staged) this.image.tables.set(name, t);
     for (const [name, j] of journals) this.image.journals.set(name, j);
     this.image.position = position;
-    return { position };
+    return { position, token: String(position) };
   }
 
   async history(table: Table, key: string): Promise<Version[]> {

@@ -25,7 +25,7 @@ Exposes:
 
 Must:
   Read the clock and the id once per call and hand them in; the generated code reads neither (the pipeline's injection rule).
-  Make every read of a call at one snapshot, in the plan's order; a read whose condition names a record another read did not find is not made.
+  Make every read of a call at one snapshot, the one store.reading hands it, in the plan's order; a read whose condition names a record another read did not find is not made.
   Read 1: answer state-unavailable where a read fails, ahead of every refusal, and decide nothing.
   Read 3: write nothing for a call whose read failed.
   Read 4: never commit for a refusal; answer storage-failure where the commit fails, with none of the call's writes visible.
