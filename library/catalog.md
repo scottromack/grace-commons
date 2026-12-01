@@ -70,7 +70,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints credential id. Needs key actor id. Offers key credential id; follow-up Verify.
 
-**[Dropped Connection](./atoms/dropped-connection.idd)** (227 lines). Dropped Connection is what an app's render does when a person's connection drops: each call counted as having met no answer shows one message, beside the control that made the call, keeps what the person typed, and, where the page has a read, sends nothing more from that page until the person taps check again and the page's read answers the page's records inside the reply window.
+**[Dropped Connection](./atoms/dropped-connection.idd)** (224 lines). Dropped Connection is what an app's render does when a person's connection drops: each call counted as having met no answer shows one message, beside the control that made the call or, where the call is the page's read, at the top of the main region of the page (No answer 5), keeps what the person typed, and, where the page has a read, sends nothing more from that page until the person taps check again and the page's read answers the page's records inside the reply window.
 
 - No bond lines yet.
 
