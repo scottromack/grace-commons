@@ -2,10 +2,15 @@
 """Lower an atom's table and the read plan of each of its actions, from the atom, for the store contract (unit
 `build: the store contract, two stores and the runner, Task on XTDB`, step 4; assets/design/database-layer.md).
 
-    python3 tools/grace/lower_store.py library/atoms/task.idd demos/todo/task/gen/task_store.ts
+    python3 tools/grace/lower_store.py library/atoms/task.idd demos/todo/task/gen/task_store.ts [Action ...]
+
+Named actions plan those only, as lower_actions.py lowers those only (an atom built over sittings).
 
 The table is the atom's record as lower_types.py lowers it (Execution Contract, Data layer contract): one table per
-record type, one column per field and no other, the key field as the table's key. A field's kind is read from its
+record type, one column per field and no other, the key field as the table's key. An owner's rows kept one per <noun>
+(lower_types.per_rows: Event Log's next sequence number, one for each stream) are another table, keyed by the <noun>'s
+field and named in `tables` by the tag the generated Write gives a row of it; a read of the Read's list of those rows
+names that table. A field's kind is read from its
 lowered type: text, an optional text (absent until its transition, so the column is nullable), or a member of a
 union (the status column).
 
@@ -13,7 +18,8 @@ A read plan is read off the terms lower_actions.py lowers, never written: every 
 list is the records the transaction read (`read.<records>`) is one read the action makes of the database. Its
 predicate is split at `logic.and` into conjuncts and at `logic.or` into arms; a conjunct `<field of the record>
 EQUALS <value>` is a condition the store's read takes, where the value is an input of the call, a member of a union,
-or a field of a record another read of the same call found (the read it depends on). Every other conjunct (a
+or a field of a record another read of the same call found (the read it depends on). A value the app supplies at the seam (`read.<supplied>`)
+is a fourth. Every other conjunct (a
 normalized match, a window) is decided by the generated code over what the read answers, which is at least every
 record that code can admit. A read whose arm carries no such condition, or whose value is none of the three, stops
 the lowering: it would read the whole table, and no rule of the atom asks that.
@@ -49,11 +55,7 @@ def unannotate(t):
 
 
 # ---- the table ---------------------------------------------------------------------------------------------
-def table(page: Path, lw: Lowering) -> dict:
-    mod = LT.lower(page)
-    defs = {d["type"]["name"]: unannotate(d["type"]["body"]["body"]) for d in mod["definitions"] if "type" in d}
-    rec = defs[lw.rec_t]
-    key = LT.lower_camel(lw.lx.fields[lw.key])
+def columns(rec: dict, defs: dict, key: str) -> list[dict]:
     cols = []
     for f in rec["record"]:
         t = unannotate(f["type"])
@@ -61,6 +63,10 @@ def table(page: Path, lw: Lowering) -> dict:
             kind = {"kind": "text"}
         elif isinstance(t, dict) and "optional" in t and unannotate(t["optional"]) == {"literal": "string"}:
             kind = {"kind": "optional"}
+        elif t == {"literal": {"integer": "int32"}}:
+            kind = {"kind": "int"}
+        elif t == {"literal": "binary"}:
+            kind = {"kind": "bytes"}
         elif isinstance(t, dict) and "variable" in t and "union" in defs.get(t["variable"], {}):
             members = [m["name"] for m in defs[t["variable"]]["union"]]
             if any(m["type"] != "unit" for m in defs[t["variable"]]["union"]):
@@ -69,10 +75,30 @@ def table(page: Path, lw: Lowering) -> dict:
         else:
             raise NoForm(f["name"], f"a field of a type no column holds yet: {json.dumps(t)[:80]}")
         cols.append({"field": f["name"], "column": "_id" if f["name"] == key else snake(f["name"]), **kind})
+    return cols
+
+
+def table(page: Path, lw: Lowering) -> dict:
+    mod = LT.lower(page)
+    defs = {d["type"]["name"]: unannotate(d["type"]["body"]["body"]) for d in mod["definitions"] if "type" in d}
+    key = LT.lower_camel(lw.lx.fields[lw.key])
+    cols = columns(defs[lw.rec_t], defs, key)
     records = LT.lower_camel(lw.lx.record) + "s"
     # the fields of the generated Read (lower_actions.py, runtime_types): what the runner hands each call
     read = {"now": "now", "allocated": "allocated" + LT.camel(lw.key), "records": records}
     return {"name": snake(records), "record": lw.lx.record, "key": key, "columns": cols, "read": read}
+
+
+def row_tables(page: Path, lw: Lowering) -> dict:
+    """The tables of an owner's rows, one per <noun>, by the generated Write's tag for a row of each."""
+    mod = LT.lower(page)
+    defs = {d["type"]["name"]: unannotate(d["type"]["body"]["body"]) for d in mod["definitions"] if "type" in d}
+    out = {}
+    for (owner, noun), r in sorted(lw.rows.items()):
+        key = LT.lower_camel(lw.lx.fields[noun])
+        out[r["tag"]] = {"name": snake(r["records"]), "record": f"{owner} {noun}", "key": key,
+                         "columns": columns(defs[r["type"]], defs, key), "read": {"records": r["records"]}}
+    return out
 
 
 # ---- the read plans ------------------------------------------------------------------------------------------
@@ -92,14 +118,24 @@ def prim_name(f: dict) -> str | None:
 
 
 class Plans:
-    def __init__(self, lw: Lowering, tbl: dict):
+    def __init__(self, lw: Lowering, tbl: dict, others: dict | None = None):
         self.lw, self.tbl = lw, tbl
         self.records = LT.lower_camel(lw.lx.record) + "s"
         self.fields = {c["field"] for c in tbl["columns"]}
+        # a Read list of another table's rows -> (that table's tag, its row type)
+        self.others = {lw.rows[k]["records"]: (lw.rows[k]["tag"], lw.rows[k]["type"]) for k in lw.rows
+                       if lw.rows[k]["tag"] in (others or {})}
+
+    def list_of(self, t: dict) -> str | None:
+        """The Read list a term reads (`read.<records>`), the atom's records or another table's rows."""
+        f, args = unapp(t)
+        if "project" in f and f["project"]["typeName"] == self.lw.read_t and args == [{"variable": "read"}] \
+                and (f["project"]["fieldName"] == self.records or f["project"]["fieldName"] in self.others):
+            return f["project"]["fieldName"]
+        return None
 
     def is_read_records(self, t: dict) -> bool:
-        f, args = unapp(t)
-        return f == {"project": {"typeName": self.lw.read_t, "fieldName": self.records}} and args == [{"variable": "read"}]
+        return self.list_of(t) is not None
 
     def plan(self, term: dict) -> dict:
         sig = term["signature"]["parameters"]
@@ -164,6 +200,10 @@ class Plans:
             return None
         lam = unannotate(args[0])["lambda"]
         p = lam["parameter"]
+        lst = self.list_of(args[1])
+        other = self.others.get(lst)
+        self.row_t = other[1] if other else self.lw.rec_t
+        key = self.others_key[other[0]] if other else self.tbl["key"]
         arms = [self.conjuncts(a, p, scope) for a in self.arms(lam["body"])]
         for arm in arms:
             if not arm:
@@ -171,8 +211,8 @@ class Plans:
         out = []
         for arm in arms:
             arm = sorted(arm, key=lambda c: (c["field"], json.dumps(c["from"], sort_keys=True)))
-            kind = "key" if [c["field"] for c in arm] == [self.tbl["key"]] and prim_name(f) == "lists.find" else "set"
-            read = {"kind": kind, "where": arm}
+            kind = "key" if [c["field"] for c in arm] == [key] and prim_name(f) == "lists.find" else "set"
+            read = {"kind": kind, "where": arm, **({"table": other[0]} if other else {})}
             deps = sorted({c["from"]["read"] for c in arm if "read" in c["from"]})
             if deps:
                 read["after"] = deps
@@ -207,7 +247,8 @@ class Plans:
 
     def field_of(self, t: dict, var: str) -> str | None:
         f, args = unapp(t)
-        if "project" in f and f["project"]["typeName"] == self.lw.rec_t and args == [{"variable": var}]:
+        if "project" in f and f["project"]["typeName"] == getattr(self, "row_t", self.lw.rec_t) \
+                and args == [{"variable": var}]:
             return f["project"]["fieldName"]
         return None
 
@@ -222,15 +263,19 @@ class Plans:
             v = unannotate(args[0]).get("variable")
             if v in scope:
                 return {"read": scope[v], "field": f["project"]["fieldName"]}
+        if "project" in f and f["project"]["typeName"] == self.lw.read_t and args == [{"variable": "read"}] \
+                and f["project"]["fieldName"] in {LT.lower_camel(t) for t in self.lw.supplied}:
+            return {"seam": f["project"]["fieldName"]}  # a value the app supplies at the seam
         return None
 
 
-def plans(lw: Lowering, tbl: dict) -> dict:
-    mods, report = lw.module(list(lw.lx.actions))
+def plans(lw: Lowering, tbl: dict, others: dict | None = None, names: list[str] | None = None) -> dict:
+    mods, report = lw.module(names or list(lw.lx.actions))
     if report["stopped"]:
         raise NoForm(next(iter(report["stopped"])), "an action the lowering stopped on has no read plan")
     svc = next(m for m in mods if m["name"] == lw.svc)
-    pl = Plans(lw, tbl)
+    pl = Plans(lw, tbl, others)
+    pl.others_key = {tag: t["key"] for tag, t in (others or {}).items()}
     out = {}
     for d in svc["definitions"]:
         name = d["term"]["name"].split(".")[-1]
@@ -239,7 +284,7 @@ def plans(lw: Lowering, tbl: dict) -> dict:
     return out
 
 
-def emit(page: Path, tbl: dict, pls: dict) -> str:
+def emit(page: Path, tbl: dict, pls: dict, others: dict | None = None) -> str:
     j = lambda x: json.dumps(x, ensure_ascii=False)
     lines = ["// Note: this is an automatically generated file. Do not edit.",
              f"// Generated from library/atoms/{page.name} by tools/grace/lower_store.py: the atom's table (Execution",
@@ -253,21 +298,25 @@ def emit(page: Path, tbl: dict, pls: dict) -> str:
     for n, p in pls.items():
         lines.append(f"  {n}: {j(p)},")
     lines.append("};")
+    if others:
+        lines += ["", "// the atom's other tables, by the tag the generated Write gives a row of each (runner.ts, Atom.tables)",
+                  f"export const tables: Record<string, Table & {{ read: {{ records: string }} }}> = {j(others)};"]
     return "\n".join(lines) + "\n"
 
 
 def main(argv: list[str]) -> int:
-    page, out = Path(argv[1]), Path(argv[2])
+    page, out, names = Path(argv[1]), Path(argv[2]), argv[3:]
     p = subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(page)],
                        capture_output=True, text=True, check=True)
     lw = Lowering(page, json.loads(p.stdout))
     try:
         tbl = table(page, lw)
-        pls = plans(lw, tbl)
+        others = row_tables(page, lw)
+        pls = plans(lw, tbl, others, names)
     except NoForm as e:
         print(f"stopped at {e.label}: {e.what}", file=sys.stderr)
         return 1
-    out.write_text(emit(page, tbl, pls), encoding="utf-8")
+    out.write_text(emit(page, tbl, pls, others), encoding="utf-8")
     for n, pl in pls.items():
         print(f"{n}: " + "; ".join(f"{r['name']} {r['kind']} " + ", ".join(
             f"{c['field']}={list(c['from'].values())[0] if len(c['from']) == 1 else c['from']['read'] + '.' + c['from']['field']}"

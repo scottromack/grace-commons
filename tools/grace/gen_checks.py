@@ -117,15 +117,113 @@ def predicate(lx: R.Lexicon, body: str, edit_action: str | None) -> str:
     raise Stop(f"a Check in no form: {body!r}")
 
 
+def seam_predicate(lx: R.Lexicon, body: str, sv: str, sf: str) -> str | None:
+    """Checks over an atom with a value the app supplies at the seam (Event Log): the forms read the recorded
+    calls (h.calls: each call's name, arguments, supplied values, the store before it, and its answer) and the
+    records in the order they landed (h.order). sv: the supplied value's name in the call; sf: the record's field
+    it fills. None where no form here reads the Check."""
+    rec, F = re.escape(lx.record), alt(lx.fields)
+    acts = {a.name: GT.fn_name(a.sig) for a in lx.actions.values()}
+    query_act = next((a for a in lx.actions.values() if lx.records in a.answers), None)
+    by_key = next((a for a in lx.actions.values() if a.answers[:1] == [lx.record] and len(a.answers) == 2), None)
+    q = json.dumps(query_act.name) if query_act else None
+    seq = next((f for f in lx.fields if f.endswith("sequence number") and f in lx.fields), None)
+    key, sfc = cf(lx, lx.key), cf(lx, sf)
+    eqs = f"(a: any, b: any) => JSON.stringify(a) === JSON.stringify(b)"
+    calls = lambda name: f"h.calls.filter((c: any) => c.name === {json.dumps(name)})"  # noqa: E731
+    reads_ok = (f"{calls(query_act.name)}.filter((c: any) => c.out.tag === 'right')") if query_act else None
+    sq = cf(lx, seq) if seq else None
+    if m := re.match(rf"^EVERY {rec} with a committed version answered by EVERY read of the {rec}'s {re.escape(sf)} "
+                     rf"whose query the {rec} matches$", body):
+        if not query_act:
+            return None
+        return (f"firstBad({reads_ok}, (c: any) => c.before.some((e: any) => ({eqs})(e.{sfc}, c.seam.{sv}) && "
+                f"rt.queryMatches(c.args[0], e) && !c.out.value.answer.some((x: any) => x.{key} === e.{key})))")
+    if re.match(rf"^EVERY {rec} field of EVERY {rec} unchanged across EVERY committed version of the {rec}$", body):
+        return "firstBad(h.versionsByKey(), (vs) => new Set(vs.map((v: any) => JSON.stringify(v))).size > 1)"
+    if m := re.match(rf"^no two landed {rec}s of one {re.escape(sf)} sharing an? (?P<f>{F})$", body):
+        f = cf(lx, m["f"])
+        return (f"firstBad(h.order, (e: any) => h.order.filter((o: any) => ({eqs})(o.{sfc}, e.{sfc}) && "
+                f"o.{f} === e.{f} && o.{key} !== e.{key}).length > 0)")
+    if m := re.match(rf"^no two {rec}s sharing an? (?P<f>{F})$", body):
+        f = cf(lx, m["f"])
+        return f"firstBad(h.order, (e: any) => h.order.filter((o: any) => o.{f} === e.{f}).length > 1)"
+    if m := re.match(rf"^a landed {rec}'s (?P<f>{F}) above EVERY (?P=f) an earlier landed {rec} of the {rec}'s "
+                     rf"{re.escape(sf)} carries$", body):
+        f = cf(lx, m["f"])
+        return (f"firstBad(h.order.map((e: any, i: number) => [e, h.order.slice(0, i)]), ([e, before]: any) => "
+                f"before.some((o: any) => ({eqs})(o.{sfc}, e.{sfc}) && o.{f} >= e.{f}))")
+    if (m := re.match(rf"^a read answering the {rec}s by (?P<f>{F}), rising$", body)) and query_act:
+        f = cf(lx, m["f"])
+        return (f"firstBad({reads_ok}, (c: any) => c.out.value.answer.some((e: any, i: number, xs: any[]) => "
+                f"i > 0 && xs[i - 1].{f} >= e.{f}))")
+    if re.match(r"^IF no event landing in the stream EXISTS between the two commits at which two reads of one stream "
+                r"and one query answer THEN an auditor MUST find the two reads, each as of the commit the read answers "
+                r"at, answering alike$", body) and query_act and lx.record == "event" and sf == "stream":
+        return (f"firstBad({reads_ok}.map((c: any, i: number, xs: any[]) => [c, xs.slice(0, i)]), ([c, before]: any) => "
+                f"before.some((b: any) => ({eqs})(b.seam.{sv}, c.seam.{sv}) && ({eqs})(b.args[0], c.args[0]) && "
+                f"!c.before.some((e: any) => ({eqs})(e.{sfc}, c.seam.{sv}) && !b.before.some((o: any) => o.{key} === e.{key})) "
+                f"&& !({eqs})(b.out.value.answer, c.out.value.answer)))")
+    if re.match(rf"^a read answering an empty sequence for a well-formed query matching nothing$", body) and query_act:
+        return (f"firstBad({calls(query_act.name)}, (c: any) => !rt.isMalformed{T.camel(sv)}(c.seam.{sv}) && "
+                f"!rt.isMalformedQuery(c.args[0]) && !c.before.some((e: any) => ({eqs})(e.{sfc}, c.seam.{sv}) && "
+                f"rt.queryMatches(c.args[0], e)) && !(c.out.tag === 'right' && c.out.value.answer.length === 0))")
+    if (m := re.match(r"^a read answering (?P<m>[a-z-]+) for a malformed query$", body)) and query_act:
+        return (f"firstBad({calls(query_act.name)}, (c: any) => !rt.isMalformed{T.camel(sv)}(c.seam.{sv}) && "
+                f"rt.isMalformedQuery(c.args[0]) && !(c.out.tag === 'left' && c.out.value.tag === "
+                f"{json.dumps(T.lower_camel(m['m']))}))")
+    if re.match(rf"^no read answering an? {rec} of an? {re.escape(sf)} other than the {re.escape(sv_phrase(lx, sv))}$",
+                body) and query_act:
+        return (f"firstBad({reads_ok}, (c: any) => c.out.value.answer.some((e: any) => !({eqs})(e.{sfc}, c.seam.{sv})))")
+    if m := re.match(rf"^\[(?P<a>[^\]]+)\] answering (?P<m>[a-z-]+) for a malformed {re.escape(sv_phrase(lx, sv))}$", body):
+        if m["a"] not in acts:
+            return None
+        return (f"firstBad({calls(m['a'])}, (c: any) => rt.isMalformed{T.camel(sv)}(c.seam.{sv}) && "
+                f"!(c.out.tag === 'left' && c.out.value.tag === {json.dumps(T.lower_camel(m['m']))}))")
+    if by_key and re.match(rf"^\[{re.escape(by_key.name)}\] answering the landed {rec} of the "
+                           rf"{re.escape(sv_phrase(lx, sv))} that carries the {re.escape(lx.key)} the call carries, "
+                           rf"none where no landed {rec} of the {re.escape(sv_phrase(lx, sv))} carries the "
+                           rf"{re.escape(lx.key)} the call carries, and no change to the log$", body):
+        return (f"firstBad({calls(by_key.name)}, (c: any) => {{ const e = c.before.find((o: any) => o.{key} === c.args[0] "
+                f"&& ({eqs})(o.{sfc}, c.seam.{sv})); return c.out.tag !== 'right' || c.out.value.writes.length > 0 || "
+                f"!({eqs})(c.out.value.answer, e ? {{ tag: {json.dumps(T.lower_camel(lx.record))}, value: e }} : "
+                f"{{ tag: {json.dumps(T.lower_camel(by_key.answers[1]))} }}); }})")
+    if m := re.match(rf"^the first landed {rec} of EVERY {re.escape(sf)} carrying (?P<f>{F}) (?P<n>one)$", body):
+        f = cf(lx, m["f"])
+        return (f"firstBad(h.order.filter((e: any, i: number) => !h.order.slice(0, i).some((o: any) => "
+                f"({eqs})(o.{sfc}, e.{sfc}))), (e: any) => e.{f} !== 1)")
+    return None
+
+
+def sv_phrase(lx: R.Lexicon, sv: str) -> str:
+    """The Term phrase of a supplied value from its camel name (suppliedStream -> supplied stream)."""
+    return next((t for t in lx.terms if T.lower_camel(t) == sv), sv)
+
+
 def pools(lx: R.Lexicon, text: str, grp: dict, res: dict) -> dict:
     """Per action, per input: the witness values (JSON) and the runtime kinds ('key', 'text-of-store')."""
     out = {}
     for name, act in lx.actions.items():
         guards = [(g, g if g.get("seam") else res[g["label"]]) for g in grp[name]["guard"]]
         per = {}
+        structured = GT.structured_examples(lx, text, act)
         for i in act.inputs:
             vals, kinds = [], []
             fs = set()
+            if i in lx.fields and T.field_type(lx, i) == {"literal": "binary"}:
+                # bytes: a few, none, omitted, no bytes at all, and one over the cap (built in the test: {$bytes: n})
+                cap = next((GT.bound_value({"text": b, "detail": {"term": lx.terms.get(b, "")}})
+                            for b in lx.terms if b.endswith("cap") and "bytes where a deployment declares none"
+                            in lx.terms.get(b, "")), None)
+                per[i] = {"vals": [[97, 98, 99], [], [120], None, 42] + ([{"$bytes": cap + 1}] if cap else []),
+                          "kinds": []}
+                continue
+            if i in structured:
+                # a structured input: the page's own two examples, an open range and a second range
+                good, bad = structured[i]
+                k = next(iter(good))
+                per[i] = {"vals": [good, bad, {k: [1]}, {k: [2, 3]}], "kinds": []}
+                continue
             for _, r in guards:
                 try:
                     for a in (a for conj in GT.disjuncts(r["cond"]) for a in conj):
@@ -160,8 +258,28 @@ def pools(lx: R.Lexicon, text: str, grp: dict, res: dict) -> dict:
 
 
 def harness(lx: R.Lexicon, ps: dict, edit_action: str | None, desc_field: str | None,
-            creator: str | None = None) -> str:
+            creator: str | None = None, seam: dict | None = None, rows: list | None = None) -> str:
     key = cf(lx, lx.key)
+    # an atom with a value the app supplies at the seam, or an owner's rows (Event Log): each call picks a supplied
+    # value from SEAM, the rows the calls wrote are injected and kept, and every call is recorded with the store as
+    # it stood (h.calls) so the Checks that read a read's answer can; none of this is written for an atom without
+    x = bool(seam or rows)
+    seam = seam or {}
+    rows = rows or []
+    x_fields = " calls: any[] = []; order: any[] = []; writes = 0; rows = new Map<string, Map<string, any>>();" if x else ""
+    x_consts = (f"const SEAM: any = {json.dumps(seam)};\nconst ROWS: any = {json.dumps({t: n for t, _, n in rows})};\n"
+                "const bytesOf = (v: any) => (v && typeof v === \"object\" && \"$bytes\" in v ? Array(v.$bytes).fill(97) : v);\n"
+                if x else "")
+    x_pick = "".join(f"\n    const {k} = pick(SEAM.{k});" for k in seam)
+    x_inj = "".join(f", {k}" for k in seam) + "".join(f", {lst}: [...(h.rows.get({json.dumps(t)})?.values() ?? [])]"
+                                                      for t, lst, _ in rows)
+    x_arg = "bytesOf(pick(pool))" if x else "pick(pool)"
+    x_call = ("\n    h.calls.push({ name, args, seam: { " + ", ".join(seam) + " }, before: h.records(), writes: h.writes, out: r });"
+              if x else "")
+    x_rows = ("""
+      else if (ROWS[w.tag]) { const m = h.rows.get(w.tag) ?? new Map<string, any>(); m.set(JSON.stringify(w.value[ROWS[w.tag]]), w.value); h.rows.set(w.tag, m); }"""
+              if x else "")
+    x_rec = " h.order.push(w.value); h.writes++;" if x else ""
     # the creating action's writes, counted by key, where a Check reads them (h.creates)
     creates_field = " creates = new Map<string, number>();" if creator else ""
     creates_step = (f"""
@@ -174,11 +292,11 @@ const val = (v: any) => (v && typeof v === "object" && "tag" in v ? v.value : v)
 const firstBad = (xs: any[], bad: (x: any) => boolean) => {{ const x = xs.find(bad); return x === undefined ? null : JSON.stringify(x).slice(0, 300); }};
 const mulberry32 = (a: number) => () => {{ a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }};
-const ACTIONS: any = {json.dumps(ps)};
+{x_consts}const ACTIONS: any = {json.dumps(ps)};
 const FNS: any = {{ {", ".join(f"{json.dumps(v['fn'])}: {v['fn']}" for v in ps.values())} }};
 class History {{
   store = new Map<string, any>(); versions = new Map<string, any[]>(); deleted = new Set<string>();
-  edits: any[] = []; journal: any[] = [];{creates_field}
+  edits: any[] = []; journal: any[] = [];{creates_field}{x_fields}
   records() {{ return [...this.store.values()]; }}
   versionsByKey() {{ return [...this.versions.values()]; }}
 }}
@@ -188,16 +306,16 @@ async function run(seed: number, steps: number, checks: ((h: History) => string 
   const pick = (xs: any[]) => xs[Math.floor(rnd() * xs.length)];
   const t0 = Date.parse("2026-11-20T09:00:00Z");
   for (let s = 0; s < steps; s++) {{
-    const name = pick(Object.keys(ACTIONS)); const a = ACTIONS[name];
+    const name = pick(Object.keys(ACTIONS)); const a = ACTIONS[name];{x_pick}
     const args = a.inputs.map((i: string) => {{
       const p = a.pools[i]; const keys = [...h.store.keys()];
       const fromStore = p.kinds.includes("text-of-store") ? h.records().map((t: any) => t.{cf(lx, desc_field) if desc_field else key}) : [];
       const pool = [...p.vals, ...(p.kinds.includes("key") ? [...keys, ...keys, ...h.deleted] : []), ...fromStore, ...fromStore];
-      return pick(pool);
+      return {x_arg};
     }});
     const inj = {{ now: new Date(t0 + s * 60000).toISOString().replace(".000Z", "Z"), allocated{T.camel(lx.record)}Id: `n${{next}}`,
-      {lx.records}: h.records() }};
-    const r: any = await FNS[a.fn](rt, inj, ...args);
+      {lx.records}: h.records(){x_inj} }};
+    const r: any = await FNS[a.fn](rt, inj, ...args);{x_call}
     if (r.tag !== "right") continue;{creates_step}
     if (r.value.writes.some((w: any) => w.tag === "record" && w.value.{key} === inj.allocated{T.camel(lx.record)}Id)) next++;
     if (name === {json.dumps(edit_action)}) {{
@@ -207,8 +325,8 @@ async function run(seed: number, steps: number, checks: ((h: History) => string 
     }}
     for (const w of r.value.writes) {{
       if (w.tag === "record") {{ h.store.set(w.value.{key}, w.value);
-        h.versions.set(w.value.{key}, [...(h.versions.get(w.value.{key}) ?? []), w.value]); }}
-      else if (w.tag === "takeOut") {{ h.store.delete(w.value); h.deleted.add(w.value); }}
+        h.versions.set(w.value.{key}, [...(h.versions.get(w.value.{key}) ?? []), w.value]);{x_rec} }}
+      else if (w.tag === "takeOut") {{ h.store.delete(w.value); h.deleted.add(w.value); }}{x_rows}
       else h.journal.push(w.value);
     }}
     for (const [i, check] of checks.entries()) {{
@@ -254,10 +372,33 @@ def gen_checks(lx: R.Lexicon, text: str, res: dict, grp: dict) -> tuple[str, lis
     m = re.search(rf"allocate the {re.escape(lx.key)} for \[(?P<a>[^\]]+)\]", text)
     creator = m["a"] if m else None
     tests, stops = [], []
+    # the harness calls with text inputs and injects no value the app supplies at the seam and no owner's rows: on an
+    # atom that takes either (Event Log's supplied stream, its bytes), every call would refuse and a Check would hold
+    # of an empty log. It stops each Check instead, until the harness takes them.
+    seam = [t for t, d in lx.terms.items() if re.match(r"the ([a-z ]+?) the app supplies at the seam\b", d)]
+    bins = [i for a in lx.actions.values() for i in a.inputs
+            if i in lx.fields and GT.T.field_type(lx, i) == {"literal": "binary"}]
+    # the supplied values a call picks from (a well-formed one of the page's examples, a second, and a malformed
+    # empty one), and the owners' rows the calls write
+    sup = {T.lower_camel(t): [list(GT.LEDGER), list(b"fees"), []] for t in seam}
+    rows = [(T.lower_camel(f"{o} {n}"), T.lower_camel(f"{o} {n}") + "s", cf(lx, n)) for (o, n) in T.per_rows(lx)]
+    sv = next(iter(sup), None)
+    sf = next((m.group(1) for t, d in lx.terms.items() if (m := re.match(r"the ([a-z ]+?) the app supplies at the seam\b", d))), None)
     for label, body in checks(text):
         try:
-            pred = predicate(lx, body, edit_action)
-            i = len(tests)
+            if sv:
+                b = re.sub(r"\s*\((?:[A-Z][\w ]+ \d[\d.]*(?:; |, )?)+\)\.?$", "", body).rstrip(".")
+                b = re.sub(r"\s*\([^()]*(?:Invariant|Operation|State|Execution Contract)[^()]*\)\.?$", "", b).rstrip(".")
+                b = re.sub(r"^An auditor MUST find,? ", "", b)
+                if re.match(r"^An auditor MUST NOT read ", b):
+                    # a rule on how an auditor reads, which no call sequence can break: listed in the test file,
+                    # as a row the runtime owns is, and no stop
+                    tests.append(f"// no test of its own: {label}, a rule on how an auditor reads ({body})\n")
+                    continue
+                pred = seam_predicate(lx, b, sv, sf) or predicate(lx, body, edit_action)
+            else:
+                pred = predicate(lx, body, edit_action)
+            i = sum(x.startswith("CHECKS.push") for x in tests)   # the Check's index in CHECKS, comments aside
             tests.append(f"CHECKS.push((h) => {pred});\n"
                          f"test({json.dumps(label + ' holds over ' + str(SEEDS) + ' seeded sequences of ' + str(STEPS) + ' calls')}, async () => {{\n"
                          f"  // {label}: {body}\n"
@@ -265,5 +406,6 @@ def gen_checks(lx: R.Lexicon, text: str, res: dict, grp: dict) -> tuple[str, lis
         except Stop as e:
             stops.append(f"{label}: {e}")
     uses_creates = any("h.creates" in t for t in tests)
-    return (harness(lx, ps, edit_action, desc_field, creator if uses_creates else None) + "\n" + "\n".join(tests),
+    return (harness(lx, ps, edit_action, desc_field, creator if uses_creates else None,
+                    sup if sv else None, rows if sv else None) + "\n" + "\n".join(tests),
             stops, len(tests))

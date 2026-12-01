@@ -2,7 +2,7 @@
 // label it tests, run against the store GRACE_STORE names. A store that passes them all keeps the contract.
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
-import { Conflict, StorageFailure, Unavailable, keyOf, type Found } from "./store.js";
+import { Conflict, StorageFailure, Unavailable, keyOf, toRow, fromRow, type Found, type Table } from "./store.js";
 import { T, again, end, fresh, kind, thing, unreachable } from "./fixtures.js";
 import { execFileSync } from "node:child_process";
 
@@ -230,4 +230,15 @@ test("Read 7: a commit keeps what an admitted call writes, its journal record in
   const s = fresh(); await s.declare(T);
   await s.commit([put(thing("a")), { kind: "append", journal: "things_journal", id: "j1", event: { action: "Add", thing: thing("a") } }], []);
   assert.ok(await s.readKey(await s.snapshot(), T, "a"));
+});
+
+test("an int column and a bytes column carry their values as text and back; a bytes key is its hex", () => {
+  // Event Log's per-stream row: the stream (a byte sequence) is the key, the next sequence number an integer
+  const t: Table = { name: "event_log_streams", record: "event log stream", key: "stream", columns: [
+    { field: "stream", column: "_id", kind: "bytes" }, { field: "nextSequenceNumber", column: "next_sequence_number", kind: "int" }] };
+  const rec = { stream: [0, 108, 255], nextSequenceNumber: 42 };
+  assert.deepEqual(toRow(t, rec), { _id: "006cff", next_sequence_number: "42" });
+  assert.deepEqual(fromRow(t, toRow(t, rec)), rec);
+  assert.equal(keyOf(t, rec), "006cff");
+  assert.notEqual(keyOf(t, { stream: [0, 108] }), keyOf(t, rec));   // byte for byte (Event Log Identity 11)
 });

@@ -51,6 +51,18 @@ PIECES = [
     ("isMalformedWindow", "Term window", "a lowering of Term window's malformed clause (not blank and not a duration, or below zero)"),
     ("instantKey", "Execution Contract Logic confinement 10; PRECEDES", "the runtime layer's instant type and its order"),
     ("instantMinus", "Term window start (now - the window)", "the runtime layer's declared instant arithmetic"),
+    ("payloadCap", "Event Log: Term payload cap; Operation 5", "a bound read from the deployment's declarations"),
+    ("isMalformedSuppliedStream", "Event Log: Term supplied stream; Operation 25",
+     "a lowering of Term supplied stream's malformed clause (none, empty, or not bytes) to a predicate"),
+    ("isOmittedBytes", "Shared vocabulary: Term omitted, of bytes; Event Log Operation 22",
+     "a lowering of Term omitted to the target's absent value"),
+    ("isMalformedBytes", "Shared vocabulary: Term malformed, of bytes; Event Log Operation 22",
+     "a lowering of the binary type's well-formedness (integers 0 to 255) to a predicate"),
+    ("byteLength", "Event Log: Term payload cap (a count of bytes); Operation 5", "the binary type's length in the runtime layer"),
+    ("isMalformedQuery", "Event Log: Term query's malformed clause; Operation 15",
+     "a lowering of Term query: a record type of its ranges and a predicate over them"),
+    ("queryMatches", "Event Log: Term query; Invariant 5.1; Execution Contract Query 2",
+     "a lowering of Term query's ranges to a predicate on the event, both ends inside"),
 ]
 
 
@@ -89,27 +101,30 @@ def main(argv: list[str]) -> int:
     (gen / f"{atom}-test-runtime.ts").write_text(
         "// A shim the build writes: the generated tests' runtime, pointed at the render's runtime (AI-built).\n"
         'export { rt } from "../../runtime/runtime.js";\n', encoding="utf-8")
-    model_src, seam_src, service_src = f"{atom}.ts", f"{atom}_seam.ts", f"{atom}_service.ts"
-    store_src = f"{atom.replace('-', '_')}_store.ts"
+    # Hydra names a module's file by its namespace, so a dash in the page's name is an underscore there
+    mod = atom.replace("-", "_")
+    model_src, seam_src, service_src, store_src = f"{mod}.ts", f"{mod}_seam.ts", f"{mod}_service.ts", f"{mod}_store.ts"
     for f in (model_src, seam_src, service_src, f"{atom}.test.ts", store_src):
         if not (gen / f).exists():
             raise SystemExit(f"stop: the built dir holds no {f}")
     note = "A file the build writes beside the generated module (lowering-task.md, the design's name); never edited."
-    (d / f"{atom}.model.ts").write_text(f"// {note}\nexport * from \"./gen/{atom}.js\";\n", encoding="utf-8")
-    (d / f"{atom}.service.ts").write_text(f"// {note}\nexport * from \"./gen/{atom}_service.js\";\n"
-                                          f"export type * from \"./gen/{atom}_seam.js\";\n", encoding="utf-8")
+    (d / f"{atom}.model.ts").write_text(f"// {note}\nexport * from \"./gen/{mod}.js\";\n", encoding="utf-8")
+    (d / f"{atom}.service.ts").write_text(f"// {note}\nexport * from \"./gen/{mod}_service.js\";\n"
+                                          f"export type * from \"./gen/{mod}_seam.js\";\n", encoding="utf-8")
     (d / f"{atom}.test.ts").write_text(f"// {note} It runs the generated tests.\nimport \"./gen/{atom}.test.js\";\n",
                                        encoding="utf-8")
     (d / f"{atom}.store.ts").write_text(f"// {note}\nexport * from \"./gen/{store_src[:-3]}.js\";\n", encoding="utf-8")
     # the generated service run through the store's runner: what the generated tests import under GRACE_STORE
     fns = re.findall(r"^export function (\w+) ", (gen / service_src).read_text(encoding="utf-8"), re.M)
+    # an atom with other tables (Event Log's one row per stream) hands them to the runner too
+    tables = ", tables" if re.search(r"^export const tables\b", (gen / store_src).read_text(encoding="utf-8"), re.M) else ""
     (d / f"{atom}.stored.ts").write_text(
         f"// {note} The generated tests' service, run through the store's runner (../store/stored.ts):\n"
         f"// ../store/swap-hooks.mjs points the generated tests here when GRACE_STORE names a store.\n"
         f"import * as service from \"./gen/{service_src[:-3]}.js\";\n"
-        f"import {{ table, plans }} from \"./gen/{store_src[:-3]}.js\";\n"
+        f"import {{ table, plans{tables} }} from \"./gen/{store_src[:-3]}.js\";\n"
         f"import {{ stored }} from \"../store/stored.js\";\n\n"
-        f"const s = stored({{ service, table, plans }}, Object.keys(plans));\n"
+        f"const s = stored({{ service, table, plans{tables} }}, Object.keys(plans));\n"
         + "".join(f"export const {fn} = s[{json.dumps(fn.rstrip('_'))}];\n" for fn in fns), encoding="utf-8")
 
     src = f"library/atoms/{page.name}"

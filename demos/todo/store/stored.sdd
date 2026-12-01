@@ -26,8 +26,9 @@ Depends on:
   ./xtdb.ts
 
 Must:
-  Seed each call's instance from the records the test hands it, never a mock; reuse an instance already holding them, or seed a free one again (erase, then put), so the tables a run makes stay few.
-  Check after every call that the store holds what the call's writes say, and nothing a refusal asked.
+  Seed each call's instance from the records the test hands it, in every table the atom keeps (its own and its other tables, Event Log's one row per stream), never a mock; reuse an instance already holding them, or seed a free one again (erase, then put), so the tables a run makes stay few.
+  Check after every call that the store holds what the call's writes say, in every table, and nothing a refusal asked.
+  Hand the runner the values the test supplies at the seam (Event Log's supplied stream) under the names the read plans take them by.
   Point only a generated test's import of its own service, and only where GRACE_STORE names a store.
 
 Must not:

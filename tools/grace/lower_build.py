@@ -44,7 +44,8 @@ def main(argv: list[str]) -> int:
         p.write_text(f'// A shim the build writes: the generated import, pointed at Hydra\'s published runtime.\n'
                      f'export * from "hydra-kernel/dist/hydra/{s}.js";\n', encoding="utf-8")
     # the atom's table and read plans for the store contract (lower_store.py), beside the generated modules
-    r = subprocess.run([sys.executable, str(HERE / "lower_store.py"), str(page), str(src / f"{page.stem.replace('-', '_')}_store.ts")],
+    r = subprocess.run([sys.executable, str(HERE / "lower_store.py"), str(page), str(src / f"{page.stem.replace('-', '_')}_store.ts"),
+                        *actions],
                        check=True, capture_output=True, text=True)
     print(r.stdout, end="")
     print(f"{src} ({len(list(src.glob('*.ts')))} generated, {len(shims)} shims)")

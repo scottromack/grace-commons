@@ -107,7 +107,41 @@ def main() -> int:
         check("host allocated stops on a non-key", False, "no stop")
     except R.Stop as e:
         check("host allocated stops on a non-key", "not the record's key" in e.why, e.why)
-    n_tests = 18
+    # Event Log's page: a value the app supplies at the seam, a field of one owner per stream, omitted and empty,
+    # and an event of the supplied stream that carries an id
+    epage = ROOT / "library" / "atoms" / "event-log.idd"
+    elx = R.build_lexicon(epage)
+    ap = [elx.actions["Append"]]
+    check("a Field of another owner", elx.field_of.get("next sequence number") == "Event Log", elx.field_of)
+    sup = R.resolve("the supplied stream".split(), elx, ap)
+    check("supplied at the seam", sup.shape == "constant" and sup.detail.get("constant") == "supplied"
+          and sup.detail.get("field") == "stream", sup)
+    nx = R.resolve("the next sequence number of the supplied stream".split(), elx, ap)
+    check("a field per stream", nx.shape == "field" and nx.detail.get("per") == "stream"
+          and nx.detail.get("names") == "sequence number" and nx.detail["of"]["detail"].get("constant") == "supplied", nx)
+    ev = R.resolve("the next sequence number of EVERY stream other than the supplied stream".split(), elx, ap)
+    check("every stream but one", ev.detail.get("every") is True and ev.detail["except"]["detail"].get("field") == "stream", ev)
+    om = R.resolve_pred("data is omitted".split(), elx, ap)
+    em = R.resolve_pred("data is empty".split(), elx, ap)
+    check("omitted and empty", om.detail.get("predicate") == "omitted" and em.detail.get("predicate") == "empty", (om, em))
+    re_ = [elx.actions["Read Event"]]
+    ex = R.resolve_pred("a landed event of the supplied stream carries the event id the call carries".split(), elx, re_)
+    check("an event of the supplied stream carries", ex.detail.get("predicate") == "exists"
+          and set(ex.detail.get("where", {})) == {"stream", "event id"} and ex.detail.get("qualifiers") == ["landed"], ex)
+    inc = R.resolve("none , a blank or malformed event id and a malformed supplied stream included".split(), elx, re_)
+    check("an answer with its included cases", inc.shape == "member" and inc.detail.get("member") == "none"
+          and inc.detail.get("included") == ["a blank or malformed event id", "a malformed supplied stream"], inc)
+    rd = [elx.actions["Read"]]
+    em16 = R.resolve("an empty sequence for a well-formed query matching nothing".split(), elx, rd)
+    check("an empty sequence for an unmatched input", em16.detail == {"constant": "empty", "unmatched": "query"}, em16)
+    o52 = R.resolve("the events by sequence number , rising".split(), elx, [])
+    check("an order by a field", o52.detail.get("order") == {"field": "sequence number", "dir": "rising"}, o52)
+    n54 = R.resolve("an event of a stream other than the supplied stream".split(), elx, [])
+    check("a field other than a supplied value", n54.detail["filter"]["not carrying"]["field"] == "stream", n54)
+    e51 = R.resolve("EVERY landed event of the supplied stream the read 's query matches".split(), elx, [])
+    check("a qualified record of the supplied value, matching an input", e51.detail["filter"].get("qualifiers") == ["landed"]
+          and e51.detail["filter"]["carrying"]["field"] == "stream" and e51.detail["filter"].get("matches") == "query", e51)
+    n_tests = 29
     print(f"test_resolve: {n_tests - len(problems)} of {n_tests} pass")
     for p in problems:
         print("  " + p)

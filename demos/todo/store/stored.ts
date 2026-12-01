@@ -9,18 +9,33 @@ import { MemoryStore } from "./memory.js";
 import { XtdbStore, connect } from "./xtdb.js";
 import { keyOf, type Rec, type Store } from "./store.js";
 
-type Instance = { store: Store; state: Map<string, Rec> };
+type Instance = { store: Store; state: Map<string, Map<string, Rec>> };
+type Tab = Atom["table"] | NonNullable<Atom["tables"]>[string];
 
-const canon = (atom: Pick<Atom, "table">, recs: Rec[]) =>
-  JSON.stringify([...recs].sort((a, b) => (keyOf(atom.table, a) < keyOf(atom.table, b) ? -1 : 1)));
+// every table the atom keeps: its own, then its other tables (Event Log's one row per stream), each read under its
+// own field of the generated Read
+const tablesOf = (atom: Pick<Atom, "table" | "tables">): Tab[] => [atom.table, ...Object.values(atom.tables ?? {})];
+const sorted = (t: Tab, recs: Rec[]) => [...recs].sort((a, b) => (keyOf(t, a) < keyOf(t, b) ? -1 : 1));
+const canon = (atom: Pick<Atom, "table" | "tables">, recs: Map<string, Rec[]>) =>
+  JSON.stringify(tablesOf(atom).map((t) => sorted(t, recs.get(t.name) ?? [])));
+// the values the app supplies at the seam, by the names the read plans take them under (runner.ts, Deps.seam)
+const seamNames = (atom: Pick<Atom, "plans">) =>
+  [...new Set(Object.values(atom.plans).flatMap((p) => p.reads.flatMap((r) =>
+    r.where.flatMap((c) => ("seam" in c.from ? [c.from.seam] : [])))))];
 
 export function stored(atom: Omit<Atom, "rt" | "journal">, names: string[]) {
   const kind = process.env.GRACE_STORE ?? "memory";
   const sql = kind === "xtdb" ? connect({ port: Number(process.env.XTDB_PORT ?? 5432) }) : null;
   const free = new Map<string, Instance[]>();
+  const seam = seamNames(atom);
   let made = 0;
 
-  const open = async (recs: Rec[]): Promise<Instance> => {
+  const stateOf = (recs: Map<string, Rec[]>) =>
+    new Map(tablesOf(atom).map((t) => [t.name, new Map((recs.get(t.name) ?? []).map((r) => [keyOf(t, r), r]))]));
+  const values = (state: Map<string, Map<string, Rec>>) =>
+    new Map([...state].map(([n, m]) => [n, [...m.values()]]));
+
+  const open = async (recs: Map<string, Rec[]>): Promise<Instance> => {
     const k = canon(atom, recs);
     const reuse = free.get(k)?.pop();
     if (reuse) return reuse;
@@ -30,35 +45,42 @@ export function stored(atom: Omit<Atom, "rt" | "journal">, names: string[]) {
       const inst = list.pop();
       if (!list.length) free.delete(fk);
       if (!inst) continue;
-      await inst.store.commit([
-        ...[...inst.state.keys()].map((key) => ({ kind: "erase" as const, table: atom.table, key })),
-        ...recs.map((r) => ({ kind: "put" as const, table: atom.table, record: r }))], []);
-      inst.state = new Map(recs.map((r) => [keyOf(atom.table, r), r]));
+      await inst.store.commit(tablesOf(atom).flatMap((t) => [
+        ...[...(inst.state.get(t.name)?.keys() ?? [])].map((key) => ({ kind: "erase" as const, table: t, key })),
+        ...(recs.get(t.name) ?? []).map((r) => ({ kind: "put" as const, table: t, record: r }))]), []);
+      inst.state = stateOf(recs);
       return inst;
     }
     made++;
     const store: Store = sql ? new XtdbStore({ sql, prefix: `i${process.pid}_${made}_` }) : new MemoryStore();
-    await store.declare(atom.table);
-    if (recs.length) await store.commit(recs.map((r) => ({ kind: "put", table: atom.table, record: r })), []);
-    return { store, state: new Map(recs.map((r) => [keyOf(atom.table, r), r])) };
+    for (const t of tablesOf(atom)) await store.declare(t);
+    const puts = tablesOf(atom).flatMap((t) => (recs.get(t.name) ?? []).map((r) => ({ kind: "put" as const, table: t, record: r })));
+    if (puts.length) await store.commit(puts, []);
+    return { store, state: stateOf(recs) };
   };
 
   const call = (name: string) => async (rt: unknown, inj: Record<string, any>, ...args: unknown[]) => {
     const { read } = atom.table as Atom["table"];
-    const inst = await open(inj[read.records]);
+    const inst = await open(new Map(tablesOf(atom).map((t) => [t.name, inj[t.read.records] ?? []])));
     const out = await run(inst.store, { ...atom, rt, journal: `${atom.table.name}_journal` } as Atom,
-      { clock: () => inj[read.now], id: () => inj[read.allocated] }, name, args);
+      { clock: () => inj[read.now], id: () => inj[read.allocated],
+        seam: Object.fromEntries(seam.map((s) => [s, inj[s]])) }, name, args);
     if (out.tag === "noAnswer") throw new Error(`${name}: the store gave no answer`);
     if (out.tag === "right")
       for (const w of out.value.writes) {
-        if (w.tag === "record") inst.state.set(keyOf(atom.table, w.value), w.value);
-        else if (w.tag === "takeOut") inst.state.delete(String(w.value));
+        const other = atom.tables?.[w.tag];
+        const main = inst.state.get(atom.table.name)!;
+        if (other) inst.state.get(other.name)!.set(keyOf(other, w.value), w.value);
+        else if (w.tag === "record") main.set(keyOf(atom.table, w.value), w.value);
+        else if (w.tag === "takeOut") main.delete(String(w.value));
       }
-    // The store holds what the writes say, and nothing a refusal asked (Database 1, Read 4).
-    const now = await inst.store.readSet(await inst.store.snapshot(), atom.table, []);
-    assert.equal(canon(atom, now.map((f) => f.record)), canon(atom, [...inst.state.values()]),
+    // The store holds what the writes say, in every table, and nothing a refusal asked (Database 1, Read 4).
+    const snap = await inst.store.snapshot();
+    const now = new Map<string, Rec[]>();
+    for (const t of tablesOf(atom)) now.set(t.name, (await inst.store.readSet(snap, t, [])).map((f) => f.record));
+    assert.equal(canon(atom, now), canon(atom, values(inst.state)),
       `${name}: the store does not hold what the call's writes say`);
-    const k = canon(atom, [...inst.state.values()]);
+    const k = canon(atom, values(inst.state));
     free.set(k, [...(free.get(k) ?? []), inst]);
     return out;
   };

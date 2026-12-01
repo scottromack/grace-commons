@@ -12,6 +12,7 @@ twice, and the read the service takes named from the record.
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -62,6 +63,70 @@ def list_checks() -> list[str]:
     if any(g.get("seam") for a in G.group(PAGE, pretest()).values() for g in a["guard"]):
         fails.append("Task took a seam guard, though no refuses line of it names invalid-request")
     return fails
+
+
+def event_log_append() -> list[str]:
+    """Event Log's Append (build: Event Log): the supplied stream's malformed guard, a bound counted in bytes, and
+    `omitted` and malformed bytes, each fired and held; the world carries the stream and the rows; and the property
+    harness supplies a stream at the seam and bytes, so the Checks generate."""
+    page = ROOT / "library" / "atoms" / "event-log.idd"
+    src, stops = GT.gen(page, pretest(page), ["Append"])
+    out = []
+    for want in ('"Operation 25 fires: [Append] answers invalidStream"', '"Operation 5 fires: [Append] answers invalidPayload"',
+                 '"Operation 22 fires (1 of 2): [Append] answers invalidPayload"',
+                 '"Operation 22 fires (2 of 2): [Append] answers invalidPayload"', '"Operation 22 does not fire: [Append] answers right"'):
+        if want not in src:
+            out.append(f"event log: missing {want}")
+    if "Array(65537).fill(97)" not in src or "Array(65536).fill(97)" not in src:
+        out.append("event log: the payload cap's witnesses are not 65,536 and 65,537 bytes")
+    if "append(rt, inj, null)" not in src or "append(rt, inj, 42)" not in src or "suppliedStream: []" not in src:
+        out.append("event log: no omitted, not-bytes or empty-stream witness")
+    if any("nextSequenceNumber" in ln for ln in src.splitlines() if ln.lstrip().startswith("{ stream:")) \
+            or "eventLogStreams: []" not in src:
+        out.append("event log: a row's field in an event, or no rows in the read")
+    return out
+
+
+def event_log_cases() -> list[str]:
+    """Event Log's case rows (build: Event Log, sitting 11): Append's admitted row asserts the landed event, the
+    stream's row rising and no other stream's; its refusals are lefts; the database row is the runtime's arm; Read
+    Event's found row answers the whole event of the supplied stream, its none row five worlds (another stream,
+    no such id, a blank and a malformed id, an empty supplied stream)."""
+    page = ROOT / "library" / "atoms" / "event-log.idd"
+    src, stops = GT.gen(page, pretest(page), ["Append", "Read Event"])
+    out = []
+    if any(re.search(r"case row (18[6-9]|190|31[12])\b", s) for s in stops):
+        out.append(f"event log: a case row of Append or Read Event stops: {[s for s in stops if 'case row' in s]}")
+    for want in ('test("case row 186: [Append]', 'test("case row 187: [Append]', 'test("case row 188: [Append]',
+                 'test("case row 189.1: [Append]', 'test("case row 189.2: [Append]', 'test("case row 311: [Read Event]',
+                 'test("case row 312.5: [Read Event]'):
+        if want not in src:
+            out.append(f"event log: missing {want}")
+    if 'tag: "appended", value: { eventId: recs[0].eventId, sequenceNumber: recs[0].sequenceNumber }' not in src \
+            or '.nextSequenceNumber > (inj.eventLogStreams.find' not in src:
+        out.append("event log: row 186 does not assert the carried answer or the stream's row rising")
+    if 'tag: "event", value: { stream: [108, 101, 100, 103, 101, 114]' not in src or 'readEvent(rt, inj, "e9")' not in src:
+        out.append("event log: row 311 answers no whole event of the supplied stream, or row 312 has no unknown id")
+    rsrc, rstops = GT.gen(page, pretest(page), ["Read"])
+    if any(re.search(r"case row 26[3-6]\b", s) for s in rstops):
+        out.append(f"event log: a case row of Read stops: {[s for s in rstops if 'case row' in s]}")
+    if 'read(rt, inj, {"sequenceRange": [-1, 5]})), "left:invalidQuery"' not in rsrc \
+            or 'read(rt, inj, {"sequenceRange": [1, 1]})), "right"' not in rsrc:
+        out.append("event log: Read's query witnesses are not the page's examples")
+    if 'test("case row 264: [Read]' not in rsrc or 'test("case row 265: [Read]' not in rsrc \
+            or "assert.deepEqual(r.value.answer, []);" not in rsrc:
+        out.append("event log: Read's matching and empty rows are missing")
+    asrc, astops = GT.gen(page, pretest(page))
+    n = asrc.count("CHECKS.push")
+    if n != 14 or astops:
+        out.append(f"event log: {n} Checks generated, not 14, or stops: {astops}")
+    # the harness supplies the stream at the seam and bytes (sitting 14): Append's Checks generate, the auditor's
+    # reading rule (Check 5.2) is listed
+    if "const SEAM: any = " not in src or "bytesOf(pick(pool))" not in src or "CHECKS.push" not in src:
+        out.append("event log: the harness supplies no stream at the seam or no bytes, or no Check generated")
+    if "// no test of its own: Check 5.2, a rule on how an auditor reads" not in src:
+        out.append("event log: Check 5.2 (how an auditor reads) is not listed")
+    return out
 
 
 def main() -> int:
@@ -122,9 +187,11 @@ def main() -> int:
     except GT.Stop:
         pass
     fails += list_checks()
+    fails += event_log_append()
+    fails += event_log_cases()
     for f in fails:
         print("FAIL", f)
-    print(f"test_gen_tests: {25 - len(fails)} of 25")
+    print(f"test_gen_tests: {27 - min(27, len(fails))} of 27")
     return 1 if fails else 0
 
 

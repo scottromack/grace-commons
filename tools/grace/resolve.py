@@ -123,6 +123,7 @@ class Lexicon:
     record_verbs: set[str] = field(default_factory=set)
     key: str = ""
     defaults: dict[str, str] = field(default_factory=dict)      # optional input -> the Term it takes when omitted
+    field_of: dict[str, str] = field(default_factory=dict)      # a field whose entry says `Field of:` another owner
 
 
 def above_status(text: str) -> str:
@@ -157,6 +158,8 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
         head, kind, of, proj = m.group(1).strip(), m.group(2), m.group(3), m.group(4)
         if kind == "Field" and proj:
             lx.fields[head.lower()] = proj
+            if of and of.strip().lower().removesuffix(" record") not in (lx.record, ""):
+                lx.field_of[head.lower()] = of.strip()
         if kind == "Member" and proj:
             lx.members.setdefault(proj, (of or "").strip())
     # actions: a heading `### X`, Kind: Operation, then a signature block
@@ -249,6 +252,15 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     s = " ".join(core)
     if not core:
         raise Stop(phrase, "no words after the determiners")
+    # `<answer>, <cases> included` (Event Log Operation 29, "answer none, a blank or malformed event id and a
+    # malformed supplied stream included"): the answer is the head; the tail names cases the rule's condition already
+    # covers, kept for the tests and adding no branch to the code
+    if core[-1] == "included" and "," in core and core.index(","):
+        i = core.index(",")
+        head = resolve(ws[:len(ws) - len(core) + i], lx, acts)
+        tail = " ".join(core[i + 1:-1])
+        cases = [c for c in re.split(r"\s*,\s*|\s+and\s+(?=(?:an?|the)\s)", tail) if c]
+        return Res(head.shape, phrase, {**head.detail, "included": cases})
     # `the X the call carries or takes`: the input as carried, or the default it takes where the call omits it
     # (the page's own take rule, Lexicon.defaults)
     if s.endswith(" the call carries or takes"):
@@ -268,6 +280,13 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
         return resolve(core[:-3], lx, acts) if " ".join(core[:-3]) not in inputs else Res("input", phrase, {"input": " ".join(core[:-3])})
     if core[0] == "supplied" and " ".join(core[1:]) in inputs:
         return Res("input", phrase, {"input": " ".join(core[1:])})
+    # `an empty sequence for a well-formed <input> matching nothing` (Event Log Operation 16): the records answer,
+    # empty, where no record matches the input; the condition is the input's, well-formed (its malformed guard
+    # answers first)
+    if (m := re.fullmatch(r"empty sequence(?: for (?:a |the )?well-formed (.+?) matching nothing)?", s)):
+        if m.group(1) and m.group(1) not in inputs:
+            raise Stop(phrase, f"an empty sequence for {m.group(1)!r}, no input of the action")
+        return Res("constant", phrase, {"constant": "empty", **({"unmatched": m.group(1)} if m.group(1) else {})})
     # constants the grammar and the Execution Contract name
     if s in ("blank", "now", "injected now", "zero duration"):
         return Res("constant", phrase, {"constant": s})
@@ -307,6 +326,32 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     if core[0] == "normalized" and "normalize" in lx.record_verbs:
         inner = resolve(core[1:], lx, acts)
         return Res("derived", phrase, {"by": "normalize", "of": inner.__dict__})
+    # a value the app supplies at the seam: a Term defined `the <field> the app supplies at the seam` (Execution
+    # Contract Logic confinement 3: the host injects it), naming the record's field it fills
+    if s in lx.terms and (m := re.match(r"the ([a-z ]+?) the app supplies at the seam\b", lx.terms[s])) \
+            and m.group(1) in lx.fields:
+        return Res("constant", phrase, {"constant": "supplied", "term": s, "field": m.group(1)})
+    # a field of one <owner> per <noun>: `the <term> of <phrase>`, the Term defined `of a <noun>, ...` and its entry a
+    # Field of another owner (Event Log's next sequence number, one for each stream); `EVERY <noun> other than X` names
+    # every such field but X's
+    if "of" in core:
+        i = core.index("of")
+        x = " ".join(core[:i])
+        d = lx.terms.get(x, "")
+        m = re.match(r"of an? ([a-z]+),", d)
+        if m and x in lx.field_of:
+            per = m.group(1)
+            rest = core[i + 1:]
+            # the record's field the term's value is (`the sequence number the next event ... carries`): the field the
+            # definition names first after its `of a <noun>,`, other than the noun itself
+            after = d[m.end():]
+            hits = [(mm.start(), f) for f in lx.fields if f not in (x, per)
+                    for mm in [re.search(rf"\bthe {re.escape(f)}\b", after)] if mm]
+            names = min(hits)[1] if hits else None
+            base = {"field": x, "owner": lx.field_of[x], "per": per, **({"names": names} if names else {})}
+            if rest[:1] == ["EVERY"] and rest[1:2] == [per] and rest[2:4] == ["other", "than"]:
+                return Res("field", phrase, {**base, "every": True, "except": resolve(rest[4:], lx, acts).__dict__})
+            return Res("field", phrase, {**base, "of": resolve(rest, lx, acts).__dict__})
     if s in lx.terms and s not in ("records", "record verbs", "value sets", "bounds", "terms", "actors",
                                    "cadences", "qualifiers", "cited"):
         d = lx.terms[s]
@@ -323,8 +368,39 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
         for a in adj:
             if a in lx.members:
                 filt["state"] = a
+            elif re.search(rf"\b{re.escape(a)}\b", lx.terms.get("qualifiers", "")) and a in lx.terms:
+                # a qualifier the page declares (Term qualifiers; Event Log's `landed`, Term landed)
+                filt.setdefault("qualifiers", []).append(a)
             else:
                 raise Stop(phrase, f"no member or term {a!r} on the page")
+        # `the <records> by <field>, rising` (Event Log Invariant 5.2): the order of an answer
+        if rest[:1] == ["by"] and len(rest) > 3 and rest[-2] == "," and rest[-1] in ("rising", "falling") \
+                and " ".join(rest[1:-2]) in lx.fields:
+            return Res("lookup", phrase, {"record": lx.record, "filter": filt, "quant": quant,
+                                          "order": {"field": " ".join(rest[1:-2]), "dir": rest[-1]}})
+        # `of a <field> other than <value>` (Event Log Invariant 5.4): the records whose field is not the value
+        if rest[:1] == ["of"] and "other" in rest and rest[rest.index("other") + 1:rest.index("other") + 2] == ["than"]:
+            i = rest.index("other")
+            f = " ".join(strip_det(rest[1:i])[0])
+            if f in lx.fields:
+                filt["not carrying"] = {"field": f, "value": resolve(rest[i + 2:], lx, acts).__dict__}
+                return Res("lookup", phrase, {"record": lx.record, "filter": filt, "quant": quant})
+        # `of <value> [the <actor>'s <input> matches]` (Event Log Invariant 5.1): the records carrying a value the
+        # app supplies at the seam in its field, and matching the call's input where the tail says so
+        if rest[:1] == ["of"]:
+            tail_at = next((k for k in range(2, len(rest)) if rest[k] == "the" and rest[-1] == "matches"),
+                           len(rest))
+            v = resolve(rest[1:tail_at], lx, acts)
+            if v.shape == "constant" and v.detail.get("constant") == "supplied":
+                filt["carrying"] = {"field": v.detail["field"], "value": v.__dict__}
+                tail = rest[tail_at:]
+                if tail:
+                    every_input = inputs | {i for a in lx.actions.values() for i in a.inputs}
+                    if not (len(tail) >= 4 and tail[-1] == "matches" and "'s" in tail and
+                            " ".join(tail[tail.index("'s") + 1:-1]) in every_input):
+                        raise Stop(phrase, f"no reading of {' '.join(tail)!r} after the supplied value")
+                    filt["matches"] = " ".join(tail[tail.index("'s") + 1:-1])
+                return Res("lookup", phrase, {"record": lx.record, "filter": filt, "quant": quant})
         if not rest:
             return Res("lookup", phrase, {"record": lx.record, "filter": filt, "quant": quant})
         if rest[0] == "in" and len(rest) > 2:
@@ -388,6 +464,30 @@ def resolve_pred(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
                                          "where": {name: val.__dict__}, **({"state": st} if st else {})})
     if ws[-2:] == ["is", "malformed"]:
         return Res("predicate", phrase, {"predicate": "malformed", "of": resolve(ws[:-2], lx, acts).__dict__})
+    # Shared vocabulary's `omitted` (absent from the call), and `empty` (holding nothing: GRACE-lang Term blank names
+    # an empty value apart from an absent one)
+    if ws[-2:] == ["is", "omitted"] and lx.declared.get("omitted") == "predicate":
+        return Res("predicate", phrase, {"predicate": "omitted", "of": resolve(ws[:-2], lx, acts).__dict__})
+    if ws[-2:] == ["is", "empty"]:
+        return Res("predicate", phrase, {"predicate": "empty", "of": resolve(ws[:-2], lx, acts).__dict__})
+    # `a landed event of the supplied stream carries X`: the record, a Term qualifier that holds of every stored one
+    # (Term landed: `an event a successful [Append] wrote`), the field it is `of`, and the value it carries
+    if ws[0] in ("no", "a", "an") and lx.record in ws and "carries" in ws:
+        j, k = ws.index(lx.record), ws.index("carries")
+        quals = ws[1:j]
+        if j < k and all(q in lx.terms and re.match(rf"an? {re.escape(lx.record)} ", lx.terms[q]) for q in quals) \
+                and ws[j + 1:j + 2] == ["of"]:
+            of = resolve(ws[j + 2:k], lx, acts)
+            fld = of.detail.get("field") or of.detail.get("input")
+            if fld not in lx.fields:
+                raise Stop(phrase, f"of: {fld!r} is no field of {lx.record!r}")
+            val = resolve(ws[k + 1:], lx, acts)
+            name = val.detail.get("input") or val.detail.get("field")
+            if name not in lx.fields:
+                raise Stop(phrase, f"carries: {name!r} is no field of {lx.record!r}")
+            return Res("predicate", phrase, {"predicate": "exists", "negated": ws[0] == "no", "record": lx.record,
+                                             "where": {fld: of.__dict__, name: val.__dict__},
+                                             **({"qualifiers": quals} if quals else {})})
     if "omits" in ws and ws[:3] == ["the", "call", "omits"]:
         return Res("predicate", phrase, {"predicate": "omitted", "of": resolve(ws[3:], lx, acts).__dict__})
     if "matches" in ws:

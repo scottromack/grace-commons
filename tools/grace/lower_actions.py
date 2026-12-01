@@ -25,11 +25,18 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 import resolve as R  # noqa: E402
 import group as G  # noqa: E402
+import lower_types as LT  # noqa: E402
 from lower_types import camel, lower_camel, annotated, type_def  # noqa: E402
 
 S = {"literal": "string"}
 B = {"literal": "boolean"}
 I32 = {"literal": {"integer": "int32"}}
+BIN = {"literal": "binary"}
+NUMBERS = {"zero": 0, "one": 1, "two": 2}
+
+
+def int_lit(n: int) -> dict:
+    return {"literal": {"integer": {"int32": n}}}
 
 
 class NoForm(Exception):
@@ -116,6 +123,21 @@ class Lowering:
                        if b.strip() and b.strip() != "empty."]
         self.bounds = [b.rstrip(".").strip() for b in self.bounds]
         self.key = next(f for f, p in self.lx.fields.items() if f == f"{self.lx.record} id")
+        # the values the app supplies at the seam (a Term `the <field> the app supplies at the seam`), by Read field
+        self.supplied = {t: m.group(1) for t, d in self.lx.terms.items()
+                         if (m := re.match(r"the ([a-z ]+?) the app supplies at the seam\b", d)) and m.group(1) in self.lx.fields}
+        self.pretest = pretest
+        # a structured input: one whose Term names its own entry and then the ranges it is made of (`Term query:
+        # ... — a [Query]: a sequence number range, a wall-time range, ...`), no field of the record and no text
+        # (Task's `— a [New Description]` names its entry and is text); the atom holds it opaque (the seam's <Name>
+        # type) and the runtime reads it
+        self.structured = {i: m.group(1) for a in self.lx.actions.values() for i in a.inputs
+                           if i not in self.lx.fields and (m := re.search(
+                               r"— an? \[([A-Z][A-Za-z ]*)\]: an? [a-z -]+ range\b", self.lx.terms.get(i, "")))}
+        # an owner's rows, one per <noun> (lower_types.per_rows): (owner, noun) -> fields; their type, Read list, Write tag
+        self.rows = {k: {"fields": fs, "type": f"{self.ns}.{camel(k[0])}{camel(k[1])}",
+                         "tag": lower_camel(f"{k[0]} {k[1]}"), "records": lower_camel(f"{k[0]} {k[1]}") + "s"}
+                     for k, fs in LT.per_rows(self.lx).items()}
 
     # ---- the shared pieces every action takes (Execution Contract's layer, built once) ----------------
     def runtime_types(self) -> list[dict]:
@@ -130,6 +152,26 @@ class Lowering:
             rt.append((lower_camel(term), S, f"Term {term}"))
             if "malformed" in self.lx.terms.get(inp, ""):
                 rt.append(("isMalformed" + camel(inp), fn(S, B), f"Term {inp}: what makes a {inp} malformed"))
+        # a structured input (Term query): its malformed test and whether a record matches it, the runtime's
+        for inp, nm in sorted(self.structured.items()):
+            q = V(f"{self.seam}.{camel(nm)}")
+            if "malformed" in self.lx.terms.get(inp, ""):
+                rt.append(("isMalformed" + camel(inp), fn(q, B), f"Term {inp}: what makes a {inp} malformed"))
+            rt.append((lower_camel(inp) + "Matches", fn(q, fn(V(self.rec_t), B)),
+                       f"Term {inp}: whether {'an' if self.lx.record[0] in 'aeiou' else 'a'} {self.lx.record} matches "
+                       f"the {inp} (each range holds both its ends, "
+                       "Execution Contract Query 2)"))
+        # a value the app supplies at the seam whose Term says what makes it malformed (Term supplied stream)
+        for t, f in sorted(self.supplied.items()):
+            if "malformed" in self.lx.terms.get(t, ""):
+                rt.append(("isMalformed" + camel(t), fn(LT.field_type(self.lx, f), B),
+                           f"Term {t}: what makes a {t} malformed"))
+        # the byte layer, where an action takes a sequence of bytes (Term <input>: `sequence of bytes`)
+        if any(self.input_type(i) == BIN for a in self.lx.actions.values() for i in a.inputs):
+            rt += [("isOmittedBytes", fn(BIN, B), "Shared vocabulary omitted: the call carries no value for the input"),
+                   ("isMalformedBytes", fn(BIN, B), "Execution Contract Input 1, by the input's declared type: not a "
+                                                    "sequence of bytes"),
+                   ("byteLength", fn(BIN, I32), "the number of bytes a sequence holds (a bound on bytes counts them)")]
         if any(re.match(r"\(now - the [a-z ]+\)", d) for d in self.lx.terms.values()):
             rt += [("instantKey", fn(S, S), "an instant as a key whose text order is time order (Execution Contract "
                                            "Logic confinement 10; PRECEDES)"),
@@ -138,6 +180,10 @@ class Lowering:
                 ("allocated" + camel(self.key), S, f"Identity 2: the {self.key} the host allocates at the seam"),
                 (lower_camel(self.lx.record) + "s", {"list": V(self.rec_t)},
                  "the records the call addresses, read inside the transaction (Database 1, 2; Read 1)")]
+        read += [(lower_camel(t), LT.field_type(self.lx, f), f"Term {t}: the {f} the app supplies at the seam")
+                 for t, f in sorted(self.supplied.items())]
+        read += [(r["records"], {"list": V(r["type"])}, f"the {k[0]} rows the call addresses, one per {k[1]}, read "
+                  "inside the transaction (Database 1, 2; Read 1)") for k, r in sorted(self.rows.items())]
 
         def rec(name, fields, doc):
             return type_def(name, annotated({"record": [
@@ -145,16 +191,65 @@ class Lowering:
         write = type_def(self.write_t, annotated({"union": [
             {"name": "record", "type": V(self.rec_t)},
             {"name": "append", "type": V(f"{self.seam}.Event")},
-            {"name": "takeOut", "type": S}]},
+            {"name": "takeOut", "type": S}] + [
+            {"name": r["tag"], "type": V(r["type"])} for _, r in sorted(self.rows.items())]},
             "A write the runtime applies inside the call's transaction: a record stands as given, one journal "
             "record is appended through the atom's journal need, or the record with this key is taken out"))
         event = rec(f"{self.seam}.Event", [("action", S, "the action whose admitted call this is"),
                                           (lower_camel(self.lx.record), V(self.rec_t), "the record as the call leaves it")],
                     f"What the journal need is handed for one admitted call; the {self.lx.record} events record itself is "
                     "opaque (Shared vocabulary), so the journal's offer gives it its form")
-        return [rec(self.rt_t, rt, "The shared runtime pieces, written once per target (lowering-task.md)"),
+        opaque = [type_def(f"{self.seam}.{camel(nm)}", annotated({"record": []},
+                  f"Term {inp}: a [{nm}], opaque to the atom; its shape and its tests are the runtime's"))
+                  for inp, nm in sorted(self.structured.items())]
+        return opaque + [rec(self.rt_t, rt, "The shared runtime pieces, written once per target (lowering-task.md)"),
                 rec(self.read_t, read, "What the transaction read and the host injected for one call"),
                 event, write]
+
+    def input_type(self, inp: str) -> dict:
+        """An input's type: a field's declared type where it is bytes or an integer (lower_types.field_type), else
+        text, as every input of Task's and List's."""
+        if inp in self.structured:
+            return V(f"{self.seam}.{camel(self.structured[inp])}")
+        t = LT.field_type(self.lx, inp) if inp in self.lx.fields else S
+        return t if t in (BIN, I32) else S
+
+    def row_value(self, d: dict, label: str, env: dict) -> dict:
+        """`the <field> of <phrase>`, a field of one <owner> row per <noun> (lower_types.per_rows): the row whose
+        <noun> EQUALS the phrase, read in the transaction, bound once; where none stands, the value the page begins
+        the field at (`The log MUST begin the <field> of EVERY <noun> at one`)."""
+        key = (d["owner"], d["per"])
+        if key not in self.rows or "of" not in d:
+            raise NoForm(label, f"a field of {d.get('owner')!r} per {d.get('per')!r} with no row form")
+        r = self.rows[key]
+        m = re.search(rf"MUST begin the {re.escape(d['field'])} of EVERY {re.escape(d['per'])} at (\w+)\.", self.text)
+        if not (m and m.group(1) in NUMBERS):
+            raise NoForm(label, f"no rule begins the {d['field']} of a {d['per']} at a number the lowering reads")
+        of = self.value(d["of"], label, env)
+        name = lower_camel(d["per"]) + "Row"
+        if name in env.setdefault("rows_of", {}) and not self.same_term(env["rows_of"][name], of):
+            raise NoForm(label, f"two {d['per']} rows in one call")
+        if name not in env["lets"]:
+            x = "r"
+            env["lets"][name] = prim("lists.find", lam(x, V(r["type"]), prim(
+                "equality.equal", project(r["type"], lower_camel(self.lx.fields[d["per"]]), V(x)), of)),
+                project(self.read_t, r["records"], V("read")))
+            env["rows_of"][name] = of
+        x = "row"
+        return prim("optionals.match", V(name), int_lit(NUMBERS[m.group(1)]),
+                    lam(x, V(r["type"]), project(r["type"], lower_camel(self.lx.fields[d["field"]]), V(x))))
+
+    def following(self, sh: dict, of: dict, label: str, env: dict) -> dict:
+        """A Term defined `of a <noun>, (<field> + <n>)`: the declared arithmetic (GRACE-lang Closed vocabulary 9) on
+        the <noun>'s <field>, for the <noun> the effect names."""
+        d = sh.get("detail") or {}
+        m = re.match(r"of an? ([a-z]+), \(([a-z ]+) \+ (\d+|one|two)\)", d.get("definition", ""))
+        if not (m and m.group(2) in self.lx.field_of):
+            raise NoForm(label, f"Term {d.get('term')} in no arithmetic form the lowering reads")
+        n = int(m.group(3)) if m.group(3).isdigit() else NUMBERS[m.group(3)]
+        base = self.row_value({"field": m.group(2), "owner": self.lx.field_of[m.group(2)], "per": m.group(1),
+                               "of": of}, label, env)
+        return prim("math.add", base, int_lit(n))
 
     def outcome_type(self, act: R.Action) -> list[dict]:
         name = f"{self.seam}.{camel(act.name)}Outcome"
@@ -183,6 +278,11 @@ class Lowering:
         if k == "constant" and d.get("constant") == "allocated" and d.get("field") == self.key:
             # GRACE-lang Term effect verbs, give: a value the host allocates (the page's Identity rule allocating it)
             return project(self.read_t, "allocated" + camel(self.key), V("read"))
+        if k == "constant" and d.get("constant") == "supplied" and d.get("term") in self.supplied:
+            # Execution Contract Logic confinement 3: the host injects the value the app supplies at the seam
+            return project(self.read_t, lower_camel(d["term"]), V("read"))
+        if k == "field" and d.get("per") and "of" in d:
+            return self.row_value(d, label, env)
         if k == "constant" and d.get("bound") in self.bounds:
             return project(self.rt_t, lower_camel(d["bound"]), V("rt"))
         if k == "field" and d.get("which") == "addressed" and env.get("addressed"):
@@ -208,6 +308,10 @@ class Lowering:
             if c["cmp"] == "Equals" and rt["shape"] == "member" and self.lx.members.get((rt.get("detail") or {}).get("member")) == f"{self.lx.record} state":
                 return prim("equality.equal", self.value(lt, label, env), inject(self.state_t, rt["detail"]["member"]))
             if c["cmp"] == "Exceeds" and (rt.get("detail") or {}).get("bound"):
+                ld = lt.get("detail") or {}
+                if lt["shape"] == "input" and self.input_type(ld.get("input", "")) == BIN:
+                    return prim("ordering.gt", app(project(self.rt_t, "byteLength", V("rt")), self.value(lt, label, env)),
+                                self.value(rt, label, env))
                 return prim("ordering.gt", prim("strings.length", self.value(lt, label, env)),
                             self.value(rt, label, env))
             if c["cmp"] == "Equals" and rt["shape"] in ("field", "derived", "input") \
@@ -220,8 +324,24 @@ class Lowering:
 
     def pred(self, p: dict, label: str, env: dict) -> dict:
         d = p.get("detail") or {}
-        if d.get("predicate") == "malformed":
-            return app(project(self.rt_t, "isMalformed", V("rt")), self.value(d["of"], label, env))
+        if d.get("predicate") in ("malformed", "omitted"):
+            of = d["of"]
+            od = of.get("detail") or {}
+            if od.get("constant") == "supplied" and d["predicate"] == "malformed":
+                piece = "isMalformed" + camel(od["term"])
+                if "malformed" not in self.lx.terms.get(od["term"], ""):
+                    raise NoForm(label, f"Term {od['term']} does not say what makes it malformed")
+            elif of["shape"] == "input" and od.get("input") in self.structured and d["predicate"] == "malformed":
+                piece = "isMalformed" + camel(od["input"])
+                if "malformed" not in self.lx.terms.get(od["input"], ""):
+                    raise NoForm(label, f"Term {od['input']} does not say what makes it malformed")
+            elif of["shape"] == "input" and self.input_type(od.get("input", "")) == BIN:
+                piece = "isMalformedBytes" if d["predicate"] == "malformed" else "isOmittedBytes"
+            elif d["predicate"] == "malformed":
+                piece = "isMalformed"
+            else:
+                raise NoForm(label, f"`omitted` of {of.get('text')!r}, an input of no type the lowering tests")
+            return app(project(self.rt_t, piece, V("rt")), self.value(of, label, env))
         if d.get("predicate") == "matches":
             found = self.match_lookup(d, label, env)
             t = prim("optionals.isGiven", V(found))
@@ -334,17 +454,45 @@ class Lowering:
         a = act.answers[0] if act.answers else None
         if a == self.key:
             return "key", S
+        if a == self.lx.record and len(act.answers) == 2 \
+                and self.lx.members.get(act.answers[1]) in (f"the {act.name} answer", f"{act.name} answer"):
+            # `answers event | none`: the whole record, or a member carrying nothing (Event Log's Read Event)
+            return "found", V(f"{self.seam}.{camel(act.name)}Answer")
         if a == self.lx.record:
             return "record", V(self.rec_t)
         if a == self.lx.records:
             return "records", {"list": V(self.rec_t)}
         if a and self.lx.members.get(a) == f"{act.name} answer" or a == "ok":
             return "member", S
-        m = re.match(r"^([a-z]+)\(([a-z ,]+)\)$", a or "")
+        m = re.match(r"^([a-z]+)\(([a-z_ ,]+)\)$", a or "")
+        if m and len(act.answers) == 1 and self.lx.members.get(m.group(1)) == f"the {act.name} answer":
+            # `answers appended(event_id, sequence_number)`: one member carrying fields of the record the call leaves
+            return "carrying", V(f"{self.seam}.{camel(act.name)}Answer")
         if m and self.lx.members.get(m.group(1)) == f"the {act.name} answer":
             # `answers found(name, author) | none`: the record's named fields, or a member carrying nothing
             return "found", V(f"{self.seam}.{camel(act.name)}Answer")
         raise NoForm(act.name, f"an admitted answer of {a!r}, which the lowering does not build yet")
+
+    def carried(self, act: R.Action) -> tuple[str, list[str]]:
+        """The member and the field phrases of an answer `<member>(<field>, ...)`, a field named by its projection."""
+        mem, flds = re.match(r"^([a-z]+)\(([a-z_ ,]+)\)$", act.answers[0]).groups()
+        by_proj = {p: f for f, p in self.lx.fields.items()}
+        out = []
+        for x in (y.strip() for y in flds.split(",")):
+            f = x if x in self.lx.fields else by_proj.get(x)
+            if f is None or f in self.lx.field_of:
+                raise NoForm(act.name, f"the answer carries {x!r}, no field of the {self.lx.record}")
+            out.append(f)
+        return mem, out
+
+    def carrying_types(self, act: R.Action) -> list[dict]:
+        mem, flds = self.carried(act)
+        ans_t = f"{self.seam}.{camel(act.name)}Answer"
+        car_t = f"{self.seam}.{camel(act.name)}{camel(mem)}"
+        return [type_def(car_t, annotated({"record": [{"name": lower_camel(self.lx.fields[f]), "type": LT.field_type(self.lx, f)}
+                                                       for f in flds]}, f"Term {mem}")),
+                type_def(ans_t, annotated({"union": [{"name": lower_camel(mem), "type": V(car_t)}]},
+                                          f"What {act.name} answers: {act.answers[0]}"))]
 
     def lower_action(self, name: str) -> tuple[list[dict], list[str], list[dict]]:
         act = self.lx.actions[name]
@@ -401,7 +549,8 @@ class Lowering:
         # observable: a guard on the input as the call carries it goes before one on a value derived from it,
         # so no derived value (the normalized form) is computed from an input a guard refuses.
         lets0 = set(env["lets"]) - {"lookup" + camel(self.lx.record)}
-        steps.sort(key=lambda st: (st[4], st[0] == "if" and any(self.mentions(st[1], n) for n in lets0)))
+        steps.sort(key=lambda st: (st[4], st[0] == "if" and any(self.mentions(st[1], n) for n in lets0),
+                                   st[0] == "if" and self.counts_bytes(st[1])))
         facts, facts_by = self.guard_facts(passed, act.name)
         every = self.every_set(g, env)  # (field phrase, input, let name, label) of a take out over a set, or None
 
@@ -509,6 +658,17 @@ class Lowering:
                     raise NoForm(f["label"], f"the guards do not leave the record in {mem}")
                 env.setdefault("leave", []).append((f["label"], mem))
                 labels.append(f"{f['label']} (frame: the state is carried over, and {facts_by[k]} leaves it {mem})")
+            elif verb == "leave" and not fr.get("cond") and len(fobjs) == 1 and (fobjs[0].get("detail") or {}).get("every") \
+                    and (fobjs[0]["detail"].get("owner"), fobjs[0]["detail"].get("per")) in self.rows:
+                # `[A] MUST leave the <field> of EVERY <noun> other than X`: checked after the effects, where the
+                # row writes are known
+                env.setdefault("leave_rows", []).append((f["label"], fobjs[0]["detail"]))
+            elif verb == "answer" and fsh["detail"].get("modal") == "MustNot" and fr.get("cond") and fobjs \
+                    and fobjs[-1]["shape"] == "member" and fobjs[-1]["detail"]["member"] in act.refuses:
+                mem = fobjs[-1]["detail"]["member"]
+                why = self.no_guard_holds(fr["cond"], [self.resolved[gd["label"]] for gd in g["guard"]
+                                                       if act.refuses[gd["order"]] == mem], f["label"])
+                labels.append(f"{f['label']} (frame: no {mem} guard holds where it does: {why})")
             else:
                 raise NoForm(f["label"], "a frame rule the lowering does not place")
 
@@ -524,6 +684,11 @@ class Lowering:
             if kind == "member" and m == act.answers[0]:
                 labels.append(f"{a['label']} (answer: {m})")
                 continue
+            if kind == "carrying" and len(objs) == 1 and objs[0]["shape"] == "field" \
+                    and objs[0]["detail"]["field"] in self.carried(act)[1]:
+                answered.add(objs[0]["detail"]["field"])
+                labels.append(f"{a['label']} (answer: the {objs[0]['detail']['field']} of the record the call leaves)")
+                continue
             if kind == "key" and len(objs) == 1 and objs[0]["shape"] == "field" \
                     and objs[0]["detail"]["field"] == self.key:
                 labels.append(f"{a['label']} (answer: the {self.key} of the record the call leaves)")
@@ -534,6 +699,8 @@ class Lowering:
             labels.append(f"{a['label']} (answer: the record's fields)")
         if kind == "record" and answered != set(self.lx.fields):
             raise NoForm(name, f"the answer leaves out {sorted(set(self.lx.fields) - answered)}")
+        if kind == "carrying" and answered != set(self.carried(act)[1]):
+            raise NoForm(name, f"no rule answers {sorted(set(self.carried(act)[1]) - answered)}")
 
         # effects: a new record (record), or the addressed record changed; the journal append; take out
         fields: dict[str, tuple] = {}
@@ -541,6 +708,7 @@ class Lowering:
         journal_all = False  # the journal rule ranges over every admitted call, a split's branch included
         creates = False
         take_out: set[str] = set()
+        row_writes: dict[tuple, tuple] = {}  # (owner, noun) -> (the noun's value, the field, its new value, label)
         for e in g["effect"]:
             r = self.resolved[e["label"]]
             sh = r["shapes"]
@@ -559,6 +727,16 @@ class Lowering:
                 # a record given the key the host allocated for the call is a new record (GRACE-lang give)
                 creates = True
                 fields[self.key] = (self.value(objs[1], lab, env), lab)
+            elif verb == "replace" and len(objs) == 2 and objs[0]["shape"] == "field" \
+                    and (objs[0].get("detail") or {}).get("per") and "of" in objs[0]["detail"]:
+                # a row's field replaced (State 6): the row keyed by the <noun> the rule names, written whole
+                d = objs[0]["detail"]
+                k = (d["owner"], d["per"])
+                if k in row_writes or len(self.rows.get(k, {}).get("fields", [])) != 1:
+                    raise NoForm(lab, "a second write of one row, or a row of more than one field")
+                new = self.following(objs[1], d["of"], lab, env) if objs[1]["shape"] == "derived" \
+                    else self.value(objs[1], lab, env)
+                row_writes[k] = (self.value(d["of"], lab, env), d["field"], new, lab)
             elif verb in ("stamp", "give", "replace") and objs and objs[0]["shape"] == "field" and len(objs) == 2:
                 fields[objs[0]["detail"]["field"]] = (self.value(objs[1], lab, env), lab)
             elif verb == "stand" and objs and objs[-1]["shape"] == "member":
@@ -568,6 +746,11 @@ class Lowering:
             elif verb == "record" and objs and objs[0]["shape"] == "lookup" and (objs[0]["detail"] or {}).get("new"):
                 creates = True
                 for o in objs[1:]:
+                    od = o.get("detail") or {}
+                    if o["shape"] == "field" and od.get("per") and od.get("names") in self.lx.fields:
+                        # `the event carrying the <field> of X`: the row's field, into the record field it names
+                        fields[od["names"]] = (self.value(o, lab, env), lab)
+                        continue
                     fields[self.match_field(o)] = (self.value(o, lab, env), lab)
             elif per_set and (objs[0]["detail"] or {}).get("journal") and len(objs) == 1:
                 journal, journal_all = lab, False
@@ -624,6 +807,8 @@ class Lowering:
                 if phrase in fields:
                     t = fields[phrase][0]
                     rec_fields.append((lower_camel(proj), t if self.is_required(phrase) else {"optional": t}))
+                elif phrase in self.lx.field_of:
+                    continue  # a field of another owner's row (lower_types.per_rows), no field of the record
                 elif phrase in act.inputs:
                     # Execution Contract Input 4: an admitted call sets the field from the input of its name
                     rec_fields.append((lower_camel(proj), V(lower_camel(phrase)) if self.is_required(phrase)
@@ -653,6 +838,16 @@ class Lowering:
                                                                     V(addressed))))
         if rec_name:
             writes.insert(0, inject(self.write_t, "record", V(rec_name)))
+        for k, (kv, fld, new, lab) in sorted(row_writes.items()):
+            r = self.rows[k]
+            writes.append(inject(self.write_t, r["tag"], record(r["type"], [
+                (lower_camel(self.lx.fields[k[1]]), kv), (lower_camel(self.lx.fields[fld]), new)])))
+        for fl, d in env.get("leave_rows", []):
+            k = (d["owner"], d["per"])
+            if k in row_writes and not self.same_term(row_writes[k][0], self.value(d["except"], fl, env)):
+                raise NoForm(fl, f"the row {row_writes[k][3]} writes is not the one the frame excepts")
+            labels.append(f"{fl} (frame: the one {d['owner']} row written is " +
+                          (f"{d['except']['text']}'s ({row_writes[k][3]})" if k in row_writes else "none") + ")")
         if journal and not every:
             writes.append(inject(self.write_t, "append", record(f"{self.seam}.Event", [
                 ("action", {"literal": {"string": act.name}}),
@@ -676,6 +871,14 @@ class Lowering:
             if not creates:
                 raise NoForm(name, "an answer of the key for no recorded record")
             ans = project(self.rec_t, lower_camel(self.lx.fields[self.key]), V(rec_name))
+        elif kind == "carrying":
+            if not creates:
+                raise NoForm(name, "an answer carrying fields of no recorded record")
+            mem, flds = self.carried(act)
+            ans = inject(f"{self.seam}.{camel(act.name)}Answer", lower_camel(mem), record(
+                f"{self.seam}.{camel(act.name)}{camel(mem)}",
+                [(lower_camel(self.lx.fields[f]), project(self.rec_t, lower_camel(self.lx.fields[f]), V(rec_name)))
+                 for f in flds]))
         elif kind == "record":
             if not bound:
                 raise NoForm(name, "an answer of the record with no guard that looks it up")
@@ -710,42 +913,76 @@ class Lowering:
                 final = if_else(c, matched, admitted)
         body = self.chain(steps, final, env["lets"], rej_t)
         doc = f"{act.name} ({act.sig}): " + "; ".join(labels)
-        params = [("rt", V(self.rt_t)), ("read", V(self.read_t))] + [(lower_camel(i), S) for i in act.inputs]
+        params = [("rt", V(self.rt_t)), ("read", V(self.read_t))] + [(lower_camel(i), self.input_type(i))
+                                                                      for i in act.inputs]
         # an action with no guard refuses nothing of its own (storage-failure is the runtime's, Execution
         # Contract): no rejection union, whose empty form no target prints, and a left of unit never built
         result = {"either": {"left": V(rej_t) if members else "unit", "right": V(out_t)}}
         fn_def = term_def(f"{self.svc}.{lower_camel(act.sig)}", params, result, body, doc)
-        return ([self.rejection_type(act, members)] if members else []) + self.outcome_type(act) + [fn_def], labels, []
+        return ([self.rejection_type(act, members)] if members else []) + \
+            (self.carrying_types(act) if kind == "carrying" else []) + self.outcome_type(act) + [fn_def], labels, []
 
     # ---- a read of one record by its key: `answers found(<fields>) | none` -------------------------------------
     def lower_found(self, name: str) -> tuple[list[dict], list[str], list[dict]]:
-        """A read-only action answering one record's named fields where a record carries the key the call
-        carries, and a member carrying nothing where none does: the lookup by key, matched both ways."""
+        """A read-only action answering, where a record carries the key the call carries, that record's named
+        fields (`found(name, author) | none`) or the whole record (`event | none`), and a member carrying nothing
+        where none does: the lookup by key, matched both ways. A further field the found rule's condition names
+        (Event Log's `a landed event of the supplied stream carries the event id`) is matched on the found record,
+        so a record of another value answers the member carrying nothing as an absent one does."""
         act = self.lx.actions[name]
         g = self.groups[name]
         if g["guard"] or g["effect"] or g["stopped"]:
             raise NoForm(name, "a read by key with guards, effects or stopped rules")
-        found_m, flds = re.match(r"^([a-z]+)\(([a-z ,]+)\)$", act.answers[0]).groups()
-        flds = [f.strip() for f in flds.split(",")]
+        whole = act.answers[0] == self.lx.record
+        if whole:
+            found_m, flds = self.lx.record, None
+        else:
+            found_m, fl = re.match(r"^([a-z]+)\(([a-z ,]+)\)$", act.answers[0]).groups()
+            flds = [f.strip() for f in fl.split(",")]
         none_m = act.answers[1] if len(act.answers) == 2 else None
-        if none_m is None or self.lx.members.get(none_m) != f"the {act.name} answer" or self.key not in act.inputs:
+        if none_m is None or self.lx.members.get(none_m) not in (f"the {act.name} answer", f"{act.name} answer") \
+                or self.key not in act.inputs:
             raise NoForm(name, "a read by key with no member for a key no record carries")
         labels: list[str] = []
+        env: dict = {"lets": {}}
         got_found = got_none = False
+        extra: dict | None = None  # field phrase -> value shape, the found rule's further conditions
+
+        def where_of(d: dict) -> dict | None:
+            w = d.get("where") or {}
+            if d.get("predicate") != "exists" or d.get("record") != self.lx.record or self.key not in w \
+                    or (w[self.key].get("detail") or {}).get("input") != self.key:
+                return None
+            return {f: v for f, v in w.items() if f != self.key}
+
         for a in g["answer"]:
             r = self.resolved[a["label"]]
             c, sh = r.get("cond") or {}, r["shapes"]
             objs = sh[[x["shape"] for x in sh].index("effect") + 1:]
             d = ((c.get("pred") or {}).get("detail")) or {}
-            if d.get("predicate") == "exists" and not d.get("negated") and d.get("record") == self.lx.record \
-                    and list(d.get("where") or {}) == [self.key] \
-                    and [o["detail"].get("field") for o in objs if o["shape"] == "field"] == flds:
+            w = where_of(d)
+            last = objs[-1] if objs else {}
+            if w is not None and not d.get("negated") and (
+                    (whole and last.get("shape") == "member" and last["detail"].get("member") == found_m) or
+                    (not whole and not w and [o["detail"].get("field") for o in objs if o["shape"] == "field"] == flds)):
+                if extra is not None and extra.keys() != w.keys():
+                    raise NoForm(a["label"], "two found rules of a read by key naming different fields")
+                extra = w
                 got_found = True
-                labels.append(f"{a['label']} (answer: {found_m}, the record's {', '.join(flds)})")
-            elif "exists" in c and self.absence(c, act, a["label"]) and objs and objs[-1]["shape"] == "member" \
-                    and objs[-1]["detail"]["member"] == none_m:
+                what = f"the {found_m}" if whole else f"the record's {', '.join(flds)}"
+                labels.append(f"{a['label']} (answer: {found_m}, {what}"
+                              + (f", where its {', '.join(w)} matches" if w else "") + ")")
+            elif last.get("shape") == "member" and last["detail"].get("member") == none_m and (
+                    ("exists" in c and self.absence(c, act, a["label"])) or
+                    (w is not None and d.get("negated"))):
+                if w and extra is not None and w.keys() != extra.keys():
+                    raise NoForm(a["label"], "the none rule names other fields than the found rule")
                 got_none = True
-                labels.append(f"{a['label']} (answer: {none_m}, where the lookup by key finds none)")
+                inc = last["detail"].get("included")
+                labels.append(f"{a['label']} (answer: {none_m}, where the lookup by key finds none"
+                              + (" or a record whose " + ", ".join(w) + " does not match" if w else "")
+                              + (f"; {', '.join(inc)} included, which the lookup admits to no record" if inc else "")
+                              + ")")
             else:
                 raise NoForm(a["label"], "an answer of a read by key in no form the lowering builds")
         if not (got_found and got_none):
@@ -757,22 +994,34 @@ class Lowering:
                 raise NoForm(f["label"], "a frame of a read by key other than MUST NOT write")
             labels.append(f"{f['label']} (frame: the action writes nothing)")
         ans_t = f"{self.seam}.{camel(act.name)}Answer"
-        found_t = f"{self.seam}.{camel(act.name)}{camel(found_m)}"
+        found_t = self.rec_t if whole else f"{self.seam}.{camel(act.name)}{camel(found_m)}"
         out_t = f"{self.seam}.{camel(act.name)}Outcome"
         addressed = lower_camel(self.lx.record)
         lookup = "lookup" + camel(self.lx.record)
         none_out = right(record(out_t, [("answer", inject(ans_t, lower_camel(none_m))), ("writes", {"list": []})]))
-        found_out = right(record(out_t, [("answer", inject(ans_t, lower_camel(found_m), record(found_t, [
+        found_v = V(addressed) if whole else record(found_t, [
             (lower_camel(self.lx.fields[f]), project(self.rec_t, lower_camel(self.lx.fields[f]), V(addressed)))
-            for f in flds]))), ("writes", {"list": []})]))
+            for f in flds])
+        found_out = right(record(out_t, [("answer", inject(ans_t, lower_camel(found_m), found_v)),
+                                         ("writes", {"list": []})]))
+        if extra:
+            # the found record answers only where each further field matches (structural equality, Hydra's)
+            conj = None
+            for fp, vs in extra.items():
+                if fp not in self.lx.fields:
+                    raise NoForm(name, f"a further condition on {fp!r}, no field of the {self.lx.record}")
+                eq = prim("equality.equal", project(self.rec_t, lower_camel(self.lx.fields[fp]), V(addressed)),
+                          self.value(vs, name, env))
+                conj = eq if conj is None else prim("logic.and", conj, eq)
+            found_out = if_else(conj, found_out, none_out)
         body = let([(lookup, self.lookup_by_key())],
                    prim("optionals.match", V(lookup), none_out, lam(addressed, V(self.rec_t), found_out)))
         labels.append(f"answer: {act.answers[0]} | {none_m} ({act.name}'s signature block)")
-        types = [type_def(found_t, annotated({"record": [{"name": lower_camel(self.lx.fields[f]), "type": S}
-                                                          for f in flds]}, f"Term {found_m}")),
-                 type_def(ans_t, annotated({"union": [{"name": lower_camel(found_m), "type": V(found_t)},
-                                                      {"name": lower_camel(none_m), "type": "unit"}]},
-                                           f"What {act.name} answers: {act.answers[0]} or {none_m}"))]
+        types = ([] if whole else [type_def(found_t, annotated({"record": [
+            {"name": lower_camel(self.lx.fields[f]), "type": S} for f in flds]}, f"Term {found_m}"))]) + [
+            type_def(ans_t, annotated({"union": [{"name": lower_camel(found_m), "type": V(found_t)},
+                                                 {"name": lower_camel(none_m), "type": "unit"}]},
+                                      f"What {act.name} answers: {act.answers[0]} or {none_m}"))]
         params = [("rt", V(self.rt_t)), ("read", V(self.read_t))] + [(lower_camel(i), S) for i in act.inputs]
         result = {"either": {"left": "unit", "right": V(out_t)}}
         doc = f"{act.name} ({act.sig}): " + "; ".join(labels)
@@ -790,11 +1039,24 @@ class Lowering:
         if g["stopped"]:
             st = g["stopped"][0]
             raise NoForm(st["label"], f"resolve stopped: {st['phrase']!r}")
-        if g["guard"] or g["effect"]:
-            raise NoForm(name, "a query with guards or effects (no form written yet)")
+        if g["effect"]:
+            raise NoForm(name, "a query with effects (no form written yet)")
         labels: list[str] = []
         env: dict = {"lets": {}, "elem": "t"}
         out_t = f"{self.seam}.{camel(act.name)}Outcome"
+        rej_t = f"{self.seam}.{camel(act.name)}Rejection"
+        # guards, in refuses-line order, by the generic chain: a query refuses before it reads
+        steps: list[tuple] = []
+        members: list[str] = []
+        for gd in sorted(g["guard"], key=lambda x: x["order"]):
+            r = gd if gd.get("seam") else self.resolved[gd["label"]]
+            if not r.get("cond"):
+                raise NoForm(gd["label"], "a guard with no IF condition")
+            m = act.refuses[gd["order"]]
+            if m not in members:
+                members.append(m)
+            steps.append(("if", self.cond(r["cond"], gd["label"], env), m, gd["label"], gd["order"]))
+            labels.append(f"{gd['label']} (guard, {m})")
         lets: list[tuple[str, dict]] = []
         # binds: `IF the call omits the optional X THEN [A] MUST take the X as the Y`
         for b in g["bind"]:
@@ -833,6 +1095,12 @@ class Lowering:
             if eff["verb"] != "answer":
                 raise NoForm(lab, f"a {eff['verb']} rule in a query")
             otext = " ".join(o.get("text", "") for o in objs).strip()
+            if len(objs) == 1 and objs[0]["shape"] == "constant" and objs[0]["detail"].get("constant") == "empty" \
+                    and not r.get("cond"):
+                # `an empty sequence for a well-formed <input> matching nothing`: the filter answers none where no
+                # record matches; the malformed input is the guards'
+                empty_by_form.append(lab)
+                continue
             cd = (r.get("cond") or {}).get("pred", {}).get("detail", {})
             if cd.get("predicate") == "answers":
                 # `IF [A] answers a <record> THEN [A] MUST answer the <record>'s f1, f2 ... AND fn`
@@ -862,8 +1130,11 @@ class Lowering:
             elif otext != f"the {self.lx.record}" or not any(self.mentions(c, "t") for c in conj):
                 raise NoForm(lab, f"an answered object {otext!r} the query does not read")
             (exclude if eff["modal"] == "MustNot" else admit).append((lab, conj))
-        if covered != set(self.lx.fields):
-            raise NoForm(name, f"the answer leaves out {sorted(set(self.lx.fields) - covered)}")
+        order = None
+        if not admit:
+            admit, exclude, order, covered = self.read_invariants(act, env, labels, exclude, covered)
+        if covered != set(self.lx.fields) - set(self.lx.field_of):
+            raise NoForm(name, f"the answer leaves out {sorted(set(self.lx.fields) - set(self.lx.field_of) - covered)}")
         if not admit:
             raise NoForm(name, "a query no rule admits a record to")
         keys = [{self.term_key(c) for c in conj} for _, conj in admit]
@@ -874,6 +1145,10 @@ class Lowering:
             labels.append(f"{lab} (frame: no record it names is admitted; disjoint from "
                           f"{', '.join(a for a, _ in admit)} by form)")
         for lab in empty_by_form:
+            if not self.resolved[lab].get("cond"):
+                labels.append(f"{lab} (answer: no {self.lx.records} where none matches, by form: the answer is the "
+                              "records the admitting rules hold of, so none where they hold of none)")
+                continue
             d = self.resolved[lab]["cond"]["pred"]["detail"]
             (fld, val), = d["where"].items()
             need = self.term_key(prim("equality.equal", project(self.rec_t, lower_camel(self.lx.fields[fld]), V("t")),
@@ -896,14 +1171,20 @@ class Lowering:
         # (<f1>, then <f2> ascending)`; sortBy is stable, so the last key sorts first
         sec = re.search(rf"^### {re.escape(name)}\n\n(.*?)\n", self.text, re.M)
         m = re.search(r"Read 5 gives \(([a-z ]+), then ([a-z ]+) ascending\)", sec.group(1) if sec else "")
-        if not m or not all(f in self.lx.fields for f in m.groups()):
+        if order:
+            fields_in_order = [order[0]]
+            labels.append(f"{order[1]} (the order: {order[0]}, rising)")
+        elif not m or not all(f in self.lx.fields for f in m.groups()):
             raise NoForm(name, "a query whose section names no order Read 5 reads")
-        for f in reversed(m.groups()):
+        else:
+            fields_in_order = list(m.groups())
+        for f in reversed(fields_in_order):
             k = project(self.rec_t, lower_camel(self.lx.fields[f]), V("o"))
             if f.endswith(" instant"):
                 k = app(project(self.rt_t, "instantKey", V("rt")), k)
             answered = prim("lists.sortBy", lam("o", V(self.rec_t), k), answered)
-        labels.append(f"Execution Contract Read 5 (the order the page names: {m.group(1)}, then {m.group(2)})")
+        if not order:
+            labels.append(f"Execution Contract Read 5 (the order the page names: {m.group(1)}, then {m.group(2)})")
         none_out = right(record(out_t, [("answer", {"list": []}), ("writes", {"list": []})]))
         body = right(record(out_t, [("answer", answered), ("writes", {"list": []})]))
         body = self.chain([], body, env["lets"], "")
@@ -911,12 +1192,72 @@ class Lowering:
             body = if_else(c, none_out, body)
             labels.append(f"{lab} (answer: no {self.lx.records} where it holds)")
         body = let(lets, body)
+        if steps:
+            body = self.chain(steps, body, {}, rej_t)
         labels.append(f"answer: {act.answers[0]} ({act.name}'s signature block)")
         doc = f"{act.name} ({act.sig}): " + "; ".join(labels)
-        params = [("rt", V(self.rt_t)), ("read", V(self.read_t))] + [(lower_camel(i), S) for i in act.inputs]
-        result = {"either": {"left": "unit", "right": V(out_t)}}
+        params = [("rt", V(self.rt_t)), ("read", V(self.read_t))] + [(lower_camel(i), self.input_type(i))
+                                                                      for i in act.inputs]
+        result = {"either": {"left": V(rej_t) if members else "unit", "right": V(out_t)}}
         fn_def = term_def(f"{self.svc}.{lower_camel(act.sig)}", params, result, body, doc)
-        return self.outcome_type(act) + [fn_def], labels, []
+        return ([self.rejection_type(act, members)] if members else []) + self.outcome_type(act) + [fn_def], labels, []
+
+    def read_invariants(self, act: R.Action, env: dict, labels: list[str], exclude: list, covered: set):
+        """A query whose own rules admit no record: the Invariants addressed to `a read that takes a <input>` the
+        action takes (admitting), and to `a read` (an order `by <field>, rising`, and a record a read MUST NOT
+        answer), as Event Log states Read's answer (Invariant 5.1, 5.2, 5.4). They stay property tests too."""
+        admit, order = [], None
+        for row in self.pretest["rows"]:
+            lab = row["label"]
+            if not lab.startswith("Invariant ") or not row.get("tree"):
+                continue
+            try:
+                r = R.resolve_rule(R.parse_tree(row["tree"]), self.lx)
+            except R.Stop:
+                continue
+            sh = r["shapes"]
+            actor = sh[0]["text"] if sh and sh[0]["shape"] == "actor" else ""
+            m = re.fullmatch(r"an? read(?: that takes an? (.+))?", actor)
+            if not m or (m.group(1) and m.group(1) not in act.inputs) or r.get("cond"):
+                continue
+            i = [x["shape"] for x in sh].index("effect")
+            eff, objs = sh[i]["detail"], sh[i + 1:]
+            if eff.get("verb") != "answer" or len(objs) != 1 or objs[0]["shape"] != "lookup":
+                continue
+            d = objs[0]["detail"]
+            if d.get("order"):
+                if d["order"]["dir"] != "rising" or eff["modal"] != "Must":
+                    raise NoForm(lab, "an order other than rising")
+                order = (d["order"]["field"], lab)
+                continue
+            conj, why = [], []
+            f = d.get("filter") or {}
+            for q in f.get("qualifiers", []):
+                # Term landed: an event a successful [Append] wrote; every record the read holds is one
+                if not re.match(rf"an? {re.escape(self.lx.record)} a successful \[", self.lx.terms.get(q, "")):
+                    raise NoForm(lab, f"a qualifier {q!r} the read's records do not all meet")
+                why.append(f"every {self.lx.record} the read holds is {q} (Term {q})")
+            for k_, neg in (("carrying", False), ("not carrying", True)):
+                if k_ in f:
+                    fld = f[k_]["field"]
+                    c = prim("equality.equal", project(self.rec_t, lower_camel(self.lx.fields[fld]), V("t")),
+                             self.value(f[k_]["value"], lab, env))
+                    conj.append(prim("logic.not", c) if neg else c)
+            if f.get("matches"):
+                inp = f["matches"]
+                if inp not in self.structured:
+                    raise NoForm(lab, f"a match against {inp!r}, no structured input")
+                conj.append(app(project(self.rt_t, lower_camel(inp) + "Matches", V("rt")), V(lower_camel(inp)), V("t")))
+            if set(f) - {"qualifiers", "carrying", "not carrying", "matches"} or not conj:
+                raise NoForm(lab, f"an Invariant's lookup in no form the query reads: {json.dumps(d)[:80]}")
+            if eff["modal"] == "MustNot":
+                exclude.append((lab, conj))
+            else:
+                admit.append((lab, conj))
+                labels.append(f"{lab} (an Invariant addressed to the read, read as its admitting rule"
+                              + (f"; {', '.join(why)}" if why else "") + ")")
+                covered |= set(self.lx.fields) - set(self.lx.field_of)   # the answer is each record whole
+        return admit, exclude, order, covered
 
     def query_conj(self, c: dict | None, label: str, env: dict) -> list[dict]:
         """A query rule's condition as conjuncts over the call and the record `t` the rule names."""
@@ -1149,6 +1490,42 @@ class Lowering:
         for x in keep[1:]:
             t = prim("logic.and", t, x)
         return t, decided
+
+    def no_guard_holds(self, c: dict, guards: list[dict], label: str) -> str:
+        """`IF <input> is empty THEN [A] MUST NOT answer <member>`: each guard answering the member fails of an empty
+        value, by form: an empty value is given (GRACE-lang Term blank names empty apart from absent), it is a
+        sequence of bytes where the input's Term admits empty bytes, and it exceeds no bound no less than 0."""
+        d = ((c.get("pred") or {}).get("detail")) or {}
+        if d.get("predicate") != "empty" or (d.get("of") or {}).get("shape") != "input":
+            raise NoForm(label, "a MUST NOT answer under a condition other than an input being empty")
+        inp = d["of"]["detail"]["input"]
+        why = []
+
+        def fails(x: dict) -> str:
+            if "or" in x:
+                return " and ".join(fails(y) for y in x["or"])
+            p = ((x.get("pred") or {}).get("detail")) or {}
+            on = ((p.get("of") or {}).get("detail") or {}).get("input")
+            if p.get("predicate") == "omitted" and on == inp:
+                return "empty is not omitted"
+            if p.get("predicate") == "malformed" and on == inp and self.input_type(inp) == BIN \
+                    and "empty or not" in self.lx.terms.get(inp, ""):
+                return f"empty bytes are bytes (Term {inp})"
+            if x.get("cmp") == "Exceeds" and (x["left"].get("detail") or {}).get("input") == inp:
+                b = (x["right"].get("detail") or {}).get("bound", "")
+                if "no less than 0" in self.lx.terms.get(b, ""):
+                    return f"a length of 0 exceeds no {b} (Term {b}: no less than 0)"
+            raise NoForm(label, f"a guard the lowering cannot show fails of an empty {inp}: {json.dumps(x)[:80]}")
+        for gr in guards:
+            why.append(f"{gr['label']}, {fails(gr['cond'])}")
+        if not why:
+            raise NoForm(label, "a MUST NOT answer of a member no guard answers")
+        return "; ".join(why)
+
+    def counts_bytes(self, t) -> bool:
+        """A guard that counts an input's bytes: within one refusal it follows the guards that find the input
+        omitted or malformed, so no count is taken of a value that is not bytes (the order is not observable)."""
+        return '"byteLength"' in json.dumps(t)
 
     @staticmethod
     def mentions(t, var: str) -> bool:

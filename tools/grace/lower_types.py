@@ -8,6 +8,13 @@ Writes <out dir>/grace/<atom>.json: one union type for the record's state (its v
 unit case) and one record type. A field EVERY record MUST carry (a `State N: EVERY <record> MUST carry ...`
 rule) is required; every other field is optional. Ids and text are strings; an instant is a string
 annotated `instant` (ISO 8601, Execution Contract Logic confinement 11), until the runtime layer gives it a type.
+
+A field's type is read from its Term (build: Event Log): a Term saying `integer` is Hydra's default integer, int32
+(the TypeScript target holds it as a number, exact to 2^53, and its add does not wrap; int64 would be a bigint, which
+no JSON the store and the tests write can hold), one saying `sequence of bytes` is binary (an array of byte values). A field whose entry is a `Field of:` another owner and whose Term reads `of a <noun>, ...` is no
+field of the record: it is a field of one row of that owner per <noun> (Event Log's next sequence number, one for
+each stream), lowered as a second record type keyed by the <noun>'s field. Such an owner's field with no `of a`
+(a log's name) is the instance's, supplied by the deployment, and is no type.
 """
 from __future__ import annotations
 
@@ -46,6 +53,37 @@ def required_fields(text: str, record: str) -> set[str]:
     return out
 
 
+def field_type(lx, phrase: str) -> dict:
+    d = lx.terms.get(phrase, "")
+    # an owner's field kept one per <noun> takes the type of the record field its Term names (`of a stream, the
+    # sequence number the next event ... carries`)
+    m = re.match(r"of an? ([a-z]+),", d)
+    if m and phrase in lx.field_of:
+        after = d[m.end():]
+        hits = [(mm.start(), f) for f in lx.fields if f not in (phrase, m.group(1)) and f not in lx.field_of
+                for mm in [re.search(rf"\bthe {re.escape(f)}\b", after)] if mm]
+        if hits:
+            return field_type(lx, min(hits)[1])
+    if re.search(r"\binteger\b", d):
+        return {"literal": {"integer": "int32"}}
+    if "sequence of bytes" in d:
+        return {"literal": "binary"}
+    t: dict = {"literal": "string"}
+    if "instant" in phrase:
+        t = annotated(t, "instant")
+    return t
+
+
+def per_rows(lx) -> dict[tuple[str, str], list[str]]:
+    """(owner, noun) -> the owner's fields kept one for each <noun> (Term `of a <noun>, ...`)."""
+    out: dict[tuple[str, str], list[str]] = {}
+    for f, owner in lx.field_of.items():
+        m = re.match(r"of an? ([a-z]+),", lx.terms.get(f, ""))
+        if m and m.group(1) in lx.fields:
+            out.setdefault((owner, m.group(1)), []).append(f)
+    return out
+
+
 def lower(page: Path) -> dict:
     lx = R.build_lexicon(page)
     text = R.above_status(page.read_text(encoding="utf-8"))
@@ -61,17 +99,22 @@ def lower(page: Path) -> dict:
             f"The {lx.record} state (Term {lx.record} state): {' | '.join(members)}")))
     fields = []
     for phrase, proj in lx.fields.items():
+        if phrase in lx.field_of:
+            continue
         if proj == "state":
             t = {"variable": state_name}
         else:
-            t = {"literal": "string"}
-            if "instant" in phrase:
-                t = annotated(t, "instant")
+            t = field_type(lx, phrase)
         if phrase not in req and proj != "state":
             t = {"optional": t}
         fields.append({"name": lower_camel(proj), "type": t})
     defs.append(type_def(f"{ns}.{camel(lx.record)}", annotated(
         {"record": fields}, f"One {lx.record} (Term records: {lx.terms.get('records', '')})")))
+    for (owner, noun), fs in per_rows(lx).items():
+        row = [{"name": lower_camel(lx.fields[noun]), "type": field_type(lx, noun)}] + \
+              [{"name": lower_camel(lx.fields[f]), "type": field_type(lx, f)} for f in fs]
+        defs.append(type_def(f"{ns}.{camel(owner)}{camel(noun)}", annotated(
+            {"record": row}, f"One row of {owner} for each {noun}: {', '.join(fs)} (Term {fs[0]})")))
     return {"name": ns,
             "metadata": {"description": f"Generated from library/atoms/{page.name} by tools/grace/lower_types.py",
                          "comments": [], "seeAlso": [], "provisions": []},

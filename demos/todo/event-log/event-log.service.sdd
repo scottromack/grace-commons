@@ -1,0 +1,17 @@
+# Built from library/atoms/event-log.idd at cd7620cb by tools/grace/emit_demo.py; never edited.
+
+Spec: Event actions (service)
+
+Owns:
+  ./event-log.service.ts
+  ./gen/event_log_service.ts
+  ./gen/event_log_seam.ts
+
+Can modify:
+  ./event-log.service.ts
+  ./gen/event_log_service.ts
+  ./gen/event_log_seam.ts
+
+Must:
+  Be built from library/atoms/event-log.idd at cd7620cb and never edited: change the pattern and build again.
+

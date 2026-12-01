@@ -1,0 +1,17 @@
+# Built from library/atoms/event-log.idd at cd7620cb by tools/grace/emit_demo.py; never edited.
+
+Spec: Event table and read plans (schema)
+
+Owns:
+  ./event-log.store.ts
+  ./gen/event_log_store.ts
+  ./event-log.stored.ts
+
+Can modify:
+  ./event-log.store.ts
+  ./gen/event_log_store.ts
+  ./event-log.stored.ts
+
+Must:
+  Be built from library/atoms/event-log.idd at cd7620cb and never edited: change the pattern and build again.
+

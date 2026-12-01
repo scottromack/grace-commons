@@ -5,6 +5,7 @@ import {
   Conflict, StorageFailure, Unavailable, cellOf, fromRow, toRow,
   type Check, type Committed, type Eq, type Found, type Rec, type Row, type Snapshot, type Store, type Table,
   type Version, type Write,
+  keyOf,
 } from "./store.js";
 
 type Entry = { position: number; row: Row | null };
@@ -85,7 +86,7 @@ export class MemoryStore implements Store {
         continue;
       }
       const t = tableOf(w.table.name);
-      const key = w.kind === "put" ? String(w.record[w.table.key]) : w.key;
+      const key = w.kind === "put" ? keyOf(w.table, w.record) : w.key;
       const entries = [...(t.get(key) ?? [])].filter((e) => e.position !== position);
       if (w.kind === "erase") { t.delete(key); continue; }
       entries.push({ position, row: w.kind === "put" ? toRow(w.table, w.record) : null });

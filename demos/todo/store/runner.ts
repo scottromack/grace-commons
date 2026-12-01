@@ -16,6 +16,11 @@ export type Atom = {
   rt: unknown;
   /** The journal a stand-in keeps the atom's journal records in, until Event Log's offer is wired. */
   journal: string;
+  /** The atom's other tables, by the tag the generated Write gives a row of it (Event Log's one row per stream,
+   *  `eventLogStream`): a read names its table by that tag, the generated Read holds each table's records under its
+   *  own `read.records`, and a write so tagged stands as given in that table. One commit spans them all
+   *  (Database 1). */
+  tables?: Record<string, Table & { read: { records: string } }>;
 };
 
 /** What a call answers: the generated function's own Either, a failed read (Read 1), a failed commit (Read 4),
@@ -33,6 +38,9 @@ export type Deps = {
   tries?: number;
   /** Called between the decision and the commit: tests use it to make another call commit in between. */
   beforeCommit?: (attempt: number) => Promise<void>;
+  /** Values the app supplies at the seam for this call (Event Log's supplied stream), by the Read's field name: handed
+   *  to the generated function, and a read's condition may take one (`{ seam: <name> }`). */
+  seam?: Record<string, unknown>;
 };
 
 const refusal = (tag: string): Outcome => ({ tag: "left", value: { tag } });
@@ -53,13 +61,14 @@ export async function run(store: Store, atom: Atom, deps: Deps, action: string, 
     // 1. Read, at one moment of the database.
     let read: { records: Rec[]; checks: Check[] };
     try {
-      read = await readPlan(store, atom.table, plan, args);
+      read = await readPlan(store, atom.table, plan, args, atom.tables, deps.seam);
     } catch (e) {
       if (e instanceof Unavailable) return refusal(STATE_UNAVAILABLE); // Read 1, Read 3: nothing is written
       throw e;
     }
     // 2. Decide: the generated function, on what was read and what was handed in.
-    const inj = { [atom.table.read.now]: now, [atom.table.read.allocated]: id, [atom.table.read.records]: read.records };
+    const inj = { ...deps.seam, [atom.table.read.now]: now, [atom.table.read.allocated]: id,
+                  [atom.table.read.records]: read.records, ...read.others };
     const out = fn(atom.rt, inj, ...args);
     if (out.tag !== "right") return out; // Read 4: a refusal never reaches commit
     const writes = toWrites(atom, out.value.writes);
@@ -81,21 +90,27 @@ export async function run(store: Store, atom: Atom, deps: Deps, action: string, 
 
 /** Make the reads a plan names, at one snapshot, in the plan's order; a read that depends on a record another read
  *  did not find is not made (its condition names nothing). Answers the records, each once, and a check per read. */
-export async function readPlan(store: Store, table: Table, plan: Plan, args: unknown[]) {
-  return store.reading((snap) => readAt(store, snap, table, plan, args));
+export async function readPlan(store: Store, table: Table, plan: Plan, args: unknown[],
+                               tables?: Atom["tables"], seam?: Record<string, unknown>) {
+  return store.reading((snap) => readAt(store, snap, table, plan, args, tables, seam));
 }
 
-async function readAt(store: Store, snap: Snapshot, table: Table, plan: Plan, args: unknown[]) {
+async function readAt(store: Store, snap: Snapshot, main: Table, plan: Plan, args: unknown[],
+                      tables: Atom["tables"] = {}, seam: Record<string, unknown> = {}) {
   const input = Object.fromEntries(plan.inputs.map((n, i) => [n, args[i]]));
   const found = new Map<string, Found | null>();
   const sets = new Map<string, Found[]>();
   const checks: Check[] = [];
-  const records = new Map<string, Rec>();
+  const byTable = new Map<string, Map<string, Rec>>();
   for (const r of plan.reads) {
-    const where = conditions(r, input, found);
+    const where = conditions(r, input, found, seam);
     if (!where) continue;
+    const table = r.table ? tables[r.table] : main;
+    if (!table) throw new Error(`a read of a table the atom has not: ${r.table}`);
+    if (!byTable.has(table.name)) byTable.set(table.name, new Map());
+    const records = byTable.get(table.name)!;
     if (r.kind === "key") {
-      const key = String(where[0].value ?? "");
+      const key = keyOf(table, { [table.key]: where[0].value ?? "" });
       const f = await store.readKey(snap, table, key);
       found.set(r.name, f);
       checks.push(f ? { kind: "version", table, key, version: f.version } : { kind: "absent", table, key });
@@ -107,14 +122,17 @@ async function readAt(store: Store, snap: Snapshot, table: Table, plan: Plan, ar
       for (const f of fs) records.set(keyOf(table, f.record), f.record);
     }
   }
-  return { records: [...records.values()], checks };
+  const others = Object.fromEntries(Object.values(tables).map((t) => [t.read.records, [...(byTable.get(t.name)?.values() ?? [])]]));
+  return { records: [...(byTable.get(main.name)?.values() ?? [])], others, checks };
 }
 
-function conditions(r: ReadSpec, input: Record<string, unknown>, found: Map<string, Found | null>): Eq[] | null {
+function conditions(r: ReadSpec, input: Record<string, unknown>, found: Map<string, Found | null>,
+                    seam: Record<string, unknown>): Eq[] | null {
   const out: Eq[] = [];
   for (const c of r.where) {
     const f = c.from;
     if ("input" in f) out.push({ field: c.field, value: input[f.input] ?? "" });
+    else if ("seam" in f) out.push({ field: c.field, value: seam[f.seam] ?? "" });
     else if ("member" in f) out.push({ field: c.field, value: { tag: f.member } });
     else {
       const rec = found.get(f.read);
@@ -128,8 +146,12 @@ function conditions(r: ReadSpec, input: Record<string, unknown>, found: Map<stri
 /** The generated writes as the store's: a record stands, a record is taken out, a journal record is appended. */
 function toWrites(atom: Atom, ws: any[]): Write[] {
   return ws.map((w): Write => {
-    if (w.tag === "record") return { kind: "put", table: atom.table, record: w.value };
-    if (w.tag === "takeOut") return { kind: "remove", table: atom.table, key: String(w.value) };
+    // a row of another of the atom's tables, tagged with that table, stands as given (Event Log State 6)
+    const other = atom.tables?.[w.tag];
+    if (other) return { kind: "put", table: other, record: w.value };
+    const table = atom.table;
+    if (w.tag === "record") return { kind: "put", table, record: w.value };
+    if (w.tag === "takeOut") return { kind: "remove", table, key: keyOf(table, { [table.key]: w.value }) };
     // the stand-in journal names its own records; Event Log mints its own event id once it is wired
     if (w.tag === "append") return { kind: "append", journal: atom.journal, id: randomUUID(), event: w.value };
     throw new Error(`a write the store does not know: ${w.tag}`);

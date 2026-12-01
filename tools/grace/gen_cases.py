@@ -45,7 +45,8 @@ NON_STRING = NonString()
 
 
 def ts_arg(v) -> str:
-    return "undefined" if v is None else repr(v) if v is NON_STRING else json.dumps(v)
+    return "undefined" if v is None else repr(v) if v is NON_STRING else v.ts() if isinstance(v, GT.Bytes) \
+        else json.dumps(v)
 NUMBERS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
            "ten": 10, "fourteen": 14, "thirty": 30}
 Stop = GT.Stop
@@ -325,7 +326,113 @@ def clause_forms(c: Case):
             k.holds.append((f"a {m} {lx.record}'s {f} before the window start", lambda: at(t[f]) < k.window_start()))
         return mk
 
+    # a value the app supplies at the seam (Event Log's supplied stream) and the record's field it fills
+    sup_t = next(iter(c.w.supplied), None)
+    sup_f = c.w.supplied.get(sup_t) if sup_t else None
+    S = re.escape(sup_t) if sup_t else r"(?!)"
+    KEY = rf"(?:id|{re.escape(key)})"
+
+    def of_supplied(want):
+        # `an event of the supplied stream carries the id the call carries`: the addressed record, its field the
+        # supplied value; `no event ...`: the addressed record stands with another value of that field
+        def mk(k):
+            me = k.w.addressed()
+            if me is None:
+                raise Stop(f"no {lx.record} carries the {key} the call carries")
+            if want:
+                me[sup_f] = list(k.w.seam[sup_t])
+                k.that = me
+            k.holds.append((f"{'an' if want else 'no'} {lx.record} of the {sup_t} carries the {key}", lambda: any(
+                t[key] == k.w.inputs.get(key) and t[sup_f] == k.w.seam[sup_t] for t in k.w.tasks) == want))
+        return mk
+
+    def names_none(k):
+        k.w.inputs[key] = f"{k.w.p}9"
+        k.holds.append((f"no {lx.record} carries the {key}", lambda: all(t[key] != k.w.inputs[key] for t in k.w.tasks)))
+
+    def key_value(v):
+        def mk(k):
+            k.w.inputs[key] = {"blank": GT.BLANK, "malformed": GT.MALFORMED}[v]
+            k.holds.append((f"the {key} {v}", lambda: all(t[key] != k.w.inputs[key] for t in k.w.tasks)))
+        return mk
+
+    def supplied_malformed(k):
+        k.w.seam[sup_t] = []   # Term supplied stream: empty is malformed
+        k.holds.append((f"the {sup_t} malformed", lambda: k.w.seam[sup_t] == []))
+
+    def included(s):
+        out = []
+        for item in re.split(r",\s*| or (?=an? )", s):
+            item = re.sub(r"^an? ", "", item.strip())
+            if m := re.fullmatch(rf"((?:blank|malformed)(?: or (?:blank|malformed))*) {KEY}", item):
+                out += [key_value(v) for v in re.findall(r"blank|malformed", m[1])]
+            elif item == f"malformed {sup_t}":
+                out.append(supplied_malformed)
+            else:
+                raise Stop(f"an included case in no form: {item!r}")
+        return out
+
+    def supplied_ok(k):
+        k.holds.append((f"the {sup_t} well-formed", lambda: isinstance(k.w.seam[sup_t], list) and len(k.w.seam[sup_t]) > 0))
+
+    def omitted(i):
+        def mk(k):
+            k.w.inputs[i] = None
+            k.holds.append((f"{i} omitted", lambda: k.w.inputs[i] is None))
+        return mk
+
+    def not_bytes(k):
+        i = next((i for i in act.inputs if k.w.is_bin(i)), None)
+        if i is None:
+            raise Stop(f"[{act.name}] takes no sequence of bytes")
+        k.w.inputs[i] = 42   # the page's own example of data that is no sequence of bytes
+        k.holds.append((f"{i} not a sequence of bytes", lambda: k.w.inputs[i] == 42))
+
+    # a structured input made of ranges (Term query: `a sequence number range, ...`): which records a range
+    # matches, each range holding both its ends (Execution Contract Query 2), for the field the range names
+    def ranged(k):
+        q = next((i for i in act.inputs if i in k.w.structured), None)
+        if q is None:
+            raise Stop(f"[{act.name}] takes no structured input")
+        fld = next((f for f in re.findall(r"an? ([a-z -]+?) range\b", lx.terms.get(q, "")) if f in lx.fields), None)
+        # the example's range key for the field: the one whose name begins with the field's first word
+        # (`sequence_range` for a sequence number range)
+        key = next((x for x in (k.w.inputs[q] or {}) if fld and x.endswith("Range")
+                    and x.lower().startswith(fld.split()[0])), None)
+        lohi = (k.w.inputs[q] or {}).get(key) if key else None
+        if not lohi:
+            raise Stop(f"the {q} carries no {fld} range the generator reads")
+        lo, hi = lohi[0], (lohi[1] if len(lohi) > 1 else None)
+        return fld, lo, hi, (lambda r: r[fld] >= lo and (hi is None or r[fld] <= hi))
+
+    def supplied_events(match):
+        # the records of the supplied value: one the query matches (or none), one of the same value it does not,
+        # and one of another value it would, so the filter and the exclusion each have a record to leave out
+        def mk(k):
+            fld, lo, hi, hits = ranged(k)
+            sup = list(k.w.seam[sup_t])
+            outside = (hi + 1) if hi is not None else lo - 1
+            a, b, c = k.w.tasks[0], k.w.tasks[1], k.w.tasks[2]
+            a[sup_f], a[fld] = sup, (lo if match else outside)
+            b[sup_f], b[fld] = sup, outside
+            c[sup_f], c[fld] = [97], lo
+            k.expected = sorted([r for r in k.w.tasks if r[sup_f] == sup and hits(r)], key=lambda r: r[fld])
+            k.holds.append((f"{'some' if match else 'no'} {lx.record} of the {sup_t} matches",
+                            lambda: bool(k.expected) == match))
+        return mk
+
     return [
+        (rf"(?:the )?(?P<i>{I}) well-formed", lambda m: [lambda k: k.set_form(m["i"], "valid")]),
+        (rf"{rec}s of the {S} match", lambda m: [supplied_events(True)]),
+        (rf"no {rec} of the {S} matches", lambda m: [supplied_events(False)]),
+        (rf"(?:the )?{S} well-formed", lambda m: [supplied_ok]),
+        (rf"(?:the )?{S} malformed", lambda m: [supplied_malformed]),
+        (rf"(?:the )?(?P<i>{I}) within the cap", lambda m: [lambda k: k.set_form(m["i"], "valid")]),
+        (rf"(?:the )?(?P<i>{I}) omitted", lambda m: [omitted(m["i"])]),
+        (r"not a sequence of bytes", lambda m: [not_bytes]),
+        (rf"an? {rec} of the {S} carries the {KEY} the call carries", lambda m: [of_supplied(True)]),
+        (rf"no {rec} of the {S} carries the {KEY} the call carries, (?P<s>.+?) included",
+         lambda m: [of_supplied(False), names_none] + included(m["s"])),
         (rf"(?:the )?(?P<i>{I}) and (?:the )?(?P<j>{I}) valid", lambda m: [lambda k: (k.set_form(m["i"], "valid"),
                                                                                      k.set_form(m["j"], "valid"))]),
         (rf"(?:the )?(?P<i>{I}) (?:is )?valid", lambda m: [lambda k: k.set_form(m["i"], "valid")]),
@@ -409,7 +516,7 @@ def read_answer(k: Case, s: str, prev: str | None) -> tuple[str, list[str]]:
     if m := re.fullmatch(r"\[([^\]]+)\]", s):
         member = m[1].lower().replace(" ", "-")
         tag = T.lower_camel(member)
-        if lx.members.get(member, "action rejection") == "action rejection":
+        if lx.members.get(member, "action rejection").endswith("rejection"):
             return f"left:{tag}", []
         if len(k.act.answers) > 1:     # a member of a union answer: its tag
             return "right", [f"assert.deepEqual(r.value.answer, {{ tag: {json.dumps(tag)} }});"]
@@ -421,6 +528,15 @@ def read_answer(k: Case, s: str, prev: str | None) -> tuple[str, list[str]]:
         fs = re.split(r" and ", m[2])
         val = ", ".join(f"{T.lower_camel(lx.fields[f])}: me.{T.lower_camel(lx.fields[f])}" for f in fs)
         return "right", [f"assert.deepEqual(r.value.answer, {{ tag: {json.dumps(T.lower_camel(member))}, value: {{ {val} }} }});"]
+    if m := re.fullmatch(rf"\[([^\]]+)\], carrying the ((?:{alt(lx.fields)})(?: and the (?:{alt(lx.fields)}))*) "
+                         rf"the {re.escape(lx.record)} carries", s):
+        # `answers appended(event_id, sequence_number)`: the member, carrying fields of the record the call leaves
+        member = m[1].lower().replace(" ", "-")
+        if lx.members.get(member) != f"the {k.act.name} answer":
+            raise Stop(f"[{m[1]}] carrying fields, where it is no member of the {k.act.name} answer")
+        val = ", ".join(f"{T.lower_camel(lx.fields[f])}: recs[0].{T.lower_camel(lx.fields[f])}" for f in m[2].split(" and the "))
+        return "right", ["assert.equal(recs.length, 1);",
+                         f"assert.deepEqual(r.value.answer, {{ tag: {json.dumps(T.lower_camel(member))}, value: {{ {val} }} }});"]
     if s == "ok":
         return "right", ['assert.equal(r.value.answer, "ok");']
     if s in (f"a new {lx.record} id", f"the new {w.key}"):
@@ -430,6 +546,21 @@ def read_answer(k: Case, s: str, prev: str | None) -> tuple[str, list[str]]:
         if k.that is None:
             raise Stop(f"`that {lx.record}` with no {lx.record} named by the Case")
         return "right", [f"assert.equal(r.value.answer, {json.dumps(k.that[w.key])});"]
+    if s == f"that {lx.record}" and len(k.act.answers) > 1 and k.act.answers[0] == lx.record:
+        # `answers <record> | none`: the record found, whole, under its member's tag
+        if k.that is None:
+            raise Stop(f"`that {lx.record}` with no {lx.record} named by the Case")
+        return "right", [f"assert.deepEqual(r.value.answer, {{ tag: {json.dumps(T.lower_camel(lx.record))}, "
+                         f"value: {w.ts_record(k.that)} }});"]
+    if s in (f"the {lx.records} of that {k.w.supplied.get(next(iter(k.w.supplied), ''), '')} the query matches, ascending",
+             "empty sequence"):
+        # a query's answer: the records the Case made match, by the range's field, rising (Invariant 5.2)
+        exp = getattr(k, "expected", None)
+        if exp is None:
+            raise Stop(f"{s!r} with no matching records named by the Case")
+        if s == "empty sequence" and exp:
+            raise Stop("an empty sequence where the Case made records match")
+        return "right", [f"assert.deepEqual(r.value.answer, [{', '.join(w.ts_record(x) for x in exp)}]);"]
     if s == "the call's answer":
         return "right", []
     if s == f"the {lx.record}, with its stored fields":
@@ -461,6 +592,53 @@ def read_answer(k: Case, s: str, prev: str | None) -> tuple[str, list[str]]:
     raise Stop(f"an Answer in no form: {s!r}")
 
 
+def per_noun_effects(k: Case) -> list:
+    """Effects on a field the owner keeps one for each <noun> (lower_types.per_rows; Event Log's next sequence
+    number of a stream), where the call's <noun> is a value the app supplies at the seam: the record lands
+    carrying the supplied value and that <noun>'s field, which rises, and no other <noun>'s does."""
+    lx, w = k.lx, k.w
+    out = []
+    for (owner, noun), flds in T.per_rows(lx).items():
+        sup_t = next((st for st, f in w.supplied.items() if f == noun), None)
+        if sup_t is None:
+            continue
+        tag = T.lower_camel(f"{owner} {noun}")
+        rows = f"inj.{tag}s"
+        nf = T.lower_camel(lx.fields[noun])
+        sv = f"inj.{T.lower_camel(sup_t)}"
+        for x in flds:
+            m = re.search(rf"MUST begin the {re.escape(x)} of EVERY {re.escape(noun)} at (\w+)", w.text)
+            if not m or m[1] not in NUMBERS:
+                continue
+            xf = T.lower_camel(lx.fields[x])
+            # the record's field the per-noun field's value is (resolve.py: the field its Term names)
+            names = next((f for f in lx.fields if f not in (x, noun) and f in lx.terms.get(x, "")
+                          and f != lx.record), None)
+            if names is None:
+                continue
+            rf_ = T.lower_camel(lx.fields[names])
+            cur = (f"({rows}.find((x: any) => JSON.stringify(x.{nf}) === JSON.stringify({sv}))?.{xf} "
+                   f"?? {NUMBERS[m[1]]})")
+            mine = f"ws.filter((x: any) => x.tag === {json.dumps(tag)}).map((x: any) => x.value)"
+            out += [
+                (rf"one {re.escape(lx.record)} lands carrying the {re.escape(sup_t)} and that {re.escape(noun)}'s "
+                 rf"{re.escape(x)}",
+                 lambda m, cur=cur, rf_=rf_: [
+                     "assert.equal(recs.length, 1);",
+                     f"assert.equal(recs[0].{T.lower_camel(lx.fields[w.key])}, inj.allocated{T.camel(lx.record)}Id);",
+                     f"assert.deepEqual(recs[0].{nf}, {sv});",
+                     f"assert.equal(recs[0].{rf_}, {cur});"]),
+                (r"which rises", lambda m, cur=cur, mine=mine, xf=xf: [
+                    f"assert.equal({mine}.length, 1);",
+                    f"assert.ok({mine}[0].{xf} > {cur});"]),
+                (rf"no other {re.escape(noun)}'s does", lambda m, mine=mine: [
+                    f"assert.ok({mine}.every((x: any) => JSON.stringify(x.{nf}) === JSON.stringify({sv})));"]),
+                (rf"no field of the landed {re.escape(lx.record)} changes afterward", lambda m: [
+                    "// afterward is a later call's: the Checks over call sequences hold it, one call cannot"]),
+            ]
+    return out
+
+
 def read_effect(k: Case, s: str) -> list[str]:
     """EFFECTS: assertions on the writes (ws: every write; recs, appends, outs: by tag)."""
     lx, w = k.lx, k.w
@@ -480,8 +658,10 @@ def read_effect(k: Case, s: str) -> list[str]:
             rest = rest[sep.end():]
         first = False
         pats = [
-            (r"none", lambda m: ["assert.deepEqual(ws, []);"]),
+            # `none — the call reads`: none, the words after the dash its reason, asserting nothing more
+            (r"none(?: — [^,;]+)?", lambda m: ["assert.deepEqual(ws, []);"]),
             (r"no write", lambda m: ["assert.equal(recs.length + outs.length, 0);"]),
+            *per_noun_effects(k),
             (rf"no {lx.record} events record", lambda m: ["assert.equal(appends.length, 0);"]),
             (rf"one {lx.record} events record (?:is )?appended for each",
              lambda m: ["assert.equal(appends.length, outs.length);"]),
@@ -555,7 +735,7 @@ def gen_cases(page, lx: R.Lexicon, text: str, res: dict, grp: dict) -> tuple[lis
             stops.append(f"row at line {line}: {len(row)} cells")
             continue
         call, case, answer, effect = row
-        if re.match(r"any\b", call) and (re.fullmatch(r"(?:the )?database (?:refuses|read fails)", case) or
+        if (re.match(r"any\b", call) or re.fullmatch(r"\[[^\]]+\]", call)) and (re.fullmatch(r"(?:the )?database (?:refuses|read fails)", case) or
                                           re.fullmatch(r"(?:the )?database refuses the write|its read of the database fails", case)):
             runtime.append(f"line {line}: {case} answers {strip_cites(answer)}, the runtime's arm "
                            f"({re.search(r'[(]([^)]*)[)]', effect)[1] if '(' in effect else 'Execution Contract'})")

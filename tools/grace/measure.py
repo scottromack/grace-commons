@@ -120,7 +120,7 @@ def build(page: Path, hydra: Path, out: Path, label: str | None, base_src: Path 
     if base_src is None:
         subprocess.run([sys.executable, str(HERE / "gen_tests.py"), str(page), str(src)], check=True,
                        capture_output=True)
-        res["tests"] = tap(src, f"{atom}.test.ts", hydra)
+        res["tests"] = tap(src, f"{page.stem}.test.ts", hydra)
         return res
     before = (base_src / f"{atom}_service.ts").read_text(encoding="utf-8")
     after = (src / f"{atom}_service.ts").read_text(encoding="utf-8")
@@ -131,9 +131,9 @@ def build(page: Path, hydra: Path, out: Path, label: str | None, base_src: Path 
     calls = lambda s: Counter(re.findall(r"\brt\.(\w+)", body(s)))
     cb, ca = calls(before), calls(after)
     res["rt"] = sorted(k for k in cb if ca[k] < cb[k])
-    for f in (f"{atom}.test.ts", f"{atom}-test-runtime.ts"):
+    for f in (f"{page.stem}.test.ts", f"{page.stem}-test-runtime.ts"):   # tests by the page's name
         shutil.copy(base_src / f, src / f)
-    t = tap(src, f"{atom}.test.ts", hydra)
+    t = tap(src, f"{page.stem}.test.ts", hydra)
     failed = sorted(k for k, ok in t.items() if not ok)
     if not t or any(k.endswith(".test.ts") for k in failed):
         res["outcome"], res["why"] = "stops", "the built module does not load"

@@ -2,7 +2,9 @@
 """Generate an atom's tests from its page, with no AI (unit `build: Task lowers by form`, step 4;
 assets/design/lowering-task.md, *Tests, generated with no AI*).
 
-    python3 tools/grace/gen_tests.py library/atoms/task.idd <out dir>
+    python3 tools/grace/gen_tests.py library/atoms/task.idd <out dir> [Action ...]
+
+Named actions are tested alone, as lower_actions.py lowers those alone (an atom built over sittings).
 
 Writes <out dir>/<atom>.test.ts (node:test, run with `npx tsx --test`) beside the generated service, and copies
 the test runtime (tools/grace/testdata/test-runtime.ts.txt, AI-built, the shared runtime pieces) beside it.
@@ -45,6 +47,33 @@ class Stop(Exception):
     pass
 
 
+class Bytes:
+    """A sequence of n bytes in the world (Term data: a sequence of bytes), printed as an array the test builds."""
+    def __init__(self, n: int, fill: int = 97):
+        self.n, self.fill = n, fill
+
+    def __len__(self) -> int:
+        return self.n
+
+    def __eq__(self, o) -> bool:
+        return isinstance(o, Bytes) and (o.n, o.fill) == (self.n, self.fill)
+
+    def ts(self) -> str:
+        return f"Array({self.n}).fill({self.fill})"
+
+
+NOT_BYTES = 42                       # the page's own `append(42)`: a value that is no sequence of bytes
+LEDGER = [108, 101, 100, 103, 101, 114]   # the stream `ledger` of the page's examples, as bytes
+
+
+def ts_value(v) -> str:
+    return v.ts() if isinstance(v, Bytes) else json.dumps(v)
+
+
+def is_bytes(v) -> bool:
+    return isinstance(v, Bytes) or (isinstance(v, list) and all(isinstance(x, int) and 0 <= x < 256 for x in v))
+
+
 def normalize(s: str) -> str:
     try:
         return unicodedata.normalize("NFC", s.strip())
@@ -60,6 +89,28 @@ def member_required(text: str, record: str, member: str) -> set[str]:
     return out
 
 
+def structured_examples(lx: R.Lexicon, text: str, act: R.Action) -> dict:
+    """A structured input (its Term names its own entry, then the ranges it is made of; lower_actions.structured):
+    its well-formed and malformed witnesses, read from the page's examples of the action
+    (`read({sequence_range: [1, 1]})` -> returns; `read({sequence_range: [-1, 5]})` -> rejected invalid-query),
+    keys in the target's camel case. An input with no such pair of examples has none."""
+    out = {}
+    for i in act.inputs:
+        if i in lx.fields or not re.search(r"— an? \[[A-Z][A-Za-z ]*\]: an? [a-z -]+ range\b", lx.terms.get(i, "")):
+            continue
+        good = bad = None
+        for m in re.finditer(rf"`{re.escape(act.sig.split('(')[0])}\((\{{[^`]*\}})\)` → (returns|rejected ([a-z-]+))", text):
+            v = json.loads(re.sub(r"([a-z_]+):", r'"\1":', m.group(1)))
+            v = {T.lower_camel(k.replace("_", " ")): x for k, x in v.items()}
+            if m.group(2) == "returns" and good is None:
+                good = v
+            elif m.group(3) and m.group(3) != "invalid-stream" and bad is None:
+                bad = v
+        if good is not None and bad is not None:
+            out[i] = (good, bad)
+    return out
+
+
 class World:
     def __init__(self, lx: R.Lexicon, text: str, act: R.Action):
         self.lx, self.text, self.act = lx, text, act
@@ -70,12 +121,28 @@ class World:
         self.p = lx.record[0]   # the key values' prefix: t1 for a task, l1 for a list
         self.tasks = [self.record(f"{self.p}1", "l1", "d one"), self.record(f"{self.p}2", "l1", "d two"),
                       self.record(f"{self.p}3", "l2", "d three")]
-        self.inputs: dict[str, str] = {}
+        self.inputs: dict = {}
+        self.structured = structured_examples(lx, text, act)
         for i in act.inputs:
             if i in lx.fields and i.endswith(" id"):
                 self.inputs[i] = self.tasks[0][i]
+            elif self.is_bin(i):
+                self.inputs[i] = Bytes(3)
+            elif i in self.structured:
+                self.inputs[i] = self.structured[i][0]
             else:
                 self.inputs[i] = f"a {i}"
+        # a value the app supplies at the seam (Term `the <field> the app supplies at the seam`), well-formed
+        self.supplied = {t: m.group(1) for t, d in lx.terms.items()
+                         if (m := re.match(r"the ([a-z ]+?) the app supplies at the seam\b", d)) and m.group(1) in lx.fields}
+        self.seam = {t: list(LEDGER) for t in self.supplied}
+        self.rows = {lst: [] for lst in self.row_lists()}
+
+    def is_bin(self, phrase: str) -> bool:
+        return phrase in self.lx.fields and T.field_type(self.lx, phrase) == {"literal": "binary"}
+
+    def row_lists(self) -> list[str]:
+        return [T.lower_camel(f"{o} {n}") + "s" for (o, n) in T.per_rows(self.lx)]
 
     def record(self, key: str, group: str, desc: str) -> dict:
         r = {p: None for p in self.lx.fields}
@@ -88,7 +155,9 @@ class World:
             r[self.desc] = desc
         for p in T.required_fields(self.text, self.lx.record):
             if r.get(p) is None:
-                r[p] = T0 if "instant" in p else f"a {p}"
+                ft = T.field_type(self.lx, p)
+                r[p] = [97] if ft == {"literal": "binary"} else 1 if ft == {"literal": {"integer": "int32"}} else \
+                    T0 if "instant" in p else f"a {p}"
         return r
 
     def first_member(self) -> str:
@@ -110,13 +179,17 @@ class World:
     def ts_inj(self, recs: str) -> str:
         # the read the service takes: the instant, the key the host allocates (Identity 2's form), the records
         key = T.lower_camel(self.lx.fields[self.key])
+        extra = "".join(f", {T.lower_camel(t)}: {ts_value(v)}" for t, v in sorted(self.seam.items())) + \
+            "".join(f", {lst}: {json.dumps(v)}" for lst, v in sorted(self.rows.items()))
         return (f'{{ now: {json.dumps(NOW)}, allocated{key[0].upper() + key[1:]}: "{self.p}4", '
-                f'{T.lower_camel(self.lx.record)}s: [\n      {recs}] }}')
+                f'{T.lower_camel(self.lx.record)}s: [\n      {recs}]{extra} }}')
 
     def ts_record(self, r: dict) -> str:
         parts = []
         req = T.required_fields(self.text, self.lx.record)
         for p, f in self.lx.fields.items():
+            if p in self.lx.field_of:
+                continue  # a field of another owner's row (lower_types.per_rows), no field of the record
             name = T.lower_camel(f)
             v = r.get(p)
             if f == "state":
@@ -139,9 +212,10 @@ def side_input(side: dict) -> str | None:
 
 
 def bound_value(side: dict) -> int:
-    m = re.search(r"(\d[\d,]*) ?code ?points", side["detail"].get("term", ""))
+    m = re.search(r"(\d[\d,]*) ?code ?points", side["detail"].get("term", "")) or \
+        re.search(r"(\d[\d,]*) bytes where a deployment declares none", side["detail"].get("term", ""))
     if not m:
-        raise Stop(f"bound {side['text']!r} names no count of codepoints")
+        raise Stop(f"bound {side['text']!r} names no count of codepoints or bytes")
     return int(m.group(1).replace(",", ""))
 
 
@@ -157,6 +231,8 @@ def value_of(w: World, side: dict):
         return None if a is None else a[side["detail"]["field"]]
     if s == "member":
         return side["detail"]["member"]
+    if s == "constant" and side["detail"].get("constant") == "supplied":
+        return w.seam[side["detail"]["term"]]
     raise Stop(f"a value of shape {s} ({side['text']!r})")
 
 
@@ -194,6 +270,11 @@ def form(a: dict) -> str:
         p = a["pred"]["detail"]
         if p.get("predicate") == "malformed" and p["of"]["shape"] == "input":
             return "malformed"
+        if p.get("predicate") == "omitted" and p["of"]["shape"] == "input":
+            return "omitted"
+        if p.get("predicate") == "malformed" and p["of"]["shape"] == "constant" \
+                and p["of"]["detail"].get("constant") == "supplied":
+            return "seam-malformed"
         if p.get("predicate") == "matches" and not p.get("negated") and side_input(p["left"]) \
                 and p["right"]["shape"] == "lookup" and "another" in p["right"]["text"] \
                 and "active set" in p["right"]["text"]:
@@ -217,7 +298,7 @@ def truth(w: World, a: dict) -> bool:
         return v is not None and normalize(v) == ""
     if f == "exceeds":
         v = value_of(w, a["left"])
-        return v is not None and len(v) > bound_value(a["right"])
+        return v is not None and (isinstance(v, str) or is_bytes(v)) and len(v) > bound_value(a["right"])
     if f == "state":
         return w.addressed() is not None and value_of(w, a["left"]) == value_of(w, a["right"])
     if f == "differs":
@@ -225,7 +306,18 @@ def truth(w: World, a: dict) -> bool:
             return False
         return normalize(w.inputs[side_input(a["left"])]) != value_of(w, a["right"])
     if f == "malformed":
-        return w.inputs[a["pred"]["detail"]["of"]["detail"]["input"]] == MALFORMED
+        i = a["pred"]["detail"]["of"]["detail"]["input"]
+        if w.is_bin(i):
+            return w.inputs[i] is not None and not is_bytes(w.inputs[i])
+        if i in w.structured:
+            return w.inputs[i] == w.structured[i][1]
+        return w.inputs[i] == MALFORMED
+    if f == "omitted":
+        return w.inputs[a["pred"]["detail"]["of"]["detail"]["input"]] is None
+    if f == "seam-malformed":
+        # Term supplied stream: malformed where the seam supplies none, where it is empty, or where it is not bytes
+        v = w.seam[a["pred"]["detail"]["of"]["detail"]["term"]]
+        return v is None or not is_bytes(v) or len(v) == 0
     if f == "matches-another":
         me = w.addressed()
         if me is None:
@@ -240,7 +332,23 @@ def truth(w: World, a: dict) -> bool:
 
 def make(w: World, a: dict, want: bool):
     f = form(a)
-    if f in ("blank", "exceeds", "malformed"):
+    if f in ("exceeds", "malformed", "omitted") and w.is_bin(
+            side_input(a["left"]) if f == "exceeds" else a["pred"]["detail"]["of"]["detail"]["input"]):
+        i = side_input(a["left"]) if f == "exceeds" else a["pred"]["detail"]["of"]["detail"]["input"]
+        if want:
+            w.inputs[i] = {"malformed": NOT_BYTES, "omitted": None}.get(f, Bytes(bound_value(a["right"]) + 1)
+                                                                          if f == "exceeds" else None)
+        elif f == "exceeds":
+            w.inputs[i] = Bytes(bound_value(a["right"]))  # the boundary: at the bound, not over it
+        elif truth(w, a):
+            w.inputs[i] = Bytes(3)
+    elif f == "seam-malformed":
+        t = a["pred"]["detail"]["of"]["detail"]["term"]
+        w.seam[t] = [] if want else list(LEDGER)  # empty, which Term supplied stream names malformed
+    elif f == "malformed" and a["pred"]["detail"]["of"]["detail"]["input"] in w.structured:
+        i = a["pred"]["detail"]["of"]["detail"]["input"]
+        w.inputs[i] = w.structured[i][1 if want else 0]
+    elif f in ("blank", "exceeds", "malformed"):
         i = side_input(a["left"]) if f != "malformed" else a["pred"]["detail"]["of"]["detail"]["input"]
         if want:
             w.inputs[i] = {"blank": BLANK, "malformed": MALFORMED}.get(f) or "x" * (bound_value(a["right"]) + 1)
@@ -292,8 +400,10 @@ def fn_name(sig: str) -> str:
     return n + "_" if n in RESERVED else n
 
 
-def gen(page: Path, pretest: dict) -> tuple[str, list[str]]:
+def gen(page: Path, pretest: dict, names: list[str] | None = None) -> tuple[str, list[str]]:
     lx = R.build_lexicon(page)
+    if names:
+        lx.actions = {n: a for n, a in lx.actions.items() if n in names}
     text = R.above_status(page.read_text(encoding="utf-8"))
     res = {r["label"]: r for r in R.run(page, pretest)}
     grp = G.group(page, pretest)
@@ -330,7 +440,7 @@ def gen(page: Path, pretest: dict) -> tuple[str, list[str]]:
                     if how == "does not fire" and exp == f"left:{want}" and \
                             not any(o is not g and holds(w, o2["cond"]) for o, o2 in guards):
                         raise Stop("the guard still holds with its last condition made false")
-                    args = ", ".join(json.dumps(w.inputs[i]) for i in act.inputs)
+                    args = ", ".join(ts_value(w.inputs[i]) for i in act.inputs)
                     tasks = ",\n      ".join(w.ts_record(t) for t in w.tasks)
                     title = json.dumps("%s %s: [%s] answers %s" % (g["label"], how, name, exp.replace("left:", "")))
                     tests.append(
@@ -366,10 +476,10 @@ def gen(page: Path, pretest: dict) -> tuple[str, list[str]]:
 
 
 def main(argv: list[str]) -> int:
-    page, out = Path(argv[1]), Path(argv[2])
+    page, out, names = Path(argv[1]), Path(argv[2]), argv[3:]
     p = subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(page)],
                        check=True, capture_output=True, text=True)
-    src, stops = gen(page, json.loads(p.stdout))
+    src, stops = gen(page, json.loads(p.stdout), names)
     out.mkdir(parents=True, exist_ok=True)
     (out / f"{page.stem}.test.ts").write_text(src, encoding="utf-8")
     shutil.copy(HERE / "testdata" / "test-runtime.ts.txt", out / f"{page.stem}-test-runtime.ts")

@@ -107,3 +107,29 @@ test("the time one action takes", async () => {
   console.log(`[${kind}] one action, median / 90th percentile ms over 40: ` +
     Object.entries(times).map(([k, v]) => `${k} ${med(v)} / ${p90(v)}`).join("; "));
 });
+
+test("two tables: a read keyed from the seam, a record and another table's row committed together (Database 1)", async () => {
+  // Event Log's shape, by hand: an event table, and one row per stream holding the next number; the stream is the
+  // app's, supplied at the seam, and a stream with no row begins at one (Event Log State 5)
+  const events = { name: "events", record: "event", key: "id", read: { now: "now", allocated: "allocatedId", records: "events" },
+    columns: [{ field: "id", column: "_id", kind: "text" as const }, { field: "n", column: "n", kind: "int" as const },
+      { field: "stream", column: "stream", kind: "bytes" as const }] };
+  const streams = { name: "streams", record: "stream", key: "stream", read: { records: "streams" },
+    columns: [{ field: "stream", column: "_id", kind: "bytes" as const }, { field: "next", column: "next", kind: "int" as const }] };
+  const two: Atom = { table: events as any, tables: { stream: streams as any }, rt, journal: "events_journal",
+    plans: { append: { inputs: [], reads: [{ name: "r1", kind: "key", table: "stream", where: [{ field: "stream", from: { seam: "suppliedStream" } }] }] } },
+    service: { append: (_rt: unknown, read: any) => {
+      const n = read.streams.length ? read.streams[0].next : 1;
+      return { tag: "right", value: { answer: n, writes: [
+        { tag: "record", value: { id: read.allocatedId, n, stream: read.suppliedStream } },
+        { tag: "stream", value: { stream: read.suppliedStream, next: n + 1 } }] } };
+    } } };
+  const s = fresh(); await s.declare(events as any); await s.declare(streams as any);
+  const a = [0, 108], b = [0, 109];
+  const call = (stream: number[]) => run(s, two, deps({ seam: { suppliedStream: stream } }), "append", []);
+  const answers = [await call(a), await call(a), await call(b), await call(a)].map((o: any) => o.value.answer);
+  assert.deepEqual(answers, [1, 2, 1, 3]);
+  const row = await s.readKey(await s.snapshot(), streams as any, "006c");
+  assert.equal(row?.record.next, 4);
+  assert.equal((await s.readSet(await s.snapshot(), events as any, [])).length, 4);
+});

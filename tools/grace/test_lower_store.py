@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests for tools/grace/lower_store.py, on Task: the table is one column per field of the record and no other, the
-key field the table's key; and the read plan of each action is the one its lowered terms make, read off them.
+key field the table's key; and the read plan of each action is the one its lowered terms make, read off them. On
+Event Log's Append, an owner's rows one per stream are a table of their own, read by the key the seam supplies.
 
     python3 tools/grace/test_lower_store.py
 """
@@ -36,7 +37,7 @@ def main() -> int:
         p = subprocess.run([sys.executable, str(HERE / "lower_store.py"), str(PAGE), str(out)], capture_output=True, text=True)
         if p.returncode != 0:
             print(p.stdout, p.stderr)
-            print("test_lower_store: 0 of 3")
+            print("test_lower_store: 0 of 4")
             return 1
         got = dict(re.findall(r"^(\w+): (.+)$", p.stdout, re.M))
         for a, w in WANT.items():
@@ -53,9 +54,25 @@ def main() -> int:
         if kinds != {"description": "text", "addedAt": "text", "lastEditedAt": "optional", "completedAt": "optional",
                      "completedBy": "optional", "taskId": "text", "listId": "text", "state": "member"}:
             fails.append(f"column kinds: {kinds}")
+    # Event Log's Append (build: Event Log): the stream's row read by its key from the seam, in a table of its own
+    with tempfile.TemporaryDirectory() as td:
+        out = Path(td) / "event_log_store.ts"
+        p = subprocess.run([sys.executable, str(HERE / "lower_store.py"), str(ROOT / "library/atoms/event-log.idd"),
+                            str(out), "Append"], capture_output=True, text=True)
+        got = dict(re.findall(r"^(\w+): (.+)$", p.stdout, re.M))
+        if p.returncode != 0 or got.get("append") != "r1 key stream=suppliedStream":
+            fails.append(f"event log append: {p.stdout.strip()!r} {p.stderr.strip()!r}")
+        else:
+            src = out.read_text()
+            plan = json.loads(re.search(r"^  append: (\{.*\}),$", src, re.M)[1])
+            tables = json.loads(re.search(r"^export const tables: .*? = (\{.*\});$", src, re.M)[1])
+            row = tables.get("eventLogStream", {})
+            if plan["reads"][0].get("table") != "eventLogStream" or row.get("key") != "stream" or \
+                    {c["field"]: c["kind"] for c in row.get("columns", [])} != {"stream": "bytes", "nextSequenceNumber": "int"}:
+                fails.append(f"event log tables: {plan} {tables}")
     for f in fails:
         print("FAIL", f)
-    print(f"test_lower_store: {3 - min(3, len(fails))} of 3")
+    print(f"test_lower_store: {4 - min(4, len(fails))} of 4")
     return 1 if fails else 0
 
 
