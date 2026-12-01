@@ -262,7 +262,7 @@ The case space, and the rule that owns each case:
 | Call | Case | Answer | Effect on the log |
 |---|---|---|---|
 | [Read] | supplied stream malformed | [Invalid Stream] | none (Operation 27) |
-| [Read] | query well-formed, events of the supplied stream match | the events of that stream, ascending | none — the call reads (Invariant 5.1, Invariant 5.2, Invariant 5.4, Operation 17) |
+| [Read] | query well-formed, events of the supplied stream match | the events of that stream the query matches, ascending | none — the call reads (Invariant 5.1, Invariant 5.2, Invariant 5.4, Operation 17) |
 | [Read] | query well-formed, no event of the supplied stream matches | empty sequence | none (Operation 16) |
 | [Read] | query malformed | [Invalid Query] | none (Operation 15) |
 
@@ -290,7 +290,7 @@ Projection: invalid-query
 
 ### Read Event
 
-The read that answers one [Event] of the supplied [Stream] by its event id, with its stream, [Sequence Number], [Recording Instant] and [Data], or none where no landed event of the supplied stream carries the id the call carries. It is the existence read the event id offer names (Offers; Bonds Key 26). It reads one stream and no other, as [Read] does; the log is unchanged.
+The read that answers one [Event] of the supplied [Stream] by its event id, with its stream, [Sequence Number], [Recording Instant] and [Data], or none where no landed event of the supplied stream carries the id the call carries. It is the existence read the key offer names (Offers; Bonds Key 26). It reads one stream and no other, as [Read] does; the log is unchanged.
 
 Kind: Operation
 
@@ -386,7 +386,7 @@ Term payload cap: the per-instance bound on the number of bytes the composing pa
 
 ## Offers
 
-The bonds this atom offers, each of a bond kind [Bonds](../bonds.md) states. Its own checks of whether a call may happen, a malformed supplied stream (Operation 25, Operation 27), data over the payload cap (Operation 5), data omitted or no sequence of bytes (Operation 22) and a malformed query (Operation 15), are rules of the offer, answered on its arms, and no need it declares (Bonds Direction 4); so is [Read Event]'s answer of none where no landed event of the supplied stream carries the event id the call carries (Operation 29), answered on the none arm. The stream is the app's to supply at the seam: one for each need the offer serves, the need's own unless the need names a stream (Bonds journal 8), so one instance keeps the records of every need it serves apart, each in its own order (Bonds Bond 9), and needs that must read one order name one stream, and a need that binds the key offer names the stream the event it seeks is in. A read of one event is the read of the range that holds the event's sequence number, the place an append answers (Operation 23), or the read by event id the event id offer names (Operation 28), and no other (Bonds journal 7). The atom keeps no seal of its own, so the app sets its tamper to the evidence of the needs it serves, as it sets its keep.
+The bonds this atom offers, each of a bond kind [Bonds](../bonds.md) states. Its own checks of whether a call may happen, a malformed supplied stream (Operation 25, Operation 27), data over the payload cap (Operation 5), data omitted or no sequence of bytes (Operation 22) and a malformed query (Operation 15), are rules of the offer, answered on its arms, and no need it declares (Bonds Direction 4); so is [Read Event]'s answer of none where no landed event of the supplied stream carries the event id the call carries (Operation 29), answered on the none arm. The stream is the app's to supply at the seam: one for each need the offer serves, the need's own unless the need names a stream (Bonds journal 8), so one instance keeps the records of every need it serves apart, each in its own order (Bonds Bond 9), and needs that must read one order name one stream, and a need that binds the key offer names the stream the event it seeks is in. A read of one event is the read of the range that holds the event's sequence number, the place an append answers (Operation 23), or the read by event id the key offer names (Operation 28), and no other (Bonds journal 7). The atom keeps no seal of its own, so the app sets its tamper to the evidence of the needs it serves, as it sets its keep.
 
 Term offer journal: calls append, read; arms append: event_id, sequence_number, invalid-stream, invalid-payload / read: events, invalid-stream, invalid-query; keep duration; tamper opaque; order sequence number per stream.
 
@@ -436,7 +436,7 @@ A composing system wraps each Task action as an event whose data is the encoding
 
 Three scenarios the atom must survive in regulated contexts, each answered from one log instance and its read surface:
 
-- **Regulator audit.** A bank examiner asks *"show me every journal entry recorded in March, in the order it was recorded."* The auditor calls [Read] on the journal's [Stream] with a wall-time [Query] for March. The log answers every landed [Event] of that stream the query matches and none of another stream (Invariant 5.1, Invariant 5.4), by [Sequence Number], rising (Invariant 5.2), the order in which a replay of the journal derives the balances the bank reported. The order is the sequence number's: a [Recording Instant] that falls between two events is a clock fault and not an order finding (Invariant 7.2, Check 5.2). What the log cannot answer from its own records is who wrote an entry and whether it is the entry first written; an examiner who needs those reads the composed Actor Identity and Tamper Evidence (External check 4, External check 5), as [Audit Trail](../compositions/audit-trail.md) wires them.
+- **Regulator audit.** A bank examiner asks *"show me every journal entry recorded in March, in the order it was recorded."* The auditor calls [Read] on the journal's [Stream] with a wall-time [Query] whose range starts at the first instant of March 1 and ends at the last instant of March 31, both ends inside it (Execution Contract Query 2). The log answers every landed [Event] of that stream the query matches and none of another stream (Invariant 5.1, Invariant 5.4), by [Sequence Number], rising (Invariant 5.2), the order in which a replay of the journal derives the balances the bank reported. The order is the sequence number's: a [Recording Instant] that falls between two events is a clock fault and not an order finding (Invariant 7.2, Check 5.2). What the log cannot answer from its own records is who wrote an entry and whether it is the entry first written; an examiner who needs those reads the composed Actor Identity and Tamper Evidence (External check 4, External check 5), as [Audit Trail](../compositions/audit-trail.md) wires them.
 - **Disputed transaction, or a data-subject request.** A customer says *"I never withdrew 100."* The investigator reads the journal's stream by sequence number range around the withdrawal: the event stands at its sequence number with the [Data] it landed with (Invariant 2.1), no event the log once held is gone from it (Invariant 1.1, 1.2), and a correction stands as a later event, a reversal referencing the charge, never as an edit (State 9). An append the database refused answered [Storage Failure] and never landed (Operation 9, Operation 11), so a withdrawal the customer was told failed is in no read. A patient asking that her chart entries be erased is a different request: the atom erases nothing (Erasure 1) and is not read as meeting the obligation (Erasure 3); the deployment composes an erasure pattern (Erasure 2), and the log keeps the order it recorded.
 - **Breach or incident investigation.** After a database incident an investigator asks *"did the log lose or change anything?"* The investigator reads every committed version of the log instance against its reads now: an event with a committed version that a read whose query it matches no longer answers breaks Invariant 1.1 (Check 1.1); an event field that differs between two committed versions breaks Invariant 2.1 (Check 1.2); two events of one stream sharing a sequence number, or two events sharing an event id, break Invariant 3.1 or 6.1 (Check 2.1, Check 2.2). The atom detects no tampering of its own (Non-goal 3): an adversary who rewrites every committed version the host keeps leaves nothing this log can show, and the investigation that must survive one reads a composed Tamper Evidence (Non-goal 4, External check 4).
 
@@ -545,7 +545,7 @@ Term cited: malformed, omitted, event id: Shared vocabulary.
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-11-30` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -553,12 +553,9 @@ Term cited: malformed, omitted, event id: Shared vocabulary.
 </summary>
 
 ```
-status: doing
+status: done — 2026-11-30
 formal: verified — event-log.tla + 3 twins (2026-06-03); event-log.als + 11 twins (the static data model, 2026-11-12: State 2 through 5, Invariant 3.1, 3.2, 4.1, 5.1, 5.2 and 6.1 and Operation 5 and 16 checked on every log a fresh instance and admitted [Append] calls leave and on every answer an admitted [Read] gives over such a log, Invariant 3.1, 4.1 and 6.1 a cross-check with the TLA+ model; nothing testable in Alloy for Invariant 1.1, 1.2 and 2.1: each compares the log or an event with a later version of it, which a single state cannot show, so they are the TLA+ model's; nor for Invariant 7.2, which names the field that is the order, a definition no state can break, the Invariant 5.2 check holding a read to it); coverage 2026-11-10 (unit formal: more coverage for the yes votes): owes a TLA+ check of Invariant 2 (across steps); owed rows: Invariant 2, 2026-11-12; model redraw deferred to Lean: event-log.als and event-log.tla, Identity 11, State 1, State 2, State 4, State 5, State 6, State 10, Operation 3, Operation 24, Operation 25, Operation 26, Operation 27, Invariant 3.1, Invariant 3.2, Invariant 4.1, Invariant 5.1, Invariant 5.4, Invariant 7.2, Non-goal 17, Check 1.1, Check 2.1, Check 2.3, Check 3.2, Check 3.6, Check 3.7, Check 4.1 and Check 4.2 (the models hold one sequence per instance, and the pattern keeps one per stream, unit `atom: Event Log keeps a stream per need (Bonds journal 8)`), 2026-11-28
-last gate: 2026-11-30 — Final Critique 24, a delta round, frozen at ae9a3a84 — foundational count 2, not clean
-
-foundational: 2026-11-30 — Final Critique 24 — Operation 28 and Operation 29 name the call's event id with the field's name, so the rules pin no discriminating value and two builds answer `read_event(e2)` differently (the first landed event, or the event the call names); cured with "the event id the call carries" in both operations, both case rows and the Read Event prose
-foundational: 2026-11-30 — Final Critique 24 — Check 3.7's subject "a read" and Operation 29 cannot both bind [Read Event]: the check obliges invalid-stream for a malformed supplied stream, Operation 29 obliges none for the same malformation, and two conformance suites diverge; cured with the check naming [Read]
+last gate: 2026-11-30 — Final Critique 25, a delta round, frozen at b02199a6 — foundational count 0, clean
 
 retired labels: 29, listed in [the history](event-log.hist.md)
 open: none
