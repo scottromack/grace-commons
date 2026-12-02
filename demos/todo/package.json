@@ -12,10 +12,10 @@
     "screen": "npm run screen:css && bun screen/serve.ts"
   },
   "dependencies": {
+    "@bigskysoftware/paxi-js": "0.0.1",
     "fixi-js": "0.9.4",
     "hono": "4.13.23",
     "hydra-kernel": "0.18.1",
-    "idiomorph": "0.8.0",
     "postgres": "4.1.1"
   },
   "devDependencies": {

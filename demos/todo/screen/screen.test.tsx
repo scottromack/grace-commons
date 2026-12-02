@@ -1,7 +1,7 @@
 // ai-built: the list page's tests (screen.sdd), run on the memory store through the runner: the whole page and its
-// piece, the pessimistic reply, the refusal Scott named, the confirm, a task's row (a checkbox and an X), the
-// wrapper-div rule, and an id on every island and every row in it. What a browser keeps across a redraw is
-// morph.test.tsx's.
+// piece, the pessimistic reply, the refusal Scott named, the confirm (open only where the request names it), a task's
+// row (a checkbox and an X), the wrapper-div rule, and an id on every island and every row in it. What a browser
+// keeps across a redraw is morph.test.tsx's.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MemoryStore } from "../store/memory.js";
@@ -22,9 +22,9 @@ const FX = { "FX-Request": "true" };
 const post = (app: any, path: string, body: Record<string, string> = {}, headers: Record<string, string> = FX) =>
   app.request(path, { method: "POST", body: new URLSearchParams(body), headers });
 const items = (html: string) => [...html.matchAll(/<li[^>]*>.*?<\/form><span[^>]*>([^<]*)</gs)].map((m) => m[1]);
-/** A task's row as the eye meets it: the li's content with its closed dialog left out. */
+/** A task's row as the eye meets it: the li's content. */
 const row = (html: string, id: string) =>
-  new RegExp(`<li[^>]*data-task="${id}">(.*?)<dialog`, "s").exec(html)![1];
+  new RegExp(`<li[^>]*data-task="${id}">(.*?)</li>`, "s").exec(html)![1];
 const status = (html: string) => /role="status"[^>]*>([^<]*)</.exec(html)?.[1];
 
 test("the whole page: the list's name, its tasks in the read's order, installable, no React, no div", async () => {
@@ -78,14 +78,35 @@ test("a refusal's reply is the same piece read again; with no script the page lo
   assert.match(status(await (await app.request(plain.headers.get("location"))).text())!, /A task needs a few words/);
 });
 
-test("delete asks first in a dialog of its own, opened and closed with no script, then the piece read again", async () => {
-  const { app, L, bread } = await seeded();
-  const page = await (await app.request(`/lists/${L}`)).text();
-  assert.match(page, new RegExp(`commandfor="confirm-delete-${bread}" command="show-modal"`));
-  assert.match(page, new RegExp(`<dialog id="confirm-delete-${bread}"`));
-  assert.match(page, new RegExp(`commandfor="confirm-delete-${bread}" command="close"`));
+test("delete asks first in a dialog of its own, open only where the request names it, then the piece read again", async () => {
+  const { app, L, milk, bread } = await seeded();
+  const fresh = await (await app.request(`/lists/${L}`)).text();
+  assert.doesNotMatch(fresh, /<dialog/, "a page loaded fresh shows no dialog");
+  assert.doesNotMatch(fresh, /\sinert=/);
+  // with no script, the X asks for the whole page with its confirm open; the page's own request asks for the piece
+  for (const html of [await (await app.request(`/lists/${L}?confirm=${bread}`)).text(),
+                      await (await app.request(`/lists/${L}/tasks?confirm=${bread}`, { headers: FX })).text()]) {
+    const dialogs = [...html.matchAll(/<dialog id="([^"]+)" open="" aria-modal="true"/g)].map((m) => m[1]);
+    assert.deepEqual(dialogs, [`confirm-delete-${bread}`]);
+    assert.match(html, new RegExp(`<button id="confirm-delete-${bread}-cancel" name="closed" value="${bread}"[^>]*autofocus=""[^>]*>Cancel</button>`));
+    assert.match(html, new RegExp(`<form method="post" action="/tasks/${bread}/delete\\?list=${L}"[^>]*><button id="confirm-delete-${bread}-yes"[^>]*>Delete</button>`));
+    assert.match(html, /<form [^>]*inert=""[^>]*><label[^>]*>New task/, "the add field is inert behind it");
+    assert.match(html, /<ol [^>]*inert="">/, "the rows are inert behind it");
+  }
+  const plain = await app.request(`/lists/${L}/tasks?confirm=${bread}`);
+  assert.equal(plain.status, 303);
+  assert.equal(plain.headers.get("location"), `/lists/${L}?confirm=${bread}`);
+  // Cancel asks again with none open, and the X it came from takes focus back
+  const cancelled = await (await app.request(`/lists/${L}/tasks?closed=${bread}`, { headers: FX })).text();
+  assert.doesNotMatch(cancelled, /<dialog|\sinert=/);
+  assert.match(cancelled, new RegExp(`<button id="delete-${bread}"[^>]*autofocus=""`));
+  assert.equal([...cancelled.matchAll(/autofocus=""/g)].length, 1);
+  // a confirm naming no task of this list opens nothing
+  assert.doesNotMatch(await (await app.request(`/lists/${L}/tasks?confirm=nothing`, { headers: FX })).text(), /<dialog|\sinert=/);
   const html = await (await post(app, `/tasks/${bread}/delete?list=${L}`)).text();
   assert.deepEqual(items(html), ["Milk"]);
+  assert.doesNotMatch(html, /<dialog/);
+  void milk;
 });
 
 test("a task's row is a checkbox, the task's words and an X, in that order, and nothing else", async () => {
@@ -95,7 +116,8 @@ test("a task's row is a checkbox, the task's words and an X, in that order, and 
     `^<form method="post" action="/tasks/${milk}/complete\\?list=${L}"[^>]*>` +
     `<button id="check-[^"]+" role="checkbox" aria-checked="false" aria-label="Complete: Milk"[^>]*>.*?</button></form>` +
     `<span[^>]*>Milk</span>` +
-    `<button id="delete-[^"]+" type="button"[^>]*aria-label="Delete: Milk"[^>]*command="show-modal"><svg[^>]*aria-hidden="true">.*?</svg></button>$`, "s"));
+    `<form method="get" action="/lists/${L}"[^>]*><button id="delete-${milk}" name="confirm" value="${milk}"[^>]*aria-label="Delete: Milk"[^>]*>` +
+    `<svg[^>]*aria-hidden="true">.*?</svg></button></form>$`, "s"));
   assert.doesNotMatch(r, />Done<|>Complete<|>Delete</);
 });
 
@@ -115,16 +137,18 @@ test("the checkbox posts Complete with no script, and a done task's box is check
   assert.match(row(after, bread), /<button id="check-[^"]+" role="checkbox" aria-checked="false"[^>]*><span data-state="unchecked"/);
 });
 
-test("the X posts nothing: only the dialog's Delete posts the delete", async () => {
+test("the X posts nothing: it asks for its confirm, and only the confirm's Delete posts the delete", async () => {
   const { app, L, milk } = await seeded();
   const page = await (await app.request(`/lists/${L}`)).text();
   const r = row(page, milk);
-  assert.equal([...r.matchAll(/<form /g)].length, 1);
-  assert.doesNotMatch(r, /\/delete/);
-  const posts = [...page.matchAll(new RegExp(`<dialog id="confirm-delete-${milk}".*?</dialog>`, "gs"))].map((m) => m[0]);
+  assert.equal([...r.matchAll(/<form /g)].length, 2);
+  assert.match(r, /<form method="get"[^>]*fx-method="get"[^>]*><button id="delete-/);
+  assert.doesNotMatch(page, /\/delete/);
+  const open = await (await app.request(`/lists/${L}?confirm=${milk}`)).text();
+  const posts = [...open.matchAll(new RegExp(`<dialog id="confirm-delete-${milk}".*?</dialog>`, "gs"))].map((m) => m[0]);
   assert.equal(posts.length, 1);
   assert.match(posts[0], new RegExp(`<form[^>]*action="/tasks/${milk}/delete\\?list=${L}"`));
-  assert.equal([...page.matchAll(new RegExp(`/tasks/${milk}/delete`, "g"))].length, 2);
+  assert.equal([...open.matchAll(new RegExp(`/tasks/${milk}/delete`, "g"))].length, 2);
   assert.deepEqual(items(await (await app.request(`/lists/${L}`)).text()), ["Milk", "Bread"]);
 });
 
@@ -171,7 +195,7 @@ test("every island carries an id, and every row in it, each built from its recor
   const idsOf = (html: string) => [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
   const first = await get();
   const want = [`tasks-${L}`, `add-${L}`];
-  for (const t of [milk, bread]) want.push(`task-${t}`, `check-${t}`, `delete-${t}`, `confirm-delete-${t}`, `confirm-delete-${t}-title`);
+  for (const t of [milk, bread]) want.push(`task-${t}`, `check-${t}`, `delete-${t}`);
   assert.deepEqual(idsOf(first).sort(), want.sort());
   assert.deepEqual(idsOf(await get()), idsOf(first), "the server writes the same ids every time");
   for (const t of [milk, bread]) assert.match(first, new RegExp(`<li id="task-${t}"[^>]*data-task="${t}"`));
@@ -179,14 +203,19 @@ test("every island carries an id, and every row in it, each built from its recor
   const done = await (await post(app, `/tasks/${milk}/complete?list=${L}`)).text();
   assert.deepEqual(idsOf(done), idsOf(first));
   assert.match(done, new RegExp(`<button id="check-${milk}" role="checkbox" aria-checked="true"`));
-  // a row's change is morphed in; an add's reply replaces the piece, so its field empties
+  // an open confirm adds its own ids, built from its task's
+  const open = await (await app.request(`/lists/${L}/tasks?confirm=${bread}`, { headers: FX })).text();
+  assert.deepEqual(idsOf(open).sort(), [...want, ...["", "-title", "-cancel", "-yes"].map((x) => `confirm-delete-${bread}${x}`)].sort());
+  // a row's change and a confirm's opening and closing are morphed in; an add's reply replaces the piece, so its field
+  // empties
   assert.equal((first.match(/fx-swap="morph"/g) ?? []).length, 4);
+  assert.equal((open.match(/fx-swap="morph"/g) ?? []).length, 6);
   assert.doesNotMatch(/<form[^>]*fx-action="\/lists\/[^"]*\/tasks"[^>]*>/.exec(first)![0], /fx-swap/);
 });
 
-test("the page loads the morph after fixi, and the guard", async () => {
+test("the page loads the morph (paxi) after fixi, and the guard", async () => {
   const { app, L } = await seeded();
   const html = await (await app.request(`/lists/${L}`)).text();
   const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(scripts, ["/fixi.js", "/idiomorph.js", "/morph.js", "/guard.js"]);
+  assert.deepEqual(scripts, ["/fixi.js", "/paxi.js", "/guard.js"]);
 });

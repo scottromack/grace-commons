@@ -55,41 +55,52 @@ const said = (tag: string | undefined) => (tag ? SAID[tag] ?? "That was not done
 
 export type Screen = { store: Store; deps: () => Deps };
 
+/** What a request asks of the piece besides the read (screen.sdd, the confirm is server state): the task whose confirm
+ *  is open, and the task whose confirm was just cancelled, whose X takes focus back. The request says it; the server
+ *  keeps nothing between requests. */
+type Asked = { confirm?: string; closed?: string };
+const asked = (c: Context): Asked => ({ confirm: c.req.query("confirm") || undefined, closed: c.req.query("closed") || undefined });
+
 /** The tasks piece: the one handler that renders a read of the list's tasks, alone or inside the whole page. It
- *  carries the list it shows (data-list), so a later push need only name a list for the page to ask again. */
-async function tasksPiece(s: Screen, listId: string, message?: string) {
+ *  carries the list it shows (data-list), so a later push need only name a list for the page to ask again. A confirm
+ *  is open only where the request names one of the list's tasks: the piece then renders that confirm open and the rest
+ *  of the piece inert, so nothing behind it takes a tap or a key, as a modal dialog's page does. */
+async function tasksPiece(s: Screen, listId: string, message?: string, ask: Asked = {}) {
   const out = await run(s.store, task, s.deps(), "read", [listId, ""]);
   const message2 = out.tag === "right" ? message : said(refusalOf(out));
   const tasks: any[] = out.tag === "right" ? out.value.answer : [];
   const id = `tasks-${listId}`;
+  const confirming = tasks.find((t) => t.taskId === ask.confirm);
   return (
     <section id={id} data-list={listId} aria-label="Tasks" class={ui.card}>
       <form class={`${ui.cardHeader} grid-cols-[1fr_auto] gap-2`} method="post" action={`/lists/${listId}/tasks`}
-            fx-action={`/lists/${listId}/tasks`} fx-method="post" fx-target={`#${id}`}>
+            fx-action={`/lists/${listId}/tasks`} fx-method="post" fx-target={`#${id}`} inert={!!confirming}>
         <label class="sr-only" for={`add-${listId}`}>New task</label>
         <input id={`add-${listId}`} name="description" class={ui.input} placeholder="Add a task" autocomplete="off" required />
         <button class={`${ui.button} ${ui.primary}`}>Add</button>
       </form>
       <p role="status" class={`${ui.cardContent} text-sm ${message2 ? "text-destructive" : "sr-only"}`}>{message2 ?? ""}</p>
       {tasks.length === 0 ? <p class={`${ui.cardContent} text-muted-foreground text-sm`}>Nothing to do yet.</p> : (
-        <ol class={`${ui.cardContent} grid gap-2`}>
-          {tasks.map((t) => <TaskItem t={t} listId={listId} piece={id} />)}
+        <ol class={`${ui.cardContent} grid gap-2`} inert={!!confirming}>
+          {tasks.map((t) => <TaskItem t={t} listId={listId} piece={id} refocus={t.taskId === ask.closed && !confirming} />)}
         </ol>
       )}
+      {confirming ? <Confirm t={confirming} listId={listId} piece={id} /> : ""}
     </section>
   );
 }
 
-/** A task's row (its id, and its checkbox's, X's and dialog's, built from its task id: screen.sdd, the island rule; a
- *  row's change morphs the piece in, so the person keeps their place): a checkbox, the task's words, an X, and nothing else (Scott, 2026-12-01 8:17 PM Central: "Usually a
- *  checkbox and X"). The checkbox is its form's own button, so it works with no script: Complete for a pending task,
- *  Reopen for a done one (Scott, 2026-12-01 8:26 PM Central: "of course, all ui stuff is undoable"). The X only
- *  opens the confirm dialog. */
-function TaskItem({ t, listId, piece }: { t: any; listId: string; piece: string }) {
+/** A task's row (its id, and its checkbox's and X's, built from its task id: screen.sdd, the island rule; a row's
+ *  change morphs the piece in, so the person keeps their place): a checkbox, the task's words, an X, and nothing else
+ *  (Scott, 2026-12-01 8:17 PM Central: "Usually a checkbox and X"). The checkbox is its form's own button, so it works
+ *  with no script: Complete for a pending task, Reopen for a done one (Scott, 2026-12-01 8:26 PM Central: "of course,
+ *  all ui stuff is undoable"). The X asks the server for the piece with this task's confirm open, and posts nothing
+ *  (Scott, 2026-12-02 9:23 AM Central, of the browser owning the dialog's state: "yeah, seems backwards"); with no
+ *  script it asks for the whole page so. `refocus` marks the X the confirm was cancelled from: focus goes back to it. */
+function TaskItem({ t, listId, piece, refocus }: { t: any; listId: string; piece: string; refocus: boolean }) {
   const done = t.state.tag === "done";
   const state = done ? "checked" : "unchecked";
   const verb = done ? "reopen" : "complete";
-  const confirmId = `confirm-delete-${t.taskId}`;
   return (
     <li id={`task-${t.taskId}`} class={ui.item} data-task={t.taskId}>
       <form method="post" action={`/tasks/${t.taskId}/${verb}?list=${listId}`}
@@ -102,20 +113,41 @@ function TaskItem({ t, listId, piece }: { t: any; listId: string; piece: string 
         </button>
       </form>
       <span class={`flex-1 min-w-0 break-words${done ? " line-through text-muted-foreground" : ""}`}>{t.description}</span>
-      <button id={`delete-${t.taskId}`} type="button" class={`${ui.button} ${ui.ghostIcon}`} aria-label={`Delete: ${t.description}`}
-              commandfor={confirmId} command="show-modal">
-        <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
-      </button>
-      <dialog id={confirmId} aria-labelledby={`${confirmId}-title`} class={`${ui.card.replace("flex flex-col", "open:flex open:flex-col")} m-auto max-w-sm backdrop:bg-black/50`}>
-        <h2 id={`${confirmId}-title`} class={`${ui.cardHeader} ${ui.cardTitle}`}>Delete this task?</h2>
-        <p class={`${ui.cardContent} text-sm text-muted-foreground`}>{t.description}</p>
-        <form class={`${ui.cardContent} flex justify-end gap-2`} method="post" action={`/tasks/${t.taskId}/delete?list=${listId}`}
-              fx-action={`/tasks/${t.taskId}/delete?list=${listId}`} fx-method="post" fx-target={`#${piece}`} fx-swap="morph">
-          <button type="button" class={`${ui.button} ${ui.outline}`} commandfor={confirmId} command="close">Cancel</button>
-          <button class={`${ui.button} ${ui.destructive}`}>Delete</button>
-        </form>
-      </dialog>
+      <form method="get" action={`/lists/${listId}`}
+            fx-action={`/lists/${listId}/tasks`} fx-method="get" fx-target={`#${piece}`} fx-swap="morph">
+        <button id={`delete-${t.taskId}`} name="confirm" value={t.taskId} class={`${ui.button} ${ui.ghostIcon}`}
+                aria-label={`Delete: ${t.description}`} aria-haspopup="dialog" autofocus={refocus}>
+          <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </form>
     </li>
+  );
+}
+
+/** A task's confirm, rendered open by the server because the request named it: a dialog element of its own, its
+ *  Cancel asking for the piece again with no confirm open (and this task's X to take focus back), its Delete posting
+ *  the delete. Cancel takes focus when it opens, the choice that loses nothing. It is open by its attribute, so the
+ *  browser shows it in place, not as a modal: the server makes the rest of the piece inert, and the dialog is fixed
+ *  in the middle of the screen over a shade of its own drawing (a box shadow, since only a modal dialog has a
+ *  backdrop). */
+function Confirm({ t, listId, piece }: { t: any; listId: string; piece: string }) {
+  const id = `confirm-delete-${t.taskId}`;
+  return (
+    <dialog id={id} open aria-modal="true" aria-labelledby={`${id}-title`}
+            class={`${ui.card.replace("shadow-sm", "shadow-[0_0_0_100vmax_rgb(0_0_0/0.5)]")} fixed inset-0 z-10 m-auto h-fit max-w-sm`}>
+      <h2 id={`${id}-title`} class={`${ui.cardHeader} ${ui.cardTitle}`}>Delete this task?</h2>
+      <p class={`${ui.cardContent} text-sm text-muted-foreground`}>{t.description}</p>
+      <footer class={`${ui.cardContent} flex justify-end gap-2`}>
+        <form method="get" action={`/lists/${listId}`}
+              fx-action={`/lists/${listId}/tasks`} fx-method="get" fx-target={`#${piece}`} fx-swap="morph">
+          <button id={`${id}-cancel`} name="closed" value={t.taskId} class={`${ui.button} ${ui.outline}`} autofocus>Cancel</button>
+        </form>
+        <form method="post" action={`/tasks/${t.taskId}/delete?list=${listId}`}
+              fx-action={`/tasks/${t.taskId}/delete?list=${listId}`} fx-method="post" fx-target={`#${piece}`} fx-swap="morph">
+          <button id={`${id}-yes`} class={`${ui.button} ${ui.destructive}`}>Delete</button>
+        </form>
+      </footer>
+    </dialog>
   );
 }
 
@@ -132,8 +164,7 @@ function Page({ title, children }: { title: string; children: Child }) {
         <link rel="apple-touch-icon" href="/icon-192.png" />
         <link rel="stylesheet" href="/screen.css" />
         <script src="/fixi.js" defer></script>
-        <script src="/idiomorph.js" defer></script>
-        <script src="/morph.js" defer></script>
+        <script src="/paxi.js" defer></script>
         <script src="/guard.js" defer></script>
       </head>
       <body class="min-h-dvh bg-background text-foreground antialiased">
@@ -165,15 +196,17 @@ export function screen(s: Screen) {
     return html(c, (
       <Page title={named}>
         <h1 class="text-2xl font-semibold tracking-tight">{named}</h1>
-        {await tasksPiece(s, listId, said(c.req.query("said")))}
+        {await tasksPiece(s, listId, said(c.req.query("said")), asked(c))}
       </Page>
     ));
   });
 
-  // the tasks piece at its own address: alone for the page's own requests, inside the whole page otherwise
+  // the tasks piece at its own address: alone for the page's own requests, inside the whole page otherwise; a
+  // confirm the request names is open in either
   app.get("/lists/:listId/tasks", async (c) => {
     const listId = c.req.param("listId");
-    return fx(c) ? piece(c, tasksPiece(s, listId)) : c.redirect(`/lists/${listId}`, 303);
+    const query = new URL(c.req.url).search;
+    return fx(c) ? piece(c, tasksPiece(s, listId, undefined, asked(c))) : c.redirect(`/lists/${listId}${query}`, 303);
   });
 
   // a change, then the piece read again: the reply shows only what the commit made (pessimistic)
