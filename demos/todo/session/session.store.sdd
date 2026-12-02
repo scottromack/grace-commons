@@ -1,0 +1,17 @@
+# Built from library/atoms/session.idd at 2847162d by tools/grace/emit_demo.py; never edited.
+
+Spec: Session table and read plans (schema)
+
+Owns:
+  ./session.store.ts
+  ./gen/session_store.ts
+  ./session.stored.ts
+
+Can modify:
+  ./session.store.ts
+  ./gen/session_store.ts
+  ./session.stored.ts
+
+Must:
+  Be built from library/atoms/session.idd at 2847162d and never edited: change the pattern and build again.
+

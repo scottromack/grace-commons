@@ -118,8 +118,11 @@ def build(page: Path, hydra: Path, out: Path, label: str | None, base_src: Path 
     shim(src)
     res = {"src": src, "stopped": stopped}
     if base_src is None:
-        subprocess.run([sys.executable, str(HERE / "gen_tests.py"), str(page), str(src)], check=True,
-                       capture_output=True)
+        # gen_tests reports its stops and exits 1 where it has any (Permissions' Checks, Session's case rows): the
+        # tests it wrote are the base's, and a stop is counted by the generator's report, never fatal here
+        g = subprocess.run([sys.executable, str(HERE / "gen_tests.py"), str(page), str(src)], capture_output=True)
+        if not (src / f"{page.stem}.test.ts").exists():
+            raise SystemExit(f"gen_tests wrote no tests: {g.stderr.decode()[-300:]}")
         res["tests"] = tap(src, f"{page.stem}.test.ts", hydra)
         return res
     before = (base_src / f"{atom}_service.ts").read_text(encoding="utf-8")

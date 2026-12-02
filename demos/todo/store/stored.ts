@@ -62,8 +62,12 @@ export function stored(atom: Omit<Atom, "rt" | "journal">, names: string[]) {
   const call = (name: string) => async (rt: unknown, inj: Record<string, any>, ...args: unknown[]) => {
     const { read } = atom.table as Atom["table"];
     const inst = await open(new Map(tablesOf(atom).map((t) => [t.name, inj[t.read.records] ?? []])));
+    // the ids the test's Read names, in the order the runner draws them: the key's, then each further allocation's
+    // (Session's session id beside its digest)
+    const ids = [read.allocated, ...(read.allocatedMore ?? [])].map((n) => inj[n as string]);
+    let drawn = 0;
     const out = await run(inst.store, { ...atom, rt, journal: `${atom.table.name}_journal` } as Atom,
-      { clock: () => inj[read.now], id: () => inj[read.allocated],
+      { clock: () => inj[read.now], id: () => ids[Math.min(drawn++, ids.length - 1)],
         seam: Object.fromEntries(seam.map((s) => [s, inj[s]])) }, name, args);
     if (out.tag === "noAnswer") throw new Error(`${name}: the store gave no answer`);
     if (out.tag === "right")

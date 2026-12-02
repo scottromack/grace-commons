@@ -138,6 +138,11 @@ class World:
     def __init__(self, lx: R.Lexicon, text: str, act: R.Action):
         self.lx, self.text, self.act = lx, text, act
         self.key = next((p for p, f in lx.fields.items() if f == f"{lx.record}_id".replace(" ", "_")), None)
+        if len(lx.keys) == 1 and lx.keys[0] in lx.fields and lx.keys[0] != self.key and self.key:
+            # the page's own Identity key where it differs from `<record> id` (Session's session token digest), as the
+            # lowering keys it (lower_actions.py); the record id is then a second value the host allocates
+            self.more_alloc = [self.key]
+            self.key = lx.keys[0]
         # a key of several parts (Ordering's entry: list id and item id), each an input of the action
         self.keys = [self.key] if self.key else list(lx.keys)
         self.run = read_run(text, lx)
@@ -158,7 +163,7 @@ class World:
         self.inputs: dict = {}
         self.structured = structured_examples(lx, text, act)
         for i in act.inputs:
-            if i in lx.fields and i.endswith(" id"):
+            if i in lx.fields and (i.endswith(" id") or i in self.keys):
                 self.inputs[i] = self.tasks[0][i]
             elif self.is_int(i):
                 self.inputs[i] = self.run["first"] if self.run else 1  # a whole number in range (Term destination)
@@ -180,7 +185,12 @@ class World:
         if phrase not in self.lx.fields:
             m = re.search(r"— an? \[([A-Z][A-Za-z ]*)\]\.?$", self.lx.terms.get(phrase, ""))
             f = m.group(1).lower() if m else None
-        return f in self.lx.fields and T.field_type(self.lx, f) == {"literal": {"integer": "int32"}}
+        if f in self.lx.fields and T.field_type(self.lx, f) == {"literal": {"integer": "int32"}}:
+            return True
+        # an input whose Term names the Term that says what it carries (Session's `Term session duration: ..., a
+        # window length — ...` and `Term window length: a whole number of seconds`), as the lowering types it
+        m = re.search(r", an? ([a-z][a-z ]*)$", self.lx.terms.get(phrase, "").split(" — ")[0])
+        return bool(m and re.search(r"\bwhole number\b", self.lx.terms.get(m.group(1), "")))
 
     def parts(self, values: dict) -> dict:
         r = {p: None for p in self.lx.fields}
@@ -212,7 +222,7 @@ class World:
             if r.get(p) is None:
                 ft = T.field_type(self.lx, p)
                 r[p] = [97] if ft == {"literal": "binary"} else 1 if ft == {"literal": {"integer": "int32"}} else \
-                    T0 if "instant" in p else f"a {p}"
+                    T0 if "instant" in p else f"a {p} {key}" if p in getattr(self, "more_alloc", []) else f"a {p}"
         # a field Term matches compares a record by (Permissions' pair): each record its own value, so no match
         # finds two records of the world (Permissions Invariant 11.1: no two active grants share a pair)
         for p in matched_fields(self.lx):
@@ -224,7 +234,15 @@ class World:
         return next(m for m, of in self.lx.members.items() if of == self.lx.state)
 
     def addressed(self) -> dict | None:
-        return next((t for t in self.tasks if all(t[k] == self.inputs.get(k) for k in self.keys)), None)
+        # by the key the call carries, or, where it carries none, by the one field of the record it does carry
+        # (Session's Read Session, by the session id, which Invariant 7.3 keeps unique)
+        ks = self.keys if all(k in self.act.inputs for k in self.keys) else \
+            [i for i in self.act.inputs if i in self.lx.fields and re.search(
+                rf"^\s*Invariant [\d.]+: Two {re.escape(self.lx.records)} MUST NOT share an? {re.escape(i)}\.$",
+                self.text, re.M)][:1]
+        if not ks:
+            ks = self.keys
+        return next((t for t in self.tasks if ks and all(t[k] == self.inputs.get(k) for k in ks)), None)
 
     def set_state(self, member: str):
         a = self.addressed()
@@ -242,6 +260,9 @@ class World:
         if not self.key:  # a key of several parts, each an input: no allocated key in the Read
             return f'{{ now: {json.dumps(NOW)}, {T.lower_camel(self.lx.records)}: [\n      {recs}]{extra} }}'
         key = T.lower_camel(self.lx.fields[self.key])
+        for n, f in enumerate(getattr(self, "more_alloc", [])):
+            k2 = T.lower_camel(self.lx.fields[f])
+            extra += f', allocated{k2[0].upper() + k2[1:]}: "{self.p}{5 + n}"'
         return (f'{{ now: {json.dumps(NOW)}, allocated{key[0].upper() + key[1:]}: "{self.p}4", '
                 f'{T.lower_camel(self.lx.record)}s: [\n      {recs}]{extra} }}')
 
@@ -274,7 +295,8 @@ def side_input(side: dict) -> str | None:
 
 def bound_value(side: dict) -> int:
     m = re.search(r"(\d[\d,]*) ?code ?points", side["detail"].get("term", "")) or \
-        re.search(r"(\d[\d,]*) bytes where a deployment declares none", side["detail"].get("term", ""))
+        re.search(r"(\d[\d,]*) bytes where a deployment declares none", side["detail"].get("term", "")) or \
+        re.search(r"code ?points\b.*?(\d[\d,]*) where a deployment declares none", side["detail"].get("term", ""))
     if not m:
         raise Stop(f"bound {side['text']!r} names no count of codepoints or bytes")
     return int(m.group(1).replace(",", ""))
@@ -298,6 +320,8 @@ def value_of(w: World, side: dict):
 
 
 def atoms(cond: dict) -> list[dict]:
+    if cond is None:  # a guard rule with no IF (an ONLY IF): it refuses nothing itself
+        return []
     if "and" in cond:
         return [a for c in cond["and"] for a in atoms(c)]
     if "or" in cond:
@@ -307,6 +331,8 @@ def atoms(cond: dict) -> list[dict]:
 
 def disjuncts(cond: dict) -> list[list[dict]]:
     """A guard's condition as its disjuncts, each a conjunction of atoms; a guard with no OR is one."""
+    if cond is None:
+        return []
     if "or" in cond:
         return [atoms(c) for c in cond["or"]]
     return [atoms(cond)]
@@ -325,6 +351,12 @@ def form(a: dict) -> str:
             return "blank"
         if a["cmp"] == "Exceeds" and r["shape"] == "constant" and "bound" in r["detail"] and side_input(l):
             return "exceeds"
+        if a["cmp"] == "NotEquals" and r["shape"] == "constant" and r["detail"].get("constant") == "blank" \
+                and side_input(l):
+            return "given"   # `IF session duration DOES NOT EQUAL blank` (Session Operation 8)
+        if a["cmp"] == "NotExceeds" and r["shape"] == "constant" and side_input(l) \
+                and re.match(r"(?:zero|zero duration)$", r["detail"].get("constant", "")):
+            return "not-positive"   # `the session duration DOES NOT EXCEED the zero duration` (Operation 8)
         if a["cmp"] == "Equals" and l["shape"] == "field" and r["shape"] == "member":
             return "state"
         if a["cmp"] == "NotEquals" and side_input(l) and r["shape"] == "field":
@@ -363,6 +395,15 @@ def active(w: World, t: dict) -> bool:
 
 def truth(w: World, a: dict) -> bool:
     f = form(a)
+    if f in ("blank", "given") and w.is_int(side_input(a["left"])):
+        # GRACE-lang Term blank, of a whole number: the call carries none
+        return (w.inputs[side_input(a["left"])] is None) == (f == "blank")
+    if f == "given":
+        v = value_of(w, a["left"])
+        return v is not None and normalize(v) != ""
+    if f == "not-positive":
+        v = w.inputs[side_input(a["left"])]
+        return isinstance(v, int) and v <= 0
     if f == "blank":
         v = value_of(w, a["left"])
         return v is not None and normalize(v) == ""
@@ -412,6 +453,17 @@ def truth(w: World, a: dict) -> bool:
 
 def make(w: World, a: dict, want: bool):
     f = form(a)
+    if f in ("blank", "given") and w.is_int(side_input(a["left"])):
+        w.inputs[side_input(a["left"])] = None if want == (f == "blank") else 1
+        if truth(w, a) != want:
+            raise Stop(f"the {f} atom could not be made {want}")
+        return
+    if f == "given":
+        w.inputs[side_input(a["left"])] = f"a {side_input(a['left'])}" if want else BLANK
+        return
+    if f == "not-positive":
+        w.inputs[side_input(a["left"])] = 0 if want else 1
+        return
     if f in ("exceeds", "malformed", "omitted") and w.is_bin(
             side_input(a["left"]) if f == "exceeds" else a["pred"]["detail"]["of"]["detail"]["input"]):
         i = side_input(a["left"]) if f == "exceeds" else a["pred"]["detail"]["of"]["detail"]["input"]
@@ -496,7 +548,7 @@ def fn_name(sig: str) -> str:
     return n + "_" if n in RESERVED else n
 
 
-def expand_inputs(r: dict) -> dict:
+def expand_inputs(r: dict, ints: set = frozenset()) -> dict:
     """`IF a string input EXCEEDS the string cap` (Permissions String 6): the comparison over each input it names, as
     an OR, as lower_actions.py lowers it; the per-action filter below keeps the action's own inputs."""
     def ex(c):
@@ -506,8 +558,9 @@ def expand_inputs(r: dict) -> dict:
             k = "and" if "and" in c else "or"
             return {**c, k: [ex(x) for x in c[k]]}
         if "cmp" in c and c["left"].get("shape") == "inputs" and (c["left"].get("detail") or {}).get("any"):
+            # a whole-number input is no string input (Session's session duration beside String 7)
             return {"or": [{**c, "left": {"shape": "input", "text": i, "detail": {"input": i}}}
-                           for i in c["left"]["detail"]["inputs"]]}
+                           for i in c["left"]["detail"]["inputs"] if i not in ints]}
         return c
     return {**r, "cond": ex(r.get("cond"))} if r.get("cond") else r
 
@@ -517,7 +570,8 @@ def gen(page: Path, pretest: dict, names: list[str] | None = None) -> tuple[str,
     if names:
         lx.actions = {n: a for n, a in lx.actions.items() if n in names}
     text = R.above_status(page.read_text(encoding="utf-8"))
-    res = {r["label"]: expand_inputs(r) for r in R.run(page, pretest)}
+    ints = {i for a in lx.actions.values() for i in a.inputs if World(lx, text, a).is_int(i)}
+    res = {r["label"]: expand_inputs(r, ints) for r in R.run(page, pretest)}
     grp = G.group(page, pretest)
     tests, stops, used = [], [], set()
     for name, act in lx.actions.items():
@@ -525,6 +579,9 @@ def gen(page: Path, pretest: dict, names: list[str] | None = None) -> tuple[str,
         if not gs:
             continue
         guards = sorted(((g, g if g.get("seam") else res[g["label"]]) for g in gs), key=lambda x: x[0]["order"])
+        # a guard rule with no IF, `[Revoke] MUST answer already-terminal ONLY IF ...` (Session Operation 24), refuses
+        # nothing itself: the lowering checks it against the guards of its member
+        guards = [x for x in guards if x[1].get("cond")]
         fn = fn_name(act.sig)
         used.add(fn)
         for g, r in guards:

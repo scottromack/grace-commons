@@ -122,6 +122,8 @@ class Lexicon:
     members: dict[str, str] = field(default_factory=dict)       # projection -> kind of set
     terms: dict[str, str] = field(default_factory=dict)         # name -> definition
     bounds: set[str] = field(default_factory=set)
+    bound_text: dict[str, str] = field(default_factory=dict)   # a bound's parenthesis in Term bounds
+    allocated: set[str] = field(default_factory=set)          # what the page's Identity rules have the host allocate
     declared: dict[str, str] = field(default_factory=dict)      # Shared vocabulary: word -> type
     effect_verbs: set[str] = field(default_factory=set)
     record_verbs: set[str] = field(default_factory=set)
@@ -149,9 +151,25 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
     lx.record = rec.split("—")[0].split(";")[0].strip().split(",")[0].strip().removesuffix(" record")
     lx.records = (lx.record[:-1] + "ies" if re.search(r"[^aeiou]y$", lx.record) else lx.record + "s") \
         if lx.record else ""
-    for b in lx.terms.get("bounds", "").rstrip(".").split(","):
-        if b.strip() and b.strip() != "empty":
-            lx.bounds.add(b.strip())
+    lx.allocated = set(re.findall(r"^Identity \d+: The host MUST allocate (?:a|an|the) ([a-z ]+?) (?:for \[[^\]]+\] )?"
+                                  r"at the", text, re.M))
+    # each bound at the list's top level, its parenthesis its definition (Session's `maximum length (the cap ...,
+    # 1,024 where a deployment declares none; ...)`: a comma or a semicolon inside the parenthesis splits nothing)
+    parts, depth, cur = [], 0, ""
+    for ch in lx.terms.get("bounds", "").rstrip("."):
+        depth += (ch == "(") - (ch == ")")
+        if ch in ",;" and depth == 0:
+            parts.append(cur)
+            cur = ""
+        else:
+            cur += ch
+    parts.append(cur)
+    for b in parts:
+        name = b.split(" (")[0].strip()
+        if name and name != "empty":
+            lx.bounds.add(name)
+            if " (" in b:
+                lx.bound_text[name] = b.strip()[len(name):].strip()[1:-1]
     lx.record_verbs = {v.strip() for v in lx.terms.get("record verbs", "").rstrip(".").split(",") if v.strip()}
     # value sets: "task state = pending | done; action rejection — a | b | c."
     vs = lx.terms.get("value sets", "")
@@ -221,7 +239,8 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
     # carried fields: "State N: EVERY task MUST carry task id, description and addition instant."
     for m in re.finditer(rf"^State \d+: (?:EVERY|A|An) (?:[a-z]+ )?{re.escape(lx.record)} MU?S?T? ?(?:MAY )?(?:MUST )?carry (.+)\.$", text, re.M):
         for f in re.split(r",\s*|\s+and\s+", m.group(1)):
-            f = f.strip()
+            # `State 15: EVERY session MUST carry a session id.`: the field is the session id, not "a session id"
+            f = re.sub(r"^(?:an?|the) ", "", f.strip())
             if f:
                 lx.fields.setdefault(f, f.replace(" ", "_"))
     # the record's state: a Term whose definition is a value set, named "<record> state"
@@ -337,7 +356,16 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
         x = " ".join(core[:-6])
         if x == lx.key:
             return Res("constant", phrase, {"constant": "allocated", "field": x})
+        # a second value the host allocates for the call, named by an Identity rule of the page (Session Identity 13,
+        # `The host MUST allocate a session id for [Issue] at the atom's seam`; Operation 62)
+        if x in lx.fields and x in lx.allocated:
+            return Res("constant", phrase, {"constant": "allocated", "field": x})
         raise Stop(phrase, f"host allocated: {x!r} is not the record's key {lx.key!r}")
+    # `the session token digest of the session token the host allocates` (Session Operation 58): the record's key,
+    # the digest of a value an Identity rule has the host allocate, supplied at the seam as the key is
+    if (m := re.fullmatch(r"(.+?) of the (.+?) the host allocates", s)) and m.group(1) == lx.key \
+            and m.group(2) in lx.allocated:
+        return Res("constant", phrase, {"constant": "allocated", "field": lx.key, "of": m.group(2)})
     # `an item id a writing action is given` (Ordering Operation 1): the input, named with the action that is given it
     if s.endswith(" a writing action is given") and lx.writing:
         x = " ".join(core[:-5])
@@ -356,6 +384,31 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
         if m.group(1) and m.group(1) not in inputs:
             raise Stop(phrase, f"an empty sequence for {m.group(1)!r}, no input of the action")
         return Res("constant", phrase, {"constant": "empty", **({"unmatched": m.group(1)} if m.group(1) else {})})
+    # `answer no session` (Session Operation 53, 61): the empty answer of an action that answers records
+    if ws == ["no", lx.record] and any(lx.records in a.answers or any(lx.records in x for x in a.answers) for a in acts):
+        return Res("constant", phrase, {"constant": "empty"})
+    # `EVERY session the filter matches` (Session Operation 37): the records a structured input matches, where the
+    # input's Term says when a record matches it (Term filter: `a session matches a filter when ...`)
+    if len(core) == 4 and core[0] == lx.record and core[1] == "the" and core[3] == "matches" \
+            and core[2] in inputs and f"a {lx.record} matches a {core[2]}" in (lx.terms.get(core[2]) or ""):
+        return Res("lookup", phrase, {"record": lx.record, "every": True, "matches input": core[2]})
+    # `the filter's value on principal reference` (Session Operation 61): the value a structured input names on a field
+    if len(core) >= 5 and core[1:4] == ["'s", "value", "on"] and core[0] in inputs \
+            and " ".join(core[4:]) in lx.fields:
+        return Res("input", phrase, {"input": core[0], "on field": " ".join(core[4:])})
+    # `a filter names a field whose value` (Session Operation 53, `... EQUALS blank`): the value on any field the
+    # structured input names, compared as the rule compares it
+    if len(core) == 6 and core[0] in inputs and core[1:] == ["names", "a", "field", "whose", "value"]:
+        return Res("input", phrase, {"input": core[0], "on field": "any named"})
+    # `the maximum length of principal reference` (Session Operation 61; String 6: the cap of that field's string input)
+    if "of" in core and " ".join(core[:core.index("of")]) in lx.bounds and " ".join(core[core.index("of") + 1:]) in lx.fields:
+        b, f = " ".join(core[:core.index("of")]), " ".join(core[core.index("of") + 1:])
+        return Res("constant", phrase, {"bound": b, "of field": f, "term": lx.bound_text.get(b, "")})
+    # `the sessions in issuance instant order , earliest first , then by session id ascending` (Session Operation 64):
+    # the records the action answers, in the order the page names (Execution Contract Read 5)
+    if (m := re.fullmatch(rf"{re.escape(lx.records)} in ([a-z ]+?) order , earliest first , then by ([a-z ]+?) ascending", s)) \
+            and m.group(1) in lx.fields and m.group(2) in lx.fields:
+        return Res("order", phrase, {"record": lx.record, "by": [m.group(1), m.group(2)], "ascending": True})
     # constants the grammar and the Execution Contract name
     if s in ("blank", "now", "injected now", "zero duration"):
         return Res("constant", phrase, {"constant": s})
@@ -404,7 +457,7 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     # a bound or a default: Term bounds, or a Term whose definition sets a value where none is declared
     if s in lx.bounds or (s in lx.terms and re.search(r"where a deployment declares none|\d", lx.terms[s] or "")
                           and ("cap" in s or "default" in s)):
-        return Res("constant", phrase, {"bound": s, "term": lx.terms.get(s, "")})
+        return Res("constant", phrase, {"bound": s, "term": lx.terms.get(s, "") or lx.bound_text.get(s, "")})
     # `the pair's subject reference` (Permissions String 7): a member of a Term the page defines as `one <field> with
     # one <field>` (Term pair), the value the call carries for it: the input that is the field's name, or whose name is
     # the field's Projection (Subject Reference projects subject_ref, the signature's input; Earned vocabulary 27)
@@ -603,8 +656,8 @@ def resolve_pred(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
         return Res("predicate", phrase, {"predicate": "malformed", "negated": True, "of": resolve(ws[:-3], lx, acts).__dict__})
     core, q = strip_det(list(ws))
     st = None
-    if ws[0] in ("a", "an") and len(ws) > 3 and ws[2] == lx.record and ws[3] == "carries" \
-            and lx.members.get(ws[1]) == f"{lx.record} state":
+    if ws[0] in ("a", "an", "no") and len(ws) > 3 and ws[2] == lx.record and ws[3] == "carries" \
+            and lx.members.get(ws[1]) == lx.state:
         st, ws = ws[1], [ws[0]] + ws[2:]
     # `[A] answers a <record>`: a predicate on the action's own answer, which answers records
     if len(ws) == 4 and re.fullmatch(r"\[[^\]]+\]", ws[0]) and ws[1] == "answers" and ws[2] in ("a", "an") \
@@ -622,6 +675,22 @@ def resolve_pred(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
                                          "where": {name: val.__dict__}, **({"state": st} if st else {})})
     if ws[-2:] == ["is", "malformed"]:
         return Res("predicate", phrase, {"predicate": "malformed", "of": resolve(ws[:-2], lx, acts).__dict__})
+    # `the session token digest names no session` (Session Operation 14): whether a record carries the key the call
+    # carries, as `no session EXISTS for the session token digest` reads
+    if "names" in ws and (i := ws.index("names")) and ws[i + 1:] in (["no", lx.record], ["a", lx.record], ["an", lx.record]):
+        val = resolve(ws[:i], lx, acts)
+        name = val.detail.get("field") if val.detail.get("field") in lx.fields else val.detail.get("input")
+        if name != lx.key:
+            raise Stop(phrase, f"names: {name!r} is not the record's key {lx.key!r}")
+        return Res("predicate", phrase, {"predicate": "exists", "negated": ws[i + 1] == "no", "record": lx.record,
+                                         "where": {name: val.__dict__}})
+    # `the session is lapsed` (Session Operation 16): a Term of the page that states a condition of the record,
+    # read where the lowering reads it (Term lapsed: `the session's status EQUALS active and now is no earlier than
+    # the session's expiry instant`)
+    if len(ws) == 4 and ws[:2] == ["the", lx.record] and ws[2] == "is" and ws[3] in lx.terms \
+            and lx.terms[ws[3]].startswith(f"the {lx.record}'s "):
+        return Res("predicate", phrase, {"predicate": "term", "term": ws[3], "record": lx.record,
+                                         "which": "addressed", "definition": lx.terms[ws[3]].split(" — ")[0]})
     # Shared vocabulary's `omitted` (absent from the call), and `empty` (holding nothing: GRACE-lang Term blank names
     # an empty value apart from an absent one)
     if ws[-2:] == ["is", "omitted"] and lx.declared.get("omitted") == "predicate":
@@ -670,6 +739,13 @@ def resolve_pred(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
                 where = {f: {"shape": "input", "text": f"the {f}", "detail": {"input": f}} for f in (sq["field"], k)}
                 return Res("predicate", phrase, {"predicate": "exists", "negated": rest[0] == "no",
                                                  "record": lx.record, "where": where})
+    # a clause about a structured input whose Term says when a record matches it, decided as the Term decides
+    # (Session Operation 53 and 61: Term filter names each case a matching filter excludes)
+    inputs = {x for a in acts for x in a.inputs}
+    sub = ws[1] if ws[0] in ("a", "the") and len(ws) > 2 else None
+    if sub in inputs and f"a {lx.record} matches a {sub}" in (lx.terms.get(sub) or "") \
+            and (ws[2] == "names" or ws[2] == "carries"):
+        return Res("predicate", phrase, {"predicate": "term clause", "input": sub, "term": sub, "clause": " ".join(ws[2:])})
     raise Stop(phrase, "a predicate no declared word reads")
 
 
@@ -685,6 +761,16 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
     if v == "stamp" and (p := split_at(o, "from")):
         return [Res("field", " ".join(p[0]), {"record": lx.record, "field": " ".join(strip_det(p[0])[0]),
                                               "which": "addressed"}), resolve(p[1], lx, acts)]
+    if v == "stand" and o[:1] == ["in"] and len(o) > 2 and o[1] in lx.members:
+        # `stand in revoked EVERY active session that carries the credential id` (Session Operation 68): the member
+        # first, then the records it is put on
+        return [resolve(o[2:], lx, acts), Res("member", o[1], {"member": o[1], "sets": lx.state})]
+    if v == "write" and len(o) >= 8 and o[:2] in (["a", lx.record], ["an", lx.record]) and o[2:5] == ["other", "than", "one"] \
+            and o[-3:-1] == ["stands", "in"] and o[-1] in lx.members:
+        # `MUST NOT write a session other than one Operation 68 stands in revoked` (Session Operation 72): a frame over
+        # the records, those the action's own stand puts in the member excepted (the grammar keeps the rule's name,
+        # not its number)
+        return [Res("lookup", phrase, {"record": lx.record, "every": True, "except": {"stood in": o[-1]}})]
     if v in ("stand", "leave"):
         ws = [w for w in o if w != "standing"]
         if (p := split_at(ws, "in")) and len(p[1]) == 1 and p[1][0] in lx.members:
@@ -717,9 +803,22 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
                                        "by": [lx.key]})]
     if v == "give":
         core, _ = strip_det(o)
+        if core and core[0] == lx.record and "as" in core[1:]:
+            # `give the session the reason the call carries as the revocation reason` (Session Operation 31): the
+            # value, into the field named after `as`
+            i = len(core) - 1 - core[::-1].index("as")
+            f = " ".join(strip_det(core[i + 1:])[0])
+            if f not in lx.fields:
+                raise Stop(phrase, f"give ... as: {f!r} is no field of {lx.record!r}")
+            return [Res("field", f, {"record": lx.record, "field": f, "which": "addressed"}),
+                    resolve(core[1:i], lx, acts)]
         if core and core[0] == lx.record:
             val = resolve(core[1:], lx, acts)
-            name = val.detail.get("input") or val.detail.get("field")
+            name = val.detail.get("field") if val.detail.get("field") in lx.fields else val.detail.get("input")
+            if name not in lx.fields:
+                # the input the field projects to (Session Operation 50: `principal ref`, Principal Reference's
+                # projection principal_ref): the field the call's value goes into
+                name = next((f for f, pj in lx.fields.items() if name and pj == name.replace(" ", "_")), name)
             if name not in lx.fields:
                 raise Stop(phrase, f"give: {name!r} is no field of {lx.record!r}")
             return [Res("field", name, {"record": lx.record, "field": name, "which": "addressed"}), val]
@@ -728,6 +827,11 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
         parts = phrase.split(" , ")
         head = parts[0].split()
         core, q = strip_det(head)
+        if len(head) == 2 and head[0] in ("two", "three") and head[1] == lx.records:
+            # `Two concurrent [Issue] calls carrying one principal reference MUST record two sessions` (Session
+            # Concurrency 4): one new record for each of the calls together, as Grant concurrency 1's `in all` counts
+            return [Res("lookup", parts[0], {"record": lx.record, "new": True, "in all": True,
+                                             "count": {"two": 2, "three": 3}[head[0]]})]
         if core and core[0] == lx.record and core[1:] in ([], ["per", "successful", "call"], ["in", "all"]):
             # `EXACTLY ONE grant in all` (Permissions Grant concurrency 1): one record across the calls together
             out = [Res("lookup", parts[0], {"record": lx.record, "new": True, "quant": q,
@@ -777,6 +881,40 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
 
 
 # ---------------------------------------------------------------- a rule
+
+def phrase_of(ws: list[str]) -> str:
+    return " ".join(ws)
+
+
+def inputs_of(acts: list[Action]) -> set[str]:
+    return {i for a in acts for i in a.inputs}
+
+
+def carry_object(o: list[str], lx: Lexicon) -> Res | None:
+    """`<fields> in a <member> answer` or `<fields> on EVERY answered <record>`: the fields the answer holds."""
+    for prep in ("in", "on"):
+        if prep in o:
+            i = len(o) - 1 - o[::-1].index(prep)
+            where = strip_det([w for w in o[i + 1:] if w != "EVERY"])[0]
+            names = [" ".join(strip_det(x.split())[0]) for x in
+                     re.split(r"\s+(?:,|and|AND)\s+", " ".join(o[:i]))]
+            if not names or any(n not in lx.fields for n in names):
+                continue   # the other preposition may be the place (`... stood in revoked` holds an `in`)
+            if len(where) == 2 and where[1] == "answer" and where[0] in lx.members:
+                return Res("fields", " ".join(o), {"record": lx.record, "fields": names, "in member": where[0]})
+            if where == ["answered", lx.record]:
+                return Res("fields", " ".join(o), {"record": lx.record, "fields": names, "each answered": True})
+            # `EVERY answered revoked session`: each answered record in a state
+            if len(where) == 3 and where[0] == "answered" and where[2] == lx.record and lx.members.get(where[1]) == lx.state:
+                return Res("fields", " ".join(o), {"record": lx.record, "fields": names, "each answered": True,
+                                                   "state": where[1]})
+            # `EVERY answered session [Revoke] stood in revoked`: each answered record an action put in a state
+            if len(where) == 6 and where[:2] == ["answered", lx.record] and re.fullmatch(r"\[[^\]]+\]", where[2]) \
+                    and where[3:5] == ["stood", "in"] and lx.members.get(where[5]) == lx.state:
+                return Res("fields", " ".join(o), {"record": lx.record, "fields": names, "each answered": True,
+                                                   "stood by": where[2][1:-1], "state": where[5]})
+    return None
+
 
 def subject_actions(ws: list[str], lx: Lexicon) -> list[Action]:
     names = re.findall(r"\[([^\]]+)\]", " ".join(ws))
@@ -909,6 +1047,55 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
                 shapes.append(Res("binding", v, {"verb": v, "input": x, "default": y}))
                 shapes.append(resolve(p[1], lx, acts))
                 return
+        if v == "apply" and modal == "Must" and o and (t := " ".join(strip_det(o)[0])).startswith("default ") \
+                and t in lx.bounds and (x := t[len("default "):]) in inputs_of(acts):
+            # `apply the default session duration` (Session Operation 6, beside `IF session duration EQUALS blank`):
+            # the page's default for the input, a binding as `take the X as the Y` is (Term bounds names it)
+            shapes.append(Res("binding", v, {"verb": v, "input": x, "default": t}))
+            shapes.append(resolve(o, lx, acts))
+            return
+        if v == "accept" and modal == "Must" and o:
+            # accept keeps the sense the page gives it (the note to Closed vocabulary 35): the action admits the case,
+            # refusing it by no guard (Session Operation 27, `accept a lapsed session`; Operation 36, `accept the
+            # session token digest as the whole authorization`)
+            core, _ = strip_det(o)
+            if len(core) == 2 and core[1] == lx.record and core[0] in lx.terms \
+                    and lx.terms[core[0]].startswith(f"the {lx.record}'s "):
+                obj = Res("predicate", phrase_of(o), {"predicate": "term", "term": core[0], "record": lx.record,
+                                                      "which": "addressed"})
+            elif (p := split_at(o, "as")):
+                obj = resolve(p[0], lx, acts)
+                obj = Res(obj.shape, obj.text, {**obj.detail, "as": " ".join(strip_det(p[1])[0])})
+            else:
+                raise Stop(phrase_of(o), "accept: no reading of what the action admits")
+            shapes.append(Res("effect", v, {"modal": modal, "verb": v}))
+            shapes.append(obj)
+            return
+        if v == "recompute" and modal == "MustNot" and (p := split_at(o, "from")):
+            # `MUST NOT recompute expiry instant from a later clock reading` (Session Operation 11): a frame on the
+            # field the action stamps once, from the injected now (Execution Contract Logic confinement 11)
+            f = " ".join(strip_det(p[0])[0])
+            if f not in lx.fields:
+                raise Stop(phrase_of(o), f"recompute: {f!r} is no field of {lx.record!r}")
+            shapes.append(Res("effect", v, {"modal": modal, "verb": v}))
+            shapes.append(Res("field", f, {"record": lx.record, "field": f, "which": "addressed",
+                                           "from": " ".join(p[1])}))
+            return
+        if v == "carry" and "," in o and o[o.index(",") + 1:o.index(",") + 2] == ["and"]:
+            # `carry A on EVERY answered revoked session , and B on EVERY answered session [Revoke] stood in revoked`
+            # (Session Operation 60): one verb, two objects each with its place
+            i = o.index(",")
+            parts = [carry_object(o[:i], lx), carry_object(o[i + 2:], lx)]
+            if None not in parts:
+                shapes.append(Res("effect", v, {"modal": modal, "verb": v}))
+                shapes.extend(parts)
+                return
+        if v == "carry" and (rc := carry_object(o, lx)) is not None:
+            # carry keeps the sense the page gives it (GRACE-lang, the note to Closed vocabulary 35): what an
+            # answer holds, the fields of the record the action answers (Session Operation 19, 38, 52, 59, 63)
+            shapes.append(Res("effect", v, {"modal": modal, "verb": v}))
+            shapes.append(rc)
+            return
         if v in lx.effect_verbs:
             shapes.append(Res("effect", v, {"modal": modal, "verb": v}))
         else:
@@ -938,6 +1125,12 @@ def rule_kind(label: str, tree, lx: Lexicon) -> str:
     if label.rsplit(" ", 1)[0] in TEST_KINDS:
         return "test"
     subj = tree[2] if tree[0] == "RIf" else tree[1] if tree[0] == "RPlain" else None
+    # a State rule about the record itself, an action named only in its relative clause (Session State 4, `A session
+    # [Revoke] stood in revoked MUST carry revocation instant, ...`): what a record holds, as Permissions State 3's
+    # `A revoked grant MUST carry revocation instant`, the effects that write it being the actions' own rules
+    if subj and subj[0] == "SAtom" and label.rsplit(" ", 1)[0] == "State" \
+            and strip_det([w for w in words_of(subj[1]) if w != "EVERY"])[0][:1] == [lx.record]:
+        return "contract"
     if subj and subj[0] == "SAtom" and subject_actions(words_of(subj[1]), lx):
         return "code"
     return "contract"

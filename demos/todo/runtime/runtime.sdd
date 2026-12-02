@@ -27,6 +27,13 @@ Exposes:
   rt.byteLength: Event Log: Term payload cap (a count of bytes); Operation 5
   rt.isMalformedQuery: Event Log: Term query's malformed clause; Operation 15
   rt.queryMatches: Event Log: Term query; Invariant 5.1; Execution Contract Query 2
+  rt.instantPlusSeconds: Session: Term expiry deadline (issued_at + session_duration); Operation 10
+  rt.isBlankInt: Session: GRACE-lang Term blank, of a whole number; Operation 6, 8, 55
+  rt.filterMatches: Session: Term filter; Operation 37, 53, 61
+  rt.defaultSessionDuration: Session: Term default session duration; Capability requirement 2
+  rt.tokenEntropy: Session: Term token entropy
+  rt.zeroDuration: Session: Term zero duration
+  rt.maximumLength: Session: Term bounds, maximum length; String 6
 
 Must:
   Each piece holds the rule it names, and nothing else; a piece whose lowering exists is replaced by it.

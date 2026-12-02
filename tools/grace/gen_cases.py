@@ -356,7 +356,7 @@ def clause_forms(c: Case):
     sup_t = next(iter(c.w.supplied), None)
     sup_f = c.w.supplied.get(sup_t) if sup_t else None
     S = re.escape(sup_t) if sup_t else r"(?!)"
-    KEY = rf"(?:id|{re.escape(key)})" if key else r"(?!)"
+    KEY = rf"(?:id|{re.escape(key)}|{re.escape(key.split()[-1])})" if key else r"(?!)"
 
     def of_supplied(want):
         # `an event of the supplied stream carries the id the call carries`: the addressed record, its field the
@@ -371,6 +371,56 @@ def clause_forms(c: Case):
             k.holds.append((f"{'an' if want else 'no'} {lx.record} of the {sup_t} carries the {key}", lambda: any(
                 t[key] == k.w.inputs.get(key) and t[sup_f] == k.w.seam[sup_t] for t in k.w.tasks) == want))
         return mk
+
+    def deadline(k, open_: bool):
+        # `now short of expiry instant` / `now has reached expiry instant`: the addressed record's instant field the
+        # Term lapsed compares with now, after or at the call's reading
+        me = k.w.addressed()
+        if me is None:
+            raise Stop("a deadline on no addressed record")
+        f = next((x for x in lx.fields if x.startswith("expiry") and x.endswith("instant")), None)
+        if f is None:
+            raise Stop("no expiry instant field")
+        me[f] = "2026-12-30T00:00:00Z" if open_ else GT.NOW
+        k.holds.append((f"now {'short of' if open_ else 'has reached'} {f}", lambda: (me[f] > GT.NOW) == open_))
+
+    def string_ins(k):
+        return [i for i in act.inputs if i != key and not k.w.is_int(i) and not k.w.is_bin(i)
+                and i not in k.w.structured]
+
+    def string_ins_of(_):
+        return string_ins(c)
+
+    def int_value(k, v):
+        i = next((x for x in act.inputs if k.w.is_int(x)), None)
+        if i is None:
+            raise Stop("no whole-number input")
+        k.w.inputs[i] = v
+
+    def carrying_in(i, m, want):
+        # `a session carrying the credential id stands in [Active]`: the call's value of the field on a record in that
+        # state, or on none
+        def mk(k):
+            k.w.inputs[i] = k.w.tasks[0][i]
+            for t in k.w.tasks:
+                if t[i] == k.w.inputs[i]:
+                    other = next(x for x, of in lx.members.items() if of == lx.state and x != m)
+                    st = m if (want and t is k.w.tasks[0]) else (t[k.w.state] if want else other)
+                    t[k.w.state] = st
+                    for p in GT.member_required(k.w.text, lx.record, st):
+                        if t.get(p) is None:
+                            t[p] = GT.T1 if "instant" in p else f"a {p}"
+            k.holds.append((f"{'a' if want else 'no'} {lx.record} carrying the {i} in {m}", lambda: any(
+                t[i] == k.w.inputs[i] and t[k.w.state] == m for t in k.w.tasks) == want))
+        return mk
+
+    def filter_value(k, i, how):
+        # Session's Term filter: a filter the matcher holds of (principal reference, one value), or one of the cases
+        # it names, where it holds of no record
+        pr = T.lower_camel(lx.fields.get("principal reference", "principal_ref"))
+        v = k.w.tasks[0].get("principal reference")
+        k.w.inputs[i] = {"match": {pr: v}, "blank": {pr: GT.BLANK}, "long": {pr: "x" * 1025},
+                         "two": {pr: [v, v]}, "other": {"credentialId": v}}[how]
 
     def names_none(k):
         k.w.inputs[key] = f"{k.w.p}9"
@@ -490,6 +540,32 @@ def clause_forms(c: Case):
         return mk
 
     return run_clause_forms(c) + [
+        # Session's rows (unit `build: Session lowers by form`)
+        (rf"(?:the )?{KEY} names nothing$", lambda m: [names_none]),
+        (rf"(?:the )?{KEY} names an? {rec} in \[(?P<m>{M})\](?P<past> past its deadline)?",
+         lambda m: [lambda k, m=m: (state(m["m"].lower())(k), deadline(k, not m["past"]))]),
+        (rf"{rec} in \[(?P<m>{M})\]", lambda m: [state(m["m"].lower())]),
+        (rf"stored (?:status is (?:already )?)?\[(?P<m>{M})\]", lambda m: [state(m["m"].lower())]),
+        (r"now has reached (?P<f>[a-z ]+?instant)", lambda m: [lambda k: deadline(k, False)]),
+        (r"now short of (?P<f>[a-z ]+?instant)", lambda m: [lambda k: deadline(k, True)]),
+        (r"attribution present", lambda m: [lambda k: [k.set_form(i, "valid") for i in string_ins(k)]]),
+        (r"blank or over-long attribution",
+         lambda m: [lambda k, i=i, f=f: k.set_form(i, f) for i in string_ins_of(act) for f in ("blank", "over the cap")]),
+        (rf"an? malformed (?P<i>{I})", lambda m: [lambda k: k.set_form(m["i"], "malformed")]),
+        (r"(?:the )?[a-z ]+(?:, (?:the )?[a-z ]+)* and (?:the )?[a-z ]+ present(?: and within the maximum length)?",
+         lambda m: [lambda k: [k.set_form(i, "valid") for i in string_ins(k)]]),
+        (r"duration positive or defaulted", lambda m: [lambda k, v=v: int_value(k, v) for v in (1, None)]),
+        (r"an? blank or over-long reference or credential id",
+         lambda m: [lambda k, i=i, f=f: k.set_form(i, f) for i in string_ins_of(act) for f in ("blank", "over the cap")]),
+        (r"an? duration that is no window length or is not positive",
+         lambda m: [lambda k, v=v: int_value(k, v) for v in (GT.MALFORMED, 0)]),
+        (rf"an? {rec} carrying the (?P<i>{I}) stands in \[(?P<m>{M})\]", lambda m: [carrying_in(m["i"], m["m"].lower(), True)]),
+        (rf"no {rec} carrying the (?P<i>{I}) stands in \[(?P<m>{M})\]", lambda m: [carrying_in(m["i"], m["m"].lower(), False)]),
+        (r"(?:the )?database accepts the write", lambda m: [lambda k: None]),
+        (r"an? (?P<i>[a-z]+) outside the next row's cases", lambda m: [lambda k: filter_value(k, m["i"], "match")]),
+        (r"an? (?P<i>[a-z]+) naming a blank value, or a value that EXCEEDS the maximum length of its field, or more than "
+         r"one value on a named field, or a field other than [a-z ]+",
+         lambda m: [lambda k, v=v: filter_value(k, m["i"], v) for v in ("blank", "long", "two", "other")]),
         (rf"(?:the )?(?P<i>{I}) well-formed", lambda m: [lambda k: k.set_form(m["i"], "valid")]),
         (rf"{rec}s of the {S} match", lambda m: [supplied_events(True)]),
         (rf"no {rec} of the {S} matches", lambda m: [supplied_events(False)]),
@@ -782,6 +858,91 @@ def worlds(groups: list[list]) -> list[list]:
 
 # -- answers and effects, as TypeScript assertions --
 
+def projection_of(w, name: str) -> str:
+    """A member's projection from its entry's heading (`[Invalid Expired]` -> expired)."""
+    e = re.search(rf"^####? {re.escape(name)}\n(?:(?!#).*\n)*?Projection:\s+(\S+)", w.text, re.M)
+    return e[1] if e else name.lower().replace(" ", "-")
+
+
+def carried_fields(lx, s: str) -> list[str]:
+    """`its principal reference, credential id, ..., revocation instant once revoked, revoked by reference and
+    revocation reason where [Revoke] stood it in revoked, effective status and session id`: the fields, in order."""
+    out = []
+    for item in re.split(r",\s*|\s+and\s+", s):
+        item = re.sub(r"^(?:its |every |the )", "", item.strip())
+        item = re.sub(r"\s+(?:once revoked|where \[[A-Za-z ]+\] stood it in [a-z]+|it carries)$", "", item)
+        if item not in lx.fields:
+            raise Stop(f"a carried field {item!r} the record does not hold")
+        out.append(item)
+    return out
+
+
+def effective(w, t: dict) -> str:
+    """Term effective status: expired where the record is lapsed (active, and now no earlier than its expiry
+    instant), the stored status otherwise."""
+    st = t[w.state]
+    return "expired" if st == "active" and t.get("expiry instant") and t["expiry instant"] <= GT.NOW else st
+
+
+def session_answer(k, s: str):
+    """Session's answers (unit `build: Session lowers by form`): a union's arms, a carrying member, a bare member,
+    and a record or records of named fields, a derived one among them."""
+    lx, w, act = k.lx, k.w, k.act
+    cam = T.lower_camel
+    union = None
+    if len(act.answers) == 2 and (m2 := re.match(r"^([a-z]+)\(([a-z ]+)\)$", act.answers[1])) \
+            and m2[2] in lx.terms and (m1 := re.match(r"^([a-z]+)\(([a-z_, ]+)\)$", act.answers[0])):
+        union = (m1[1], [x.strip() for x in m1[2].split(",")], m2[1],
+                 [x.strip() for x in lx.terms[m2[2]].split(" — ")[0].split("|")])
+    if union and (m := re.fullmatch(r"\[([^\]]+)\], carrying ((?:\[[A-Za-z ]+\])(?: and \[[A-Za-z ]+\])*)", s)):
+        if projection_of(w, m[1]) != union[0] or w.addressed() is None:
+            raise Stop(f"[{m[1]}] carrying, not the union's carrying arm or no addressed record")
+        val = ", ".join(f"{cam(p)}: me.{cam(p)}" for p in union[1])
+        return "right", [f"assert.deepEqual(r.value.answer, {{ tag: {json.dumps(cam(union[0]))}, value: {{ {val} }} }});"]
+    if union and (m := re.fullmatch(r"\[([^\]]+)\]", s)) and projection_of(w, m[1]) in union[3]:
+        return "right", [f"assert.deepEqual(r.value.answer, {{ tag: {json.dumps(cam(union[2]))}, "
+                         f"value: {{ tag: {json.dumps(cam(projection_of(w, m[1])))} }} }});"]
+    if (m := re.fullmatch(r"\[([^\]]+)\], the new ([a-z ]+) and the ([a-z ]+)", s)) and len(act.answers) == 1 \
+            and act.answers[0].startswith(projection_of(w, m[1]) + "("):
+        fs = [m[2], m[3]]
+        if any(f not in lx.fields for f in fs):
+            raise Stop("a carried field the record does not hold")
+        val = ", ".join(f"{cam(lx.fields[f])}: recs[0].{cam(lx.fields[f])}" for f in fs)
+        alloc = [f"assert.equal(recs[0].{cam(lx.fields[f])}, inj.allocated{T.camel(f)});" for f in fs]
+        return "right", ["assert.equal(recs.length, 1);",
+                         f"assert.deepEqual(r.value.answer, {{ tag: {json.dumps(cam(projection_of(w, m[1])))}, value: {{ {val} }} }});"] + alloc
+    if len(act.answers) == 1 and s == act.answers[0] and lx.members.get(s) == lx.state:
+        # `answers revoked` (Revoke): the bare member, named as the state the call leaves
+        return "right", [f"assert.equal(r.value.answer, {json.dumps(s)});"]
+    if s == f"no {lx.record}" and act.answers[0] == f"the matching {lx.records}":
+        return "right", ["assert.deepEqual(r.value.answer, []);"]
+
+    def shaped(t: dict, idx: int, fs: list[str]) -> str:
+        parts = []
+        for f in fs:
+            if re.search(r"\bnever stored\b", lx.terms.get(f, "")):
+                parts.append(f"{cam(lx.fields[f])}: {json.dumps(effective(w, t))}")
+            else:
+                parts.append(f"{cam(lx.fields[f])}: inj.{cam(lx.records)}[{idx}].{cam(lx.fields[f])}")
+        return "{ " + ", ".join(parts) + " }"
+    if m := re.fullmatch(rf"the matching {re.escape(lx.records)}, each carrying (?P<fs>.+), and no (?P<no>[a-z ]+)", s):
+        fs = carried_fields(lx, m["fs"])
+        if m["no"] in fs:
+            raise Stop("a field both carried and withheld")
+        order = re.search(r"in ([a-z ]+) order, earliest first, then by ([a-z ]+) ascending", w.text)
+        if not order:
+            raise Stop("no order the answer names")
+        idx = sorted(range(len(w.tasks)), key=lambda j: (w.tasks[j][order[1]], w.tasks[j][order[2]]))
+        return "right", [f"assert.deepEqual(r.value.answer, [{', '.join(shaped(w.tasks[j], j, fs) for j in idx)}]);"]
+    if m := re.fullmatch(rf"the {re.escape(lx.record)}, carrying (?P<fs>.+), and no (?P<no>[a-z ]+)", s):
+        fs = carried_fields(lx, m["fs"])
+        me = w.addressed()
+        if me is None or m["no"] in fs:
+            raise Stop("the record answered, where none is addressed or a carried field is withheld")
+        return "right", [f"assert.deepEqual(r.value.answer, {shaped(me, w.tasks.index(me), fs)});"]
+    return None
+
+
 def read_answer(k: Case, s: str, prev: str | None) -> tuple[str, list[str]]:
     """ANSWERS: the expected outcome ("left:<tag>" or "right") and the assertions on r.value.answer."""
     lx, w = k.lx, k.w
@@ -789,6 +950,8 @@ def read_answer(k: Case, s: str, prev: str | None) -> tuple[str, list[str]]:
     s = strip_cites(s)
     if (ra := run_answer(k, s)) is not None:
         return ra
+    if (sa := session_answer(k, s)) is not None:
+        return sa
     if m := re.fullmatch(r"\[([^\]]+)\]", s):
         member = m[1].lower().replace(" ", "-")
         if member not in lx.members:
@@ -941,8 +1104,59 @@ def per_noun_effects(k: Case) -> list:
     return out
 
 
+_LAST_EFFECT: list[str] = [""]
+
+
+def session_effect(k, s: str) -> list[str] | None:
+    """Session's effect cells (unit `build: Session lowers by form`): the record Issue lands, and the sweep's records."""
+    lx, w, act = k.lx, k.w, k.act
+    cf = lambda p: T.lower_camel(lx.fields[p])  # noqa: E731
+    M = alt(m for m, of in lx.members.items() if of == lx.state)
+
+    def inp_of(f):
+        # the input that fills a field: its own name, or its projection's words (`principal_ref`, `principal ref`)
+        return next((i for i in act.inputs if i == f or i == lx.fields[f].replace("_", " ")), None)
+    if m := re.fullmatch(rf"one (?:record|{re.escape(lx.record)}) lands in \[(?P<m>{M})\] carrying the (?P<k>[a-z ]+) of the "
+                         r"[a-z ]+ the host allocated, the (?P<a>[a-z ]+) the host allocated, the (?P<c>[a-z ]+) and both "
+                         r"references, (?P<s1>[a-z ]+) and (?P<s2>[a-z ]+) stamped", s, re.I):
+        dur = next((i for i in act.inputs if w.is_int(i)), None)
+        if dur is None or m["k"] not in lx.fields or m["a"] not in lx.fields:
+            raise Stop("Issue's landing record in no form")
+        secs = w.inputs[dur] if isinstance(w.inputs[dur], int) else 43200   # Term default session duration
+        end = (at(GT.NOW) + timedelta(seconds=secs)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+        refs = [f for f in lx.fields if f.endswith(" reference") and inp_of(f)]
+        out = ["assert.equal(recs.length, 1);",
+               f'assert.deepEqual(recs[0].{cf(w.state)}, {{ tag: {json.dumps(m["m"].lower())} }});',
+               f"assert.equal(recs[0].{cf(m['k'])}, inj.allocated{T.camel(m['k'])});",
+               f"assert.equal(recs[0].{cf(m['a'])}, inj.allocated{T.camel(m['a'])});",
+               f"assert.equal(recs[0].{cf(m['c'])}, {json.dumps(w.inputs[inp_of(m['c'])])});"]
+        out += [f"assert.equal(recs[0].{cf(f)}, {json.dumps(w.inputs[inp_of(f)])});" for f in refs]
+        out += [f"assert.equal(recs[0].{cf(m['s1'])}, inj.now);",
+                f"assert.equal(recs[0].{cf(m['s2'])}, {json.dumps(end)});"]
+        return out
+    if m := re.fullmatch(rf"each such {re.escape(lx.record)} stands in \[(?P<m>{M})\], carrying now as its "
+                         r"(?P<f>[a-z ]+) and no (?P<g>[a-z ]+) or (?P<h>[a-z ]+); every other "
+                         rf"{re.escape(lx.record)} is left as it is", s, re.I):
+        i = next((x for x in act.inputs if x in lx.fields), None)
+        frm = next((x for x, of in lx.members.items() if of == lx.state and x != m["m"].lower()), None)
+        hit = [t for t in w.tasks if t[i] == w.inputs[i] and t[w.state] == frm]
+        keys = sorted(t[w.key] for t in hit)
+        kf = cf(w.key)
+        return [f"assert.deepEqual(recs.map((x: any) => x.{kf}).sort(), {json.dumps(keys)});",
+                f'assert.ok(recs.every((x: any) => x.{cf(w.state)}.tag === {json.dumps(m["m"].lower())}));',
+                f'assert.ok(recs.every((x: any) => JSON.stringify(x.{cf(m["f"])}) === JSON.stringify({{ tag: "given", value: inj.now }})));',
+                f'assert.ok(recs.every((x: any) => x.{cf(m["g"])}.tag === "none" && x.{cf(m["h"])}.tag === "none"));']
+    return None
+
+
 def read_effect(k: Case, s: str) -> list[str]:
     """EFFECTS: assertions on the writes (ws: every write; recs, appends, outs: by tag)."""
+    if strip_cites(s).startswith("as above"):
+        # `as above — a lapse is not a stored terminal`: the row above's effects, the words after the dash its reason
+        s = _LAST_EFFECT[0]
+    _LAST_EFFECT[0] = s
+    if (se := session_effect(k, strip_cites(s))) is not None:
+        return se
     lx, w = k.lx, k.w
     F = alt(lx.fields)
     M = alt(m for m, of in lx.members.items() if of == lx.state)
@@ -953,6 +1167,25 @@ def read_effect(k: Case, s: str) -> list[str]:
     out, named = [], []
     rest, first = strip_cites(s), True
     rec_of_me = f"recs.find((x: any) => x.{kf} === {json.dumps(me[w.key]) if me else 'undefined'})" if w.key else None
+
+    def stamped(n: int) -> list[str]:
+        # `three fields stamped` (Session's Revoke): the optional fields the call sets, now for an instant and the
+        # input the field is named for otherwise (`revoked by reference` from `revoked by ref`, `revocation reason`
+        # from `reason`)
+        out = [f"assert.ok({rec_of_me});"]
+        fs = [f for f in lx.fields if me is not None and me.get(f) is None and f not in T.required_fields(w.text, lx.record)
+              and not re.search(r"\bnever stored\b", lx.terms.get(f, ""))]
+        if len(fs) != n:
+            raise Stop(f"{n} fields stamped, where {len(fs)} optional fields stand empty: {fs}")
+        for f in fs:
+            if f.endswith(" instant"):
+                out.append(f'assert.deepEqual({rec_of_me}.{cf(f)}, {{ tag: "given", value: inj.now }});')
+                continue
+            i = next((x for x in k.act.inputs if f.startswith(x.split()[0]) or f.endswith(x)), None)
+            if i is None:
+                raise Stop(f"no input fills {f}")
+            out.append(f'assert.deepEqual({rec_of_me}.{cf(f)}, {{ tag: "given", value: {json.dumps(w.inputs[i])} }});')
+        return out
     while rest:
         if not first:
             sep = re.match(r"(, and |, |; | and )", rest)
@@ -965,6 +1198,8 @@ def read_effect(k: Case, s: str) -> list[str]:
             *run_effects(k),
             (r"none(?: — [^,;]+)?", lambda m: ["assert.deepEqual(ws, []);"]),
             (r"no write", lambda m: ["assert.equal(recs.length + outs.length, 0);"]),
+            (r"nothing written", lambda m: ["assert.deepEqual(ws, []);"]),
+            (r"(?P<n>[a-z]+) fields stamped", lambda m: stamped(int({"two": 2, "three": 3, "four": 4}[m["n"]]))),
             *per_noun_effects(k),
             (rf"no {lx.record} events record", lambda m: ["assert.equal(appends.length, 0);"]),
             (rf"one {lx.record} events record (?:is )?appended for each",
@@ -1047,7 +1282,8 @@ def gen_cases(page, lx: R.Lexicon, text: str, res: dict, grp: dict) -> tuple[lis
             continue
         call, case, answer, effect = row
         if (re.match(r"any\b", call) or re.fullmatch(r"\[[^\]]+\]", call)) and (re.fullmatch(r"(?:the )?database (?:refuses|read fails)", case) or
-                                          re.fullmatch(r"(?:the )?database refuses the write|its read of the database fails", case)):
+                                          re.fullmatch(r"(?:the )?database refuses the write|its read of the database fails", case) or
+                                          re.search(r", the database refuses the write$", case)):
             runtime.append(f"line {line}: {case} answers {strip_cites(answer)}, the runtime's arm "
                            f"({re.search(r'[(]([^)]*)[)]', effect)[1] if '(' in effect else 'Execution Contract'})")
             continue

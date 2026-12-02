@@ -1,0 +1,22 @@
+# Built from library/atoms/session.idd at 2847162d by tools/grace/emit_demo.py; never edited.
+
+Spec: Session (module)
+
+Purpose:
+  The Session atom (library/atoms/session.idd), lowered by form.
+
+Structure:
+  ./session.model.ts
+  ./session.service.ts
+  ./session.store.ts
+  ./session.stored.ts
+  ./session.test.ts
+  ./gen/
+
+Depends on:
+  ../runtime/
+  ../store/
+
+Must:
+  Be built from library/atoms/session.idd at 2847162d and never edited: change the pattern and build again.
+

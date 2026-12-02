@@ -296,7 +296,43 @@ def main() -> int:
     except R.Stop:
         stopped = True
     check("an input no input of the atom's action reads stops", stopped, None)
-    n_tests = 72
+    # Session (unit `build: Session lowers by form`, sitting 2)
+    slx = R.build_lexicon(ROOT / "library" / "atoms" / "session.idd")
+    check("Term bounds split at its top level", "maximum length" in slx.bounds
+          and "1,024 where a deployment declares none" in slx.bound_text["maximum length"], sorted(slx.bounds))
+    iss, rev = [slx.actions["Issue"]], [slx.actions["Revoke"]]
+    g50 = R.effect_object("give", "the session the principal reference the call carries".split(), slx, iss)
+    check("give from the input the field projects to", g50[0].detail["field"] == "principal reference"
+          and g50[1].detail["input"] == "principal ref", g50)
+    g31 = R.effect_object("give", "the session the reason the call carries as the revocation reason".split(), slx, rev)
+    check("give ... as the field", g31[0].detail["field"] == "revocation reason" and g31[1].detail["input"] == "reason", g31)
+    g62 = R.resolve("the session id the host allocated for the call".split(), slx, iss)
+    check("a second value the host allocates (an Identity rule names it)", g62.detail == {"constant": "allocated",
+          "field": "session id"}, g62)
+    c19 = R.carry_object("principal reference and expiry instant in a valid answer".split(), slx)
+    check("carry: the fields an answer member holds", c19.detail["fields"] == ["principal reference", "expiry instant"]
+          and c19.detail["in member"] == "valid", c19)
+    # sitting 3 and 4
+    rd = [slx.actions["Read"]]
+    n14 = R.resolve_pred("the session token digest names no session".split(), slx, [slx.actions["Validate"]])
+    check("names no <record>: the key's lookup, negated", n14.detail["predicate"] == "exists" and n14.detail["negated"]
+          and "session token digest" in n14.detail["where"], n14)
+    l16 = R.resolve_pred("the session is lapsed".split(), slx, [slx.actions["Validate"]])
+    check("the <record> is <Term>: the Term's condition", l16.detail["predicate"] == "term" and l16.detail["term"] == "lapsed", l16)
+    m37 = R.resolve("EVERY session the filter matches".split(), slx, rd)
+    check("the records a structured input matches", m37.shape == "lookup" and m37.detail["matches input"] == "filter", m37)
+    e53 = R.resolve("no session".split(), slx, rd)
+    check("no <record>: the empty answer", e53.detail == {"constant": "empty"}, e53)
+    o64 = R.resolve("the sessions in issuance instant order , earliest first , then by session id ascending".split(), slx, rd)
+    check("the page's named order", o64.shape == "order" and o64.detail["by"] == ["issuance instant", "session id"], o64)
+    c60 = R.carry_object("revoked by reference and revocation reason on EVERY answered session [Revoke] stood in revoked".split(), slx)
+    check("carry: each answered record an action put in a state", c60 is not None and c60.detail["stood by"] == "Revoke", c60)
+    scode = [r for r in R.run(ROOT / "library" / "atoms" / "session.idd", json.loads(subprocess.run(
+        [sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(ROOT / "library/atoms/session.idd"), "--json"],
+        capture_output=True, text=True, check=True).stdout)) if r["kind"] == "code"]
+    check("Session resolves every code-bearing rule but Identity 14, the seam check", [r["label"] for r in scode
+          if r["verdict"] != "resolved"] == ["Identity 14"], [(r["label"], r.get("phrase")) for r in scode if r["verdict"] != "resolved"])
+    n_tests = 85
     print(f"test_resolve: {n_tests - len(problems)} of {n_tests} pass")
     for p in problems:
         print("  " + p)

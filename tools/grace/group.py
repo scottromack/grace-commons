@@ -40,7 +40,7 @@ def role(shapes: list[dict], act: R.Action) -> tuple[str, int]:
     eff = next(s for s in shapes if s["shape"] == "effect")
     verb, modal = eff["detail"]["verb"], eff["detail"]["modal"]
     after = shapes[shapes.index(eff) + 1:]
-    if modal == "MustNot" or verb == "leave":
+    if modal == "MustNot" or verb in ("leave", "accept"):
         return "frame", 0
     if verb == "answer":
         m = after[0] if after else None

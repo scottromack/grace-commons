@@ -1,0 +1,17 @@
+# Built from library/atoms/session.idd at 2847162d by tools/grace/emit_demo.py; never edited.
+
+Spec: Session actions (service)
+
+Owns:
+  ./session.service.ts
+  ./gen/session_service.ts
+  ./gen/session_seam.ts
+
+Can modify:
+  ./session.service.ts
+  ./gen/session_service.ts
+  ./gen/session_seam.ts
+
+Must:
+  Be built from library/atoms/session.idd at 2847162d and never edited: change the pattern and build again.
+

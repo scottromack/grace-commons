@@ -153,8 +153,49 @@ def predicate(lx: R.Lexicon, body: str, edit_action: str | None, run: dict | Non
                 f"rt.instantKey(val(t.{a})) < rt.instantKey(val(t.{b})))")
     if (pp := grant_predicate(lx, body)) is not None:
         return pp
+    if (sp := session_predicate(lx, body)) is not None:
+        return sp
     del cond, edit_action
     raise Stop(f"a Check in no form: {body!r}")
+
+
+def session_predicate(lx: R.Lexicon, body: str) -> str | None:
+    """Session's Checks (unit `build: Session lowers by form`, sitting 9), in the harness's idioms: a field on every
+    record (of a state), two instants in order, a value its state never stores, a state never left, a field no two
+    records share, fields one value across a record's versions, one version in a state."""
+    rec, recs, F = re.escape(lx.record), re.escape(lx.records), alt(lx.fields)
+    M = alt(m for m, of in lx.members.items() if of == lx.state)
+    sf = T.lower_camel(lx.state_proj)
+    fields = lambda s: [x.strip() for x in re.split(r",\s*|\s+and\s+|\s+AND\s+", s) if x.strip()]  # noqa: E731
+
+    def known(fs):
+        for f in fs:
+            if f not in lx.fields:
+                raise Stop(f"{f!r} is no field of the page")
+        return [cf(lx, f) for f in fs]
+    if m := re.match(rf"^an? (?P<f>{F}) on EVERY (?:(?P<m>{M}) )?{rec}$", body):
+        st = f"t.{sf}.tag === {json.dumps(m['m'])} && " if m["m"] else ""
+        return f"firstBad(h.records(), (t) => {st}!present(t.{known([m['f']])[0]}))"
+    if m := re.match(rf"^no {rec} whose (?P<a>{F}) DOES NOT PRECEDE the {rec}'s (?P<b>{F})$", body):
+        a, b = known([m["a"], m["b"]])
+        return (f"firstBad(h.records(), (t) => present(t.{a}) && present(t.{b}) && "
+                f"!(rt.instantKey(val(t.{a})) < rt.instantKey(val(t.{b}))))")
+    if (m := re.match(rf"^no stored (?P<x>[a-z-]+) {re.escape(lx.state_proj)} on any {rec}$", body)) \
+            and lx.members.get(m["x"]) != lx.state:
+        return f"firstBad(h.records(), (t) => t.{sf}.tag === {json.dumps(m['x'])})"
+    if m := re.match(rf"^no {rec} leaving (?P<m>{M}) across two committed versions of the {rec}$", body):
+        return (f"firstBad(h.versionsByKey(), (vs) => {{ const i = vs.findIndex((v) => v.{sf}.tag === {json.dumps(m['m'])}); "
+                f"return i >= 0 && vs.slice(i + 1).some((v) => v.{sf}.tag !== {json.dumps(m['m'])}); }})")
+    if m := re.match(rf"^no two {recs} sharing an? (?P<f>{F})$", body):
+        f = known([m["f"]])[0]
+        return f"firstBad(h.records(), (t) => h.records().filter((o) => JSON.stringify(o.{f}) === JSON.stringify(t.{f})).length > 1)"
+    if m := re.match(rf"^one (?P<fs>.+) per {rec} across the {rec}'s whole life$", body):
+        fs = json.dumps(known(fields(m["fs"])))
+        return (f"firstBad(h.versionsByKey(), (vs) => {fs}.some((f) => "
+                f"new Set(vs.map((v) => JSON.stringify(v[f]))).size > 1))")
+    if m := re.match(rf"^no {rec} with two committed versions whose {re.escape(lx.state_proj)} EQUALS (?P<m>{M})$", body):
+        return f"firstBad(h.versionsByKey(), (vs) => vs.filter((v) => v.{sf}.tag === {json.dumps(m['m'])}).length > 1)"
+    return None
 
 
 def grant_predicate(lx: R.Lexicon, body: str) -> str | None:

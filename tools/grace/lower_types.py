@@ -49,7 +49,8 @@ def type_def(name: str, body: dict) -> dict:
 def required_fields(text: str, record: str) -> set[str]:
     out: set[str] = set()
     for m in re.finditer(rf"^State \d+: EVERY {re.escape(record)} MUST carry (.+)\.$", text, re.M):
-        out |= {f.strip() for f in re.split(r",\s*|\s+and\s+", m.group(1)) if f.strip()}
+        # `State 15: EVERY session MUST carry a session id.`: the field is the session id
+        out |= {re.sub(r"^(?:an?|the) ", "", f.strip()) for f in re.split(r",\s*|\s+and\s+", m.group(1)) if f.strip()}
     return out
 
 

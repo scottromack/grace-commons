@@ -88,6 +88,9 @@ def table(page: Path, lw: Lowering) -> dict:
     records = LT.lower_camel(lw.lx.records)
     # the fields of the generated Read (lower_actions.py, runtime_types): what the runner hands each call
     read = {"now": "now", **({"allocated": "allocated" + LT.camel(lw.key)} if lw.key else {}), "records": records}
+    if lw.allocated_more:
+        # a field the host allocates beside the key (Session's session id, Operation 62): each its own fresh value
+        read["allocatedMore"] = ["allocated" + LT.camel(f) for f in lw.allocated_more]
     return {"name": snake(records), "record": lw.lx.record, "key": key, "columns": cols, "read": read}
 
 
@@ -309,7 +312,8 @@ def emit(page: Path, tbl: dict, pls: dict, others: dict | None = None) -> str:
              "",
              'import type { Table, Plan } from "../../store/store.js";',
              "",
-             f"export const table: Table & {{ read: {{ now: string; {'allocated: string; ' if 'allocated' in tbl['read'] else ''}records: string }} }} = {j(tbl)};",
+             f"export const table: Table & {{ read: {{ now: string; {'allocated: string; ' if 'allocated' in tbl['read'] else ''}"
+             f"{'allocatedMore: string[]; ' if 'allocatedMore' in tbl['read'] else ''}records: string }} }} = {j(tbl)};",
              "",
              "export const plans: Record<string, Plan> = {"]
     for n, p in pls.items():

@@ -11,7 +11,7 @@ import {
  *  names the fields of the generated Read: the clock reading, the allocated id and the records read. */
 export type Atom = {
   service: Record<string, (...a: any[]) => any>;
-  table: Table & { read: { now: string; allocated?: string; records: string } };
+  table: Table & { read: { now: string; allocated?: string; allocatedMore?: string[]; records: string } };
   plans: Record<string, Plan>;
   rt: unknown;
   /** The journal a stand-in keeps the atom's journal records in, until Event Log's offer is wired. */
@@ -56,6 +56,7 @@ export async function run(store: Store, atom: Atom, deps: Deps, action: string, 
   if (!plan || !fn) throw new Error(`no action ${action} in the atom`);
   const now = deps.clock();
   const id = deps.id();
+  const more = (atom.table.read.allocatedMore ?? []).map(() => deps.id());
   const tries = deps.tries ?? 5;
   for (let attempt = 1; attempt <= tries; attempt++) {
     // 1. Read, at one moment of the database.
@@ -70,6 +71,8 @@ export async function run(store: Store, atom: Atom, deps: Deps, action: string, 
     // an atom whose key no host allocates (a key of several fields, each an input) has no allocated id in its Read
     const inj = { ...deps.seam, [atom.table.read.now]: now,
                   ...(atom.table.read.allocated ? { [atom.table.read.allocated]: id } : {}),
+                  // a field the host allocates beside the key (Session's session id): each its own fresh value
+                  ...Object.fromEntries((atom.table.read.allocatedMore ?? []).map((n, i) => [n, more[i]])),
                   [atom.table.read.records]: read.records, ...read.others };
     const out = fn(atom.rt, inj, ...args);
     if (out.tag !== "right") return out; // Read 4: a refusal never reaches commit

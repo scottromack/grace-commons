@@ -66,6 +66,17 @@ PIECES = [
      "a lowering of Term query: a record type of its ranges and a predicate over them"),
     ("queryMatches", "Event Log: Term query; Invariant 5.1; Execution Contract Query 2",
      "a lowering of Term query's ranges to a predicate on the event, both ends inside"),
+    ("instantPlusSeconds", "Session: Term expiry deadline (issued_at + session_duration); Operation 10",
+     "the runtime layer's declared instant arithmetic, an instant plus whole seconds"),
+    ("isBlankInt", "Session: GRACE-lang Term blank, of a whole number; Operation 6, 8, 55",
+     "a lowering of Term blank to the whole-number type's absent value"),
+    ("filterMatches", "Session: Term filter; Operation 37, 53, 61",
+     "a lowering of Term filter's cases to a record type and a predicate on the session"),
+    ("defaultSessionDuration", "Session: Term default session duration; Capability requirement 2",
+     "a bound read from the deployment's declarations, at the page's default (12 hours)"),
+    ("tokenEntropy", "Session: Term token entropy", "a bound read from the deployment's declarations"),
+    ("zeroDuration", "Session: Term zero duration", "a constant lowered from the Term's text (no length)"),
+    ("maximumLength", "Session: Term bounds, maximum length; String 6", "a bound read from the deployment's declarations"),
 ]
 
 

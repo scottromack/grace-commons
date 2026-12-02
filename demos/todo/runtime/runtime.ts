@@ -65,4 +65,27 @@ export const rt = {
     (!("wallTimeRange" in q) || inRange(Date.parse(e.recordedAt), q.wallTimeRange, (x) => Date.parse(x))),
   instantKey: (i: string) => String(Date.parse(i)).padStart(16, "0"),
   instantMinus: (i: string, d: string) => new Date(Date.parse(i) - (ms(d) ?? 0)).toISOString(),
+  // Session: an instant and a whole number of seconds after it (Term expiry deadline, `(issued_at + session_duration)`)
+  instantPlusSeconds: (i: string, n: number) => new Date(Date.parse(i) + n * 1000).toISOString(),
+  // GRACE-lang Term blank, of a whole number: the call carries none (Session's session duration)
+  isBlankInt: (n: unknown) => n == null,
+  // Session's Term filter: a filter names principal reference, issued by reference, both or no field, each with one
+  // value; a session matches where it carries every value the filter names, and no session matches a filter naming a
+  // blank value, a value over the maximum length (1,024 code points), more than one value on a field, or another field
+  filterMatches: (f: any, s: any) => {
+    if (f == null || typeof f !== "object" || Array.isArray(f)) return false;
+    for (const [k, v0] of Object.entries(f)) {
+      if (k !== "principalRef" && k !== "issuedByRef") return false;
+      let v = v0;
+      if (Array.isArray(v)) { if (v.length !== 1) return false; v = v[0]; }
+      if (typeof v !== "string" || blank(v) || [...v].length > 1024 || s[k] !== v) return false;
+    }
+    return true;
+  },
+  // Session's bounds at the page's own defaults: Term default session duration (*Default:* 12 hours, in whole seconds),
+  // Term token entropy (128 bits), Term zero duration (no length), Term bounds' maximum length (1,024 code points)
+  defaultSessionDuration: 43200,
+  tokenEntropy: 128,
+  zeroDuration: 0,
+  maximumLength: 1024,
 };
