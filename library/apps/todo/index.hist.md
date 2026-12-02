@@ -29,3 +29,9 @@ Deleted: App permission 15. Sign in with Google is out of the app; Shared Todo a
 Deleted: App check 2. Reassign is out of the app; Shared Todo as an app keeps the rule.
 Deleted: App answer 11. Change password and sign in with Google are out of the app; Shared Todo as an app keeps the rule.
 ```
+
+## Gate history
+
+Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
+
+- last gate: none
