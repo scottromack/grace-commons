@@ -243,6 +243,42 @@ def pattern_names(root: Path) -> list[str]:
     return _NAMES[key]
 
 
+def atom_names(page: Path, text: str) -> list[str]:
+    """An app page's words from its atoms: the action names and outcome names of each atom the page lists
+    under `## Atoms`, as the atom's page writes them in its headings ("Profile's Find By Email", "Session's
+    Not Known"). An action is a heading whose name, lower case and joined by `_`, opens a signature block;
+    an outcome is a heading whose name, joined by `-` or `_`, is an arm of an answers or refuses line. A page
+    with no `## Atoms` section, every atom page among them, takes none."""
+    m = re.search(r"^## Atoms\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    if not m:
+        return []
+    out: list[str] = []
+    for href in re.findall(r"\]\(([^)\s]+\.(?:idd|md))\)", m.group(1)):
+        q = (page.parent / href).resolve()
+        if not q.is_file():
+            continue
+        t = q.read_text(encoding="utf-8")
+        title = re.search(r"^title: (.+)$", t[:400], re.M)
+        if not title:
+            continue
+        # each name after the atom's own, as a rule writes it, so that a name opening with a function word
+        # ("Not Known") keeps its case: the tokenizer lowers a capitalised function word that starts a text
+        owner = title.group(1).strip().strip('"')
+        sigs = re.findall(r"```\n([a-z_]+)\(([^`]*?)```", t, re.S)
+        actions = {a for a, _ in sigs}
+        arms = set()
+        for _, body in sigs:
+            for ln in body.splitlines():
+                ln = ln.strip()
+                if ln.startswith(("answers ", "refuses ")):
+                    arms |= {re.sub(r"\(.*", "", a).strip() for a in ln.split(None, 1)[1].split("|")}
+        for h in re.findall(r"^#{3,4} (.+)$", t, re.M):
+            low = h.strip().lower()
+            if low.replace(" ", "_") in actions or low.replace(" ", "-") in arms or low.replace(" ", "_") in arms:
+                out.append(f"{owner}'s {h.strip()}")
+    return out
+
+
 def page_sources(page: Path, root: Path) -> dict[str, list[str]]:
     text = page.read_text(encoding="utf-8")
     lines = text.splitlines()
@@ -259,6 +295,7 @@ def page_sources(page: Path, root: Path) -> dict[str, list[str]]:
     # the library's pattern names, each a spec's name as its title gives it (GRACE-lang Term name), named in a
     # rule as Execution Contract and GRACE-lang are: "MUST compose Restorable Delete"
     pg += pattern_names(root)
+    pg += atom_names(page, text)
     decl = (root / "library" / "shared-vocabulary.md").read_text(encoding="utf-8")
     dc = [ln[5:] for ln in decl.splitlines() if ln.startswith("Term ")]
     gl = (root / "how" / "GRACE-lang.md").read_text(encoding="utf-8")

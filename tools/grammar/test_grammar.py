@@ -90,6 +90,20 @@ class Lexicon(unittest.TestCase):
         self.assertEqual(lex["seventh"], "function words")
         self.assertEqual(lex["`payment`"], "code span")
 
+    def test_an_app_page_takes_its_atoms_names(self):
+        # unit `app: Todo's rules drafted in GRACE lang, one tree each, nothing landed`, step 3: an app page's
+        # lexicon takes the action and outcome names of the atoms under its `## Atoms`, as their pages write them
+        app = ROOT / "library" / "apps" / "todo" / "index.md"
+        names = grammar.atom_names(app, app.read_text(encoding="utf-8"))
+        self.assertIn("Profile's Find By Email", names)       # an action: a heading that opens a signature block
+        self.assertIn("Session's Not Known", names)           # an outcome: a heading that is a refuses line's arm
+        self.assertNotIn("Session's Session Token", names)    # a term entry is neither
+        lex, _ = grammar.lexicon(app, ROOT, {"Not", "Email"})
+        self.assertEqual(lex["Not"], "page")                  # kept in its case, not lowered as a function word
+        self.assertEqual(lex["Email"], "page")
+        # an atom page names no atoms, and takes none
+        self.assertEqual(grammar.atom_names(MONEY, MONEY.read_text(encoding="utf-8")), [])
+
     def test_swaps(self):
         toks = grammar.tokenize("IF the sum's size EXCEEDS the number cap THEN [Add] MUST answer over-cap.")
         names = [w for w, _ in grammar.swaps(toks, {"sum": "page", "size": "page", "rate": "page"})]
