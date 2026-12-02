@@ -36,6 +36,8 @@ Entries that record a round or a migration rather than a turn the pattern took.
 
 - **2026-11-29 — An add that matches answers the task already there, and a done task is in no active set.** *Chose:* the active set is a list's pending tasks alone; [Add] whose normalized description matches one answers that task's task id and writes nothing, no task and no task events record (Operation 4, Operation 60, Operation 48), and drops `duplicate-active`; [Edit] keeps the refusal, over pending tasks only (Operation 9). *Over:* refusing the add as a duplicate, with done tasks counted, so a finished "Buy milk" blocked adding "Buy milk" again, for good once its week passed and the app no longer showed it. *Because:* Scott, 2026-11-29 at 10:55 Central time: "Actually yes you are correct so the correction is tag matching not banning. We are standardizing terms not banning.", and "Yes" at 11:02 to the reading that a matching add answers the task already there, a done task is in no active set, and an edit into another pending task's words is still refused.
 
+- **2026-12-02 — A done task can be opened again: [Reopen] undoes [Complete].** *Chose:* an action Reopen (Operation 61 through 67, Operation 62 among every action's malformed ids), which stands a done task in pending, takes its completion instant and completer off and changes no other field, refuses a pending task as not-done (the mirror of Complete's not-pending) and a task whose description a pending task of its list now holds as duplicate-active (one answer word the page already had, since an active set holds a description once); Invariant 2.1 rewritten so that a task stands in pending only where no Delete exists and every Complete precedes a Reopen; State 9, Check 2.4 and Non-goal 8 deleted; Reopen takes no actor. *Over:* a reopener saved on the task, as Complete saves the completer. *Because:* Scott, 2026-12-01 8:26 PM Central, asked whether a checked task can be unchecked: "of course, all ui stuff is undoable"; the undo is named in one action (his undo rule of 2026-11-14); and a task events record carries the action and the task as the call leaves it, and Add, Edit and Delete take no actor, so Reopen takes none either: who completed a task stays in the journal, and who reopened it is the app's caller, which the journal does not record.
+
 ## Migration notes
 
 - **2026-09-15 — Capability requirement 1, moved from Operation.** What the deployment supplies, which is what the family means. The rule stood under `Operation` — one action's rules — while naming no action, because this spec was migrated before the standard family had a home in an atom; the five atoms migrated a day later put the same obligation here. The words are the words the rule carried (council read 76).
@@ -54,6 +56,7 @@ Deleted: Identity 3. Execution Contract Logic confinement 3 owns it.
 
 ```
 Deleted: State 8. Operation 19 and Operation 20 own it.
+Deleted: State 9. Operation 65 owns its reversal: [Reopen] stands a done task in pending, the undo of [Complete] (Scott, 2026-12-01 8:26 PM Central).
 ```
 
 ### Structure › Capability requirement
@@ -113,6 +116,7 @@ Deleted: Operation 31. The read signature, which lists no refusal, and Execution
 ```
 Deleted: Check 3.2. Check 3.3 owns it.
 Deleted: Check 5.1. Execution Contract Read 4 owns it.
+Deleted: Check 2.4. Operation 65 owns its reversal: a done task stands in pending again on [Reopen], so a pending version after a done one is no fault.
 ```
 
 ### Generation acceptance › External checks
@@ -126,6 +130,7 @@ Deleted: External check 3. Execution Contract Database 2 owns it.
 
 ```
 Deleted: Non-goal 7. Execution Contract Database 5 owns it.
+Deleted: Non-goal 8. Operation 65 owns its reversal: the atom reopens a done task by [Reopen].
 ```
 
 ### Edge cases › Concurrency on one unit

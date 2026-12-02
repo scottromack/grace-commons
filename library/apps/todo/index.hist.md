@@ -10,6 +10,8 @@ The dated record of how [Todo](./index.md) got here, kept out of the app page be
 
 ## Decisions
 
+- **2026-12-02 — A checked task can be unchecked: reopen task, and No reopen goes.** *Chose:* a seventeenth action, reopen task, which calls Task's Reopen after App check 1 and is gated as complete is (App permission 2, the scope `member`); complete undone by reopen task and reopen task by complete; job 3's check says a checked task can be unchecked and a second check-off of a done task is still refused. *Over:* the answer of 2026-11-25 7:15 PM Central, No reopen (a done task a recorded fact with a week's display life). *Because:* Scott, 2026-12-01 8:26 PM Central: "of course, all ui stuff is undoable." App check 5 and the week a done task is shown stand. Shared Todo as an app is parked for 1.1 and takes no edit here.
+
 - **2026-12-02 — Cut from Shared Todo as an app, for one person.** *Chose:* eleven of Shared Todo's fourteen atoms (Assignment, Invitation and Erasure Tombstone out) and sixteen of its twenty-seven actions (claim, recall, reassign, invite, accept, decline, accept and sign up, sign in with Google, set user name, change password and delete account out), each kept rule word for word but where it named what is out, the labels kept with gaps, and the records Shared Todo would write for the same calls (make list still grants `author` and `member` to the caller), so that 1.1 adds sharing with no migration. *Why:* Scott, 2026-12-01 3:24 PM Central, "my lean right now is a constrained todo app rather than pushing any more dated": three of fourteen atoms were built on 2026-12-01 at about one a day, so the date holds and the app is smaller and real. Shared Todo moved whole to library/apps/shared-todo/ and waits for 1.1.
 
 ## Deleted rules
