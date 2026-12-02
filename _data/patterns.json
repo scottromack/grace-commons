@@ -8,7 +8,7 @@
    "reserve-from-pool"
   ],
   "domain": null,
-  "done": true,
+  "done": false,
   "invariants": 10,
   "kind": "atom",
   "models": {
@@ -42,7 +42,7 @@
    "SOX",
    "eIDAS"
   ],
-  "status": "done \u2014 2026-11-30",
+  "status": "doing",
   "title": "Actor Identity"
  },
  "actor-suspension": {
