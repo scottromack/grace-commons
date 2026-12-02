@@ -11,8 +11,9 @@ written: one statement form is designed once for each form of rule, and every ru
 `grace/<atom>_seam.v`, `grace/<atom>_service.v`). Every name a statement uses is read there: a name the printed
 modules do not define stops that rule, and the rule is reported `unstated` with why. Nothing is guessed.
 
-Four forms are printed, each to a module of its own (`--out-dir`: <atom>_statements.v and
-<atom>_effect_statements.v, _answer_statements.v, _frame_statements.v; `--out <file>` writes the first alone):
+Five forms are printed, each to a module of its own (`--out-dir`: <atom>_statements.v and
+<atom>_effect_statements.v, _answer_statements.v, _frame_statements.v, _invariant_statements.v; `--out <file>`
+writes the first alone):
 
 - `IF <condition> THEN [Action] MUST answer <refusal>` (unit `proof: the statement is generated, tried on Task's
   refusals`): for every call where no refusal the refuses line lists before this one holds (Execution Contract,
@@ -34,6 +35,11 @@ Four forms are printed, each to a module of its own (`--out-dir`: <atom>_stateme
 - `[Action] MUST NOT <verb>`: for every call where the condition holds, if the function answers its right side,
   that answer writes nothing (write), or every record it writes keeps the field the record had (stamp). A refusal
   writes nothing by its form, so the statement ranges over every call.
+
+- `IF <invariant> holds of the read THEN it holds of the read after the call's writes` (unit `proof: the invariants
+  are kept by every action`): for each invariant read as a property of one read and each action that writes, a call
+  answering its right side keeps it; the read after the writes is the store's (a put, a remove), printed once per
+  atom (the class Invariants says how each invariant is read, and why the others are not).
 
 An action whose printed function is Hydra's `hydra_fix` of its body is refused: no equation unfolds `hydra_fix`,
 and Rocq proves False from it, so nothing may rest on it.
@@ -1394,6 +1400,239 @@ class Printer:
         return "\n".join(head + [s.text + "\n" for s in stmts])
 
 
+# ---------------------------------------------------------------- the invariant form
+
+KEPT = "IF <invariant> holds of the read THEN it holds of the read after the call's writes"
+
+
+class Invariants:
+    """The invariant form (unit `proof: the invariants are kept by every action`): for each invariant of the atom read
+    as a property of one read, and each action that writes (its refuses line names storage-failure, the failure of a
+    write: Execution Contract, the pipeline's Step 3), the statement that a call answering its right side keeps the
+    invariant: IF it holds of the read THEN it holds of the read after the call's writes, as the store keeps them.
+
+    The read after the writes is printed once per atom from the printed Read and Write, naming nothing of one atom: a
+    record write stands the record under its key in place of any record the key named; a take out takes out the record
+    the key names; a row of another of the atom's tables stands under its noun the same way (store.sdd: a put, a
+    remove; Database 4 and 6); an append is the journal's and changes no record the read holds.
+
+    An invariant is read by its form, as the page writes it, never by its label:
+    - no two records share a field, perhaps in a set, perhaps of one group, perhaps normalized: `Two <records> in one
+      <owner>'s <set> MUST NOT share a [normalized] <field>.`, `The atom MUST NOT reuse a <field>.` (read as a property
+      of one read: no two records it holds carry the field), `Two <records> one <x> carries MUST NOT share a <field>.`,
+      `A <field> MUST NOT name two <record> records.`, `Two distinct [<qualifier> ]<records> of one <field> MUST NOT
+      share a <field>.` (a qualifier a Term defines as `a <record> a successful [<Action>] wrote`, which every record
+      the read holds is);
+    - one record's instants: `IF <instant> DOES NOT EQUAL blank [AND ...] THEN <instant> MUST NOT PRECEDE <instant>.`
+    Every other invariant is reported unstated with the reason its form gives."""
+
+    def __init__(self, pr: "Printer"):
+        self.pr = pr
+        lx = pr.lx
+        seam = pr.seam
+        t = pr.pr.text[f"{pr.atom}_seam"]
+        m = re.search(r"^Record Read : Type := (\w+) \{\n(.*?)^\}\.", t, re.M | re.S)
+        if not m:
+            raise Unstated("the printed seam has no Read record")
+        self.read_ctor = f"{seam}.{m.group(1)}"
+        self.read_fields = re.findall(r"^(\w+) : (.+?) ;$", m.group(2), re.M)
+        if len(lx.keys) != 1:
+            raise Unstated(f"a key of {len(lx.keys)} fields: no store write of several key fields is printed yet")
+        self.key_acc = pr.fld(lx.key, "").strip()
+        self.lists: dict[str, tuple[str, str, str]] = {}   # read field -> (record type, write ctor, key accessor)
+        rec_list = f"read_{lower_camel(lx.records)}"
+        self.lists[rec_list] = (pr.rec_t, pr.write_ctor("record"), self.key_acc)
+        for (owner, noun), row in pr.rows.items():
+            fname = next((f for f, ty in self.read_fields if ty.strip() == f"(list) ({row['type']})"), None)
+            acc = f"{row['type'].rsplit('.', 1)[0]}.{lower_camel(owner + ' ' + noun)}_{lower_camel(noun)}"
+            if fname and acc in pr.pr.names:
+                self.lists[fname] = (row["type"], pr.pr.need(f"{seam}.{row['write']}"), acc)
+        self.take_out = f"{seam}.Write_TakeOut" if f"{seam}.Write_TakeOut" in pr.pr.names else None
+        self.defs: dict[str, tuple[str, str]] = {}   # name -> (label, Definition), the invariants this module prints
+        self.read_from_answers: set[str] = set()     # names the answer module already prints (owed there)
+
+    # ---- the store's writes --------------------------------------------------------------------------
+    def store_text(self) -> str:
+        pr = self.pr
+        out = ["(* The read after a call's writes, as the store keeps them (demos/todo/store/store.sdd: a put stands the",
+               "   record under its key in place of any record the key named, a remove takes out the record the key names;",
+               "   Database 4 and 6): a record write puts, a take out removes, a row of another of the atom's tables puts",
+               "   under its own key, and an append is the journal's, no record of the read. *)"]
+        w = f"{pr.seam}.Write"
+        for f, (ty, ctor, acc) in self.lists.items():
+            name = f"put_{f.removeprefix('read_')}"
+            arms = [f"  | {ctor} r => r :: List.filter (fun o => negb (String.eqb ({acc} o) ({acc} r))) rs"]
+            if self.take_out and ctor.endswith("Write_Record"):
+                arms.append(f"  | {self.take_out} k => List.filter (fun o => negb (String.eqb ({acc} o) k)) rs")
+            arms.append("  | _ => rs")
+            out.append(f"Definition {name} (rs : list ({ty})) (w : {w}) : list ({ty}) :=\n  match w with\n"
+                       + "\n".join(arms) + "\n  end.")
+        args = []
+        for f, ty in self.read_fields:
+            q = f"{pr.seam}.{f}"
+            args.append(f"(List.fold_left put_{f.removeprefix('read_')} ws ({q} r))" if f in self.lists else f"({q} r)")
+        out.append(f"Definition after (r : {pr.seam}.Read) (ws : list {w}) : {pr.seam}.Read :=\n  "
+                   f"{self.read_ctor} " + " ".join(args) + ".")
+        return "\n".join(out) + "\n"
+
+    # ---- the invariants, read by form ------------------------------------------------------------------
+    def candidates(self) -> list[tuple[str, str]]:
+        """Every Invariant rule of the page, and every Identity rule `The atom MUST NOT reuse a <field>.` (an invariant
+        an earlier sitting took as owed: Event Log's Identity 5), in page order."""
+        out = []
+        for m in re.finditer(r"^\s*((Invariant|Identity) \d+(?:\.\d+)?): (.+)$", self.pr.page_text, re.M):
+            if m.group(2) == "Invariant" or re.fullmatch(r"The atom MUST NOT reuse an? [\w ]+\.", m.group(3)):
+                out.append((m.group(1), m.group(3)))
+        return out
+
+    def unique(self, lab: str, text: str, field: str, same: list[str]) -> str:
+        pr = self.pr
+        name = re.sub(r"\W+", "_", lab.lower())
+        a, b = "a", "b"
+        parts = [f"In {a} ({pr.records()})", f"In {b} ({pr.records()})"]
+        parts += [f"{pr.fld(x, a)} = {pr.fld(x, b)}" for x in same + [field]]
+        d = (f"(* {lab}: {text} *)\n"
+             f"Definition {name} (rt : {pr.pr.need(pr.seam + '.Runtime')}) ({pr.read_var} : {pr.pr.need(pr.seam + '.Read')}) : Prop :=\n"
+             f"  forall {a} {b} : {pr.rec_t}, " + " -> ".join(parts) + f" -> {a} = {b}.\n")
+        self.defs[name] = (lab, d)
+        return name
+
+    def instants(self, lab: str, text: str, conds: list[str], left: str, right: str) -> str:
+        pr = self.pr
+        name = re.sub(r"\W+", "_", lab.lower())
+        t = "t"
+        binds, vals, hyps = [], {}, []
+        for k, f in enumerate(dict.fromkeys(conds + [left, right])):
+            acc = pr.fld(f, t)
+            opt = pr.pr.field_type.get(acc.split(" ")[0], "").startswith("(option)")
+            if f in conds and not opt:
+                raise Unstated(f"`{f} DOES NOT EQUAL blank` on a field that is never blank")
+            if opt:
+                v = f"x{k}"
+                binds.append(f"({v} : string)")
+                hyps.append(f"{acc} = Some {v}")
+                vals[f] = v
+            else:
+                vals[f] = f"({acc})"
+        key = pr.rt("instantKey")
+        concl = f"hydra.core.lib.ordering.lt ({key} rt {vals[left]}) ({key} rt {vals[right]}) = false"
+        d = (f"(* {lab}: {text} *)\n"
+             f"Definition {name} (rt : {pr.pr.need(pr.seam + '.Runtime')}) ({pr.read_var} : {pr.pr.need(pr.seam + '.Read')}) : Prop :=\n"
+             f"  forall ({t} : {pr.rec_t}) " + " ".join(binds) + ", "
+             + " -> ".join([f"In {t} ({pr.records()})"] + hyps) + f" -> {concl}.\n")
+        self.defs[name] = (lab, d)
+        return name
+
+    def read(self, lab: str, text: str, owed_names: set[str]) -> str:
+        """The invariant's Definition name, or Unstated with the reason its form gives."""
+        pr, lx = self.pr, self.pr.lx
+        recs, rec = re.escape(lx.records), re.escape(lx.record)
+        if m := re.fullmatch(rf"Two {recs} in one ([\w ]+?)'s ([\w ]+?) MUST NOT share an? (normalized )?([\w ]+)\.", text):
+            name = pr.owed_unique(m.group(4), bool(m.group(3)), m.group(2))
+        elif m := re.fullmatch(r"The atom MUST NOT reuse an? ([\w ]+)\.", text):
+            if m.group(1) not in lx.fields:
+                raise Unstated(f"no field {m.group(1)!r}")
+            name = pr.owed_unique(m.group(1), False, None)
+        else:
+            name = None
+        if name:
+            if name in owed_names:
+                self.read_from_answers.add(name)
+            else:
+                # printed here, as an invariant this form proves kept, not as a hypothesis another statement owes
+                lab_, d_ = pr.owed_defs[name]
+                self.defs[name] = (lab_, d_.replace(" Owed by the atom's invariants: a later form proves that every "
+                                                    "action keeps it.", ""))
+            return name
+        if m := re.fullmatch(rf"Two {recs} one [\w ]+ carries MUST NOT share an? ([\w ]+)\.", text):
+            return self.unique(lab, text, m.group(1), [])
+        if m := re.fullmatch(rf"An? ([\w ]+) MUST NOT name two {rec} records\.", text):
+            return self.unique(lab, text, m.group(1), [])
+        if m := re.fullmatch(rf"Two distinct ((?:\w+ )*?){recs} of one ([\w ]+?) MUST NOT share an? ([\w ]+)\.", text):
+            for q in m.group(1).split():
+                if not re.fullmatch(rf"an? {rec} a successful \[\w[\w ]*\] wrote\.?", lx.terms.get(q, "")):
+                    raise Unstated(f"the qualifier {q!r}: no Term defines it as every {lx.record} a successful call wrote")
+            return self.unique(lab, text, m.group(3), [m.group(2)])
+        if m := re.fullmatch(r"IF (.+?) THEN ([\w ]+?) MUST NOT PRECEDE ([\w ]+?)\.", text):
+            conds = []
+            for c in m.group(1).split(" AND "):
+                cm = re.fullmatch(r"([\w ]+?) DOES NOT EQUAL blank", c)
+                if not cm:
+                    raise Unstated(f"a condition {c!r} the instant form does not read")
+                conds.append(cm.group(1))
+            return self.instants(lab, text, conds, m.group(2), m.group(3))
+        # the reason the form gives, for a rule this form does not take
+        if re.search(r"MUST NOT change|between two versions|MUST remain|MUST NOT remove", text):
+            raise Unstated("a rule between two versions of the records (a transition), not about one read")
+        if re.search(r"\[[A-Z][\w ]*\]|EXISTS|deleted|landed earlier", text):
+            raise Unstated("a rule about the calls made or the records once held (a history), not about one read")
+        if "EXACTLY ONE order" in text:
+            raise Unstated("an order of two records, which no form reads: the order a stream's events stand in is their "
+                           "sequence numbers' (Invariant 7.2's form), so it says no more than that no two share one")
+        if re.match(r"An? read\b", text):
+            raise Unstated("a rule about a read's answer, stated as the read's own rules")
+        if "IS AUTHORITATIVE FOR" in text:
+            raise Unstated("a definition (what decides the order), no state to keep")
+        raise Unstated("a form the invariant form does not read")
+
+    # ---- the statements -------------------------------------------------------------------------------
+    def writers(self) -> list[R.Action]:
+        return [a for a in self.pr.lx.actions.values() if "storage-failure" in a.refuses]
+
+    def kept(self, lab: str, text: str, name: str, act: R.Action) -> Statement:
+        pr = self.pr
+        fn, params = pr.function(act)
+        outcome = pr.pr.need(f"{pr.seam}.{camel(act.name)}Outcome")
+        ws = pr.pr.need(f"{pr.seam}.{lower_camel(act.name)}Outcome_writes")
+        binders = " ".join(f"({n} : {ty})" for n, ty in params)
+        args = " ".join(n for n, _ in params)
+        sname = f"{name}_kept_by_{act.name.lower().replace(' ', '_')}"
+        txt = (f"(* {lab}, kept by [{act.name}]: {text} *)\n"
+               f"Definition {sname} : Prop :=\n"
+               f"  forall {binders} (out : {outcome}),\n"
+               f"    (* the invariant holds of the read *)\n"
+               f"    {name} rt {pr.read_var} ->\n"
+               f"    {pr.svc}.{fn} {args} = inr out ->\n"
+               f"    (* it holds of the read after the call's writes *)\n"
+               f"    {name} rt (after {pr.read_var} ({ws} out)).")
+        return Statement(lab, sname, txt, act.name, "")
+
+    def run(self, owed_names: set[str]) -> tuple[list[Statement], list[dict]]:
+        out, unstated = [], []
+        self.pr.read_var = READS
+        for lab, text in self.candidates():
+            try:
+                name = self.read(lab, text, owed_names)
+            except Unstated as e:
+                unstated.append({"label": lab, "why": e.why})
+                continue
+            for a in self.writers():
+                try:
+                    out.append(self.kept(lab, text, name, a))
+                except Unstated as e:
+                    unstated.append({"label": f"{lab}, [{a.name}]", "why": e.why})
+        return out, unstated
+
+    def module(self, stmts: list[Statement]) -> str:
+        pr = self.pr
+        head = [f"(* Generated from library/{pr.page.parent.name}/{pr.page.name} by tools/grace/rocq_statements.py: one "
+                f"statement for each invariant",
+                f"   read as a property of one read, and each action that writes, of the form `{KEPT}`,",
+                f"   about the function Hydra's coder printed ({pr.svc}). Never edited: a statement changes only when its rule",
+                f"   or the printer does. *)",
+                "",
+                "Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.",
+                f"Require Import {pr.ns} {pr.seam} {pr.svc}."]
+        if self.read_from_answers:
+            head.append(f"Require Import {pr.atom}_answer_statements.   (* the invariants the answers take as owed *)")
+        head += ["", self.store_text()]
+        used = []
+        for n, (lab, d) in self.defs.items():
+            if any(f" {n} rt " in s.text for s in stmts):
+                used.append(d)
+        return "\n".join(head + used + [s.text + "\n" for s in stmts])
+
+
 def pretest_of(page: Path) -> dict:
     p = subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(page)],
                        capture_output=True, text=True, check=True)
@@ -1411,6 +1650,9 @@ def main(argv: list[str]) -> int:
     eff, eff_un = pr.run_effects()
     ans, ans_un = pr.run_form(pr.answers, pr.answer_statement)
     nots, nots_un = pr.run_form(pr.nots, pr.frame_statement)
+    # the invariant form, last: an invariant the answers already take as owed is read from their module
+    inv = Invariants(pr)
+    kept, kept_un = inv.run({n for s in ans for n in s.owed})
     if "--out" in argv:
         Path(argv[argv.index("--out") + 1]).write_text(pr.module(stmts), encoding="utf-8")
     if "--out-dir" in argv:
@@ -1419,6 +1661,7 @@ def main(argv: list[str]) -> int:
         (d / f"{pr.atom}_effect_statements.v").write_text(pr.module(eff, EFFECT), encoding="utf-8")
         (d / f"{pr.atom}_answer_statements.v").write_text(pr.module(ans, ANSWER), encoding="utf-8")
         (d / f"{pr.atom}_frame_statements.v").write_text(pr.module(nots, FRAME), encoding="utf-8")
+        (d / f"{pr.atom}_invariant_statements.v").write_text(inv.module(kept), encoding="utf-8")
     if "--json" in argv:
         print(json.dumps({"form": FORM, "stated": [s.label for s in stmts], "unstated": unstated,
                           "effects": [s.label for s in eff], "effects_unstated": eff_un,
@@ -1427,9 +1670,10 @@ def main(argv: list[str]) -> int:
                           "others": pr.others,
                           "laws": {s.label: s.laws for s in stmts + eff + ans + nots if s.laws},
                           "owed": {s.label: [pr.owed_defs[n][0] for n in s.owed] for s in stmts + eff + ans + nots if s.owed},
-                          "laws_wanted": pr.laws_wanted}, indent=1))
+                          "laws_wanted": pr.laws_wanted,
+                          "kept": [s.name for s in kept], "kept_unstated": kept_un}, indent=1))
         return 0
-    for u in unstated + eff_un + ans_un + nots_un:
+    for u in unstated + eff_un + ans_un + nots_un + kept_un:
         print(f"{u['label']}: unstated — {u['why']}")
     for s in stmts + eff + ans + nots:
         if s.laws:
@@ -1444,7 +1688,8 @@ def main(argv: list[str]) -> int:
     print(f"rocq_statements: {len(stmts)} of {len(pr.rules)} rules of the form `{FORM}` stated; "
           f"{len(eff)} statements of the form `{EFFECT}` for {len(pr.effects)} rules; "
           f"{len(ans)} of {len(pr.answers)} of `{ANSWER}`; {len(nots)} of {len(pr.nots)} of `{FRAME}`; "
-          f"{len(pr.others)} code-bearing rules in other forms")
+          f"{len(pr.others)} code-bearing rules in other forms; "
+          f"{len(kept)} statements of `{KEPT}` for {len({s.label for s in kept})} invariants")
     for f, n in sorted(forms.items(), key=lambda x: -x[1]):
         print(f"  {n:3d}  {f}")
     return 0

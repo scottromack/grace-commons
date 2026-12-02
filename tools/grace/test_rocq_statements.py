@@ -6,7 +6,8 @@ missing, Hydra's hydra_fix, two readings), and the modules it writes; then on Li
 ruled out, the seam's included; several actions; OR; its four modules); then on Event Log, the third (a value the
 seam supplies, the byte layer, a row kept per stream, the answer's arms, a refusal that must not be answered); and the
 host's laws and the hypotheses an atom's invariants owe (unit `proof: what the host owes is stated; Read's rules; Task
-with Reopen`).
+with Reopen`); and the invariant form, each invariant kept by each action that writes (unit `proof: the invariants are
+kept by every action`).
 
     python3 tools/grace/test_rocq_statements.py
 """
@@ -297,6 +298,49 @@ def main() -> int:
           and ep.module(eeff, RS.EFFECT) == (eproof / "event_log_effect_statements.v").read_text()
           and ep.module(eans, RS.ANSWER) == (eproof / "event_log_answer_statements.v").read_text()
           and ep.module(enots, RS.FRAME) == (eproof / "event_log_frame_statements.v").read_text(), "differs")
+
+    # the invariant form (unit `proof: the invariants are kept by every action`): each invariant read as a property of
+    # one read, kept by each action that writes; an owed one read from the answers' module; the others unstated, why
+    tinv = RS.Invariants(live)
+    tkept, tkept_un = tinv.run({n for s in lans_live for n in s.owed})
+    tmod = tinv.module(tkept)
+    check("Task: 30 statements, five invariants by each of the six actions that write",
+          len(tkept) == 30 and sorted({s.label for s in tkept}) == ["Identity 5", "Invariant 6.1", "Invariant 7.1",
+                                                                   "Invariant 7.2", "Invariant 7.3"]
+          and {s.action for s in tkept} == {"Add", "Edit", "Complete", "Reopen", "Delete", "Delete List Tasks"},
+          sorted({(s.label, s.action) for s in tkept}))
+    check("an invariant the answers take as owed is read from their module, not printed twice",
+          "Require Import task_answer_statements." in tmod and "Definition invariant_6_1 " not in tmod
+          and "invariant_6_1 rt (after reads (grace.task_seam.addOutcome_writes out))" in tmod, tmod[:400])
+    check("the read after the writes: a record write puts under the key, a take out removes, an append is no record",
+          "| grace.task_seam.Write_Record r => r :: List.filter (fun o => negb (String.eqb (grace.task.task_taskId o) "
+          "(grace.task.task_taskId r))) rs" in tmod and "| grace.task_seam.Write_TakeOut k =>" in tmod
+          and "Write_Append" not in tmod.split("Definition after")[0], tmod[:1200])
+    why = {u["label"]: u["why"] for u in tkept_un}
+    check("an invariant about the calls made, or between two versions, is unstated and says which",
+          "history" in why.get("Invariant 2.1", "") and "transition" in why.get("Invariant 9.1", "")
+          and "transition" in why.get("Invariant 5.2", ""), why)
+    check("Task's invariant module, printed from the page as it stands, is the proof folder's",
+          tmod == (PROOF / "task_invariant_statements.v").read_text(), "differs")
+    live2 = RS.Printer(LIVE, pretest(LIVE), PRINTED)
+    live2.page_text = live2.page_text.replace("Invariant 7.1: IF last edit instant DOES NOT EQUAL blank THEN",
+                                              "Invariant 7.1: IF last edit instant EQUALS blank THEN")
+    _, un2 = RS.Invariants(live2).run(set())
+    check("an invariant in a wording no form reads is unstated, never guessed",
+          any(u["label"] == "Invariant 7.1" and "does not read" in u["why"] for u in un2), un2)
+    einv = RS.Invariants(ep)
+    ekept, ekept_un = einv.run({n for s in eans for n in s.owed})
+    ewhy = {u["label"]: u["why"] for u in ekept_un}
+    check("Event Log: Identity 5, Invariant 3.1 and 6.1 by Append; 3.2 unstated as an order of two records",
+          sorted(s.name for s in ekept) == ["identity_5_kept_by_append", "invariant_3_1_kept_by_append",
+                                            "invariant_6_1_kept_by_append"]
+          and "order of two records" in ewhy.get("Invariant 3.2", "") and "put_eventLogStreams" in einv.module(ekept),
+          (sorted(s.name for s in ekept), ewhy))
+    linv = RS.Invariants(lp)
+    lkept, _ = linv.run(set())
+    check("Event Log's and List's invariant modules are the proof folders'",
+          (einv.module(ekept) == (eproof / "event_log_invariant_statements.v").read_text(),
+           linv.module(lkept) == (lproof / "list_invariant_statements.v").read_text()) == (True, True), "differs")
 
     print(f"{len(problems)} problem(s)")
     for p in problems:
