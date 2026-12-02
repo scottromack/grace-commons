@@ -2403,6 +2403,13 @@ TEXT_FIVE = (
 )
 
 
+# The questions Execution Contract Input 5 answers for a page that says nothing (unit `execution contract: a silent
+# text input takes the stated defaults`, Scott 2026-11-30 "YY"): held as the call carries it, so neither trimmed nor
+# put in a normal form; the cap counts code points; two values compare code point for code point. A cap has no
+# default length (Input 2: "A cap is never left unstated"), so the cap stays the page's to state.
+TEXT_DEFAULTED = frozenset({"trimmed", "normal form", "what the cap measures", "how two compare"})
+
+
 def text_inputs(text: str) -> dict[str, tuple[int, list[str]]]:
     """Each input a signature names, spaced as the rules write it: (the first signature's line, its actions)."""
     out: dict[str, tuple[int, list[str]]] = {}
@@ -2472,11 +2479,13 @@ def text_input_findings(path: Path, text: str) -> list[Finding]:
         joined = "\n".join(ctx)
         capped = "\n".join(c for c in ctx if TEXT_FIVE[2][1].search(c))  # the measure is read on a cap's own line
         open_ = [q for q, rx in TEXT_FIVE if not rx.search(capped if q == "what the cap measures" else joined)]
+        open_ = [q for q in open_ if q not in TEXT_DEFAULTED]  # a stated default is an answer
         if open_:
             acts_s = ", ".join(sorted(set(acts)))
             out.append(Finding(path, line, "T-text-five",
                                f"text input `{name}` ({acts_s}) leaves open: {', '.join(open_)} (the five questions: "
-                               "trimmed, normal form, cap, what the cap measures, how two compare)"))
+                               "trimmed, normal form, cap, what the cap measures, how two compare; a pattern silent on "
+                               "the other four takes Execution Contract Input 5's defaults)"))
     return out
 
 

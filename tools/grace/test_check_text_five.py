@@ -25,16 +25,18 @@ class TextFiveTest(unittest.TestCase):
                 "Operation 1: [Make] MUST record the name.\n")
         self.assertEqual(opened(page), [])
 
-    def test_each_open_question_is_named(self):
+    def test_a_silent_page_leaves_only_the_cap_open(self):
+        # Execution Contract Input 5 answers the other four where the page says nothing (unit `execution contract:
+        # a silent text input takes the stated defaults`): a stated default is an answer
         page = SIG + "Term name: the words a list is called by.\nOperation 1: [Make] MUST record the name.\n"
         self.assertEqual(len(opened(page)), 1)
         msg = opened(page)[0]
-        self.assertIn("`name` (make) leaves open: trimmed, normal form, cap, what the cap measures, how two compare", msg)
+        self.assertIn("`name` (make) leaves open: cap (the five questions", msg)
 
-    def test_a_cap_with_no_measure_is_open(self):
+    def test_a_cap_with_no_measure_counts_code_points(self):
         page = (SIG + "Term name: the words a list is called by, held as supplied, compared byte for byte.\n"
                 "Term name cap: 200 where a deployment declares none.\nOperation 1: [Make] MUST record the name.\n")
-        self.assertEqual([m.split("leaves open: ")[1].split(" (")[0] for m in opened(page)], ["what the cap measures"])
+        self.assertEqual(opened(page), [])
 
     def test_an_id_an_unstored_input_and_a_value_set_are_silent(self):
         self.assertEqual(opened(SIG + "Operation 1: [Make] MUST record the list id.\n"), [])
