@@ -88,7 +88,7 @@ The six rules of the sequence, each cited by the action that carries it.
 ```
 Ordering 1: For each list, the atom MUST hold ONE sequence, the places running from the first place to the last with none missing.
 Ordering 2: IF the item holds no entry in the sequence THEN [Place Item] MUST record ONE entry, the entry carrying the bottom.
-Ordering 3: IF the place DOES NOT EQUAL the entry's place THEN [Move Item] MUST replace the entry's place with the place.
+Ordering 3: IF the destination DOES NOT EQUAL the entry's place THEN [Move Item] MUST replace the entry's place with the destination.
 Ordering 4: [Remove Item] MUST take out the item's entry.
 Ordering 5: The atom MUST NOT judge whether a list id names a real list.
 Ordering 6: The atom MUST NOT judge whether an item id names a real item.
@@ -158,29 +158,31 @@ Operation 9: IF the item holds an entry in the sequence THEN [Place Item] MUST N
 
 ### Move Item
 
-Carries one item's entry to another place in its sequence; every other entry keeps its relative order. Answers the item's new place.
+Carries one item's entry to the destination, another place in its sequence; every other entry keeps its relative order. Answers the item's new place.
 
 Kind: Operation
 
 ```
-move_item(list_id, item_id, place)
+move_item(list_id, item_id, destination)
   answers place
   refuses invalid-request | invalid-id | unknown-item | invalid-place | storage-failure
 ```
 
+Term destination: the place a [Move Item] call asks the item's entry to be carried to — a [Place].
+
 ```
 Operation 3: IF no entry EXISTS for the item in the sequence THEN [Move Item] MUST answer unknown-item.
-Operation 4: IF the place IS NOT IN the whole numbers from the first place to the last THEN [Move Item] MUST answer invalid-place.
+Operation 4: IF the destination IS NOT IN the whole numbers from the first place to the last THEN [Move Item] MUST answer invalid-place.
 Operation 10: [Move Item] MUST answer the entry's new place.
-Operation 12: IF the place EQUALS the entry's place THEN [Move Item] MUST NOT write.
+Operation 12: IF the destination EQUALS the entry's place THEN [Move Item] MUST NOT write.
 ```
 
 | Call | Case | Answer | Effect on the sequences |
 |---|---|---|---|
-| [Move Item] | the item holds an entry in the sequence, the place lies in the sequence and is not the entry's own | the new place | the entry stands at the place, the others keep their order (Ordering 3, Operation 10, Invariant 2.1) |
-| [Move Item] | the place is the entry's own | the entry's place | none, no write (Operation 12, Operation 10) |
+| [Move Item] | the item holds an entry in the sequence, the destination lies in the sequence and is not the entry's own place | the new place | the entry stands at the destination, the others keep their order (Ordering 3, Operation 10, Invariant 2.1) |
+| [Move Item] | the destination is the entry's own place | the entry's place | none, no write (Operation 12, Operation 10) |
 | [Move Item] | no entry exists for the item in the sequence | [Unknown Item] | none (Operation 3) |
-| [Move Item] | the place is no whole number from the first place to the last | [Invalid Place] | none (Operation 4) |
+| [Move Item] | the destination is no whole number from the first place to the last | [Invalid Place] | none (Operation 4) |
 
 - `move_item("l1", "b", 1)` over a sequence of a, b — answers 1: b stands first and a second.
 - `move_item("l1", "z", 1)` — rejected as [Unknown Item]: no entry exists for z in the sequence.
@@ -196,7 +198,7 @@ Projection: unknown-item
 
 #### Invalid Place
 
-The refusal of a move to a place that is not a whole number from the first place to the last (Operation 4).
+The refusal of a move whose destination is not a whole number from the first place to the last (Operation 4).
 
 Kind:       Member
 Member of:  the action rejection
@@ -320,7 +322,7 @@ Kind: Type
 
 ### Concurrency
 
-Two calls for one list are serialized in the commit order (Execution Contract Database 2, Order 2): the later reads what the earlier committed, so two moves to one place leave the sequence as the later one carries it. The rules above hold for calls arriving one at a time in that order, and the rules above do not restate it.
+Two calls for one list are serialized in the commit order (Execution Contract Database 2, Order 2): the later reads what the earlier committed, so two moves to one destination leave the sequence as the later one carries it. The rules above hold for calls arriving one at a time in that order, and the rules above do not restate it.
 
 ## Optional
 
@@ -402,7 +404,7 @@ Term cadences: empty.
 
 Term qualifiers: migrated — drafted in GRACE lang v0.73 (2026-11-24) from GLM's Ordering draft.
 
-Term terms: sequence, entry, item id, place, first place, last place, bottom, items, ok.
+Term terms: sequence, entry, item id, place, first place, last place, bottom, destination, items, ok.
 
 Term cited: list id: Shared vocabulary.
 
