@@ -136,7 +136,7 @@ def permissions_cases() -> list[str]:
     its refused row six worlds (each ref empty or whitespace-only, each over the cap); Revoke's not-known row three
     (no such id, over the cap, not a string); Permitted answers its outcome's bare member, [Permitted Answer] by its
     projection; Read answers every grant in Read 5's order, the instant first; Read Grant answers that grant whole."""
-    page = ROOT / "library" / "atoms" / "permissions.idd"
+    page = built_page.page("permissions")  # as its demo was built from it (FC27 moved the page ahead, b8ef3b6a)
     src, stops = GT.gen(page, pretest(page))
     out = []
     if any("case row" in s for s in stops):

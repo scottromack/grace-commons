@@ -196,7 +196,9 @@ def main() -> int:
           and lv[0].detail["except"] == ["completion instant", "completer"], lv)
     # Permissions (unit `build: Permissions lowers by form`): the record named `grant record` in Term records is the
     # `grant` the rules say; its state is `status` (Term value sets), not `grant state`
-    ppage = ROOT / "library" / "atoms" / "permissions.idd"
+    # Permissions as its demo was built from it (built_page; FC27 moved the page ahead of its build, b8ef3b6a)
+    import built_page
+    ppage = built_page.page("permissions")
     plx = R.build_lexicon(ppage)
     check("a record named `X record` is X, and a status value set is its state",
           plx.record == "grant" and plx.records == "grants" and plx.state == "status" and plx.state_proj == "status"
