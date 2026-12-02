@@ -168,9 +168,9 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the grant records |
 |---|---|---|---|
-| [Grant] | refs present, no active grant matches the pair, database accepts | grant id | one grant lands in [Active] (Operation 1, Operation 2) |
+| [Grant] | refs present and within the string cap, no active grant matches the pair, database accepts | grant id | one grant lands in [Active] (Operation 1, Operation 2) |
 | [Grant] | empty or whitespace-only ref, or over the cap | [Invalid Request] | none (Operation 4, Operation 5, String 6) |
-| [Grant] | refs present, an active grant already matches the pair | the grant id of that grant | none — the pair is held once (Operation 33, Operation 34, Identity 7) |
+| [Grant] | refs present and within the string cap, an active grant already matches the pair | the grant id of that grant | none — the pair is held once (Operation 33, Operation 34, Identity 7) |
 | [Grant] | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
 
 #### Invalid Request
@@ -579,9 +579,9 @@ Check 1.4: An auditor MUST find no two grants sharing a grant id (Invariant 5.1)
 Check 1.5: An auditor MUST find no grant whose revocation instant PRECEDES the grant's grant instant (Invariant 9.1).
 Check 1.6: An auditor MUST find no active grant carrying revocation instant (State 11).
 Check 2.1: An auditor MUST reconstruct the grants standing in active at a past instant from grant instant and revocation instant (Invariant 9.2).
-Check 3.1: An auditor MUST find denied for a pair no active grant matches, with no [Grant] on the pair between the auditor's reading and the auditor's [Permitted] call (Operation 18).
-Check 3.2: An auditor MUST find a matching active grant for EVERY permitted answer the auditor's [Permitted] call returns with no [Revoke] of a grant that matches the call's pair between the call and the auditor's reading (Operation 17).
-Check 3.3: An auditor MUST find permitted for a pair an active grant matches, with no [Revoke] of the pair's grant between the auditor's reading and the auditor's [Permitted] call (Invariant 7.1).
+Check 3.1: An auditor MUST find denied for a pair no active grant matches, with no [Grant] on the pair and no [Revoke] of a grant that matches the pair between the auditor's reading and the auditor's [Permitted] call (Operation 18).
+Check 3.2: An auditor MUST find a matching active grant for EVERY permitted answer the auditor's [Permitted] call returns with no [Grant] on the call's pair and no [Revoke] of a grant that matches the call's pair between the call and the auditor's reading (Operation 17).
+Check 3.3: An auditor MUST find permitted for a pair an active grant matches, with no [Grant] on the pair and no [Revoke] of the pair's grant between the auditor's reading and the auditor's [Permitted] call (Invariant 7.1).
 Check 4.1: An auditor MUST find no grant whose status moved out of revoked (Invariant 2.2, Operation 10).
 Check 5.1: An auditor MUST find the grant set never shrinking across two readings (Invariant 10.1).
 Check 7.1: An auditor MUST find no two active grants sharing a pair (Invariant 11.1).
@@ -657,9 +657,8 @@ Term cited: actor id, action scope, grant id, malformed: Shared vocabulary.
 ```
 status: doing
 formal: verified — permissions.als + 11 twins (the static data model, re-derived 2026-11-12 as every version an ordered sequence of admitted [Grant] and [Revoke] calls leaves, and 2026-11-19 over the rule of 2026-11-16: State 1 through 5, Identity 1, Invariant 8.1 and 11.1, Operation 2, 4 and 5, String 6, with Identity 7 checked through Invariant 11.1 on the records as they stand after every call; the 2026-06-03 model's pre/post checks of Invariant 1, 2, 3 and 10 and its checks of [Check]'s answer taken over by the TLA+ model); permissions.tla + 27 twins (the operation sequences, 2026-11-12, re-derived 2026-11-19 with [Grant] calls in flight together, while the clock moves: Invariant 1.1, 2.2, 4.1, 4.2, 5.1, 7.1, 9.1, 9.2, 10.1 and 11.1, Identity 8, Check 2.1, Operation 1, 7, 9, 10, 11, 15, 17, 20, 26, 28, 33 and 34, Grant concurrency 1, with Invariant 1.2, 3.2 and 6.1, Identity 6 and 7, Operation 3, 13, 18, 21 and 22 checked through them; Operation 6's check retired with the rule, and the twins permissions-buggy-check-latest-grant-only and permissions-buggy-revoke-by-pair, which the rule made equivalent to the model, replaced); Invariant 9.2 at an instant a grant was both granted and revoked in is a finding (the grant stood in active at that instant and is not live at it; the model reads an instant at its end); Grant concurrency 1 where a [Revoke] of the first call's grant commits between two concurrent calls' commits, the 2026-11-19 re-derivation's one finding against Operation 1 (two calls, two grants), is cured the same day (page-finding 41), with the third call in flight and the refused write that restating the check found: the rule now speaks of the admitted calls with no [Revoke] of the pair's grant between the calls' commits, and the check states it as it reads, holding with two calls in flight and, on a scratch copy, three; Invariant 6.2 cannot be stated; coverage 2026-11-19 (unit `atoms/permissions.md formal layer`): owed rows: Operation 27; String 1 through 4 and 7, 2026-11-19; State 11; String 8; model redraw deferred to Lean: permissions.als, State 11, 2026-11-25; model redraw deferred to Lean: permissions.als, String 8, 2026-11-26
-last gate: 2026-12-02 — Final Critique 25, a delta round, frozen at 5a618f66 — foundational count 1, not clean
-foundational: 2026-12-02 — Final Critique 25 — Check 3.1 and Check 3.3 stated no window between the auditor's reading of the grant records and the auditor's [Permitted] call, so a [Grant] or a [Revoke] of the pair's grant committing between them made a conforming run fail the check (Operation 17, Operation 18, Invariant 7.1; Check 3.2 already carried its window)
-foundational: 2026-12-02 — Final Critique 25 — Operation 1 recorded a grant and no rule gave it the call's subject reference and action scope (State 2 only has a grant carry some), so one build recorded the pair the call carried and another any well-formed values, and `permitted(a, s)` after `grant(a, s)` answered two ways (Operation 33, Operation 17; found by the Permissions build's lowering)
+last gate: 2026-12-02 — Final Critique 26, a delta round, frozen at 78edc5fc — foundational count 1, not clean
+foundational: 2026-12-02 — Final Critique 26 — Check 3.1 named only a [Grant] and Check 3.3 only a [Revoke] in their window between the auditor's reading and the auditor's [Permitted] call, and neither named which came first, so an auditor who called first and read after met the other action in the window and a conforming run failed the check (Operation 17, Operation 18, Invariant 7.1; found by the blind second triage's own hunt)
 
 retired labels: 43, listed in [the history](permissions.hist.md)
 open: none

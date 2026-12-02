@@ -150,6 +150,9 @@ Deleted: Revoke persistence 1. Operation 15 owns it.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-02 — Final Critique 25, a delta round, frozen at 5a618f66 — foundational count 1, not clean
+  foundational: 2026-12-02 — Final Critique 25 — Check 3.1 and Check 3.3 stated no window between the auditor's reading of the grant records and the auditor's [Permitted] call, so a [Grant] or a [Revoke] of the pair's grant committing between them made a conforming run fail the check (Operation 17, Operation 18, Invariant 7.1; Check 3.2 already carried its window)
+  foundational: 2026-12-02 — Final Critique 25 — Operation 1 recorded a grant and no rule gave it the call's subject reference and action scope (State 2 only has a grant carry some), so one build recorded the pair the call carried and another any well-formed values, and `permitted(a, s)` after `grant(a, s)` answered two ways (Operation 33, Operation 17; found by the Permissions build's lowering)
 - 2026-12-02 — Final Critique 24, a delta round, frozen at 8dfcf02a — foundational count 1, not clean
   foundational: 2026-12-02 — Final Critique 24 — String 7 counted no form of the pair's inputs, so a subject reference over the string cap as the call carries it and within it as the seam leaves it (Execution Contract Logic confinement 13) answered denied by String 7 while an active grant matched it (Invariant 7.1, Operation 17), and two builds counted it two ways
 - 2026-11-30 — Final Critique 23, a delta round, frozen at ae9a3a84 — foundational count 0, clean
