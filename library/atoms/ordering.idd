@@ -87,9 +87,9 @@ The six rules of the sequence, each cited by the action that carries it.
 
 ```
 Ordering 1: For each list, the atom MUST hold ONE sequence, the places running from the first place to the last with none missing.
-Ordering 2: A placed item that holds no entry in the sequence MUST enter at the bottom.
-Ordering 3: A move MUST carry ONE entry to a place from the first place to the last.
-Ordering 4: A remove MUST take the item's entry out.
+Ordering 2: IF the item holds no entry in the sequence THEN [Place Item] MUST record ONE entry, the entry carrying the bottom.
+Ordering 3: IF the place DOES NOT EQUAL the entry's place THEN [Move Item] MUST replace the entry's place with the place.
+Ordering 4: [Remove Item] MUST take out the item's entry.
 Ordering 5: The atom MUST NOT judge whether a list id names a real list.
 Ordering 6: The atom MUST NOT judge whether an item id names a real item.
 ```
@@ -247,7 +247,7 @@ Operation 16: IF no entry carries the item id THEN [Remove Item Everywhere] MUST
 
 | Call | Case | Answer | Effect on the sequences |
 |---|---|---|---|
-| [Remove Item Everywhere] | one or more sequences hold an entry for the item | ok | each such entry is gone and each sequence closes (Operation 14, Ordering 4, Ordering 1, Invariant 2.2, Operation 15) |
+| [Remove Item Everywhere] | one or more sequences hold an entry for the item | ok | each such entry is gone and each sequence closes (Operation 14, Ordering 1, Invariant 2.2, Operation 15) |
 | [Remove Item Everywhere] | no sequence holds an entry for the item | ok | none, no write (Operation 16, Operation 15) |
 
 ### Remove List Sequence
@@ -392,7 +392,7 @@ Term actors: the atom; the host; the deployment (also: a deployment); a composin
 
 Term records: entry — one item's position in one sequence, carrying list id, item id and place; sequence — the entries of one list, in order.
 
-Term record verbs: identify, carry, hold, keep, share, tell, give, remove, place, move, read, answer, write, change, supply, find, name, close, enter, take, leave, judge, decide, detect.
+Term record verbs: identify, carry, hold, keep, share, tell, give, remove, place, move, read, answer, write, change, supply, find, name, close, enter, take, leave, judge, decide, detect, record, replace.
 
 Term value sets: action rejection — invalid-id | invalid-place | unknown-item | storage-failure.
 
