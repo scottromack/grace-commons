@@ -1,0 +1,123 @@
+diff --git a/packages/hydra-coq/src/main/haskell/Hydra/Sources/Coq/Coder.hs b/packages/hydra-coq/src/main/haskell/Hydra/Sources/Coq/Coder.hs
+index 5b29373..f692e07 100644
+--- a/packages/hydra-coq/src/main/haskell/Hydra/Sources/Coq/Coder.hs
++++ b/packages/hydra-coq/src/main/haskell/Hydra/Sources/Coq/Coder.hs
+@@ -862,6 +862,7 @@ requireImportSentence = define "requireImportSentence" $
+ --
+ -- * `hydra.lib.<mod>.<func>` -> `<mod>.<func>` (with keyword rewrites).
+ -- * `Build_hydra.<ns>.<x>`   -> `Build_<sanitizeVar x>`.
++-- * `Build_<ns>.<x>`         -> `<ns>.Build_<x>` for any other namespace.
+ -- * `hydra.<ns>.<x>`         -> fully qualified `<ns>.<sanitizeVar x>` when
+ --   `<x>` is in `ambiguousNames` and `<ns>` is not the current module's
+ --   namespace, or when `<ns>` matches one of the hardcoded
+@@ -884,6 +885,21 @@ resolveQualifiedName = define "resolveQualifiedName" $
+     -- Build_hydra.<ns>.<x> : strip to Build_<sanitized local>.
+     Logic.ifElse (Equality.equal (var "head1") (string "Build_hydra"))
+       (Strings.concat2 (string "Build_") (sanitizeStripped @@ (Optionals.withDefault (var "s") (Lists.last (var "parts"))))) $
++    -- Build_<ns>.<x> for any other namespace: the constructor Rocq defines
++    -- is <ns>.Build_<x>, so the prefix goes on the local name, not on the
++    -- whole qualified name.
++    Logic.ifElse (Logic.and
++        (Ordering.gt (Lists.length (var "parts")) (int32 1))
++        (Equality.equal
++          (Strings.fromList (Lists.take (int32 6) (Strings.toList (var "head1"))))
++          (string "Build_")))
++      (lets [
++        "qparts">: Strings.splitOn (string ".")
++          (Strings.fromList (Lists.drop (int32 6) (Strings.toList (var "s"))))] $
++        Strings.concat (list [
++          Strings.join (string ".") (Optionals.withDefault (list ([] :: [TypedTerm String])) (Lists.init (var "qparts"))),
++          string ".Build_",
++          Optionals.withDefault (var "s") (Lists.last (var "qparts"))])) $
+     Logic.ifElse (Equality.equal (var "head1") (string "hydra"))
+       (lets [
+         "rest">: Lists.drop (int32 1) (var "parts"),
+diff --git a/packages/hydra-coq/src/main/haskell/Hydra/Sources/Coq/Generate.hs b/packages/hydra-coq/src/main/haskell/Hydra/Sources/Coq/Generate.hs
+index 8c97ba5..09d1f3b 100644
+--- a/packages/hydra-coq/src/main/haskell/Hydra/Sources/Coq/Generate.hs
++++ b/packages/hydra-coq/src/main/haskell/Hydra/Sources/Coq/Generate.hs
+@@ -272,10 +272,19 @@ buildFullModule = define "buildFullModule" $
+           (Strings.concat (list [var "nsC", string "."])) @@
+           (var "other")))
+       (var "otherList")) $
++  -- A namespace outside hydra.* is required only when the module declares
++  -- it as a dependency (and, being in nsSet, uses it).
++  "declaredDeps" <~ Lists.map
++    ("dep" ~> Packaging.unModuleName (Packaging.moduleDependencyModule (var "dep")))
++    (Packaging.moduleDependencies (var "mod_")) $
+   "referencedNs" <~ ((Lists.distinct :: TypedTerm [String] -> TypedTerm [String]) $ Lists.filter
+     ("nsC" ~> Logic.and
+       (Logic.not (Equality.equal (var "nsC") (var "nsStr")))
+-      (Logic.not (var "hasStrictSuffix" @@ var "nsC" @@ (Sets.toList (var "nsSet" :: TypedTerm (S.Set String))))))
++      (Logic.and
++        (Logic.or
++          (var "strStartsWith" @@ string "hydra." @@ var "nsC")
++          ((Lists.member :: TypedTerm String -> TypedTerm [String] -> TypedTerm Bool) (var "nsC") (var "declaredDeps")))
++        (Logic.not (var "hasStrictSuffix" @@ var "nsC" @@ (Sets.toList (var "nsSet" :: TypedTerm (S.Set String)))))))
+     (Sets.toList (var "nsSet" :: TypedTerm (S.Set String)))) $
+   "depSentences" <~ (dependencyImports @@ var "referencedNs") $
+   -- Assemble the final output: header + imports + type sentences + term
+diff --git a/packages/hydra-coq/src/main/haskell/Hydra/Sources/Coq/Language.hs b/packages/hydra-coq/src/main/haskell/Hydra/Sources/Coq/Language.hs
+index 17528ba..23f6393 100644
+--- a/packages/hydra-coq/src/main/haskell/Hydra/Sources/Coq/Language.hs
++++ b/packages/hydra-coq/src/main/haskell/Hydra/Sources/Coq/Language.hs
+@@ -148,6 +148,10 @@ coqReservedWords = define "coqReservedWords" $
+       "Hypothesis", "Inductive", "Instance", "Lemma", "Module", "Notation",
+       "Proof", "Qed", "Record", "Require", "Import", "Section", "End",
+       "Theorem", "Example", "Variable", "Variables",
++      -- Rocq keywords (Print Keywords; reference manual, Lexical conventions)
++      -- and vernacular command words not listed above
++      "by", "is", "of", "CoFixpoint", "SProp",
++      "Parameter", "Parameters", "Conjecture", "Hypotheses", "Variant",
+       -- Coq stdlib names that appear as Hydra-generated lambda parameter names
+       "cons", "pair", "nil",
+       -- Coq stdlib type constructors that can be shadowed by local let bindings,
+@@ -181,6 +185,10 @@ coqStrippedReservedWords = define "coqStrippedReservedWords" $
+       "Hypothesis", "Inductive", "Instance", "Lemma", "Module", "Notation",
+       "Proof", "Qed", "Record", "Require", "Import", "Section", "End",
+       "Theorem", "Example", "Variable", "Variables",
++      -- Rocq keywords (Print Keywords; reference manual, Lexical conventions)
++      -- and vernacular command words not listed above
++      "by", "is", "of", "CoFixpoint", "SProp",
++      "Parameter", "Parameters", "Conjecture", "Hypotheses", "Variant",
+       -- Coq stdlib type names
+       "bool", "nat", "list", "option", "prod", "sum", "unit",
+       "string", "String", "Empty_set",
+diff --git a/packages/hydra-coq/src/main/haskell/Hydra/Sources/Coq/Utils.hs b/packages/hydra-coq/src/main/haskell/Hydra/Sources/Coq/Utils.hs
+index dad36d5..dc47152 100644
+--- a/packages/hydra-coq/src/main/haskell/Hydra/Sources/Coq/Utils.hs
++++ b/packages/hydra-coq/src/main/haskell/Hydra/Sources/Coq/Utils.hs
+@@ -263,7 +263,7 @@ collectLetBindings = define "collectLetBindings" $
+ -- type-level references are picked up.
+ collectQualifiedNamesInTerm :: TypedTermDefinition (Term -> S.Set String)
+ collectQualifiedNamesInTerm = define "collectQualifiedNamesInTerm" $
+-  doc "Collect the set of qualified (hydra.*) Name strings that a Hydra Term references" $
++  doc "Collect the set of qualified Name strings that a Hydra Term references" $
+   lambda "tm" $ match _Term (var "tm") (Just (Sets.empty :: TypedTerm (S.Set String))) [
+     _Term_annotated>>: "at" ~>
+       collectQualifiedNamesInTerm @@ (Core.annotatedTermBody $ var "at"),
+@@ -316,7 +316,7 @@ collectQualifiedNamesInTerm = define "collectQualifiedNamesInTerm" $
+ -- `"hydra."` (a qualified cross-module reference).
+ collectQualifiedNamesInType :: TypedTermDefinition (Type -> S.Set String)
+ collectQualifiedNamesInType = define "collectQualifiedNamesInType" $
+-  doc "Collect the set of qualified (hydra.*) Name strings that a Hydra Type references" $
++  doc "Collect the set of qualified Name strings that a Hydra Type references" $
+   lambda "ty" $ match _Type (var "ty") (Just (Sets.empty :: TypedTerm (S.Set String))) [
+     _Type_annotated>>: "at" ~>
+       collectQualifiedNamesInType @@ (Core.annotatedTypeBody $ var "at"),
+@@ -769,13 +769,11 @@ processLetSCCs = define "processLetSCCs" $
+ -- with `"hydra."`; empty set otherwise.
+ qualifiedFromName :: TypedTermDefinition (Name -> S.Set String)
+ qualifiedFromName = define "qualifiedFromName" $
+-  doc "Wrap a Hydra Name as a singleton set of its raw string, iff it is a qualified (hydra.*) reference" $
++  doc "Wrap a Hydra Name as a singleton set of its raw string, iff it is a qualified reference" $
+   lambda "n" $ lets [
+     "raw">: unwrap _Name @@ var "n",
+     "parts">: Strings.splitOn (string ".") (var "raw")] $
+-    Logic.ifElse (Logic.and
+-        (Ordering.gte (Lists.length (var "parts")) (int32 2))
+-        (Equality.equal (Optionals.withDefault (string "") (Lists.head (var "parts"))) (string "hydra")))
++    Logic.ifElse (Ordering.gte (Lists.length (var "parts")) (int32 2))
+       (Sets.singleton (var "raw"))
+       (Sets.empty :: TypedTerm (S.Set String))
+ 
