@@ -52,6 +52,11 @@ NUMBERS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seve
 Stop = GT.Stop
 
 
+class NoCall(Stop):
+    """A row no call of the build reaches (a cache the build does not keep, which a MAY rule lets it keep or not):
+    listed with the runtime's rows, not tested and not stopped."""
+
+
 # -- small readers --
 
 def cells(line: str) -> list[str]:
@@ -539,7 +544,7 @@ def clause_forms(c: Case):
                             lambda: bool(k.expected) == match))
         return mk
 
-    return run_clause_forms(c) + [
+    return seam_clause_forms(c) + run_clause_forms(c) + [
         # Session's rows (unit `build: Session lowers by form`)
         (rf"(?:the )?{KEY} names nothing$", lambda m: [names_none]),
         (rf"(?:the )?{KEY} names an? {rec} in \[(?P<m>{M})\](?P<past> past its deadline)?",
@@ -634,6 +639,121 @@ def clause_forms(c: Case):
 
 
 # -- the run (Ordering 1): a group's records whose run field runs from the first value to the last, none missing --
+
+def seam_clause_forms(c: Case) -> list:
+    """Actor Identity's case cells (unit `build: Actor Identity lowers by form`): each phrase names a value the host
+    reads at the seam (gen_tests.World.seam_sets, seam_names) as the page's case tables word it, the Term it reads
+    being the one its rows cite (Operation 9, 16 to 19, 31, 33, 36, 40, 41; Term credential check, Term proof
+    check). Empty for an atom that reads no value at the seam."""
+    lx, act, w = c.lx, c.act, c.w
+    if not w.seam_sets:
+        return []
+    key = w.key
+
+    def seam(t, m):
+        def mk(k):
+            if t not in k.w.seam_sets:
+                raise Stop(f"Term {t}: no value the host reads at the seam")
+            k.w.seam_sets[t] = m
+            k.holds.append((f"{t} {m}", lambda: k.w.seam_sets[t] == m))
+        return mk
+
+    def revoked(want):
+        def mk(k):
+            n = next(iter(k.w.seam_names), None)
+            if n is None:
+                raise Stop("no revocation instant the host reads at the seam")
+            k.w.seam_names[n] = GT.NOW if want else None
+            k.holds.append((f"{'a' if want else 'no'} revocation as of now", lambda: (k.w.seam_names[n] is not None) == want))
+        return mk
+
+    def inp_of(f):
+        # an input named for the field it fills (`action ref` for the action reference, Operation 38)
+        i = next((i for i in act.inputs if i == f or i.replace(" ", "_") == lx.fields.get(f)), None)
+        if i is None:
+            raise Stop(f"[{act.name}] takes no input for the {f}")
+        return i
+
+    def fields_of(s):
+        return re.split(r", | and | or ", s)
+
+    def found(k):
+        k.that = next((t for t in k.w.tasks if t[key] == k.w.inputs[key]), None)
+        k.holds.append((f"an {lx.record} carries the {key}", lambda: any(t[key] == k.w.inputs[key] for t in k.w.tasks)))
+
+    def none_found(k):
+        k.w.inputs[key] = f"{k.w.p}9"
+        k.holds.append((f"no {lx.record} carries the {key}", lambda: all(t[key] != k.w.inputs[key] for t in k.w.tasks)))
+
+    def key_is(v):
+        def mk(k):
+            k.w.inputs[key] = {"blank": GT.BLANK, "malformed": GT.MALFORMED}[v]
+        return mk
+
+    def no_call(m):
+        raise NoCall("the build keeps no verification result (Verification caching 1 lets it keep none), so no call "
+                     "finds a cached one")
+
+    def other(want):
+        def mk(k):
+            o, (kk, fs) = next(iter(T.other_records(lx).items()))
+            if kk not in act.inputs:
+                raise Stop(f"[{act.name}] takes no {kk}")
+            k.w.inputs[kk] = k.w.others[o.lower()][0][kk] if want else f"{o.lower()[0]}9"
+            k.holds.append((f"{'an' if want else 'no'} {o.lower()} carries the {kk}", lambda: any(
+                r[kk] == k.w.inputs[kk] for r in k.w.others[o.lower()]) == want))
+        return mk
+    F = alt(list(lx.fields) + [i for i in act.inputs if i not in lx.fields])
+    rec = re.escape(lx.record)
+    ra, cc, pc = "registry answer", "credential check", "proof check"
+    undated = r"a revocation status says (?:the credential|it) is revoked with no effective instant"
+    down = r"a live revocation service the mechanism rests on being down included"
+    return [
+        (rf"(?P<fs>(?:{F})(?:, (?:{F}))* and (?:{F})) not blank",
+         lambda m: [lambda k, fs=fields_of(m["fs"]): [k.set_form(inp_of(f), "valid") for f in fs]]),
+        (rf"blank (?P<fs>(?:{F})(?:, (?:{F}))* or (?:{F}))",
+         lambda m: [lambda k, f=f: k.set_form(inp_of(f), "blank") for f in fields_of(m["fs"])]),
+        (r"a string input over the string cap",
+         lambda m: [lambda k, i=i: k.set_form(i, "over the cap") for i in act.inputs]),
+        # Term credential check since Final Critique 28: failed where no era the registry answer carries holds now
+        (r"an era it carries holds now", lambda m: [lambda k: None]),
+        (r"no era it carries holds now", lambda m: [seam(cc, "failed")]),
+        (r"registry unreachable", lambda m: [seam(ra, "unreachable")]),
+        (r"registry answers material|material in hand", lambda m: [seam(ra, "material")]),
+        (r"registry holds no material for the actor", lambda m: [seam(ra, "unknown-actor")]),
+        (r"credential validates", lambda m: [seam(cc, "held")]),
+        (r"credential fails against the actor's current material",
+         lambda m: [lambda k: (seam(ra, "material")(k), seam(cc, "failed")(k))]),
+        (rf"the credential mechanism supplies no credential check or no proof, {down}", lambda m: [seam(cc, "unavailable")]),
+        (rf"the credential does not fail while {undated}",
+         # Term credential check: unavailable there, the revocation carrying no effective instant (none at the seam)
+         lambda m: [lambda k: (seam(cc, "unavailable")(k), revoked(False)(k))]),
+        (rf"the credential mechanism supplies no proof check, {down}", lambda m: [seam(pc, "unavailable")]),
+        (undated, lambda m: [seam(pc, "unavailable") if pc in w.seam_sets and "attestation id" in act.inputs
+                             else seam(cc, "unavailable")]),
+        (r"no revocation status names the credential revoked as of attestation instant or says it is revoked with no "
+         r"effective instant", lambda m: [lambda k: None]),   # held by the proof check the host injects (Term proof check)
+        (r"no live revocation service the mechanism rests on is down", lambda m: [lambda k: None]),
+        (r"no revocation status names the credential revoked or says it is revoked with no effective instant",
+         lambda m: [revoked(False)]),
+        (r"a revocation status names the credential revoked as of attestation instant",
+         lambda m: [seam(pc, "failed")]),   # Term proof check: failed there (Operation 42)
+        (r"a revocation status names the credential revoked", lambda m: [revoked(True)]),
+        (r"proof does not hold", lambda m: [seam(pc, "failed")]),
+        (r"proof holds", lambda m: [seam(pc, "held")]),
+        (r"(?:the )?database accepts(?: the write)?", lambda m: [lambda k: None]),
+        (rf"no {rec} under that id", lambda m: [none_found]),
+        (rf"{rec} found", lambda m: [found]),
+        (rf"an? {rec} carries the id", lambda m: [found]),
+        (rf"no {rec} exists for the id, (?:an? )?(?P<vs>(?:blank|malformed)(?: or (?:blank|malformed))*) one included",
+         lambda m: [none_found] + [key_is(v) for v in re.findall(r"blank|malformed", m["vs"])]),
+        (r"a cached verification result stands for the attestation id and the registry view", no_call),
+        *[(rf"an? {re.escape(o.lower())} carries the {re.escape(kk)}", lambda m: [other(True)])
+          for o, (kk, fs) in T.other_records(lx).items()],
+        *[(rf"no {re.escape(o.lower())} exists for the {re.escape(kk)}", lambda m: [other(False)])
+          for o, (kk, fs) in T.other_records(lx).items()],
+    ]
+
 
 def run_names(w) -> dict | None:
     """The page's own nouns for a run: the record (entry), the group record (sequence) and its key (list id), the
@@ -954,6 +1074,21 @@ def read_answer(k: Case, s: str, prev: str | None) -> tuple[str, list[str]]:
         return sa
     if m := re.fullmatch(r"\[([^\]]+)\]", s):
         member = m[1].lower().replace(" ", "-")
+        # by the action's own signature (Actor Identity's Verify: not-known is an answer of Verify and a refusal of
+        # Read Actor; mechanism-unavailable a reason Verify's failed-verification carries and a refusal of Attest)
+        shared = any(member in a.answers for a in lx.actions.values() if a is not k.act)
+        if shared and member in k.act.refuses and member not in k.act.answers:
+            return f"left:{T.lower_camel(member)}", []
+        # a bare arm of an answer that also has an arm carrying a reason (Verify's verified, not-known)
+        if member in k.act.answers and member not in k.act.refuses and any("(" in a for a in k.act.answers):
+            return "right", [f"assert.deepEqual(r.value.answer, {{ tag: {json.dumps(T.lower_camel(member))} }});"]
+        for a in k.act.answers:
+            ca = re.fullmatch(r"([a-z][a-z-]*)\(([a-z ]+)\)", a)
+            vs = GT.seam_value_sets(lx, w.text).get(ca[2]) if ca else None
+            if ca and member not in k.act.refuses and (vs := [x.strip() for x in lx.terms.get(ca[2], "").split(" — ")[0]
+                                                            .split("|")]) and member in vs:
+                return "right", [f"assert.deepEqual(r.value.answer, {{ tag: {json.dumps(T.lower_camel(ca[1]))}, "
+                                 f"value: {{ tag: {json.dumps(T.lower_camel(member))} }} }});"]
         if member not in lx.members:
             # an entry whose heading is not its projection (Permissions' [Permitted Answer], projected permitted)
             e = re.search(rf"^####? {re.escape(m[1])}\n(?:(?!#).*\n)*?Projection:\s+(\S+)", w.text, re.M)
@@ -985,6 +1120,14 @@ def read_answer(k: Case, s: str, prev: str | None) -> tuple[str, list[str]]:
                          f"assert.deepEqual(r.value.answer, {{ tag: {json.dumps(T.lower_camel(member))}, value: {{ {val} }} }});"]
     if s == "ok":
         return "right", ['assert.equal(r.value.answer, "ok");']
+    for o, (kk, fs) in T.other_records(lx).items():
+        kc = T.lower_camel(lx.fields[kk])
+        if s == f"the new {kk}" and k.act.answers in ([kk], [lx.fields[kk]]):
+            # Mint Actor Id: the key the host allocated, which no record of its own carried
+            return "right", [f"assert.equal(r.value.answer, inj.allocated{kc[0].upper() + kc[1:]});",
+                             f"assert.ok(!inj.{T.lower_camel(o)}s.some((x: any) => x.{kc} === r.value.answer));"]
+        if s == f"the {o.lower()}'s {kk}" and k.act.answers == [o.lower()]:
+            return "right", [f"assert.equal(r.value.answer.{kc}, {json.dumps(w.inputs[kk])});"]
     if s in (f"a new {lx.record} id", f"the new {w.key}"):
         return "right", [f'assert.equal(r.value.answer, inj.allocated{T.camel(lx.record)}Id);',
                          f'assert.ok(!inj.{lx.record}s.some((t: any) => t.{T.lower_camel(lx.fields[w.key])} === r.value.answer));']
@@ -1209,9 +1352,23 @@ def read_effect(k: Case, s: str) -> list[str]:
              lambda m: ["assert.equal(recs.length, 1);",
                         f'assert.deepEqual(recs[0].{sf}, {{ tag: {json.dumps(m["m"].lower())} }});',
                         f"assert.equal(recs[0].{kf}, inj.allocated{T.camel(lx.record)}Id);"]),
-            (rf"one {lx.record} lands",
+            (rf"one {lx.record} lands(?: in \[(?P<s>[A-Z][a-z]+)\](?=,| and|$))?",
+             # `lands in [Attested]` where the page keeps no state field: [Attested] is its one stable state
              lambda m: ["assert.equal(recs.length, 1);",
-                        f"assert.equal(recs[0].{kf}, inj.allocated{T.camel(lx.record)}Id);"]),
+                        f"assert.equal(recs[0].{kf}, inj.allocated{T.camel(lx.record)}Id);"]
+             + [f"assert.equal(recs[0].{cf(f)}, {json.dumps(w.inputs[i])});" for f in lx.fields
+                if f not in lx.field_of and (i := next((x for x in k.act.inputs if x.replace(" ", "_") == lx.fields[f]
+                                                        and x != f), None))]
+             + [f"assert.equal(recs[0].{cf(f)}, inj.{cf(f)});" for f in getattr(w, "seam_text", {})]),
+            (r"no field of it changes afterward",
+             lambda m: ["// no field of it changes afterward: an invariant over later calls (Invariant 1.1), the "
+                        "Checks' and the store's, no assertion on this call"]),
+            *[(rf"one {re.escape(o.lower())} lands, carrying the {re.escape(kk)}",
+               lambda m, o=o, kk=kk: [f'const others = ws.filter((x: any) => x.tag === {json.dumps(T.lower_camel(o))});',
+                                      "assert.equal(others.length, 1);",
+                                      f"assert.equal(others[0].value.{T.lower_camel(lx.fields[kk])}, "
+                                      f"inj.allocated{T.camel(lx.fields[kk].replace('_', ' '))});"])
+              for o, (kk, fs) in T.other_records(lx).items()],
             (rf"carrying the (?P<f>{F})(?: and the (?P<g>{F}))?",
              lambda m: [f"assert.equal(recs[0].{cf(x)}, {json.dumps(w.inputs[x])});" for x in (m["f"], m["g"]) if x]),
             (rf"the {lx.record}'s (?P<f>{F}) becomes the (?P=f) given", lambda m: named.append(m["f"]) or
@@ -1356,6 +1513,9 @@ def gen_cases(page, lx: R.Lexicon, text: str, res: dict, grp: dict) -> tuple[lis
                     tests.append(f"test({title}, async () => {{\n  " + "\n  ".join(body) + "\n});\n")
                     used.add(fn)
                 last_answer = answer
+            except NoCall as e:
+                runtime.append(f"// no test of its own, line {line}: [{name}] {case} answers {strip_cites(answer)}; "
+                               f"no call reaches it: {e}")
             except Stop as e:
                 stops.append(f"case row at line {line} ([{name}]): {e}")
     return tests, stops, runtime, used

@@ -20,7 +20,10 @@ export type ReadSpec = { name: string; kind: "key" | "set"; where: { field: stri
    *  that record (Ordering's Remove Item Everywhere reads each list a taken entry stood in). */
   each?: string };
 /** The reads one action makes, generated from the atom (lower_store.py). */
-export type Plan = { inputs: string[]; reads: ReadSpec[] };
+export type Plan = { inputs: string[]; reads: ReadSpec[];
+  /** the values the app supplies at the seam that the action takes and no read's condition names (Actor Identity's
+   *  registry answer), by the generated Read's field names */
+  seam?: string[] };
 
 /** A record as the generated code holds it: optional fields `{tag: "given", value}` or `{tag: "none"}`, a union
  *  member `{tag}`. */

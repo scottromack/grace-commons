@@ -146,7 +146,8 @@ class World:
         # a key of several parts (Ordering's entry: list id and item id), each an input of the action
         self.keys = [self.key] if self.key else list(lx.keys)
         self.run = read_run(text, lx)
-        self.group_field = next((p for p in lx.fields if p.endswith(" id") and p not in self.keys), None)
+        self.group_field = next((p for p in lx.fields if p.endswith(" id") and p not in self.keys
+                                 and p not in lx.field_of), None)  # a field of another record groups nothing
         self.desc = next((p for p in lx.fields if p == "description"), None)
         self.state = next((p for p, f in lx.fields.items() if f == lx.state_proj), None)  # List keeps no state
         self.p = lx.record[0]   # the key values' prefix: t1 for a task, l1 for a list
@@ -178,6 +179,21 @@ class World:
                          if (m := re.match(r"the ([a-z ]+?) the app supplies at the seam\b", d)) and m.group(1) in lx.fields}
         self.seam = {t: list(LEDGER) for t in self.supplied}
         self.rows = {lst: [] for lst in self.row_lists()}
+        # values the host reads at the seam (lower_actions.seam_sets): a Term defined as a value set and compared
+        # with its own members, each at its first member, the admitted one in the page's order (registry answer
+        # material, credential check held); a Term naming a thing so as of an instant (revocation status), none
+        self.seam_sets = {t: vs[0] for t, vs in seam_value_sets(lx, text).items()}
+        self.seam_names = {f: None for f in seam_names(lx, text).values()}
+        # a field's value the deployment supplies at the seam, said in a rule (`the proof the deployment supplies at
+        # the seam`): well-formed text
+        self.seam_text = {f: f"a {f}" for f in lx.fields if f not in self.supplied.values() and re.search(
+            rf"\bthe {re.escape(f)} the (?:app|deployment) supplies at the seam\b", text)}
+        # a record of its own beside the main one (lower_types.other_records: the actor), one of each standing
+        self.others = {o.lower(): [{k: f"{o.lower()[0]}1"}] for o, (k, fs) in T.other_records(lx).items()}
+        for i in act.inputs:
+            for o, (k, fs) in T.other_records(lx).items():
+                if i == k:
+                    self.inputs[i] = self.others[o.lower()][0][k]
 
     def is_int(self, phrase: str) -> bool:
         """A whole-number input: a field so typed, or an input whose Term names a field's entry (`— a [Place]`)."""
@@ -256,7 +272,17 @@ class World:
     def ts_inj(self, recs: str) -> str:
         # the read the service takes: the instant, the key the host allocates (Identity 2's form), the records
         extra = "".join(f", {T.lower_camel(t)}: {ts_value(v)}" for t, v in sorted(self.seam.items())) + \
-            "".join(f", {lst}: {json.dumps(v)}" for lst, v in sorted(self.rows.items()))
+            "".join(f", {lst}: {json.dumps(v)}" for lst, v in sorted(self.rows.items())) + \
+            "".join(f', {T.lower_camel(t)}: {{ tag: {json.dumps(T.lower_camel(v))} }}' for t, v in sorted(self.seam_sets.items())) + \
+            "".join(f", {n}: " + ('{ tag: "none" }' if v is None else f'{{ tag: "given", value: {json.dumps(v)} }}')
+                    for n, v in sorted(self.seam_names.items())) + \
+            "".join(f", {T.lower_camel(self.lx.fields[f])}: {json.dumps(v)}" for f, v in sorted(self.seam_text.items()))
+        for o, (k, fs) in sorted(T.other_records(self.lx).items()):
+            kc = T.lower_camel(self.lx.fields[k])
+            extra += f", {T.lower_camel(o)}s: [" + ", ".join(
+                "{ " + ", ".join(f"{T.lower_camel(self.lx.fields[f])}: {json.dumps(r.get(f))}" for f in fs) + " }"
+                for r in self.others[o.lower()]) + "]"
+            extra += f', allocated{kc[0].upper() + kc[1:]}: "{o.lower()[0]}5"'
         if not self.key:  # a key of several parts, each an input: no allocated key in the Read
             return f'{{ now: {json.dumps(NOW)}, {T.lower_camel(self.lx.records)}: [\n      {recs}]{extra} }}'
         key = T.lower_camel(self.lx.fields[self.key])
@@ -281,6 +307,29 @@ class World:
             else:
                 parts.append(f"{name}: " + ('{ tag: "none" }' if v is None else f'{{ tag: "given", value: {json.dumps(v)} }}'))
         return "{ " + ", ".join(parts) + " }"
+
+
+def seam_value_sets(lx: R.Lexicon, text: str) -> dict[str, list[str]]:
+    """The Terms a rule compares with their own members, each defined as a value set and no field (as
+    lower_actions.seam_sets reads them): read at the seam, by Term."""
+    out = {}
+    for t, d in lx.terms.items():
+        m = re.match(r"^([a-z][a-z-]*(?: \| [a-z][a-z-]*)+)(?: —|\.|$)", d)
+        if m and t not in lx.fields and re.search(rf"\b{re.escape(t)} EQUALS ", text):
+            out[t] = [x.strip() for x in m.group(1).split("|")]
+    return out
+
+
+def seam_names(lx: R.Lexicon, text: str) -> dict[tuple[str, str], str]:
+    """(Term, word) -> the Read field of the instant from which a Term read at the seam names a thing so (`a
+    revocation status names the credential revoked`, its Term saying `as of an instant`)."""
+    out = {}
+    for t, d in lx.terms.items():
+        if t in lx.fields or not re.search(r"\bas of an instant\b", d):
+            continue
+        for m in re.finditer(rf"\b{re.escape(t)} names the [a-z ]+? ([a-z]+)\b(?: as of| THEN|\.|,)", text):
+            out[(t, m.group(1))] = T.lower_camel(f"{t} {m.group(1)} from")
+    return out
 
 
 # -- the atom forms: (make true, make false, truth) --
@@ -381,6 +430,10 @@ def form(a: dict) -> str:
                 and "active set" in p["right"]["text"]:
             # Task Operation 64: the addressed record's own field against its list's active set (Reopen)
             return "matches-own"
+    if "cmp" in a and a["cmp"] == "Equals" and a["left"]["shape"] == "derived" and a["right"]["shape"] == "member":
+        return "seam-set"   # `registry answer EQUALS unreachable` (Actor Identity Operation 33)
+    if "pred" in a and a["pred"]["detail"].get("predicate") == "names" and a["pred"]["detail"].get("as"):
+        return "seam-names"  # `a revocation status names the credential revoked` (Operation 36)
     if "exists" in a:
         m, k = a["exists"]
         if m["shape"] in ("member", "derived") and m["text"].startswith("no ") and k["shape"] == "input":
@@ -443,6 +496,21 @@ def truth(w: World, a: dict) -> bool:
         fld = a["pred"]["detail"]["left"]["detail"]["field"]
         return any(t is not me and t[w.group_field] == me[w.group_field] and active(w, t)
                    and normalize(t[fld]) == normalize(me[fld]) for t in w.tasks)
+    if f == "seam-set":
+        t = a["left"]["detail"]["term"]
+        if t not in w.seam_sets:
+            raise Stop(f"Term {t}: no value the host reads at the seam")
+        return w.seam_sets[t] == a["right"]["detail"]["member"]
+    if f == "seam-names":
+        d = a["pred"]["detail"]
+        n = seam_names(w.lx, w.text).get((d["of"]["detail"]["term"], d["as"]))
+        if n is None or d.get("as of"):
+            raise Stop("a Term naming a thing so as of an instant the generator does not read")
+        v = w.seam_names[n]
+        return v is not None and v <= NOW   # as of now, the call's one reading (Operation 36)
+    if f == "absent" and other_of(w, a):
+        o, k = other_of(w, a)
+        return not any(r[k] == w.inputs[k] for r in w.others[o])
     if f == "absent":
         return w.addressed() is None
     if f == "out-of-range":
@@ -523,6 +591,16 @@ def make(w: World, a: dict, want: bool):
             for o in others:
                 if normalize(o[fld]) == normalize(me[fld]):
                     o[fld] = f"another {fld}"
+    elif f == "seam-set":
+        t, m = a["left"]["detail"]["term"], a["right"]["detail"]["member"]
+        vs = seam_value_sets(w.lx, w.text)[t]
+        w.seam_sets[t] = m if want else next(x for x in vs if x != m)
+    elif f == "seam-names":
+        d = a["pred"]["detail"]
+        w.seam_names[seam_names(w.lx, w.text)[(d["of"]["detail"]["term"], d["as"])]] = NOW if want else None
+    elif f == "absent" and other_of(w, a):
+        o, k = other_of(w, a)
+        w.inputs[k] = f"{o[0]}9" if want else w.others[o][0][k]
     elif f == "absent":
         i = a["exists"][1]["detail"]["input"]
         if want:
@@ -534,6 +612,15 @@ def make(w: World, a: dict, want: bool):
         w.inputs[i] = w.run_last() + 1 if want else w.run["first"]
     if truth(w, a) != want:
         raise Stop(f"the {f} atom could not be made {want}")
+
+
+def other_of(w: World, a: dict) -> tuple[str, str] | None:
+    """`no actor EXISTS for the actor id`: the record of its own and its key, where the absence names one."""
+    m, k = a["exists"]
+    for o, (key, fs) in T.other_records(w.lx).items():
+        if m["text"] == f"no {o.lower()}" and k["detail"].get("input") == key:
+            return o.lower(), key
+    return None
 
 
 def expected(w: World, guards: list[tuple[dict, dict]]) -> str:

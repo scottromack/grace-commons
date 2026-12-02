@@ -85,6 +85,25 @@ def per_rows(lx) -> dict[tuple[str, str], list[str]]:
     return out
 
 
+def other_records(lx) -> dict[str, tuple[str, list[str]]]:
+    """Owner -> (its key field, its fields): a record of its own the page keeps beside its main record (Actor Identity's
+    actor, `Field of: Actor`, identified by the actor id, Identity 10), none of whose fields is kept one per <noun>."""
+    rows = {f for fs in per_rows(lx).values() for f in fs}
+    out: dict[str, tuple[str, list[str]]] = {}
+    for owner in sorted(set(lx.field_of.values())):
+        fs = [f for f, o in lx.field_of.items() if o == owner]
+        key = lx.identities.get(owner.lower())
+        if key in fs and not set(fs) & rows:
+            out[owner] = (key, fs)
+    return out
+
+
+def other_required(text: str, owner: str, key: str, f: str) -> bool:
+    """An other record's field is required where it is the key or a State rule says EVERY <owner> MUST carry it."""
+    return f == key or bool(re.search(rf"^State [\d.]+: EVERY {re.escape(owner.lower())} MUST carry [^\n]*\b{re.escape(f)}\b",
+                                      text, re.M))
+
+
 def lower(page: Path) -> dict:
     lx = R.build_lexicon(page)
     text = R.above_status(page.read_text(encoding="utf-8"))
@@ -116,6 +135,11 @@ def lower(page: Path) -> dict:
               [{"name": lower_camel(lx.fields[f]), "type": field_type(lx, f)} for f in fs]
         defs.append(type_def(f"{ns}.{camel(owner)}{camel(noun)}", annotated(
             {"record": row}, f"One row of {owner} for each {noun}: {', '.join(fs)} (Term {fs[0]})")))
+    for owner, (key, fs) in other_records(lx).items():
+        row = [{"name": lower_camel(lx.fields[f]), "type": field_type(lx, f) if other_required(text, owner, key, f)
+                else {"optional": field_type(lx, f)}} for f in fs]
+        defs.append(type_def(f"{ns}.{camel(owner)}", annotated(
+            {"record": row}, f"One {owner.lower()} (Term {owner.lower()}), identified by the {key}")))
     return {"name": ns,
             "metadata": {"description": f"Generated from library/atoms/{page.name} by tools/grace/lower_types.py",
                          "comments": [], "seeAlso": [], "provisions": []},

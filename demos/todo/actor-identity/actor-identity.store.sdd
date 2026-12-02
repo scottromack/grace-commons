@@ -1,0 +1,17 @@
+# Built from library/atoms/actor-identity.idd at acccb2d9 by tools/grace/emit_demo.py; never edited.
+
+Spec: Attestation table and read plans (schema)
+
+Owns:
+  ./actor-identity.store.ts
+  ./gen/actor_identity_store.ts
+  ./actor-identity.stored.ts
+
+Can modify:
+  ./actor-identity.store.ts
+  ./gen/actor_identity_store.ts
+  ./actor-identity.stored.ts
+
+Must:
+  Be built from library/atoms/actor-identity.idd at acccb2d9 and never edited: change the pattern and build again.
+

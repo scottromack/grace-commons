@@ -1,0 +1,17 @@
+# Built from library/atoms/actor-identity.idd at acccb2d9 by tools/grace/emit_demo.py; never edited.
+
+Spec: Attestation actions (service)
+
+Owns:
+  ./actor-identity.service.ts
+  ./gen/actor_identity_service.ts
+  ./gen/actor_identity_seam.ts
+
+Can modify:
+  ./actor-identity.service.ts
+  ./gen/actor_identity_service.ts
+  ./gen/actor_identity_seam.ts
+
+Must:
+  Be built from library/atoms/actor-identity.idd at acccb2d9 and never edited: change the pattern and build again.
+

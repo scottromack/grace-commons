@@ -332,7 +332,39 @@ def main() -> int:
         capture_output=True, text=True, check=True).stdout)) if r["kind"] == "code"]
     check("Session resolves every code-bearing rule but Identity 14, the seam check", [r["label"] for r in scode
           if r["verdict"] != "resolved"] == ["Identity 14"], [(r["label"], r.get("phrase")) for r in scode if r["verdict"] != "resolved"])
-    n_tests = 85
+    # Actor Identity (unit `build: Actor Identity lowers by form`, sitting 2)
+    alx = R.build_lexicon(ROOT / "library" / "atoms" / "actor-identity.idd")
+    check("Term value sets joined by full stops", alx.members.get("held") and alx.members.get("material") == "registry answer",
+          {k: v for k, v in alx.members.items() if k in ("held", "material")})
+    att = [alx.actions["Attest"]]
+    p1 = R.resolve("the proof the deployment supplies at the seam".split(), alx, att)
+    check("a field the seam supplies, the rule saying so", p1.detail == {"constant": "supplied", "term": "proof",
+          "field": "proof"}, p1)
+    a47 = R.resolve("the actor 's actor id".split(), alx, [alx.actions["Read Actor"]])
+    check("a field of the page's other record", a47.detail.get("record") == "actor" and a47.detail.get("field") == "actor id", a47)
+    # Actor Identity, sitting 3
+    o2 = R.effect_object("record", "EXACTLY ONE attestation per admitted attest".split(), alx, att)
+    check("EXACTLY ONE <record> per admitted <action>", o2[0].detail.get("new") and o2[0].detail["record"] == "attestation", o2)
+    o43 = R.effect_object("record", "EXACTLY ONE actor per admitted call".split(), alx, [alx.actions["Mint Actor Id"]])
+    check("EXACTLY ONE of the page's other record per admitted call", o43[0].detail.get("record") == "actor", o43)
+    p36 = R.resolve_pred("a revocation status names the credential revoked".split(), alx, att)
+    check("<Term value> names <thing> <word>", p36.detail.get("predicate") == "names" and p36.detail["as"] == "revoked", p36)
+    c32 = R.resolve("no cached verification result".split(), alx, [alx.actions["Verify"]])
+    check("a cache the page says an implementation MAY keep", c32.detail.get("cache") == "verification result"
+          and c32.detail["may"] == "Verification caching 1", c32)
+    a5 = R.resolve("the cached result without the seam 's proof check".split(), alx, [alx.actions["Verify"]])
+    check("the cache's answer, a seam value not taken", a5.detail.get("answer") and a5.detail.get("without") == "proof check", a5)
+    ares_ = {r["label"]: r for r in R.run(ROOT / "library" / "atoms" / "actor-identity.idd", json.loads(subprocess.run(
+        [sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(ROOT / "library/atoms/actor-identity.idd")],
+        capture_output=True, text=True, check=True).stdout))}
+    r42 = ares_["Operation 42"]
+    check("a record verb the page declares, with `as of`", r42["shapes"][0]["detail"].get("verb") == "read"
+          and r42["shapes"][1]["detail"]["as of"]["detail"]["field"] == "attestation instant", r42)
+    acode = [r for r in ares_.values() if r["kind"] == "code"]
+    check("Actor Identity resolves every code-bearing rule but Identity 12, the seam check",
+          [r["label"] for r in acode if r["verdict"] != "resolved"] == ["Identity 12"],
+          [(r["label"], r.get("phrase")) for r in acode if r["verdict"] != "resolved"])
+    n_tests = 95
     print(f"test_resolve: {n_tests - len(problems)} of {n_tests} pass")
     for p in problems:
         print("  " + p)

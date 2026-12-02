@@ -117,6 +117,7 @@ class Action:
 class Lexicon:
     record: str = ""                # task
     records: str = ""               # tasks
+    text: str = ""                  # the page above its Status, for rules a form reads (Verification caching 1)
     actions: dict[str, Action] = field(default_factory=dict)
     fields: dict[str, str] = field(default_factory=dict)        # phrase -> projection
     members: dict[str, str] = field(default_factory=dict)       # projection -> kind of set
@@ -144,6 +145,7 @@ def above_status(text: str) -> str:
 def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
     text = above_status(page.read_text(encoding="utf-8"))
     lx = Lexicon()
+    lx.text = text
     for m in re.finditer(r"^Term ([^:]+): (.*)$", text, re.M):
         lx.terms[m.group(1).strip()] = m.group(2).strip()
     rec = lx.terms.get("records", "")
@@ -173,7 +175,9 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
     lx.record_verbs = {v.strip() for v in lx.terms.get("record verbs", "").rstrip(".").split(",") if v.strip()}
     # value sets: "task state = pending | done; action rejection — a | b | c."
     vs = lx.terms.get("value sets", "")
-    for part in re.split(r";\s*(?=[a-z][a-z ]+ (?:=|—))", vs):
+    # entries joined by `;` or, as Actor Identity writes them, by `. ` (`registry answer = material | ... . proof
+    # check = held | failed | unavailable.`)
+    for part in re.split(r"(?:;|\.)\s+(?=[a-z][a-z ]+ (?:=|—))", vs):
         m = re.match(r"\s*([a-z][a-z ]*?) (?:=|—) (.*)", part)
         if not m:
             continue
@@ -483,6 +487,10 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
         which = first if first in ("that", "another", "a", "an", "every") else "addressed"
         if o == lx.record and (t in lx.fields or t.replace(" ", "_") in lx.fields.values()):
             return Res("field", phrase, {"record": o, "field": t, "which": which, **({"state": ostate} if ostate else {})})
+        # `the actor's actor id` (Actor Identity Operation 47): a field of the page's other record (an Identity rule
+        # names it, and its field entry says `Field of: Actor`)
+        if o in lx.identities and t in lx.fields and (lx.field_of.get(t) or "").lower() == o:
+            return Res("field", phrase, {"record": o, "field": t, "which": which})
         # `the entry's new place` (Ordering Operation 10): the field as the call leaves it
         if o == lx.record and tail[:1] == ["new"] and " ".join(tail[1:]) in lx.fields:
             return Res("field", phrase, {"record": o, "field": " ".join(tail[1:]), "which": which, "new": True})
@@ -504,11 +512,31 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     if core[0] == "normalized" and "normalize" in lx.record_verbs:
         inner = resolve(core[1:], lx, acts)
         return Res("derived", phrase, {"by": "normalize", "of": inner.__dict__})
+    # `cached verification result` (Actor Identity Operation 32, 41, Verification caching 5): what a rule of the page
+    # says an implementation MAY cache (`Verification caching 1: An implementation MAY cache a verification result
+    # ...`), a store the build may keep or not
+    # `the cached result without the seam's proof check` (Verification caching 5): the answer the cache holds, the
+    # named seam value not taken (the cache a rule of the page says an implementation MAY keep)
+    if core[:2] == ["cached", "result"] and (mm := re.search(r"^([A-Za-z ]+ \d+): An implementation MAY cache an? ([a-z ]+?) "
+                                                             r"against\b", lx.text, re.M)):
+        rest = core[2:]
+        if rest and rest[0] != "without":
+            raise Stop(phrase, "no reading after the cached result")
+        return Res("derived", phrase, {"cache": mm.group(2), "may": mm.group(1), "answer": True,
+                                       **({"without": " ".join(w for w in rest[1:] if w not in ("the", "seam", "'s"))}
+                                          if rest else {})})
+    if core[:1] == ["cached"] and (m := re.search(rf"^([A-Za-z ]+ \d+): An implementation MAY cache an? "
+                                                   rf"{re.escape(' '.join(core[1:]))}\b", lx.text, re.M)):
+        return Res("derived", phrase, {"cache": " ".join(core[1:]), "may": m.group(1)})
     # a value the app supplies at the seam: a Term defined `the <field> the app supplies at the seam` (Execution
     # Contract Logic confinement 3: the host injects it), naming the record's field it fills
     if s in lx.terms and (m := re.match(r"the ([a-z ]+?) the app supplies at the seam\b", lx.terms[s])) \
             and m.group(1) in lx.fields:
         return Res("constant", phrase, {"constant": "supplied", "term": s, "field": m.group(1)})
+    # `the proof the deployment supplies at the seam` (Actor Identity Operation 1): a field of the record named with the
+    # seam that supplies it, the rule itself saying so (Execution Contract Logic confinement 3)
+    if (m := re.fullmatch(r"([a-z ]+?) the (?:app|deployment|host) supplies at the seam", s)) and m.group(1) in lx.fields:
+        return Res("constant", phrase, {"constant": "supplied", "term": m.group(1), "field": m.group(1)})
     # a field of one <owner> per <noun>: `the <term> of <phrase>`, the Term defined `of a <noun>, ...` and its entry a
     # Field of another owner (Event Log's next sequence number, one for each stream); `EVERY <noun> other than X` names
     # every such field but X's
@@ -642,7 +670,8 @@ def owner_record(owner: list[str], lx: Lexicon) -> tuple[str, str | None] | None
     """The owner of a possessive: the record or the atom, with at most one state member before it
     (`a done task`). Answers (owner, state) or None."""
     core = strip_det(owner)[0]
-    if " ".join(core) in (lx.record, "atom"):
+    if " ".join(core) in (lx.record, "atom") or " ".join(core) in lx.identities:
+        # the page's own record, the atom, or another record an Identity rule names (Actor Identity's actor)
         return " ".join(core), None
     if len(core) == 2 and core[1] == lx.record and lx.members.get(core[0]) == lx.state:
         return lx.record, core[0]
@@ -655,6 +684,17 @@ def resolve_pred(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     if ws[-3:] == ["is", "not", "malformed"]:
         return Res("predicate", phrase, {"predicate": "malformed", "negated": True, "of": resolve(ws[:-3], lx, acts).__dict__})
     core, q = strip_det(list(ws))
+    # `a revocation status names the credential revoked` (Actor Identity Operation 36): a value of a Term the seam
+    # supplies says the named thing stands so, the last word what it says
+    if "names" in ws and len(ws) > ws.index("names") + 2:
+        i = ws.index("names")
+        subj = strip_det(ws[:i])[0]
+        if " ".join(subj) in lx.terms and ws[i + 1] not in ("no", "nothing") and ws[-1] not in lx.records.split():
+            try:
+                return Res("predicate", phrase, {"predicate": "names", "of": resolve(ws[:i], lx, acts).__dict__,
+                                                 "object": resolve(ws[i + 1:-1], lx, acts).__dict__, "as": ws[-1]})
+            except Stop:
+                pass  # another form reads it (Session's `the session token digest names no session`)
     st = None
     if ws[0] in ("a", "an", "no") and len(ws) > 3 and ws[2] == lx.record and ws[3] == "carries" \
             and lx.members.get(ws[1]) == lx.state:
@@ -832,7 +872,13 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
             # Concurrency 4): one new record for each of the calls together, as Grant concurrency 1's `in all` counts
             return [Res("lookup", parts[0], {"record": lx.record, "new": True, "in all": True,
                                              "count": {"two": 2, "three": 3}[head[0]]})]
-        if core and core[0] == lx.record and core[1:] in ([], ["per", "successful", "call"], ["in", "all"]):
+        # `EXACTLY ONE attestation per admitted attest`, `EXACTLY ONE actor per admitted call` (Actor Identity
+        # Operation 2, 43): an admitted call is a successful one (Execution Contract Read 4), and the record may be
+        # the page's other one (an Identity rule names it)
+        admitted = [["per", "admitted", "call"]] + [["per", "admitted"] + a.name.lower().split() for a in acts]
+        if core and core[0] in lx.identities and core[0] != lx.record and core[1:] in ([], *admitted):
+            return [Res("lookup", parts[0], {"record": core[0], "new": True, "quant": q})]
+        if core and core[0] == lx.record and core[1:] in ([], ["per", "successful", "call"], ["in", "all"], *admitted):
             # `EXACTLY ONE grant in all` (Permissions Grant concurrency 1): one record across the calls together
             out = [Res("lookup", parts[0], {"record": lx.record, "new": True, "quant": q,
                                             **({"in all": True} if core[1:] == ["in", "all"] else {})})]
@@ -969,7 +1015,17 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
             return {"pred": p.__dict__}
         elif f in ("CExists", "CExistsFor"):
             shapes.append(Res("predicate", "EXISTS", {"predicate": "exists"}))
-            args = [resolve(words_of(a), lx, acts) for a in n[1:]]
+            args = [resolve(words_of(a), lx, acts) for a in n[1:2]]
+            for a in n[2:]:
+                ws = words_of(a)
+                # `a cached verification result EXISTS for the attestation id and the registry view` (Actor Identity
+                # Verification caching 5): a cache's key of two parts, each resolved
+                if args and args[0].detail.get("cache") and "and" in ws:
+                    i = ws.index("and")
+                    parts = [resolve(ws[:i], lx, acts).__dict__, resolve(ws[i + 1:], lx, acts).__dict__]
+                    args.append(Res("key", " ".join(ws), {"parts": parts}))
+                else:
+                    args.append(resolve(ws, lx, acts))
             shapes.extend(args)
             return {"exists": [a.__dict__ for a in args]}
         else:
@@ -1095,6 +1151,27 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
             # answer holds, the fields of the record the action answers (Session Operation 19, 38, 52, 59, 63)
             shapes.append(Res("effect", v, {"modal": modal, "verb": v}))
             shapes.append(rc)
+            return
+        if v in ("consume", "read", "consult") and v in lx.record_verbs and v not in lx.effect_verbs and o:
+            # a record verb the page declares (Actor Identity's consume, read, consult) keeps the page's sense
+            # (GRACE-lang, the note to Closed vocabulary 35): what the call takes in at the seam, or a frame on what it
+            # never reads. Its object resolves as any phrase does, with `as of <field>` (Operation 42), `<X> the <Y>
+            # at the seam carries` (Operation 21) and `, for <phrase>` (Operation 21) read off it
+            ws, extra = list(o), {}
+            if "," in ws and ws[ws.index(",") + 1:ws.index(",") + 2] == ["for"]:
+                i = ws.index(",")
+                extra["for"] = resolve(ws[i + 2:], lx, acts).__dict__
+                ws = ws[:i]
+            if (p := split_at(ws, "as")) and p[1][:1] == ["of"]:
+                extra["as of"] = resolve(p[1][1:], lx, acts).__dict__
+                ws = p[0]
+            m = re.fullmatch(r"(.+?) (the [a-z ]+?) at the seam carries", " ".join(ws))
+            if m:
+                extra["carried by"] = resolve(m.group(2).split(), lx, acts).__dict__
+                ws = m.group(1).split()
+            obj = resolve(ws, lx, acts)
+            shapes.append(Res("effect", v, {"modal": modal, "verb": v, "seam": True}))
+            shapes.append(Res(obj.shape, obj.text, {**obj.detail, **extra}))
             return
         if v in lx.effect_verbs:
             shapes.append(Res("effect", v, {"modal": modal, "verb": v}))

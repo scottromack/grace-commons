@@ -20,8 +20,8 @@ const canon = (atom: Pick<Atom, "table" | "tables">, recs: Map<string, Rec[]>) =
   JSON.stringify(tablesOf(atom).map((t) => sorted(t, recs.get(t.name) ?? [])));
 // the values the app supplies at the seam, by the names the read plans take them under (runner.ts, Deps.seam)
 const seamNames = (atom: Pick<Atom, "plans">) =>
-  [...new Set(Object.values(atom.plans).flatMap((p) => p.reads.flatMap((r) =>
-    r.where.flatMap((c) => ("seam" in c.from ? [c.from.seam] : [])))))];
+  [...new Set(Object.values(atom.plans).flatMap((p) => [...p.reads.flatMap((r) =>
+    r.where.flatMap((c) => ("seam" in c.from ? [c.from.seam] : []))), ...(p.seam ?? [])]))];
 
 export function stored(atom: Omit<Atom, "rt" | "journal">, names: string[]) {
   const kind = process.env.GRACE_STORE ?? "memory";

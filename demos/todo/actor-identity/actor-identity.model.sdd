@@ -1,0 +1,15 @@
+# Built from library/atoms/actor-identity.idd at acccb2d9 by tools/grace/emit_demo.py; never edited.
+
+Spec: Attestation record (model)
+
+Owns:
+  ./actor-identity.model.ts
+  ./gen/actor_identity.ts
+
+Can modify:
+  ./actor-identity.model.ts
+  ./gen/actor_identity.ts
+
+Must:
+  Be built from library/atoms/actor-identity.idd at acccb2d9 and never edited: change the pattern and build again.
+

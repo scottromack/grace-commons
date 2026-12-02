@@ -22,7 +22,12 @@ or a field of a record another read of the same call found (the read it depends 
 is a fourth. Every other conjunct (a
 normalized match, a window) is decided by the generated code over what the read answers, which is at least every
 record that code can admit. A read whose arm carries no such condition, or whose value is none of the three, stops
-the lowering: it would read the whole table, and no rule of the atom asks that.
+the lowering: it would read the whole table, which only a rule answering EVERY record asks (Actor Identity's
+Operation 27, whose filter lowers to the literal true: a set read with no condition).
+
+A plan also lists, under `seam`, the values the app supplies at the seam that its action takes and no read's
+condition names (Actor Identity's registry answer, credential and proof checks, revocation instant): the runner
+hands them to the generated code by those names (runner.ts, Deps.seam).
 
 A read whose one condition is the key field is a key read (`find` on the key): the store answers the record or
 none, and the commit checks it is still that version, or still absent. Every other read is a set read: the store
@@ -103,6 +108,11 @@ def row_tables(page: Path, lw: Lowering) -> dict:
         key = LT.lower_camel(lw.lx.fields[noun])
         out[r["tag"]] = {"name": snake(r["records"]), "record": f"{owner} {noun}", "key": key,
                          "columns": columns(defs[r["type"]], defs, key), "read": {"records": r["records"]}}
+    for o, r in sorted(lw.others.items()):
+        # a record of its own beside the main one (Actor Identity's actor), keyed by its key field
+        key = LT.lower_camel(lw.lx.fields[r["key"]])
+        out[r["tag"]] = {"name": snake(r["records"]), "record": o, "key": key,
+                         "columns": columns(defs[r["type"]], defs, key), "read": {"records": r["records"]}}
     return out
 
 
@@ -130,6 +140,7 @@ class Plans:
         # a Read list of another table's rows -> (that table's tag, its row type)
         self.others = {lw.rows[k]["records"]: (lw.rows[k]["tag"], lw.rows[k]["type"]) for k in lw.rows
                        if lw.rows[k]["tag"] in (others or {})}
+        self.others.update({r["records"]: (r["tag"], r["type"]) for r in lw.others.values() if r["tag"] in (others or {})})
 
     def list_of(self, t: dict) -> str | None:
         """The Read list a term reads (`read.<records>`), the atom's records or another table's rows."""
@@ -148,7 +159,32 @@ class Plans:
         self.inputs, self.reads, self.bound = set(inputs), [], {}
         self.lets: dict[str, dict] = {}
         self.walk(term["body"], {})
-        return {"inputs": inputs, "reads": self.reads}
+        out = {"inputs": inputs, "reads": self.reads}
+        # the values the app supplies at the seam that the action takes (Actor Identity's registry answer and checks):
+        # the runner hands them in by these names (runner.ts, Deps.seam); plans() drops those a condition names
+        seam = self.seam_fields(term["body"])
+        if seam:
+            out["seam"] = seam
+        return out
+
+    def seam_fields(self, body) -> list[str]:
+        lw = self.lw
+        names = {LT.lower_camel(t) for t in lw.supplied} | {LT.lower_camel(t) for t in lw.seam_sets} \
+            | set(lw.seam_names.values())
+        found: set[str] = set()
+
+        def scan(x):
+            if isinstance(x, dict):
+                pr = x.get("project")
+                if isinstance(pr, dict) and pr.get("typeName") == lw.read_t and pr.get("fieldName") in names:
+                    found.add(pr["fieldName"])
+                for v in x.values():
+                    scan(v)
+            elif isinstance(x, list):
+                for v in x:
+                    scan(v)
+        scan(body)
+        return sorted(found)
 
     def walk(self, t, scope: dict):
         """scope: a variable bound to the record a read found -> that read's name."""
@@ -216,10 +252,16 @@ class Plans:
         other = self.others.get(lst)
         self.row_t = other[1] if other else self.lw.rec_t
         key = self.others_key[other[0]] if other else self.tbl["key"]
-        arms = [self.conjuncts(a, p, scope) for a in self.arms(lam["body"])]
-        for arm in arms:
-            if not arm:
-                raise NoForm(self.where, "a read of the records with no condition the store can take (a whole table)")
+        body = unannotate(lam["body"])
+        if body == {"literal": {"boolean": True}} and prim_name(f) == "lists.filter":
+            # `[Read] MUST answer EVERY attestation` (Actor Identity Operation 27, lower_actions.py): the rule asks for
+            # the whole table, a set read with no condition (store.ts readSet with no Eq answers every record)
+            arms = [[]]
+        else:
+            arms = [self.conjuncts(a, p, scope) for a in self.arms(lam["body"])]
+            for arm in arms:
+                if not arm:
+                    raise NoForm(self.where, "a read of the records with no condition the store can take (a whole table)")
         out = []
         for arm in arms:
             arm = sorted(arm, key=lambda c: (c["field"], json.dumps(c["from"], sort_keys=True)))
@@ -301,6 +343,13 @@ def plans(lw: Lowering, tbl: dict, others: dict | None = None, names: list[str] 
         name = d["term"]["name"].split(".")[-1]
         pl.where = name
         out[name] = pl.plan(d["term"])
+    # a seam value some read's condition already names reaches the runner by that name (Event Log's supplied stream)
+    taken = {c["from"]["seam"] for p in out.values() for r in p["reads"] for c in r["where"] if "seam" in c["from"]}
+    for p in out.values():
+        if "seam" in p:
+            p["seam"] = [f for f in p["seam"] if f not in taken]
+            if not p["seam"]:
+                del p["seam"]
     return out
 
 
