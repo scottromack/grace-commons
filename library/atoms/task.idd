@@ -365,8 +365,8 @@ Operation 61: IF no task EXISTS for the task id THEN [Reopen] MUST answer not-kn
 Operation 63: IF the task state EQUALS pending THEN [Reopen] MUST answer not-done.
 Operation 64: IF the task state EQUALS done AND the task's description matches a task in the active set of the task's list THEN [Reopen] MUST answer duplicate-active.
 Operation 65: [Reopen] MUST stand the task in pending.
-Operation 66: [Reopen] MUST take the completion instant AND the completer off the task.
-Operation 67: [Reopen] MUST NOT change a field other than completion instant AND completer.
+Operation 66: [Reopen] MUST replace the completion instant AND the completer with blank.
+Operation 67: [Reopen] MUST leave EVERY field of the task other than completion instant AND completer.
 ```
 
 | Call | Case | Answer | Effect on the tasks |
