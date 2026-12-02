@@ -80,7 +80,8 @@ async function tasksPiece(s: Screen, listId: string, message?: string) {
   );
 }
 
-/** A task's row: a checkbox, the task's words, an X, and nothing else (Scott, 2026-12-01 8:17 PM Central: "Usually a
+/** A task's row (its id, and its checkbox's, X's and dialog's, built from its task id: screen.sdd, the island rule; a
+ *  row's change morphs the piece in, so the person keeps their place): a checkbox, the task's words, an X, and nothing else (Scott, 2026-12-01 8:17 PM Central: "Usually a
  *  checkbox and X"). The checkbox is its form's own button, so it works with no script: Complete for a pending task,
  *  Reopen for a done one (Scott, 2026-12-01 8:26 PM Central: "of course, all ui stuff is undoable"). The X only
  *  opens the confirm dialog. */
@@ -90,10 +91,10 @@ function TaskItem({ t, listId, piece }: { t: any; listId: string; piece: string 
   const verb = done ? "reopen" : "complete";
   const confirmId = `confirm-delete-${t.taskId}`;
   return (
-    <li class={ui.item} data-task={t.taskId}>
+    <li id={`task-${t.taskId}`} class={ui.item} data-task={t.taskId}>
       <form method="post" action={`/tasks/${t.taskId}/${verb}?list=${listId}`}
-            fx-action={`/tasks/${t.taskId}/${verb}?list=${listId}`} fx-method="post" fx-target={`#${piece}`}>
-        <button role="checkbox" aria-checked={done ? "true" : "false"} aria-label={`${done ? "Reopen" : "Complete"}: ${t.description}`}
+            fx-action={`/tasks/${t.taskId}/${verb}?list=${listId}`} fx-method="post" fx-target={`#${piece}`} fx-swap="morph">
+        <button id={`check-${t.taskId}`} role="checkbox" aria-checked={done ? "true" : "false"} aria-label={`${done ? "Reopen" : "Complete"}: ${t.description}`}
                 class={ui.checkTarget}>
           <span data-state={state} class={ui.checkbox} aria-hidden="true">
             {done ? <svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg> : ""}
@@ -101,7 +102,7 @@ function TaskItem({ t, listId, piece }: { t: any; listId: string; piece: string 
         </button>
       </form>
       <span class={`flex-1 min-w-0 break-words${done ? " line-through text-muted-foreground" : ""}`}>{t.description}</span>
-      <button type="button" class={`${ui.button} ${ui.ghostIcon}`} aria-label={`Delete: ${t.description}`}
+      <button id={`delete-${t.taskId}`} type="button" class={`${ui.button} ${ui.ghostIcon}`} aria-label={`Delete: ${t.description}`}
               commandfor={confirmId} command="show-modal">
         <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
       </button>
@@ -109,7 +110,7 @@ function TaskItem({ t, listId, piece }: { t: any; listId: string; piece: string 
         <h2 id={`${confirmId}-title`} class={`${ui.cardHeader} ${ui.cardTitle}`}>Delete this task?</h2>
         <p class={`${ui.cardContent} text-sm text-muted-foreground`}>{t.description}</p>
         <form class={`${ui.cardContent} flex justify-end gap-2`} method="post" action={`/tasks/${t.taskId}/delete?list=${listId}`}
-              fx-action={`/tasks/${t.taskId}/delete?list=${listId}`} fx-method="post" fx-target={`#${piece}`}>
+              fx-action={`/tasks/${t.taskId}/delete?list=${listId}`} fx-method="post" fx-target={`#${piece}`} fx-swap="morph">
           <button type="button" class={`${ui.button} ${ui.outline}`} commandfor={confirmId} command="close">Cancel</button>
           <button class={`${ui.button} ${ui.destructive}`}>Delete</button>
         </form>
@@ -131,6 +132,8 @@ function Page({ title, children }: { title: string; children: Child }) {
         <link rel="apple-touch-icon" href="/icon-192.png" />
         <link rel="stylesheet" href="/screen.css" />
         <script src="/fixi.js" defer></script>
+        <script src="/idiomorph.js" defer></script>
+        <script src="/morph.js" defer></script>
         <script src="/guard.js" defer></script>
       </head>
       <body class="min-h-dvh bg-background text-foreground antialiased">

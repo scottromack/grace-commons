@@ -24,6 +24,8 @@ const files: Record<string, [string, string]> = {
   "/screen.css": ["./screen.built.css", "text/css"],
   "/guard.js": ["./guard.js", "text/javascript"],
   "/fixi.js": ["../node_modules/fixi-js/fixi.js", "text/javascript"],
+  "/idiomorph.js": ["../node_modules/idiomorph/dist/idiomorph.min.js", "text/javascript"],
+  "/morph.js": ["./morph.js", "text/javascript"],
   "/manifest.webmanifest": ["./manifest.webmanifest", "application/manifest+json"],
   "/icon.svg": ["./icon.svg", "image/svg+xml"],
   "/icon-192.png": ["./icon-192.png", "image/png"],

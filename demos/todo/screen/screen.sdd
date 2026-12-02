@@ -10,20 +10,26 @@ Owns:
   ./screen.tsx
   ./serve.ts
   ./guard.js
+  ./morph.js
   ./screen.css
   ./manifest.webmanifest
   ./icon.svg
   ./icon-192.png
   ./icon-512.png
   ./screen.test.tsx
+  ./browser.ts
+  ./morph.test.tsx
 
 Can modify:
   ./screen.tsx
   ./serve.ts
   ./guard.js
+  ./morph.js
   ./screen.css
   ./manifest.webmanifest
   ./screen.test.tsx
+  ./browser.ts
+  ./morph.test.tsx
 
 References:
   ../todo.sdd
@@ -53,6 +59,9 @@ Must:
   Make the X open the confirm dialog and post nothing itself; name it "Delete: " and the task's words; draw it in the page, with no icon font and no package.
   Give the checkbox and the X a touch target of at least 44 by 44 CSS pixels and a visible focus, reached by keyboard in the row's order.
   Render every piece that shows a read by one handler at its own address, answering the piece alone or inside the whole page, with the list it shows as its data-list attribute.
+  Give every island an id, and every row inside one, each built from the record it shows, so the server writes the same id every time and a redraw meets the same node (Scott, 2026-12-01 9:30 PM Central: "Yes I actually want IDs on any 'dynamic islands'"). An island is a piece of the page that changes without the page loading again. The list page has one island, the tasks piece, `tasks-<list id>`; inside it the add field `add-<list id>`, and for each task its row `task-<task id>`, the row's checkbox `check-<task id>`, its X `delete-<task id>` and its confirm dialog `confirm-delete-<task id>`.
+  Redraw the tasks piece after a row's change (Complete, Reopen, Delete) by morphing the reply into the piece, so the person keeps their place: the control they used, words typed in the add field and not yet sent, and a confirm dialog they have open. The morph is idiomorph, as its authors publish it, told to keep a dialog's open attribute and an input's typed value, which the server cannot know. An add's reply replaces the piece whole, so the add field empties once its words are saved.
+  Put keyboard focus back, after a call's reply, on the control that had it when the call began, found by its id, where focus has gone nowhere else meanwhile: the page's guard turns that control off, and the browser takes focus from a control it turns off.
   Turn off every control on the page that makes a call, from the tap until the reply.
   Ask before a delete in a dialog element of its own, with confirm and cancel, never a second tap.
   Give the controls `touch-action: manipulation`.

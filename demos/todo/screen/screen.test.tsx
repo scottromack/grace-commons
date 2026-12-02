@@ -1,6 +1,7 @@
 // ai-built: the list page's tests (screen.sdd), run on the memory store through the runner: the whole page and its
-// piece, the pessimistic reply, the refusal Scott named, the confirm, a task's row (a checkbox and an X), and the
-// wrapper-div rule.
+// piece, the pessimistic reply, the refusal Scott named, the confirm, a task's row (a checkbox and an X), the
+// wrapper-div rule, and an id on every island and every row in it. What a browser keeps across a redraw is
+// morph.test.tsx's.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MemoryStore } from "../store/memory.js";
@@ -92,26 +93,26 @@ test("a task's row is a checkbox, the task's words and an X, in that order, and 
   const r = row(await (await app.request(`/lists/${L}`)).text(), milk);
   assert.match(r, new RegExp(
     `^<form method="post" action="/tasks/${milk}/complete\\?list=${L}"[^>]*>` +
-    `<button role="checkbox" aria-checked="false" aria-label="Complete: Milk"[^>]*>.*?</button></form>` +
+    `<button id="check-[^"]+" role="checkbox" aria-checked="false" aria-label="Complete: Milk"[^>]*>.*?</button></form>` +
     `<span[^>]*>Milk</span>` +
-    `<button type="button"[^>]*aria-label="Delete: Milk"[^>]*command="show-modal"><svg[^>]*aria-hidden="true">.*?</svg></button>$`, "s"));
+    `<button id="delete-[^"]+" type="button"[^>]*aria-label="Delete: Milk"[^>]*command="show-modal"><svg[^>]*aria-hidden="true">.*?</svg></button>$`, "s"));
   assert.doesNotMatch(r, />Done<|>Complete<|>Delete</);
 });
 
 test("the checkbox posts Complete with no script, and a done task's box is checked and posts Reopen", async () => {
   const { app, L, milk, bread } = await seeded();
   const before = await (await app.request(`/lists/${L}`)).text();
-  assert.doesNotMatch(row(before, milk), /<button role="checkbox"[^>]*type=/);
-  assert.doesNotMatch(row(before, milk), /<button role="checkbox"[^>]*disabled=""/);
+  assert.doesNotMatch(row(before, milk), /<button id="check-[^"]+" role="checkbox"[^>]*type=/);
+  assert.doesNotMatch(row(before, milk), /<button id="check-[^"]+" role="checkbox"[^>]*disabled=""/);
   const plain = await post(app, `/tasks/${milk}/complete?list=${L}`, {}, {});
   assert.equal(plain.status, 303);
   assert.equal(plain.headers.get("location"), `/lists/${L}`);
   const after = await (await app.request(`/lists/${L}`)).text();
   assert.match(row(after, milk), new RegExp(`^<form method="post" action="/tasks/${milk}/reopen\\?list=${L}"`));
-  assert.match(row(after, milk), /<button role="checkbox" aria-checked="true" aria-label="Reopen: Milk"[^>]*><span data-state="checked"/);
+  assert.match(row(after, milk), /<button id="check-[^"]+" role="checkbox" aria-checked="true" aria-label="Reopen: Milk"[^>]*><span data-state="checked"/);
   assert.doesNotMatch(row(after, milk), /disabled=""/);
   assert.match(row(after, milk), /line-through[^>]*>Milk</);
-  assert.match(row(after, bread), /<button role="checkbox" aria-checked="false"[^>]*><span data-state="unchecked"/);
+  assert.match(row(after, bread), /<button id="check-[^"]+" role="checkbox" aria-checked="false"[^>]*><span data-state="unchecked"/);
 });
 
 test("the X posts nothing: only the dialog's Delete posts the delete", async () => {
@@ -149,7 +150,7 @@ test("unchecking a done task posts Reopen: the task is open again, its box unche
   await post(app, `/tasks/${milk}/complete?list=${L}`);
   const html = await (await post(app, `/tasks/${milk}/reopen?list=${L}`)).text();
   assert.equal(status(html), "");
-  assert.match(row(html, milk), /<button role="checkbox" aria-checked="false" aria-label="Complete: Milk"[^>]*><span data-state="unchecked"/);
+  assert.match(row(html, milk), /<button id="check-[^"]+" role="checkbox" aria-checked="false" aria-label="Complete: Milk"[^>]*><span data-state="unchecked"/);
   assert.doesNotMatch(row(html, milk), /line-through/);
 });
 
@@ -162,4 +163,30 @@ test("Reopen answered not-done shows Task already open; duplicate-active shows A
   const twice = await (await post(app, `/tasks/${milk}/reopen?list=${L}`)).text();
   assert.equal(status(twice), "Another open task already says that.");
   assert.match(row(twice, milk), /line-through[^>]*>Milk</);
+});
+
+test("every island carries an id, and every row in it, each built from its record and the same at every render", async () => {
+  const { app, L, milk, bread } = await seeded();
+  const get = async () => (await (await app.request(`/lists/${L}/tasks`, { headers: FX })).text());
+  const idsOf = (html: string) => [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+  const first = await get();
+  const want = [`tasks-${L}`, `add-${L}`];
+  for (const t of [milk, bread]) want.push(`task-${t}`, `check-${t}`, `delete-${t}`, `confirm-delete-${t}`, `confirm-delete-${t}-title`);
+  assert.deepEqual(idsOf(first).sort(), want.sort());
+  assert.deepEqual(idsOf(await get()), idsOf(first), "the server writes the same ids every time");
+  for (const t of [milk, bread]) assert.match(first, new RegExp(`<li id="task-${t}"[^>]*data-task="${t}"`));
+  // a change keeps every id the change does not take away: Complete keeps the row's and its checkbox's
+  const done = await (await post(app, `/tasks/${milk}/complete?list=${L}`)).text();
+  assert.deepEqual(idsOf(done), idsOf(first));
+  assert.match(done, new RegExp(`<button id="check-${milk}" role="checkbox" aria-checked="true"`));
+  // a row's change is morphed in; an add's reply replaces the piece, so its field empties
+  assert.equal((first.match(/fx-swap="morph"/g) ?? []).length, 4);
+  assert.doesNotMatch(/<form[^>]*fx-action="\/lists\/[^"]*\/tasks"[^>]*>/.exec(first)![0], /fx-swap/);
+});
+
+test("the page loads the morph after fixi, and the guard", async () => {
+  const { app, L } = await seeded();
+  const html = await (await app.request(`/lists/${L}`)).text();
+  const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(scripts, ["/fixi.js", "/idiomorph.js", "/morph.js", "/guard.js"]);
 });
