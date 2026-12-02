@@ -1,0 +1,380 @@
+(* Generated from library/atoms/task.idd by tools/grace/rocq_statements.py: one statement for each rule
+   of the form `[Action] MUST <effect>`, about the function Hydra's coder
+   printed (grace.task_service). Never edited: a statement changes only when its rule or the printer does. *)
+
+Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.
+Require Import grace.task grace.task_seam grace.task_service.
+
+(* State 5: IF the normalized description matches no task in the active set of the list id the call carries THEN [Add] MUST stamp addition instant from the injected now. *)
+Definition state_5 : Prop :=
+  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (listId : string) (description : string),
+    (* an admitted call *)
+    (* not Operation 39: the list id EQUALS blank *)
+    grace.task_seam.runtime_isBlank rt listId = false ->
+    (* not Operation 40: the list id is malformed *)
+    grace.task_seam.runtime_isMalformed rt listId = false ->
+    (* not Description 4: the normalized description EQUALS blank *)
+    grace.task_seam.runtime_isBlank rt (grace.task_seam.runtime_normalize rt description) = false ->
+    (* not Description 5: the description the call carries EXCEEDS the description cap *)
+    (Z.of_nat (String.length description) <= (grace.task_seam.runtime_descriptionCap rt))%Z ->
+    (* not Description 9: the description is malformed *)
+    grace.task_seam.runtime_isMalformed rt description = false ->
+    (* not Operation 60: the normalized description matches a task in the active set of the list id the call carries *)
+    ~ ((exists o : grace.task.Task, In o (grace.task_seam.read_tasks read) /\ grace.task.task_listId o = listId /\ grace.task.task_state o = (grace.task.TaskState_Pending tt) /\ grace.task_seam.runtime_normalize rt (grace.task_seam.runtime_normalize rt description) = grace.task_seam.runtime_normalize rt (grace.task.task_description o))) ->
+    exists out : grace.task_seam.AddOutcome,
+      grace.task_service.add rt read listId description = inr out /\
+      (* State 5: every task the call writes carries the addition instant it is given, and it writes one at least *)
+      (exists w : grace.task.Task, In (grace.task_seam.Write_Record w) (grace.task_seam.addOutcome_writes out)) /\
+      (forall w : grace.task.Task, In (grace.task_seam.Write_Record w) (grace.task_seam.addOutcome_writes out) -> grace.task.task_addedAt w = grace.task_seam.read_now read).
+
+(* State 6: IF the normalized new description DOES NOT EQUAL the task's description THEN [Edit] MUST stamp last edit instant from the injected now. *)
+Definition state_6 : Prop :=
+  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (taskId : string) (newDescription : string) (before after : list grace.task.Task) (task : grace.task.Task),
+    (* an admitted call *)
+    (* not Operation 35: the task id is malformed *)
+    grace.task_seam.runtime_isMalformed rt taskId = false ->
+    (* the task the call addresses: the first of the read's tasks that carries the task id the call carries *)
+    grace.task_seam.read_tasks read = before ++ task :: after ->
+    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
+    grace.task.task_taskId task = taskId ->
+    (* not Operation 8: the task state EQUALS done *)
+    grace.task.task_state task <> (grace.task.TaskState_Done tt) ->
+    (* not Operation 32: the task state EQUALS pending AND the normalized new description DOES NOT EQUAL the task's description AND the normalized new description EQUALS blank *)
+    ~ (grace.task.task_state task = (grace.task.TaskState_Pending tt) /\ (grace.task_seam.runtime_normalize rt newDescription) <> grace.task.task_description task /\ grace.task_seam.runtime_isBlank rt (grace.task_seam.runtime_normalize rt newDescription) = true) ->
+    (* not Operation 33: the task state EQUALS pending AND the new description the call carries EXCEEDS the description cap *)
+    ~ (grace.task.task_state task = (grace.task.TaskState_Pending tt) /\ (Z.of_nat (String.length newDescription) > (grace.task_seam.runtime_descriptionCap rt))%Z) ->
+    (* not Operation 34: the task state EQUALS pending AND the new description is malformed *)
+    ~ (grace.task.task_state task = (grace.task.TaskState_Pending tt) /\ grace.task_seam.runtime_isMalformed rt newDescription = true) ->
+    (* not Operation 9: the task state EQUALS pending AND the normalized new description matches another task in the active set of the task's list *)
+    ~ (grace.task.task_state task = (grace.task.TaskState_Pending tt) /\ (exists o : grace.task.Task, In o (grace.task_seam.read_tasks read) /\ grace.task.task_listId o = grace.task.task_listId task /\ grace.task.task_state o = (grace.task.TaskState_Pending tt) /\ grace.task.task_taskId o <> grace.task.task_taskId task /\ grace.task_seam.runtime_normalize rt (grace.task_seam.runtime_normalize rt newDescription) = grace.task_seam.runtime_normalize rt (grace.task.task_description o))) ->
+    (* State 6: the normalized new description DOES NOT EQUAL the task's description *)
+    (grace.task_seam.runtime_normalize rt newDescription) <> grace.task.task_description task ->
+    exists out : grace.task_seam.EditOutcome,
+      grace.task_service.edit rt read taskId newDescription = inr out /\
+      (* State 6: every task the call writes carries the last edit instant it is given, and it writes one at least *)
+      (exists w : grace.task.Task, In (grace.task_seam.Write_Record w) (grace.task_seam.editOutcome_writes out)) /\
+      (forall w : grace.task.Task, In (grace.task_seam.Write_Record w) (grace.task_seam.editOutcome_writes out) -> grace.task.task_lastEditedAt w = Some (grace.task_seam.read_now read)).
+
+(* State 7: [Complete] MUST stamp completion instant from the injected now. *)
+Definition state_7 : Prop :=
+  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (taskId : string) (completer : string) (before after : list grace.task.Task) (task : grace.task.Task),
+    (* an admitted call *)
+    (* not Operation 42: the completer EQUALS blank *)
+    grace.task_seam.runtime_isBlank rt completer = false ->
+    (* not Operation 43: the completer is malformed *)
+    grace.task_seam.runtime_isMalformed rt completer = false ->
+    (* not Operation 36: the task id is malformed *)
+    grace.task_seam.runtime_isMalformed rt taskId = false ->
+    (* the task the call addresses: the first of the read's tasks that carries the task id the call carries *)
+    grace.task_seam.read_tasks read = before ++ task :: after ->
+    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
+    grace.task.task_taskId task = taskId ->
+    (* not Operation 16: the task state EQUALS done *)
+    grace.task.task_state task <> (grace.task.TaskState_Done tt) ->
+    exists out : grace.task_seam.CompleteOutcome,
+      grace.task_service.complete rt read taskId completer = inr out /\
+      (* State 7: every task the call writes carries the completion instant it is given, and it writes one at least *)
+      (exists w : grace.task.Task, In (grace.task_seam.Write_Record w) (grace.task_seam.completeOutcome_writes out)) /\
+      (forall w : grace.task.Task, In (grace.task_seam.Write_Record w) (grace.task_seam.completeOutcome_writes out) -> grace.task.task_completedAt w = Some (grace.task_seam.read_now read)).
+
+(* Operation 48, for [Add]: [Add], [Edit], [Complete] and [Delete] MUST append one task events record through the atom's journal need for EVERY admitted call that is no matched add. *)
+Definition operation_48_add : Prop :=
+  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (listId : string) (description : string),
+    (* an admitted call *)
+    (* not Operation 39: the list id EQUALS blank *)
+    grace.task_seam.runtime_isBlank rt listId = false ->
+    (* not Operation 40: the list id is malformed *)
+    grace.task_seam.runtime_isMalformed rt listId = false ->
+    (* not Description 4: the normalized description EQUALS blank *)
+    grace.task_seam.runtime_isBlank rt (grace.task_seam.runtime_normalize rt description) = false ->
+    (* not Description 5: the description the call carries EXCEEDS the description cap *)
+    (Z.of_nat (String.length description) <= (grace.task_seam.runtime_descriptionCap rt))%Z ->
+    (* not Description 9: the description is malformed *)
+    grace.task_seam.runtime_isMalformed rt description = false ->
+    (* not Operation 60: the normalized description matches a task in the active set of the list id the call carries *)
+    ~ ((exists o : grace.task.Task, In o (grace.task_seam.read_tasks read) /\ grace.task.task_listId o = listId /\ grace.task.task_state o = (grace.task.TaskState_Pending tt) /\ grace.task_seam.runtime_normalize rt (grace.task_seam.runtime_normalize rt description) = grace.task_seam.runtime_normalize rt (grace.task.task_description o))) ->
+    exists out : grace.task_seam.AddOutcome,
+      grace.task_service.add rt read listId description = inr out /\
+      (* Operation 48: the call appends exactly one task events record *)
+      List.length (List.filter (fun w => match w with grace.task_seam.Write_Append _ => true | _ => false end) (grace.task_seam.addOutcome_writes out)) = 1.
+
+(* Operation 48, for [Edit]: [Add], [Edit], [Complete] and [Delete] MUST append one task events record through the atom's journal need for EVERY admitted call that is no matched add. *)
+Definition operation_48_edit : Prop :=
+  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (taskId : string) (newDescription : string) (before after : list grace.task.Task) (task : grace.task.Task),
+    (* an admitted call *)
+    (* not Operation 35: the task id is malformed *)
+    grace.task_seam.runtime_isMalformed rt taskId = false ->
+    (* the task the call addresses: the first of the read's tasks that carries the task id the call carries *)
+    grace.task_seam.read_tasks read = before ++ task :: after ->
+    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
+    grace.task.task_taskId task = taskId ->
+    (* not Operation 8: the task state EQUALS done *)
+    grace.task.task_state task <> (grace.task.TaskState_Done tt) ->
+    (* not Operation 32: the task state EQUALS pending AND the normalized new description DOES NOT EQUAL the task's description AND the normalized new description EQUALS blank *)
+    ~ (grace.task.task_state task = (grace.task.TaskState_Pending tt) /\ (grace.task_seam.runtime_normalize rt newDescription) <> grace.task.task_description task /\ grace.task_seam.runtime_isBlank rt (grace.task_seam.runtime_normalize rt newDescription) = true) ->
+    (* not Operation 33: the task state EQUALS pending AND the new description the call carries EXCEEDS the description cap *)
+    ~ (grace.task.task_state task = (grace.task.TaskState_Pending tt) /\ (Z.of_nat (String.length newDescription) > (grace.task_seam.runtime_descriptionCap rt))%Z) ->
+    (* not Operation 34: the task state EQUALS pending AND the new description is malformed *)
+    ~ (grace.task.task_state task = (grace.task.TaskState_Pending tt) /\ grace.task_seam.runtime_isMalformed rt newDescription = true) ->
+    (* not Operation 9: the task state EQUALS pending AND the normalized new description matches another task in the active set of the task's list *)
+    ~ (grace.task.task_state task = (grace.task.TaskState_Pending tt) /\ (exists o : grace.task.Task, In o (grace.task_seam.read_tasks read) /\ grace.task.task_listId o = grace.task.task_listId task /\ grace.task.task_state o = (grace.task.TaskState_Pending tt) /\ grace.task.task_taskId o <> grace.task.task_taskId task /\ grace.task_seam.runtime_normalize rt (grace.task_seam.runtime_normalize rt newDescription) = grace.task_seam.runtime_normalize rt (grace.task.task_description o))) ->
+    exists out : grace.task_seam.EditOutcome,
+      grace.task_service.edit rt read taskId newDescription = inr out /\
+      (* Operation 48: the call appends exactly one task events record *)
+      List.length (List.filter (fun w => match w with grace.task_seam.Write_Append _ => true | _ => false end) (grace.task_seam.editOutcome_writes out)) = 1.
+
+(* Operation 48, for [Complete]: [Add], [Edit], [Complete] and [Delete] MUST append one task events record through the atom's journal need for EVERY admitted call that is no matched add. *)
+Definition operation_48_complete : Prop :=
+  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (taskId : string) (completer : string) (before after : list grace.task.Task) (task : grace.task.Task),
+    (* an admitted call *)
+    (* not Operation 42: the completer EQUALS blank *)
+    grace.task_seam.runtime_isBlank rt completer = false ->
+    (* not Operation 43: the completer is malformed *)
+    grace.task_seam.runtime_isMalformed rt completer = false ->
+    (* not Operation 36: the task id is malformed *)
+    grace.task_seam.runtime_isMalformed rt taskId = false ->
+    (* the task the call addresses: the first of the read's tasks that carries the task id the call carries *)
+    grace.task_seam.read_tasks read = before ++ task :: after ->
+    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
+    grace.task.task_taskId task = taskId ->
+    (* not Operation 16: the task state EQUALS done *)
+    grace.task.task_state task <> (grace.task.TaskState_Done tt) ->
+    exists out : grace.task_seam.CompleteOutcome,
+      grace.task_service.complete rt read taskId completer = inr out /\
+      (* Operation 48: the call appends exactly one task events record *)
+      List.length (List.filter (fun w => match w with grace.task_seam.Write_Append _ => true | _ => false end) (grace.task_seam.completeOutcome_writes out)) = 1.
+
+(* Operation 48, for [Delete]: [Add], [Edit], [Complete] and [Delete] MUST append one task events record through the atom's journal need for EVERY admitted call that is no matched add. *)
+Definition operation_48_delete : Prop :=
+  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (taskId : string) (before after : list grace.task.Task) (task : grace.task.Task),
+    (* an admitted call *)
+    (* not Operation 37: the task id is malformed *)
+    grace.task_seam.runtime_isMalformed rt taskId = false ->
+    (* the task the call addresses: the first of the read's tasks that carries the task id the call carries *)
+    grace.task_seam.read_tasks read = before ++ task :: after ->
+    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
+    grace.task.task_taskId task = taskId ->
+    exists out : grace.task_seam.DeleteOutcome,
+      grace.task_service.delete rt read taskId = inr out /\
+      (* Operation 48: the call appends exactly one task events record *)
+      List.length (List.filter (fun w => match w with grace.task_seam.Write_Append _ => true | _ => false end) (grace.task_seam.deleteOutcome_writes out)) = 1.
+
+(* Operation 1: IF the normalized description matches no task in the active set of the list id the call carries THEN [Add] MUST record EXACTLY ONE task per successful call, the task carrying the normalized description. *)
+Definition operation_1 : Prop :=
+  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (listId : string) (description : string),
+    (* an admitted call *)
+    (* not Operation 39: the list id EQUALS blank *)
+    grace.task_seam.runtime_isBlank rt listId = false ->
+    (* not Operation 40: the list id is malformed *)
+    grace.task_seam.runtime_isMalformed rt listId = false ->
+    (* not Description 4: the normalized description EQUALS blank *)
+    grace.task_seam.runtime_isBlank rt (grace.task_seam.runtime_normalize rt description) = false ->
+    (* not Description 5: the description the call carries EXCEEDS the description cap *)
+    (Z.of_nat (String.length description) <= (grace.task_seam.runtime_descriptionCap rt))%Z ->
+    (* not Description 9: the description is malformed *)
+    grace.task_seam.runtime_isMalformed rt description = false ->
+    (* not Operation 60: the normalized description matches a task in the active set of the list id the call carries *)
+    ~ ((exists o : grace.task.Task, In o (grace.task_seam.read_tasks read) /\ grace.task.task_listId o = listId /\ grace.task.task_state o = (grace.task.TaskState_Pending tt) /\ grace.task_seam.runtime_normalize rt (grace.task_seam.runtime_normalize rt description) = grace.task_seam.runtime_normalize rt (grace.task.task_description o))) ->
+    exists out : grace.task_seam.AddOutcome,
+      grace.task_service.add rt read listId description = inr out /\
+      (* Operation 1: the call writes exactly one task, carrying the description it is given *)
+      List.length (List.filter (fun w => match w with grace.task_seam.Write_Record _ => true | _ => false end) (grace.task_seam.addOutcome_writes out)) = 1 /\
+      (forall w : grace.task.Task, In (grace.task_seam.Write_Record w) (grace.task_seam.addOutcome_writes out) -> grace.task.task_description w = (grace.task_seam.runtime_normalize rt description)).
+
+(* Operation 2: [Add] MUST stand the task in pending. *)
+Definition operation_2 : Prop :=
+  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (listId : string) (description : string),
+    (* an admitted call *)
+    (* not Operation 39: the list id EQUALS blank *)
+    grace.task_seam.runtime_isBlank rt listId = false ->
+    (* not Operation 40: the list id is malformed *)
+    grace.task_seam.runtime_isMalformed rt listId = false ->
+    (* not Description 4: the normalized description EQUALS blank *)
+    grace.task_seam.runtime_isBlank rt (grace.task_seam.runtime_normalize rt description) = false ->
+    (* not Description 5: the description the call carries EXCEEDS the description cap *)
+    (Z.of_nat (String.length description) <= (grace.task_seam.runtime_descriptionCap rt))%Z ->
+    (* not Description 9: the description is malformed *)
+    grace.task_seam.runtime_isMalformed rt description = false ->
+    (* not Operation 60: the normalized description matches a task in the active set of the list id the call carries *)
+    ~ ((exists o : grace.task.Task, In o (grace.task_seam.read_tasks read) /\ grace.task.task_listId o = listId /\ grace.task.task_state o = (grace.task.TaskState_Pending tt) /\ grace.task_seam.runtime_normalize rt (grace.task_seam.runtime_normalize rt description) = grace.task_seam.runtime_normalize rt (grace.task.task_description o))) ->
+    exists out : grace.task_seam.AddOutcome,
+      grace.task_service.add rt read listId description = inr out /\
+      (* Operation 2: every task the call writes stands in pending, and it writes one at least *)
+      (exists w : grace.task.Task, In (grace.task_seam.Write_Record w) (grace.task_seam.addOutcome_writes out)) /\
+      (forall w : grace.task.Task, In (grace.task_seam.Write_Record w) (grace.task_seam.addOutcome_writes out) -> grace.task.task_state w = (grace.task.TaskState_Pending tt)).
+
+(* Operation 38: [Add] MUST give the task the list id the call carries. *)
+Definition operation_38 : Prop :=
+  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (listId : string) (description : string),
+    (* an admitted call *)
+    (* not Operation 39: the list id EQUALS blank *)
+    grace.task_seam.runtime_isBlank rt listId = false ->
+    (* not Operation 40: the list id is malformed *)
+    grace.task_seam.runtime_isMalformed rt listId = false ->
+    (* not Description 4: the normalized description EQUALS blank *)
+    grace.task_seam.runtime_isBlank rt (grace.task_seam.runtime_normalize rt description) = false ->
+    (* not Description 5: the description the call carries EXCEEDS the description cap *)
+    (Z.of_nat (String.length description) <= (grace.task_seam.runtime_descriptionCap rt))%Z ->
+    (* not Description 9: the description is malformed *)
+    grace.task_seam.runtime_isMalformed rt description = false ->
+    (* not Operation 60: the normalized description matches a task in the active set of the list id the call carries *)
+    ~ ((exists o : grace.task.Task, In o (grace.task_seam.read_tasks read) /\ grace.task.task_listId o = listId /\ grace.task.task_state o = (grace.task.TaskState_Pending tt) /\ grace.task_seam.runtime_normalize rt (grace.task_seam.runtime_normalize rt description) = grace.task_seam.runtime_normalize rt (grace.task.task_description o))) ->
+    exists out : grace.task_seam.AddOutcome,
+      grace.task_service.add rt read listId description = inr out /\
+      (* Operation 38: every task the call writes carries the list id it is given, and it writes one at least *)
+      (exists w : grace.task.Task, In (grace.task_seam.Write_Record w) (grace.task_seam.addOutcome_writes out)) /\
+      (forall w : grace.task.Task, In (grace.task_seam.Write_Record w) (grace.task_seam.addOutcome_writes out) -> grace.task.task_listId w = listId).
+
+(* Operation 13: IF the normalized new description DOES NOT EQUAL the task's description THEN [Edit] MUST replace the task's description with the normalized new description. *)
+Definition operation_13 : Prop :=
+  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (taskId : string) (newDescription : string) (before after : list grace.task.Task) (task : grace.task.Task),
+    (* an admitted call *)
+    (* not Operation 35: the task id is malformed *)
+    grace.task_seam.runtime_isMalformed rt taskId = false ->
+    (* the task the call addresses: the first of the read's tasks that carries the task id the call carries *)
+    grace.task_seam.read_tasks read = before ++ task :: after ->
+    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
+    grace.task.task_taskId task = taskId ->
+    (* not Operation 8: the task state EQUALS done *)
+    grace.task.task_state task <> (grace.task.TaskState_Done tt) ->
+    (* not Operation 32: the task state EQUALS pending AND the normalized new description DOES NOT EQUAL the task's description AND the normalized new description EQUALS blank *)
+    ~ (grace.task.task_state task = (grace.task.TaskState_Pending tt) /\ (grace.task_seam.runtime_normalize rt newDescription) <> grace.task.task_description task /\ grace.task_seam.runtime_isBlank rt (grace.task_seam.runtime_normalize rt newDescription) = true) ->
+    (* not Operation 33: the task state EQUALS pending AND the new description the call carries EXCEEDS the description cap *)
+    ~ (grace.task.task_state task = (grace.task.TaskState_Pending tt) /\ (Z.of_nat (String.length newDescription) > (grace.task_seam.runtime_descriptionCap rt))%Z) ->
+    (* not Operation 34: the task state EQUALS pending AND the new description is malformed *)
+    ~ (grace.task.task_state task = (grace.task.TaskState_Pending tt) /\ grace.task_seam.runtime_isMalformed rt newDescription = true) ->
+    (* not Operation 9: the task state EQUALS pending AND the normalized new description matches another task in the active set of the task's list *)
+    ~ (grace.task.task_state task = (grace.task.TaskState_Pending tt) /\ (exists o : grace.task.Task, In o (grace.task_seam.read_tasks read) /\ grace.task.task_listId o = grace.task.task_listId task /\ grace.task.task_state o = (grace.task.TaskState_Pending tt) /\ grace.task.task_taskId o <> grace.task.task_taskId task /\ grace.task_seam.runtime_normalize rt (grace.task_seam.runtime_normalize rt newDescription) = grace.task_seam.runtime_normalize rt (grace.task.task_description o))) ->
+    (* Operation 13: the normalized new description DOES NOT EQUAL the task's description *)
+    (grace.task_seam.runtime_normalize rt newDescription) <> grace.task.task_description task ->
+    exists out : grace.task_seam.EditOutcome,
+      grace.task_service.edit rt read taskId newDescription = inr out /\
+      (* Operation 13: every task the call writes carries the description it is given, and it writes one at least *)
+      (exists w : grace.task.Task, In (grace.task_seam.Write_Record w) (grace.task_seam.editOutcome_writes out)) /\
+      (forall w : grace.task.Task, In (grace.task_seam.Write_Record w) (grace.task_seam.editOutcome_writes out) -> grace.task.task_description w = (grace.task_seam.runtime_normalize rt newDescription)).
+
+(* Operation 14: [Edit] MUST leave the task standing in pending. *)
+Definition operation_14 : Prop :=
+  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (taskId : string) (newDescription : string) (before after : list grace.task.Task) (task : grace.task.Task),
+    (* an admitted call *)
+    (* not Operation 35: the task id is malformed *)
+    grace.task_seam.runtime_isMalformed rt taskId = false ->
+    (* the task the call addresses: the first of the read's tasks that carries the task id the call carries *)
+    grace.task_seam.read_tasks read = before ++ task :: after ->
+    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
+    grace.task.task_taskId task = taskId ->
+    (* not Operation 8: the task state EQUALS done *)
+    grace.task.task_state task <> (grace.task.TaskState_Done tt) ->
+    (* not Operation 32: the task state EQUALS pending AND the normalized new description DOES NOT EQUAL the task's description AND the normalized new description EQUALS blank *)
+    ~ (grace.task.task_state task = (grace.task.TaskState_Pending tt) /\ (grace.task_seam.runtime_normalize rt newDescription) <> grace.task.task_description task /\ grace.task_seam.runtime_isBlank rt (grace.task_seam.runtime_normalize rt newDescription) = true) ->
+    (* not Operation 33: the task state EQUALS pending AND the new description the call carries EXCEEDS the description cap *)
+    ~ (grace.task.task_state task = (grace.task.TaskState_Pending tt) /\ (Z.of_nat (String.length newDescription) > (grace.task_seam.runtime_descriptionCap rt))%Z) ->
+    (* not Operation 34: the task state EQUALS pending AND the new description is malformed *)
+    ~ (grace.task.task_state task = (grace.task.TaskState_Pending tt) /\ grace.task_seam.runtime_isMalformed rt newDescription = true) ->
+    (* not Operation 9: the task state EQUALS pending AND the normalized new description matches another task in the active set of the task's list *)
+    ~ (grace.task.task_state task = (grace.task.TaskState_Pending tt) /\ (exists o : grace.task.Task, In o (grace.task_seam.read_tasks read) /\ grace.task.task_listId o = grace.task.task_listId task /\ grace.task.task_state o = (grace.task.TaskState_Pending tt) /\ grace.task.task_taskId o <> grace.task.task_taskId task /\ grace.task_seam.runtime_normalize rt (grace.task_seam.runtime_normalize rt newDescription) = grace.task_seam.runtime_normalize rt (grace.task.task_description o))) ->
+    exists out : grace.task_seam.EditOutcome,
+      grace.task_service.edit rt read taskId newDescription = inr out /\
+      (* Operation 14: every task the call writes stands in pending *)
+      (forall w : grace.task.Task, In (grace.task_seam.Write_Record w) (grace.task_seam.editOutcome_writes out) -> grace.task.task_state w = (grace.task.TaskState_Pending tt)).
+
+(* Operation 17: [Complete] MUST stand the task in done. *)
+Definition operation_17 : Prop :=
+  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (taskId : string) (completer : string) (before after : list grace.task.Task) (task : grace.task.Task),
+    (* an admitted call *)
+    (* not Operation 42: the completer EQUALS blank *)
+    grace.task_seam.runtime_isBlank rt completer = false ->
+    (* not Operation 43: the completer is malformed *)
+    grace.task_seam.runtime_isMalformed rt completer = false ->
+    (* not Operation 36: the task id is malformed *)
+    grace.task_seam.runtime_isMalformed rt taskId = false ->
+    (* the task the call addresses: the first of the read's tasks that carries the task id the call carries *)
+    grace.task_seam.read_tasks read = before ++ task :: after ->
+    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
+    grace.task.task_taskId task = taskId ->
+    (* not Operation 16: the task state EQUALS done *)
+    grace.task.task_state task <> (grace.task.TaskState_Done tt) ->
+    exists out : grace.task_seam.CompleteOutcome,
+      grace.task_service.complete rt read taskId completer = inr out /\
+      (* Operation 17: every task the call writes stands in done, and it writes one at least *)
+      (exists w : grace.task.Task, In (grace.task_seam.Write_Record w) (grace.task_seam.completeOutcome_writes out)) /\
+      (forall w : grace.task.Task, In (grace.task_seam.Write_Record w) (grace.task_seam.completeOutcome_writes out) -> grace.task.task_state w = (grace.task.TaskState_Done tt)).
+
+(* Operation 41: [Complete] MUST give the task the completer the call carries. *)
+Definition operation_41 : Prop :=
+  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (taskId : string) (completer : string) (before after : list grace.task.Task) (task : grace.task.Task),
+    (* an admitted call *)
+    (* not Operation 42: the completer EQUALS blank *)
+    grace.task_seam.runtime_isBlank rt completer = false ->
+    (* not Operation 43: the completer is malformed *)
+    grace.task_seam.runtime_isMalformed rt completer = false ->
+    (* not Operation 36: the task id is malformed *)
+    grace.task_seam.runtime_isMalformed rt taskId = false ->
+    (* the task the call addresses: the first of the read's tasks that carries the task id the call carries *)
+    grace.task_seam.read_tasks read = before ++ task :: after ->
+    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
+    grace.task.task_taskId task = taskId ->
+    (* not Operation 16: the task state EQUALS done *)
+    grace.task.task_state task <> (grace.task.TaskState_Done tt) ->
+    exists out : grace.task_seam.CompleteOutcome,
+      grace.task_service.complete rt read taskId completer = inr out /\
+      (* Operation 41: every task the call writes carries the completer it is given, and it writes one at least *)
+      (exists w : grace.task.Task, In (grace.task_seam.Write_Record w) (grace.task_seam.completeOutcome_writes out)) /\
+      (forall w : grace.task.Task, In (grace.task_seam.Write_Record w) (grace.task_seam.completeOutcome_writes out) -> grace.task.task_completedBy w = Some (completer)).
+
+(* Operation 19: [Delete] MUST take a pending task out of the tasks. *)
+Definition operation_19 : Prop :=
+  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (taskId : string) (before after : list grace.task.Task) (task : grace.task.Task),
+    (* an admitted call *)
+    (* not Operation 37: the task id is malformed *)
+    grace.task_seam.runtime_isMalformed rt taskId = false ->
+    (* the task the call addresses: the first of the read's tasks that carries the task id the call carries *)
+    grace.task_seam.read_tasks read = before ++ task :: after ->
+    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
+    grace.task.task_taskId task = taskId ->
+    (* Operation 19: the task is pending *)
+    grace.task.task_state task = (grace.task.TaskState_Pending tt) ->
+    exists out : grace.task_seam.DeleteOutcome,
+      grace.task_service.delete rt read taskId = inr out /\
+      (* Operation 19: the call takes the task it addresses out *)
+      In (grace.task_seam.Write_TakeOut (grace.task.task_taskId task)) (grace.task_seam.deleteOutcome_writes out).
+
+(* Operation 20: [Delete] MUST take a done task out of the tasks. *)
+Definition operation_20 : Prop :=
+  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (taskId : string) (before after : list grace.task.Task) (task : grace.task.Task),
+    (* an admitted call *)
+    (* not Operation 37: the task id is malformed *)
+    grace.task_seam.runtime_isMalformed rt taskId = false ->
+    (* the task the call addresses: the first of the read's tasks that carries the task id the call carries *)
+    grace.task_seam.read_tasks read = before ++ task :: after ->
+    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
+    grace.task.task_taskId task = taskId ->
+    (* Operation 20: the task is done *)
+    grace.task.task_state task = (grace.task.TaskState_Done tt) ->
+    exists out : grace.task_seam.DeleteOutcome,
+      grace.task_service.delete rt read taskId = inr out /\
+      (* Operation 20: the call takes the task it addresses out *)
+      In (grace.task_seam.Write_TakeOut (grace.task.task_taskId task)) (grace.task_seam.deleteOutcome_writes out).
+
+(* Operation 50: [Delete List Tasks] MUST take EVERY task carrying the list id out of the tasks, pending AND done. *)
+Definition operation_50 : Prop :=
+  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (listId : string),
+    (* an admitted call *)
+    (* not Operation 52: no task carries the list id *)
+    (exists o : grace.task.Task, In o (grace.task_seam.read_tasks read) /\ grace.task.task_listId o = listId) ->
+    exists out : grace.task_seam.DeleteListTasksOutcome,
+      grace.task_service.deleteListTasks rt read listId = inr out /\
+      (* Operation 50: every task the read holds that carries the list id the call carries is taken out *)
+      (forall t : grace.task.Task, In t (grace.task_seam.read_tasks read) -> grace.task.task_listId t = listId -> In (grace.task_seam.Write_TakeOut (grace.task.task_taskId t)) (grace.task_seam.deleteListTasksOutcome_writes out)).
+
+(* Operation 53: IF a task carries the list id THEN [Delete List Tasks] MUST append one task events record through the atom's journal need for EVERY task the call takes out. *)
+Definition operation_53 : Prop :=
+  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (listId : string),
+    (* an admitted call *)
+    (* not Operation 52: no task carries the list id *)
+    (exists o : grace.task.Task, In o (grace.task_seam.read_tasks read) /\ grace.task.task_listId o = listId) ->
+    exists out : grace.task_seam.DeleteListTasksOutcome,
+      grace.task_service.deleteListTasks rt read listId = inr out /\
+      (* Operation 53: one task events record for every task the call takes out, and as many *)
+      List.length (List.filter (fun w => match w with grace.task_seam.Write_Append _ => true | _ => false end) (grace.task_seam.deleteListTasksOutcome_writes out)) = List.length (List.filter (fun w => match w with grace.task_seam.Write_TakeOut _ => true | _ => false end) (grace.task_seam.deleteListTasksOutcome_writes out)) /\
+      (forall k : string, In (grace.task_seam.Write_TakeOut k) (grace.task_seam.deleteListTasksOutcome_writes out) -> exists e, In (grace.task_seam.Write_Append e) (grace.task_seam.deleteListTasksOutcome_writes out) /\ grace.task.task_taskId (grace.task_seam.event_task e) = k).

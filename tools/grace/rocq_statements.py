@@ -1,22 +1,42 @@
 #!/usr/bin/env python3
-"""The statement printer, one form: from a rule's resolved tree, the Rocq statement about the function Hydra's
+"""The statement printer, one form at a time: from a rule's resolved tree, the Rocq statement about the function Hydra's
 coder printed for the rule's action (unit `proof: the statement is generated, tried on Task's refusals`;
 assets/design/grammar-tree.md, *The Rocq route after its first proof*). A statement is generated and never
 written: one statement form is designed once for each form of rule, and every rule of that form reuses it.
 
     python3 tools/grace/rocq_statements.py library/atoms/task.idd <printed coq root> [--out <file.v>]
-                                           [--pretest <json>] [--json]
+                                           [--out-dir <dir>] [--pretest <json>] [--json]
 
 <printed coq root> is the folder Hydra's coder printed the atom's modules into (`grace/<atom>.v`,
 `grace/<atom>_seam.v`, `grace/<atom>_service.v`). Every name a statement uses is read there: a name the printed
 modules do not define stops that rule, and the rule is reported `unstated` with why. Nothing is guessed.
 
-The one form printed: `IF <condition> THEN [Action] MUST answer <refusal>`, where the refusal is one the action's
-refuses line lists. Its statement: for every call, where no refusal the refuses line lists before this one holds
-(Execution Contract, the refusal order), the condition holds, and the record the condition reads is the one the
-call's key addresses, the printed function answers that refusal, the left side of its answer, which carries no
-write. A refusal listed before it is assumed not to hold; another rule answering the same refusal is not, since
-the answer is the same whichever of them holds, so the statement says more.
+Four forms are printed, each to a module of its own (`--out-dir`: <atom>_statements.v and
+<atom>_effect_statements.v, _answer_statements.v, _frame_statements.v; `--out <file>` writes the first alone):
+
+- `IF <condition> THEN [Action] MUST answer <refusal>` (unit `proof: the statement is generated, tried on Task's
+  refusals`): for every call where no refusal the refuses line lists before this one holds (Execution Contract,
+  the refusal order), the condition holds, and the record the condition reads is the one the call's key addresses,
+  the printed function answers that refusal, the left side of its answer, which carries no write. A refusal listed
+  before it is assumed not to hold; another rule answering the same refusal is not, since the answer is the same
+  whichever of them holds, so the statement says more.
+- `[Action] MUST <effect>` (unit `proof: Task's other forms, one at a time`), the effect verbs stand, leave, give,
+  stamp, replace, record, take out and append: for every admitted call (no refusal of the action holds, no
+  `IF <condition> THEN [Action] MUST NOT write` of the action holds, and the rule's own condition holds) the
+  function answers its right side, and its writes have the effect: every record it writes carries the value and
+  it writes one at least (stand, give, stamp, replace), every record it writes carries it (leave, which asks no
+  write), exactly one record carrying it (record ... EXACTLY ONE), the addressed record's key or every key the
+  rule ranges over among its take outs (take out), exactly one append, or as many appends as take outs, each take
+  out's record carried by one (append). Nothing is said of the order of the writes.
+- `[Action] MUST answer <its answer or fields>`: for every admitted call (no refusal holds, and the condition), the
+  function answers its right side, and that answer is the member (`ok`) or carries the named fields of the record
+  the call addresses.
+- `[Action] MUST NOT <verb>`: for every call where the condition holds, if the function answers its right side,
+  that answer writes nothing (write), or every record it writes keeps the field the record had (stamp). A refusal
+  writes nothing by its form, so the statement ranges over every call.
+
+An action whose printed function is Hydra's `hydra_fix` of its body is refused: no equation unfolds `hydra_fix`,
+and Rocq proves False from it, so nothing may rest on it.
 
 How each piece of a condition reads in Rocq, the Execution Contract's layer and nothing of one atom:
 - an input is the function's parameter of the same name; a field of the addressed record is the record's field;
@@ -46,6 +66,12 @@ import resolve as R  # noqa: E402
 from lower_types import camel, lower_camel  # noqa: E402
 
 FORM = "IF <condition> THEN [Action] MUST answer <refusal>"
+EFFECT = "[Action] MUST <effect>"
+ANSWER = "[Action] MUST answer <its answer or fields>"
+FRAME = "[Action] MUST NOT <verb>"
+# the effect verbs the effect form reads, by the write each makes (Execution Contract, the pipeline's writes)
+EFFECT_VERBS = {"stand": "record", "leave": "record", "give": "record", "stamp": "record", "replace": "record",
+                "record": "record", "take out": "takeOut", "append": "append"}
 
 
 class Unstated(Exception):
@@ -160,6 +186,10 @@ class Printer:
         rule_text = {m.group(1): m.group(2) for m in re.finditer(r"^([A-Z][\w ]*? \d+): (.+)$", text, re.M)}
         resolved = {r["label"]: r for r in R.run(page, pretest)}
         self.rules: list[Rule] = []        # every rule of the form, in page order
+        self.effects: list[dict] = []      # every rule of the effect form, in page order
+        self.frames: list[dict] = []       # every `IF <condition> THEN [Action] MUST NOT write`
+        self.answers: list[dict] = []      # every rule of the answer form, in page order
+        self.nots: list[dict] = []         # every rule of the frame form, in page order
         self.others: list[dict] = []       # every other code-bearing rule, with its form
         for row in pretest["rows"]:
             lab = row["label"]
@@ -178,8 +208,15 @@ class Printer:
                 i = [s["shape"] for s in sh].index("effect")
                 self.rules.append(Rule(lab, rule_text.get(lab, ""), acts[0], sh[i + 1]["detail"]["member"],
                                        r["cond"], lines.get(lab, 0)))
+            elif form in (EFFECT, ANSWER, FRAME):
+                {EFFECT: self.effects, ANSWER: self.answers, FRAME: self.nots}[form].append(
+                    {"label": lab, "text": rule_text.get(lab, ""), "acts": acts, "shapes": r["shapes"],
+                     "cond": r.get("cond"), "line": lines.get(lab, 0)})
             else:
                 self.others.append({"label": lab, "form": form})
+            e = [x for x in r["shapes"] if x["shape"] == "effect"]
+            if len(e) == 1 and e[0]["detail"] == {"modal": "MustNot", "verb": "write"} and r.get("cond") and acts:
+                self.frames.append({"label": lab, "text": rule_text.get(lab, ""), "acts": acts, "cond": r["cond"]})
 
     # ---- which form a rule stands in ------------------------------------------------------------------
     def form_of(self, r: dict, acts: list[R.Action]) -> str:
@@ -196,12 +233,15 @@ class Printer:
             if len(acts) == 1 and r.get("cond") and len(objs) == 1 and objs[0]["shape"] == "member" \
                     and objs[0]["detail"].get("member") in acts[0].refuses:
                 return FORM
-            if len(objs) == 1 and objs[0]["shape"] == "member" and acts and \
-                    objs[0]["detail"].get("member") in acts[0].answers:
-                return f"{cond}[Action] MUST answer <its answer>"
+            if len(acts) == 1:
+                return ANSWER
             return f"{cond}[Action] MUST answer <records or fields>"
+        if modal == "MustNot" and len(acts) == 1:
+            return FRAME
         if modal == "MustNot":
             return f"{cond}[Action] MUST NOT {verb}"
+        if modal == "Must" and verb in EFFECT_VERBS and acts:
+            return EFFECT
         return f"{cond}[Action] MUST {verb} <effect>"
 
     # ---- values ---------------------------------------------------------------------------------------
@@ -274,6 +314,16 @@ class Printer:
                 t = f"{self.rt('isMalformed')} rt {self.value(d['of'], env)}"
                 pos, neg = f"{t} = true", f"{t} = false"
                 return (neg, pos) if d.get("negated") else (pos, neg)
+            if d.get("predicate") == "exists" and d.get("record") == self.lx.record and d.get("where"):
+                # `a <record> carries the <field> ...` / `no <record> carries ...`: a record the read holds with it
+                o = "o"
+                parts = [f"In {o} ({self.records()})"] + \
+                        [f"{self.fld(f, o)} = {self.value(v, env)}" for f, v in d["where"].items()]
+                if d.get("state"):
+                    sf = self.lx.members.get(d["state"])
+                    parts.append(f"{self.fld(sf, o)} = ({self.member({'member': d['state'], 'of': sf})})")
+                pos = f"(exists {o} : {self.rec_t}, " + " /\\ ".join(parts) + ")"
+                return (f"~ {pos}", pos) if d.get("negated") else (pos, f"~ {pos}")
             if d.get("predicate") == "matches":
                 pos = self.matches(d, env)
                 return (f"~ ({pos})", pos) if d.get("negated") else (pos, f"~ ({pos})")
@@ -389,8 +439,313 @@ class Printer:
         lines.append(f"    {self.svc}.{fn} {call} = inl ({rej} tt).")
         return Statement(rule.label, name, "\n".join(lines), act.name, rule.member, [h for _, h in hyps])
 
-    def cond_text(self, rule: Rule) -> str:
-        m = re.match(r"IF (.+?) THEN ", rule.text)
+    def function(self, act: R.Action) -> tuple[str, list[tuple[str, str]]]:
+        """The printed function for an action and its parameters. One printed as Hydra's `hydra_fix` of its body is
+        refused: no equation unfolds `hydra_fix`, and Rocq proves False from it (`hydra_fix (fun x : False => x)`),
+        so nothing may rest on it."""
+        fn = lower_camel(act.name)
+        self.pr.need(f"{self.svc}.{fn}")
+        t = self.pr.text[f"{self.atom}_service"]
+        m = re.search(rf"^Definition {re.escape(fn)} :.*?:=\s*(\w+)\.$", t, re.M | re.S)
+        if m and re.search(rf"^Definition {re.escape(m.group(1))} :=\s*\n\s*hydra_fix", t, re.M):
+            raise Unstated(f"the printed {fn} is hydra_fix of its body ({m.group(1)}): no equation unfolds hydra_fix, "
+                           "and Rocq proves False from it, so no statement about it is proved")
+        params = self.pr.params(fn)
+        names = [n for n, _ in params]
+        want = ["rt", "read"] + [lower_camel(i) for i in act.inputs]
+        if names != want:
+            raise Unstated(f"the printed {fn} takes ({', '.join(names)}), where the signature gives ({', '.join(want)})")
+        return fn, params
+
+    # ---- the effect form ------------------------------------------------------------------------------
+    def guards_of(self, act: R.Action) -> list[Rule]:
+        gs = [g for g in self.rules if g.action.name == act.name]
+        return sorted(gs, key=lambda g: (act.refuses.index(g.member), g.line))
+
+    def admitted(self, act: R.Action, env: dict, frames: bool = True) -> tuple[list[tuple[str, str]], bool]:
+        """An admitted call: no refusal the action has holds (every guard rule's condition negated, in the refusal
+        order), the record the call addresses bound where a guard looks it up, and no `MUST NOT write` frame of the
+        action holding."""
+        hyps: list[tuple[str, str]] = []
+        bound = False
+        for g in self.guards_of(act):
+            if self.absence(g.cond, env):
+                hyps += self.bind()
+                bound = True
+                continue
+            cs = [self.clause(c, env) for c in self.conjuncts(g.cond)]
+            neg = cs[0][1] if len(cs) == 1 else "~ (" + " /\\ ".join(p for p, _ in cs) + ")"
+            hyps.append((f"not {g.label}: {self.cond_text(g)}", neg))
+        for fr in self.frames if frames else []:
+            if act.name not in [a.name for a in fr["acts"]]:
+                continue
+            cs = [self.clause(c, env) for c in self.conjuncts(fr["cond"])]
+            neg = cs[0][1] if len(cs) == 1 else "~ (" + " /\\ ".join(p for p, _ in cs) + ")"
+            hyps.append((f"not {fr['label']}: {self.cond_text(fr)}", neg))
+        return hyps, bound
+
+    def wrap(self, acc: str, v: str) -> str:
+        """A value given to a field: Some v where the printed field is optional."""
+        t = self.pr.field_type.get(acc.split(" ")[0], "")
+        return f"Some ({v})" if t.startswith("(option)") else v
+
+    def write_ctor(self, kind: str) -> str:
+        return self.pr.need(f"{self.seam}.Write_{camel(kind)}")
+
+    def count(self, kind: str, ws: str) -> str:
+        c = self.write_ctor(kind)
+        return f"List.length (List.filter (fun w => match w with {c} _ => true | _ => false end) ({ws}))"
+
+    def effect_statement(self, er: dict, act: R.Action) -> Statement:
+        fn, params = self.function(act)
+        names = [n for n, _ in params]
+        env: dict = {"params": set(names)}
+        out_t = self.pr.need(f"{self.seam}.{camel(act.name)}Outcome")
+        ws = f"{self.pr.need(f'{self.seam}.{lower_camel(act.name)}Outcome_writes')} out"
+        hyps, bound = self.admitted(act, env)
+        sh = er["shapes"]
+        i = [x["shape"] for x in sh].index("effect")
+        verb, objs = sh[i]["detail"]["verb"], sh[i + 1:]
+        own: list[tuple[str, str]] = []
+        if er["cond"]:
+            if "exists" in er["cond"]:
+                raise Unstated("an EXISTS condition on an effect")
+            for k, c in enumerate(self.conjuncts(er["cond"])):
+                own.append((f"{er['label']}: {self.cond_text(er)}" if k == 0 else "", self.clause(c, env)[0]))
+        # the term a rule's object names (`EVERY admitted call that is no matched add`): its `whose` condition, for
+        # the action the term names
+        for o in objs:
+            d = o.get("detail") or {}
+            if o["shape"] == "predicate" and d.get("predicate") == "term":
+                tt = self.lx.terms.get(d["term"], "")
+                if f"[{act.name}]" in tt:
+                    m = re.search(r"\bwhose (.+?)(?:;|$)", tt)
+                    if not m:
+                        raise Unstated(f"Term {d['term']} gives no `whose` condition")
+                    p = R.resolve_pred(["the"] + m.group(1).split(), self.lx, [act])
+                    pos, neg = self.clause({"pred": p.__dict__}, env)
+                    own.append((f"the call is {'no' if d.get('negated') else 'a'} {d['term']}", neg if d.get("negated") else pos))
+        w = "w"
+        rec = self.write_ctor("record")
+        every = lambda prop: f"(forall {w} : {self.rec_t}, In ({rec} {w}) ({ws}) -> {prop})"
+        some = f"(exists {w} : {self.rec_t}, In ({rec} {w}) ({ws}))"
+        concl: list[str] = []
+        what = ""
+        if verb in ("stand", "leave"):
+            mem = objs[-1]["detail"]
+            sf = mem.get("sets")
+            prop = f"{self.fld(sf, w)} = ({self.member({'member': mem['member'], 'of': sf})})"
+            concl = [some, every(prop)] if verb == "stand" else [every(prop)]
+            what = f"every {self.lx.record} the call writes stands in {mem['member']}" + \
+                   (f", and it writes one at least" if verb == "stand" else "")
+        elif verb in ("give", "replace", "stamp"):
+            f0 = objs[0]["detail"]
+            if objs[0]["shape"] != "field" or f0.get("which") != "addressed":
+                raise Unstated(f"a {verb} of {objs[0].get('text')!r}")
+            src = objs[1]
+            if (src.get("detail") or {}).get("constant") == "injected now":
+                v = f"{self.pr.need(f'{self.seam}.read_now')} read"  # Term now: the clock reading the host injects
+            else:
+                v = self.value(src, env)
+            acc = self.fld(f0["field"], w)
+            concl = [some, every(f"{acc} = {self.wrap(acc, v)}")]
+            what = f"every {self.lx.record} the call writes carries the {f0['field']} it is given, and it writes one at least"
+        elif verb == "record":
+            src = objs[-1]
+            base = ((src.get("detail") or {}).get("of") or {}).get("detail", {}).get("input") \
+                if src["shape"] == "derived" else (src.get("detail") or {}).get("input")
+            if base not in self.lx.fields:
+                raise Unstated(f"a record carrying {src.get('text')!r}, no field")
+            acc = self.fld(base, w)
+            concl = [f"{self.count('record', ws)} = 1", every(f"{acc} = {self.wrap(acc, self.value(src, env))}")]
+            what = f"the call writes exactly one {self.lx.record}, carrying the {base} it is given"
+        elif verb == "take out":
+            lk = objs[0]["detail"]
+            to = self.write_ctor("take out".replace(" ", "_"))
+            filt = lk.get("filter") or {}
+            if "state" in filt and not lk.get("quant"):
+                if not bound:
+                    raise Unstated("a take out of the addressed record with no lookup by key")
+                sf = self.lx.members.get(filt["state"])
+                own.append((f"{er['label']}: the {self.lx.record} is {filt['state']}",
+                            f"{self.fld(sf, self.addressed)} = ({self.member({'member': filt['state'], 'of': sf})})"))
+                concl = [f"In ({to} ({self.fld(self.key, self.addressed)})) ({ws})"]
+                what = f"the call takes the {self.lx.record} it addresses out"
+            elif "carrying" in filt and lk.get("quant") == "every":
+                cv = filt["carrying"]
+                cf = (cv.get("detail") or {}).get("input")
+                if cf not in self.lx.fields:
+                    raise Unstated(f"a take out of records carrying {cv.get('text')!r}, no field")
+                t = "t"
+                concl = [f"(forall {t} : {self.rec_t}, In {t} ({self.records()}) -> {self.fld(cf, t)} = {self.value(cv, env)} -> "
+                         f"In ({to} ({self.fld(self.key, t)})) ({ws}))"]
+                what = f"every {self.lx.record} the read holds that carries the {cf} the call carries is taken out"
+            else:
+                raise Unstated(f"a take out of {objs[0].get('text')!r}")
+        elif verb == "append":
+            d = objs[0].get("detail") or {}
+            if not d.get("record type"):
+                raise Unstated(f"an append of {objs[0].get('text')!r}")
+            if d.get("per") == f"every {self.lx.record} the call takes out":
+                ap, to = self.write_ctor("append"), self.write_ctor("take_out")
+                ev = self.pr.need(f"{self.seam}.event_{lower_camel(self.lx.record)}")
+                concl = [f"{self.count('append', ws)} = {self.count('take_out', ws)}",
+                         f"(forall k : string, In ({to} k) ({ws}) -> exists e, In ({ap} e) ({ws}) /\\ "
+                         f"{self.fld(self.key, f'({ev} e)')} = k)"]
+                what = f"one {d['record type']} record for every {self.lx.record} the call takes out, and as many"
+            elif d.get("per"):
+                raise Unstated(f"an append per {d['per']!r}")
+            else:
+                concl = [f"{self.count('append', ws)} = 1"]
+                what = f"the call appends exactly one {d['record type']} record"
+        else:
+            raise Unstated(f"no statement form for the effect {verb!r}")
+        if (env.get("reads_addressed") or verb in ("take out",) and bound) and not bound:
+            hyps += self.bind()
+            bound = True
+        seen, hs = set(), []
+        for why, h in hyps + own:
+            if h in seen:
+                continue
+            seen.add(h)
+            hs.append((why, h))
+        binders = " ".join(f"({n} : {t})" for n, t in params)
+        if bound:
+            binders += f" (before after : list {self.rec_t}) ({self.addressed} : {self.rec_t})"
+        name = re.sub(r"\W+", "_", er["label"].lower()) + ("" if len(er["acts"]) == 1 else "_" + re.sub(r"\W+", "_", act.name.lower()))
+        call = " ".join(["rt", "read"] + [lower_camel(i) for i in act.inputs])
+        lines = [f"(* {er['label']}{'' if len(er['acts']) == 1 else ', for [' + act.name + ']'}: {er['text']} *)",
+                 f"Definition {name} : Prop :=", f"  forall {binders},",
+                 "    (* an admitted call *)"]
+        for why, h in hs:
+            if why:
+                lines.append(f"    (* {why} *)")
+            lines.append(f"    {h} ->")
+        lines.append(f"    exists out : {out_t},")
+        lines.append(f"      {self.svc}.{fn} {call} = inr out /\\")
+        lines.append(f"      (* {er['label']}: {what} *)")
+        lines.append("      " + " /\\\n      ".join(concl) + ".")
+        return Statement(er["label"] + ("" if len(er["acts"]) == 1 else f" [{act.name}]"), name, "\n".join(lines),
+                         act.name, verb, [h for _, h in hs] + concl)
+
+    def emit(self, er: dict, act: R.Action, fn: str, params, bound: bool, hyps, concl: list[str], what: str,
+             shape: str, head: str = "an admitted call") -> Statement:
+        seen, hs = set(), []
+        for why, h in hyps:
+            if h in seen:
+                continue
+            seen.add(h)
+            hs.append((why, h))
+        binders = " ".join(f"({n} : {t})" for n, t in params)
+        if bound:
+            binders += f" (before after : list {self.rec_t}) ({self.addressed} : {self.rec_t})"
+        name = re.sub(r"\W+", "_", er["label"].lower())
+        call = " ".join(["rt", "read"] + [lower_camel(i) for i in act.inputs])
+        lines = [f"(* {er['label']}: {er['text']} *)", f"Definition {name} : Prop :=", f"  forall {binders},"]
+        if head:
+            lines.append(f"    (* {head} *)")
+        for why, h in hs:
+            if why:
+                lines.append(f"    (* {why} *)")
+            lines.append(f"    {h} ->")
+        if shape == "admitted":
+            lines += [f"    exists out : {self.pr.need(f'{self.seam}.{camel(act.name)}Outcome')},",
+                      f"      {self.svc}.{fn} {call} = inr out /\\", f"      (* {er['label']}: {what} *)",
+                      "      " + " /\\\n      ".join(concl) + "."]
+        else:
+            lines += [f"    match {self.svc}.{fn} {call} with",
+                      f"    | inr out => (* {er['label']}: {what} *)",
+                      "        " + " /\\\n        ".join(concl), "    | inl _ => True", "    end."]
+        return Statement(er["label"], name, "\n".join(lines), act.name, shape, [h for _, h in hs] + concl)
+
+    def answer_statement(self, er: dict, act: R.Action) -> Statement:
+        fn, params = self.function(act)
+        env: dict = {"params": {n for n, _ in params}}
+        hyps, bound = self.admitted(act, env, frames=False)
+        if er["cond"]:
+            if "exists" in er["cond"]:
+                raise Unstated("an EXISTS condition on an answer")
+            for k, c in enumerate(self.conjuncts(er["cond"])):
+                hyps.append((f"{er['label']}: {self.cond_text(er)}" if k == 0 else "", self.clause(c, env)[0]))
+        sh = er["shapes"]
+        objs = sh[[x["shape"] for x in sh].index("effect") + 1:]
+        acc = self.pr.need(f"{self.seam}.{lower_camel(act.name)}Outcome_answer")
+        atype = self.pr.field_type.get(acc, "")
+        if len(objs) == 1 and objs[0]["shape"] == "member" and objs[0]["detail"].get("member") in act.answers:
+            mem = objs[0]["detail"]["member"]
+            if atype != "string":
+                raise Unstated(f"the answer {mem!r} where the printed answer is {atype}")
+            concl, what = [f'{acc} out = "{mem}"%string'], f"the call answers {mem}"
+        elif objs and all(o["shape"] == "field" and (o.get("detail") or {}).get("which") == "addressed" for o in objs):
+            if atype != self.rec_t:
+                raise Unstated(f"the fields of the {self.lx.record}, where the printed answer is {atype}")
+            concl = [f"{self.fld(o['detail']['field'], f'({acc} out)')} = {self.fld(o['detail']['field'], self.addressed)}"
+                     for o in objs]
+            env["reads_addressed"] = True
+            what = f"the answer carries the {', '.join(o['detail']['field'] for o in objs)} of the {self.lx.record} the call addresses"
+        elif any((o.get("detail") or {}).get("which") == "that" for o in objs):
+            raise Unstated("two readings, true of different code: `that task` is a task the condition finds, or every "
+                           "such task; the printed lookup answers the first it finds, so the two differ where the read "
+                           "holds two tasks of the set that match")
+        else:
+            raise Unstated(f"an answer of {', '.join(o.get('text', '') for o in objs)!r}")
+        if env.get("reads_addressed") and not bound:
+            raise Unstated("an answer of the addressed record with no lookup by key")
+        return self.emit(er, act, fn, params, bound, hyps, concl, what, "admitted")
+
+    def frame_statement(self, er: dict, act: R.Action) -> Statement:
+        fn, params = self.function(act)
+        env: dict = {"params": {n for n, _ in params}}
+        hyps: list[tuple[str, str]] = []
+        if er["cond"]:
+            for k, c in enumerate(self.conjuncts(er["cond"])):
+                hyps.append((f"{er['label']}: {self.cond_text(er)}" if k == 0 else "", self.clause(c, env)[0]))
+        sh = er["shapes"]
+        i = [x["shape"] for x in sh].index("effect")
+        verb, objs = sh[i]["detail"]["verb"], sh[i + 1:]
+        ws = f"{self.pr.need(f'{self.seam}.{lower_camel(act.name)}Outcome_writes')} out"
+        bound = False
+        if verb == "write" and not objs:
+            concl, what = [f"{ws} = nil"], "the call writes nothing"
+        elif verb == "stamp" and len(objs) == 1 and objs[0]["shape"] == "field":
+            f0 = objs[0]["detail"]["field"]
+            # the record the call addresses is the one the field is read from
+            if not any(self.absence(g.cond, env) for g in self.guards_of(act)):
+                raise Unstated("a field kept on the addressed record, with no lookup by key")
+            hyps = self.bind() + hyps
+            bound = True
+            rec, w = self.write_ctor("record"), "w"
+            concl = [f"(forall {w} : {self.rec_t}, In ({rec} {w}) ({ws}) -> {self.fld(f0, w)} = {self.fld(f0, self.addressed)})"]
+            what = f"every {self.lx.record} the call writes keeps the {f0} the {self.lx.record} had"
+        else:
+            raise Unstated(f"MUST NOT {verb} {', '.join(o.get('text', '') for o in objs)}".strip())
+        if env.get("reads_addressed") and not bound:
+            hyps = self.bind() + hyps
+            bound = True
+        return self.emit(er, act, fn, params, bound, hyps, concl, what, "every", head="every call")
+
+    def run_form(self, rules: list[dict], build) -> tuple[list[Statement], list[dict]]:
+        out, unstated = [], []
+        for er in rules:
+            try:
+                out.append(build(er, er["acts"][0]))
+            except Unstated as e:
+                unstated.append({"label": er["label"], "why": e.why})
+        return out, unstated
+
+    def run_effects(self) -> tuple[list[Statement], list[dict]]:
+        out, unstated = [], []
+        for er in self.effects:
+            for act in er["acts"]:
+                lab = er["label"] + ("" if len(er["acts"]) == 1 else f" [{act.name}]")
+                try:
+                    out.append(self.effect_statement(er, act))
+                except Unstated as e:
+                    unstated.append({"label": lab, "why": e.why})
+        return out, unstated
+
+    def cond_text(self, rule) -> str:
+        m = re.match(r"IF (.+?) THEN ", rule["text"] if isinstance(rule, dict) else rule.text)
         return m.group(1) if m else ""
 
     def run(self) -> tuple[list[Statement], list[dict]]:
@@ -402,10 +757,10 @@ class Printer:
                 unstated.append({"label": r.label, "why": e.why})
         return out, unstated
 
-    def module(self, stmts: list[Statement]) -> str:
+    def module(self, stmts: list[Statement], form: str = FORM) -> str:
         head = [f"(* Generated from library/{self.page.parent.name}/{self.page.name} by tools/grace/rocq_statements.py: one "
                 f"statement for each rule",
-                f"   of the form `{FORM}`, about the function Hydra's coder",
+                f"   of the form `{form}`, about the function Hydra's coder",
                 f"   printed ({self.svc}). Never edited: a statement changes only when its rule or the printer does. *)",
                 "",
                 "Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.",
@@ -428,18 +783,32 @@ def main(argv: list[str]) -> int:
     pre = json.loads(Path(argv[argv.index("--pretest") + 1]).read_text()) if "--pretest" in argv else pretest_of(page)
     pr = Printer(page, pre, printed)
     stmts, unstated = pr.run()
+    eff, eff_un = pr.run_effects()
+    ans, ans_un = pr.run_form(pr.answers, pr.answer_statement)
+    nots, nots_un = pr.run_form(pr.nots, pr.frame_statement)
     if "--out" in argv:
         Path(argv[argv.index("--out") + 1]).write_text(pr.module(stmts), encoding="utf-8")
+    if "--out-dir" in argv:
+        d = Path(argv[argv.index("--out-dir") + 1])
+        (d / f"{pr.atom}_statements.v").write_text(pr.module(stmts), encoding="utf-8")
+        (d / f"{pr.atom}_effect_statements.v").write_text(pr.module(eff, EFFECT), encoding="utf-8")
+        (d / f"{pr.atom}_answer_statements.v").write_text(pr.module(ans, ANSWER), encoding="utf-8")
+        (d / f"{pr.atom}_frame_statements.v").write_text(pr.module(nots, FRAME), encoding="utf-8")
     if "--json" in argv:
         print(json.dumps({"form": FORM, "stated": [s.label for s in stmts], "unstated": unstated,
+                          "effects": [s.label for s in eff], "effects_unstated": eff_un,
+                          "answers": [s.label for s in ans], "answers_unstated": ans_un,
+                          "frames": [s.label for s in nots], "frames_unstated": nots_un,
                           "others": pr.others}, indent=1))
         return 0
-    for u in unstated:
+    for u in unstated + eff_un + ans_un + nots_un:
         print(f"{u['label']}: unstated — {u['why']}")
     forms: dict[str, int] = {}
     for o in pr.others:
         forms[o["form"]] = forms.get(o["form"], 0) + 1
     print(f"rocq_statements: {len(stmts)} of {len(pr.rules)} rules of the form `{FORM}` stated; "
+          f"{len(eff)} statements of the form `{EFFECT}` for {len(pr.effects)} rules; "
+          f"{len(ans)} of {len(pr.answers)} of `{ANSWER}`; {len(nots)} of {len(pr.nots)} of `{FRAME}`; "
           f"{len(pr.others)} code-bearing rules in other forms")
     for f, n in sorted(forms.items(), key=lambda x: -x[1]):
         print(f"  {n:3d}  {f}")

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Tests for tools/grace/rocq_statements.py, the statement printer, read on Task's own rules and the modules
-Hydra's coder printed for it (demos/todo/task/proof/printed): the form it takes, the refusal order, the names it
-reads from the printed modules and the stop where one is missing, and the module it writes.
+Hydra's coder printed for it (demos/todo/task/proof/printed): the forms it takes (refusals, effects, answers,
+frames), the refusal order, an admitted call, the names it reads from the printed modules and the stops (a name
+missing, Hydra's hydra_fix, two readings), and the modules it writes.
 
     python3 tools/grace/test_rocq_statements.py
 """
@@ -68,10 +69,8 @@ def main() -> int:
             "Description 4", "Description 5", "Description 9"}
     check("the form takes Task's 21 refusal rules", set(by) == want and not unstated, (sorted(by), unstated))
     others = {o["label"]: o["form"] for o in pr.others}
-    check("an effect, an answer of ok and a conditional answer of records are other forms",
-          others.get("Operation 17") == "[Action] MUST stand <effect>"
-          and others.get("Operation 10") == "IF <condition> THEN [Action] MUST answer <its answer>"
-          and others.get("Operation 49", "").startswith("IF <condition> THEN [Action] MUST answer"), others)
+    check("what no form takes yet: a rule of several obligations and one the resolver stops at",
+          others == {"Operation 44": "several obligations", "Identity 4": "not resolved"}, others)
 
     # Operation 16, whole: the statement the first proof's script proves
     check("Operation 16's statement", by["Operation 16"].text == OPERATION_16, by["Operation 16"].text)
@@ -117,6 +116,49 @@ def main() -> int:
     # the module it writes is the proof folder's task_statements.v
     check("the module is task_statements.v", pr.module(stmts) == (PROOF / "task_statements.v").read_text(),
           "differs")
+
+    # the effect form: 15 rules, Operation 48 once for each of its four actions, every one stated
+    eff, eff_un = pr.run_effects()
+    check("the effect form states its 15 rules as 18 statements, none unstated",
+          len(pr.effects) == 15 and len(eff) == 18 and not eff_un, ([s.label for s in eff], eff_un))
+    s7 = next(s for s in eff if s.label == "State 7")
+    check("State 7: an admitted Complete writes the completion instant from the injected now, one record at least",
+          "grace.task.task_state task <> (grace.task.TaskState_Done tt) ->" in s7.text
+          and "exists out : grace.task_seam.CompleteOutcome," in s7.text
+          and "grace.task.task_completedAt w = Some (grace.task_seam.read_now read)" in s7.text
+          and "(exists w : grace.task.Task, In (grace.task_seam.Write_Record w)" in s7.text, s7.text)
+    s14 = next(s for s in eff if s.label == "Operation 14")
+    check("leave asks no write: every record written, and no `one at least`",
+          "(exists w" not in s14.text and "(forall w" in s14.text, s14.text)
+    s2 = next(s for s in eff if s.label == "Operation 2")
+    check("an admitted Add is no matched add: Operation 60's condition negated",
+          any(h.startswith("~ ((exists o : grace.task.Task, In o") for h in s2.hyps), s2.hyps)
+    s53 = next(s for s in eff if s.label == "Operation 53")
+    check("an append per task taken out: as many appends as take outs, each take out's task carried",
+          "Write_Append" in s53.text and "Write_TakeOut" in s53.text and "grace.task_seam.event_task e" in s53.text,
+          s53.text)
+
+    # the answer form: Read stops on hydra_fix, Operation 4 on two readings, five stated
+    ans, ans_un = pr.run_form(pr.answers, pr.answer_statement)
+    why = {u["label"]: u["why"] for u in ans_un}
+    check("the answer form states five and stops six, each with why",
+          sorted(s.label for s in ans) == ["Operation 10", "Operation 51", "Operation 55", "Operation 57", "Operation 59"]
+          and all("hydra_fix" in why[l] for l in ("Operation 28", "Operation 29", "Operation 45", "Operation 47", "Operation 49"))
+          and why.get("Operation 4", "").startswith("two readings"), (sorted(s.label for s in ans), why))
+
+    # the frame form ranges over every call: a refusal writes nothing by its form
+    nots, nots_un = pr.run_form(pr.nots, pr.frame_statement)
+    f56 = next(s for s in nots if s.label == "Operation 56")
+    check("the frame form states four over every call, and Read's two stop on hydra_fix",
+          sorted(s.label for s in nots) == ["Operation 12", "Operation 52", "Operation 56", "Operation 60"]
+          and "| inl _ => True" in f56.text and "readTaskOutcome_writes out = nil" in f56.text
+          and {u["label"] for u in nots_un} == {"Operation 30", "Operation 46"}, (f56.text, nots_un))
+
+    # the modules it writes are the proof folder's
+    check("the three new modules are the proof folder's",
+          pr.module(eff, RS.EFFECT) == (PROOF / "task_effect_statements.v").read_text()
+          and pr.module(ans, RS.ANSWER) == (PROOF / "task_answer_statements.v").read_text()
+          and pr.module(nots, RS.FRAME) == (PROOF / "task_frame_statements.v").read_text(), "differs")
 
     print(f"{len(problems)} problem(s)")
     for p in problems:

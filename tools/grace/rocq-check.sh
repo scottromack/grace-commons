@@ -13,7 +13,8 @@
 #
 # It: lowers Task to Hydra's JSON (lower_types.py, lower_actions.py); prints Task's three modules and the five
 # kernel modules Hydra's library needs as Rocq; checks the printed files are the ones in the proof folder, byte
-# for byte; prints the statements again (rocq_statements.py) and checks they are task_statements.v; assembles
+# for byte; prints the statements again (rocq_statements.py) and checks they are the proof folder's four
+# statement modules (refusals, effects, answers, frames); assembles
 # the tree (rocq-assemble.sh) and compiles every file with Rocq in dependency order; finds no `Admitted`.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd); ROOT=$(cd "$HERE/../.." && pwd)
@@ -32,9 +33,12 @@ PRINTED=$WORK/printed/src/main/coq
 diff -r "$PRINTED" "$PROOF/printed" >/dev/null || { echo "rocq-check: the printed files differ from $PROOF/printed:" >&2; diff -r "$PRINTED" "$PROOF/printed" | head -20 >&2; exit 1; }
 echo "rocq-check: printed $(find "$PRINTED" -name '*.v' | wc -l | tr -d ' ') files, the same as the proof folder's"
 
-(cd "$ROOT" && python3 tools/grace/rocq_statements.py "$PAGE" "$PRINTED" --out "$WORK/task_statements.v" >/dev/null)
-cmp -s "$WORK/task_statements.v" "$PROOF/task_statements.v" || { echo "rocq-check: the statements printed differ from $PROOF/task_statements.v" >&2; diff "$WORK/task_statements.v" "$PROOF/task_statements.v" | head -20 >&2; exit 1; }
-echo "rocq-check: statements printed again, the same as task_statements.v"
+mkdir -p "$WORK/statements"
+(cd "$ROOT" && python3 tools/grace/rocq_statements.py "$PAGE" "$PRINTED" --out-dir "$WORK/statements" >/dev/null)
+for f in task_statements task_effect_statements task_answer_statements task_frame_statements; do
+  cmp -s "$WORK/statements/$f.v" "$PROOF/$f.v" || { echo "rocq-check: the statements printed differ from $PROOF/$f.v" >&2; diff "$WORK/statements/$f.v" "$PROOF/$f.v" | head -20 >&2; exit 1; }
+done
+echo "rocq-check: statements printed again, the same as the proof folder's four modules"
 
 "$HERE/rocq-assemble.sh" "$HYDRA" "$WORK/tree" "$PRINTED" -- "$PROOF"
 cd "$WORK/tree"
