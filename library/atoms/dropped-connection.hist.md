@@ -19,6 +19,8 @@ The dated record of how [Dropped Connection](./dropped-connection.idd) got here,
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-02 — Final Critique 14, a delta round, frozen at 58eb8be2 — foundational count 1, not clean
+  - foundational: 2026-12-02 — Final Critique 14 — Unconfirmed 2 obliged the render to show what a check again read answered, over a form's field that Invariant 1.2 obliged the form to keep, so one build repopulated the field from the read and broke Invariant 1.2 while another kept the typed value and broke Unconfirmed 2; cured so Unconfirmed 2 shows what the read answered outside every form that keeps a value
 - 2026-12-01 — Final Critique 13, a full round, frozen at 17292799 — foundational count 7, not clean
   - foundational: 2026-12-01 — Final Critique 13 — No answer 8 had no end on a page with a read, so one build re-read the page after a success the person's tap made and showed the landed records while another never did and showed stale ones, the violation the Execution Contract's UI projection contract names; cured so the render's read after a shown success is no call the ban reaches (No answer 8)
   - foundational: 2026-12-01 — Final Critique 13 — a no answer's check again call was an action of the app and also met no answer, so one build put a second message beside the check again control with each failed tap and another left the one message where it stood; cured so No answer 3 and Check 4 leave [Check Again] out
