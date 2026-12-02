@@ -86,11 +86,13 @@ Ltac call_form :=
   (* the printed function the statement is about *)
   lazymatch goal with |- exists _, ?g = _ /\ _ => let h := head_of g in unfold h end;
   cbv beta;
-  (* the lookup by key *)
+  (* the lookup by key, or no record carrying the key *)
   repeat match goal with
   | Hl : ?L = @app _ ?b (?t :: ?a) |- context [hydra.core.lib.lists.find ?p ?L] =>
       rewrite Hl, (find_first p b t a);
       [| apply key_differs; assumption | apply equal_means; assumption]
+  | Hn : Forall _ ?L |- context [hydra.core.lib.lists.find ?p ?L] =>
+      rewrite (find_none p L) by (apply key_differs; assumption)
   end;
   unfold hydra.core.lib.logic.ifElse, hydra.core.lib.logic.and, hydra.core.lib.logic.or,
          hydra.core.lib.logic.not, hydra.core.lib.optionals.match_, hydra.core.lib.strings.length,

@@ -2,7 +2,8 @@
 """Tests for tools/grace/rocq_statements.py, the statement printer, read on Task's own rules and the modules
 Hydra's coder printed for it (demos/todo/task/proof/printed): the forms it takes (refusals, effects, answers,
 frames), the refusal order, an admitted call, the names it reads from the printed modules and the stops (a name
-missing, Hydra's hydra_fix, two readings), and the modules it writes.
+missing, Hydra's hydra_fix, two readings), and the modules it writes; then on List, the second atom (every refusal
+ruled out, the seam's included; several actions; OR; its four modules).
 
     python3 tools/grace/test_rocq_statements.py
 """
@@ -159,6 +160,39 @@ def main() -> int:
           pr.module(eff, RS.EFFECT) == (PROOF / "task_effect_statements.v").read_text()
           and pr.module(ans, RS.ANSWER) == (PROOF / "task_answer_statements.v").read_text()
           and pr.module(nots, RS.FRAME) == (PROOF / "task_frame_statements.v").read_text(), "differs")
+
+    # List, the second atom: every refusal of an action ruled out, the seam's invalid-request included
+    lpage, lproof = ROOT / "library" / "atoms" / "list.idd", ROOT / "demos" / "todo" / "list" / "proof"
+    lpre = json.loads(subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(lpage)],
+                                     capture_output=True, text=True, check=True).stdout)
+    lp = RS.Printer(lpage, lpre, lproof / "printed")
+    lst, lun = lp.run()
+    leff, leff_un = lp.run_effects()
+    lans, lans_un = lp.run_form(lp.answers, lp.answer_statement)
+    lnots, lnots_un = lp.run_form(lp.nots, lp.frame_statement)
+    check("List: 17 statements of 15 rules, none unstated; a rule naming two actions is stated for each",
+          sorted(s.label for s in lst) == ["Operation 1 [Delete List]", "Operation 1 [Rename List]",
+                                          "Operation 2 [Make List]", "Operation 2 [Rename List]", "Operation 3", "Operation 5"]
+          and len(leff) == 3 and len(lans) == 5 and len(lnots) == 3 and not (lun or leff_un or lans_un or lnots_un),
+          ([s.label for s in lst + leff + lans + lnots], lun, leff_un, lans_un, lnots_un))
+    o8 = next(s for s in lans if s.label == "Operation 8")
+    check("an admitted Delete List rules out the seam's invalid-request (Execution Contract Input 3) and invalid-id",
+          o8.hyps[:3] == ["grace.list_seam.runtime_isMalformed rt listId = false",
+                          "(Z.of_nat (String.length listId) <= (grace.list_seam.runtime_stringCap rt))%Z",
+                          "grace.list_seam.runtime_isBlank rt listId = false"], o8.hyps)
+    o3 = next(s for s in lst if s.label == "Operation 3")
+    check("a condition joined by OR: the rule's own a disjunction, an earlier one each disjunct negated",
+          "(grace.list_seam.runtime_isBlank rt author = true \\/ " in o3.text
+          and "grace.list_seam.runtime_isBlank rt name = false" in o3.hyps, o3.text)
+    check("List's four modules are the proof folder's",
+          lp.module(lst) == (lproof / "list_statements.v").read_text()
+          and lp.module(leff, RS.EFFECT) == (lproof / "list_effect_statements.v").read_text()
+          and lp.module(lans, RS.ANSWER) == (lproof / "list_answer_statements.v").read_text()
+          and lp.module(lnots, RS.FRAME) == (lproof / "list_frame_statements.v").read_text(), "differs")
+    lp.rules = [r for r in lp.rules if r.label != "Operation 1"]
+    _, un8 = lp.run_form(lp.answers, lp.answer_statement)
+    check("a refusal the function can answer with no stated rule stops every admitted statement of the action",
+          any(u["label"] == "Operation 8" and "invalid-id" in u["why"] for u in un8), un8)
 
     print(f"{len(problems)} problem(s)")
     for p in problems:

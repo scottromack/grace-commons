@@ -1,0 +1,44 @@
+(* Generated from library/atoms/list.idd by tools/grace/rocq_statements.py: one statement for each rule
+   of the form `[Action] MUST NOT <verb>`, about the function Hydra's coder
+   printed (grace.list_service). Never edited: a statement changes only when its rule or the printer does. *)
+
+Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.
+Require Import grace.list grace.list_seam grace.list_service.
+
+(* Operation 7: IF the name the call carries EQUALS the list's name THEN [Rename List] MUST NOT write. *)
+Definition operation_7 : Prop :=
+  forall (rt : grace.list_seam.Runtime) (read : grace.list_seam.Read) (listId : string) (name : string) (before after : list grace.list.List) (list : grace.list.List),
+    (* every call *)
+    (* the list the call addresses: the first of the read's lists that carries the list id the call carries *)
+    grace.list_seam.read_lists read = before ++ list :: after ->
+    Forall (fun r : grace.list.List => grace.list.list_listId r <> listId) before ->
+    grace.list.list_listId list = listId ->
+    (* Operation 7: the name the call carries EQUALS the list's name *)
+    name = grace.list.list_name list ->
+    match grace.list_service.renameList rt read listId name with
+    | inr out => (* Operation 7: the call writes nothing *)
+        grace.list_seam.renameListOutcome_writes out = nil
+    | inl _ => True
+    end.
+
+(* Operation 9: IF no list carries the list id THEN [Delete List] MUST NOT write. *)
+Definition operation_9 : Prop :=
+  forall (rt : grace.list_seam.Runtime) (read : grace.list_seam.Read) (listId : string),
+    (* every call *)
+    (* Operation 9: no list carries the list id *)
+    ~ (exists o : grace.list.List, In o (grace.list_seam.read_lists read) /\ grace.list.list_listId o = listId) ->
+    match grace.list_service.deleteList rt read listId with
+    | inr out => (* Operation 9: the call writes nothing *)
+        grace.list_seam.deleteListOutcome_writes out = nil
+    | inl _ => True
+    end.
+
+(* Operation 12: [Read List] MUST NOT write. *)
+Definition operation_12 : Prop :=
+  forall (rt : grace.list_seam.Runtime) (read : grace.list_seam.Read) (listId : string),
+    (* every call *)
+    match grace.list_service.readList rt read listId with
+    | inr out => (* Operation 12: the call writes nothing *)
+        grace.list_seam.readListOutcome_writes out = nil
+    | inl _ => True
+    end.

@@ -7,7 +7,7 @@
 # so it goes to hydra/lib/; every other file's header names it hydra.core.lib.<x>, so it goes
 # to hydra/core/lib/. Then the printed kernel modules and Task's printed modules, unedited,
 # and the files of the proof folder (the generated statements and the hand-written proofs).
-#   rocq-assemble.sh <hydra clone> <out dir> <printed coq root>... [-- <hand-written dir>]
+#   rocq-assemble.sh <hydra clone> <out dir> <printed coq root>... [-- <hand-written dir or .v file>...]
 set -euo pipefail
 HYDRA=$(cd "$1" && pwd); mkdir -p "$2"; OUT=$(cd "$2" && pwd); shift 2
 LIB=$HYDRA/heads/haskell/src/main/coq/hydra/lib
@@ -18,12 +18,11 @@ for f in "$LIB"/*.v; do
   head -1 "$f" | grep -q "hydra.core.lib.$(basename "$f" .v) " || { echo "header of $f does not name hydra.core.lib.$(basename "$f" .v)" >&2; exit 1; }
   cp "$f" "$OUT/hydra/core/lib/"
 done
-HAND=""
 while [ $# -gt 0 ]; do
-  if [ "$1" = "--" ]; then HAND=$2; break; fi
+  if [ "$1" = "--" ]; then shift; break; fi
   SRC=$(cd "$1" && pwd)
   (cd "$SRC" && find . -name '*.v' | while read -r v; do mkdir -p "$OUT/$(dirname "$v")"; cp "$v" "$OUT/$v"; done)
   shift
 done
-[ -n "$HAND" ] && cp "$HAND"/*.v "$OUT/"
+for h in "$@"; do if [ -d "$h" ]; then cp "$h"/*.v "$OUT/"; else cp "$h" "$OUT/"; fi; done
 printf -- '-Q . ""\n' > "$OUT/_CoqProject"

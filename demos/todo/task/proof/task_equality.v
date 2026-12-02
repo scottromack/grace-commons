@@ -7,12 +7,7 @@
 Require Import Stdlib.Strings.String Stdlib.ZArith.ZArith.
 Require Import hydra.lib.base.
 Require Import grace.task.
-
-(* 1. Two strings are equal exactly when they are the same string. *)
-Axiom equal_string : forall a b : string, @hydra_eq string a b = String.eqb a b.
+Require Export equality.   (* statements 1 and 3, which name no atom, stand there *)
 
 (* 2. Two task states are equal exactly when they are the same state. *)
 Axiom equal_task_state : forall a b : grace.task.TaskState, @hydra_eq grace.task.TaskState a b = true <-> a = b.
-
-(* 3. Hydra's comparison of two whole numbers is Rocq's: the order of Z. *)
-Axiom compare_z : forall a b : Z, @hydra_compare Z a b = Z.compare a b.
