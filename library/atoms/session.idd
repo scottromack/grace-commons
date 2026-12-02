@@ -272,10 +272,10 @@ Projection: invalid-request
 
 #### Not Known
 
-The lookup-miss outcome: the supplied [Session Token Digest] references no record. [Validate] returns it as the structurally-distinct fourth outcome (no [Session] was revoked; no [Session] exists), and [Revoke] returns it as a rejection when its target digest is unknown.
+The lookup-miss outcome: the supplied [Session Token Digest] references no record. [Validate] answers it inside its invalid arm, as one validation failure beside expired and revoked (Term validation failure, Operation 14): no [Session] exists, so none was revoked. [Revoke] answers it as a rejection when its target digest names no session (Operation 22), and [Read Session] when its session id names none (Operation 76).
 
 Kind:       Member
-Member of:  the lookup-miss outcome
+Member of:  the validation failure, the revoke rejection and the read session rejection
 Role:       Outcome
 Projection: not-known
 
@@ -356,7 +356,7 @@ The case space, and the rule that owns each case:
 
 ### Validate
 
-The read-only behavior a composing pattern invokes to answer, by the [Session Token Digest] of the [Session Token] a caller presents, whether there is a live [Session]. It returns one of four structurally distinct outcomes — [Valid], [Invalid Expired], [Invalid Revoked], or [Not Known] — deriving the lapsed condition from the stored record and the injected [Now]. It writes nothing under any path, including when the [Session] has lapsed.
+The read-only behavior a composing pattern invokes to answer, by the [Session Token Digest] of the [Session Token] a caller presents, whether there is a live [Session]. It answers valid, or invalid carrying one validation failure — [Valid], or [Invalid Expired], [Invalid Revoked] or [Not Known] inside the invalid arm — deriving the lapsed condition from the stored record and the injected [Now]. It writes nothing under any path, including when the [Session] has lapsed.
 
 Kind: Operation
 
