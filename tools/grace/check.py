@@ -505,7 +505,9 @@ ADVISORY = {"W-or-word", "W-watch-word", "W-term-unused", "W-lowercase-after",
             "D-decl-modal", "D-decl-selfref", "D-decl-unresolved",
             "K-check-bare", "S-action-unused", "E-not-exclusive",
             "W-unstated-exception", "B-bond-unmet", "B-bond-ambiguous", "B-bond-on-end-idle", "B-record-no-need",
-            "T-text-five"}  # advisory until the stated defaults and the caps land, then a gate (Scott, 2026-11-30)
+            }
+# T-text-five gates since the stated defaults (Execution Contract Input 5) and the caps landed (units `execution
+# contract: a silent text input takes the stated defaults` and `library: every text input has a cap`, Scott 2026-11-30)
 # A-abbreviation gates since the abbreviations left were cured (unit `library: the abbreviations left are cured, and
 # the check is a gate`, Scott 2026-11-29 8:08 AM Central)
 # D-tombstone-form gates: a tombstone in any other shape reserves nothing
@@ -2459,6 +2461,58 @@ def text_field_refs(lines: list[str], ctx: list[str], name: str) -> list[str]:
     return sorted(r for r in refs if r in fields and r != own)
 
 
+# a cap the page declares on every string input (`Term string cap: the bound on a string input's length in Unicode
+# code points ...`, `Term length bound: the maximum length of a string input ...`): Execution Contract Input 2 gives
+# the refusal, so the cap is stated for each string input the page takes
+TEXT_PAGE_CAP = re.compile(r"^Term [a-z ]*(?:cap|bound): [^.;]*\b(?:a|every|each) string input\b", re.M)
+
+
+# Inputs the lexical reading takes for text kept in state that are not, each read on its page: the pattern keeps no
+# value of it, or the value names one of a set the pattern holds. One line each, with the rule that shows it.
+TEXT_NOT_KEPT = {
+    ("escalation.idd", "credential"): "the substrate validates the operator's credential (resolve 2) and the closing "
+                                      "record is written under it (resolve 21); no record keeps it",
+    ("contact-layer.idd", "action"): "one of the callable actions of the page (Operation 5), never text a person "
+                                     "types; the render keeps no value of it",
+}
+TEXT_NOT_NAME = re.compile(r"\b(?:duration|date|instant|count|number|quantity|amount|interval)s?$")
+
+
+def text_value_set(lines: list[str], name: str) -> bool:
+    """An input a rule refuses outside a set (`IF the move IS NOT IN hide, show, ... THEN [Moderate] MUST answer
+    invalid-move`; `IF a month of the call IS NOT IN the month numbers THEN ...`; `IF ... the role table holds no role
+    carrying the role name THEN ... MUST answer invalid-role`): every value it carries into state is one of the set."""
+    one = re.sub(r"ies$", "y", name) if name.endswith("ies") else re.sub(r"s$", "", name)
+    n = r"(?:" + re.escape(name) + "|" + re.escape(one) + r")"
+    out_of_set = re.compile(r"\bIF (?:(?:the|a|an) )?" + n + r"(?: of the call)? IS NOT IN [^.]*?\bTHEN\b[^.]*\bMUST answer\b|"
+                            r"\bholds no [a-z ]+ carrying the " + n + r"\b[^.]*\bTHEN\b[^.]*\bMUST answer\b")
+    return any(LABEL.match(ln) and out_of_set.search(ln) for ln in lines)
+
+
+def text_type_terms(lines: list[str], term: str) -> list[str]:
+    """The definitions of the types an input's own Term line names by bracket marker (`Term destination: ... — a
+    [Place]` reads `Term place: a whole number ...`), one level deep."""
+    out = []
+    for ref in re.findall(r"\[([A-Z][A-Za-z ]*)\]", term.split(":", 1)[1]):
+        m = next((ln for ln in lines if re.match(r"Term " + re.escape(ref) + r":", ln, re.I)), None)
+        if m:
+            out.append(m.split(":", 1)[1])
+    return out
+
+
+def text_page_caps(lines: list[str]) -> dict[str, str]:
+    """The actions a rule caps every string input of (`String 6: IF a string input EXCEEDS the string cap THEN
+    [Grant] MUST answer invalid-request`; `[Permitted] MUST read an over-length string input as matching nothing`),
+    each with the rule's line: an input every action of which is named so has its cap stated, whatever its name."""
+    out: dict[str, str] = {}
+    for ln in lines:
+        if LABEL.match(ln) and re.search(r"\b(?:a|an|any|every)\b[\w -]*? string input\b", ln) and \
+                re.search(r"\bEXCEEDS\b|over-length|over the [a-z ]*(?:cap|bound)", ln):
+            for act in re.findall(r"\[([A-Z][A-Za-z ]*)\]", ln):
+                out.setdefault(act, ln)
+    return out
+
+
 def text_input_findings(path: Path, text: str) -> list[Finding]:
     """T-text-five: a text input a call carries into state that leaves one of the five questions open. Text: not an
     id, and no Term line of its own that makes it an instant, a count, a value set, opaque content or the like.
@@ -2470,16 +2524,24 @@ def text_input_findings(path: Path, text: str) -> list[Finding]:
         if name == "id" or name.endswith(" id"):
             continue
         ctx, term = text_context(lines, name)
-        if not any(TEXT_STORE.search(c) for c in ctx if LABEL.match(c)):
+        kept = re.compile(r"\b" + re.escape(name) + r"\b(?! digest| hash)", re.I)  # a digest of it is not it
+        if not any(TEXT_STORE.search(c) and kept.search(c) for c in ctx if LABEL.match(c)):
             continue
+        if (path.name, name) in TEXT_NOT_KEPT or TEXT_NOT_NAME.search(name) or text_value_set(lines, name):
+            continue  # a duration or a date by its name, or a value a refusal holds to a set
         if term and TEXT_NOT.search(term.split(":", 1)[1][:200]):
             continue
+        if term and any(TEXT_NOT.search(d[:200]) for d in text_type_terms(lines, term)):
+            continue  # an input of a declared type that is no text (`a [Place]`, whose Term says a whole number)
         for field in text_field_refs(lines, ctx, name):  # an answer given by reference: the field it is written into
             ctx = ctx + text_context(lines, field.lower())[0]
         joined = "\n".join(ctx)
         capped = "\n".join(c for c in ctx if TEXT_FIVE[2][1].search(c))  # the measure is read on a cap's own line
         open_ = [q for q, rx in TEXT_FIVE if not rx.search(capped if q == "what the cap measures" else joined)]
         open_ = [q for q in open_ if q not in TEXT_DEFAULTED]  # a stated default is an answer
+        whole = text_page_caps(lines)
+        if TEXT_PAGE_CAP.search(body) or all(" ".join(w.capitalize() for w in a.split("_")) in whole for a in acts):
+            open_ = [q for q in open_ if q != "cap"]  # a rule caps every string input of each action carrying it
         if open_:
             acts_s = ", ".join(sorted(set(acts)))
             out.append(Finding(path, line, "T-text-five",
