@@ -242,3 +242,12 @@ test("an int column and a bytes column carry their values as text and back; a by
   assert.equal(keyOf(t, rec), "006cff");
   assert.notEqual(keyOf(t, { stream: [0, 108] }), keyOf(t, rec));   // byte for byte (Event Log Identity 11)
 });
+
+test("a key of several fields is the JSON text of its fields: two records share it only when they share every field", () => {
+  const K: Table = { name: "pairs", record: "pair", key: ["listId", "itemId"], columns: [
+    { field: "listId", column: "list_id", kind: "text" }, { field: "itemId", column: "item_id", kind: "text" }] };
+  assert.equal(keyOf(K, { listId: "l1", itemId: "a" }), keyOf(K, { itemId: "a", listId: "l1" }));
+  assert.notEqual(keyOf(K, { listId: "a,b", itemId: "c" }), keyOf(K, { listId: "a", itemId: "b,c" }));
+  assert.notEqual(keyOf(K, { listId: "l1", itemId: "a" }), keyOf(K, { listId: "l2", itemId: "a" }));
+  assert.equal(toRow(K, { listId: "l1", itemId: "a" })._id, JSON.stringify(["l1", "a"]));
+});

@@ -72,7 +72,7 @@ export function stored(atom: Omit<Atom, "rt" | "journal">, names: string[]) {
         const main = inst.state.get(atom.table.name)!;
         if (other) inst.state.get(other.name)!.set(keyOf(other, w.value), w.value);
         else if (w.tag === "record") main.set(keyOf(atom.table, w.value), w.value);
-        else if (w.tag === "takeOut") main.delete(String(w.value));
+        else if (w.tag === "takeOut") main.delete(Array.isArray(atom.table.key) ? keyOf(atom.table, w.value) : String(w.value));
       }
     // The store holds what the writes say, in every table, and nothing a refusal asked (Database 1, Read 4).
     const snap = await inst.store.snapshot();

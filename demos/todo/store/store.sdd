@@ -30,7 +30,8 @@ References:
 
 Exposes:
   Store: declare, snapshot, reading, snapshotAt, readKey, readSet, commit, history, positions, close
-  Table, Plan, ReadSpec: an atom's table and read plans, generated
+  Table, Plan, ReadSpec: an atom's table and read plans, generated; a table's key is one field or several, in order (an atom that identifies a record by two fields, as Ordering's entry by list id and item id), and keyOf gives a key of several fields as the JSON text of its fields, kept as the row's id (proof/10)
+  ReadSpec.each: a set read made once for each record another set read found, its conditions taken from that record
   Check: version, absent, set; Write: put, remove, erase, append
   Unavailable, Conflict, StorageFailure, NoAnswer
 

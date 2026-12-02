@@ -122,6 +122,9 @@ class Lexicon:
     effect_verbs: set[str] = field(default_factory=set)
     record_verbs: set[str] = field(default_factory=set)
     key: str = ""
+    keys: list[str] = field(default_factory=list)               # the key's parts (`list id and item id`: two)
+    identities: dict[str, str] = field(default_factory=dict)    # another record of the page -> its key
+    writing: str = ""                                           # the member a writing action answers (Storage Failure)
     defaults: dict[str, str] = field(default_factory=dict)      # optional input -> the Term it takes when omitted
     field_of: dict[str, str] = field(default_factory=dict)      # a field whose entry says `Field of:` another owner
 
@@ -137,7 +140,8 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
         lx.terms[m.group(1).strip()] = m.group(2).strip()
     rec = lx.terms.get("records", "")
     lx.record = rec.split("—")[0].split(";")[0].strip().split(",")[0].strip()
-    lx.records = lx.record + "s" if lx.record else ""
+    lx.records = (lx.record[:-1] + "ies" if re.search(r"[^aeiou]y$", lx.record) else lx.record + "s") \
+        if lx.record else ""
     for b in lx.terms.get("bounds", "").rstrip(".").split(","):
         if b.strip() and b.strip() != "empty":
             lx.bounds.add(b.strip())
@@ -185,7 +189,20 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
                   rf"(?:{re.escape(lx.record)}'s )?([a-z ]+)\.$", text, re.M)
     if m:
         lx.key = m.group(1)
-        lx.fields.setdefault(lx.key, lx.key.replace(" ", "_"))
+        # a key of two fields (Ordering Identity 2: `an entry by the entry's list id and item id`): each part a field
+        lx.keys = lx.key.split(" and ") if " and " in lx.key else [lx.key]
+        for k in lx.keys:
+            lx.fields.setdefault(k, k.replace(" ", "_"))
+    # the page's other records and their keys (Ordering Identity 1: `a sequence by the sequence's list id`)
+    for m in re.finditer(r"^Identity \d+: The atom MUST identify an? ([a-z]+) by the (?:\1's )?([a-z ]+)\.$", text, re.M):
+        if m.group(1) != lx.record:
+            lx.identities[m.group(1)] = m.group(2)
+    # a writing action: one whose refuses line names the member the page's entry defines as the refusal `a writing
+    # action answers` (Storage Failure, the Execution Contract's Step 3 failure)
+    m = re.search(r"^#### .+\n\nThe refusal (?:a|any) writing action (?:answers|returns)\b(?:.*\n)*?Projection:\s+(\S+)",
+                  text, re.M)
+    if m:
+        lx.writing = m.group(1)
     # carried fields: "State N: EVERY task MUST carry task id, description and addition instant."
     for m in re.finditer(rf"^State \d+: (?:EVERY|A|An) (?:[a-z]+ )?{re.escape(lx.record)} MU?S?T? ?(?:MAY )?(?:MUST )?carry (.+)\.$", text, re.M):
         for f in re.split(r",\s*|\s+and\s+", m.group(1)):
@@ -275,6 +292,12 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
         if x == lx.key:
             return Res("constant", phrase, {"constant": "allocated", "field": x})
         raise Stop(phrase, f"host allocated: {x!r} is not the record's key {lx.key!r}")
+    # `an item id a writing action is given` (Ordering Operation 1): the input, named with the action that is given it
+    if s.endswith(" a writing action is given") and lx.writing:
+        x = " ".join(core[:-5])
+        if x in inputs:
+            return Res("input", phrase, {"input": x})
+        raise Stop(phrase, f"a writing action is given: {x!r} is no input of a writing action")
     # Earned vocabulary 28: "the X the call carries", "a supplied X"
     if s.endswith(" the call carries"):
         return resolve(core[:-3], lx, acts) if " ".join(core[:-3]) not in inputs else Res("input", phrase, {"input": " ".join(core[:-3])})
@@ -292,8 +315,35 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
         return Res("constant", phrase, {"constant": s})
     if s.startswith("injected now") or s == "the injected now":
         return Res("constant", phrase, {"constant": "now"})
-    # a value-set member: a state, an answer, a refusal
-    if len(core) == 1 and core[0] in lx.members:
+    # `an empty list for a <input> whose <record> holds no <record>` (Ordering Operation 7): the records answer, empty,
+    # where no record carries the input; the filter answers none by form
+    if (m := re.fullmatch(r"empty list for (?:a |an |the )?([a-z ]+?) whose ([a-z]+) holds no ([a-z]+)", s)):
+        if m.group(1) not in inputs or lx.identities.get(m.group(2)) != m.group(1) or m.group(3) != lx.record:
+            raise Stop(phrase, f"an empty list for {m.group(1)!r}: no input naming a {m.group(2)!r} of {m.group(3)!r}")
+        return Res("constant", phrase, {"constant": "empty", "unmatched": m.group(1)})
+    # `the whole numbers from the first place to the last` (Ordering Operation 4): the range between two Terms of the
+    # page, the second naming the head noun the first does (`first place`, `last place`)
+    if (m := re.fullmatch(r"whole numbers from the (\w+) ([a-z ]+) to the (\w+)", s)):
+        a, n, b = m.groups()
+        if f"{a} {n}" in lx.terms and f"{b} {n}" in lx.terms:
+            return Res("derived", phrase, {"range": {"from": f"{a} {n}", "to": f"{b} {n}"}, "of": "whole numbers"})
+        raise Stop(phrase, f"whole numbers: no Terms {a + ' ' + n!r} and {b + ' ' + n!r} on the page")
+    # `the item in the sequence` (Ordering Operation 3): the key part the owner names, scoped to the other record
+    if "in" in core and (k := key_owner(core[:core.index("in")], lx, inputs)):
+        sq = in_sequence(core[core.index("in"):], lx, inputs)
+        if sq:
+            return Res("input", phrase, {"input": k, "names": k[:-3], "in": sq})
+    # `the place of the item's entry` (Ordering Operation 2): a field of the record a key part's owner holds
+    if "of" in core and "'s" in core and core.index("of") < core.index("'s"):
+        i, j = core.index("of"), core.index("'s")
+        f = " ".join(core[:i])
+        k = key_owner(core[i + 1:j], lx, inputs)
+        if k and core[j + 1:] == [lx.record] and f in lx.fields:
+            return Res("field", phrase, {"record": lx.record, "field": f, "which": "addressed", "owner": k})
+    # a value-set member: a state, an answer, a refusal (an answer arm spelled as an input or a field of the page,
+    # Ordering's `answers place`, reads as the input or the field)
+    if len(core) == 1 and core[0] in lx.members and not (lx.members[core[0]].endswith(" answer")
+                                                         and (core[0] in inputs or core[0] in lx.fields)):
         return Res("member", phrase, {"member": core[0], "of": lx.members[core[0]]})
     # an optional input named with its mark: "the optional window"
     if core[0] == "optional" and " ".join(core[1:]) in inputs:
@@ -305,6 +355,9 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     if s in lx.bounds or (s in lx.terms and re.search(r"where a deployment declares none|\d", lx.terms[s] or "")
                           and ("cap" in s or "default" in s)):
         return Res("constant", phrase, {"bound": s, "term": lx.terms.get(s, "")})
+    # `the item's entry` (Ordering Ordering 4): the record a key part's owner holds, addressed by the call's key parts
+    if "'s" in core and core[core.index("'s") + 1:] == [lx.record] and (k := key_owner(core[:core.index("'s")], lx, inputs)):
+        return Res("lookup", phrase, addressed(lx, inputs, {"owner": k}))
     # possessive: "the task's description", "that task's task id" (the addressed record, or the named one)
     if "'s" in core and owner_record(core[:core.index("'s")], lx):
         i = core.index("'s")
@@ -315,6 +368,16 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
         which = first if first in ("that", "another", "a", "an", "every") else "addressed"
         if o == lx.record and (t in lx.fields or t.replace(" ", "_") in lx.fields.values()):
             return Res("field", phrase, {"record": o, "field": t, "which": which, **({"state": ostate} if ostate else {})})
+        # `the entry's new place` (Ordering Operation 10): the field as the call leaves it
+        if o == lx.record and tail[:1] == ["new"] and " ".join(tail[1:]) in lx.fields:
+            return Res("field", phrase, {"record": o, "field": " ".join(tail[1:]), "which": which, "new": True})
+        # `EVERY entry's item id, first place to last` (Ordering Operation 6): the field of every record, in the order
+        # of the field two Terms of the page bound (`first place`, `last place`), rising
+        if o == lx.record and "," in tail and (m := re.fullmatch(r"(.+) , first ([a-z ]+) to last", t)) \
+                and m.group(1) in lx.fields and m.group(2) in lx.fields \
+                and f"first {m.group(2)}" in lx.terms and f"last {m.group(2)}" in lx.terms:
+            return Res("field", phrase, {"record": o, "field": m.group(1), "which": which,
+                                         "order": {"field": m.group(2), "dir": "rising"}})
         # "the task's list": the thing the record's "<x> id" field names (Shared vocabulary: "the one value naming a <x>")
         if o == lx.record and f"{t} id" in lx.fields and f"{t} id" in lx.declared:
             return Res("field", phrase, {"record": o, "field": f"{t} id", "which": which, "names": t})
@@ -427,6 +490,30 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     raise Stop(phrase, "no input, field, term, member, bound or record on the page reads it")
 
 
+def key_owner(owner: list[str], lx: Lexicon, inputs: set[str]) -> str | None:
+    """`the item` where `item id` is a part of the record's key and an input: the thing the key part names (Shared
+    vocabulary: an id is the one value naming a thing). Answers the key part, or None."""
+    x = " ".join(strip_det(owner)[0])
+    k = f"{x} id"
+    return k if x and k in lx.keys and len(lx.keys) > 1 and k in inputs else None
+
+
+def in_sequence(ws: list[str], lx: Lexicon, inputs: set[str]) -> dict | None:
+    """`in the sequence`: another record of the page whose key (Identity) is a key part of this record and an input,
+    so the phrase scopes the record to the one the call's input names. Answers {record, field}, or None."""
+    if len(ws) >= 2 and ws[0] == "in":
+        t = " ".join(strip_det(ws[1:])[0])
+        k = lx.identities.get(t)
+        if k and k in lx.keys and k in inputs:
+            return {"record": t, "field": k}
+    return None
+
+
+def addressed(lx: Lexicon, inputs: set[str], extra: dict | None = None) -> dict:
+    """The addressed record by a key of several parts, each the input of its name."""
+    return {"record": lx.record, "addressed": True, "by": [k for k in lx.keys if k in inputs], **(extra or {})}
+
+
 def owner_record(owner: list[str], lx: Lexicon) -> tuple[str, str | None] | None:
     """The owner of a possessive: the record or the atom, with at most one state member before it
     (`a done task`). Answers (owner, state) or None."""
@@ -499,6 +586,19 @@ def resolve_pred(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
         return Res("predicate", phrase, {"predicate": "matches", "negated": neg,
                                          "left": resolve(ws[:i], lx, acts).__dict__,
                                          "right": resolve(right, lx, acts).__dict__})
+    # `the item holds an entry in the sequence`, `the item holds no entry in the sequence` (Ordering Operation 9, 11):
+    # whether the record the key parts name exists, the owner naming one part and the sequence the other
+    if "holds" in ws:
+        i = ws.index("holds")
+        inputs = {x for a in acts for x in a.inputs}
+        k = key_owner(ws[:i], lx, inputs)
+        rest = ws[i + 1:]
+        if k and len(rest) >= 2 and rest[0] in ("a", "an", "no") and rest[1] == lx.record:
+            sq = in_sequence(rest[2:], lx, inputs)
+            if sq and sq["field"] != k:
+                where = {f: {"shape": "input", "text": f"the {f}", "detail": {"input": f}} for f in (sq["field"], k)}
+                return Res("predicate", phrase, {"predicate": "exists", "negated": rest[0] == "no",
+                                                 "record": lx.record, "where": where})
     raise Stop(phrase, "a predicate no declared word reads")
 
 
@@ -583,6 +683,10 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
 
 def subject_actions(ws: list[str], lx: Lexicon) -> list[Action]:
     names = re.findall(r"\[([^\]]+)\]", " ".join(ws))
+    # `the writing action` (Ordering Operation 1): every action whose refuses line names the refusal the page's own
+    # entry says a writing action answers (Storage Failure)
+    if not names and strip_det(ws)[0] == ["writing", "action"] and lx.writing:
+        return [a for a in lx.actions.values() if lx.writing in a.refuses]
     return [lx.actions[n] for n in names if n in lx.actions]
 
 
@@ -611,7 +715,14 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
             return {"cmp": decode(n[2]) if isinstance(n[2], str) else str(n[2]),
                     "left": left.__dict__, "right": right.__dict__}
         elif f == "CPred":
-            p = resolve_pred(words_of(n[1]), lx, acts)
+            ws = words_of(n[1])
+            try:
+                p = resolve_pred(ws, lx, acts)
+            except Stop:
+                # a bare noun phrase joined by OR or AND to a comparison (Operation 1 above): an input, the comparison's
+                p = resolve(ws, lx, acts) if clause.joined else None
+                if p is None or p.shape != "input":
+                    raise
             shapes.append(p)
             return {"pred": p.__dict__}
         elif f in ("CExists", "CExistsFor"):
@@ -621,6 +732,7 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
             return {"exists": [a.__dict__ for a in args]}
         else:
             raise Stop(f, "a clause form the resolver does not read yet")
+    clause.joined = False
 
     def cond(n) -> dict | None:
         if n[0] == "COne":
@@ -634,7 +746,20 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
                         walk(y)
                 elif isinstance(x, list):
                     parts.append(clause(x))
-            walk(n[1])
+            clause.joined = True
+            try:
+                walk(n[1])
+            finally:
+                clause.joined = False
+            # `IF a list id OR an item id ... EQUALS blank` (Ordering Operation 1): the grammar's tree joins a bare noun
+            # phrase to the comparison after it; the comparison's operator and right side are the phrase's too
+            for k, part in enumerate(parts):
+                p = part.get("pred")
+                if p and p.get("shape") == "input":
+                    nxt = parts[k + 1] if k + 1 < len(parts) else {}
+                    if "cmp" not in nxt:
+                        raise Stop(p["text"], "a bare noun phrase with no comparison after it to share")
+                    parts[k] = {"cmp": nxt["cmp"], "left": p, "right": nxt["right"], "shared": True}
             return {"and" if n[0] == "CAnd" else "or": parts}
         return None
 

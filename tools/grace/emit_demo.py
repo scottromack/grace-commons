@@ -58,6 +58,8 @@ PIECES = [
      "a lowering of Term omitted to the target's absent value"),
     ("isMalformedBytes", "Shared vocabulary: Term malformed, of bytes; Event Log Operation 22",
      "a lowering of the binary type's well-formedness (integers 0 to 255) to a predicate"),
+    ("isMalformedInt", "Ordering: Term place (a whole number); Operation 4; Execution Contract Input 1",
+     "a lowering of the whole-number type's well-formedness to a predicate"),
     ("byteLength", "Event Log: Term payload cap (a count of bytes); Operation 5", "the binary type's length in the runtime layer"),
     ("isMalformedQuery", "Event Log: Term query's malformed clause; Operation 15",
      "a lowering of Term query: a record type of its ranges and a predicate over them"),

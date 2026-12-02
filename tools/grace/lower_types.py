@@ -64,7 +64,7 @@ def field_type(lx, phrase: str) -> dict:
                 for mm in [re.search(rf"\bthe {re.escape(f)}\b", after)] if mm]
         if hits:
             return field_type(lx, min(hits)[1])
-    if re.search(r"\binteger\b", d):
+    if re.search(r"\binteger\b|\bwhole number\b", d):
         return {"literal": {"integer": "int32"}}
     if "sequence of bytes" in d:
         return {"literal": "binary"}

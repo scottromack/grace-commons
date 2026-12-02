@@ -141,7 +141,50 @@ def main() -> int:
     e51 = R.resolve("EVERY landed event of the supplied stream the read 's query matches".split(), elx, [])
     check("a qualified record of the supplied value, matching an input", e51.detail["filter"].get("qualifiers") == ["landed"]
           and e51.detail["filter"]["carrying"]["field"] == "stream" and e51.detail["filter"].get("matches") == "query", e51)
-    n_tests = 29
+    # Ordering: a key of two parts, another record's key, the writing action, a key part's owner
+    opage = ROOT / "library" / "atoms" / "ordering.idd"
+    olx = R.build_lexicon(opage)
+    check("a key of two parts", olx.keys == ["list id", "item id"] and olx.records == "entries"
+          and olx.identities == {"sequence": "list id"} and olx.writing == "storage-failure", (olx.keys, olx.identities))
+    writing = R.subject_actions("the writing action".split(), olx)
+    check("the writing action", sorted(a.name for a in writing) == ["Move Item", "Place Item", "Remove Item",
+                                                                   "Remove Item Everywhere", "Remove List Sequence"],
+          writing)
+    mv = [olx.actions["Move Item"]]
+    pl = R.resolve("the place".split(), olx, mv)
+    check("an answer arm spelled as a field reads as the field", pl.shape == "field", pl)
+    ds = R.resolve("the destination".split(), olx, mv)
+    check("an input named for its job", ds.shape == "input" and ds.detail.get("input") == "destination", ds)
+    po = R.resolve("the place of the item 's entry".split(), olx, [olx.actions["Place Item"]])
+    check("a field of the record a key part's owner holds", po.shape == "field" and po.detail.get("owner") == "item id", po)
+    ie = R.resolve("the item 's entry".split(), olx, [olx.actions["Remove Item"]])
+    check("the record a key part's owner holds", ie.shape == "lookup" and ie.detail.get("by") == ["list id", "item id"], ie)
+    hp = R.resolve_pred("the item holds no entry in the sequence".split(), olx, [olx.actions["Remove Item"]])
+    check("holds no entry in the sequence", hp.detail.get("predicate") == "exists" and hp.detail.get("negated") is True
+          and set(hp.detail["where"]) == {"list id", "item id"}, hp)
+    ins = R.resolve("the item in the sequence".split(), olx, mv)
+    check("a key part's owner in the other record", ins.detail.get("input") == "item id"
+          and ins.detail.get("in") == {"record": "sequence", "field": "list id"}, ins)
+    rg = R.resolve("the whole numbers from the first place to the last".split(), olx, mv)
+    check("a range between two Terms", rg.detail.get("range") == {"from": "first place", "to": "last place"}, rg)
+    nw = R.resolve("the entry 's new place".split(), olx, mv)
+    check("a field as the call leaves it", nw.detail.get("new") is True and nw.detail.get("field") == "place", nw)
+    ro = [olx.actions["Read Order"]]
+    ev6 = R.resolve("EVERY entry 's item id , first place to last".split(), olx, ro)
+    check("every record's field in a Term's order", ev6.detail.get("which") == "every"
+          and ev6.detail.get("order") == {"field": "place", "dir": "rising"}, ev6)
+    e7 = R.resolve("an empty list for a list id whose sequence holds no entry".split(), olx, ro)
+    check("an empty list for an unmatched input", e7.detail == {"constant": "empty", "unmatched": "list id"}, e7)
+    ores = R.run(opage, json.loads(subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest",
+                                                  str(opage)], capture_output=True, text=True, check=True).stdout))
+    op1 = next(r for r in ores if r["label"] == "Operation 1")
+    check("a bare noun phrase shares the comparison after it", op1["verdict"] == "resolved"
+          and [c["cmp"] for c in op1["cond"]["or"]] == ["Equals", "Equals"]
+          and [c["left"]["detail"]["input"] for c in op1["cond"]["or"]] == ["list id", "item id"], op1)
+    code = [r for r in ores if r["kind"] == "code"]
+    check("Ordering resolves every code-bearing rule", len(code) == 21 and all(r["verdict"] == "resolved" for r in code),
+          [(r["label"], r.get("phrase")) for r in code if r["verdict"] != "resolved"])
+    n_tests = 44
     print(f"test_resolve: {n_tests - len(problems)} of {n_tests} pass")
     for p in problems:
         print("  " + p)

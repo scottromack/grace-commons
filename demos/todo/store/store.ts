@@ -6,14 +6,19 @@
 /** A column of an atom's table, one per field of its record (Execution Contract, Data layer contract). */
 export type Column = { field: string; column: string; kind: "text" | "optional" | "member" | "int" | "bytes"; members?: string[] };
 
-/** An atom's table: one per record type; `key` is the field that identifies a record. */
-export type Table = { name: string; record: string; key: string; columns: Column[] };
+/** An atom's table: one per record type; `key` is the field that identifies a record, or the fields, in order,
+ *  where the atom identifies a record by several (Ordering's entry: list id and item id). A key of several fields
+ *  has no column of its own: the store keeps its key text (keyOf) as the row's id. */
+export type Table = { name: string; record: string; key: string | string[]; columns: Column[] };
 
 /** Where a read's condition takes its value: an input of the call, a member of a union, or a field of a record
  *  another read of the same call found. */
 export type Source = { input: string } | { member: string } | { read: string; field: string } | { seam: string };
 /** `table` names another table of the atom by its record (Atom.tables); none reads the atom's own. */
-export type ReadSpec = { name: string; kind: "key" | "set"; where: { field: string; from: Source }[]; after?: string[]; table?: string };
+export type ReadSpec = { name: string; kind: "key" | "set"; where: { field: string; from: Source }[]; after?: string[]; table?: string;
+  /** A set read made once for each record the named set read found, its `{ read, field }` conditions taken from
+   *  that record (Ordering's Remove Item Everywhere reads each list a taken entry stood in). */
+  each?: string };
 /** The reads one action makes, generated from the atom (lower_store.py). */
 export type Plan = { inputs: string[]; reads: ReadSpec[] };
 
@@ -104,6 +109,7 @@ export function toRow(table: Table, rec: Rec): Row {
     else if (c.kind === "bytes") row[c.column] = v == null ? null : hexOf(v);
     else row[c.column] = v && typeof v === "object" ? v.tag : v ?? null;
   }
+  if (Array.isArray(table.key)) row._id = keyOf(table, rec); // a key of several fields: its key text is the id
   return row;
 }
 
@@ -133,6 +139,9 @@ const bytesOf = (h: string): number[] => Array.from({ length: h.length / 2 }, (_
 
 /** A record's key as its key column holds it (a byte sequence as its hex, so two equal byte sequences share one key). */
 export const keyOf = (table: Table, rec: Rec): string => {
+  // a key of several fields: the JSON text of each field's text, in the key's order, so two records share a key text
+  // exactly when they share every field of the key (store/proof/10-key-of-parts.test.ts)
+  if (Array.isArray(table.key)) return JSON.stringify(table.key.map((k) => String(rec[k] ?? "")));
   const c = table.columns.find((x) => x.field === table.key);
   return c && c.kind === "bytes" ? hexOf(rec[table.key]) : String(rec[table.key]);
 };

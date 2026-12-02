@@ -67,7 +67,8 @@ export class MemoryStore implements Store {
     const now = this.image.position;
     for (const [i, c] of checks.entries()) if (!this.holds(now, c)) throw new Conflict(`check:${i}`);
     for (const w of writes) {
-      if (w.kind === "put" && w.record[w.table.key] == null) throw new StorageFailure(`a record with no ${w.table.key}`);
+      if (w.kind === "put" && [w.table.key].flat().some((k) => w.record[k] == null))
+        throw new StorageFailure(`a record with no ${[w.table.key].flat().join(" and ")}`);
       if (w.kind === "append" && !w.id) throw new StorageFailure("a journal record with no id");
     }
     const position = now + 1;

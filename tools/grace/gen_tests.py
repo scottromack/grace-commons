@@ -111,21 +111,45 @@ def structured_examples(lx: R.Lexicon, text: str, act: R.Action) -> dict:
     return out
 
 
+def read_run(text: str, lx: R.Lexicon) -> dict | None:
+    """The run (lower_actions.Lowering.read_run): `For each <x>, the atom MUST hold ONE <group>, the <field>s running
+    from the first <field> to the last with none missing`, the group record's key, and Term first <field>."""
+    m = re.search(r"^\w[\w ]*? \d+: For each \w+, the atom MUST hold ONE (\w+), the (\w+)s running from the first \2 to "
+                  r"the last with none missing\.$", text, re.M)
+    if not m:
+        return None
+    mf = re.match(rf"the {re.escape(m.group(2))} (\d+)\b", lx.terms.get(f"first {m.group(2)}", ""))
+    return {"group": lx.identities.get(m.group(1)), "field": m.group(2), "first": int(mf.group(1)) if mf else 1}
+
+
 class World:
     def __init__(self, lx: R.Lexicon, text: str, act: R.Action):
         self.lx, self.text, self.act = lx, text, act
-        self.key = next(p for p, f in lx.fields.items() if f == f"{lx.record}_id".replace(" ", "_"))
-        self.group_field = next((p for p in lx.fields if p.endswith(" id") and p != self.key), None)
+        self.key = next((p for p, f in lx.fields.items() if f == f"{lx.record}_id".replace(" ", "_")), None)
+        # a key of several parts (Ordering's entry: list id and item id), each an input of the action
+        self.keys = [self.key] if self.key else list(lx.keys)
+        self.run = read_run(text, lx)
+        self.group_field = next((p for p in lx.fields if p.endswith(" id") and p not in self.keys), None)
         self.desc = next((p for p in lx.fields if p == "description"), None)
         self.state = next((p for p, f in lx.fields.items() if f == "state"), None)  # List keeps no state
         self.p = lx.record[0]   # the key values' prefix: t1 for a task, l1 for a list
-        self.tasks = [self.record(f"{self.p}1", "l1", "d one"), self.record(f"{self.p}2", "l1", "d two"),
-                      self.record(f"{self.p}3", "l2", "d three")]
+        if self.key:
+            self.tasks = [self.record(f"{self.p}1", "l1", "d one"), self.record(f"{self.p}2", "l1", "d two"),
+                          self.record(f"{self.p}3", "l2", "d three")]
+        else:
+            # a run's records: two of one group at the first two places, one of another group at the first
+            g, f, item = self.run["group"], self.run["field"], next(k for k in self.keys if k != self.run["group"])
+            first = self.run["first"]
+            # three in one group, so a move to the middle tells every insertion point apart
+            self.tasks = [self.parts({g: "l1", item: "a", f: first}), self.parts({g: "l1", item: "b", f: first + 1}),
+                          self.parts({g: "l1", item: "c", f: first + 2}), self.parts({g: "l2", item: "d", f: first})]
         self.inputs: dict = {}
         self.structured = structured_examples(lx, text, act)
         for i in act.inputs:
             if i in lx.fields and i.endswith(" id"):
                 self.inputs[i] = self.tasks[0][i]
+            elif self.is_int(i):
+                self.inputs[i] = self.run["first"] if self.run else 1  # a whole number in range (Term destination)
             elif self.is_bin(i):
                 self.inputs[i] = Bytes(3)
             elif i in self.structured:
@@ -137,6 +161,25 @@ class World:
                          if (m := re.match(r"the ([a-z ]+?) the app supplies at the seam\b", d)) and m.group(1) in lx.fields}
         self.seam = {t: list(LEDGER) for t in self.supplied}
         self.rows = {lst: [] for lst in self.row_lists()}
+
+    def is_int(self, phrase: str) -> bool:
+        """A whole-number input: a field so typed, or an input whose Term names a field's entry (`— a [Place]`)."""
+        f = phrase
+        if phrase not in self.lx.fields:
+            m = re.search(r"— an? \[([A-Z][A-Za-z ]*)\]\.?$", self.lx.terms.get(phrase, ""))
+            f = m.group(1).lower() if m else None
+        return f in self.lx.fields and T.field_type(self.lx, f) == {"literal": {"integer": "int32"}}
+
+    def parts(self, values: dict) -> dict:
+        r = {p: None for p in self.lx.fields}
+        r.update(values)
+        return r
+
+    def run_last(self) -> int:
+        """Term last place: the number of records the group the call names holds (and the first place less one where
+        it holds none)."""
+        g = self.inputs.get(self.run["group"])
+        return self.run["first"] - 1 + sum(1 for t in self.tasks if t[self.run["group"]] == g)
 
     def is_bin(self, phrase: str) -> bool:
         return phrase in self.lx.fields and T.field_type(self.lx, phrase) == {"literal": "binary"}
@@ -164,8 +207,7 @@ class World:
         return next(m for m, of in self.lx.members.items() if of == f"{self.lx.record} state")
 
     def addressed(self) -> dict | None:
-        k = self.inputs.get(self.key)
-        return next((t for t in self.tasks if t[self.key] == k), None)
+        return next((t for t in self.tasks if all(t[k] == self.inputs.get(k) for k in self.keys)), None)
 
     def set_state(self, member: str):
         a = self.addressed()
@@ -178,9 +220,11 @@ class World:
     # -- the ts form of the world --
     def ts_inj(self, recs: str) -> str:
         # the read the service takes: the instant, the key the host allocates (Identity 2's form), the records
-        key = T.lower_camel(self.lx.fields[self.key])
         extra = "".join(f", {T.lower_camel(t)}: {ts_value(v)}" for t, v in sorted(self.seam.items())) + \
             "".join(f", {lst}: {json.dumps(v)}" for lst, v in sorted(self.rows.items()))
+        if not self.key:  # a key of several parts, each an input: no allocated key in the Read
+            return f'{{ now: {json.dumps(NOW)}, {T.lower_camel(self.lx.records)}: [\n      {recs}]{extra} }}'
+        key = T.lower_camel(self.lx.fields[self.key])
         return (f'{{ now: {json.dumps(NOW)}, allocated{key[0].upper() + key[1:]}: "{self.p}4", '
                 f'{T.lower_camel(self.lx.record)}s: [\n      {recs}]{extra} }}')
 
@@ -252,7 +296,9 @@ def disjuncts(cond: dict) -> list[list[dict]]:
 
 
 def holds(w: "World", cond: dict) -> bool:
-    return any(all(truth(w, a) for a in conj) for conj in disjuncts(cond))
+    # an arm on an input the action is not given holds of no call of it (lower_actions.cond)
+    return any(all(truth(w, a) for a in conj) for conj in disjuncts(cond)
+               if all(side_input(x["left"]) in w.act.inputs for x in conj if "cmp" in x and side_input(x["left"])))
 
 
 def form(a: dict) -> str:
@@ -266,6 +312,8 @@ def form(a: dict) -> str:
             return "state"
         if a["cmp"] == "NotEquals" and side_input(l) and r["shape"] == "field":
             return "differs"
+        if a["cmp"] == "NotIn" and side_input(l) and r["shape"] == "derived" and r["detail"].get("range"):
+            return "out-of-range"
     if "pred" in a:
         p = a["pred"]["detail"]
         if p.get("predicate") == "malformed" and p["of"]["shape"] == "input":
@@ -327,6 +375,9 @@ def truth(w: World, a: dict) -> bool:
                    and normalize(t[w.desc]) == v for t in w.tasks)
     if f == "absent":
         return w.addressed() is None
+    if f == "out-of-range":
+        v = w.inputs[side_input(a["left"])]
+        return not (isinstance(v, int) and w.run["first"] <= v <= w.run_last())
     raise AssertionError(f)
 
 
@@ -380,10 +431,14 @@ def make(w: World, a: dict, want: bool):
         elif truth(w, a):
             w.inputs[i] = f"a {i}"
     elif f == "absent":
+        i = a["exists"][1]["detail"]["input"]
         if want:
-            w.inputs[a["exists"][1]["detail"]["input"]] = f"{w.p}9"
+            w.inputs[i] = f"{w.p}9"
         elif truth(w, a):
-            w.inputs[a["exists"][1]["detail"]["input"]] = w.tasks[0][w.key]
+            w.inputs[i] = w.tasks[0][i if i in w.tasks[0] else w.key]
+    elif f == "out-of-range":
+        i = side_input(a["left"])
+        w.inputs[i] = w.run_last() + 1 if want else w.run["first"]
     if truth(w, a) != want:
         raise Stop(f"the {f} atom could not be made {want}")
 
@@ -418,13 +473,22 @@ def gen(page: Path, pretest: dict, names: list[str] | None = None) -> tuple[str,
         for g, r in guards:
             want = T.lower_camel(act.refuses[g["order"]])
             try:
-                ds = disjuncts(r["cond"])
+                ds = [c for c in disjuncts(r["cond"]) if all(
+                    side_input(x["left"]) in act.inputs for x in c if "cmp" in x and side_input(x["left"]))]
+                if not ds:
+                    raise Stop("no arm of the guard names an input of the action")
                 worlds = []
                 for j, conj in enumerate(ds):   # one firing world for each disjunct
                     fire = World(lx, text, act)
                     for a in conj:
                         make(fire, a, True)
                     worlds.append((fire, "fires" if len(ds) == 1 else f"fires ({j + 1} of {len(ds)})"))
+                    # a range has two ends: the world above it fires, and so does one below its first value
+                    for a in conj:
+                        if form(a) == "out-of-range":
+                            below = deepcopy(fire)
+                            below.inputs[side_input(a["left"])] = below.run["first"] - 1
+                            worlds.append((below, worlds[-1][1] + " (below the first)"))
                 held = World(lx, text, act)
                 if len(ds) == 1:
                     for a in ds[0][:-1]:
@@ -450,15 +514,17 @@ def gen(page: Path, pretest: dict, names: list[str] | None = None) -> tuple[str,
                         f'}});\n')
             except Stop as e:
                 stops.append(f"{g['label']} ([{name}]): {e}")
-    import gen_cases as GC  # the case-table rows (after the guard tests; gen_cases imports this module)
+    runtime: list[str] = []
+    import gen_cases as GC  # its HELPERS head every test file
     ctests, cstops, runtime, cused = GC.gen_cases(page, lx, text, res, grp)
     tests += ctests
     stops += cstops
     used |= cused
-    import gen_checks as GK  # a property test for each Check (after the case rows)
-    ksrc, kstops, _ = GK.gen_checks(lx, text, res, grp)
-    tests.append(ksrc)
-    stops += kstops
+    if True:  # every atom's Checks, a key of several fields included (gen_checks.run_harness)
+        import gen_checks as GK  # a property test for each Check (after the case rows)
+        ksrc, kstops, _ = GK.gen_checks(lx, text, res, grp)
+        tests.append(ksrc)
+        stops += kstops
     used |= {fn_name(a.sig) for a in lx.actions.values()}
     head = (f'// Note: this is an automatically generated file. Do not edit.\n'
             f'// Generated from library/atoms/{page.name} by tools/grace/gen_tests.py: two tests for each guard,\n'
@@ -471,7 +537,7 @@ def gen(page: Path, pretest: dict, names: list[str] | None = None) -> tuple[str,
             f'import {{ {", ".join(sorted(used))} }} from "./{page.stem.replace("-", "_")}_service.js";\n'
             f'import {{ rt }} from "./{page.stem}-test-runtime.js";\n\n'
             f'const outcome = (r: any) => r.tag === "left" ? `left:${{r.value.tag}}` : "right";\n'
-            + GC.HELPERS + "\n")
+            + GC.HELPERS + (GC.RUN_HELPERS if World(lx, text, next(iter(lx.actions.values()))).run else "") + "\n")
     return head + "\n".join(tests), stops
 
 

@@ -23,6 +23,7 @@ Exposes:
   rt.isMalformedSuppliedStream: Event Log: Term supplied stream; Operation 25
   rt.isOmittedBytes: Shared vocabulary: Term omitted, of bytes; Event Log Operation 22
   rt.isMalformedBytes: Shared vocabulary: Term malformed, of bytes; Event Log Operation 22
+  rt.isMalformedInt: Ordering: Term place (a whole number); Operation 4; Execution Contract Input 1
   rt.byteLength: Event Log: Term payload cap (a count of bytes); Operation 5
   rt.isMalformedQuery: Event Log: Term query's malformed clause; Operation 15
   rt.queryMatches: Event Log: Term query; Invariant 5.1; Execution Contract Query 2

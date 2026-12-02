@@ -330,7 +330,7 @@ def clause_forms(c: Case):
     sup_t = next(iter(c.w.supplied), None)
     sup_f = c.w.supplied.get(sup_t) if sup_t else None
     S = re.escape(sup_t) if sup_t else r"(?!)"
-    KEY = rf"(?:id|{re.escape(key)})"
+    KEY = rf"(?:id|{re.escape(key)})" if key else r"(?!)"
 
     def of_supplied(want):
         # `an event of the supplied stream carries the id the call carries`: the addressed record, its field the
@@ -421,7 +421,7 @@ def clause_forms(c: Case):
                             lambda: bool(k.expected) == match))
         return mk
 
-    return [
+    return run_clause_forms(c) + [
         (rf"(?:the )?(?P<i>{I}) well-formed", lambda m: [lambda k: k.set_form(m["i"], "valid")]),
         (rf"{rec}s of the {S} match", lambda m: [supplied_events(True)]),
         (rf"no {rec} of the {S} matches", lambda m: [supplied_events(False)]),
@@ -471,6 +471,194 @@ def clause_forms(c: Case):
     ]
 
 
+# -- the run (Ordering 1): a group's records whose run field runs from the first value to the last, none missing --
+
+def run_names(w) -> dict | None:
+    """The page's own nouns for a run: the record (entry), the group record (sequence) and its key (list id), the
+    other key part (item id) and its owner word (item), the run field (place), and a whole-number input naming a
+    value of the field (destination: Term `— a [Place]`)."""
+    if not w.run:
+        return None
+    lx = w.lx
+    grp = next((g for g, k in lx.identities.items() if k == w.run["group"]), None)
+    item = next(k for k in w.keys if k != w.run["group"])
+    to = next((i for i in w.act.inputs if i not in lx.fields and w.is_int(i)), None)
+    return {"rec": lx.record, "grp": grp, "gkey": w.run["group"], "item": item, "owner": item[:-3],
+            "fld": w.run["field"], "to": to, "first": w.run["first"]}
+
+
+def run_group(w, g) -> list[dict]:
+    f = w.run["field"]
+    return sorted((t for t in w.tasks if t[w.run["group"]] == g), key=lambda t: t[f])
+
+
+def run_clause_forms(c: Case) -> list:
+    n = run_names(c.w)
+    if not n:
+        return []
+    rec, grp, owner, fld, gkey, item, to = (re.escape(n[k] or "(?!)") for k in
+                                            ("rec", "grp", "owner", "fld", "gkey", "item", "to"))
+
+    def holds_entry(want):
+        def mk(k):
+            if not want:
+                k.w.inputs[n["item"]] = "z9"
+            k.holds.append((f"the {n['owner']} holds {'an' if want else 'no'} {n['rec']}",
+                            lambda: (k.w.addressed() is not None) == want))
+        return mk
+
+    def to_in_range(k):
+        me = k.w.addressed()
+        if me is None:
+            raise Stop("the destination against no addressed record")
+        # a destination other than its own, the nearest the middle of the run, so the others land on both sides
+        cands = [v for v in range(n["first"], k.w.run_last() + 1) if v != me[n["fld"]]]
+        k.w.inputs[n["to"]] = cands[(len(cands) - 1) // 2] if cands else me[n["fld"]]
+        k.holds.append(("the destination lies in the sequence",
+                        lambda: n["first"] <= k.w.inputs[n["to"]] <= k.w.run_last()))
+
+    def to_own(want):
+        def mk(k):
+            me = k.w.addressed()
+            if me is None:
+                raise Stop("the destination against no addressed record")
+            if want:
+                k.w.inputs[n["to"]] = me[n["fld"]]
+            k.holds.append((f"the destination {'is' if want else 'is not'} the entry's own place",
+                            lambda: (k.w.inputs[n["to"]] == (k.w.addressed() or {}).get(n["fld"])) == want))
+        return mk
+
+    def to_out(k):
+        k.w.inputs[n["to"]] = k.w.run_last() + 1
+        k.holds.append(("the destination is no whole number from the first place to the last",
+                        lambda: not (n["first"] <= k.w.inputs[n["to"]] <= k.w.run_last())))
+
+    def held_anywhere(want):
+        def mk(k):
+            if want:  # two groups hold the item: the second gets it at its end
+                g2 = next(t[n["gkey"]] for t in k.w.tasks if t[n["gkey"]] != k.w.inputs[n["item"]] and
+                          t[n["gkey"]] != k.w.tasks[0][n["gkey"]])
+                k.w.inputs[n["item"]] = k.w.tasks[0][n["item"]]
+                k.w.tasks.append(k.w.parts({n["gkey"]: g2, n["item"]: k.w.inputs[n["item"]],
+                                            n["fld"]: len(run_group(k.w, g2)) + n["first"]}))
+            else:
+                k.w.inputs[n["item"]] = "z9"
+            k.holds.append((f"{'one or more' if want else 'no'} {n['grp']}s hold an entry for the {n['owner']}",
+                            lambda: any(t[n["item"]] == k.w.inputs[n["item"]] for t in k.w.tasks) == want))
+        return mk
+
+    def group_holds(want):
+        def mk(k):
+            if not want:
+                k.w.inputs[n["gkey"]] = "l9"
+            k.holds.append((f"the {n['grp']} holds {'entries' if want else 'no entry'}",
+                            lambda: bool(run_group(k.w, k.w.inputs[n["gkey"]])) == want))
+        return mk
+
+    def blank_group(k):
+        k.w.inputs[n["gkey"]] = GT.BLANK
+        k.holds.append(("a blank list id", lambda: GT.normalize(k.w.inputs[n["gkey"]]) == ""))
+
+    return [
+        (rf"the {owner} holds no {rec} in the {grp}", lambda m: [holds_entry(False)]),
+        (rf"the {owner} holds an {rec} in the {grp}", lambda m: [holds_entry(True)]),
+        (rf"the {to} lies in the {grp}", lambda m: [to_in_range]),
+        (rf"is not the {rec}'s own {fld}", lambda m: [to_own(False)]),
+        (rf"the {to} is the {rec}'s own {fld}", lambda m: [to_own(True)]),
+        (rf"no {rec} exists for the {owner} in the {grp}", lambda m: [holds_entry(False)]),
+        (rf"the {to} is no whole number from the first {fld} to the last", lambda m: [to_out]),
+        (rf"one or more {grp}s hold an {rec} for the {owner}", lambda m: [held_anywhere(True)]),
+        (rf"no {grp} holds an {rec} for the {owner}", lambda m: [held_anywhere(False)]),
+        (rf"the list's {grp} holds {rec[:-1]}ies", lambda m: [group_holds(True)]),
+        (rf"the list's {grp} holds no {rec}", lambda m: [group_holds(False)]),
+        (rf"the {grp} holds {rec[:-1]}ies", lambda m: [group_holds(True)]),
+        (rf"no {rec}, an? blank {gkey} among the cases", lambda m: [group_holds(False), blank_group]),
+    ]
+
+
+def run_answer(k: Case, s: str) -> tuple[str, list[str]] | None:
+    n = run_names(k.w)
+    if not n:
+        return None
+    w, me = k.w, k.w.addressed()
+    if s == "ok":
+        return "right", ['assert.equal(r.value.answer, "ok");']
+    if s == f"its new {n['fld']}, at the bottom":
+        return "right", [f"assert.equal(r.value.answer, {w.run_last() + 1});"]
+    if s == f"its {n['fld']}, as it stands" or s == f"the {n['rec']}'s {n['fld']}":
+        return "right", [f"assert.equal(r.value.answer, {json.dumps(me[n['fld']])});"]
+    if s == f"the new {n['fld']}":
+        return "right", [f"assert.equal(r.value.answer, {json.dumps(w.inputs[n['to']])});"]
+    if s == f"their {n['item']}s, first {n['fld']} to last":
+        ids = [t[n["item"]] for t in run_group(w, w.inputs[n["gkey"]])]
+        return "right", [f"assert.deepEqual(r.value.answer, {json.dumps(ids)});"]
+    if s == "an empty list":
+        return "right", ["assert.deepEqual(r.value.answer, []);"]
+    return None
+
+
+RUN_HELPERS = (
+    "// the run (Ordering 1): the records after the call's writes, keyed by every key field; a group's run field\n"
+    "const keyOfRec = (keys: string[], r: any) => JSON.stringify(keys.map((k) => r[k]));\n"
+    "const applyWrites = (keys: string[], before: any[], ws: any[]) => {\n"
+    "  const m = new Map(before.map((r) => [keyOfRec(keys, r), r]));\n"
+    "  for (const w of ws) {\n"
+    "    if (w.tag === \"record\") m.set(keyOfRec(keys, w.value), w.value);\n"
+    "    if (w.tag === \"takeOut\") m.delete(keyOfRec(keys, w.value));\n"
+    "  }\n"
+    "  return [...m.values()];\n"
+    "};\n"
+    "const runOf = (recs: any[], g: string, gk: string, f: string) =>\n"
+    "  recs.filter((r) => r[gk] === g).sort((a, b) => a[f] - b[f]);\n"
+    "const runs = (recs: any[], g: string, gk: string, f: string, first: number) =>\n"
+    "  runOf(recs, g, gk, f).every((r, i) => r[f] === first + i);\n")
+
+
+def run_effects(k: Case) -> list:
+    n = run_names(k.w)
+    if not n:
+        return []
+    w, lx = k.w, k.lx
+    cf = lambda p: T.lower_camel(lx.fields[p])  # noqa: E731
+    keys = json.dumps([cf(x) for x in w.keys])
+    gk, ik, f = cf(n["gkey"]), cf(n["item"]), cf(n["fld"])
+    recs_name = T.lower_camel(lx.records)
+    after = f"applyWrites({keys}, inj.{recs_name}, ws)"
+    g = json.dumps(w.inputs.get(n["gkey"], (w.addressed() or {}).get(n["gkey"])))
+    me = w.addressed()
+    others_before = json.dumps([t[n["item"]] for t in run_group(w, me[n["gkey"]]) if t is not me]) if me else "[]"
+    rec, grp, owner, fld, to = (re.escape(n[x] or "(?!)") for x in ("rec", "grp", "owner", "fld", "to"))
+    item_v = json.dumps(w.inputs.get(n["item"]))
+    return [
+        (rf"one {rec} lands", lambda m: [
+            "assert.equal(recs.length, 1);",
+            f"assert.equal(recs[0].{gk}, {g});", f"assert.equal(recs[0].{ik}, {item_v});",
+            f"assert.equal(recs[0].{f}, {w.run_last() + 1});",
+            f"assert.ok(runs({after}, {g}, {json.dumps(gk)}, {json.dumps(f)}, {n['first']}));"]),
+        (rf"the {rec} stands at the {to}", lambda m: [
+            f"assert.equal({after}.find((x: any) => x.{gk} === {g} && x.{ik} === {item_v})?.{f}, "
+            f"{json.dumps(w.inputs.get(n['to']))});"]),
+        (r"the others keep their order", lambda m: [
+            f"assert.deepEqual(runOf({after}, {g}, {json.dumps(gk)}, {json.dumps(f)}).map((x: any) => x.{ik})"
+            f".filter((x: any) => x !== {item_v}), {others_before});",
+            f"assert.ok(runs({after}, {g}, {json.dumps(gk)}, {json.dumps(f)}, {n['first']}));"]),
+        (rf"the {rec} is gone and the {grp} closes", lambda m: [
+            f"assert.ok(!{after}.some((x: any) => x.{gk} === {g} && x.{ik} === {item_v}));",
+            f"assert.deepEqual(runOf({after}, {g}, {json.dumps(gk)}, {json.dumps(f)}).map((x: any) => x.{ik}), "
+            f"{others_before});",
+            f"assert.ok(runs({after}, {g}, {json.dumps(gk)}, {json.dumps(f)}, {n['first']}));"]),
+        (rf"each such {rec} is gone and each {grp} closes", lambda m: [
+            f"assert.ok(!{after}.some((x: any) => x.{ik} === {item_v}));",
+            f"for (const g of new Set(inj.{recs_name}.map((x: any) => x.{gk}))) "
+            f"assert.ok(runs({after}, g as string, {json.dumps(gk)}, {json.dumps(f)}, {n['first']}));"]),
+        (rf"every {rec} of the list is gone", lambda m: [
+            f"assert.ok(!{after}.some((x: any) => x.{gk} === {g}));"]),
+        (rf"no other list's {grp} changes", lambda m: [
+            f"assert.deepEqual({after}.filter((x: any) => x.{gk} !== {g}), "
+            f"inj.{recs_name}.filter((x: any) => x.{gk} !== {g}));"]),
+    ]
+
+
 def read_case(c: Case, s: str) -> list[list]:
     """The Case cell as groups of alternatives: a world takes one maker from each group."""
     forms = clause_forms(c)
@@ -513,6 +701,8 @@ def read_answer(k: Case, s: str, prev: str | None) -> tuple[str, list[str]]:
     lx, w = k.lx, k.w
     M = alt(m for m, of in lx.members.items() if of == f"{lx.record} state")
     s = strip_cites(s)
+    if (ra := run_answer(k, s)) is not None:
+        return ra
     if m := re.fullmatch(r"\[([^\]]+)\]", s):
         member = m[1].lower().replace(" ", "-")
         tag = T.lower_camel(member)
@@ -645,11 +835,11 @@ def read_effect(k: Case, s: str) -> list[str]:
     F = alt(lx.fields)
     M = alt(m for m, of in lx.members.items() if of == f"{lx.record} state")
     cf = lambda p: T.lower_camel(lx.fields[p])  # noqa: E731
-    kf = cf(w.key)
+    kf = cf(w.key) if w.key else None
     me = w.addressed()
     out, named = [], []
     rest, first = strip_cites(s), True
-    rec_of_me = f"recs.find((x: any) => x.{kf} === {json.dumps(me[w.key]) if me else 'undefined'})"
+    rec_of_me = f"recs.find((x: any) => x.{kf} === {json.dumps(me[w.key]) if me else 'undefined'})" if w.key else None
     while rest:
         if not first:
             sep = re.match(r"(, and |, |; | and )", rest)
@@ -659,6 +849,7 @@ def read_effect(k: Case, s: str) -> list[str]:
         first = False
         pats = [
             # `none — the call reads`: none, the words after the dash its reason, asserting nothing more
+            *run_effects(k),
             (r"none(?: — [^,;]+)?", lambda m: ["assert.deepEqual(ws, []);"]),
             (r"no write", lambda m: ["assert.equal(recs.length + outs.length, 0);"]),
             *per_noun_effects(k),
@@ -699,7 +890,7 @@ def read_effect(k: Case, s: str) -> list[str]:
              lambda m: [f"assert.ok(!{rec_of_me} || JSON.stringify({rec_of_me}.{cf(m['f'])}) === "
                         f"JSON.stringify(me.{cf(m['f'])}));"]),
             (rf"the (?P<f>{F}) stands", lambda m: [f"assert.deepEqual({rec_of_me}.{cf(m['f'])}, me.{cf(m['f'])});"]),
-            (rf"(?:its|each) {re.escape(w.key)} (?:is )?not reused",
+            (rf"(?:its|each) {re.escape(w.key or '(?!)')} (?:is )?not reused",
              lambda m: [f"// {w.key} not reused: the host's, which allocates it (Identity 5); no service assertion"]),
             (rf"every {lx.record} of the list leaves",
              lambda m: [f"assert.deepEqual([...outs].sort(), "
@@ -744,6 +935,10 @@ def gen_cases(page, lx: R.Lexicon, text: str, res: dict, grp: dict) -> tuple[lis
             names, admitted, no_matched = call_actions(lx, call)
         except Stop as e:
             stops.append(f"row at line {line}: {e}")
+            continue
+        if not names and (rt := run_other_group_tests(lx, text, res, grp, line, call, case, answer)) is not None:
+            tests += rt[0]
+            used |= rt[1]
             continue
         if not names:
             # a row over every writing action names none: its clauses are the guards' (tested above), listed
@@ -796,6 +991,51 @@ def gen_cases(page, lx: R.Lexicon, text: str, res: dict, grp: dict) -> tuple[lis
             except Stop as e:
                 stops.append(f"case row at line {line} ([{name}]): {e}")
     return tests, stops, runtime, used
+
+
+def run_other_group_tests(lx, text, res, grp, line, call, case, answer):
+    """`any call given a <group key> | the <owner> holds an <record> carrying another <group key> | the call answers as
+    if that <record> were absent` (Ordering Operation 13): for each action given the group key and the other key part,
+    a world where the item holds an entry in another group only, the call made on the first group. The expected answer
+    is the one the call gives where no record is addressed (the guards' and the page's other rows' own oracle): the
+    oracle's refusal, or for an admitted call the absent branch's answer, checked by the writes touching only the call's
+    group. Answers (tests, functions used), or None where the row is not this form."""
+    probe = GT.World(lx, text, next(iter(lx.actions.values())))
+    n = run_names(probe)
+    if not n or not re.fullmatch(rf"any call given an? {re.escape(n['gkey'])}", call) or not re.fullmatch(
+            rf"the {re.escape(n['owner'])} holds an {re.escape(n['rec'])} carrying another {re.escape(n['gkey'])}", case):
+        return None
+    tests, used = [], set()
+    for name, act in lx.actions.items():
+        if n["gkey"] not in act.inputs or n["item"] not in act.inputs:
+            continue
+        guards = sorted(((g, g if g.get("seam") else res[g["label"]]) for g in grp[name]["guard"]),
+                        key=lambda x: x[0]["order"])
+        k = Case(lx, text, act, guards)
+        w = k.w
+        other = next(t for t in w.tasks if t[n["gkey"]] != w.tasks[0][n["gkey"]])
+        w.inputs[n["gkey"]] = w.tasks[0][n["gkey"]]
+        w.inputs[n["item"]] = other[n["item"]]
+        if w.addressed() is not None or not any(t[n["item"]] == other[n["item"]] for t in w.tasks):
+            raise Stop("no world where the item holds an entry in another group only")
+        exp = GT.expected(w, guards)
+        fn = GT.fn_name(act.sig)
+        g = json.dumps(w.inputs[n["gkey"]])
+        gk = T.lower_camel(lx.fields[n["gkey"]])
+        recs = ",\n      ".join(w.ts_record(t) for t in w.tasks)
+        body = [f"const inj = {w.ts_inj(recs)};",
+                f"const r: any = await {fn}(rt, inj, {', '.join(ts_arg(w.inputs[i]) for i in act.inputs)});",
+                f"assert.equal(outcome(r), {json.dumps(exp)});"]
+        if exp == "right":
+            body += [f"assert.ok(r.value.writes.every((x: any) => x.value.{gk} === {g}));"]
+            if act.answers[0] in lx.fields.values() and n["fld"] == next(f for f, pj in lx.fields.items() if pj == act.answers[0]):
+                body += [f"assert.equal(r.value.answer, {w.run_last() + 1});  // as if absent: at the call's group's bottom"]
+            else:
+                body += ["assert.deepEqual(r.value.writes, []);  // as if absent: nothing of the other group's entry is touched"]
+        title = json.dumps(f"case row {line}: [{name}] {case} answers {strip_cites(answer)}")
+        tests.append(f"test({title}, async () => {{\n  " + "\n  ".join(body) + "\n});\n")
+        used.add(fn)
+    return tests, used
 
 
 def writes_by_tag() -> list[str]:

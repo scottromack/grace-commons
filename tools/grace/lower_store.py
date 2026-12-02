@@ -81,11 +81,13 @@ def columns(rec: dict, defs: dict, key: str) -> list[dict]:
 def table(page: Path, lw: Lowering) -> dict:
     mod = LT.lower(page)
     defs = {d["type"]["name"]: unannotate(d["type"]["body"]["body"]) for d in mod["definitions"] if "type" in d}
-    key = LT.lower_camel(lw.lx.fields[lw.key])
-    cols = columns(defs[lw.rec_t], defs, key)
-    records = LT.lower_camel(lw.lx.record) + "s"
+    # a key of several parts (Ordering's entry: list id and item id) is a list of fields; no column is `_id`, and
+    # the store keeps the parts' key text there (store.ts keyOf)
+    key = LT.lower_camel(lw.lx.fields[lw.key]) if lw.key else [LT.lower_camel(lw.lx.fields[k]) for k in lw.keys]
+    cols = columns(defs[lw.rec_t], defs, key if isinstance(key, str) else None)
+    records = LT.lower_camel(lw.lx.records)
     # the fields of the generated Read (lower_actions.py, runtime_types): what the runner hands each call
-    read = {"now": "now", "allocated": "allocated" + LT.camel(lw.key), "records": records}
+    read = {"now": "now", **({"allocated": "allocated" + LT.camel(lw.key)} if lw.key else {}), "records": records}
     return {"name": snake(records), "record": lw.lx.record, "key": key, "columns": cols, "read": read}
 
 
@@ -120,7 +122,7 @@ def prim_name(f: dict) -> str | None:
 class Plans:
     def __init__(self, lw: Lowering, tbl: dict, others: dict | None = None):
         self.lw, self.tbl = lw, tbl
-        self.records = LT.lower_camel(lw.lx.record) + "s"
+        self.records = LT.lower_camel(lw.lx.records)
         self.fields = {c["field"] for c in tbl["columns"]}
         # a Read list of another table's rows -> (that table's tag, its row type)
         self.others = {lw.rows[k]["records"]: (lw.rows[k]["tag"], lw.rows[k]["type"]) for k in lw.rows
@@ -164,6 +166,13 @@ class Plans:
         if name in ("lists.find", "lists.filter") and len(args) == 2 and self.is_read_records(args[1]):
             self.read_of(t, scope)
             return self.walk(unannotate(args[0]).get("lambda", {}).get("body"), scope)
+        if name == "lists.map" and len(args) == 2:
+            src = self.bound.get(unannotate(args[1]).get("variable"))
+            lam = unannotate(args[0]).get("lambda")
+            self.walk(args[1], scope)
+            if lam and src:
+                return self.walk(lam["body"], {**scope, lam["parameter"]: src})
+            return self.walk(args[0], scope)
         if name == "optionals.match" and len(args) == 3:
             m = unannotate(args[0])
             src = self.bound.get(m.get("variable")) or self.read_of(m, scope)
@@ -211,11 +220,19 @@ class Plans:
         out = []
         for arm in arms:
             arm = sorted(arm, key=lambda c: (c["field"], json.dumps(c["from"], sort_keys=True)))
-            kind = "key" if [c["field"] for c in arm] == [key] and prim_name(f) == "lists.find" else "set"
+            keys = key if isinstance(key, list) else [key]
+            kind = "key" if sorted(c["field"] for c in arm) == sorted(keys) and prim_name(f) == "lists.find" else "set"
             read = {"kind": kind, "where": arm, **({"table": other[0]} if other else {})}
             deps = sorted({c["from"]["read"] for c in arm if "read" in c["from"]})
             if deps:
                 read["after"] = deps
+                each = [d for d in deps if next(r for r in self.reads if r["name"] == d)["kind"] == "set"]
+                if len(each) > 1:
+                    raise NoForm(self.where, "a read made for each record of two set reads")
+                if each:
+                    # inside `lists.map` over a set read's records (Ordering's Remove Item Everywhere closing each
+                    # list a taken entry stood in): one set read for each record that read found
+                    read["each"] = each[0]
             for r in self.reads:
                 if {k: v for k, v in r.items() if k != "name"} == read:
                     out.append(r["name"])
@@ -292,7 +309,7 @@ def emit(page: Path, tbl: dict, pls: dict, others: dict | None = None) -> str:
              "",
              'import type { Table, Plan } from "../../store/store.js";',
              "",
-             f"export const table: Table & {{ read: {{ now: string; allocated: string; records: string }} }} = {j(tbl)};",
+             f"export const table: Table & {{ read: {{ now: string; {'allocated: string; ' if 'allocated' in tbl['read'] else ''}records: string }} }} = {j(tbl)};",
              "",
              "export const plans: Record<string, Plan> = {"]
     for n, p in pls.items():

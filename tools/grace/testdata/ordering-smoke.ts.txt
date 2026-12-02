@@ -1,0 +1,52 @@
+// A hand smoke of Ordering's lowered actions (not the generated tests): the page's Example, applied by a tiny store.
+import * as O from "./ord-out/gen/src/main/typescript/grace/ordering_service.js";
+type E = { listId: string; itemId: string; place: number };
+const rt = { isBlank: (s: string) => s.trim() === "", isMalformed: (s: any) => typeof s !== "string", isMalformedInt: (n: any) => !Number.isInteger(n) };
+let db: E[] = [];
+const key = (e: E) => e.listId + "\u0000" + e.itemId;
+function apply(r: any) {
+  if (r.tag !== "right") return r.value.tag;
+  for (const w of r.value.writes) {
+    if (w.tag === "record") { db = db.filter((e) => key(e) !== key(w.value)); db.push(w.value); }
+    if (w.tag === "takeOut") db = db.filter((e) => key(e) !== key(w.value));
+  }
+  return r.value.answer;
+}
+const read = () => ({ now: "2026-12-02T00:00:00Z", entries: db.map((e) => ({ ...e })) });
+const order = (l: string) => db.filter((e) => e.listId === l).sort((a, b) => a.place - b.place).map((e) => `${e.itemId}@${e.place}`).join(",");
+let fails = 0;
+const eq = (what: string, got: any, want: any) => { const ok = JSON.stringify(got) === JSON.stringify(want); if (!ok) fails++; console.log((ok ? "ok   " : "FAIL ") + what, ok ? "" : `got ${JSON.stringify(got)} want ${JSON.stringify(want)}`); };
+eq("place buy-milk", apply(O.placeItem(rt, read(), "l1", "buy-milk")), 1);
+eq("place call-bank", apply(O.placeItem(rt, read(), "l1", "call-bank")), 2);
+eq("place book-trip", apply(O.placeItem(rt, read(), "l1", "book-trip")), 3);
+eq("place again answers as it stands", apply(O.placeItem(rt, read(), "l1", "call-bank")), 2);
+eq("move book-trip to 1", apply(O.moveItem(rt, read(), "l1", "book-trip", 1)), 1);
+eq("order", order("l1"), "book-trip@1,buy-milk@2,call-bank@3");
+eq("move to own place", apply(O.moveItem(rt, read(), "l1", "buy-milk", 2)), 2);
+eq("move down 1 -> 3", apply(O.moveItem(rt, read(), "l1", "book-trip", 3)), 3);
+eq("order after down", order("l1"), "buy-milk@1,call-bank@2,book-trip@3");
+eq("move 3 -> 1 back", apply(O.moveItem(rt, read(), "l1", "book-trip", 1)), 1);
+eq("move unknown", apply(O.moveItem(rt, read(), "l1", "z", 1)), "unknownItem");
+eq("move to 0", apply(O.moveItem(rt, read(), "l1", "buy-milk", 0)), "invalidPlace");
+eq("move to 4", apply(O.moveItem(rt, read(), "l1", "buy-milk", 4)), "invalidPlace");
+eq("blank list", apply(O.placeItem(rt, read(), " ", "a")), "invalidId");
+apply(O.placeItem(rt, read(), "l2", "buy-milk"));
+apply(O.placeItem(rt, read(), "l2", "x"));
+eq("l2 before", order("l2"), "buy-milk@1,x@2");
+eq("remove everywhere", apply(O.removeItemEverywhere(rt, read(), "buy-milk")), "ok");
+eq("l1 closes", order("l1"), "book-trip@1,call-bank@2");
+eq("l2 closes", order("l2"), "x@1");
+eq("remove item", apply(O.removeItem(rt, read(), "l1", "book-trip")), "ok");
+eq("l1 after remove", order("l1"), "call-bank@1");
+eq("remove absent", apply(O.removeItem(rt, read(), "l1", "nope")), "ok");
+eq("remove list", apply(O.removeListSequence(rt, read(), "l2")), "ok");
+eq("l2 gone", order("l2"), "");
+eq("l1 untouched", order("l1"), "call-bank@1");
+const ro = (l: string) => { const r: any = O.readOrder(rt, read(), l); return r.value.answer.join(","); };
+eq("read order l1", ro("l1"), "call-bank");
+apply(O.placeItem(rt, read(), "l1", "d")); apply(O.placeItem(rt, read(), "l1", "e"));
+apply(O.moveItem(rt, read(), "l1", "e", 1));
+eq("read order after a move", ro("l1"), "e,call-bank,d");
+eq("read order of an empty list", ro("l9"), "");
+eq("read order of a blank list id", ro(""), "");
+console.log(fails ? `${fails} FAIL` : "smoke: all pass");

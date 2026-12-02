@@ -11,7 +11,7 @@ import {
  *  names the fields of the generated Read: the clock reading, the allocated id and the records read. */
 export type Atom = {
   service: Record<string, (...a: any[]) => any>;
-  table: Table & { read: { now: string; allocated: string; records: string } };
+  table: Table & { read: { now: string; allocated?: string; records: string } };
   plans: Record<string, Plan>;
   rt: unknown;
   /** The journal a stand-in keeps the atom's journal records in, until Event Log's offer is wired. */
@@ -67,7 +67,9 @@ export async function run(store: Store, atom: Atom, deps: Deps, action: string, 
       throw e;
     }
     // 2. Decide: the generated function, on what was read and what was handed in.
-    const inj = { ...deps.seam, [atom.table.read.now]: now, [atom.table.read.allocated]: id,
+    // an atom whose key no host allocates (a key of several fields, each an input) has no allocated id in its Read
+    const inj = { ...deps.seam, [atom.table.read.now]: now,
+                  ...(atom.table.read.allocated ? { [atom.table.read.allocated]: id } : {}),
                   [atom.table.read.records]: read.records, ...read.others };
     const out = fn(atom.rt, inj, ...args);
     if (out.tag !== "right") return out; // Read 4: a refusal never reaches commit
@@ -103,6 +105,25 @@ async function readAt(store: Store, snap: Snapshot, main: Table, plan: Plan, arg
   const checks: Check[] = [];
   const byTable = new Map<string, Map<string, Rec>>();
   for (const r of plan.reads) {
+    if (r.each) {
+      // one set read for each record the named set read found, each distinct condition read once
+      const table = r.table ? tables[r.table] : main;
+      if (!table) throw new Error(`a read of a table the atom has not: ${r.table}`);
+      if (!byTable.has(table.name)) byTable.set(table.name, new Map());
+      const records = byTable.get(table.name)!;
+      const seen = new Set<string>();
+      const all: Found[] = [];
+      for (const each of sets.get(r.each) ?? []) {
+        const where = conditions(r, input, found, seam, each);
+        if (!where || seen.has(JSON.stringify(where))) continue;
+        seen.add(JSON.stringify(where));
+        const fs = await store.readSet(snap, table, where);
+        checks.push({ kind: "set", table, where, members: fs.map((f) => ({ key: keyOf(table, f.record), version: f.version })) });
+        for (const f of fs) { records.set(keyOf(table, f.record), f.record); all.push(f); }
+      }
+      sets.set(r.name, all);
+      continue;
+    }
     const where = conditions(r, input, found, seam);
     if (!where) continue;
     const table = r.table ? tables[r.table] : main;
@@ -110,7 +131,8 @@ async function readAt(store: Store, snap: Snapshot, main: Table, plan: Plan, arg
     if (!byTable.has(table.name)) byTable.set(table.name, new Map());
     const records = byTable.get(table.name)!;
     if (r.kind === "key") {
-      const key = keyOf(table, { [table.key]: where[0].value ?? "" });
+      // the key from every key condition (one, or each field of a key of several fields)
+      const key = keyOf(table, Object.fromEntries(where.map((w) => [w.field, w.value ?? ""])));
       const f = await store.readKey(snap, table, key);
       found.set(r.name, f);
       checks.push(f ? { kind: "version", table, key, version: f.version } : { kind: "absent", table, key });
@@ -127,7 +149,7 @@ async function readAt(store: Store, snap: Snapshot, main: Table, plan: Plan, arg
 }
 
 function conditions(r: ReadSpec, input: Record<string, unknown>, found: Map<string, Found | null>,
-                    seam: Record<string, unknown>): Eq[] | null {
+                    seam: Record<string, unknown>, each?: Found): Eq[] | null {
   const out: Eq[] = [];
   for (const c of r.where) {
     const f = c.from;
@@ -135,7 +157,7 @@ function conditions(r: ReadSpec, input: Record<string, unknown>, found: Map<stri
     else if ("seam" in f) out.push({ field: c.field, value: seam[f.seam] ?? "" });
     else if ("member" in f) out.push({ field: c.field, value: { tag: f.member } });
     else {
-      const rec = found.get(f.read);
+      const rec = each && f.read === r.each ? each : found.get(f.read);
       if (!rec) return null;
       out.push({ field: c.field, value: rec.record[f.field] });
     }
@@ -151,7 +173,9 @@ function toWrites(atom: Atom, ws: any[]): Write[] {
     if (other) return { kind: "put", table: other, record: w.value };
     const table = atom.table;
     if (w.tag === "record") return { kind: "put", table, record: w.value };
-    if (w.tag === "takeOut") return { kind: "remove", table, key: keyOf(table, { [table.key]: w.value }) };
+    // a key of several fields: the generated write carries the record taken out, and its key is read from it
+    if (w.tag === "takeOut")
+      return { kind: "remove", table, key: Array.isArray(table.key) ? keyOf(table, w.value) : keyOf(table, { [table.key]: w.value }) };
     // the stand-in journal names its own records; Event Log mints its own event id once it is wired
     if (w.tag === "append") return { kind: "append", journal: atom.journal, id: randomUUID(), event: w.value };
     throw new Error(`a write the store does not know: ${w.tag}`);

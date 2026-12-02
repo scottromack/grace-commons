@@ -109,3 +109,10 @@ test("07: a failed check and a statement failing midway leave nothing visible, e
   const [last] = await tx("07-what-a-failed-check-answers.sql", [[]]);
   assert.equal(last[0].committed, false);
 });
+
+test("10: a key of several fields, kept as its key text in _id, is read, taken out and set-read as one field's is", { skip: !on }, async () => {
+  const k1 = JSON.stringify(["p10", "a"]), k2 = JSON.stringify(["p10", "b"]);
+  const out = await tx("10-key-of-several-fields.sql", [[k1], [k2], [k1], [k1], []]);
+  assert.deepEqual(out[2].map((r: any) => r._id), [k1]);
+  assert.deepEqual(out[4].map((r: any) => r._id), [k2]);
+});

@@ -53,6 +53,8 @@ export const rt = {
   isOmittedBytes: (b: unknown) => b == null,
   // Execution Contract Input 1, by the input's declared type: not a sequence of bytes (absent is omitted, not this)
   isMalformedBytes: (b: unknown) => b != null && !isBytes(b),
+  // Execution Contract Input 1, by the input's declared type: not a whole number (Ordering's destination)
+  isMalformedInt: (n: unknown) => !Number.isInteger(n),
   // the number of bytes a sequence holds
   byteLength: (b: ArrayLike<number>) => b.length,
   // Event Log's Term query: what makes a query malformed

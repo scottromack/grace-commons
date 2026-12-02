@@ -39,11 +39,41 @@ def alt(names) -> str:
     return "|".join(re.escape(n) for n in sorted(names, key=len, reverse=True))
 
 
-def predicate(lx: R.Lexicon, body: str, edit_action: str | None) -> str:
+def run_predicate(lx: R.Lexicon, body: str, run: dict) -> str | None:
+    """The run's Checks (Ordering 1, 2, Invariant 2.1, 2.2), read in the page's own nouns: h.seqs holds each group's
+    sequence of item keys after every call that changed it, h.firsts each record's first version with the count of
+    the other records of its group at that version."""
+    rec, grp, fld = re.escape(lx.record), re.escape(run["grp"]), re.escape(run["fld"])
+    gk, f, first = run["gk"], run["f"], run["first"]
+    if re.match(rf"^the {fld}s of each list's {rec[:-1]}ies running from the first {fld} to the last with none "
+                rf"missing$", body):
+        return (f"firstBad([...new Set(h.records().map((t) => t.{gk}))], (g) => h.records().filter((t) => t.{gk} === g)"
+                f".sort((a, b) => a.{f} - b.{f}).some((t, i) => t.{f} !== {first} + i))")
+    if re.match(rf"^each {rec}'s first version at the bottom of the list's other {rec[:-1]}ies at that version$", body):
+        return f"firstBad(h.firsts, (x) => x.rec.{f} !== {first} + x.others)"
+    if re.match(rf"^across two successive versions of a {grp} that hold the same items, one {rec} whose removal "
+                rf"leaves the other {rec[:-1]}ies in the same relative order in both versions$", body):
+        return ("firstBad(h.seqPairs().filter(([a, b]) => a.length === b.length && a.every((x) => b.includes(x))), "
+                "([a, b]) => !a.some((x) => JSON.stringify(a.filter((y) => y !== x)) === JSON.stringify(b.filter((y) => y !== x))))")
+    if re.match(rf"^across two successive versions of a {grp} of which the later holds one {rec} fewer, the "
+                rf"{rec[:-1]}ies both versions hold in the same relative order$", body):
+        return ("firstBad(h.seqPairs().filter(([a, b]) => b.length === a.length - 1), "
+                "([a, b]) => JSON.stringify(a.filter((x) => b.includes(x))) !== JSON.stringify(b))")
+    if re.match(rf"^no two {rec[:-1]}ies sharing a {re.escape(run['gkey'])} and an {re.escape(run['item'])}$", body):
+        return "LISTED"
+    return None
+
+
+def predicate(lx: R.Lexicon, body: str, edit_action: str | None, run: dict | None = None) -> str:
     """A JS expression over h (the history) that is a violation message or null."""
     rec, F = re.escape(lx.record), alt(lx.fields)
     M = alt(m for m, of in lx.members.items() if of == f"{lx.record} state")
-    key = cf(lx, lx.key)
+    if run:
+        b = re.sub(r"\s*\((?:[A-Z][\w ]+ \d[\d.]*(?:; |, )?)+\)\.?$", "", body).rstrip(".")
+        b = re.sub(r"^An auditor MUST find,? ", "", b)
+        if (rp := run_predicate(lx, b, run)) is not None:
+            return rp
+    key = cf(lx, lx.key) if lx.key in lx.fields else None
     body = re.sub(r"\s*\((?:[A-Z][\w ]+ \d[\d.]*(?:; |, )?)+\)\.?$", "", body).rstrip(".")
     body = re.sub(r"^An auditor MUST find,? ", "", body)
     cond = None
@@ -200,7 +230,7 @@ def sv_phrase(lx: R.Lexicon, sv: str) -> str:
     return next((t for t in lx.terms if T.lower_camel(t) == sv), sv)
 
 
-def pools(lx: R.Lexicon, text: str, grp: dict, res: dict) -> dict:
+def pools(lx: R.Lexicon, text: str, grp: dict, res: dict, run: dict | None = None) -> dict:
     """Per action, per input: the witness values (JSON) and the runtime kinds ('key', 'text-of-store')."""
     out = {}
     for name, act in lx.actions.items():
@@ -239,7 +269,13 @@ def pools(lx: R.Lexicon, text: str, grp: dict, res: dict) -> dict:
                                 vals.append("y" * GT.bound_value(a["right"]))
                 except GT.Stop:
                     pass
-            if i == lx.key:
+            if run and i == run["item"]:
+                vals += ["a", "b", "c", "z"]   # the items a run orders, and one no entry carries
+            elif run and run["to"] == i:
+                per[i] = {"vals": [run["first"] - 1, run["first"], run["first"] + 1, run["first"] + 2, run["first"] + 4,
+                                   GT.MALFORMED], "kinds": []}
+                continue
+            elif i == lx.key:
                 kinds.append("key")
                 vals.append("t99")
             elif i.endswith(" id"):
@@ -258,7 +294,10 @@ def pools(lx: R.Lexicon, text: str, grp: dict, res: dict) -> dict:
 
 
 def harness(lx: R.Lexicon, ps: dict, edit_action: str | None, desc_field: str | None,
-            creator: str | None = None, seam: dict | None = None, rows: list | None = None) -> str:
+            creator: str | None = None, seam: dict | None = None, rows: list | None = None,
+            run: dict | None = None) -> str:
+    if run:
+        return run_harness(lx, ps, run)
     key = cf(lx, lx.key)
     # an atom with a value the app supplies at the seam, or an owner's rows (Event Log): each call picks a supplied
     # value from SEAM, the rows the calls wrote are injected and kept, and every call is recorded with the store as
@@ -356,6 +395,89 @@ const property = async (i: number) => {{
 """
 
 
+def run_harness(lx: R.Lexicon, ps: dict, run: dict) -> str:
+    """The harness for an atom keyed by several fields with a run (Ordering): the store keyed by every key field, a
+    take out carrying the record, no allocated key; and two views the run's Checks read: each record's first version
+    with the count of its group's others at that version (h.firsts), and each group's sequence of item keys after
+    every call that changed it (h.seqs, h.seqPairs)."""
+    keys = [cf(lx, k) for k in lx.keys]
+    K = "JSON.stringify([" + ", ".join(f"r.{k}" for k in keys) + "])"
+    gk, ik, f = run["gk"], run["ik"], run["f"]
+    return f"""
+// -- the property harness: seeded call sequences over an applied store (gen_checks.py, a key of several fields) --
+const present = (v: any) => v !== undefined && v !== null && !(typeof v === "object" && v.tag === "none");
+const firstBad = (xs: any[], bad: (x: any) => boolean) => {{ const x = xs.find(bad); return x === undefined ? null : JSON.stringify(x).slice(0, 300); }};
+const mulberry32 = (a: number) => () => {{ a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }};
+const ACTIONS: any = {json.dumps(ps)};
+const FNS: any = {{ {", ".join(f"{json.dumps(v['fn'])}: {v['fn']}" for v in ps.values())} }};
+const K = (r: any) => {K};
+class History {{
+  store = new Map<string, any>(); firsts: any[] = []; seqs = new Map<string, string[][]>();
+  records() {{ return [...this.store.values()]; }}
+  seqOf(g: string) {{ return this.records().filter((t) => t.{gk} === g).sort((a, b) => a.{f} - b.{f}).map((t) => t.{ik}); }}
+  seqPairs() {{ return [...this.seqs.values()].flatMap((vs) => vs.slice(1).map((v, i) => [vs[i], v])); }}
+}}
+async function run(seed: number, steps: number, checks: ((h: History) => string | null)[]) {{
+  const bads: (string | null)[] = checks.map(() => null);
+  const rnd = mulberry32(seed); const h = new History();
+  const pick = (xs: any[]) => xs[Math.floor(rnd() * xs.length)];
+  const t0 = Date.parse("2026-11-20T09:00:00Z");
+  for (let s = 0; s < steps; s++) {{
+    const name = pick(Object.keys(ACTIONS)); const a = ACTIONS[name];
+    const args = a.inputs.map((i: string) => pick(a.pools[i].vals));
+    const inj = {{ now: new Date(t0 + s * 60000).toISOString().replace(".000Z", "Z"), {T.lower_camel(lx.records)}: h.records() }};
+    const r: any = await FNS[a.fn](rt, inj, ...args);
+    if (r.tag !== "right") continue;
+    const touched = new Set<string>();
+    for (const w of r.value.writes) {{
+      const k = K(w.value);
+      if (w.tag === "record") {{
+        if (!h.store.has(k)) h.firsts.push({{ rec: w.value, others: h.records().filter((t) => t.{gk} === w.value.{gk}).length }});
+        h.store.set(k, w.value); touched.add(w.value.{gk});
+      }} else if (w.tag === "takeOut") {{ h.store.delete(k); touched.add(w.value.{gk}); }}
+    }}
+    for (const g of touched) {{
+      const vs = h.seqs.get(g) ?? []; const now = h.seqOf(g);
+      if (!vs.length || JSON.stringify(vs[vs.length - 1]) !== JSON.stringify(now)) h.seqs.set(g, [...vs, now]);
+    }}
+    for (const [i, check] of checks.entries()) {{
+      if (bads[i] !== null) continue;
+      const bad = check(h);
+      if (bad) bads[i] = `seed ${{seed}} step ${{s}} ([${{name}}] ${{JSON.stringify(args).slice(0, 120)}}): ${{bad}}`;
+    }}
+    if (bads.every((b) => b !== null)) break;
+  }}
+  return bads;
+}}
+const CHECKS: ((h: History) => string | null)[] = [];
+let answers: Promise<(string | null)[]> | null = null;
+const property = async (i: number) => {{
+  answers ??= (async () => {{
+    const out: (string | null)[] = CHECKS.map(() => null);
+    for (let seed = 1; seed <= {SEEDS}; seed += 8) {{
+      const runs = await Promise.all(Array.from({{ length: Math.min(8, {SEEDS} - seed + 1) }}, (_, k) => run(seed + k, {STEPS}, CHECKS)));
+      for (const bads of runs) bads.forEach((b, j) => {{ out[j] ??= b; }});
+    }}
+    return out;
+  }})();
+  return (await answers)[i];
+}};
+"""
+
+
+def run_names(lx: R.Lexicon, text: str) -> dict | None:
+    r = GT.read_run(text, lx)
+    if not r or lx.key in lx.fields:
+        return None
+    item = next(k for k in lx.keys if k != r["group"])
+    grp = next((g for g, k in lx.identities.items() if k == r["group"]), None)
+    to = next((i for a in lx.actions.values() for i in a.inputs if i not in lx.fields
+               and re.search(rf"— an? \[{re.escape(r['field'].title())}\]", lx.terms.get(i, ""))), None)
+    return {"grp": grp, "gkey": r["group"], "item": item, "fld": r["field"], "first": r["first"], "to": to,
+            "gk": cf(lx, r["group"]), "ik": cf(lx, item), "f": cf(lx, r["field"])}
+
+
 def gen_checks(lx: R.Lexicon, text: str, res: dict, grp: dict) -> tuple[str, list[str], int]:
     """(the harness and tests, stops, the number of tests)."""
     # the edit-like action: the one whose guard compares an input with the addressed record's field (differs)
@@ -368,7 +490,8 @@ def gen_checks(lx: R.Lexicon, text: str, res: dict, grp: dict) -> tuple[str, lis
                         edit_action, desc_field = name, a["right"]["detail"]["field"]
             except GT.Stop:
                 pass
-    ps = pools(lx, text, grp, res)
+    run = run_names(lx, text)
+    ps = pools(lx, text, grp, res, run)
     m = re.search(rf"allocate the {re.escape(lx.key)} for \[(?P<a>[^\]]+)\]", text)
     creator = m["a"] if m else None
     tests, stops = [], []
@@ -397,7 +520,12 @@ def gen_checks(lx: R.Lexicon, text: str, res: dict, grp: dict) -> tuple[str, lis
                     continue
                 pred = seam_predicate(lx, b, sv, sf) or predicate(lx, body, edit_action)
             else:
-                pred = predicate(lx, body, edit_action)
+                pred = predicate(lx, body, edit_action, run)
+            if pred == "LISTED":
+                tests.append(f"// no test of its own: {label}, held by the key: the store keeps one record for each "
+                             f"{run['gkey']} and {run['item']} (Identity of the {lx.record}), so a call sequence cannot "
+                             f"break it ({body})\n")
+                continue
             i = sum(x.startswith("CHECKS.push") for x in tests)   # the Check's index in CHECKS, comments aside
             tests.append(f"CHECKS.push((h) => {pred});\n"
                          f"test({json.dumps(label + ' holds over ' + str(SEEDS) + ' seeded sequences of ' + str(STEPS) + ' calls')}, async () => {{\n"
@@ -407,5 +535,5 @@ def gen_checks(lx: R.Lexicon, text: str, res: dict, grp: dict) -> tuple[str, lis
             stops.append(f"{label}: {e}")
     uses_creates = any("h.creates" in t for t in tests)
     return (harness(lx, ps, edit_action, desc_field, creator if uses_creates else None,
-                    sup if sv else None, rows if sv else None) + "\n" + "\n".join(tests),
+                    sup if sv else None, rows if sv else None, run) + "\n" + "\n".join(tests),
             stops, len(tests))
