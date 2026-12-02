@@ -311,15 +311,15 @@ Operation 8: IF session duration DOES NOT EQUAL blank AND the session duration D
 Operation 9: [Issue] MUST stamp issuance instant from the injected now.
 Operation 10: [Issue] MUST stamp expiry instant from the expiry deadline.
 Operation 11: [Issue] MUST NOT recompute expiry instant from a later clock reading.
-Operation 50: [Issue] MUST record the principal reference the call supplies.
-Operation 51: [Issue] MUST record the issued by reference the call supplies.
+Operation 50: [Issue] MUST give the session the principal reference the call carries.
+Operation 51: [Issue] MUST give the session the issued by reference the call carries.
 Operation 55: IF a supplied session duration is malformed THEN [Issue] MUST answer invalid-request (Execution Contract Input 1).
 Operation 65: IF the default session duration is no window length THEN the instance MUST NOT start.
 Operation 56: IF the default session duration DOES NOT EXCEED the zero duration THEN the instance MUST NOT start.
-Operation 58: [Issue] MUST record the session token digest of the session token the host allocates (Identity 3, Capability requirement 12).
-Operation 62: [Issue] MUST record the session id the host allocated for the call (Identity 13).
+Operation 58: [Issue] MUST give the session the session token digest of the session token the host allocates (Identity 3, Capability requirement 12).
+Operation 62: [Issue] MUST give the session the session id the host allocated for the call (Identity 13).
 Operation 66: IF credential id EQUALS blank THEN [Issue] MUST answer invalid-request.
-Operation 67: [Issue] MUST record the credential id the call supplies.
+Operation 67: [Issue] MUST give the session the credential id the call carries.
 ```
 
 Term session duration: the window a [Issue] call asks for, a window length — a [Session Duration]; consumed to compute the expiry deadline, never stored under this name.
@@ -431,13 +431,13 @@ revoke(session_token_digest, revoked_by_ref, reason)
 Operation 22: IF no session EXISTS for the session token digest THEN [Revoke] MUST answer not-known.
 Operation 23: IF the session's status EQUALS revoked THEN [Revoke] MUST answer already-terminal.
 Operation 24: [Revoke] MUST answer already-terminal ONLY IF the session's status EQUALS revoked.
-Operation 25: IF the session's status EQUALS active AND the revoked by reference the call supplies EQUALS blank THEN [Revoke] MUST answer invalid-request.
+Operation 25: IF the session's status EQUALS active AND the revoked by reference the call carries EQUALS blank THEN [Revoke] MUST answer invalid-request.
 Operation 26: IF the session's status EQUALS active AND reason EQUALS blank THEN [Revoke] MUST answer invalid-request.
 Operation 27: [Revoke] MUST accept a lapsed session.
 Operation 28: [Revoke] MUST stand the session in revoked.
 Operation 29: [Revoke] MUST stamp revocation instant from the injected now.
-Operation 30: [Revoke] MUST record the revoked by reference the call supplies on the session.
-Operation 31: [Revoke] MUST record the reason as the revocation reason.
+Operation 30: [Revoke] MUST give the session the revoked by reference the call carries.
+Operation 31: [Revoke] MUST give the session the reason the call carries as the revocation reason.
 Operation 33: [Revoke] MUST answer revoked.
 Operation 36: [Revoke] MUST accept the session token digest as the whole authorization.
 Operation 57: IF the session's status EQUALS active AND reason is malformed THEN [Revoke] MUST answer invalid-request (Execution Contract Input 1, Execution Contract Input 3).
@@ -661,7 +661,7 @@ String 3: The atom MUST NOT normalize a string input.
 String 4: The atom MUST NOT case-fold a string input.
 String 6: The deployment MAY declare a maximum length per string input PER Execution Contract Input 2; a filter's value on principal reference or issued by reference takes the maximum length of that field's string input.
 String 7: IF a string input EXCEEDS the maximum length THEN [Issue] MUST answer invalid-request.
-String 9: IF the session's status EQUALS active AND the revoked by reference the call supplies EXCEEDS the maximum length THEN [Revoke] MUST answer invalid-request.
+String 9: IF the session's status EQUALS active AND the revoked by reference the call carries EXCEEDS the maximum length THEN [Revoke] MUST answer invalid-request.
 String 10: IF the session's status EQUALS active AND reason EXCEEDS the maximum length THEN [Revoke] MUST answer invalid-request.
 ```
 ## Optional
