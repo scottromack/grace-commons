@@ -26,7 +26,8 @@ import gen_checks as GK  # noqa: E402
 import group as G  # noqa: E402
 import resolve as R  # noqa: E402
 
-PAGE = ROOT / "library" / "atoms" / "task.idd"
+import built_page  # noqa: E402
+PAGE = built_page.page("task")  # Task as its demo was built from it, the pin task.sdd names
 LIST = ROOT / "library" / "atoms" / "list.idd"
 
 

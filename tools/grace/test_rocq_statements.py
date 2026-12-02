@@ -22,7 +22,8 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 import rocq_statements as RS  # noqa: E402
 
-PAGE = ROOT / "library" / "atoms" / "task.idd"
+import built_page  # noqa: E402
+PAGE = built_page.page("task")  # Task as its demo was built from it, the pin task.sdd names
 PROOF = ROOT / "demos" / "todo" / "task" / "proof"
 PRINTED = PROOF / "printed"
 

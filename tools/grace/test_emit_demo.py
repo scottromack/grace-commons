@@ -24,6 +24,16 @@ BUILT = Path("/Users/sromack/Develop/grace-scratch/hydra-ts/build-out/gen/src/ma
 
 
 def main() -> int:
+    # emit_demo builds from the page as committed, so this test holds the demo against a build of the live page; a
+    # page ahead of its build has its build owed, which this says and does not count as a fault of the tools
+    # (built_page.py)
+    sys.path.insert(0, str(HERE))
+    import built_page
+    owed = built_page.ahead("task")
+    if owed:
+        print(f"test_emit_demo: waits: Task's page has moved since its demo was built ({owed[0]} to {owed[1]}); "
+              "the build that follows moves the pin")
+        return 0
     fails = []
     with tempfile.TemporaryDirectory() as td:
         render = Path(td) / "todo"

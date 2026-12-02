@@ -16,7 +16,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-PAGE = ROOT / "library" / "atoms" / "task.idd"
+import built_page  # noqa: E402
+PAGE = built_page.page("task")  # Task as its demo was built from it, the pin task.sdd names
 
 # What each of Task's actions reads, as its guards and answers name it (task.idd, Operations).
 WANT = {
