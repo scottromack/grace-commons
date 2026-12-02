@@ -14,7 +14,7 @@ audience: common
 
 ## What it is
 
-Permissions answers one question: "is this actor allowed to do this thing right now?" It answers from grants — records that each tie a subject (the actor wanting access, named by the actor id) to an action scope (the name of what the grant covers, matched exactly) — and the answer is "permitted" when a grant still in force matches the pair, and "denied" otherwise, so no grant means no permission, always. A subject holds a permission once: at most one grant in force matches a pair, and granting a pair that is already held answers the grant in force and records nothing. A grant stays in force until it is revoked: once a revocation is recorded, that grant no longer counts toward any answer and can never count again, while a revocation the database fails to record leaves the grant in force and tells the caller so, to retry. Grants are never deleted, and each keeps when it was granted and, once revoked, when it was revoked, so an auditor re-running a check against the same records gets the same answer, and the records show who could do what, from when to when. Each grant carries an identifier that means nothing by itself, supplied, like the clock reading, by the system running Permissions from outside Permissions' own logic. Roles, attribute-based policies, scope hierarchies, delegation and time-limited grants are left to separate patterns, and so are recording who issued a grant, logging attempts to act, and tying a signed-in user to the subject a grant names.
+Permissions answers one question: "is this actor allowed to do this thing right now?" It answers from grants — records that each tie a subject (the actor wanting access, named by the actor id) to an action scope (the name of what the grant covers, matched exactly) — and the answer is "permitted" when a grant still in force matches the pair, and "denied" otherwise, so a pair no grant matches is always denied. A subject holds a permission once: at most one grant in force matches a pair, and granting a pair that is already held answers the grant in force and records nothing. A grant stays in force until it is revoked: once a revocation is recorded, that grant no longer counts toward any answer and can never count again, while a revocation the database fails to record leaves the grant in force and tells the caller so, to retry. Grants are never deleted, and each keeps when it was granted and, once revoked, when it was revoked, so an auditor re-running a check against the same records gets the same answer, and the records show who could do what, from when to when. Each grant carries an identifier that means nothing by itself, supplied, like the clock reading, by the system running Permissions from outside Permissions' own logic. Roles, attribute-based policies (rules that decide by properties of the actor or of the thing), scope hierarchies, delegation and time-limited grants are left to separate patterns (other patterns of the library), and so are recording who issued a grant, logging attempts to act, and tying a signed-in user to the subject a grant names.
 
 <details markdown="block">
 <summary>WHY</summary>
@@ -92,7 +92,6 @@ The state of a grant that is in force: it contributes to [Permitted] evaluations
 
 Kind:       Member
 Member of:  the grant status
-Role:       Outcome
 Projection: active
 
 #### Revoked
@@ -101,7 +100,6 @@ The state of a grant that has been withdrawn: it no longer contributes to [Permi
 
 Kind:       Member
 Member of:  the grant status
-Role:       Outcome
 Projection: revoked
 
 ```
@@ -113,7 +111,7 @@ State 5: [Revoke] MUST stamp revocation instant from the injected now.
 State 11: An active grant MUST NOT carry revocation instant.
 ```
 
-Term grant set: every grant the database holds, active and revoked — what [Read] answers (Operation 26).
+Term grant set: every grant the database holds, active and revoked, which the prose also calls the grant records — what [Read] answers (Operation 26).
 
 Term active grant set: the grants of the grant set whose status EQUALS active — what [Permitted] rests on (Invariant 6.1).
 
@@ -144,7 +142,7 @@ Projection: storage-failure
 
 ### Grant
 
-The behavior an administrator or composing pattern invokes to record a new grant binding a [Subject Reference] to an [Action Scope]. Where no active grant matches the pair, it allocates a fresh grant id, stamps [Grant Instant], records the grant in [Active], and returns the grant id. A pair an active grant already matches is no ground for refusal and no ground for a second record: the call answers the grant id of the grant in force and writes nothing, so one active grant holds a (subject, scope) pair at a time.
+The behavior an administrator or composing pattern invokes to record a new grant binding a [Subject Reference] to an [Action Scope]. Where no active grant matches the pair, it records the grant under the fresh grant id the host allocates at the seam (Identity 2), stamps [Grant Instant], stands the grant in [Active], and returns the grant id. A pair an active grant already matches is no ground for refusal and no ground for a second record: the call answers the grant id of the grant in force and writes nothing, and a call whose read found none does the same where a concurrent call's grant is in force when its write is decided (Grant concurrency 3, Grant concurrency 4), so one active grant holds a (subject, scope) pair at a time.
 
 Kind: Operation
 
@@ -170,12 +168,16 @@ The case space, and the rule that owns each case:
 |---|---|---|---|
 | [Grant] | refs present and within the string cap, no active grant matches the pair, database accepts | grant id | one grant lands in [Active] (Operation 1, Operation 2) |
 | [Grant] | empty or whitespace-only ref, or over the cap | [Invalid Request] | none (Operation 4, Operation 5, String 6) |
+| [Grant] | a subject reference or an action scope that is not a string | [Invalid Request] | none (Execution Contract Input 1, Execution Contract Input 3) |
 | [Grant] | refs present and within the string cap, an active grant already matches the pair | the grant id of that grant | none — the pair is held once (Operation 33, Operation 34, Identity 7) |
+| [Grant] | refs present and within the string cap, the call's read found no active grant matching the pair, a concurrent call's grant is in force when its write is decided | the grant id of that grant | none (Grant concurrency 3, Grant concurrency 4, Execution Contract Database 2) |
 | [Grant] | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
+
+- `grant(teller_t9, initiate:transfer)` again, while g1 stands → g1: the pair is already held, so the call answers the grant in force and records nothing (Operation 33, Operation 34, Identity 7).
 
 #### Invalid Request
 
-The refusal [Grant] returns when [Subject Reference] or [Action Scope] is blank, or a string input exceeds the string cap (String 6). A guard rejection that fails before any database write; no grant is recorded.
+The refusal [Grant] returns when [Subject Reference] or [Action Scope] is blank, is not a string (Execution Contract Input 3), or a string input exceeds the string cap (String 6). A guard rejection that fails before any database write; no grant is recorded.
 
 Kind:       Member
 Member of:  the Grant rejection
@@ -183,7 +185,6 @@ Role:       Outcome
 Projection: invalid-request
 
 - `grant(teller_t9, "   ")` → invalid-request: a whitespace-only action scope is blank, so no grant is recorded (Operation 5, String 5).
-- `grant(teller_t9, initiate:transfer)` again, while g1 stands → g1: the pair is already held, so the call answers the grant in force and records nothing (Operation 33, Operation 34, Identity 7).
 
 ### Revoke
 
@@ -240,7 +241,7 @@ Projection: not-active
 
 ### Permitted
 
-The read-only behavior a composing pattern invokes before an action to evaluate whether a (subject, scope) pair holds an [Active] grant. It returns [Permitted Answer] if any [Active] grant matches the queried [Subject Reference] and [Action Scope], otherwise [Denied]. It changes nothing, and both answers are first-class results. (The action and one of its two answers share the name permitted — `permitted(alice, read) → denied` is well-formed and reads oddly; the answer's entry is [Permitted Answer].)
+The read-only behavior a composing pattern invokes before an action to evaluate whether a (subject, scope) pair holds an [Active] grant. It returns [Permitted Answer] if any [Active] grant matches the queried [Subject Reference] and [Action Scope], otherwise [Denied]. It changes nothing, and both answers are first-class results. The answer is about the instant of the call alone, and a re-check before the action it gates is the composing pattern's (Composition note 6).
 
 Kind: Operation
 
@@ -261,7 +262,9 @@ The case space, and the rule that owns each case:
 | Call | Case | Answer | Effect on the grant records |
 |---|---|---|---|
 | [Permitted] | an active grant matches the pair | [Permitted Answer] | none — the call reads (Operation 17, Operation 20) |
-| [Permitted] | nothing matches, an argument over the string cap as the seam leaves it included | [Denied] | none (Operation 18, String 7) |
+| [Permitted] | nothing matches, an argument over the string cap counted as the seam leaves it included | [Denied] | none (Operation 18, String 7) |
+| [Permitted] | an empty or malformed argument | [Denied] | none (Operation 18) |
+| [Permitted] | an argument over the string cap as the call carries it and within it as the seam leaves it | [Permitted Answer] where an active grant matches the pair as the seam leaves it, otherwise [Denied] | none (String 9, String 10, Operation 17, Operation 18) |
 
 #### Permitted Answer
 
@@ -334,7 +337,7 @@ The case space, and the rule that owns each case:
 
 - **Invariant 4 — Id stability.**
   ```
-  Invariant 4.1: [Grant] MUST set the grant id.
+  Deleted: Invariant 4.1. State 2 and Identity 2 own it.
   Invariant 4.2: A grant id MUST NOT change.
   ```
 - **Invariant 5 — No id reuse.**
@@ -356,7 +359,7 @@ The case space, and the rule that owns each case:
   ```
 - **Invariant 9 — Timestamp ordering.**
   ```
-  Invariant 9.1: IF revocation instant DOES NOT EQUAL blank THEN revocation instant MUST NOT PRECEDE grant instant.
+  Invariant 9.1: IF revocation instant DOES NOT EQUAL blank THEN revocation instant MUST NOT PRECEDE grant instant (Execution Contract Logic confinement 7).
   Invariant 9.2: A grant MUST stand in active at an instant ONLY IF the grant is live at the instant.
   ```
 - **Invariant 11 — A pair is held once.**
@@ -366,7 +369,7 @@ The case space, and the rule that owns each case:
 - **Invariant 1 — Grant immutability.**
   ```
   Invariant 1.1: A recorded grant's grant id, subject reference, action scope and grant instant MUST NOT change.
-  Invariant 1.2: The atom MUST stamp grant instant once.
+  Deleted: Invariant 1.2. Invariant 1.1 and State 4 own it.
   ```
 - **Invariant 2 — Status monotonicity.**
   ```
@@ -394,10 +397,12 @@ Deprovisioning 4: A composing pattern MUST NOT read one revoke as the removal of
 Deprovisioning 5: A composing pattern MUST record the removal of a subject ONLY IF no active grant EXISTS for the subject.
 ```
 
-### Grant concurrency and revoke concurrency
+### Grant concurrency
 
 ```
-Grant concurrency 1: IF no active grant matches the pair THEN the admitted concurrent [Grant] calls on the pair, with no [Revoke] of the pair's grant between the calls' commits, MUST record EXACTLY ONE grant in all (Invariant 11.1, Execution Contract Database 2).
+Grant concurrency 1: IF no active grant matches the pair THEN the admitted concurrent [Grant] calls on the pair, with no [Revoke] of the pair's grant committing between the calls' commits, MUST record EXACTLY ONE grant in all (Invariant 11.1, Execution Contract Database 2).
+Grant concurrency 3: IF an active grant matches the pair when a [Grant] call's write is decided THEN [Grant] MUST answer the grant id of that grant, a call whose read found no active grant matching the pair included (Operation 33, Execution Contract Database 2).
+Grant concurrency 4: IF an active grant matches the pair when a [Grant] call's write is decided THEN [Grant] MUST NOT write, a call whose read found no active grant matching the pair included (Operation 34, Execution Contract Database 2).
 ```
 
 ### Revoke persistence failure
@@ -406,6 +411,7 @@ Grant concurrency 1: IF no active grant matches the pair THEN the admitted concu
 Revoke persistence 2: A caller MUST retry a revoke that answered storage-failure, and the caller owns the retry's count and interval.
 Revoke persistence 3: A caller MUST read not-active from a retried revoke as the revocation standing (Execution Contract Error model 1).
 Revoke persistence 4: A high-assurance deployment MUST raise a security alert on storage-failure from [Revoke] to the receiver the deployment declares.
+Revoke persistence 5: A caller MUST retry a revoke whose answer was lost, and the caller owns the retry's count and interval (Execution Contract Error model 1).
 ```
 
 ## While something is so
@@ -421,6 +427,8 @@ String 5: The atom MUST read a string carrying only white space as empty.
 String 6: IF a string input EXCEEDS the string cap THEN [Grant] MUST answer invalid-request.
 String 7: IF the pair's subject reference EXCEEDS the string cap OR the pair's action scope EXCEEDS the string cap THEN [Permitted] MUST answer denied.
 String 8: IF the grant id is malformed OR the grant id EXCEEDS the string cap THEN [Revoke] MUST answer not-known.
+String 9: [Permitted] MUST count the string cap on the canonical pair (Execution Contract Logic confinement 13).
+String 10: [Permitted] MUST NOT count the string cap on a value as the call carries the value (Execution Contract Query 5).
 ```
 
 NOTE: watch the cap's floor (Term string cap).
@@ -505,17 +513,18 @@ Composition note 2: A composing pattern MUST own the scope vocabulary.
 Composition note 3: A composing pattern MUST own the binding between the authenticated caller and the subject reference.
 Composition note 4: A composing pattern needing grantor attribution MUST attest [Grant] under the grantor's sign-in proof.
 Composition note 5: A composing pattern MUST own the sweep removing a departing subject's grants and the writing of the record of the removal (Deprovisioning 5).
+Composition note 6: A composing pattern MUST own any re-check of a [Permitted] answer ahead of the action the answer gates (Invariant 6.1).
 ```
 
 NOTE: composing patterns — an app names the atoms it composes; this pattern names none.
 
 ## Example
 
-The same atom, five domains, identical mechanic.
+The same atom, five domains, the same three calls.
 
 ### Banking — segregation of duties on high-value transfers
 
-Regulatory policy requires that no single employee can both initiate and approve a wire transfer above $25,000. Two grants are issued at onboarding: `grant(teller_t9, initiate:transfer) → grant_id g1` and `grant(supervisor_s4, approve:transfer) → grant_id g2`. When teller_t9 attempts to approve their own wire, the system calls `permitted(teller_t9, approve:transfer)` — denied. Only supervisor_s4 holds an active grant covering `approve:transfer`. SOX (Sarbanes-Oxley Act) requires this segregation to be provable; the grant records are the proof.
+Regulatory policy requires that no single employee can both initiate and approve a wire transfer above $25,000. Two grants are issued at onboarding: `grant(teller_t9, initiate:transfer) → grant_id g1` and `grant(supervisor_s4, approve:transfer) → grant_id g2`. When teller_t9 attempts to approve their own wire, the system calls `permitted(teller_t9, approve:transfer)` — denied. Only supervisor_s4 holds an active grant covering `approve:transfer`. SOX (Sarbanes-Oxley Act) requires this segregation to be provable; the grant records are part of the proof.
 
 ### Healthcare — minimum necessary access
 
@@ -531,9 +540,9 @@ A law firm's document management system grants associates access to documents in
 
 ### Source control — branch protection in regulated software
 
-A US Food and Drug Administration-regulated (the federal agency regulating drugs and medical devices) medical-device team restricts merge access to the `release` branch. `grant(release_engineer_r, branch:release:merge) → g88`. Developers hold only `branch:feature:merge` grants. `permitted(developer_d, branch:release:merge)` → denied. When the release engineer changes roles, `revoke(g88)`; a new engineer is issued a fresh grant: `grant(new_release_engineer_n, branch:release:merge) → g91`. The Food and Drug Administration's 21 CFR (Code of Federal Regulations — the codification of US federal agency rules) Part 11 software validation requirements are satisfied in part by demonstrating that only authorized personnel can modify the release artifact; the grant records are that demonstration.
+A US Food and Drug Administration-regulated (the federal agency regulating drugs and medical devices) medical-device team restricts merge access to the `release` branch. `grant(release_engineer_r, branch:release:merge) → g88`. Developers hold only `branch:feature:merge` grants. `permitted(developer_d, branch:release:merge)` → denied. When the release engineer changes roles, `revoke(g88)`; a new engineer is issued a fresh grant: `grant(new_release_engineer_n, branch:release:merge) → g91`. The Food and Drug Administration's 21 CFR (Code of Federal Regulations — the codification of US federal agency rules) Part 11 software validation requirements are satisfied in part by demonstrating that only authorized personnel can modify the release artifact; the grant records are part of that demonstration.
 
-The mechanic is identical across all five. What differs: the scope vocabulary (approve:transfer vs. records:ward-7-patients vs. cardholder-data:read vs. documents:matter-2024-91 vs. branch:release:merge), the lifecycle of grants (long-lived role grants vs. short-lived patient-panel grants), the regulatory consequence of [Denied], and the composing patterns active around it (one for grantor attribution, one for access-attempt logging, one for how long the grant records must be kept).
+The three calls are the same across all five. What differs: the scope vocabulary (approve:transfer vs. records:ward-7-patients vs. cardholder-data:read vs. documents:matter-2024-91 vs. branch:release:merge), the lifecycle of grants (long-lived role grants vs. short-lived patient-panel grants), the regulatory consequence of [Denied], and the composing patterns active around it (one for grantor attribution, one for access-attempt logging, one for how long the grant records must be kept).
 
 ### Regulated adversarial scenarios
 
@@ -567,23 +576,23 @@ It inherits from:
 
 ### Generation acceptance
 
-This atom's acceptance is provable: an external auditor clears it from the grant records' stored fields.
+This atom's acceptance is provable: an external auditor clears it from the grant records' stored fields, with their committed versions (Execution Contract Generation acceptance 1).
 
 #### Conformance checks
 
 ```
 Check 1.1: An auditor MUST read EVERY grant's grant id, subject reference, action scope, grant instant and status from the database (State 2).
 Check 1.2: An auditor MUST read revocation instant on EVERY revoked grant (State 3).
-Check 1.3: An auditor MUST find EVERY grant's grant id, subject reference, action scope and grant instant unchanged across two readings (Invariant 1.1, Invariant 4.2).
+Check 1.3: An auditor MUST find EVERY grant's grant id, subject reference, action scope and grant instant unchanged across EVERY committed version of the grant (Invariant 1.1, Invariant 4.2; Execution Contract Generation acceptance 1).
 Check 1.4: An auditor MUST find no two grants sharing a grant id (Invariant 5.1).
 Check 1.5: An auditor MUST find no grant whose revocation instant PRECEDES the grant's grant instant (Invariant 9.1).
 Check 1.6: An auditor MUST find no active grant carrying revocation instant (State 11).
-Check 2.1: An auditor MUST reconstruct the grants standing in active at a past instant from grant instant and revocation instant (Invariant 9.2).
+Check 2.1: An auditor MUST reconstruct the grants live at an instant from grant instant and revocation instant (Invariant 9.2).
 Check 3.1: An auditor MUST find denied for a pair no active grant matches, with no [Grant] on the pair and no [Revoke] of a grant that matches the pair between the auditor's reading and the auditor's [Permitted] call (Operation 18).
 Check 3.2: An auditor MUST find a matching active grant for EVERY permitted answer the auditor's [Permitted] call returns with no [Grant] on the call's pair and no [Revoke] of a grant that matches the call's pair between the call and the auditor's reading (Operation 17).
 Check 3.3: An auditor MUST find permitted for a pair an active grant matches, with no [Grant] on the pair and no [Revoke] of the pair's grant between the auditor's reading and the auditor's [Permitted] call (Invariant 7.1).
-Check 4.1: An auditor MUST find no grant whose status moved out of revoked (Invariant 2.2, Operation 10).
-Check 5.1: An auditor MUST find the grant set never shrinking across two readings (Invariant 10.1).
+Check 4.1: An auditor MUST find no grant leaving revoked across two committed versions of the grant (Invariant 2.2, Operation 10; Execution Contract Generation acceptance 1).
+Check 5.1: An auditor MUST find a read answering EVERY grant with a committed version (Invariant 10.1; Execution Contract Generation acceptance 1).
 Check 7.1: An auditor MUST find no two active grants sharing a pair (Invariant 11.1).
 ```
 
@@ -595,6 +604,8 @@ External check 2: An auditor MUST read whether an access was attempted from the 
 External check 3: An auditor MUST read a departing subject's full revocation from the composing pattern's records of the removal (Deprovisioning 2 through 5).
 ```
 
+Term committed version: a record as it stood at the commit that wrote it, as Execution Contract Generation acceptance 1 declares it.
+
 NOTE: EVERY check names the rule the check tests. The grant records answer *who could do what, and since when*; who authorized it, who tried, and whether a leaver's access was fully removed are the composing patterns' records.
 
 ### Vocabulary
@@ -605,9 +616,9 @@ Term actors: the atom; the host; the transition; the deployment (also: a high-as
 
 Term records: grant record — one binding, carrying grant id, subject reference (an actor id), action scope, grant instant, status and, once withdrawn, revocation instant.
 
-Term record verbs: identify, allocate, supply, reuse, hold, reach, leave, compare, trim, normalize, case-fold, read, stand, carry, stamp, offer, delete, record, answer, refuse, take, write, match, rest, consult, change, move, set, share, shrink, evaluate, expand, model, expire, authenticate, bind, revoke, retry, raise, enumerate, call, guard, compose, resolve, attest, own, declare, find, reconstruct, precede, cover, return, issue, attempt, wire, vouch.
+Term record verbs: identify, allocate, supply, reuse, hold, reach, leave, compare, trim, normalize, case-fold, read, stand, carry, stamp, offer, delete, record, answer, refuse, take, write, match, rest, consult, change, move, set, share, shrink, count, evaluate, expand, model, expire, authenticate, bind, revoke, retry, raise, enumerate, call, guard, compose, resolve, attest, own, declare, find, reconstruct, cover, return, issue, attempt, wire, vouch.
 
-Term value sets: status = active | revoked.
+Term value sets: status = active | revoked; the Grant rejection — invalid-request | storage-failure; the Revoke rejection — not-known | not-active | storage-failure; the action rejection — storage-failure.
 
 Term bounds: string cap.
 
@@ -615,7 +626,7 @@ Term cadences: empty.
 
 Term qualifiers: migrated — rewritten in GRACE lang v0.35 (2026-09-12).
 
-Term terms: grant record, live at an instant, subject reference, seam, transition, business caller, now, string cap, status, grant instant, revocation instant, pair, matches, grant set, active grant set, high-assurance deployment.
+Term terms: grant record, live at an instant, subject reference, seam, transition, business caller, now, string cap, status, grant instant, revocation instant, pair, matches, grant set, active grant set, committed version, high-assurance deployment.
 
 Term cited: actor id, action scope, grant id, malformed: Shared vocabulary.
 
@@ -626,7 +637,6 @@ Term cited: actor id, action scope, grant id, malformed: Shared vocabulary.
 
 [Grant]: #grant
 [Revoke]: #revoke
-[Check]: #permitted
 [Read]: #read
 [Read Grant]: #read-grant
 [Subject Reference]: #subject-reference
@@ -656,11 +666,13 @@ Term cited: actor id, action scope, grant id, malformed: Shared vocabulary.
 
 ```
 status: doing
-formal: verified — permissions.als + 11 twins (the static data model, re-derived 2026-11-12 as every version an ordered sequence of admitted [Grant] and [Revoke] calls leaves, and 2026-11-19 over the rule of 2026-11-16: State 1 through 5, Identity 1, Invariant 8.1 and 11.1, Operation 2, 4 and 5, String 6, with Identity 7 checked through Invariant 11.1 on the records as they stand after every call; the 2026-06-03 model's pre/post checks of Invariant 1, 2, 3 and 10 and its checks of [Check]'s answer taken over by the TLA+ model); permissions.tla + 27 twins (the operation sequences, 2026-11-12, re-derived 2026-11-19 with [Grant] calls in flight together, while the clock moves: Invariant 1.1, 2.2, 4.1, 4.2, 5.1, 7.1, 9.1, 9.2, 10.1 and 11.1, Identity 8, Check 2.1, Operation 1, 7, 9, 10, 11, 15, 17, 20, 26, 28, 33 and 34, Grant concurrency 1, with Invariant 1.2, 3.2 and 6.1, Identity 6 and 7, Operation 3, 13, 18, 21 and 22 checked through them; Operation 6's check retired with the rule, and the twins permissions-buggy-check-latest-grant-only and permissions-buggy-revoke-by-pair, which the rule made equivalent to the model, replaced); Invariant 9.2 at an instant a grant was both granted and revoked in is a finding (the grant stood in active at that instant and is not live at it; the model reads an instant at its end); Grant concurrency 1 where a [Revoke] of the first call's grant commits between two concurrent calls' commits, the 2026-11-19 re-derivation's one finding against Operation 1 (two calls, two grants), is cured the same day (page-finding 41), with the third call in flight and the refused write that restating the check found: the rule now speaks of the admitted calls with no [Revoke] of the pair's grant between the calls' commits, and the check states it as it reads, holding with two calls in flight and, on a scratch copy, three; Invariant 6.2 cannot be stated; coverage 2026-11-19 (unit `atoms/permissions.md formal layer`): owed rows: Operation 27; String 1 through 4 and 7, 2026-11-19; State 11; String 8; model redraw deferred to Lean: permissions.als, State 11, 2026-11-25; model redraw deferred to Lean: permissions.als, String 8, 2026-11-26
-last gate: 2026-12-02 — Final Critique 26, a delta round, frozen at 78edc5fc — foundational count 1, not clean
-foundational: 2026-12-02 — Final Critique 26 — Check 3.1 named only a [Grant] and Check 3.3 only a [Revoke] in their window between the auditor's reading and the auditor's [Permitted] call, and neither named which came first, so an auditor who called first and read after met the other action in the window and a conforming run failed the check (Operation 17, Operation 18, Invariant 7.1; found by the blind second triage's own hunt)
+formal: verified — permissions.als + 11 twins (the static data model, re-derived 2026-11-12 as every version an ordered sequence of admitted [Grant] and [Revoke] calls leaves, and 2026-11-19 over the rule of 2026-11-16: State 1 through 5, Identity 1, Invariant 8.1 and 11.1, Operation 2, 4 and 5, String 6, with Identity 7 checked through Invariant 11.1 on the records as they stand after every call; the 2026-06-03 model's pre/post checks of Invariant 1, 2, 3 and 10 and its checks of [Permitted]'s answer taken over by the TLA+ model); permissions.tla + 27 twins (the operation sequences, 2026-11-12, re-derived 2026-11-19 with [Grant] calls in flight together, while the clock moves: Invariant 1.1, 2.2, 4.1, 4.2, 5.1, 7.1, 9.1, 9.2, 10.1 and 11.1, Identity 8, Check 2.1, Operation 1, 7, 9, 10, 11, 15, 17, 20, 26, 28, 33 and 34, Grant concurrency 1, with Invariant 1.2, 3.2 and 6.1, Identity 6 and 7, Operation 3, 13, 18, 21 and 22 checked through them; Operation 6's check retired with the rule, and the twins permissions-buggy-check-latest-grant-only and permissions-buggy-revoke-by-pair, which the rule made equivalent to the model, replaced); Invariant 9.2 at an instant a grant was both granted and revoked in is a finding (the grant stood in active at that instant and is not live at it; the model reads an instant at its end); Grant concurrency 1 where a [Revoke] of the first call's grant commits between two concurrent calls' commits, the 2026-11-19 re-derivation's one finding against Operation 1 (two calls, two grants), is cured the same day (page-finding 41), with the third call in flight and the refused write that restating the check found: the rule now speaks of the admitted calls with no [Revoke] of the pair's grant between the calls' commits, and the check states it as it reads, holding with two calls in flight and, on a scratch copy, three; Invariant 6.2 cannot be stated; coverage 2026-11-19 (unit `atoms/permissions.md formal layer`): owed rows: Operation 27; String 1 through 4 and 7, 2026-11-19; State 11; String 8; String 9 and String 10, 2026-12-02; model redraw deferred to Lean: permissions.als, State 11, 2026-11-25; model redraw deferred to Lean: permissions.als, String 8, 2026-11-26; model redraw deferred to Lean: permissions.tla, Grant concurrency 3 and Grant concurrency 4, 2026-12-02; model redraw deferred to Lean: permissions.tla, Invariant 4.1 and Invariant 1.2 retired, 2026-12-02
+last gate: 2026-12-02 — Final Critique 27, a full round, frozen at 447abd71 — foundational count 3, not clean
+foundational: 2026-12-02 — Final Critique 27 — a [Permitted] argument over the string cap as the call carries it and within it as the seam leaves it was counted two ways, the call's own count (Execution Contract Query 5, a malformed filter value) and the pair's (String 7, Term pair), so one build answered denied against an active grant and another permitted (Invariant 7.1, Operation 17; the older Final Critique 24 finding's next facet; found by GRID)
+foundational: 2026-12-02 — Final Critique 27 — Check 1.3 and Check 5.1 stated the two-readings method Execution Contract Generation acceptance 1 rejects, so a deployment that rewrote or dropped a grant before the auditor's first read passed checks that claim to catch it (Invariant 1.1, Invariant 10.1; found by GRID)
+foundational: 2026-12-02 — Final Critique 27 — a [Grant] call whose read found no active grant matching the pair, losing a concurrent call's commit, had no stated answer, so one build answered the winner's grant id and another storage-failure (Grant concurrency 1, Operation 33, Operation 34, Execution Contract Database 2, Execution Contract Read 4; found by EOS)
 
-retired labels: 43, listed in [the history](permissions.hist.md)
+retired labels: 45, listed in [the history](permissions.hist.md)
 open: none
 ```
 
