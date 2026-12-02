@@ -92,9 +92,11 @@ Deleted: Clock semantics 7. Non-goal 26 owns it.
 
 ```
 Deleted: Operation 7. Operation 8 and Operation 56 own it.
+Deleted: Operation 12. Execution Contract Read 4 owns it.
 Deleted: Operation 13. Invariant 6.1 owns it.
 Deleted: Operation 21. Invariant 6.1 owns it.
 Deleted: Operation 32. Execution Contract Database 1 owns it.
+Deleted: Operation 34. Execution Contract Read 4 owns it.
 Deleted: Operation 35. Execution Contract Database 3 owns it.
 Deleted: Operation 42. Capability requirement 1 owns it.
 Deleted: Operation 43. Execution Contract Logic confinement 3 owns it.
@@ -103,6 +105,7 @@ Deleted: Operation 46. Non-goal 7 owns it.
 Deleted: Operation 48. Term default session duration owns it: the atom states a default of 12 hours, so the default session duration is never blank.
 Deleted: Operation 49. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 54. Execution Contract Input 1 owns it.
+Deleted: Operation 75. Execution Contract Read 4 owns it.
 ```
 
 ### Structure › Invariants › Invariant 2 — Expiry instant immutability
