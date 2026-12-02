@@ -14,7 +14,7 @@ audience: common
 
 ## What it is
 
-Session answers "is this login still good, and for whom?" without re-checking the password on every request. When a principal (the user or service whose identity a login has just proved) logs in, a session is issued: a record tying that principal to a validity window whose deadline is fixed at issue, identified by a digest of an unguessable token the caller presents on later requests, so no record holds the token itself. Checking a token gives one of four clearly separated answers — valid, with the principal and the deadline; expired; revoked; or unknown — because a lapsed login, a deliberately cancelled one and a token that never existed call for different responses. A session stays recorded as active until it is deliberately revoked, which is permanent and records who revoked it, when and why, while an active session that has reached its deadline is shown expired, a status worked out by comparing the clock with the deadline and never written into the record. The deadline never changes — a session that needs to last longer is re-issued as a new record — so every session's validity window is provable from its one record. This is the mechanism behind browser sessions, programming-interface access tokens, mobile logins and short-lived elevated-access windows; it deliberately does not check credentials, decide what the principal may do or run the login flow, each of which is a separate pattern. A session carries the actor id of the principal it was opened for, the credential id of the credential checked when it opened, on which the sessions of one credential end together when that credential is revoked, and a session id the host mints when the session opens, which names the one session and grants nothing: the app learns who calls from the token, through [Validate]'s lookup of its digest.
+Session answers "is this login still good, and for whom?" without re-checking the password on every request. When a principal (the user or service whose identity a login has just proved) logs in, a session is issued: a record tying that principal to a validity window whose deadline is fixed at issue, identified by a digest of an unguessable token the caller presents on later requests, so no record holds the token itself. Checking a token gives one of four clearly separated answers — valid, with the principal and the deadline; expired; revoked; or unknown — because a lapsed login, a deliberately cancelled one and a token that never existed call for different responses. A session stays recorded as active until it is deliberately revoked, which is permanent and records when it was revoked and, where [Revoke] revoked it, who revoked it and why, while an active session that has reached its deadline is shown expired, a status worked out by comparing the clock with the deadline and never written into the record. The deadline never changes — a session that needs to last longer is re-issued as a new record — so every session's validity window is provable from its one record. This is the mechanism behind browser sessions, programming-interface access tokens, mobile logins and short-lived elevated-access windows; it deliberately does not check credentials, decide what the principal may do or run the login flow, each of which is a separate pattern. A session carries the actor id of the principal it was opened for, the credential id of the credential checked when it opened, on which the sessions of one credential end together when that credential is revoked, and a session id the host mints when the session opens, which names the one session and grants nothing: the app learns who calls from the token, through [Validate]'s lookup of its digest.
 
 *Also known as: a login session, an authenticated session, an access token, a session ticket.*
 
@@ -169,11 +169,11 @@ Kind:      Member
 Member of: the derived effective status
 Role:      Outcome
 
-Term revocation instant: the now of the [Revoke] call that cancelled the session — a [Revocation Instant].
+Term revocation instant: the now of the [Revoke] or [Revoke Sessions For Credential] call that cancelled the session — a [Revocation Instant].
 
 #### Revocation Instant
 
-The injected [Now] of the [Revoke] call that transitioned the [Session]'s [Status] to [Revoked]. Null until revocation; immutable once set.
+The injected [Now] of the [Revoke] or [Revoke Sessions For Credential] call that transitioned the [Session]'s [Status] to [Revoked]. Null until revocation; immutable once set.
 
 Kind:       Field
 Field of:   Session
@@ -257,7 +257,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the database |
 |---|---|---|---|
-| either write | database refuses | [Storage Failure] | none (Execution Contract Read 4) |
+| any write | database refuses | [Storage Failure] | none (Execution Contract Read 4) |
 | any call | its read of the session records fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
 | *a window lapses* | now reaches expiry instant | nothing is called | **nothing written** — no action, no stamp, no scheduler (Expiry 2 through 5, Invariant 12.3) |
 
@@ -272,7 +272,7 @@ Projection: invalid-request
 
 #### Not Known
 
-The lookup-miss outcome: the supplied [Session Token Digest] references no record. [Validate] answers it inside its invalid arm, as one validation failure beside expired and revoked (Term validation failure, Operation 14): no [Session] exists, so none was revoked. [Revoke] answers it as a rejection when its target digest names no session (Operation 22), and [Read Session] when its session id names none (Operation 76).
+The lookup-miss outcome: the key the call gives, a [Session Token Digest] or for [Read Session] a session id, names no record. [Validate] answers it inside its invalid arm, as one validation failure beside expired and revoked (Term validation failure, Operation 14): no [Session] exists, so none was revoked. [Revoke] answers it as a rejection when its target digest names no session (Operation 22), and [Read Session] when its session id names none (Operation 76).
 
 Kind:       Member
 Member of:  the validation failure, the revoke rejection and the read session rejection
@@ -351,7 +351,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the database |
 |---|---|---|---|
-| [Issue] | the principal reference, the credential id and the issued by reference present, duration positive or defaulted, database accepts | [Issued], the new session token digest and the session id | one record lands in [Active] carrying the session token digest of the session token the host allocated, the session id the host allocated, the credential id and both references, issuance instant and expiry instant stamped (Operation 1, Operation 3, Operation 9, Operation 10, Operation 50, Operation 51, Operation 58, Operation 62) |
+| [Issue] | the principal reference, the credential id and the issued by reference present and within the maximum length, duration positive or defaulted, database accepts | [Issued], the new session token digest and the session id | one record lands in [Active] carrying the session token digest of the session token the host allocated, the session id the host allocated, the credential id and both references, issuance instant and expiry instant stamped (Operation 1, Operation 2, Operation 3, Operation 9, Operation 10, Operation 50, Operation 51, Operation 58, Operation 62, Operation 67) |
 | [Issue] | a blank or over-long reference or credential id, or a duration that is no window length or is not positive | [Invalid Request] | none (Operation 4, Operation 5, Operation 66, Operation 8, String 7, Operation 55) |
 
 ### Validate
@@ -402,7 +402,7 @@ Projection: valid
 The [Validate] outcome when the record is stored-[Active] and `[Now] ≥ [Expiry Instant]` — reached **by derivation, with no write**. Structurally distinct from [Invalid Revoked]; the [Active] guard is checked first so a revoked-and-past-deadline [Session] returns [Invalid Revoked], never this.
 
 Kind:       Member
-Member of:  the validate outcome
+Member of:  the validation failure
 Role:       Outcome
 Projection: expired
 
@@ -411,7 +411,7 @@ Projection: expired
 The [Validate] outcome when the record's stored [Status] is [Revoked] — regardless of whether [Expiry Instant] is still in the future. Revocation takes precedence over expiry, so this is returned even when the [Session] would also have lapsed. Permanent for a given token (Invariant 4).
 
 Kind:       Member
-Member of:  the validate outcome
+Member of:  the validation failure
 Role:       Outcome
 Projection: revoked
 
@@ -500,7 +500,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the database |
 |---|---|---|---|
-| [Revoke Sessions For Credential] | a session carrying the credential id stands in [Active] | ok (Operation 73) | each such session stands in [Revoked], carrying now as its revocation instant and no revoked by reference or revocation reason (Operation 68 through 71); every other session is left as it is (Operation 72) |
+| [Revoke Sessions For Credential] | a session carrying the credential id stands in [Active], the database accepts the write | ok (Operation 73) | each such session stands in [Revoked], carrying now as its revocation instant and no revoked by reference or revocation reason (Operation 68 through 71); every other session is left as it is (Operation 72) |
 | [Revoke Sessions For Credential] | no session carrying the credential id stands in [Active] | ok (Operation 73) | none, no write (Operation 74) |
 | [Revoke Sessions For Credential] | a session carrying the credential id stands in [Active], the database refuses the write | [Storage Failure] | none, each such session stays [Active] (Execution Contract Read 4, Execution Contract Database 1) |
 
@@ -767,7 +767,7 @@ NOTE: the owners — a pattern that verifies credentials (Non-goal 1); the app, 
 
 ```
 Composition note 1: A deployment MUST declare which composing patterns the deployment wired in.
-Composition note 2: IF no verified answer EXISTS THEN a composing pattern MUST NOT call [Issue].
+Composition note 2: IF no verified answer EXISTS for the principal reference and the credential id the call carries THEN a composing pattern MUST NOT call [Issue].
 Composition note 3: A composing pattern MUST own the attribution of an issuance.
 Composition note 4: IF [Validate] gives an invalid answer THEN a composing pattern MUST NOT ask a permission check for the call.
 Composition note 5: A composing pattern MUST own the renewal policy.
@@ -892,7 +892,7 @@ Term cadences: empty.
 
 Term qualifiers: migrated — rewritten in GRACE lang v0.35 (2026-09-12).
 
-Term terms: session, session token, session token digest, principal reference, credential id, issued by reference, seam, transition, default session duration, token entropy, now, business caller, session duration, window length, zero duration, issuance instant, expiry deadline, expiry instant, lapsed, effective status, revocation instant, revoked by reference, revocation reason, reason, filter, liveness query, status, maximum length, validation failure, verified answer, invalid answer, authentication credential, claim set token, committed version.
+Term terms: session, session token, session token digest, principal reference, issued by reference, seam, transition, default session duration, token entropy, now, business caller, session duration, window length, zero duration, issuance instant, expiry deadline, expiry instant, lapsed, effective status, revocation instant, revoked by reference, revocation reason, reason, filter, liveness query, status, maximum length, validation failure, verified answer, invalid answer, authentication credential, claim set token, committed version.
 
 Term cited: malformed, actor id, session id, credential id: Shared vocabulary.
 
@@ -939,7 +939,7 @@ Term cited: malformed, actor id, session id, credential id: Shared vocabulary.
 
 ## Status
 
-`done — 2026-11-28` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -947,9 +947,10 @@ Term cited: malformed, actor id, session id, credential id: Shared vocabulary.
 </summary>
 
 ```
-status: done — 2026-11-28
+status: doing
 formal: verified — session.als + 17 twins (the static data model: State 1, 2 and 4 through 7, Identity 1, Invariant 7.1, 8.1 through 8.3, 10.1, 12.1 and 12.2, Check 1.3, Operation 4, 5, 10 and 58 checked on every version an ordered sequence of admitted calls leaves); session.tla + 14 twins (across steps, while the clock moves: Invariant 1.1, 2.1, 3.1, 3.3, 4.1, 5.1, 6.1, 7.2, 9.2, 11.1, 12.3 and 12.4, Operation 20, 27 and 39, Concurrency 4, with Invariant 1.2 and 9.1, State 10 and 11, Identity 5 and 6 checked through them); the vote no of 2026-06-03 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; Invariant 6.2 cannot be stated (External check 2); owed rows: Operation 52; Operation 37, 53 and 61, 2026-11-11; both re-derived over the session token digest, 2026-11-21; model redraw deferred to Lean: session.als and session.tla, State 4, State 16, State 17, Invariant 1.1, Invariant 8.2, Invariant 8.3, Operation 66 through 75, 2026-11-28; model redraw deferred to Lean: session.als, Operation 6, Operation 48, Operation 56, Operation 65, Capability requirement 2, 2026-11-28
-last gate: 2026-11-28 — Final Critique 36, a delta round, frozen at bc1545c4 — foundational count 0, clean
+last gate: 2026-12-02 — Final Critique 37, a delta round, frozen at 8ab90564 — foundational count 1, not clean
+foundational: 2026-12-02 — Final Critique 37 — Composition note 2 refused [Issue] only where no verified answer existed anywhere, so a composing pattern could open a session for any principal on another principal's verification; it now reads the answer for the principal reference and the credential id the call carries
 
 retired labels: 69, listed in [the history](session.hist.md)
 open: none
