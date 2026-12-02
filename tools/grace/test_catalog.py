@@ -121,6 +121,13 @@ class Connections(unittest.TestCase):
         self.assertIn('  c_bee -->|"list id"| c_cee', page)
         self.assertIn('  c_aye["Aye<br/><small>actor id</small>"]', page)
         self.assertIn('  c_bee -->|"instance 1: task id"| c_aye', page)
+        # the active form of the instance line draws the same page (unit `app: Todo's rules written in GRACE lang`)
+        active = text.replace("Bee's key need that pairs entries MUST be served by Aye's key offer of task id",
+                              "Aye's key offer of task id MUST serve Bee's key need that pairs entries")
+        self.assertNotEqual(active, text)
+        ca = catalog.app_connections(active, [aye, bee, cee, hub], lines, meets, titles, {(hub, 9)})
+        ca["own"] = []
+        self.assertEqual(catalog.render_connections(ca, "Fixture"), page)
         self.assertIn("  linkStyle 1 stroke:#e8a33d", page)
         # a glue line naming one atom is a tag on it; one naming two is a dashed arrow from the first
         self.assertIn('  c_bee["Bee<br/><small>glue: claim (bond candidate)</small>"]', page)

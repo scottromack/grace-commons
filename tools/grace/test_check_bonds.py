@@ -250,6 +250,11 @@ class BondTest(unittest.TestCase):
             "Bond instance 1: Guard Needer's guard need MUST be served by Guard Offerer's guard offer (Bonds Bond 7).")[0])
         self.assertIn("exactly one key need that pairs tasks", instance_codes(good.replace("pairs entries", "pairs tasks"))[0])
         self.assertIn("names no need and offer", instance_codes("Bond instance 1: Key Needer is served by Key Offerer.")[0])
+        # the active form reads the same (unit `app: Todo's rules written in GRACE lang, from the reviewed draft`)
+        active = ("Bond instance 1: Key Offerer's key offer of invocation id MUST serve Key Needer's key need that pairs "
+                  "entries (Bonds Bond 7).")
+        self.assertEqual(instance_codes(active), [])
+        self.assertIn("exactly one key need that pairs tasks", instance_codes(active.replace("pairs entries", "pairs tasks"))[0])
         self.assertNotIn("B-app-instance", check.ADVISORY)
 
     def test_an_offers_own_existence_read_may_hold_its_title(self):

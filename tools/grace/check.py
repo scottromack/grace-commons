@@ -1979,6 +1979,21 @@ APP_ATOM_TITLE = re.compile(r"\[([^\]]+)\]\((?:\.\./)+atoms/([\w-]+)\.(?:md|idd)
 # Task's key offer of task id (Bonds Bond 7).`
 BOND_INSTANCE = re.compile(r"^Bond instance (\d+[a-z]?): (.+?)'s ([a-z]+) need(?: that pairs ([a-z][a-z ]*?))? "
                            r"MUST be served by (.+?)'s ([a-z]+) offer(?: of ([a-z][a-z ]*?))? \(")
+# the active form, the offer the subject (unit `app: Todo's rules written in GRACE lang, from the reviewed draft`,
+# 2026-12-02: the grammar reads a passive rule as no tree): `Bond instance 1: Task's key offer of task id MUST serve
+# Ordering's key need that pairs entries (Bonds Bond 7).`
+BOND_INSTANCE_ACTIVE = re.compile(r"^Bond instance (\d+[a-z]?): (.+?)'s ([a-z]+) offer(?: of ([a-z][a-z ]*?))? "
+                                  r"MUST serve (.+?)'s ([a-z]+) need(?: that pairs ([a-z][a-z ]*?))? \(")
+
+
+def bond_instance(line: str) -> tuple | None:
+    """A bond instance line in either form, as (label, need atom, need kind, pairs, offer atom, offer kind, key)."""
+    if m := BOND_INSTANCE.match(line):
+        return m.groups()
+    if m := BOND_INSTANCE_ACTIVE.match(line):
+        label, o_atom, o_kind, key, n_atom, n_kind, pairs = m.groups()
+        return label, n_atom, n_kind, pairs, o_atom, o_kind, key
+    return None
 
 
 def instance_findings(app: Path, text: str, mine: list[dict], words: dict[str, str], types: set[str]) -> list[Finding]:
@@ -1990,12 +2005,12 @@ def instance_findings(app: Path, text: str, mine: list[dict], words: dict[str, s
     for i, line in enumerate(text.splitlines(), 1):
         if not line.startswith("Bond instance "):
             continue
-        m = BOND_INSTANCE.match(line)
-        if not m:
+        g = bond_instance(line)
+        if not g:
             out.append(Finding(app, i, "B-app-instance", "the bond instance names no need and offer in the form "
-                               "`<atom>'s <kind> need [that pairs <records>] MUST be served by <atom>'s <kind> offer [of <key>] (`"))
+                               "`<atom>'s <kind> offer [of <key>] MUST serve <atom>'s <kind> need [that pairs <records>] (`"))
             continue
-        label, n_atom, n_kind, pairs, o_atom, o_kind, key = m.groups()
+        label, n_atom, n_kind, pairs, o_atom, o_kind, key = g
         needs = [b for b in mine if b["side"] == "need" and b["kind"] == n_kind and b["path"].stem == slug.get(n_atom)
                  and b["path"].parent.name == "atoms" and (pairs is None or pairs in b["fields"].get("pairs", set()))]
         if len(needs) != 1:
@@ -2559,6 +2574,16 @@ def contact_layer_copies(root: Path) -> list[Path]:
     return [p for p in found if p.exists()]
 
 
+# The app pages written in GRACE lang, every rule read as one tree (`grammar.py pretest`), and the rule checks the
+# gate runs on them (unit `app: Todo's rules written in GRACE lang, from the reviewed draft`, 2026-12-02). An app page
+# is no pattern scan() reads by default; these are the checks the reworded Todo page passes. Not turned on:
+# D-condition-form, whose INSTANT_WORD takes `at a length` for an instant (App permission 4 and 7, two false hits),
+# and R-label-heading, since an app's label families (`App permission`) are not its section headings (52 of 52).
+# Shared Todo joins once its rules are reworded, after Scott's read of the Todo unit's report.
+GRAMMAR_APPS = {"library/apps/todo/index.md"}
+APP_RULE_CHECKS = {"P-pronoun", "C-copula", "V-or-obligation", "W-demonstrative"}
+
+
 def main(argv: list[str]) -> int:
     args = [a for a in argv[1:] if not a.startswith("--")]
     gate = "--gate" in argv
@@ -2586,6 +2611,8 @@ def main(argv: list[str]) -> int:
         findings += bond_findings(root)
         for app in sorted((root / "library" / "apps").glob("*/index.md")):
             findings += abbreviation_findings(app, app.read_text(encoding="utf-8").split("\n"))
+            if app.relative_to(root).as_posix() in GRAMMAR_APPS:
+                findings += [f for f in scan(app) if f.code in APP_RULE_CHECKS]
         for copy in contact_layer_copies(root):
             findings += copy_findings(copy, copy.read_text(encoding="utf-8"))
     for p in paths:

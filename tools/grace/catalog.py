@@ -299,9 +299,9 @@ def app_connections(text: str, mine: list[Path], lines: dict, meets: dict, title
             elif not met:
                 unmet.append((p, need))
     for line in text.splitlines():
-        m = check.BOND_INSTANCE.match(line)
-        if m and m.group(2) in by_title and m.group(5) in by_title:
-            label, n_atom, n_kind, pairs, o_atom, o_kind, key = m.groups()
+        g = check.bond_instance(line)
+        if g and g[1] in by_title and g[4] in by_title:
+            label, n_atom, n_kind, pairs, o_atom, o_kind, key = g
             instances.append({"label": label, "from": by_title[n_atom], "to": by_title[o_atom], "kind": n_kind,
                               "word": key or pairs or n_kind})
     glue_block = re.search(r"^## Glue\s*\n(.*?)(?=^## )", text, re.S | re.M)
