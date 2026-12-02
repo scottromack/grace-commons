@@ -74,7 +74,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - No bond lines yet.
 
-**[Duplicate Prevention](./atoms/duplicate-prevention.idd)** (398 lines). Duplicate Prevention gives a system a short-term memory of things it has recently seen, so it can spot repeats.
+**[Duplicate Prevention](./atoms/duplicate-prevention.idd)** (396 lines). Duplicate Prevention gives a system a short-term memory of things it has recently seen, so it can spot repeats.
 
 - No bond lines yet.
 
