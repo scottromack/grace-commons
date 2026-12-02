@@ -81,6 +81,27 @@ EFFECT_VERBS = {"stand": "record", "leave": "record", "give": "record", "stamp":
                 "record": "record", "take out": "takeOut", "append": "append"}
 
 
+# What the host owes (unit `proof: what the host owes is stated; Read's rules; Task with Reopen`): a law about the
+# runtime's pieces, each defined once in demos/todo/task/proof/host_laws.v with the rule it comes from beside it. A
+# statement that leans on one takes it as a named hypothesis, and only where the page carries the rule the law cites:
+# `cites` is what the page must say for the law to stand, read by form and naming no atom. A law a statement wants
+# whose rule the page does not carry is not assumed: the statement is printed without it, and the law is reported
+# (`laws_wanted`), so the rule stands stated and not proved.
+HOST_LAWS = {
+    # Shared vocabulary Term malformed: "a blank input is not malformed"
+    "blank_not_malformed": {"cites": "Shared vocabulary Term malformed, cited by the page: a blank input is not malformed"},
+    # Term <input>: "sequence of bytes, empty or not"; Shared vocabulary Term omitted: "absent from the call"
+    "empty_bytes_not_omitted": {"cites": "Term <input>: a sequence of bytes, empty or not; Shared vocabulary Term omitted, "
+                                         "cited by the page: absent from the call"},
+    # Term <input>: "sequence of bytes, empty or not"; Shared vocabulary Term malformed: a value of a type other than
+    # the one its specification declares
+    "empty_bytes_well_formed": {"cites": "Term <input>: a sequence of bytes, empty or not; Shared vocabulary Term "
+                                         "malformed, cited by the page: a value of a type other than the declared one"},
+    # Term <bound>: "a whole number no less than 0"
+    "cap_whole": {"cites": "Term <bound>: a whole number no less than 0"},
+}
+
+
 class Unstated(Exception):
     def __init__(self, why: str):
         super().__init__(why)
@@ -177,6 +198,8 @@ class Statement:
     action: str
     member: str
     hyps: list[str] = field(default_factory=list)
+    laws: list[str] = field(default_factory=list)       # the host laws it takes, by name
+    owed: list[str] = field(default_factory=list)       # the hypotheses owed by the atom's invariants, by name
 
 
 class Printer:
@@ -208,6 +231,8 @@ class Printer:
         self.nots: list[dict] = []         # every rule of the frame form, in page order
         self.others: list[dict] = []       # every other code-bearing rule, with its form
         self.guard_conds: dict[str, list[dict]] = {}   # every page guard's condition, by action (group.py's seam)
+        self.owed_defs: dict[str, tuple[str, str]] = {}  # a hypothesis owed by the atom's invariants: its rule, its Definition
+        self.laws_wanted: list[dict] = []                 # a host law a statement wanted whose rule the page does not carry
         for row in pretest["rows"]:
             lab = row["label"]
             r = resolved.get(lab)
@@ -296,6 +321,11 @@ class Printer:
             name = lower_camel(d["input"])
             if name not in env["params"]:
                 raise Unstated(f"the printed function takes no parameter {name}")
+            if d.get("defaulted"):
+                # `the <input> the call carries or takes`: the input, or, where the call leaves it blank (omitted, Shared
+                # vocabulary Term omitted), the default the page names for it (`... MUST take the <input> as the <default>`),
+                # as the lowering takes it
+                return f"(if {self.rt('isBlank')} rt {name} then {self.rt(lower_camel(d['defaulted']))} rt else {name})"
             return name
         if s == "field" and d.get("which") == "addressed" and d.get("record") == self.lx.record:
             env["reads_addressed"] = True
@@ -380,6 +410,8 @@ class Printer:
                 b = self.value(right, env)
                 pos, neg = f"({a} > {b})%Z", f"({a} <= {b})%Z"
                 return (pos, neg) if op == "Exceeds" else (neg, pos)
+            if op in ("Precedes", "NotPrecedes"):
+                return self.precedes(op, left, right, env)
             raise Unstated(f"no statement form for the comparison {op} of {right.get('text')!r}")
         if "pred" in c:
             p = c["pred"]
@@ -403,14 +435,25 @@ class Printer:
                 pos, neg = f"{t} = true", f"{t} = false"
                 return (neg, pos) if d.get("negated") else (pos, neg)
             if d.get("predicate") == "malformed" and d["of"]["shape"] == "input":
+                inp = od.get("input", "")
                 v = self.value(d['of'], env)
-                ty = env.get("types", {}).get(v, "string")
-                if ty != "string":
-                    # the runtime's text test takes a string; an input of another printed type is tested by a piece of
-                    # its own in the code (Event Log's query, `isMalformedQuery`), which no form here reads yet
-                    raise Unstated(f"no statement form for a malformed {ty.split('.')[-1]}: the input {v} is no string, "
-                                   "and the text test isMalformed takes only a string")
-                t = f"{self.rt('isMalformed')} rt {v}"
+                ty = env.get("types", {}).get(lower_camel(inp), "string")
+                piece = "isMalformed" + camel(inp)
+                if "malformed" in self.lx.terms.get(inp, "") and f"{self.seam}.runtime_{piece}" in self.pr.names:
+                    # an input whose Term says what makes it malformed is tested by the runtime's piece for it, of
+                    # whatever type it is (lower_actions.py: a structured input, Event Log's query; an input that takes
+                    # a default, Task's window)
+                    t = f"{self.rt(piece)} rt {v}"
+                    if od.get("defaulted"):
+                        # the code tests the window the call carries before it takes the default: a blank one is no
+                        # malformed one, which the host owes
+                        self.law("blank_not_malformed", f"({self.rt('isBlank')} rt) ({self.rt(piece)} rt)",
+                                 self.cites_shared("malformed"), env)
+                elif ty != "string":
+                    raise Unstated(f"no statement form for a malformed {ty.split('.')[-1]}: the input {inp} is no "
+                                   "string, and its Term says nothing of what makes it malformed")
+                else:
+                    t = f"{self.rt('isMalformed')} rt {v}"
                 pos, neg = f"{t} = true", f"{t} = false"
                 return (neg, pos) if d.get("negated") else (pos, neg)
             if d.get("predicate") == "exists" and d.get("record") == self.lx.record and d.get("where"):
@@ -435,7 +478,104 @@ class Printer:
         i = (sh.get("detail") or {}).get("input")
         return sh.get("shape") == "input" and i in self.lx.fields and LT.field_type(self.lx, i) == {"literal": "binary"}
 
-    def matches(self, d: dict, env: dict) -> str:
+    # ---- the host's laws and the atom's invariants ------------------------------------------------------
+    def cites_shared(self, term: str) -> bool:
+        """The page cites the term from the Shared vocabulary (`Term cited: ..., <term>, ...: Shared vocabulary`)."""
+        m = re.search(r"^Term cited: (.+?): Shared vocabulary\.?$", self.page_text, re.M)
+        return bool(m and term in [x.strip() for x in m.group(1).split(",")])
+
+    def law(self, name: str, args: str, stated: bool, env: dict, term: str = "") -> None:
+        """A host law the statement leans on: taken as a named hypothesis where the page carries its rule, and
+        otherwise reported as wanted and not assumed. `term` names the page's Term the law cites, where it cites one."""
+        cites = re.sub(r"<(input|bound)>", term, HOST_LAWS[name]["cites"])
+        if stated:
+            if (name, args, cites) not in env.setdefault("laws", []):
+                env["laws"].append((name, args, cites))
+        else:
+            env.setdefault("wanted", []).append(f"{name}: {cites}")
+
+    def law_hyps(self, env: dict) -> list[tuple[str, str]]:
+        return [(f"the host owes it: {c}", f"host_laws.{n} {a}") for n, a, c in env.get("laws", [])]
+
+    def owed_unique(self, field: str, normalized: bool, set_name: str | None) -> str:
+        """The page's own rule that no two records of the read share the field (in the set, where the rule names one):
+        `Two <records> in one <owner>'s <set> MUST NOT share a [normalized] <field>.` or `The atom MUST NOT reuse a
+        <field>.` Its Definition is printed once, named for the rule, over the runtime and the read, and the statement
+        takes it as a hypothesis owed by the atom's invariants: a later form proves that every action keeps it."""
+        lab = rec = None
+        fp = ("normalized " if normalized else "") + field
+        for m in re.finditer(r"^\s*([A-Z][\w ]*? \d+(?:\.\d+)?): (.+)$", self.page_text, re.M):
+            t = m.group(2)
+            a = re.fullmatch(rf"Two {re.escape(self.lx.records)} in one ([\w ]+?)'s ([\w ]+?) MUST NOT share an? "
+                             rf"{re.escape(fp)}\.", t)
+            b = re.fullmatch(rf"The atom MUST NOT reuse an? {re.escape(fp)}\.", t)
+            if a and set_name and a.group(2) == set_name or b and not set_name and not normalized:
+                lab, rec = m.group(1), t
+                break
+        if not lab:
+            raise Unstated(f"two readings, true of different code where two {self.lx.records} share the {fp}"
+                           + (f" in the {set_name}" if set_name else "") + ", and no rule of the page forbids it")
+        name = re.sub(r"\W+", "_", lab.lower())
+        if name in self.owed_defs:
+            return name
+        a_, b_ = "a", "b"
+        parts = [f"In {a_} ({self.records()})", f"In {b_} ({self.records()})"]
+        if set_name:
+            st = self.lx.terms.get(set_name, "")
+            ms = re.match(r"of one (\w[\w ]*?), the \w+ that carry the \1's ([\w ]+?) and whose ([\w ]+?) EQUALS (\w+)", st)
+            if not ms:
+                raise Unstated(f"Term {set_name} is in no set form the printer reads")
+            _, carry, whose, mem = ms.groups()
+            sv = self.member({"member": mem, "of": whose})
+            parts += [f"{self.fld(carry, a_)} = {self.fld(carry, b_)}", f"{self.fld(whose, a_)} = ({sv})",
+                      f"{self.fld(whose, b_)} = ({sv})"]
+        if normalized:
+            norm = self.rt("normalize")
+            parts.append(f"{norm} rt ({self.fld(field, a_)}) = {norm} rt ({self.fld(field, b_)})")
+        else:
+            parts.append(f"{self.fld(field, a_)} = {self.fld(field, b_)}")
+        read_t = self.pr.need(f"{self.seam}.Read")
+        rt_t = self.pr.need(f"{self.seam}.Runtime")
+        d = (f"(* {lab}: {rec} Owed by the atom's invariants: a later form proves that every action keeps it. *)\n"
+             f"Definition {name} (rt : {rt_t}) ({self.read_var} : {read_t}) : Prop :=\n"
+             f"  forall {a_} {b_} : {self.rec_t}, " + " -> ".join(parts) + f" -> {a_} = {b_}.\n")
+        self.owed_defs[name] = (lab, d)
+        return name
+
+    def precedes(self, op: str, left: dict, right: dict, env: dict) -> tuple[str, str]:
+        """`<a record>'s <instant> [DOES NOT] PRECEDE <the instant Term (now - the <input>)>`, as the lowering reads it:
+        the runtime's instant keys in Hydra's order (`lt`; Execution Contract Logic confinement 10), on an optional
+        instant a record that carries none being in neither (lower_actions.py, the query's PRECEDES)."""
+        ld, rd = left.get("detail") or {}, right.get("detail") or {}
+        if left["shape"] != "field" or ld.get("record") != self.lx.record or ld.get("field") not in self.lx.fields:
+            raise Unstated(f"a PRECEDES whose left is {left.get('text')!r}")
+        if ld.get("which") == "a" and not env.get("this"):
+            env["this"] = "t"
+            env.setdefault("binders", []).append(f"(t : {self.rec_t})")
+        var = env.get("this")
+        if not var or ld.get("which") not in ("a", "addressed"):
+            raise Unstated(f"a PRECEDES on {left.get('text')!r}, a record no clause names")
+        m = re.match(r"\(now - the ([a-z ]+)\)", rd.get("definition", "")) if right["shape"] == "derived" else None
+        if not (m and m.group(1) in self.lx.fields or m and m.group(1) in self.lx.defaults):
+            raise Unstated(f"a PRECEDES of {right.get('text')!r}, no instant Term (now - the <input>)")
+        inp = m.group(1)
+        dflt = self.lx.defaults.get(inp)
+        w = self.value({"shape": "input", "text": inp, "detail": {"input": inp, **({"defaulted": dflt} if dflt else {})}},
+                       env)
+        start = f"({self.rt('instantMinus')} rt ({self.pr.need(self.seam + '.read_now')} {self.read_var}) {w})"
+        acc = self.fld(ld["field"], var)
+        if not self.pr.field_type.get(acc.split(" ")[0], "").startswith("(option)"):
+            raise Unstated("a PRECEDES on a required instant (no form written yet)")
+        key = self.rt("instantKey")
+        cmp = f"hydra.core.lib.ordering.lt ({key} rt c) ({key} rt {start})"
+        st = []
+        if ld.get("state"):
+            sf = self.lx.members.get(ld["state"])
+            st = [f"{self.fld(sf, var)} = ({self.member({'member': ld['state'], 'of': sf})})"]
+        pos = " /\\ ".join(st + [f"(exists c : string, {acc} = Some c /\\ {cmp} = {'true' if op == 'Precedes' else 'false'})"])
+        return pos, f"~ ({pos})"
+
+    def matches(self, d: dict, env: dict, bind: str | None = None) -> str | list[str]:
         """`X matches a <record> in the <set> of Y`: a record the read holds, in the set Term <set> defines, whose
         field matches X by Term matches (`the normalized form of the one EQUALS the normalized form of the other`)."""
         r = d.get("right") or {}
@@ -454,7 +594,7 @@ class Printer:
         mf = re.match(r"of two ([\w ]+?)s\b", mt)
         if not (mf and mf.group(1) in self.lx.fields):
             raise Unstated("Term matches names no field it compares")
-        o = "o"
+        o = bind or "o"
         norm = self.rt("normalize")
         parts = [f"In {o} ({self.records()})",
                  f"{self.fld(carry, o)} = {self.value(filt['of'], env)}",
@@ -467,6 +607,9 @@ class Printer:
         left = self.value(d['left'], env)
         left = left if re.fullmatch(r"\w+|\(.*\)", left) else f"({left})"   # a field of the addressed record (Reopen's Operation 64)
         parts.append(f"{norm} rt {left} = {norm} rt ({self.fld(mf.group(1), o)})")
+        if bind:
+            env["match_set"] = (mf.group(1), filt["in"])
+            return parts
         return f"(exists {o} : {self.rec_t}, " + " /\\ ".join(parts) + ")"
 
     def absence(self, c: dict, env: dict) -> bool:
@@ -701,6 +844,26 @@ class Printer:
         if verb in ("replace", "give", "stamp", "leave") and objs and objs[0]["shape"] == "field" \
                 and (objs[0].get("detail") or {}).get("per"):
             concl, what = self.row_effect(verb, objs, env, ws)
+        elif verb == "replace" and len(objs) == 2 and objs[0]["shape"] == "fields" \
+                and (objs[1].get("detail") or {}).get("constant") == "blank":
+            # `replace the <field> AND the <field> with blank`: every record the call writes carries none of them, an
+            # optional field left with no value (GRACE-lang Term blank), and it writes one at least
+            fs = objs[0]["detail"].get("fields") or []
+            for f in fs:
+                if not self.pr.field_type.get(self.fld(f, w).split(" ")[0], "").startswith("(option)"):
+                    raise Unstated(f"a replace of the required {f} with blank")
+            concl = [some] + [every(f"{self.fld(f, w)} = None") for f in fs]
+            what = f"every {self.lx.record} the call writes carries no {' and no '.join(fs)}, and it writes one at least"
+        elif verb == "leave" and len(objs) == 1 and objs[0]["shape"] == "fields" and objs[0]["detail"].get("every"):
+            # `leave EVERY field of the <record> other than <fields>`: every record the call writes carries each other
+            # field as the record the call addresses had it
+            ex = objs[0]["detail"].get("except") or []
+            if any(f not in self.lx.fields for f in ex):
+                raise Unstated(f"a leave of every field but {', '.join(ex)}, not all fields")
+            keep = [f for f in self.lx.fields if f not in ex]
+            env["reads_addressed"] = True
+            concl = [every(" /\\ ".join(f"{self.fld(f, w)} = {self.fld(f, self.addressed)}" for f in keep))]
+            what = f"every {self.lx.record} the call writes carries the {', '.join(keep)} the {self.lx.record} had"
         elif verb in ("stand", "leave"):
             mem = objs[-1]["detail"]
             sf = mem.get("sets")
@@ -844,7 +1007,12 @@ class Printer:
         raise Unstated(f"a {verb} of {objs[0].get('text')!r}")
 
     def emit(self, er: dict, act: R.Action, fn: str, params, bound: bool, hyps, concl: list[str], what: str,
-             shape: str, head: str = "an admitted call") -> Statement:
+             shape: str, head: str = "an admitted call", env: dict | None = None) -> Statement:
+        env = env or {}
+        owed = env.get("owed", [])
+        hyps = self.law_hyps(env) + [(f"owed by the atom's invariants: {self.owed_defs[n][0]}", f"{n} rt {self.read_var}")
+                                     for n in owed] + list(hyps)
+        self.laws_wanted += [{"label": er["label"], "law": w} for w in env.get("wanted", [])]
         seen, hs = set(), []
         for why, h in hyps:
             if h in seen:
@@ -854,6 +1022,7 @@ class Printer:
         binders = " ".join(f"({n} : {t})" for n, t in params)
         if bound:
             binders += f" (before after : list {self.rec_t}) ({self.addressed} : {self.rec_t})"
+        binders += "".join(f" {b}" for b in env.get("binders", []))
         name = re.sub(r"\W+", "_", er["label"].lower())
         call = " ".join(["rt", self.read_var] + [lower_camel(i) for i in act.inputs])
         lines = [f"(* {er['label']}: {er['text']} *)", f"Definition {name} : Prop :=", f"  forall {binders},"]
@@ -875,17 +1044,38 @@ class Printer:
             lines += [f"    match {self.svc}.{fn} {call} with",
                       f"    | inr out => (* {er['label']}: {what} *)",
                       "        " + " /\\\n        ".join(concl), "    | inl _ => True", "    end."]
-        return Statement(er["label"], name, "\n".join(lines), act.name, shape, [h for _, h in hs] + concl)
+        return Statement(er["label"], name, "\n".join(lines), act.name, shape, [h for _, h in hs] + concl,
+                         [n for n, _, _ in env.get("laws", [])], list(owed))
 
     def answer_statement(self, er: dict, act: R.Action) -> Statement:
         fn, params = self.function(act)
         env: dict = {"params": {n for n, _ in params}, "types": dict(params)}
         hyps, bound = self.admitted(act, env, frames=False)
         c0 = er["cond"]
+        acc0 = self.pr.need(f"{self.seam}.{lower_camel(act.name)}Outcome_answer")
+        if self.pr.field_type.get(acc0, "").startswith("(list)"):
+            return self.list_answer(er, act, fn, params, env, hyps, acc0)
+        objs0 = er["shapes"][[x["shape"] for x in er["shapes"]].index("effect") + 1:]
+        if any((o.get("detail") or {}).get("which") == "that" for o in objs0):
+            return self.that_answer(er, act, fn, params, env, hyps, bound, objs0, acc0)
         if c0 and self.absence(c0, env):
             k = self.fld(self.key, "r")
             hyps.append((f"{er['label']}: {self.cond_text(er)}",
                          f"Forall (fun r : {self.rec_t} => {k} <> {lower_camel(self.key)}) ({self.records()})"))
+        elif c0 and (extra := self.carries_key_with(c0)) is not None and not bound:
+            # any record the read holds that carries the key the call carries and the condition's other fields. The
+            # printed lookup finds the first that carries the key; the two differ only where two records carry one key,
+            # which the page's own rule forbids, so the statement takes that rule as a hypothesis owed by the atom's
+            # invariants (Event Log's Operation 28 under Identity 5; Task's Operation 4 is treated the same way)
+            owed = self.owed_unique(self.key, False, None)
+            env.setdefault("owed", []).append(owed)
+            env.setdefault("binders", []).append(f"({self.addressed} : {self.rec_t})")
+            env["any_bound"] = True
+            hyps.append((f"{er['label']}: {self.cond_text(er)}; any {self.lx.record} the read holds that does",
+                         f"In {self.addressed} ({self.records()})"))
+            hyps.append(("", f"{self.fld(self.key, self.addressed)} = {lower_camel(self.key)}"))
+            for f, v in extra.items():
+                hyps.append(("", f"{self.fld(f, self.addressed)} = {self.value(v, env)}"))
         elif c0 and (extra := self.carries_key_with(c0)) is not None:
             # the record the call addresses, bound by the lookup by key, carrying the condition's other fields
             if not bound:
@@ -966,9 +1156,117 @@ class Printer:
                            "holds two tasks of the set that match")
         else:
             raise Unstated(f"an answer of {', '.join(o.get('text', '') for o in objs)!r}")
-        if env.get("reads_addressed") and not bound:
+        if env.get("reads_addressed") and not bound and not env.get("any_bound"):
             raise Unstated("an answer of the addressed record with no lookup by key")
-        return self.emit(er, act, fn, params, bound, hyps, concl, what, "admitted")
+        return self.emit(er, act, fn, params, bound, hyps, concl, what, "admitted", env=env)
+
+    def that_answer(self, er: dict, act: R.Action, fn: str, params, env: dict, hyps, bound: bool, objs, acc: str) -> Statement:
+        """`IF <X> matches a <record> in the <set> of <Y> THEN [A] MUST answer that <record>'s <field>`: for any record
+        the read holds that the condition finds, the answer is its field. The printed lookup answers the first it
+        finds; the two differ only where two records of the set match, which the page's own rule forbids (`Two
+        <records> in one <owner>'s <set> MUST NOT share a normalized <field>`), so the statement takes that rule as a
+        hypothesis owed by the atom's invariants. Where the page has no such rule, the two readings stand and the rule
+        is not stated."""
+        cs = self.conjuncts(er["cond"]) if er["cond"] else []
+        d = ((cs[0].get("pred") or {}).get("detail") or {}) if len(cs) == 1 else {}
+        if d.get("predicate") != "matches" or d.get("negated") or len(objs) != 1 or objs[0]["shape"] != "field":
+            raise Unstated("two readings, true of different code: `that task` is a task the condition finds, or every "
+                           "such task; the printed lookup answers the first it finds, so the two differ where the read "
+                           "holds two tasks of the set that match")
+        v = "that"
+        parts = self.matches(d, env, bind=v)
+        mfield, set_name = env["match_set"]
+        env.setdefault("owed", []).append(self.owed_unique(mfield, True, set_name))
+        env.setdefault("binders", []).append(f"({v} : {self.rec_t})")
+        own = [(f"{er['label']}: {self.cond_text(er)}; that {self.lx.record}: any {self.lx.record} the read holds that "
+                "the condition finds" if i == 0 else "", p) for i, p in enumerate(parts)]
+        f = objs[0]["detail"]["field"]
+        accf = self.fld(f, v)
+        if self.pr.field_type.get(acc) != self.pr.field_type.get(accf.split(" ")[0]):
+            raise Unstated(f"that {self.lx.record}'s {f}, where the printed answer is {self.pr.field_type.get(acc)}")
+        concl = [f"{acc} out = {accf}"]
+        return self.emit(er, act, fn, params, bound, list(hyps) + own, concl,
+                         f"the call answers that {self.lx.record}'s {f}", "admitted", env=env)
+
+    def list_answer(self, er: dict, act: R.Action, fn: str, params, env: dict, hyps, acc: str) -> Statement:
+        """An answer the printed function gives as a list of the atom's records (Task's Read, Event Log's Read), as
+        membership, since the list's order is no rule's here: EVERY <record> of a lookup is among those answered; the
+        record a condition names (`a done task carries ...`, any the read holds that does) is; no <records> is the
+        empty list, and so is an empty sequence for a <query> matching nothing (the runtime's <query>Matches, false for
+        every record the read holds). `IF [A] answers a <record> THEN [A] MUST answer the <record>'s <fields>`: every
+        record it answers carries those fields of one the read holds."""
+        atype = self.pr.field_type.get(acc, "")
+        if atype != f"(list) ({self.rec_t})":
+            raise Unstated(f"an answer of {atype}, no list of {self.lx.records}")
+        ans = f"({acc} out)"
+        sh = er["shapes"]
+        objs = sh[[x["shape"] for x in sh].index("effect") + 1:]
+        c0 = er["cond"]
+        d0 = ((c0.get("pred") or {}).get("detail") or {}) if c0 else {}
+        if d0.get("predicate") == "answers":
+            fs = []
+            for o in objs:
+                od = o.get("detail") or {}
+                f = od.get("field") if o["shape"] == "field" and od.get("which") == "addressed" else \
+                    od.get("input") if o["shape"] == "input" else None
+                if f not in self.lx.fields:
+                    raise Unstated(f"an answer of {o.get('text')!r}, no field of the {self.lx.record}")
+                fs.append(f)
+            concl = [f"(forall t : {self.rec_t}, In t {ans} -> exists o : {self.rec_t}, In o ({self.records()}) /\\ "
+                     + " /\\ ".join(f"{self.fld(f, 't')} = {self.fld(f, 'o')}" for f in fs) + ")"]
+            return self.emit(er, act, fn, params, False, [], concl,
+                             f"every {self.lx.record} the call answers carries the {', '.join(fs)} of one the read holds",
+                             "every", head="every call", env=env)
+        own: list[tuple[str, str]] = []
+        for k, c in enumerate(self.conjuncts(c0) if c0 else []):
+            d = (c.get("pred") or {}).get("detail") or {}
+            why = f"{er['label']}: {self.cond_text(er)}" if k == 0 else ""
+            if d.get("predicate") == "exists" and not d.get("negated") and d.get("record") == self.lx.record \
+                    and not env.get("this"):
+                # `a <record> ... carries ...`: the record the rule answers, any the read holds that does
+                env["this"] = "t"
+                env.setdefault("binders", []).append(f"(t : {self.rec_t})")
+                parts = [f"In t ({self.records()})"] + \
+                        [f"{self.fld(f, 't')} = {self.value(v, env)}" for f, v in d["where"].items()]
+                if d.get("state"):
+                    sf = self.lx.members.get(d["state"])
+                    parts.append(f"{self.fld(sf, 't')} = ({self.member({'member': d['state'], 'of': sf})})")
+                own += [(why if i == 0 else "", p) for i, p in enumerate(parts)]
+            else:
+                own.append((why, self.clause(c, env)[0]))
+        o0 = objs[0] if len(objs) == 1 else {}
+        od = o0.get("detail") or {}
+        if o0.get("shape") == "lookup" and od.get("record") == self.lx.record and not od.get("quant"):
+            filt = od.get("filter") or {}
+            if set(filt) - {"state", "carrying"}:
+                raise Unstated(f"an answer of {o0.get('text')!r}")
+            parts = [f"In t ({self.records()})"]
+            if filt.get("state"):
+                sf = self.lx.members.get(filt["state"])
+                parts.append(f"{self.fld(sf, 't')} = ({self.member({'member': filt['state'], 'of': sf})})")
+            if "carrying" in filt:
+                cv = filt["carrying"]
+                cf = (cv.get("detail") or {}).get("input")
+                if cf not in self.lx.fields:
+                    raise Unstated(f"an answer of {self.lx.records} carrying {cv.get('text')!r}, no field")
+                parts.append(f"{self.fld(cf, 't')} = {self.value(cv, env)}")
+            concl = [f"(forall t : {self.rec_t}, " + " -> ".join(parts) + f" -> In t {ans})"]
+            what = f"every {o0['text']} the read holds is among the {self.lx.records} the call answers"
+        elif o0.get("shape") == "member" and o0.get("text") == f"the {self.lx.record}" and env.get("this"):
+            concl = [f"In {env['this']} {ans}"]
+            what = f"the {self.lx.record} is among the {self.lx.records} the call answers"
+        elif o0.get("shape") == "member" and o0.get("text") == f"no {self.lx.records}":
+            concl, what = [f"{ans} = nil"], f"the call answers no {self.lx.records}"
+        elif o0.get("shape") == "constant" and od.get("constant") == "empty" and od.get("unmatched"):
+            u = lower_camel(od["unmatched"])
+            if u not in env["params"]:
+                raise Unstated(f"the printed function takes no parameter {u}")
+            own.append((f"{er['label']}: the {od['unmatched']} matches no {self.lx.record} the read holds",
+                        f"(forall e : {self.rec_t}, In e ({self.records()}) -> {self.rt(u + 'Matches')} rt {u} e = false)"))
+            concl, what = [f"{ans} = nil"], "the call answers an empty sequence"
+        else:
+            raise Unstated(f"an answer of {', '.join(o.get('text', '') for o in objs)!r}")
+        return self.emit(er, act, fn, params, False, list(hyps) + own, concl, what, "admitted", env=env)
 
     def frame_statement(self, er: dict, act: R.Action) -> Statement:
         fn, params = self.function(act)
@@ -990,6 +1288,14 @@ class Printer:
             mem = objs[0]["detail"]["member"]
             rej = self.pr.need(f"{self.seam}.{camel(act.name)}Rejection_{camel(mem)}")
             concl, what, shape = [f"r <> ({rej} tt)"], f"the call is not refused {mem}", "refusal"
+            self.empty_laws(act, mem, er["cond"], env)
+        elif verb == "answer" and len(objs) == 1 and objs[0]["shape"] == "member" \
+                and objs[0].get("text") == f"the {self.lx.record}" and env.get("this"):
+            # `... a <record>'s ... THEN [A] MUST NOT answer the <record>`: that record is among none the call answers
+            acc = self.pr.need(f"{self.seam}.{lower_camel(act.name)}Outcome_answer")
+            if self.pr.field_type.get(acc) != f"(list) ({self.rec_t})":
+                raise Unstated(f"MUST NOT answer the {self.lx.record}, where the printed answer is {self.pr.field_type.get(acc)}")
+            concl, what = [f"~ In {env['this']} ({acc} out)"], f"the call does not answer the {self.lx.record}"
         elif verb == "stamp" and len(objs) == 1 and objs[0]["shape"] == "field":
             f0 = objs[0]["detail"]["field"]
             # the record the call addresses is the one the field is read from
@@ -1005,7 +1311,37 @@ class Printer:
         if env.get("reads_addressed") and not bound:
             hyps = self.bind() + hyps
             bound = True
-        return self.emit(er, act, fn, params, bound, hyps, concl, what, shape, head="every call")
+        # a frame over every call needs no law for the window the call takes: where the call carries a malformed one the
+        # code answers before any other test, and otherwise it tests the window it takes, as the statement reads it
+        env["laws"] = [x for x in env.get("laws", []) if x[0] != "blank_not_malformed"]
+        return self.emit(er, act, fn, params, bound, hyps, concl, what, shape, head="every call", env=env)
+
+    def empty_laws(self, act: R.Action, mem: str, cond: dict | None, env: dict) -> None:
+        """`IF <input> is empty THEN [A] MUST NOT answer <refusal>`, the input a sequence of bytes: the printed code
+        answers the refusal by other tests of the input (omitted, malformed, over a bound), which nothing in the seam
+        ties to an empty sequence but the host. One law for each such test the refusal's rules make, taken where the
+        page carries the rule it cites (Event Log's Operation 6; the report of 2026-12-02 proved it false without)."""
+        d = ((cond or {}).get("pred") or {}).get("detail") or {}
+        if d.get("predicate") != "empty" or d.get("negated") or not self.bytes_input(d.get("of", {})):
+            return
+        inp = d["of"]["detail"]["input"]
+        empty = "empty or not" in self.lx.terms.get(inp, "")
+        bl = f"({self.rt('byteLength')} rt)"
+        for g in self.guards_of(act):
+            if g.member != mem:
+                continue
+            for c in g.cond.get("or") or self.conjuncts(g.cond):
+                pd = (c.get("pred") or {}).get("detail") or {}
+                if pd.get("predicate") in ("omitted", "malformed") and self.bytes_input(pd.get("of", {})) \
+                        and pd["of"]["detail"]["input"] == inp:
+                    om = pd["predicate"] == "omitted"
+                    self.law("empty_bytes_not_omitted" if om else "empty_bytes_well_formed",
+                             f"{bl} ({self.rt('isOmittedBytes' if om else 'isMalformedBytes')} rt)",
+                             empty and self.cites_shared(pd["predicate"]), env, inp)
+                elif c.get("cmp") == "Exceeds" and self.bytes_input(c["left"]) and c["left"]["detail"]["input"] == inp \
+                        and (c["right"].get("detail") or {}).get("bound"):
+                    b = c["right"]["detail"]["bound"]
+                    self.law("cap_whole", f"({self.rt(lower_camel(b))} rt)", "no less than 0" in self.lx.terms.get(b, ""), env, b)
 
     def run_form(self, rules: list[dict], build) -> tuple[list[Statement], list[dict]]:
         out, unstated = [], []
@@ -1047,8 +1383,14 @@ class Printer:
                 f"   printed ({self.svc}). Never edited: a statement changes only when its rule or the printer does. *)",
                 "",
                 "Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.",
-                f"Require Import {self.ns} {self.seam} {self.svc}.",
-                ""]
+                f"Require Import {self.ns} {self.seam} {self.svc}."]
+        if any(s.laws for s in stmts):
+            head.append("Require Import host_laws.")      # what the host owes, each law with its rule (host_laws.v)
+        head.append("")
+        owed: list[str] = []
+        for s in stmts:
+            owed += [n for n in s.owed if n not in owed]
+        head += [self.owed_defs[n][1] for n in owed]
         return "\n".join(head + [s.text + "\n" for s in stmts])
 
 
@@ -1082,10 +1424,20 @@ def main(argv: list[str]) -> int:
                           "effects": [s.label for s in eff], "effects_unstated": eff_un,
                           "answers": [s.label for s in ans], "answers_unstated": ans_un,
                           "frames": [s.label for s in nots], "frames_unstated": nots_un,
-                          "others": pr.others}, indent=1))
+                          "others": pr.others,
+                          "laws": {s.label: s.laws for s in stmts + eff + ans + nots if s.laws},
+                          "owed": {s.label: [pr.owed_defs[n][0] for n in s.owed] for s in stmts + eff + ans + nots if s.owed},
+                          "laws_wanted": pr.laws_wanted}, indent=1))
         return 0
     for u in unstated + eff_un + ans_un + nots_un:
         print(f"{u['label']}: unstated — {u['why']}")
+    for s in stmts + eff + ans + nots:
+        if s.laws:
+            print(f"{s.label}: takes what the host owes — {', '.join(s.laws)}")
+        if s.owed:
+            print(f"{s.label}: takes what the atom's invariants owe — {', '.join(pr.owed_defs[n][0] for n in s.owed)}")
+    for w in pr.laws_wanted:
+        print(f"{w['label']}: wants a law no rule of the page states — {w['law']}")
     forms: dict[str, int] = {}
     for o in pr.others:
         forms[o["form"]] = forms.get(o["form"], 0) + 1

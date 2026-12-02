@@ -10,7 +10,7 @@ Require Import Stdlib.Bool.Bool.
 Require Import hydra.lib.base.
 Require Import hydra.core.lib.equality hydra.core.lib.lists hydra.core.lib.logic hydra.core.lib.optionals.
 Require Import hydra.core.lib.ordering hydra.core.lib.strings.
-Require Import refusal_form.
+Require Import refusal_form host_laws.
 
 (* What the lookup found is a record the list holds that the test takes. *)
 Lemma find_some {A} (p : A -> bool) l x :
@@ -32,6 +32,48 @@ Qed.
 Lemma given_some {A} (o : option A) : hydra.core.lib.optionals.isGiven o = true -> exists x, o = Some x.
 Proof. destruct o; [eauto | discriminate]. Qed.
 
+(* A sorted list holds what the list held (Hydra's insertion sort, sortBy): an answer read as membership, its order
+   being no rule's here. *)
+Lemma in_insertBy {A} (cmp : A -> A -> comparison) v l a : In a (insertBy cmp v l) <-> a = v \/ In a l.
+Proof.
+  induction l as [| h t IH]; simpl; [intuition congruence |].
+  destruct (cmp v h); simpl; try rewrite IH; intuition congruence.
+Qed.
+
+Lemma in_sortBy {A B} (f : A -> B) l a : In a (sortBy f l) <-> In a l.
+Proof.
+  unfold sortBy. induction l as [| h t IH]; simpl; [tauto |].
+  rewrite in_insertBy, IH. intuition congruence.
+Qed.
+
+(* No record the list holds passes the test: the filter holds none. *)
+Lemma filter_none {A} (p : A -> bool) l : (forall a, In a l -> p a = false) -> List.filter p l = nil.
+Proof. induction l as [| h t IH]; simpl; intros H; [reflexivity | rewrite H by auto; apply IH; auto]. Qed.
+
+(* Under the atom's rule that no two records the list holds share what the test reads, the lookup finds the one
+   record that passes it (an answer read on any record the condition finds, owed by the atom's invariants). *)
+Lemma find_unique {A} (p : A -> bool) l x :
+  In x l -> p x = true -> (forall a, In a l -> p a = true -> a = x) -> hydra.core.lib.lists.find p l = Some x.
+Proof.
+  induction l as [| r l IH]; simpl; [contradiction |]. intros Hx Hp Hu.
+  destruct (p r) eqn:E.
+  - f_equal. apply Hu; auto.
+  - destruct Hx as [<- | Hx]; [congruence | apply IH; auto].
+Qed.
+
+(* What the host owes, from the laws a statement takes (host_laws.v), as facts about this call: a blank input is
+   not malformed; an empty sequence of bytes is neither omitted nor malformed; a cap is no less than 0. *)
+Ltac law_facts :=
+  repeat match goal with
+  | L : host_laws.cap_whole ?c |- _ => unfold host_laws.cap_whole in L
+  | L : host_laws.blank_not_malformed ?bl ?mf, E : ?bl ?s = true |- _ =>
+      lazymatch goal with _ : mf s = false |- _ => fail | _ => pose proof (L s E) end
+  | L : host_laws.empty_bytes_not_omitted ?bl ?om, E : ?bl ?d = 0%Z |- _ =>
+      lazymatch goal with _ : om d = false |- _ => fail | _ => pose proof (L d E) end
+  | L : host_laws.empty_bytes_well_formed ?bl ?mf, E : ?bl ?d = 0%Z |- _ =>
+      lazymatch goal with _ : mf d = false |- _ => fail | _ => pose proof (L d E) end
+  end.
+
 (* The facts a branch gives, in the statement's own terms: a lookup's find, a filter's membership, a test's parts. *)
 Ltac call_facts :=
   repeat match goal with
@@ -43,7 +85,7 @@ Ltac call_facts :=
   | E : negb _ = true |- _ => apply negb_true_iff in E
   | E : _ /\ _ |- _ => destruct E
   end;
-  hydra_facts;
+  hydra_facts; law_facts;
   (* the read as the statement names it *)
   repeat match goal with Hl : ?L = @app _ ?b (?t :: ?a), E : context [@app _ ?b (?t :: ?a)] |- _ =>
            rewrite <- Hl in E end.
@@ -88,9 +130,87 @@ Ltac writes_close :=
       let w := fresh "w" in let Hw := fresh "Hw" in
       intros w Hw; repeat destruct Hw as [Hw | Hw]; try discriminate; try contradiction;
       injection Hw as Hw; subst w; cbn;
-      first [reflexivity | hydra_facts; congruence | split_value | intros; reflexivity | intros; congruence]
+      first [reflexivity | hydra_facts; congruence | split_value | intros; reflexivity | intros; congruence
+            (* every field the write carries as the record had it: a conjunction, one equation each *)
+            | solve [repeat split; reflexivity]]
   | |- _ \/ _ => in_list
   | |- _ = _ => reflexivity
+  end.
+
+(* A test the statement reads through a value it takes (the window the call carries or takes): each case of the test,
+   the hypothesis read in it. *)
+Ltac if_facts :=
+  repeat match goal with
+  | E : ?b = true, H : context [if ?b then _ else _] |- _ => rewrite E in H; cbv iota in H
+  | E : ?b = false, H : context [if ?b then _ else _] |- _ => rewrite E in H; cbv iota in H
+  | H : context [if ?b then _ else _] |- _ => let E := fresh "E" in destruct b eqn:E
+  end.
+
+(* A filter's test on one record, decided from the facts: each test it makes, in turn, its cases ruled out. *)
+Ltac test_close :=
+  cbv beta; if_facts; call_facts;
+  repeat (match goal with
+          | |- context [@hydra_eq ?A ?a ?b] => let E := fresh "E" in destruct (@hydra_eq A a b) eqn:E
+          | |- context [negb ?b] =>
+              lazymatch b with true => fail | false => fail | _ => let E := fresh "E" in destruct b eqn:E end
+          | |- context [match ?o with Some _ => _ | None => _ end] => let E := fresh "E" in destruct o eqn:E
+          end; cbn [andb orb negb] in *);
+  hydra_facts; law_facts;
+  first [reflexivity | let Hb := fresh "Hb" in intro Hb; discriminate Hb
+        | (* a test the statement's hypothesis decides for every record the read holds *) solve [eauto]
+        | intros; exfalso; solve [congruence | intuition congruence
+                                 | match goal with H : ~ _ |- False => apply H; firstorder congruence end]].
+
+(* What an answer of a list of records says, read as membership (the answer form's lists, call_form's last step):
+   a record of the lookup is among those answered; none is; a record answered is one the read holds. *)
+Ltac answers_close :=
+  cbn -[hydra.core.lib.lists.sortBy List.filter]; repeat intro;
+  try match goal with H : False |- _ => destruct H end;
+  repeat match goal with H : In _ (sortBy _ _) |- _ => rewrite in_sortBy in H end;
+  repeat rewrite in_sortBy;
+  first
+  [ (* none is answered *)
+    rewrite filter_none; [reflexivity | let a := fresh "a" in let Ha := fresh "Ha" in intros a Ha; test_close]
+  | (* a record of the lookup is answered *)
+    rewrite filter_In; split; [assumption | test_close]
+  | (* a record answered: the filter's test took it, which the facts rule out *)
+    match goal with H : In ?t (List.filter _ _) |- False =>
+      apply filter_In in H; let Hm := fresh "Hm" in let Hp := fresh "Hp" in destruct H as [Hm Hp]; revert Hp; test_close end
+  | (* a record answered is one the read holds, with every field it has *)
+    match goal with H : In ?t (List.filter _ _) |- exists o, In o _ /\ _ =>
+      apply filter_In in H; let Hm := fresh "Hm" in destruct H as [Hm _]; exists t; split; [exact Hm | repeat split] end
+  | exfalso; if_facts; call_facts; solve [congruence | intuition congruence] ].
+
+(* A hypothesis owed by the atom's invariants (a Definition the statement module prints for the page's rule that no
+   two records the read holds share a key: Task's Invariant 6.1, Event Log's Identity 5), unfolded to what it says.
+   A host law is left as it stands (law_facts reads it). *)
+Ltac owed_unfold :=
+  repeat match goal with H : ?f ?r ?s |- _ =>
+    is_const f;
+    lazymatch f with
+    | host_laws.blank_not_malformed => fail
+    | host_laws.empty_bytes_not_omitted => fail
+    | host_laws.empty_bytes_well_formed => fail
+    | _ => let T := eval cbv delta [f] beta in (f r s) in lazymatch T with forall _ : _, _ => change T in H end
+    end
+  end.
+
+(* An answer read on any record the condition finds, under the owed rule that no two records the read holds share
+   what the lookup's test reads: the record the lookup found is that record, and a lookup that found none is ruled
+   out by that record. *)
+Ltac owed_close :=
+  owed_unfold; call_facts;
+  match goal with
+  | E : hydra.core.lib.lists.find ?p ?L = None, Hu : forall a b : ?T, In a ?l -> _, Hx : In ?x ?l |- _ =>
+      exfalso;
+      let Hxl := fresh "Hxl" in let Hpx := fresh "Hpx" in
+      assert (Hxl : In x L) by first [exact Hx | apply filter_In; split; [exact Hx | cbv beta; test_close]];
+      pose proof (find_none_all p L E x Hxl) as Hpx; revert Hpx; cbv beta; test_close
+  | Hu : forall a b : ?T, In a ?l -> In b ?l -> _, Ha : In ?a ?l, Hb : In ?b ?l |- _ =>
+      lazymatch a with b => fail | _ => idtac end;
+      let Hab := fresh "Hab" in
+      assert (Hab : a = b) by (apply Hu; solve [assumption | congruence]); subst a;
+      solve [eexists; split; [reflexivity | writes_close] | no_call_branch]
   end.
 
 Ltac call_form :=
@@ -115,7 +235,11 @@ Ltac call_form :=
           | |- context [match ?o with Some _ => _ | None => _ end] => let E := fresh "E" in destruct o eqn:E
           end; cbn [andb orb negb] in *;
           try solve [eexists; split; [reflexivity | writes_close] | no_call_branch]);
-  try solve [eexists; split; [reflexivity | writes_close]].
+  try solve [eexists; split; [reflexivity | writes_close]];
+  (* an answer of a list of records, read as membership *)
+  try solve [eexists; split; [reflexivity | answers_close]];
+  (* an answer read on any record the condition finds, under the rule owed by the atom's invariants *)
+  try solve [owed_close].
 
 Ltac frame_form :=
   hnf; intros;
@@ -136,4 +260,6 @@ Ltac frame_form :=
           | |- context [match ?o with Some _ => _ | None => _ end] => let E := fresh "E" in destruct o eqn:E
           end; cbn [andb orb negb] in *;
           try solve [exact I | writes_close | no_call_branch]);
-  try solve [exact I | writes_close | no_call_branch].
+  try solve [exact I | writes_close | no_call_branch];
+  (* a refusal other than the one the frame excludes; an answer of a list of records, read as membership *)
+  try solve [discriminate | answers_close].

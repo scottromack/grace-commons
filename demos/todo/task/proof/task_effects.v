@@ -76,6 +76,8 @@ Qed.
 
 Theorem operation_48_reopen_holds : task_effect_statements.operation_48_reopen. Proof. call_form. Qed.
 Theorem operation_65_holds : task_effect_statements.operation_65. Proof. call_form. Qed.
+Theorem operation_66_holds : task_effect_statements.operation_66. Proof. call_form. Qed.
+Theorem operation_67_holds : task_effect_statements.operation_67. Proof. call_form. Qed.
 
 Print Assumptions state_5_holds.
 Print Assumptions state_6_holds.
@@ -97,3 +99,5 @@ Print Assumptions operation_50_holds.
 Print Assumptions operation_53_holds.
 Print Assumptions operation_48_reopen_holds.
 Print Assumptions operation_65_holds.
+Print Assumptions operation_66_holds.
+Print Assumptions operation_67_holds.

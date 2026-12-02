@@ -4,6 +4,37 @@
 
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.
 Require Import grace.task grace.task_seam grace.task_service.
+Require Import host_laws.
+
+(* Invariant 6.1: Two tasks in one list's active set MUST NOT share a normalized description. Owed by the atom's invariants: a later form proves that every action keeps it. *)
+Definition invariant_6_1 (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) : Prop :=
+  forall a b : grace.task.Task, In a (grace.task_seam.read_tasks reads) -> In b (grace.task_seam.read_tasks reads) -> grace.task.task_listId a = grace.task.task_listId b -> grace.task.task_state a = (grace.task.TaskState_Pending tt) -> grace.task.task_state b = (grace.task.TaskState_Pending tt) -> grace.task_seam.runtime_normalize rt (grace.task.task_description a) = grace.task_seam.runtime_normalize rt (grace.task.task_description b) -> a = b.
+
+(* Operation 4: IF the normalized description matches a task in the active set of the list id the call carries THEN [Add] MUST answer that task's task id. *)
+Definition operation_4 : Prop :=
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string) (description : string) (that : grace.task.Task),
+    (* an admitted call *)
+    (* owed by the atom's invariants: Invariant 6.1 *)
+    invariant_6_1 rt reads ->
+    (* not Operation 39: the list id EQUALS blank *)
+    grace.task_seam.runtime_isBlank rt listId = false ->
+    (* not Operation 40: the list id is malformed *)
+    grace.task_seam.runtime_isMalformed rt listId = false ->
+    (* not Description 4: the normalized description EQUALS blank *)
+    grace.task_seam.runtime_isBlank rt (grace.task_seam.runtime_normalize rt description) = false ->
+    (* not Description 5: the description the call carries EXCEEDS the description cap *)
+    (Z.of_nat (String.length description) <= (grace.task_seam.runtime_descriptionCap rt))%Z ->
+    (* not Description 9: the description is malformed *)
+    grace.task_seam.runtime_isMalformed rt description = false ->
+    (* Operation 4: the normalized description matches a task in the active set of the list id the call carries; that task: any task the read holds that the condition finds *)
+    In that (grace.task_seam.read_tasks reads) ->
+    grace.task.task_listId that = listId ->
+    grace.task.task_state that = (grace.task.TaskState_Pending tt) ->
+    grace.task_seam.runtime_normalize rt (grace.task_seam.runtime_normalize rt description) = grace.task_seam.runtime_normalize rt (grace.task.task_description that) ->
+    exists out : grace.task_seam.AddOutcome,
+      grace.task_service.add rt reads listId description = inr out /\
+      (* Operation 4: the call answers that task's task id *)
+      grace.task_seam.addOutcome_answer out = grace.task.task_taskId that.
 
 (* Operation 10: IF the task state EQUALS pending AND the normalized new description EQUALS the task's description AND the new description the call carries DOES NOT EXCEED the description cap AND the new description is not malformed THEN [Edit] MUST answer ok. *)
 Definition operation_10 : Prop :=
@@ -54,6 +85,68 @@ Definition operation_59 : Prop :=
       grace.task_service.deleteListTasks rt reads listId = inr out /\
       (* Operation 59: the call answers ok *)
       grace.task_seam.deleteListTasksOutcome_answer out = "ok"%string.
+
+(* Operation 28: IF the window the call carries or takes is not malformed THEN [Read] MUST answer EVERY pending task that carries the list id the call carries. *)
+Definition operation_28 : Prop :=
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string) (window : string),
+    (* an admitted call *)
+    (* the host owes it: Shared vocabulary Term malformed, cited by the page: a blank input is not malformed *)
+    host_laws.blank_not_malformed (grace.task_seam.runtime_isBlank rt) (grace.task_seam.runtime_isMalformedWindow rt) ->
+    (* Operation 28: the window the call carries or takes is not malformed *)
+    grace.task_seam.runtime_isMalformedWindow rt (if grace.task_seam.runtime_isBlank rt window then grace.task_seam.runtime_defaultWindow rt else window) = false ->
+    exists out : grace.task_seam.ReadOutcome,
+      grace.task_service.read rt reads listId window = inr out /\
+      (* Operation 28: every pending task that carries the list id the read holds is among the tasks the call answers *)
+      (forall t : grace.task.Task, In t (grace.task_seam.read_tasks reads) -> grace.task.task_state t = (grace.task.TaskState_Pending tt) -> grace.task.task_listId t = listId -> In t (grace.task_seam.readOutcome_answer out)).
+
+(* Operation 29: IF [Read] answers a task THEN [Read] MUST answer the task's task id, list id, description, task state, addition instant, last edit instant, completion instant AND completer. *)
+Definition operation_29 : Prop :=
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string) (window : string),
+    (* every call *)
+    match grace.task_service.read rt reads listId window with
+    | inr out => (* Operation 29: every task the call answers carries the task id, list id, description, task state, addition instant, last edit instant, completion instant, completer of one the read holds *)
+        (forall t : grace.task.Task, In t (grace.task_seam.readOutcome_answer out) -> exists o : grace.task.Task, In o (grace.task_seam.read_tasks reads) /\ grace.task.task_taskId t = grace.task.task_taskId o /\ grace.task.task_listId t = grace.task.task_listId o /\ grace.task.task_description t = grace.task.task_description o /\ grace.task.task_state t = grace.task.task_state o /\ grace.task.task_addedAt t = grace.task.task_addedAt o /\ grace.task.task_lastEditedAt t = grace.task.task_lastEditedAt o /\ grace.task.task_completedAt t = grace.task.task_completedAt o /\ grace.task.task_completedBy t = grace.task.task_completedBy o)
+    | inl _ => True
+    end.
+
+(* Operation 45: IF the window the call carries or takes is not malformed AND a done task carries the list id the call carries AND the task's completion instant DOES NOT PRECEDE the window start THEN [Read] MUST answer the task. *)
+Definition operation_45 : Prop :=
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string) (window : string) (t : grace.task.Task),
+    (* an admitted call *)
+    (* the host owes it: Shared vocabulary Term malformed, cited by the page: a blank input is not malformed *)
+    host_laws.blank_not_malformed (grace.task_seam.runtime_isBlank rt) (grace.task_seam.runtime_isMalformedWindow rt) ->
+    (* Operation 45: the window the call carries or takes is not malformed AND a done task carries the list id the call carries AND the task's completion instant DOES NOT PRECEDE the window start *)
+    grace.task_seam.runtime_isMalformedWindow rt (if grace.task_seam.runtime_isBlank rt window then grace.task_seam.runtime_defaultWindow rt else window) = false ->
+    In t (grace.task_seam.read_tasks reads) ->
+    grace.task.task_listId t = listId ->
+    grace.task.task_state t = (grace.task.TaskState_Done tt) ->
+    (exists c : string, grace.task.task_completedAt t = Some c /\ hydra.core.lib.ordering.lt (grace.task_seam.runtime_instantKey rt c) (grace.task_seam.runtime_instantKey rt (grace.task_seam.runtime_instantMinus rt (grace.task_seam.read_now reads) (if grace.task_seam.runtime_isBlank rt window then grace.task_seam.runtime_defaultWindow rt else window))) = false) ->
+    exists out : grace.task_seam.ReadOutcome,
+      grace.task_service.read rt reads listId window = inr out /\
+      (* Operation 45: the task is among the tasks the call answers *)
+      In t (grace.task_seam.readOutcome_answer out).
+
+(* Operation 47: IF no task carries the list id the call carries THEN [Read] MUST answer no tasks. *)
+Definition operation_47 : Prop :=
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string) (window : string),
+    (* an admitted call *)
+    (* Operation 47: no task carries the list id the call carries *)
+    ~ (exists o : grace.task.Task, In o (grace.task_seam.read_tasks reads) /\ grace.task.task_listId o = listId) ->
+    exists out : grace.task_seam.ReadOutcome,
+      grace.task_service.read rt reads listId window = inr out /\
+      (* Operation 47: the call answers no tasks *)
+      (grace.task_seam.readOutcome_answer out) = nil.
+
+(* Operation 49: IF the window the call carries is malformed THEN [Read] MUST answer no tasks. *)
+Definition operation_49 : Prop :=
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string) (window : string),
+    (* an admitted call *)
+    (* Operation 49: the window the call carries is malformed *)
+    grace.task_seam.runtime_isMalformedWindow rt window = true ->
+    exists out : grace.task_seam.ReadOutcome,
+      grace.task_service.read rt reads listId window = inr out /\
+      (* Operation 49: the call answers no tasks *)
+      (grace.task_seam.readOutcome_answer out) = nil.
 
 (* Operation 55: [Read Task] MUST answer the task's task id, list id, description, addition instant AND task state. *)
 Definition operation_55 : Prop :=

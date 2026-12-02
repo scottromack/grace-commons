@@ -4,7 +4,9 @@ Hydra's coder printed for it (demos/todo/task/proof/printed): the forms it takes
 frames), the refusal order, an admitted call, the names it reads from the printed modules and the stops (a name
 missing, Hydra's hydra_fix, two readings), and the modules it writes; then on List, the second atom (every refusal
 ruled out, the seam's included; several actions; OR; its four modules); then on Event Log, the third (a value the
-seam supplies, the byte layer, a row kept per stream, the answer's arms, a refusal that must not be answered).
+seam supplies, the byte layer, a row kept per stream, the answer's arms, a refusal that must not be answered); and the
+host's laws and the hypotheses an atom's invariants owe (unit `proof: what the host owes is stated; Read's rules; Task
+with Reopen`).
 
     python3 tools/grace/test_rocq_statements.py
 """
@@ -24,12 +26,13 @@ import rocq_statements as RS  # noqa: E402
 
 import built_page  # noqa: E402
 PAGE = built_page.page("task")  # Task as its demo was built from it, the pin task.sdd names
+LIVE = ROOT / "library" / "atoms" / "task.idd"   # the page as it stands, which rocq-check.sh prints the proof folder from
 PROOF = ROOT / "demos" / "todo" / "task" / "proof"
 PRINTED = PROOF / "printed"
 
 
-def pretest() -> dict:
-    p = subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(PAGE)],
+def pretest(page: Path = PAGE) -> dict:
+    p = subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(page)],
                        capture_output=True, text=True, check=True)
     return json.loads(p.stdout)
 
@@ -122,11 +125,25 @@ def main() -> int:
           "differs")
 
     # the effect form: 18 rules, Operation 48 once for each of its five actions; Reopen's Operation 66 (a replace of
-    # two fields with blank) and 67 (a frame over all fields but two) are in no statement form yet
+    # two fields with blank) and 67 (every field but three left as it was), stated since `proof: what the host owes is
+    # stated; Read's rules; Task with Reopen`
     eff, eff_un = pr.run_effects()
-    check("the effect form states 16 of its 18 rules as 20 statements; Operation 66 and 67 stop",
-          len(pr.effects) == 18 and len(eff) == 20 and {u["label"] for u in eff_un} == {"Operation 66", "Operation 67"},
-          ([s.label for s in eff], eff_un))
+    check("the effect form states its 18 rules as 22 statements, none stopped",
+          len(pr.effects) == 18 and len(eff) == 22 and not eff_un, ([s.label for s in eff], eff_un))
+    s66 = next(s for s in eff if s.label == "Operation 66")
+    check("a replace of two optional fields with blank: every task written carries None in each, one written at least",
+          "grace.task.task_completedAt w = None)" in s66.text and "grace.task.task_completedBy w = None)" in s66.text
+          and "(exists w : grace.task.Task, In (grace.task_seam.Write_Record w)" in s66.text, s66.text)
+    # Operation 67 on the page as it stands (Final Critique 24, 20c5c80a, named task state among the fields Reopen
+    # changes; at the pin the rule left task state too, which the printed reopen does not)
+    live = RS.Printer(LIVE, pretest(LIVE), PRINTED)
+    leff_live, _ = live.run_effects()
+    s67 = next(s for s in leff_live if s.label == "Operation 67")
+    check("every field but the three named left: each other field of every task written is the addressed task's",
+          "grace.task.task_description w = grace.task.task_description task /\\ " in s67.text
+          and "grace.task.task_listId w = grace.task.task_listId task)" in s67.text
+          and "task_state w" not in s67.text and "task_completedAt w" not in s67.text and "(exists w" not in s67.text,
+          s67.text)
     s7 = next(s for s in eff if s.label == "State 7")
     check("State 7: an admitted Complete writes the completion instant from the injected now, one record at least",
           "grace.task.task_state task <> (grace.task.TaskState_Done tt) ->" in s7.text
@@ -144,29 +161,53 @@ def main() -> int:
           "Write_Append" in s53.text and "Write_TakeOut" in s53.text and "grace.task_seam.event_task e" in s53.text,
           s53.text)
 
-    # the answer form: Read's rules stop on forms the printer lacks (no longer on hydra_fix, 3abeb967), Operation 4 on
-    # two readings, five stated
+    # the answer form: all eleven, Read's six among them (a list of tasks, read as membership); Operation 4 under the
+    # hypothesis Invariant 6.1 owes, where it stopped on two readings
     ans, ans_un = pr.run_form(pr.answers, pr.answer_statement)
-    why = {u["label"]: u["why"] for u in ans_un}
-    check("the answer form states five and stops six, each with why",
-          sorted(s.label for s in ans) == ["Operation 10", "Operation 51", "Operation 55", "Operation 57", "Operation 59"]
-          and set(why) == {"Operation 4", "Operation 28", "Operation 29", "Operation 45", "Operation 47", "Operation 49"}
-          and not any("hydra_fix" in w for w in why.values())
-          and why.get("Operation 4", "").startswith("two readings"), (sorted(s.label for s in ans), why))
+    ab = {s.label: s for s in ans}
+    check("the answer form states all eleven, none stopped",
+          sorted(ab) == sorted(["Operation 10", "Operation 51", "Operation 55", "Operation 57", "Operation 59", "Operation 4",
+                                "Operation 28", "Operation 29", "Operation 45", "Operation 47", "Operation 49"])
+          and not ans_un, (sorted(ab), ans_un))
+    a4 = ab["Operation 4"]
+    check("Operation 4: any task the condition finds, under Invariant 6.1, named and owed by the atom's invariants",
+          a4.owed == ["invariant_6_1"] and "invariant_6_1 rt reads ->" in a4.text and "(that : grace.task.Task)" in a4.text
+          and "grace.task_seam.addOutcome_answer out = grace.task.task_taskId that" in a4.text
+          and "Owed by the atom's invariants" in pr.owed_defs["invariant_6_1"][1], a4.text)
+    a28, a47 = ab["Operation 28"], ab["Operation 47"]
+    check("Read's window the call carries or takes: the default where it is blank, the host owing a blank one well-formed",
+          a28.laws == ["blank_not_malformed"]
+          and "(if grace.task_seam.runtime_isBlank rt window then grace.task_seam.runtime_defaultWindow rt else window)"
+          in a28.text and "-> In t (grace.task_seam.readOutcome_answer out))" in a28.text, a28.text)
+    check("no tasks is the empty list", "(grace.task_seam.readOutcome_answer out) = nil" in a47.text and not a47.laws, a47.text)
+    with tempfile.TemporaryDirectory() as tmp:
+        page2 = Path(tmp) / "task.idd"
+        page2.write_text(PAGE.read_text().replace("Invariant 6.1: Two tasks", "Invariant 6.1: No two tasks"))
+        pr2 = RS.Printer(page2, pre, PRINTED)
+        _, un2 = pr2.run_form(pr2.answers, pr2.answer_statement)
+        check("with no rule of the page forbidding two matches, Operation 4 stops on its two readings",
+              [u["label"] for u in un2] == ["Operation 4"] and "two readings" in un2[0]["why"], un2)
 
     # the frame form ranges over every call: a refusal writes nothing by its form
     nots, nots_un = pr.run_form(pr.nots, pr.frame_statement)
     f56 = next(s for s in nots if s.label == "Operation 56")
-    check("the frame form states five over every call (Read's Operation 30 among them), and Operation 46 stops",
-          sorted(s.label for s in nots) == ["Operation 12", "Operation 30", "Operation 52", "Operation 56", "Operation 60"]
-          and "| inl _ => True" in f56.text and "readTaskOutcome_writes out = nil" in f56.text
-          and {u["label"] for u in nots_un} == {"Operation 46"}, (f56.text, nots_un))
+    f46 = next(s for s in nots if s.label == "Operation 46")
+    check("the frame form states six over every call, Read's Operation 30 and 46 among them",
+          sorted(s.label for s in nots) == ["Operation 12", "Operation 30", "Operation 46", "Operation 52", "Operation 56",
+                                            "Operation 60"]
+          and "| inl _ => True" in f56.text and "readTaskOutcome_writes out = nil" in f56.text and not nots_un,
+          (f56.text, nots_un))
+    check("Operation 46: a done task whose completion instant precedes the window start is not answered, no law taken",
+          "~ In t (grace.task_seam.readOutcome_answer out)" in f46.text and not f46.laws
+          and "hydra.core.lib.ordering.lt (grace.task_seam.runtime_instantKey rt c)" in f46.text, f46.text)
 
-    # the modules it writes are the proof folder's
-    check("the three new modules are the proof folder's",
-          pr.module(eff, RS.EFFECT) == (PROOF / "task_effect_statements.v").read_text()
-          and pr.module(ans, RS.ANSWER) == (PROOF / "task_answer_statements.v").read_text()
-          and pr.module(nots, RS.FRAME) == (PROOF / "task_frame_statements.v").read_text(), "differs")
+    # the modules it writes from the page as it stands are the proof folder's (rocq-check.sh prints them so)
+    lans_live, _ = live.run_form(live.answers, live.answer_statement)
+    lnots_live, _ = live.run_form(live.nots, live.frame_statement)
+    check("the three new modules, printed from the page as it stands, are the proof folder's",
+          live.module(leff_live, RS.EFFECT) == (PROOF / "task_effect_statements.v").read_text()
+          and live.module(lans_live, RS.ANSWER) == (PROOF / "task_answer_statements.v").read_text()
+          and live.module(lnots_live, RS.FRAME) == (PROOF / "task_frame_statements.v").read_text(), "differs")
 
     # List, the second atom: every refusal of an action ruled out, the seam's invalid-request included
     lpage, lproof = ROOT / "library" / "atoms" / "list.idd", ROOT / "demos" / "todo" / "list" / "proof"
@@ -202,8 +243,7 @@ def main() -> int:
           any(u["label"] == "Operation 8" and "invalid-id" in u["why"] for u in un8), un8)
 
     # Event Log, the third atom: a value the seam supplies, the byte layer, a row kept per stream, the answer's arms,
-    # a refusal a rule says must not be answered; Read printed as a plain function since the read's parameter is
-    # `reads` (unit `lowering: the transaction read is not named read`), so only the query's malformed test stops
+    # a refusal a rule says must not be answered (under the host's laws), the query's malformed test by its own piece
     epage, eproof = ROOT / "library" / "atoms" / "event-log.idd", ROOT / "demos" / "todo" / "event-log" / "proof"
     epre = json.loads(subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(epage)],
                                      capture_output=True, text=True, check=True).stdout)
@@ -213,10 +253,11 @@ def main() -> int:
     eans, eans_un = ep.run_form(ep.answers, ep.answer_statement)
     enots, enots_un = ep.run_form(ep.nots, ep.frame_statement)
     held = sorted(u["label"] for u in eun + eeff_un + eans_un + enots_un)
-    check("Event Log: 16 of 18 stated; Operation 15 and 16 stop on the query's malformed test, none on hydra_fix",
-          len(est) == 4 and len(eeff) == 5 and len(eans) == 4 and len(enots) == 3
-          and held == ["Operation 15", "Operation 16"]
-          and all("malformed Query" in u["why"] for u in eun + eeff_un + eans_un + enots_un), held)
+    check("Event Log: 18 of 18 stated, none stopped",
+          len(est) == 5 and len(eeff) == 5 and len(eans) == 5 and len(enots) == 3 and not held, held)
+    o15 = next(s for s in est if s.label == "Operation 15")
+    check("an input of no string whose Term says what makes it malformed: the runtime's piece for it",
+          "grace.event_log_seam.runtime_isMalformedQuery rt query = true" in o15.hyps, o15.hyps)
     o25 = next(s for s in est if s.label == "Operation 25")
     o5 = next(s for s in est if s.label == "Operation 5")
     check("a value the app supplies at the seam is the read's, tested by its own malformed test",
@@ -231,14 +272,26 @@ def main() -> int:
           and "(nextSequenceNumber + 1)%Z" in s6.text, s6.text)
     o4 = next(s for s in eans if s.label == "Operation 4")
     o28 = next(s for s in eans if s.label == "Operation 28")
-    check("an answer's arm carries a field of the record written, and an arm the record the call addresses",
+    check("an answer's arm carries a field of the record written, and an arm any event the condition finds, under the "
+          "hypothesis Identity 5 owes",
           "match grace.event_log_seam.appendOutcome_answer out with grace.event_log_seam.AppendAnswer_Appended a =>"
           in o4.text and "(grace.event_log_seam.ReadEventAnswer_Event event)" in o28.text
-          and "grace.event_log.event_stream event = (grace.event_log_seam.read_suppliedStream reads)" in o28.hyps,
-          (o4.text, o28.hyps))
+          and "grace.event_log.event_stream event = (grace.event_log_seam.read_suppliedStream reads)" in o28.hyps
+          and "identity_5 rt reads" in o28.hyps and "In event (grace.event_log_seam.read_events reads)" in o28.hyps
+          and o28.owed == ["identity_5"], (o4.text, o28.hyps))
     o6 = next(s for s in enots if s.label == "Operation 6")
-    check("MUST NOT answer a refusal ranges over every call's refusals",
-          "| inl r => " in o6.text and "r <> (grace.event_log_seam.AppendRejection_InvalidPayload tt)" in o6.text, o6.text)
+    check("MUST NOT answer a refusal ranges over every call's refusals, under the three laws the host owes",
+          "| inl r => " in o6.text and "r <> (grace.event_log_seam.AppendRejection_InvalidPayload tt)" in o6.text
+          and o6.laws == ["cap_whole", "empty_bytes_not_omitted", "empty_bytes_well_formed"]
+          and "(* the host owes it: Term payload cap: a whole number no less than 0 *)" in o6.text
+          and not ep.laws_wanted, o6.text)
+    ep2 = RS.Printer(epage, epre, eproof / "printed")
+    ep2.lx.terms["payload cap"] = ep2.lx.terms["payload cap"].replace("no less than 0", "")
+    n2, _ = ep2.run_form(ep2.nots, ep2.frame_statement)
+    o6b = next(s for s in n2 if s.label == "Operation 6")
+    check("a law whose rule the page does not carry is not assumed: the statement goes without it, the law reported",
+          "cap_whole" not in o6b.laws and [w["label"] for w in ep2.laws_wanted] == ["Operation 6"]
+          and ep2.laws_wanted[0]["law"].startswith("cap_whole"), (o6b.laws, ep2.laws_wanted))
     check("Event Log's four modules are the proof folder's",
           ep.module(est) == (eproof / "event_log_statements.v").read_text()
           and ep.module(eeff, RS.EFFECT) == (eproof / "event_log_effect_statements.v").read_text()

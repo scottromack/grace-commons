@@ -1,6 +1,8 @@
 (* Task's rules of the form `[Action] MUST answer <its answer or fields>`: each statement generated from its
-   rule's tree (task_answer_statements.v) and proved here. All five close by the shared proof for a call
-   (call_form.v), the one the effect form takes, unchanged. *)
+   rule's tree (task_answer_statements.v) and proved here. All eleven close by the shared proofs (call_form.v): the
+   proof for a call, the one the effect form takes, ten; the proof for every call, Read's Operation 29. Read's
+   answer is a list of tasks, read as membership. Operation 4 is stated under the hypothesis Invariant 6.1 owes,
+   and Read's Operation 28 and 45 under the host's law that a blank window is not malformed (host_laws.v). *)
 
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdlib.Bool.Bool.
 Require Import hydra.lib.base hydra.core.lib.ordering hydra.core.lib.lists hydra.core.lib.equality.
@@ -13,9 +15,21 @@ Theorem operation_51_holds : task_answer_statements.operation_51. Proof. call_fo
 Theorem operation_59_holds : task_answer_statements.operation_59. Proof. call_form. Qed.
 Theorem operation_55_holds : task_answer_statements.operation_55. Proof. call_form. Qed.
 Theorem operation_57_holds : task_answer_statements.operation_57. Proof. call_form. Qed.
+Theorem operation_4_holds : task_answer_statements.operation_4. Proof. call_form. Qed.
+Theorem operation_28_holds : task_answer_statements.operation_28. Proof. call_form. Qed.
+Theorem operation_29_holds : task_answer_statements.operation_29. Proof. frame_form. Qed.
+Theorem operation_45_holds : task_answer_statements.operation_45. Proof. call_form. Qed.
+Theorem operation_47_holds : task_answer_statements.operation_47. Proof. call_form. Qed.
+Theorem operation_49_holds : task_answer_statements.operation_49. Proof. call_form. Qed.
 
 Print Assumptions operation_10_holds.
 Print Assumptions operation_51_holds.
 Print Assumptions operation_59_holds.
 Print Assumptions operation_55_holds.
 Print Assumptions operation_57_holds.
+Print Assumptions operation_4_holds.
+Print Assumptions operation_28_holds.
+Print Assumptions operation_29_holds.
+Print Assumptions operation_45_holds.
+Print Assumptions operation_47_holds.
+Print Assumptions operation_49_holds.

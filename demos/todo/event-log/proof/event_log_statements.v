@@ -30,6 +30,15 @@ Definition operation_25 : Prop :=
     grace.event_log_seam.runtime_isMalformedSuppliedStream rt (grace.event_log_seam.read_suppliedStream reads) = true ->
     grace.event_log_service.append rt reads data = inl (grace.event_log_seam.AppendRejection_InvalidStream tt).
 
+(* Operation 15: IF the query is malformed THEN [Read] MUST answer invalid-query. *)
+Definition operation_15 : Prop :=
+  forall (rt : grace.event_log_seam.Runtime) (reads : grace.event_log_seam.Read) (query : grace.event_log_seam.Query),
+    (* not Operation 27: the supplied stream is malformed *)
+    grace.event_log_seam.runtime_isMalformedSuppliedStream rt (grace.event_log_seam.read_suppliedStream reads) = false ->
+    (* Operation 15: the query is malformed *)
+    grace.event_log_seam.runtime_isMalformedQuery rt query = true ->
+    grace.event_log_service.read rt reads query = inl (grace.event_log_seam.ReadRejection_InvalidQuery tt).
+
 (* Operation 27: IF the supplied stream is malformed THEN [Read] MUST answer invalid-stream. *)
 Definition operation_27 : Prop :=
   forall (rt : grace.event_log_seam.Runtime) (reads : grace.event_log_seam.Read) (query : grace.event_log_seam.Query),

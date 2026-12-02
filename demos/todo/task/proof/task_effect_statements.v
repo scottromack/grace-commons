@@ -361,6 +361,46 @@ Definition operation_65 : Prop :=
       (exists w : grace.task.Task, In (grace.task_seam.Write_Record w) (grace.task_seam.reopenOutcome_writes out)) /\
       (forall w : grace.task.Task, In (grace.task_seam.Write_Record w) (grace.task_seam.reopenOutcome_writes out) -> grace.task.task_state w = (grace.task.TaskState_Pending tt)).
 
+(* Operation 66: [Reopen] MUST replace the completion instant AND the completer with blank. *)
+Definition operation_66 : Prop :=
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (before after : list grace.task.Task) (task : grace.task.Task),
+    (* an admitted call *)
+    (* not Operation 62: the task id is malformed *)
+    grace.task_seam.runtime_isMalformed rt taskId = false ->
+    (* the task the call addresses: the first of the read's tasks that carries the task id the call carries *)
+    grace.task_seam.read_tasks reads = before ++ task :: after ->
+    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
+    grace.task.task_taskId task = taskId ->
+    (* not Operation 63: the task state EQUALS pending *)
+    grace.task.task_state task <> (grace.task.TaskState_Pending tt) ->
+    (* not Operation 64: the task state EQUALS done AND the task's description matches a task in the active set of the task's list *)
+    ~ (grace.task.task_state task = (grace.task.TaskState_Done tt) /\ (exists o : grace.task.Task, In o (grace.task_seam.read_tasks reads) /\ grace.task.task_listId o = grace.task.task_listId task /\ grace.task.task_state o = (grace.task.TaskState_Pending tt) /\ grace.task_seam.runtime_normalize rt (grace.task.task_description task) = grace.task_seam.runtime_normalize rt (grace.task.task_description o))) ->
+    exists out : grace.task_seam.ReopenOutcome,
+      grace.task_service.reopen rt reads taskId = inr out /\
+      (* Operation 66: every task the call writes carries no completion instant and no completer, and it writes one at least *)
+      (exists w : grace.task.Task, In (grace.task_seam.Write_Record w) (grace.task_seam.reopenOutcome_writes out)) /\
+      (forall w : grace.task.Task, In (grace.task_seam.Write_Record w) (grace.task_seam.reopenOutcome_writes out) -> grace.task.task_completedAt w = None) /\
+      (forall w : grace.task.Task, In (grace.task_seam.Write_Record w) (grace.task_seam.reopenOutcome_writes out) -> grace.task.task_completedBy w = None).
+
+(* Operation 67: [Reopen] MUST leave EVERY field of the task other than task state, completion instant AND completer. *)
+Definition operation_67 : Prop :=
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (before after : list grace.task.Task) (task : grace.task.Task),
+    (* an admitted call *)
+    (* not Operation 62: the task id is malformed *)
+    grace.task_seam.runtime_isMalformed rt taskId = false ->
+    (* the task the call addresses: the first of the read's tasks that carries the task id the call carries *)
+    grace.task_seam.read_tasks reads = before ++ task :: after ->
+    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
+    grace.task.task_taskId task = taskId ->
+    (* not Operation 63: the task state EQUALS pending *)
+    grace.task.task_state task <> (grace.task.TaskState_Pending tt) ->
+    (* not Operation 64: the task state EQUALS done AND the task's description matches a task in the active set of the task's list *)
+    ~ (grace.task.task_state task = (grace.task.TaskState_Done tt) /\ (exists o : grace.task.Task, In o (grace.task_seam.read_tasks reads) /\ grace.task.task_listId o = grace.task.task_listId task /\ grace.task.task_state o = (grace.task.TaskState_Pending tt) /\ grace.task_seam.runtime_normalize rt (grace.task.task_description task) = grace.task_seam.runtime_normalize rt (grace.task.task_description o))) ->
+    exists out : grace.task_seam.ReopenOutcome,
+      grace.task_service.reopen rt reads taskId = inr out /\
+      (* Operation 67: every task the call writes carries the description, addition instant, last edit instant, task id, list id the task had *)
+      (forall w : grace.task.Task, In (grace.task_seam.Write_Record w) (grace.task_seam.reopenOutcome_writes out) -> grace.task.task_description w = grace.task.task_description task /\ grace.task.task_addedAt w = grace.task.task_addedAt task /\ grace.task.task_lastEditedAt w = grace.task.task_lastEditedAt task /\ grace.task.task_taskId w = grace.task.task_taskId task /\ grace.task.task_listId w = grace.task.task_listId task).
+
 (* Operation 19: [Delete] MUST take a pending task out of the tasks. *)
 Definition operation_19 : Prop :=
   forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (before after : list grace.task.Task) (task : grace.task.Task),

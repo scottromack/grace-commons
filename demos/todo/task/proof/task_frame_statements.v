@@ -55,6 +55,19 @@ Definition operation_30 : Prop :=
     | inl _ => True
     end.
 
+(* Operation 46: IF the window the call carries or takes is not malformed AND a done task's completion instant PRECEDES the window start THEN [Read] MUST NOT answer the task. *)
+Definition operation_46 : Prop :=
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string) (window : string) (t : grace.task.Task),
+    (* every call *)
+    (* Operation 46: the window the call carries or takes is not malformed AND a done task's completion instant PRECEDES the window start *)
+    grace.task_seam.runtime_isMalformedWindow rt (if grace.task_seam.runtime_isBlank rt window then grace.task_seam.runtime_defaultWindow rt else window) = false ->
+    grace.task.task_state t = (grace.task.TaskState_Done tt) /\ (exists c : string, grace.task.task_completedAt t = Some c /\ hydra.core.lib.ordering.lt (grace.task_seam.runtime_instantKey rt c) (grace.task_seam.runtime_instantKey rt (grace.task_seam.runtime_instantMinus rt (grace.task_seam.read_now reads) (if grace.task_seam.runtime_isBlank rt window then grace.task_seam.runtime_defaultWindow rt else window))) = true) ->
+    match grace.task_service.read rt reads listId window with
+    | inr out => (* Operation 46: the call does not answer the task *)
+        ~ In t (grace.task_seam.readOutcome_answer out)
+    | inl _ => True
+    end.
+
 (* Operation 56: [Read Task] MUST NOT write. *)
 Definition operation_56 : Prop :=
   forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string),

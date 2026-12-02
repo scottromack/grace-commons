@@ -5,6 +5,10 @@
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.
 Require Import grace.event_log grace.event_log_seam grace.event_log_service.
 
+(* Identity 5: The atom MUST NOT reuse an event id. Owed by the atom's invariants: a later form proves that every action keeps it. *)
+Definition identity_5 (rt : grace.event_log_seam.Runtime) (reads : grace.event_log_seam.Read) : Prop :=
+  forall a b : grace.event_log.Event, In a (grace.event_log_seam.read_events reads) -> In b (grace.event_log_seam.read_events reads) -> grace.event_log.event_eventId a = grace.event_log.event_eventId b -> a = b.
+
 (* Operation 4: [Append] MUST answer event id. *)
 Definition operation_4 : Prop :=
   forall (rt : grace.event_log_seam.Runtime) (reads : grace.event_log_seam.Read) (data : string),
@@ -39,13 +43,29 @@ Definition operation_23 : Prop :=
       (exists w : grace.event_log.Event, In (grace.event_log_seam.Write_Record w) (grace.event_log_seam.appendOutcome_writes out)) /\
       (forall w : grace.event_log.Event, In (grace.event_log_seam.Write_Record w) (grace.event_log_seam.appendOutcome_writes out) -> match grace.event_log_seam.appendOutcome_answer out with grace.event_log_seam.AppendAnswer_Appended a => grace.event_log_seam.appendAppended_sequenceNumber a = grace.event_log.event_sequenceNumber w end).
 
+(* Operation 16: [Read] MUST answer an empty sequence for a well-formed query matching nothing. *)
+Definition operation_16 : Prop :=
+  forall (rt : grace.event_log_seam.Runtime) (reads : grace.event_log_seam.Read) (query : grace.event_log_seam.Query),
+    (* an admitted call *)
+    (* not Operation 27: the supplied stream is malformed *)
+    grace.event_log_seam.runtime_isMalformedSuppliedStream rt (grace.event_log_seam.read_suppliedStream reads) = false ->
+    (* not Operation 15: the query is malformed *)
+    grace.event_log_seam.runtime_isMalformedQuery rt query = false ->
+    (* Operation 16: the query matches no event the read holds *)
+    (forall e : grace.event_log.Event, In e (grace.event_log_seam.read_events reads) -> grace.event_log_seam.runtime_queryMatches rt query e = false) ->
+    exists out : grace.event_log_seam.ReadOutcome,
+      grace.event_log_service.read rt reads query = inr out /\
+      (* Operation 16: the call answers an empty sequence *)
+      (grace.event_log_seam.readOutcome_answer out) = nil.
+
 (* Operation 28: IF a landed event of the supplied stream carries the event id the call carries THEN [Read Event] MUST answer the event. *)
 Definition operation_28 : Prop :=
-  forall (rt : grace.event_log_seam.Runtime) (reads : grace.event_log_seam.Read) (eventId : string) (before after : list grace.event_log.Event) (event : grace.event_log.Event),
+  forall (rt : grace.event_log_seam.Runtime) (reads : grace.event_log_seam.Read) (eventId : string) (event : grace.event_log.Event),
     (* an admitted call *)
-    (* Operation 28: a landed event of the supplied stream carries the event id the call carries; the event the call addresses: the first of the read's events that carries the event id the call carries *)
-    grace.event_log_seam.read_events reads = before ++ event :: after ->
-    Forall (fun r : grace.event_log.Event => grace.event_log.event_eventId r <> eventId) before ->
+    (* owed by the atom's invariants: Identity 5 *)
+    identity_5 rt reads ->
+    (* Operation 28: a landed event of the supplied stream carries the event id the call carries; any event the read holds that does *)
+    In event (grace.event_log_seam.read_events reads) ->
     grace.event_log.event_eventId event = eventId ->
     grace.event_log.event_stream event = (grace.event_log_seam.read_suppliedStream reads) ->
     exists out : grace.event_log_seam.ReadEventOutcome,

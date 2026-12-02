@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Print the atoms' Rocq files again and check every proof file (unit `proof: the statement is generated, tried on
 # Task's refusals`; List added by `proof: Task's forms tried on List, as they stand`, Event Log by `proof: the forms
-# tried on Event Log, as they stand`). Nothing printed is edited,
+# tried on Event Log, as they stand`; the host's laws by `proof: what the host owes is stated; Read's rules; Task with
+# Reopen`). Nothing printed is edited,
 # and the run stops at the first difference or refusal.
 #
 #   tools/grace/rocq-check.sh <hydra> <run dir> [<work dir>] [<atom>...]
@@ -19,9 +20,13 @@
 # Task's proof folder; for each atom, lowers it to Hydra's JSON (lower_types.py, lower_actions.py), prints its three
 # modules, checks them against the proof folder's, byte for byte, prints the statements again (rocq_statements.py)
 # and checks they are the proof folder's four statement modules (refusals, effects, answers, frames); assembles one
-# tree (rocq-assemble.sh) with the shared proofs (Task's folder: refusal_form.v, call_form.v, equality.v) and
-# compiles every file with Rocq in dependency order; finds no `Admitted`.
+# tree (rocq-assemble.sh) with the shared proofs (Task's folder: refusal_form.v, call_form.v, equality.v, and
+# host_laws.v, what the host owes) and compiles every file with Rocq in dependency order; finds no `Admitted`, and no
+# `Print Assumptions` answer naming hydra_fix or hydra_unreachable. It lists, for each atom, the host's laws its
+# statements take as named hypotheses and the hypotheses its atom's invariants owe (no Print Assumptions names
+# either: each is a hypothesis of a statement, never an Axiom), and gives its time.
 set -euo pipefail
+START=$SECONDS
 HERE=$(cd "$(dirname "$0")" && pwd); ROOT=$(cd "$HERE/../.." && pwd)
 HYDRA=$(cd "$1" && pwd); RUN=$(cd "$2" && pwd); WORK=${3:-$(mktemp -d)}; mkdir -p "$WORK"; WORK=$(cd "$WORK" && pwd)
 shift $(( $# < 3 ? $# : 3 )); ATOMS=${*:-task list event-log}
@@ -34,7 +39,8 @@ same() { diff -r "$1" "$2" >/dev/null || { echo "rocq-check: the printed files d
 for m in model packaging paths typing util; do cp "$KJSON/hydra/core/$m.json" "$WORK/kjson/hydra/core/"; done
 rm -rf "$WORK/printed-kernel"; print "$WORK/kjson" "$WORK/printed-kernel"
 same "$WORK/printed-kernel/src/main/coq/hydra" "$SHARED/printed/hydra"
-ROOTS=("$WORK/printed-kernel/src/main/coq"); HAND=("$SHARED/refusal_form.v" "$SHARED/call_form.v" "$SHARED/equality.v")
+ROOTS=("$WORK/printed-kernel/src/main/coq")
+HAND=("$SHARED/refusal_form.v" "$SHARED/call_form.v" "$SHARED/equality.v" "$SHARED/host_laws.v")
 for atom in $ATOMS; do
   PAGE=$ROOT/library/atoms/$atom.idd; PROOF=$DEMO/$atom/proof; mod=${atom//-/_}
   rm -rf "$WORK/json-$atom" "$WORK/printed-$atom" "$WORK/statements-$atom"; mkdir -p "$WORK/json-$atom" "$WORK/statements-$atom"
@@ -49,6 +55,11 @@ for atom in $ATOMS; do
     cmp -s "$WORK/statements-$atom/$f.v" "$PROOF/$f.v" || { echo "rocq-check: the statements printed differ from $PROOF/$f.v" >&2; diff "$WORK/statements-$atom/$f.v" "$PROOF/$f.v" | head -20 >&2; exit 1; }
   done
   echo "rocq-check: $atom: statements printed again, the same as the proof folder's four modules"
+  laws=$({ grep -hoE 'host_laws\.[a-z_]+ ' "$PROOF/${mod}_"*statements.v || true; } | sort | uniq -c \
+    | awk '{printf "%s%s (%d statement%s)", s, substr($2, 11), $1, ($1 == 1 ? "" : "s"); s=", "}')
+  owed=$({ grep -hoE '^\(\* [A-Z][A-Za-z ]* [0-9.]+: .* Owed by the atom' "$PROOF/${mod}_"*statements.v || true; } \
+    | sed -E 's/^\(\* ([^:]*):.*/\1/' | sort -u | paste -sd, - | sed 's/,/, /g')
+  echo "rocq-check: $atom: the host's laws taken: ${laws:-none}; owed by the atom's invariants: ${owed:-none}"
   ROOTS+=("$PRINTED"); HAND+=("$PROOF")
 done
 
@@ -63,3 +74,4 @@ done
 if grep -rlnE --include='*.v' 'Admitted|admit\.' . >/dev/null; then echo "rocq-check: an Admitted stands" >&2; exit 1; fi
 if grep -qE 'hydra_fix|hydra_unreachable' "$WORK/assumptions.txt"; then echo "rocq-check: a proof rests on hydra_fix or hydra_unreachable" >&2; exit 1; fi
 echo "rocq-check: $ATOMS: Rocq accepts $n of $n files, no Admitted; Print Assumptions in $WORK/assumptions.txt"
+echo "rocq-check: $((SECONDS - START)) s"

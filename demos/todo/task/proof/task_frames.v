@@ -1,6 +1,7 @@
 (* Task's rules of the form `[Action] MUST NOT <verb>`: each statement generated from its rule's tree
-   (task_frame_statements.v) and proved here over every call. Two close by the shared proof for a frame
-   (frame_form, call_form.v); Operation 60 and Operation 52 take proofs of their own. *)
+   (task_frame_statements.v) and proved here over every call. Four close by the shared proof for a frame
+   (frame_form, call_form.v), Read's Operation 30 and 46 among them; Operation 60 and Operation 52 take proofs of
+   their own. *)
 
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdlib.Bool.Bool.
 Require Import hydra.lib.base hydra.core.lib.ordering hydra.core.lib.lists hydra.core.lib.equality.
@@ -40,9 +41,11 @@ Proof.
 Qed.
 
 Theorem operation_30_holds : task_frame_statements.operation_30. Proof. frame_form. Qed.
+Theorem operation_46_holds : task_frame_statements.operation_46. Proof. frame_form. Qed.
 
 Print Assumptions operation_60_holds.
 Print Assumptions operation_12_holds.
 Print Assumptions operation_52_holds.
 Print Assumptions operation_56_holds.
 Print Assumptions operation_30_holds.
+Print Assumptions operation_46_holds.

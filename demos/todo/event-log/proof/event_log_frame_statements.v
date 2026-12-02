@@ -4,11 +4,18 @@
 
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.
 Require Import grace.event_log grace.event_log_seam grace.event_log_service.
+Require Import host_laws.
 
 (* Operation 6: IF data is empty THEN [Append] MUST NOT answer invalid-payload. *)
 Definition operation_6 : Prop :=
   forall (rt : grace.event_log_seam.Runtime) (reads : grace.event_log_seam.Read) (data : string),
     (* every call *)
+    (* the host owes it: Term payload cap: a whole number no less than 0 *)
+    host_laws.cap_whole (grace.event_log_seam.runtime_payloadCap rt) ->
+    (* the host owes it: Term data: a sequence of bytes, empty or not; Shared vocabulary Term omitted, cited by the page: absent from the call *)
+    host_laws.empty_bytes_not_omitted (grace.event_log_seam.runtime_byteLength rt) (grace.event_log_seam.runtime_isOmittedBytes rt) ->
+    (* the host owes it: Term data: a sequence of bytes, empty or not; Shared vocabulary Term malformed, cited by the page: a value of a type other than the declared one *)
+    host_laws.empty_bytes_well_formed (grace.event_log_seam.runtime_byteLength rt) (grace.event_log_seam.runtime_isMalformedBytes rt) ->
     (* Operation 6: data is empty *)
     (grace.event_log_seam.runtime_byteLength rt data = 0)%Z ->
     match grace.event_log_service.append rt reads data with
