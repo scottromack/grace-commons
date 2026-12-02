@@ -131,6 +131,21 @@ export interface CompleteOutcome {
 
 
 /**
+ * The refusals Reopen's guards answer, in its refuses line's order
+ */
+export type ReopenRejection = { readonly tag: "notKnown" } | { readonly tag: "notDone" } | { readonly tag: "duplicateActive" };
+
+
+/**
+ * What Reopen answers when admitted (ok), and the writes it asks of the transaction
+ */
+export interface ReopenOutcome {
+  readonly answer: string;
+  readonly writes: ReadonlyArray<Write>;
+}
+
+
+/**
  * The refusals Delete's guards answer, in its refuses line's order
  */
 export type DeleteRejection = { readonly tag: "notKnown" };

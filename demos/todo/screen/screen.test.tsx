@@ -98,7 +98,7 @@ test("a task's row is a checkbox, the task's words and an X, in that order, and 
   assert.doesNotMatch(r, />Done<|>Complete<|>Delete</);
 });
 
-test("the checkbox posts Complete with no script, and a done task's box is checked and off", async () => {
+test("the checkbox posts Complete with no script, and a done task's box is checked and posts Reopen", async () => {
   const { app, L, milk, bread } = await seeded();
   const before = await (await app.request(`/lists/${L}`)).text();
   assert.doesNotMatch(row(before, milk), /<button role="checkbox"[^>]*type=/);
@@ -107,7 +107,9 @@ test("the checkbox posts Complete with no script, and a done task's box is check
   assert.equal(plain.status, 303);
   assert.equal(plain.headers.get("location"), `/lists/${L}`);
   const after = await (await app.request(`/lists/${L}`)).text();
-  assert.match(row(after, milk), /<button role="checkbox" aria-checked="true" aria-label="Complete: Milk"[^>]*disabled=""><span data-state="checked"/);
+  assert.match(row(after, milk), new RegExp(`^<form method="post" action="/tasks/${milk}/reopen\\?list=${L}"`));
+  assert.match(row(after, milk), /<button role="checkbox" aria-checked="true" aria-label="Reopen: Milk"[^>]*><span data-state="checked"/);
+  assert.doesNotMatch(row(after, milk), /disabled=""/);
   assert.match(row(after, milk), /line-through[^>]*>Milk</);
   assert.match(row(after, bread), /<button role="checkbox" aria-checked="false"[^>]*><span data-state="unchecked"/);
 });
@@ -140,4 +142,24 @@ test("a call that gets no answer says so and shows the list as read", async () =
 test("a wrapper div's reason is in the source and left out of what the browser is sent", () => {
   assert.equal(stripWhy(`<div why="the dialog's backdrop needs a box" class="x">a</div>`), `<div class="x">a</div>`);
   assert.equal(stripWhy(`<section why="kept">a</section>`), `<section why="kept">a</section>`);
+});
+
+test("unchecking a done task posts Reopen: the task is open again, its box unchecked", async () => {
+  const { app, L, milk } = await seeded();
+  await post(app, `/tasks/${milk}/complete?list=${L}`);
+  const html = await (await post(app, `/tasks/${milk}/reopen?list=${L}`)).text();
+  assert.equal(status(html), "");
+  assert.match(row(html, milk), /<button role="checkbox" aria-checked="false" aria-label="Complete: Milk"[^>]*><span data-state="unchecked"/);
+  assert.doesNotMatch(row(html, milk), /line-through/);
+});
+
+test("Reopen answered not-done shows Task already open; duplicate-active shows Another open task already says that.", async () => {
+  const { app, L, milk } = await seeded();
+  const open = await (await post(app, `/tasks/${milk}/reopen?list=${L}`)).text();
+  assert.equal(status(open), "Task already open");
+  await post(app, `/tasks/${milk}/complete?list=${L}`);
+  await post(app, `/lists/${L}/tasks`, { description: "Milk" });
+  const twice = await (await post(app, `/tasks/${milk}/reopen?list=${L}`)).text();
+  assert.equal(status(twice), "Another open task already says that.");
+  assert.match(row(twice, milk), /line-through[^>]*>Milk</);
 });

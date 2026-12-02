@@ -7,70 +7,77 @@ Require Import grace.task grace.task_seam grace.task_service.
 
 (* Operation 35: IF the task id is malformed THEN [Edit] MUST answer not-known (Execution Contract Input 1). *)
 Definition operation_35 : Prop :=
-  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (taskId : string) (newDescription : string),
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (newDescription : string),
     (* Operation 35: the task id is malformed *)
     grace.task_seam.runtime_isMalformed rt taskId = true ->
-    grace.task_service.edit rt read taskId newDescription = inl (grace.task_seam.EditRejection_NotKnown tt).
+    grace.task_service.edit rt reads taskId newDescription = inl (grace.task_seam.EditRejection_NotKnown tt).
 
 (* Operation 36: IF the task id is malformed THEN [Complete] MUST answer not-known (Execution Contract Input 1). *)
 Definition operation_36 : Prop :=
-  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (taskId : string) (completer : string),
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (completer : string),
     (* not Operation 42: the completer EQUALS blank *)
     grace.task_seam.runtime_isBlank rt completer = false ->
     (* not Operation 43: the completer is malformed *)
     grace.task_seam.runtime_isMalformed rt completer = false ->
     (* Operation 36: the task id is malformed *)
     grace.task_seam.runtime_isMalformed rt taskId = true ->
-    grace.task_service.complete rt read taskId completer = inl (grace.task_seam.CompleteRejection_NotKnown tt).
+    grace.task_service.complete rt reads taskId completer = inl (grace.task_seam.CompleteRejection_NotKnown tt).
 
 (* Operation 37: IF the task id is malformed THEN [Delete] MUST answer not-known (Execution Contract Input 1). *)
 Definition operation_37 : Prop :=
-  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (taskId : string),
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string),
     (* Operation 37: the task id is malformed *)
     grace.task_seam.runtime_isMalformed rt taskId = true ->
-    grace.task_service.delete rt read taskId = inl (grace.task_seam.DeleteRejection_NotKnown tt).
+    grace.task_service.delete rt reads taskId = inl (grace.task_seam.DeleteRejection_NotKnown tt).
+
+(* Operation 62: IF the task id is malformed THEN [Reopen] MUST answer not-known (Execution Contract Input 1). *)
+Definition operation_62 : Prop :=
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string),
+    (* Operation 62: the task id is malformed *)
+    grace.task_seam.runtime_isMalformed rt taskId = true ->
+    grace.task_service.reopen rt reads taskId = inl (grace.task_seam.ReopenRejection_NotKnown tt).
 
 (* Operation 39: IF the list id EQUALS blank THEN [Add] MUST answer invalid-list-id. *)
 Definition operation_39 : Prop :=
-  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (listId : string) (description : string),
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string) (description : string),
     (* Operation 39: the list id EQUALS blank *)
     grace.task_seam.runtime_isBlank rt listId = true ->
-    grace.task_service.add rt read listId description = inl (grace.task_seam.AddRejection_InvalidListId tt).
+    grace.task_service.add rt reads listId description = inl (grace.task_seam.AddRejection_InvalidListId tt).
 
 (* Operation 40: IF the list id is malformed THEN [Add] MUST answer invalid-list-id (Execution Contract Input 1). *)
 Definition operation_40 : Prop :=
-  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (listId : string) (description : string),
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string) (description : string),
     (* Operation 40: the list id is malformed *)
     grace.task_seam.runtime_isMalformed rt listId = true ->
-    grace.task_service.add rt read listId description = inl (grace.task_seam.AddRejection_InvalidListId tt).
+    grace.task_service.add rt reads listId description = inl (grace.task_seam.AddRejection_InvalidListId tt).
 
 (* Operation 7: IF no task EXISTS for the task id THEN [Edit] MUST answer not-known. *)
 Definition operation_7 : Prop :=
-  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (taskId : string) (newDescription : string),
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (newDescription : string),
     (* Operation 7: no task EXISTS for the task id *)
-    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) (grace.task_seam.read_tasks read) ->
-    grace.task_service.edit rt read taskId newDescription = inl (grace.task_seam.EditRejection_NotKnown tt).
+    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) (grace.task_seam.read_tasks reads) ->
+    grace.task_service.edit rt reads taskId newDescription = inl (grace.task_seam.EditRejection_NotKnown tt).
 
 (* Operation 8: IF the task state EQUALS done THEN [Edit] MUST answer not-editable. *)
 Definition operation_8 : Prop :=
-  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (taskId : string) (newDescription : string) (before after : list grace.task.Task) (task : grace.task.Task),
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (newDescription : string) (before after : list grace.task.Task) (task : grace.task.Task),
     (* not Operation 35: the task id is malformed *)
     grace.task_seam.runtime_isMalformed rt taskId = false ->
     (* the task the call addresses: the first of the read's tasks that carries the task id the call carries *)
-    grace.task_seam.read_tasks read = before ++ task :: after ->
+    grace.task_seam.read_tasks reads = before ++ task :: after ->
     Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
     grace.task.task_taskId task = taskId ->
     (* Operation 8: the task state EQUALS done *)
     grace.task.task_state task = (grace.task.TaskState_Done tt) ->
-    grace.task_service.edit rt read taskId newDescription = inl (grace.task_seam.EditRejection_NotEditable tt).
+    grace.task_service.edit rt reads taskId newDescription = inl (grace.task_seam.EditRejection_NotEditable tt).
 
 (* Operation 9: IF the task state EQUALS pending AND the normalized new description matches another task in the active set of the task's list THEN [Edit] MUST answer duplicate-active. *)
 Definition operation_9 : Prop :=
-  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (taskId : string) (newDescription : string) (before after : list grace.task.Task) (task : grace.task.Task),
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (newDescription : string) (before after : list grace.task.Task) (task : grace.task.Task),
     (* not Operation 35: the task id is malformed *)
     grace.task_seam.runtime_isMalformed rt taskId = false ->
     (* the task the call addresses: the first of the read's tasks that carries the task id the call carries *)
-    grace.task_seam.read_tasks read = before ++ task :: after ->
+    grace.task_seam.read_tasks reads = before ++ task :: after ->
     Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
     grace.task.task_taskId task = taskId ->
     (* not Operation 8: the task state EQUALS done *)
@@ -83,16 +90,16 @@ Definition operation_9 : Prop :=
     ~ (grace.task.task_state task = (grace.task.TaskState_Pending tt) /\ grace.task_seam.runtime_isMalformed rt newDescription = true) ->
     (* Operation 9: the task state EQUALS pending AND the normalized new description matches another task in the active set of the task's list *)
     grace.task.task_state task = (grace.task.TaskState_Pending tt) ->
-    (exists o : grace.task.Task, In o (grace.task_seam.read_tasks read) /\ grace.task.task_listId o = grace.task.task_listId task /\ grace.task.task_state o = (grace.task.TaskState_Pending tt) /\ grace.task.task_taskId o <> grace.task.task_taskId task /\ grace.task_seam.runtime_normalize rt (grace.task_seam.runtime_normalize rt newDescription) = grace.task_seam.runtime_normalize rt (grace.task.task_description o)) ->
-    grace.task_service.edit rt read taskId newDescription = inl (grace.task_seam.EditRejection_DuplicateActive tt).
+    (exists o : grace.task.Task, In o (grace.task_seam.read_tasks reads) /\ grace.task.task_listId o = grace.task.task_listId task /\ grace.task.task_state o = (grace.task.TaskState_Pending tt) /\ grace.task.task_taskId o <> grace.task.task_taskId task /\ grace.task_seam.runtime_normalize rt (grace.task_seam.runtime_normalize rt newDescription) = grace.task_seam.runtime_normalize rt (grace.task.task_description o)) ->
+    grace.task_service.edit rt reads taskId newDescription = inl (grace.task_seam.EditRejection_DuplicateActive tt).
 
 (* Operation 32: IF the task state EQUALS pending AND the normalized new description DOES NOT EQUAL the task's description AND the normalized new description EQUALS blank THEN [Edit] MUST answer invalid-description. *)
 Definition operation_32 : Prop :=
-  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (taskId : string) (newDescription : string) (before after : list grace.task.Task) (task : grace.task.Task),
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (newDescription : string) (before after : list grace.task.Task) (task : grace.task.Task),
     (* not Operation 35: the task id is malformed *)
     grace.task_seam.runtime_isMalformed rt taskId = false ->
     (* the task the call addresses: the first of the read's tasks that carries the task id the call carries *)
-    grace.task_seam.read_tasks read = before ++ task :: after ->
+    grace.task_seam.read_tasks reads = before ++ task :: after ->
     Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
     grace.task.task_taskId task = taskId ->
     (* not Operation 8: the task state EQUALS done *)
@@ -101,15 +108,15 @@ Definition operation_32 : Prop :=
     grace.task.task_state task = (grace.task.TaskState_Pending tt) ->
     (grace.task_seam.runtime_normalize rt newDescription) <> grace.task.task_description task ->
     grace.task_seam.runtime_isBlank rt (grace.task_seam.runtime_normalize rt newDescription) = true ->
-    grace.task_service.edit rt read taskId newDescription = inl (grace.task_seam.EditRejection_InvalidDescription tt).
+    grace.task_service.edit rt reads taskId newDescription = inl (grace.task_seam.EditRejection_InvalidDescription tt).
 
 (* Operation 33: IF the task state EQUALS pending AND the new description the call carries EXCEEDS the description cap THEN [Edit] MUST answer invalid-description (Execution Contract Input 2). *)
 Definition operation_33 : Prop :=
-  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (taskId : string) (newDescription : string) (before after : list grace.task.Task) (task : grace.task.Task),
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (newDescription : string) (before after : list grace.task.Task) (task : grace.task.Task),
     (* not Operation 35: the task id is malformed *)
     grace.task_seam.runtime_isMalformed rt taskId = false ->
     (* the task the call addresses: the first of the read's tasks that carries the task id the call carries *)
-    grace.task_seam.read_tasks read = before ++ task :: after ->
+    grace.task_seam.read_tasks reads = before ++ task :: after ->
     Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
     grace.task.task_taskId task = taskId ->
     (* not Operation 8: the task state EQUALS done *)
@@ -117,15 +124,15 @@ Definition operation_33 : Prop :=
     (* Operation 33: the task state EQUALS pending AND the new description the call carries EXCEEDS the description cap *)
     grace.task.task_state task = (grace.task.TaskState_Pending tt) ->
     (Z.of_nat (String.length newDescription) > (grace.task_seam.runtime_descriptionCap rt))%Z ->
-    grace.task_service.edit rt read taskId newDescription = inl (grace.task_seam.EditRejection_InvalidDescription tt).
+    grace.task_service.edit rt reads taskId newDescription = inl (grace.task_seam.EditRejection_InvalidDescription tt).
 
 (* Operation 34: IF the task state EQUALS pending AND the new description is malformed THEN [Edit] MUST answer invalid-description (Execution Contract Input 1). *)
 Definition operation_34 : Prop :=
-  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (taskId : string) (newDescription : string) (before after : list grace.task.Task) (task : grace.task.Task),
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (newDescription : string) (before after : list grace.task.Task) (task : grace.task.Task),
     (* not Operation 35: the task id is malformed *)
     grace.task_seam.runtime_isMalformed rt taskId = false ->
     (* the task the call addresses: the first of the read's tasks that carries the task id the call carries *)
-    grace.task_seam.read_tasks read = before ++ task :: after ->
+    grace.task_seam.read_tasks reads = before ++ task :: after ->
     Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
     grace.task.task_taskId task = taskId ->
     (* not Operation 8: the task state EQUALS done *)
@@ -133,22 +140,22 @@ Definition operation_34 : Prop :=
     (* Operation 34: the task state EQUALS pending AND the new description is malformed *)
     grace.task.task_state task = (grace.task.TaskState_Pending tt) ->
     grace.task_seam.runtime_isMalformed rt newDescription = true ->
-    grace.task_service.edit rt read taskId newDescription = inl (grace.task_seam.EditRejection_InvalidDescription tt).
+    grace.task_service.edit rt reads taskId newDescription = inl (grace.task_seam.EditRejection_InvalidDescription tt).
 
 (* Operation 15: IF no task EXISTS for the task id THEN [Complete] MUST answer not-known. *)
 Definition operation_15 : Prop :=
-  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (taskId : string) (completer : string),
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (completer : string),
     (* not Operation 42: the completer EQUALS blank *)
     grace.task_seam.runtime_isBlank rt completer = false ->
     (* not Operation 43: the completer is malformed *)
     grace.task_seam.runtime_isMalformed rt completer = false ->
     (* Operation 15: no task EXISTS for the task id *)
-    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) (grace.task_seam.read_tasks read) ->
-    grace.task_service.complete rt read taskId completer = inl (grace.task_seam.CompleteRejection_NotKnown tt).
+    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) (grace.task_seam.read_tasks reads) ->
+    grace.task_service.complete rt reads taskId completer = inl (grace.task_seam.CompleteRejection_NotKnown tt).
 
 (* Operation 16: IF the task state EQUALS done THEN [Complete] MUST answer not-pending. *)
 Definition operation_16 : Prop :=
-  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (taskId : string) (completer : string) (before after : list grace.task.Task) (task : grace.task.Task),
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (completer : string) (before after : list grace.task.Task) (task : grace.task.Task),
     (* not Operation 42: the completer EQUALS blank *)
     grace.task_seam.runtime_isBlank rt completer = false ->
     (* not Operation 43: the completer is malformed *)
@@ -156,77 +163,113 @@ Definition operation_16 : Prop :=
     (* not Operation 36: the task id is malformed *)
     grace.task_seam.runtime_isMalformed rt taskId = false ->
     (* the task the call addresses: the first of the read's tasks that carries the task id the call carries *)
-    grace.task_seam.read_tasks read = before ++ task :: after ->
+    grace.task_seam.read_tasks reads = before ++ task :: after ->
     Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
     grace.task.task_taskId task = taskId ->
     (* Operation 16: the task state EQUALS done *)
     grace.task.task_state task = (grace.task.TaskState_Done tt) ->
-    grace.task_service.complete rt read taskId completer = inl (grace.task_seam.CompleteRejection_NotPending tt).
+    grace.task_service.complete rt reads taskId completer = inl (grace.task_seam.CompleteRejection_NotPending tt).
 
 (* Operation 42: IF the completer EQUALS blank THEN [Complete] MUST answer invalid-completer. *)
 Definition operation_42 : Prop :=
-  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (taskId : string) (completer : string),
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (completer : string),
     (* Operation 42: the completer EQUALS blank *)
     grace.task_seam.runtime_isBlank rt completer = true ->
-    grace.task_service.complete rt read taskId completer = inl (grace.task_seam.CompleteRejection_InvalidCompleter tt).
+    grace.task_service.complete rt reads taskId completer = inl (grace.task_seam.CompleteRejection_InvalidCompleter tt).
 
 (* Operation 43: IF the completer is malformed THEN [Complete] MUST answer invalid-completer (Execution Contract Input 1). *)
 Definition operation_43 : Prop :=
-  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (taskId : string) (completer : string),
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (completer : string),
     (* Operation 43: the completer is malformed *)
     grace.task_seam.runtime_isMalformed rt completer = true ->
-    grace.task_service.complete rt read taskId completer = inl (grace.task_seam.CompleteRejection_InvalidCompleter tt).
+    grace.task_service.complete rt reads taskId completer = inl (grace.task_seam.CompleteRejection_InvalidCompleter tt).
+
+(* Operation 61: IF no task EXISTS for the task id THEN [Reopen] MUST answer not-known. *)
+Definition operation_61 : Prop :=
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string),
+    (* Operation 61: no task EXISTS for the task id *)
+    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) (grace.task_seam.read_tasks reads) ->
+    grace.task_service.reopen rt reads taskId = inl (grace.task_seam.ReopenRejection_NotKnown tt).
+
+(* Operation 63: IF the task state EQUALS pending THEN [Reopen] MUST answer not-done. *)
+Definition operation_63 : Prop :=
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (before after : list grace.task.Task) (task : grace.task.Task),
+    (* not Operation 62: the task id is malformed *)
+    grace.task_seam.runtime_isMalformed rt taskId = false ->
+    (* the task the call addresses: the first of the read's tasks that carries the task id the call carries *)
+    grace.task_seam.read_tasks reads = before ++ task :: after ->
+    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
+    grace.task.task_taskId task = taskId ->
+    (* Operation 63: the task state EQUALS pending *)
+    grace.task.task_state task = (grace.task.TaskState_Pending tt) ->
+    grace.task_service.reopen rt reads taskId = inl (grace.task_seam.ReopenRejection_NotDone tt).
+
+(* Operation 64: IF the task state EQUALS done AND the task's description matches a task in the active set of the task's list THEN [Reopen] MUST answer duplicate-active. *)
+Definition operation_64 : Prop :=
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (before after : list grace.task.Task) (task : grace.task.Task),
+    (* not Operation 62: the task id is malformed *)
+    grace.task_seam.runtime_isMalformed rt taskId = false ->
+    (* the task the call addresses: the first of the read's tasks that carries the task id the call carries *)
+    grace.task_seam.read_tasks reads = before ++ task :: after ->
+    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
+    grace.task.task_taskId task = taskId ->
+    (* not Operation 63: the task state EQUALS pending *)
+    grace.task.task_state task <> (grace.task.TaskState_Pending tt) ->
+    (* Operation 64: the task state EQUALS done AND the task's description matches a task in the active set of the task's list *)
+    grace.task.task_state task = (grace.task.TaskState_Done tt) ->
+    (exists o : grace.task.Task, In o (grace.task_seam.read_tasks reads) /\ grace.task.task_listId o = grace.task.task_listId task /\ grace.task.task_state o = (grace.task.TaskState_Pending tt) /\ grace.task_seam.runtime_normalize rt (grace.task.task_description task) = grace.task_seam.runtime_normalize rt (grace.task.task_description o)) ->
+    grace.task_service.reopen rt reads taskId = inl (grace.task_seam.ReopenRejection_DuplicateActive tt).
 
 (* Operation 18: IF no task EXISTS for the task id THEN [Delete] MUST answer not-known. *)
 Definition operation_18 : Prop :=
-  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (taskId : string),
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string),
     (* Operation 18: no task EXISTS for the task id *)
-    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) (grace.task_seam.read_tasks read) ->
-    grace.task_service.delete rt read taskId = inl (grace.task_seam.DeleteRejection_NotKnown tt).
+    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) (grace.task_seam.read_tasks reads) ->
+    grace.task_service.delete rt reads taskId = inl (grace.task_seam.DeleteRejection_NotKnown tt).
 
 (* Operation 54: IF no task EXISTS for the task id THEN [Read Task] MUST answer not-known. *)
 Definition operation_54 : Prop :=
-  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (taskId : string),
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string),
     (* Operation 54: no task EXISTS for the task id *)
-    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) (grace.task_seam.read_tasks read) ->
-    grace.task_service.readTask rt read taskId = inl (grace.task_seam.ReadTaskRejection_NotKnown tt).
+    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) (grace.task_seam.read_tasks reads) ->
+    grace.task_service.readTask rt reads taskId = inl (grace.task_seam.ReadTaskRejection_NotKnown tt).
 
 (* Operation 58: IF the task id is malformed THEN [Read Task] MUST answer not-known (Execution Contract Query 5). *)
 Definition operation_58 : Prop :=
-  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (taskId : string),
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string),
     (* Operation 58: the task id is malformed *)
     grace.task_seam.runtime_isMalformed rt taskId = true ->
-    grace.task_service.readTask rt read taskId = inl (grace.task_seam.ReadTaskRejection_NotKnown tt).
+    grace.task_service.readTask rt reads taskId = inl (grace.task_seam.ReadTaskRejection_NotKnown tt).
 
 (* Description 4: IF the normalized description EQUALS blank THEN [Add] MUST answer invalid-description. *)
 Definition description_4 : Prop :=
-  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (listId : string) (description : string),
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string) (description : string),
     (* not Operation 39: the list id EQUALS blank *)
     grace.task_seam.runtime_isBlank rt listId = false ->
     (* not Operation 40: the list id is malformed *)
     grace.task_seam.runtime_isMalformed rt listId = false ->
     (* Description 4: the normalized description EQUALS blank *)
     grace.task_seam.runtime_isBlank rt (grace.task_seam.runtime_normalize rt description) = true ->
-    grace.task_service.add rt read listId description = inl (grace.task_seam.AddRejection_InvalidDescription tt).
+    grace.task_service.add rt reads listId description = inl (grace.task_seam.AddRejection_InvalidDescription tt).
 
 (* Description 5: IF the description the call carries EXCEEDS the description cap THEN [Add] MUST answer invalid-description (Execution Contract Input 2). *)
 Definition description_5 : Prop :=
-  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (listId : string) (description : string),
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string) (description : string),
     (* not Operation 39: the list id EQUALS blank *)
     grace.task_seam.runtime_isBlank rt listId = false ->
     (* not Operation 40: the list id is malformed *)
     grace.task_seam.runtime_isMalformed rt listId = false ->
     (* Description 5: the description the call carries EXCEEDS the description cap *)
     (Z.of_nat (String.length description) > (grace.task_seam.runtime_descriptionCap rt))%Z ->
-    grace.task_service.add rt read listId description = inl (grace.task_seam.AddRejection_InvalidDescription tt).
+    grace.task_service.add rt reads listId description = inl (grace.task_seam.AddRejection_InvalidDescription tt).
 
 (* Description 9: IF the description is malformed THEN [Add] MUST answer invalid-description (Execution Contract Input 1). *)
 Definition description_9 : Prop :=
-  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (listId : string) (description : string),
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string) (description : string),
     (* not Operation 39: the list id EQUALS blank *)
     grace.task_seam.runtime_isBlank rt listId = false ->
     (* not Operation 40: the list id is malformed *)
     grace.task_seam.runtime_isMalformed rt listId = false ->
     (* Description 9: the description is malformed *)
     grace.task_seam.runtime_isMalformed rt description = true ->
-    grace.task_service.add rt read listId description = inl (grace.task_seam.AddRejection_InvalidDescription tt).
+    grace.task_service.add rt reads listId description = inl (grace.task_seam.AddRejection_InvalidDescription tt).

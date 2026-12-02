@@ -36,7 +36,7 @@ def pretest() -> dict:
 
 OPERATION_16 = """(* Operation 16: IF the task state EQUALS done THEN [Complete] MUST answer not-pending. *)
 Definition operation_16 : Prop :=
-  forall (rt : grace.task_seam.Runtime) (read : grace.task_seam.Read) (taskId : string) (completer : string) (before after : list grace.task.Task) (task : grace.task.Task),
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (completer : string) (before after : list grace.task.Task) (task : grace.task.Task),
     (* not Operation 42: the completer EQUALS blank *)
     grace.task_seam.runtime_isBlank rt completer = false ->
     (* not Operation 43: the completer is malformed *)
@@ -44,12 +44,12 @@ Definition operation_16 : Prop :=
     (* not Operation 36: the task id is malformed *)
     grace.task_seam.runtime_isMalformed rt taskId = false ->
     (* the task the call addresses: the first of the read's tasks that carries the task id the call carries *)
-    grace.task_seam.read_tasks read = before ++ task :: after ->
+    grace.task_seam.read_tasks reads = before ++ task :: after ->
     Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
     grace.task.task_taskId task = taskId ->
     (* Operation 16: the task state EQUALS done *)
     grace.task.task_state task = (grace.task.TaskState_Done tt) ->
-    grace.task_service.complete rt read taskId completer = inl (grace.task_seam.CompleteRejection_NotPending tt)."""
+    grace.task_service.complete rt reads taskId completer = inl (grace.task_seam.CompleteRejection_NotPending tt)."""
 
 
 def main() -> int:
@@ -69,8 +69,9 @@ def main() -> int:
     want = {"Operation 35", "Operation 36", "Operation 37", "Operation 39", "Operation 40", "Operation 7",
             "Operation 8", "Operation 9", "Operation 32", "Operation 33", "Operation 34", "Operation 15",
             "Operation 16", "Operation 42", "Operation 43", "Operation 18", "Operation 54", "Operation 58",
+            "Operation 61", "Operation 62", "Operation 63", "Operation 64",
             "Description 4", "Description 5", "Description 9"}
-    check("the form takes Task's 21 refusal rules", set(by) == want and not unstated, (sorted(by), unstated))
+    check("the form takes Task's 25 refusal rules", set(by) == want and not unstated, (sorted(by), unstated))
     others = {o["label"]: o["form"] for o in pr.others}
     check("what no form takes yet: a rule of several obligations and one the resolver stops at",
           others == {"Operation 44": "several obligations", "Identity 4": "not resolved"}, others)
@@ -90,11 +91,11 @@ def main() -> int:
     h15 = by["Operation 15"].hyps
     check("Operation 15, an absence: no task the read holds carries the task id",
           h15[-1] == "Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) "
-                     "(grace.task_seam.read_tasks read)" and len(h15) == 3, h15)
+                     "(grace.task_seam.read_tasks reads)" and len(h15) == 3, h15)
     h9 = by["Operation 9"].hyps
     check("Operation 9 assumes no invalid-description rule holds, each negated whole",
           sum(h.startswith("~ (grace.task.task_state task = (grace.task.TaskState_Pending tt) /\\") for h in h9) == 3
-          and h9[-1].startswith("(exists o : grace.task.Task, In o (grace.task_seam.read_tasks read)"), h9)
+          and h9[-1].startswith("(exists o : grace.task.Task, In o (grace.task_seam.read_tasks reads)"), h9)
     h5 = by["Description 5"].hyps
     check("EXCEEDS reads a length against the runtime's bound",
           h5[-1] == "(Z.of_nat (String.length description) > (grace.task_seam.runtime_descriptionCap rt))%Z", h5)
@@ -120,15 +121,17 @@ def main() -> int:
     check("the module is task_statements.v", pr.module(stmts) == (PROOF / "task_statements.v").read_text(),
           "differs")
 
-    # the effect form: 15 rules, Operation 48 once for each of its four actions, every one stated
+    # the effect form: 18 rules, Operation 48 once for each of its five actions; Reopen's Operation 66 (a replace of
+    # two fields with blank) and 67 (a frame over all fields but two) are in no statement form yet
     eff, eff_un = pr.run_effects()
-    check("the effect form states its 15 rules as 18 statements, none unstated",
-          len(pr.effects) == 15 and len(eff) == 18 and not eff_un, ([s.label for s in eff], eff_un))
+    check("the effect form states 16 of its 18 rules as 20 statements; Operation 66 and 67 stop",
+          len(pr.effects) == 18 and len(eff) == 20 and {u["label"] for u in eff_un} == {"Operation 66", "Operation 67"},
+          ([s.label for s in eff], eff_un))
     s7 = next(s for s in eff if s.label == "State 7")
     check("State 7: an admitted Complete writes the completion instant from the injected now, one record at least",
           "grace.task.task_state task <> (grace.task.TaskState_Done tt) ->" in s7.text
           and "exists out : grace.task_seam.CompleteOutcome," in s7.text
-          and "grace.task.task_completedAt w = Some (grace.task_seam.read_now read)" in s7.text
+          and "grace.task.task_completedAt w = Some (grace.task_seam.read_now reads)" in s7.text
           and "(exists w : grace.task.Task, In (grace.task_seam.Write_Record w)" in s7.text, s7.text)
     s14 = next(s for s in eff if s.label == "Operation 14")
     check("leave asks no write: every record written, and no `one at least`",
@@ -141,21 +144,23 @@ def main() -> int:
           "Write_Append" in s53.text and "Write_TakeOut" in s53.text and "grace.task_seam.event_task e" in s53.text,
           s53.text)
 
-    # the answer form: Read stops on hydra_fix, Operation 4 on two readings, five stated
+    # the answer form: Read's rules stop on forms the printer lacks (no longer on hydra_fix, 3abeb967), Operation 4 on
+    # two readings, five stated
     ans, ans_un = pr.run_form(pr.answers, pr.answer_statement)
     why = {u["label"]: u["why"] for u in ans_un}
     check("the answer form states five and stops six, each with why",
           sorted(s.label for s in ans) == ["Operation 10", "Operation 51", "Operation 55", "Operation 57", "Operation 59"]
-          and all("hydra_fix" in why[l] for l in ("Operation 28", "Operation 29", "Operation 45", "Operation 47", "Operation 49"))
+          and set(why) == {"Operation 4", "Operation 28", "Operation 29", "Operation 45", "Operation 47", "Operation 49"}
+          and not any("hydra_fix" in w for w in why.values())
           and why.get("Operation 4", "").startswith("two readings"), (sorted(s.label for s in ans), why))
 
     # the frame form ranges over every call: a refusal writes nothing by its form
     nots, nots_un = pr.run_form(pr.nots, pr.frame_statement)
     f56 = next(s for s in nots if s.label == "Operation 56")
-    check("the frame form states four over every call, and Read's two stop on hydra_fix",
-          sorted(s.label for s in nots) == ["Operation 12", "Operation 52", "Operation 56", "Operation 60"]
+    check("the frame form states five over every call (Read's Operation 30 among them), and Operation 46 stops",
+          sorted(s.label for s in nots) == ["Operation 12", "Operation 30", "Operation 52", "Operation 56", "Operation 60"]
           and "| inl _ => True" in f56.text and "readTaskOutcome_writes out = nil" in f56.text
-          and {u["label"] for u in nots_un} == {"Operation 30", "Operation 46"}, (f56.text, nots_un))
+          and {u["label"] for u in nots_un} == {"Operation 46"}, (f56.text, nots_un))
 
     # the modules it writes are the proof folder's
     check("the three new modules are the proof folder's",

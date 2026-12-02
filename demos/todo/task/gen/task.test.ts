@@ -7,7 +7,7 @@
 // not the service's: line 159: the database read fails answers state-unavailable, the runtime's arm (Execution Contract Read 1, Execution Contract Read 3)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { add, complete, deleteListTasks, delete_, edit, read, readTask } from "./task_service.js";
+import { add, complete, deleteListTasks, delete_, edit, read, readTask, reopen } from "./task_service.js";
 import { rt } from "./task-test-runtime.js";
 
 const outcome = (r: any) => r.tag === "left" ? `left:${r.value.tag}` : "right";
@@ -285,6 +285,70 @@ test("Operation 16 does not fire: [Complete] answers right", async () => {
   assert.equal(outcome(await complete(rt, inj, "t1", "a completer")), "right");
 });
 
+test("Operation 62 fires: [Reopen] answers notKnown", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
+      { description: "d one", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
+      { description: "d two", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
+      { description: "d three", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t3", listId: "l2", state: { tag: "pending" } }] };
+  assert.equal(outcome(await reopen(rt, inj, "x\udc00")), "left:notKnown");
+});
+
+test("Operation 62 does not fire: [Reopen] answers notDone", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
+      { description: "d one", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
+      { description: "d two", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
+      { description: "d three", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t3", listId: "l2", state: { tag: "pending" } }] };
+  assert.equal(outcome(await reopen(rt, inj, "t1")), "left:notDone");
+});
+
+test("Operation 61 fires: [Reopen] answers notKnown", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
+      { description: "d one", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
+      { description: "d two", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
+      { description: "d three", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t3", listId: "l2", state: { tag: "pending" } }] };
+  assert.equal(outcome(await reopen(rt, inj, "t9")), "left:notKnown");
+});
+
+test("Operation 61 does not fire: [Reopen] answers notDone", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
+      { description: "d one", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
+      { description: "d two", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
+      { description: "d three", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t3", listId: "l2", state: { tag: "pending" } }] };
+  assert.equal(outcome(await reopen(rt, inj, "t1")), "left:notDone");
+});
+
+test("Operation 63 fires: [Reopen] answers notDone", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
+      { description: "d one", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
+      { description: "d two", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
+      { description: "d three", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t3", listId: "l2", state: { tag: "pending" } }] };
+  assert.equal(outcome(await reopen(rt, inj, "t1")), "left:notDone");
+});
+
+test("Operation 63 does not fire: [Reopen] answers right", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
+      { description: "d one", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, completedBy: { tag: "given", value: "a completer" }, taskId: "t1", listId: "l1", state: { tag: "done" } },
+      { description: "d two", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
+      { description: "d three", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t3", listId: "l2", state: { tag: "pending" } }] };
+  assert.equal(outcome(await reopen(rt, inj, "t1")), "right");
+});
+
+test("Operation 64 fires: [Reopen] answers duplicateActive", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
+      { description: "d one", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, completedBy: { tag: "given", value: "a completer" }, taskId: "t1", listId: "l1", state: { tag: "done" } },
+      { description: "d one", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
+      { description: "d three", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t3", listId: "l2", state: { tag: "pending" } }] };
+  assert.equal(outcome(await reopen(rt, inj, "t1")), "left:duplicateActive");
+});
+
+test("Operation 64 does not fire: [Reopen] answers right", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
+      { description: "d one", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, completedBy: { tag: "given", value: "a completer" }, taskId: "t1", listId: "l1", state: { tag: "done" } },
+      { description: "d two", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
+      { description: "d three", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t3", listId: "l2", state: { tag: "pending" } }] };
+  assert.equal(outcome(await reopen(rt, inj, "t1")), "right");
+});
+
 test("Operation 37 fires: [Delete] answers notKnown", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
@@ -393,6 +457,28 @@ test("case row 157.2: [Complete] task id names nothing, or is malformed answers 
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
+test("case row 157.1: [Reopen] task id names nothing, or is malformed answers [Not Known]", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
+      { description: "d one", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
+      { description: "d two", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
+      { description: "d three", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t3", listId: "l2", state: { tag: "pending" } }] };
+  const me: any = undefined;
+  const r: any = await reopen(rt, inj, "t9");
+  assert.equal(outcome(r), "left:notKnown");
+  // a refusal is Either's left, which carries no writes: the Effect's none holds by form
+});
+
+test("case row 157.2: [Reopen] task id names nothing, or is malformed answers [Not Known]", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
+      { description: "d one", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
+      { description: "d two", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
+      { description: "d three", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t3", listId: "l2", state: { tag: "pending" } }] };
+  const me: any = undefined;
+  const r: any = await reopen(rt, inj, "x\udc00");
+  assert.equal(outcome(r), "left:notKnown");
+  // a refusal is Either's left, which carries no writes: the Effect's none holds by form
+});
+
 test("case row 157.1: [Delete] task id names nothing, or is malformed answers [Not Known]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
@@ -454,6 +540,22 @@ test("case row 160: [Complete] the database accepts answers the call's answer", 
       { description: "d three", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t3", listId: "l2", state: { tag: "pending" } }] };
   const me: any = { description: "d one", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } };
   const r: any = await complete(rt, inj, "t1", "a completer");
+  assert.equal(outcome(r), "right");
+  const ws: any[] = r.value.writes;
+  const recs = ws.filter((x: any) => x.tag === "record").map((x: any) => x.value);
+  const appends = ws.filter((x: any) => x.tag === "append");
+  const outs = ws.filter((x: any) => x.tag === "takeOut").map((x: any) => x.value);
+  void me; void recs; void appends; void outs;
+  assert.equal(appends.length, 1);
+});
+
+test("case row 160: [Reopen] the database accepts answers the call's answer", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
+      { description: "d one", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, completedBy: { tag: "given", value: "a completer" }, taskId: "t1", listId: "l1", state: { tag: "done" } },
+      { description: "d two", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
+      { description: "d three", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t3", listId: "l2", state: { tag: "pending" } }] };
+  const me: any = { description: "d one", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, completedBy: { tag: "given", value: "a completer" }, taskId: "t1", listId: "l1", state: { tag: "done" } };
+  const r: any = await reopen(rt, inj, "t1");
   assert.equal(outcome(r), "right");
   const ws: any[] = r.value.writes;
   const recs = ws.filter((x: any) => x.tag === "record").map((x: any) => x.value);
@@ -754,7 +856,54 @@ test("case row 328.2: [Complete] completer blank or malformed answers [Invalid C
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 371.1: [Delete] task is pending or done answers ok", async () => {
+test("case row 374: [Reopen] task is done, no task of its list's active set matches its description answers ok", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
+      { description: "d one", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, completedBy: { tag: "given", value: "a completer" }, taskId: "t1", listId: "l1", state: { tag: "done" } },
+      { description: "d two", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
+      { description: "d three", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t3", listId: "l2", state: { tag: "pending" } }] };
+  const me: any = { description: "d one", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, completedBy: { tag: "given", value: "a completer" }, taskId: "t1", listId: "l1", state: { tag: "done" } };
+  const r: any = await reopen(rt, inj, "t1");
+  assert.equal(outcome(r), "right");
+  const ws: any[] = r.value.writes;
+  const recs = ws.filter((x: any) => x.tag === "record").map((x: any) => x.value);
+  const appends = ws.filter((x: any) => x.tag === "append");
+  const outs = ws.filter((x: any) => x.tag === "takeOut").map((x: any) => x.value);
+  void me; void recs; void appends; void outs;
+  assert.equal(r.value.answer, "ok");
+  assert.deepEqual(me.state, { tag: "done" });
+  assert.deepEqual(recs.find((x: any) => x.taskId === "t1").state, { tag: "pending" });
+  assert.deepEqual(recs.find((x: any) => x.taskId === "t1").completedAt, { tag: "none" });
+  assert.deepEqual(recs.find((x: any) => x.taskId === "t1").completedBy, { tag: "none" });
+  assert.deepEqual(recs.find((x: any) => x.taskId === "t1").taskId, me.taskId);
+  assert.deepEqual(recs.find((x: any) => x.taskId === "t1").listId, me.listId);
+  assert.deepEqual(recs.find((x: any) => x.taskId === "t1").description, me.description);
+  assert.deepEqual(recs.find((x: any) => x.taskId === "t1").addedAt, me.addedAt);
+  assert.deepEqual(recs.find((x: any) => x.taskId === "t1").lastEditedAt, me.lastEditedAt);
+});
+
+test("case row 375: [Reopen] task is pending answers [Not Done]", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
+      { description: "d one", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
+      { description: "d two", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
+      { description: "d three", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t3", listId: "l2", state: { tag: "pending" } }] };
+  const me: any = { description: "d one", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } };
+  const r: any = await reopen(rt, inj, "t1");
+  assert.equal(outcome(r), "left:notDone");
+  // a refusal is Either's left, which carries no writes: the Effect's none holds by form
+});
+
+test("case row 376: [Reopen] task is done, its description matches a task in its list's active set answers [Duplicate Active]", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
+      { description: "d one", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, completedBy: { tag: "given", value: "a completer" }, taskId: "t1", listId: "l1", state: { tag: "done" } },
+      { description: "d one", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
+      { description: "d three", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t3", listId: "l2", state: { tag: "pending" } }] };
+  const me: any = { description: "d one", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, completedBy: { tag: "given", value: "a completer" }, taskId: "t1", listId: "l1", state: { tag: "done" } };
+  const r: any = await reopen(rt, inj, "t1");
+  assert.equal(outcome(r), "left:duplicateActive");
+  // a refusal is Either's left, which carries no writes: the Effect's none holds by form
+});
+
+test("case row 411.1: [Delete] task is pending or done answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -772,7 +921,7 @@ test("case row 371.1: [Delete] task is pending or done answers ok", async () => 
   // task id not reused: the host's, which allocates it (Identity 5); no service assertion
 });
 
-test("case row 371.2: [Delete] task is pending or done answers ok", async () => {
+test("case row 411.2: [Delete] task is pending or done answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, completedBy: { tag: "given", value: "a completer" }, taskId: "t1", listId: "l1", state: { tag: "done" } },
       { description: "d two", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -790,7 +939,7 @@ test("case row 371.2: [Delete] task is pending or done answers ok", async () => 
   // task id not reused: the host's, which allocates it (Identity 5); no service assertion
 });
 
-test("case row 395: [Delete List Tasks] the list carries tasks answers ok", async () => {
+test("case row 435: [Delete List Tasks] the list carries tasks answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -809,7 +958,7 @@ test("case row 395: [Delete List Tasks] the list carries tasks answers ok", asyn
   assert.equal(appends.length, outs.length);
 });
 
-test("case row 396: [Delete List Tasks] no task carries the list id answers ok", async () => {
+test("case row 436: [Delete List Tasks] no task carries the list id answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -827,7 +976,7 @@ test("case row 396: [Delete List Tasks] no task carries the list id answers ok",
   assert.equal(recs.length + outs.length, 0);
 });
 
-test("case row 397: [Delete List Tasks] the list id is malformed answers ok", async () => {
+test("case row 437: [Delete List Tasks] the list id is malformed answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -845,7 +994,7 @@ test("case row 397: [Delete List Tasks] the list id is malformed answers ok", as
   assert.equal(recs.length + outs.length, 0);
 });
 
-test("case row 437: [Read] the database answers the read and the window is not malformed answers the list's pending tasks and its done tasks inside the window, with their stored fields", async () => {
+test("case row 477: [Read] the database answers the read and the window is not malformed answers the list's pending tasks and its done tasks inside the window, with their stored fields", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, completedBy: { tag: "given", value: "a completer" }, taskId: "t2", listId: "l1", state: { tag: "done" } },
@@ -862,7 +1011,7 @@ test("case row 437: [Read] the database answers the read and the window is not m
   assert.deepEqual(ws, []);
 });
 
-test("case row 438: [Read] the call omits the window answers as above, the window the default window", async () => {
+test("case row 478: [Read] the call omits the window answers as above, the window the default window", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, completedBy: { tag: "given", value: "a completer" }, taskId: "t2", listId: "l1", state: { tag: "done" } },
@@ -879,7 +1028,7 @@ test("case row 438: [Read] the call omits the window answers as above, the windo
   assert.deepEqual(ws, []);
 });
 
-test("case row 439: [Read] a done task's completion instant lies before the window start answers the task is left out", async () => {
+test("case row 479: [Read] a done task's completion instant lies before the window start answers the task is left out", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "given", value: "2026-11-23T12:00:00Z" }, completedBy: { tag: "given", value: "a completer" }, taskId: "t2", listId: "l1", state: { tag: "done" } },
@@ -896,7 +1045,7 @@ test("case row 439: [Read] a done task's completion instant lies before the wind
   assert.deepEqual(ws, []);
 });
 
-test("case row 440.1: [Read] no task carries the list id, or the window is malformed answers no tasks", async () => {
+test("case row 480.1: [Read] no task carries the list id, or the window is malformed answers no tasks", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -913,7 +1062,7 @@ test("case row 440.1: [Read] no task carries the list id, or the window is malfo
   assert.deepEqual(ws, []);
 });
 
-test("case row 440.2: [Read] no task carries the list id, or the window is malformed answers no tasks", async () => {
+test("case row 480.2: [Read] no task carries the list id, or the window is malformed answers no tasks", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -930,7 +1079,7 @@ test("case row 440.2: [Read] no task carries the list id, or the window is malfo
   assert.deepEqual(ws, []);
 });
 
-test("case row 467: [Read Task] a task carries the task id answers the task, with its stored fields", async () => {
+test("case row 507: [Read Task] a task carries the task id answers the task, with its stored fields", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -947,7 +1096,7 @@ test("case row 467: [Read Task] a task carries the task id answers the task, wit
   assert.deepEqual(ws, []);
 });
 
-test("case row 468.1: [Read Task] no task exists for the task id, or the task id is malformed answers [Not Known]", async () => {
+test("case row 508.1: [Read Task] no task exists for the task id, or the task id is malformed answers [Not Known]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -958,7 +1107,7 @@ test("case row 468.1: [Read Task] no task exists for the task id, or the task id
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 468.2: [Read Task] no task exists for the task id, or the task id is malformed answers [Not Known]", async () => {
+test("case row 508.2: [Read Task] no task exists for the task id, or the task id is malformed answers [Not Known]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -976,8 +1125,8 @@ const val = (v: any) => (v && typeof v === "object" && "tag" in v ? v.value : v)
 const firstBad = (xs: any[], bad: (x: any) => boolean) => { const x = xs.find(bad); return x === undefined ? null : JSON.stringify(x).slice(0, 300); };
 const mulberry32 = (a: number) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-const ACTIONS: any = {"Add": {"fn": "add", "inputs": ["list id", "description"], "pools": {"list id": {"vals": ["l1", "l2", "  ", "x\udc00"], "kinds": []}, "description": {"vals": ["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy", "description one", "description two", "  description one ", "  ", "x\udc00"], "kinds": ["text-of-store"]}}}, "Edit": {"fn": "edit", "inputs": ["task id", "new description"], "pools": {"task id": {"vals": ["t99", "x\udc00"], "kinds": ["key"]}, "new description": {"vals": ["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy", "new description one", "new description two", "  new description one ", "  ", "x\udc00"], "kinds": ["text-of-store"]}}}, "Complete": {"fn": "complete", "inputs": ["task id", "completer"], "pools": {"task id": {"vals": ["t99", "x\udc00"], "kinds": ["key"]}, "completer": {"vals": ["completer one", "completer two", "  completer one ", "  ", "x\udc00"], "kinds": ["text-of-store"]}}}, "Delete": {"fn": "delete_", "inputs": ["task id"], "pools": {"task id": {"vals": ["t99", "x\udc00"], "kinds": ["key"]}}}, "Delete List Tasks": {"fn": "deleteListTasks", "inputs": ["list id"], "pools": {"list id": {"vals": ["l1", "l2", "x\udc00"], "kinds": []}}}, "Read": {"fn": "read", "inputs": ["list id", "window"], "pools": {"list id": {"vals": ["l1", "l2", "x\udc00"], "kinds": []}, "window": {"vals": [null, "P6D", "PT1M", "a week or so", "  ", "x\udc00"], "kinds": []}}}, "Read Task": {"fn": "readTask", "inputs": ["task id"], "pools": {"task id": {"vals": ["t99", "x\udc00"], "kinds": ["key"]}}}};
-const FNS: any = { "add": add, "edit": edit, "complete": complete, "delete_": delete_, "deleteListTasks": deleteListTasks, "read": read, "readTask": readTask };
+const ACTIONS: any = {"Add": {"fn": "add", "inputs": ["list id", "description"], "pools": {"list id": {"vals": ["l1", "l2", "  ", "x\udc00"], "kinds": []}, "description": {"vals": ["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy", "description one", "description two", "  description one ", "  ", "x\udc00"], "kinds": ["text-of-store"]}}}, "Edit": {"fn": "edit", "inputs": ["task id", "new description"], "pools": {"task id": {"vals": ["t99", "x\udc00"], "kinds": ["key"]}, "new description": {"vals": ["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy", "new description one", "new description two", "  new description one ", "  ", "x\udc00"], "kinds": ["text-of-store"]}}}, "Complete": {"fn": "complete", "inputs": ["task id", "completer"], "pools": {"task id": {"vals": ["t99", "x\udc00"], "kinds": ["key"]}, "completer": {"vals": ["completer one", "completer two", "  completer one ", "  ", "x\udc00"], "kinds": ["text-of-store"]}}}, "Reopen": {"fn": "reopen", "inputs": ["task id"], "pools": {"task id": {"vals": ["t99", "x\udc00"], "kinds": ["key"]}}}, "Delete": {"fn": "delete_", "inputs": ["task id"], "pools": {"task id": {"vals": ["t99", "x\udc00"], "kinds": ["key"]}}}, "Delete List Tasks": {"fn": "deleteListTasks", "inputs": ["list id"], "pools": {"list id": {"vals": ["l1", "l2", "x\udc00"], "kinds": []}}}, "Read": {"fn": "read", "inputs": ["list id", "window"], "pools": {"list id": {"vals": ["l1", "l2", "x\udc00"], "kinds": []}, "window": {"vals": [null, "P6D", "PT1M", "a week or so", "  ", "x\udc00"], "kinds": []}}}, "Read Task": {"fn": "readTask", "inputs": ["task id"], "pools": {"task id": {"vals": ["t99", "x\udc00"], "kinds": ["key"]}}}};
+const FNS: any = { "add": add, "edit": edit, "complete": complete, "reopen": reopen, "delete_": delete_, "deleteListTasks": deleteListTasks, "read": read, "readTask": readTask };
 class History {
   store = new Map<string, any>(); versions = new Map<string, any[]>(); deleted = new Set<string>();
   edits: any[] = []; journal: any[] = [];
@@ -1070,7 +1219,7 @@ test("Check 1.5 holds over 200 seeded sequences of 40 calls", async () => {
 
 CHECKS.push((h) => firstBad(h.records(), (t) => h.deleted.has(t.taskId)));
 test("Check 2.1 holds over 200 seeded sequences of 40 calls", async () => {
-  // Check 2.1: An auditor MUST find no deleted task whose task id IS IN the tasks (Invariant 4.1; Invariant 2.1; Invariant 3.1; Execution Contract Generation acceptance 1).
+  // Check 2.1: An auditor MUST find no deleted task whose task id IS IN the tasks (Invariant 4.1, Invariant 2.1, Invariant 3.1; Execution Contract Generation acceptance 1).
   assert.equal(await property(5), null);
 });
 
@@ -1086,15 +1235,15 @@ test("Check 2.3 holds over 200 seeded sequences of 40 calls", async () => {
   assert.equal(await property(7), null);
 });
 
-CHECKS.push((h) => firstBad(h.versionsByKey(), (vs) => { const i = vs.findIndex((v) => v.state.tag === "done"); return i >= 0 && vs.slice(i + 1).some((v) => v.state.tag === "pending"); }));
-test("Check 2.4 holds over 200 seeded sequences of 40 calls", async () => {
-  // Check 2.4: IF a committed version's task state EQUALS done THEN an auditor MUST find no later committed version of the task whose task state EQUALS pending (Invariant 2.1; State 9; Execution Contract Generation acceptance 1).
-  assert.equal(await property(8), null);
-});
-
 CHECKS.push((h) => firstBad(h.versionsByKey(), (vs) => new Set(vs.map((v) => JSON.stringify(v.listId))).size > 1));
 test("Check 2.5 holds over 200 seeded sequences of 40 calls", async () => {
   // Check 2.5: An auditor MUST find a task's list id unchanged across the task's committed versions (Invariant 9.1; Execution Contract Generation acceptance 1).
+  assert.equal(await property(8), null);
+});
+
+CHECKS.push((h) => firstBad(h.records().filter((t) => t.state.tag === "pending"), (t) => { const acts = h.journal.filter((e: any) => e.task && e.task.taskId === t.taskId).map((e: any) => e.action); return acts.lastIndexOf("Complete") > acts.lastIndexOf("Reopen"); }));
+test("Check 2.6 holds over 200 seeded sequences of 40 calls", async () => {
+  // Check 2.6: An auditor MUST find no task standing in pending whose committed versions hold a [Complete] for the task that no later [Reopen] for the task follows (Invariant 2.1; Execution Contract Generation acceptance 1).
   assert.equal(await property(9), null);
 });
 

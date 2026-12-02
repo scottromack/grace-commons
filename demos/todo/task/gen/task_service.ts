@@ -16,7 +16,7 @@ import * as $mod_core_lib_strings from "./core/overlay/typescript/lib/strings.js
 /**
  * Add (add): Identity 4 (seam: the signature takes no task id); Operation 39 (guard, invalid-list-id); Operation 40 (guard, invalid-list-id); Description 4 (guard, invalid-description); Description 5 (guard, invalid-description); Description 9 (guard, invalid-description); Operation 4 (answer where it holds); State 5 (effect, stamp); Operation 48 (effect, append); Operation 1 (effect, record); Operation 2 (effect, stand); Operation 38 (effect, give); answer: task id (Add's signature block); Operation 60 (frame: Operation 4's branch writes nothing)
  */
-export function add (rt: any, read: any, listId: string, description: string) : any {
+export function add (rt: any, reads: any, listId: string, description: string) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isBlank (listId),
     () => ({
@@ -57,20 +57,20 @@ export function add (rt: any, read: any, listId: string, description: string) : 
                       $mod_core_lib_equality.equal (r.listId, listId),
                       $mod_core_lib_equality.equal (r.state, ({
                         tag : "pending"} as any))),
-                    read.tasks));
+                    reads.tasks));
                 return $mod_core_lib_optionals.match (
                   matchedTask,
                   () => (() => {
                     const newTask = {
                       description : normalizedDescription,
-                      addedAt : read.now,
+                      addedAt : reads.now,
                       lastEditedAt : ({
                         tag : "none"} as any),
                       completedAt : ({
                         tag : "none"} as any),
                       completedBy : ({
                         tag : "none"} as any),
-                      taskId : read.allocatedTaskId,
+                      taskId : reads.allocatedTaskId,
                       listId : listId,
                       state : ({
                         tag : "pending"} as any)};
@@ -98,7 +98,7 @@ export function add (rt: any, read: any, listId: string, description: string) : 
 /**
  * Complete (complete): Operation 42 (guard, invalid-completer); Operation 43 (guard, invalid-completer); Operation 36 (guard, not-known); Operation 15 (guard, not-known: the lookup by key); Operation 16 (guard, not-pending); State 7 (effect, stamp); Operation 48 (effect, append); Operation 17 (effect, stand); Operation 41 (effect, give); answer: ok (Complete's signature block)
  */
-export function complete (rt: any, read: any, taskId: string, completer: string) : any {
+export function complete (rt: any, reads: any, taskId: string, completer: string) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isBlank (completer),
     () => ({
@@ -118,7 +118,7 @@ export function complete (rt: any, read: any, taskId: string, completer: string)
           value : ({
             tag : "notKnown"} as any)} as any),
         () => (() => {
-          const lookupTask = $mod_core_lib_lists.find ((r: any) => $mod_core_lib_equality.equal (r.taskId, taskId), read.tasks);
+          const lookupTask = $mod_core_lib_lists.find ((r: any) => $mod_core_lib_equality.equal (r.taskId, taskId), reads.tasks);
           return $mod_core_lib_optionals.match (
             lookupTask,
             () => ({
@@ -139,7 +139,7 @@ export function complete (rt: any, read: any, taskId: string, completer: string)
                   lastEditedAt : task.lastEditedAt,
                   completedAt : ({
                     tag : "given",
-                    value : read.now} as any),
+                    value : reads.now} as any),
                   completedBy : ({
                     tag : "given",
                     value : completer} as any),
@@ -165,7 +165,7 @@ export function complete (rt: any, read: any, taskId: string, completer: string)
 /**
  * Delete (delete): Operation 37 (guard, not-known); Operation 18 (guard, not-known: the lookup by key); Operation 48 (effect, append); Operation 19 (effect, take out); Operation 20 (effect, take out); answer: ok (Delete's signature block)
  */
-export function delete_ (rt: any, read: any, taskId: string) : any {
+export function delete_ (rt: any, reads: any, taskId: string) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isMalformed (taskId),
     () => ({
@@ -173,7 +173,7 @@ export function delete_ (rt: any, read: any, taskId: string) : any {
       value : ({
         tag : "notKnown"} as any)} as any),
     () => (() => {
-      const lookupTask = $mod_core_lib_lists.find ((r: any) => $mod_core_lib_equality.equal (r.taskId, taskId), read.tasks);
+      const lookupTask = $mod_core_lib_lists.find ((r: any) => $mod_core_lib_equality.equal (r.taskId, taskId), reads.tasks);
       return $mod_core_lib_optionals.match (
         lookupTask,
         () => ({
@@ -197,8 +197,8 @@ export function delete_ (rt: any, read: any, taskId: string) : any {
 /**
  * Delete List Tasks (delete_list_tasks): Operation 59 (answer: ok whatever the condition, the unconditional answer's member); Operation 52 (frame: every write is one of a task of Operation 50's set, so none where the set is empty); Operation 51 (answer: ok); Operation 50 (effect, take out: every task carrying the list id, every state); Operation 53 (effect, append: one per task taken out; its IF holds exactly when one is); answer: ok (Delete List Tasks's signature block)
  */
-export function deleteListTasks (rt: any, read: any, listId: string) : any {
-  const takenTasks = $mod_core_lib_lists.filter ((r: any) => $mod_core_lib_equality.equal (r.listId, listId), read.tasks);
+export function deleteListTasks (rt: any, reads: any, listId: string) : any {
+  const takenTasks = $mod_core_lib_lists.filter ((r: any) => $mod_core_lib_equality.equal (r.listId, listId), reads.tasks);
   return ({
     tag : "right",
     value : {
@@ -217,7 +217,7 @@ export function deleteListTasks (rt: any, read: any, listId: string) : any {
 /**
  * Edit (edit): Operation 35 (guard, not-known); Operation 7 (guard, not-known: the lookup by key); Operation 8 (guard, not-editable); Operation 32 (guard, invalid-description); Operation 33 (guard, invalid-description); Operation 34 (guard, invalid-description); Operation 9 (guard, duplicate-active); Operation 10 (answer where it holds; Operation 8, Operation 33, Operation 34 decide its other conjuncts); Operation 14 (frame: the state is carried over, and Operation 8 leaves it pending); State 6 (effect, stamp); Operation 48 (effect, append); Operation 13 (effect, replace); answer: ok (Edit's signature block); Operation 12 (frame: Operation 10's branch writes no record, only Operation 48's journal record)
  */
-export function edit (rt: any, read: any, taskId: string, newDescription: string) : any {
+export function edit (rt: any, reads: any, taskId: string, newDescription: string) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isMalformed (taskId),
     () => ({
@@ -225,7 +225,7 @@ export function edit (rt: any, read: any, taskId: string, newDescription: string
       value : ({
         tag : "notKnown"} as any)} as any),
     () => (() => {
-      const lookupTask = $mod_core_lib_lists.find ((r: any) => $mod_core_lib_equality.equal (r.taskId, taskId), read.tasks);
+      const lookupTask = $mod_core_lib_lists.find ((r: any) => $mod_core_lib_equality.equal (r.taskId, taskId), reads.tasks);
       return $mod_core_lib_optionals.match (
         lookupTask,
         () => ({
@@ -278,7 +278,7 @@ export function edit (rt: any, read: any, taskId: string, newDescription: string
                             $mod_core_lib_equality.equal (r.listId, task.listId),
                             $mod_core_lib_equality.equal (r.state, ({
                               tag : "pending"} as any))),
-                          read.tasks)));
+                          reads.tasks)));
                     return $mod_core_lib_logic.ifElse (
                       $mod_core_lib_logic.and (
                         $mod_core_lib_equality.equal (task.state, ({
@@ -305,7 +305,7 @@ export function edit (rt: any, read: any, taskId: string, newDescription: string
                             addedAt : task.addedAt,
                             lastEditedAt : ({
                               tag : "given",
-                              value : read.now} as any),
+                              value : reads.now} as any),
                             completedAt : task.completedAt,
                             completedBy : task.completedBy,
                             taskId : task.taskId,
@@ -331,7 +331,7 @@ export function edit (rt: any, read: any, taskId: string, newDescription: string
 /**
  * Read (read): Operation 44 (binding: an omitted window is blank, Earned vocabulary 22, and takes the default window); Operation 29 (answer: each record whole); Operation 30 (frame: the query writes nothing); Operation 46 (frame: no record it names is admitted; disjoint from Operation 28, Operation 45 by form); Operation 47 (answer: no tasks, by form: every admitted record carries the list id); Operation 28 (answer: admits the records it names); Operation 45 (answer: admits the records it names); Execution Contract Read 5 (the order the page names: addition instant, then task id); Operation 49 (answer: no tasks where it holds); answer: tasks (Read's signature block)
  */
-export function read (rt: any, read: any, listId: string, window_: string) : any {
+export function read (rt: any, reads: any, listId: string, window_: string) : any {
   const windowTaken = $mod_core_lib_logic.ifElse (rt.isBlank (window_), () => rt.defaultWindow, () => window_);
   return $mod_core_lib_logic.ifElse (
     rt.isMalformedWindow (window_),
@@ -341,7 +341,7 @@ export function read (rt: any, read: any, listId: string, window_: string) : any
         answer : ([] as any),
         writes : ([] as any)}} as any),
     () => (() => {
-      const windowStart = rt.instantMinus (read.now, windowTaken);
+      const windowStart = rt.instantMinus (reads.now, windowTaken);
       return ({
         tag : "right",
         value : {
@@ -368,7 +368,7 @@ export function read (rt: any, read: any, listId: string, window_: string) : any
                       t.completedAt,
                       () => false,
                       (c: any) => $mod_core_lib_logic.not ($mod_core_lib_ordering.lt (rt.instantKey (c), rt.instantKey (windowStart)))))),
-                read.tasks))),
+                reads.tasks))),
           writes : ([] as any)}} as any);
     }) ());
 }
@@ -376,8 +376,8 @@ export function read (rt: any, read: any, listId: string, window_: string) : any
 /**
  * Read Task (read_task): Operation 54 (guard, not-known: the lookup by key); Operation 58 (guard, not-known); Operation 56 (frame: the action writes nothing); Operation 55 (answer: the record's fields); Operation 57 (answer: the record's fields); answer: task (Read Task's signature block)
  */
-export function readTask (rt: any, read: any, taskId: string) : any {
-  const lookupTask = $mod_core_lib_lists.find ((r: any) => $mod_core_lib_equality.equal (r.taskId, taskId), read.tasks);
+export function readTask (rt: any, reads: any, taskId: string) : any {
+  const lookupTask = $mod_core_lib_lists.find ((r: any) => $mod_core_lib_equality.equal (r.taskId, taskId), reads.tasks);
   return $mod_core_lib_optionals.match (
     lookupTask,
     () => ({
@@ -395,4 +395,74 @@ export function readTask (rt: any, read: any, taskId: string) : any {
         value : {
           answer : task,
           writes : ([] as any)}} as any)));
+}
+
+/**
+ * Reopen (reopen): Operation 62 (guard, not-known); Operation 61 (guard, not-known: the lookup by key); Operation 63 (guard, not-done); Operation 64 (guard, duplicate-active); Operation 48 (effect, append); Operation 65 (effect, stand); Operation 66 (effect, replace); Operation 67 (frame: the call sets no field of the task but completion instant and completer); answer: ok (Reopen's signature block)
+ */
+export function reopen (rt: any, reads: any, taskId: string) : any {
+  return $mod_core_lib_logic.ifElse (
+    rt.isMalformed (taskId),
+    () => ({
+      tag : "left",
+      value : ({
+        tag : "notKnown"} as any)} as any),
+    () => (() => {
+      const lookupTask = $mod_core_lib_lists.find ((r: any) => $mod_core_lib_equality.equal (r.taskId, taskId), reads.tasks);
+      return $mod_core_lib_optionals.match (
+        lookupTask,
+        () => ({
+          tag : "left",
+          value : ({
+            tag : "notKnown"} as any)} as any),
+        (task: any) => $mod_core_lib_logic.ifElse (
+          $mod_core_lib_equality.equal (task.state, ({
+            tag : "pending"} as any)),
+          () => ({
+            tag : "left",
+            value : ({
+              tag : "notDone"} as any)} as any),
+          () => (() => {
+            const matchedTask = $mod_core_lib_lists.find (
+              (t: any) => $mod_core_lib_equality.equal (rt.normalize (task.description), rt.normalize (t.description)),
+              $mod_core_lib_lists.filter (
+                (r: any) => $mod_core_lib_logic.and (
+                  $mod_core_lib_equality.equal (r.listId, task.listId),
+                  $mod_core_lib_equality.equal (r.state, ({
+                    tag : "pending"} as any))),
+                reads.tasks));
+            return $mod_core_lib_logic.ifElse (
+              $mod_core_lib_logic.and ($mod_core_lib_equality.equal (task.state, ({
+                tag : "done"} as any)), $mod_core_lib_optionals.isGiven (matchedTask)),
+              () => ({
+                tag : "left",
+                value : ({
+                  tag : "duplicateActive"} as any)} as any),
+              () => (() => {
+                const changedTask = {
+                  description : task.description,
+                  addedAt : task.addedAt,
+                  lastEditedAt : task.lastEditedAt,
+                  completedAt : ({
+                    tag : "none"} as any),
+                  completedBy : ({
+                    tag : "none"} as any),
+                  taskId : task.taskId,
+                  listId : task.listId,
+                  state : ({
+                    tag : "pending"} as any)};
+                return ({
+                  tag : "right",
+                  value : {
+                    answer : "ok",
+                    writes : [({
+                      tag : "record",
+                      value : changedTask} as any), ({
+                      tag : "append",
+                      value : {
+                        action : "Reopen",
+                        task : changedTask}} as any)]}} as any);
+              }) ());
+          }) ()));
+    }) ());
 }

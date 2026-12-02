@@ -184,7 +184,17 @@ def main() -> int:
     code = [r for r in ores if r["kind"] == "code"]
     check("Ordering resolves every code-bearing rule", len(code) == 21 and all(r["verdict"] == "resolved" for r in code),
           [(r["label"], r.get("phrase")) for r in code if r["verdict"] != "resolved"])
-    n_tests = 44
+    # Task's Reopen (unit `build: Task takes Reopen`): replace over several fields of the addressed record, and a frame
+    # over every field of it but the named ones (Event Log State 10's `leave ... EVERY ... other than`)
+    rep = R.effect_object("replace", "the completion instant , the completer with blank".split(), lx, add)
+    check("replace sets several fields of the addressed record to one value",
+          rep[0].shape == "fields" and rep[0].detail["fields"] == ["completion instant", "completer"]
+          and rep[1].detail == {"constant": "blank"}, rep)
+    lv = R.effect_object("leave", "EVERY field of the task other than completion instant , completer".split(), lx, add)
+    check("leave every field of the record but the named ones",
+          lv[0].shape == "fields" and lv[0].detail["every"] is True
+          and lv[0].detail["except"] == ["completion instant", "completer"], lv)
+    n_tests = 46
     print(f"test_resolve: {n_tests - len(problems)} of {n_tests} pass")
     for p in problems:
         print("  " + p)

@@ -327,6 +327,11 @@ def form(a: dict) -> str:
                 and p["right"]["shape"] == "lookup" and "another" in p["right"]["text"] \
                 and "active set" in p["right"]["text"]:
             return "matches-another"
+        if p.get("predicate") == "matches" and not p.get("negated") and p["left"]["shape"] == "field" \
+                and p["left"]["detail"].get("which") == "addressed" and p["right"]["shape"] == "lookup" \
+                and "active set" in p["right"]["text"]:
+            # Task Operation 64: the addressed record's own field against its list's active set (Reopen)
+            return "matches-own"
     if "exists" in a:
         m, k = a["exists"]
         if m["shape"] in ("member", "derived") and m["text"].startswith("no ") and k["shape"] == "input":
@@ -373,6 +378,13 @@ def truth(w: World, a: dict) -> bool:
         v = normalize(w.inputs[side_input(a["pred"]["detail"]["left"])])
         return any(t is not me and t[w.group_field] == me[w.group_field] and active(w, t)
                    and normalize(t[w.desc]) == v for t in w.tasks)
+    if f == "matches-own":
+        me = w.addressed()
+        if me is None:
+            return False
+        fld = a["pred"]["detail"]["left"]["detail"]["field"]
+        return any(t is not me and t[w.group_field] == me[w.group_field] and active(w, t)
+                   and normalize(t[fld]) == normalize(me[fld]) for t in w.tasks)
     if f == "absent":
         return w.addressed() is None
     if f == "out-of-range":
@@ -430,6 +442,18 @@ def make(w: World, a: dict, want: bool):
             w.inputs[i] = other[w.desc]
         elif truth(w, a):
             w.inputs[i] = f"a {i}"
+    elif f == "matches-own":
+        me = w.addressed()
+        fld = a["pred"]["detail"]["left"]["detail"]["field"]
+        others = [t for t in w.tasks if t is not me and t[w.group_field] == me[w.group_field] and active(w, t)]
+        if want:
+            if not others:
+                raise Stop("no other active record of the addressed record's list in the world")
+            others[0][fld] = me[fld]
+        else:
+            for o in others:
+                if normalize(o[fld]) == normalize(me[fld]):
+                    o[fld] = f"another {fld}"
     elif f == "absent":
         i = a["exists"][1]["detail"]["input"]
         if want:

@@ -41,6 +41,8 @@ const ui = {
  *  Scott named (2026-11-30 3:28 PM Central). */
 const SAID: Record<string, string> = {
   notPending: "Task already completed",
+  notDone: "Task already open",
+  duplicateActive: "Another open task already says that.",
   notKnown: "That task is gone. The list shows what is there now.",
   invalidDescription: "A task needs a few words, and no more than the cap. Write it again.",
   invalidListId: "That list is not there. Go back to your lists.",
@@ -79,18 +81,20 @@ async function tasksPiece(s: Screen, listId: string, message?: string) {
 }
 
 /** A task's row: a checkbox, the task's words, an X, and nothing else (Scott, 2026-12-01 8:17 PM Central: "Usually a
- *  checkbox and X"). The checkbox is the Complete form's own button, so it works with no script; a done task's box
- *  is checked and off, since Task never reopens a done task. The X only opens the confirm dialog. */
+ *  checkbox and X"). The checkbox is its form's own button, so it works with no script: Complete for a pending task,
+ *  Reopen for a done one (Scott, 2026-12-01 8:26 PM Central: "of course, all ui stuff is undoable"). The X only
+ *  opens the confirm dialog. */
 function TaskItem({ t, listId, piece }: { t: any; listId: string; piece: string }) {
   const done = t.state.tag === "done";
   const state = done ? "checked" : "unchecked";
+  const verb = done ? "reopen" : "complete";
   const confirmId = `confirm-delete-${t.taskId}`;
   return (
     <li class={ui.item} data-task={t.taskId}>
-      <form method="post" action={`/tasks/${t.taskId}/complete?list=${listId}`}
-            fx-action={`/tasks/${t.taskId}/complete?list=${listId}`} fx-method="post" fx-target={`#${piece}`}>
-        <button role="checkbox" aria-checked={done ? "true" : "false"} aria-label={`Complete: ${t.description}`}
-                class={ui.checkTarget} disabled={done}>
+      <form method="post" action={`/tasks/${t.taskId}/${verb}?list=${listId}`}
+            fx-action={`/tasks/${t.taskId}/${verb}?list=${listId}`} fx-method="post" fx-target={`#${piece}`}>
+        <button role="checkbox" aria-checked={done ? "true" : "false"} aria-label={`${done ? "Reopen" : "Complete"}: ${t.description}`}
+                class={ui.checkTarget}>
           <span data-state={state} class={ui.checkbox} aria-hidden="true">
             {done ? <svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg> : ""}
           </span>
@@ -181,6 +185,7 @@ export function screen(s: Screen) {
     });
   change("/lists/:listId/tasks", "add", (c, f) => [c.req.param("listId"), String(f.get("description") ?? "")], (c) => c.req.param("listId"));
   change("/tasks/:taskId/complete", "complete", (c) => [c.req.param("taskId"), PERSON], (c) => c.req.query("list") ?? "");
+  change("/tasks/:taskId/reopen", "reopen", (c) => [c.req.param("taskId")], (c) => c.req.query("list") ?? "");
   change("/tasks/:taskId/delete", "delete", (c) => [c.req.param("taskId")], (c) => c.req.query("list") ?? "");
   return app;
 }

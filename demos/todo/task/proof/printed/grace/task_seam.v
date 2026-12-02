@@ -77,6 +77,16 @@ readTaskOutcome_writes : (list) (grace.task_seam.Write) ;
 Inductive ReadTaskRejection : Type :=
 | ReadTaskRejection_NotKnown : forall (_ : unit) , ReadTaskRejection.
 
+Record ReopenOutcome : Type := Build_ReopenOutcome {
+reopenOutcome_answer : string ;
+reopenOutcome_writes : (list) (grace.task_seam.Write) ;
+}.
+
+Inductive ReopenRejection : Type :=
+| ReopenRejection_NotKnown : forall (_ : unit) , ReopenRejection
+| ReopenRejection_NotDone : forall (_ : unit) , ReopenRejection
+| ReopenRejection_DuplicateActive : forall (_ : unit) , ReopenRejection.
+
 Record Runtime : Type := Build_Runtime {
 runtime_isBlank : forall (_ : string) , bool ;
 runtime_isMalformed : forall (_ : string) , bool ;

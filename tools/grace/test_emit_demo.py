@@ -52,8 +52,8 @@ def main() -> int:
             print(f"test_emit_demo: 0 of {N}")
             return 1
         m = re.search(r"(\d+) rules kinded, built from library/atoms/task.idd at (\w+)", p.stdout)
-        if not m or int(m[1]) != 127:
-            fails.append(f"not Task's 127 rules kinded: {p.stdout.splitlines()[:1]}")
+        if not m or int(m[1]) != 132:
+            fails.append(f"not Task's 132 rules kinded: {p.stdout.splitlines()[:1]}")
         pin = subprocess.run(["git", "-C", str(ROOT), "log", "-1", "--format=%h", "--", "library/atoms/task.idd"],
                              capture_output=True, text=True).stdout.strip()
         labels = set(re.findall(r"^\s*([A-Z][a-z-]+(?: [a-z]+)*? \d+[a-z]?(?:\.\d+)?): ", PAGE.read_text(), re.M))

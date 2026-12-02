@@ -39,7 +39,10 @@ Proof.
   apply filter_In in Ht. destruct Ht as [Hin Heq]. split; [assumption | apply equal_means; exact Heq].
 Qed.
 
+Theorem operation_30_holds : task_frame_statements.operation_30. Proof. frame_form. Qed.
+
 Print Assumptions operation_60_holds.
 Print Assumptions operation_12_holds.
 Print Assumptions operation_52_holds.
 Print Assumptions operation_56_holds.
+Print Assumptions operation_30_holds.

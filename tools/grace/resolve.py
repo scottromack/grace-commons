@@ -619,7 +619,25 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
         if (p := split_at(ws, "in")) and len(p[1]) == 1 and p[1][0] in lx.members:
             return [resolve(p[0], lx, acts), Res("member", p[1][0], {"member": p[1][0], "sets": f"{lx.record} state"})]
     if v == "replace" and (p := split_at(o, "with")):
+        if "," in p[0]:
+            # `replace the completion instant AND the completer with blank` (Task Operation 66): several fields of the
+            # addressed record, each set to the one value
+            names = []
+            for part in " ".join(p[0]).split(" , "):
+                r = resolve(part.split(), lx, acts)
+                if r.shape != "field" or r.detail.get("record") != lx.record:
+                    raise Stop(phrase, f"replace: {part!r} is no field of {lx.record!r}")
+                names.append(r.detail["field"])
+            return [Res("fields", " ".join(p[0]), {"record": lx.record, "fields": names, "which": "addressed"}),
+                    resolve(p[1], lx, acts)]
         return [resolve(p[0], lx, acts), resolve(p[1], lx, acts)]
+    if v == "leave" and o[:4] == ["EVERY", "field", "of", "the"] and o[4:5] == [lx.record] and o[5:7] == ["other", "than"]:
+        # `leave EVERY field of the task other than completion instant AND completer` (Task Operation 67): a frame over
+        # the addressed record's fields, the named ones excepted
+        names = [" ".join(strip_det(x.split())[0]) for x in " ".join(o[7:]).split(" , ")]
+        if bad := [n for n in names if n not in lx.fields]:
+            raise Stop(phrase, f"leave: {bad} are no fields of {lx.record!r}")
+        return [Res("fields", phrase, {"record": lx.record, "every": True, "except": names, "which": "addressed"})]
     if v == "give":
         core, _ = strip_det(o)
         if core and core[0] == lx.record:

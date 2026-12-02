@@ -138,10 +138,10 @@ def main() -> int:
     c = src.count("\ntest(\"case row ")
     if stops:
         fails.append(f"stops: {stops}")
-    if n != 42:
-        fails.append(f"{n} guard tests, not 42 (two for each of Task's 21 guards)")
-    if c != 44:
-        fails.append(f"{c} case-row tests, not 44 (24 rows of the service, one test per world)")
+    if n != 50:
+        fails.append(f"{n} guard tests, not 50 (two for each of Task's 25 guards)")
+    if c != 50:
+        fails.append(f"{c} case-row tests, not 50 (27 rows of the service, one test per world)")
     if src.count("// not the service's: ") != 2:
         fails.append("the two database rows (lines 158, 159) are not listed as the runtime's")
     for want in ('"case row 224.3: [Add] description blank, over the cap or malformed answers [Invalid Description]"',

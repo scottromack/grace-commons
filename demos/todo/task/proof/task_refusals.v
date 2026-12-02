@@ -57,6 +57,27 @@ Proof.
   all: apply negb_true_iff, equal_false_means; assumption.
 Qed.
 
+Theorem operation_61_holds : task_statements.operation_61. Proof. refusal_form. Qed.
+Theorem operation_62_holds : task_statements.operation_62. Proof. refusal_form. Qed.
+Theorem operation_63_holds : task_statements.operation_63. Proof. refusal_form. Qed.
+(* Operation 64 (Reopen): Operation 9's proof, for the addressed task's own description, with one filter of a
+   conjunction where Edit's has two, and no "another" (the task is done, so it is in no active set). *)
+Theorem operation_64_holds : task_statements.operation_64.
+Proof.
+  refusal_form.
+  all: exfalso;
+    match goal with
+    | Hx : exists o, _, Hl : read_tasks _ = _,
+      E : hydra.core.lib.optionals.isGiven (hydra.core.lib.lists.find ?p ?l) = false |- _ =>
+        destruct Hx as [o [Hin [Hlist [Hst Hm]]]]; rewrite Hl in Hin;
+        rewrite (find_given p l o) in E; [discriminate | |]
+    end.
+  all: cbv beta; unfold hydra.core.lib.lists.filter.
+  all: try (apply equal_means; assumption).
+  all: apply filter_In; split; [assumption |].
+  all: apply andb_true_iff; split; apply equal_means; assumption.
+Qed.
+
 Print Assumptions operation_35_holds.
 Print Assumptions operation_36_holds.
 Print Assumptions operation_37_holds.
@@ -78,3 +99,7 @@ Print Assumptions operation_58_holds.
 Print Assumptions description_4_holds.
 Print Assumptions description_5_holds.
 Print Assumptions description_9_holds.
+Print Assumptions operation_61_holds.
+Print Assumptions operation_62_holds.
+Print Assumptions operation_63_holds.
+Print Assumptions operation_64_holds.

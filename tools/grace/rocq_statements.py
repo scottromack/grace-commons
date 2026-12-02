@@ -464,7 +464,9 @@ class Printer:
             parts.append(f"{self.fld(self.key, o)} <> {self.fld(self.key, self.addressed)}")
         elif rd.get("quant"):
             raise Unstated(f"a lookup quantified {rd['quant']!r}")
-        parts.append(f"{norm} rt {self.value(d['left'], env)} = {norm} rt ({self.fld(mf.group(1), o)})")
+        left = self.value(d['left'], env)
+        left = left if re.fullmatch(r"\w+|\(.*\)", left) else f"({left})"   # a field of the addressed record (Reopen's Operation 64)
+        parts.append(f"{norm} rt {left} = {norm} rt ({self.fld(mf.group(1), o)})")
         return f"(exists {o} : {self.rec_t}, " + " /\\ ".join(parts) + ")"
 
     def absence(self, c: dict, env: dict) -> bool:

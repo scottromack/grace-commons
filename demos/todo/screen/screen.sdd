@@ -40,16 +40,16 @@ Exposes:
   screen({ store, deps }): the page's handlers, a Hono app
   GET /lists/:listId: the whole page
   GET /lists/:listId/tasks: the tasks piece, alone for the page's own requests
-  POST /lists/:listId/tasks, POST /tasks/:taskId/complete, POST /tasks/:taskId/delete: the change, then the piece read again
+  POST /lists/:listId/tasks, POST /tasks/:taskId/complete, POST /tasks/:taskId/reopen, POST /tasks/:taskId/delete: the change, then the piece read again
 
 Must:
   Render on the backend to semantic HTML; a wrapper div carries its reason in the source as `why="..."`, which is left out of what the browser is sent.
   Read Task and List through the runner, and show the tasks in the order Task's Read gives them.
   Show a change only in the reply that follows its commit; a refusal's reply is the same piece read again, with what happened.
-  Show "Task already completed" where Complete answers not-pending.
+  Show "Task already completed" where Complete answers not-pending, "Task already open" where Reopen answers not-done, and "Another open task already says that." where Reopen answers duplicate-active.
   Show each task as one row of three parts, in this order and nothing else: a checkbox, the task's words, an X.
   Make the checkbox a button that is a checkbox to the eye and to a screen reader (role checkbox, aria-checked, shadcn/ui's Checkbox look), inside the form that posts Complete, so it works with no script; name it "Complete: " and the task's words.
-  Show a done task's checkbox checked and off, and its words struck through; offer no uncheck, since Task never reopens a done task (Task, Non-goal 8).
+  Show a done task's checkbox checked and its words struck through, the checkbox inside the form that posts Reopen, as a pending task's is inside the form that posts Complete; name it "Reopen: " and the task's words (Scott, 2026-12-01 8:26 PM Central: "of course, all ui stuff is undoable").
   Make the X open the confirm dialog and post nothing itself; name it "Delete: " and the task's words; draw it in the page, with no icon font and no package.
   Give the checkbox and the X a touch target of at least 44 by 44 CSS pixels and a visible focus, reached by keyboard in the row's order.
   Render every piece that shows a read by one handler at its own address, answering the piece alone or inside the whole page, with the list it shows as its data-list attribute.

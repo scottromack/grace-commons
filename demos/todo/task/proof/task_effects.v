@@ -74,6 +74,9 @@ Proof.
     apply in_concat. exists (dlt_block t). split; [apply in_map_iff; exists t; auto | right; left; reflexivity].
 Qed.
 
+Theorem operation_48_reopen_holds : task_effect_statements.operation_48_reopen. Proof. call_form. Qed.
+Theorem operation_65_holds : task_effect_statements.operation_65. Proof. call_form. Qed.
+
 Print Assumptions state_5_holds.
 Print Assumptions state_6_holds.
 Print Assumptions state_7_holds.
@@ -92,3 +95,5 @@ Print Assumptions operation_19_holds.
 Print Assumptions operation_20_holds.
 Print Assumptions operation_50_holds.
 Print Assumptions operation_53_holds.
+Print Assumptions operation_48_reopen_holds.
+Print Assumptions operation_65_holds.

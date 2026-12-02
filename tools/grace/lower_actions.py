@@ -39,6 +39,10 @@ def int_lit(n: int) -> dict:
     return {"literal": {"integer": {"int32": n}}}
 
 
+# an optional field left with no value (GRACE-lang Term blank, a value that is absent): the record's optional, empty
+BLANK = {"optional": None}
+
+
 class NoForm(Exception):
     def __init__(self, label: str, what: str):
         super().__init__(f"{label}: {what}")
@@ -830,6 +834,11 @@ class Lowering:
                 # `[A] MUST leave the <field> of EVERY <noun> other than X`: checked after the effects, where the
                 # row writes are known
                 env.setdefault("leave_rows", []).append((f["label"], fobjs[0]["detail"]))
+            elif verb == "leave" and not fr.get("cond") and len(fobjs) == 1 and fobjs[0]["shape"] == "fields" \
+                    and fobjs[0]["detail"].get("every") and fobjs[0]["detail"].get("record") == self.lx.record:
+                # `[A] MUST leave EVERY field of the <record> other than X AND Y` (Task Operation 67): checked after the
+                # effects, where the fields the call sets are known
+                env.setdefault("leave_fields", []).append((f["label"], fobjs[0]["detail"]["except"]))
             elif verb == "answer" and fsh["detail"].get("modal") == "MustNot" and fr.get("cond") and fobjs \
                     and fobjs[-1]["shape"] == "member" and fobjs[-1]["detail"]["member"] in act.refuses:
                 mem = fobjs[-1]["detail"]["member"]
@@ -911,6 +920,14 @@ class Lowering:
                 new = self.following(objs[1], d["of"], lab, env) if objs[1]["shape"] == "derived" \
                     else self.value(objs[1], lab, env)
                 row_writes[k] = (self.value(d["of"], lab, env), d["field"], new, lab)
+            elif verb == "replace" and len(objs) == 2 and objs[0]["shape"] == "fields" \
+                    and (objs[1].get("detail") or {}).get("constant") == "blank":
+                # `replace the completion instant AND the completer with blank` (Task Operation 66): each named field of
+                # the addressed record left with no value (GRACE-lang Term blank: a value that is absent)
+                for fld in objs[0]["detail"]["fields"]:
+                    if self.is_required(fld):
+                        raise NoForm(lab, f"blank for the required field {fld!r}")
+                    fields[fld] = (BLANK, lab)
             elif verb in ("stamp", "give", "replace") and objs and objs[0]["shape"] == "field" and len(objs) == 2:
                 fields[objs[0]["detail"]["field"]] = (self.value(objs[1], lab, env), lab)
             elif verb == "stand" and objs and objs[-1]["shape"] == "member":
@@ -1009,7 +1026,8 @@ class Lowering:
             for phrase, proj in self.lx.fields.items():
                 if phrase in fields:
                     t = fields[phrase][0]
-                    rec_fields.append((lower_camel(proj), t if self.is_required(phrase) else {"optional": t}))
+                    rec_fields.append((lower_camel(proj), BLANK if t is BLANK
+                                       else t if self.is_required(phrase) else {"optional": t}))
                 else:
                     rec_fields.append((lower_camel(proj), project(self.rec_t, lower_camel(proj), V(addressed))))
             lets_after.append((rec_name, record(self.rec_t, rec_fields)))
@@ -1025,6 +1043,13 @@ class Lowering:
             r = self.rows[k]
             writes.append(inject(self.write_t, r["tag"], record(r["type"], [
                 (lower_camel(self.lx.fields[k[1]]), kv), (lower_camel(self.lx.fields[fld]), new)])))
+        for fl, exc in env.get("leave_fields", []):
+            # the record's state is set by `stand`, and is no field the record holds (Task Record lists its fields)
+            state = next((f for f, p in self.lx.fields.items() if p == "state"), None)
+            kept = sorted(x for x in fields if x not in exc and x != state)
+            if kept:
+                raise NoForm(fl, f"the call sets {kept}, which the frame keeps as they stand")
+            labels.append(f"{fl} (frame: the call sets no field of the {self.lx.record} but {' and '.join(exc)})")
         for fl, d in env.get("leave_rows", []):
             k = (d["owner"], d["per"])
             if k in row_writes and not self.same_term(row_writes[k][0], self.value(d["except"], fl, env)):

@@ -81,6 +81,14 @@ def predicate(lx: R.Lexicon, body: str, edit_action: str | None, run: dict | Non
                      rf"committed version of the {rec} whose {rec} state EQUALS (?P<b>{M})$", body):
         return (f'firstBad(h.versionsByKey(), (vs) => {{ const i = vs.findIndex((v) => v.state.tag === {json.dumps(m["a"])}); '
                 f'return i >= 0 && vs.slice(i + 1).some((v) => v.state.tag === {json.dumps(m["b"])}); }})')
+    if m := re.match(rf"^no {rec} standing in (?P<m>{M}) whose committed versions hold a \[(?P<a>[A-Z][A-Za-z ]+)\] for "
+                     rf"the {rec} that no later \[(?P<b>[A-Z][A-Za-z ]+)\] for the {rec} follows$", body):
+        # Task Check 2.6 (Invariant 2.1's reopen clause): the journal holds each admitted call's action and the record
+        # as the call left it, so a record standing in the member whose last [A] comes after its last [B] is the fault
+        ev = T.lower_camel(lx.record)
+        return (f'firstBad(h.records().filter((t) => t.state.tag === {json.dumps(m["m"])}), (t) => {{ '
+                f'const acts = h.journal.filter((e: any) => e.{ev} && e.{ev}.{key} === t.{key}).map((e: any) => e.action); '
+                f'return acts.lastIndexOf({json.dumps(m["a"])}) > acts.lastIndexOf({json.dumps(m["b"])}); }})')
     if m := re.match(rf"^EVERY known {rec} standing in EXACTLY ONE OF (?P<ms>.+)$", body):
         ms = [x.strip() for x in m["ms"].split(",")]
         if not all(x in lx.members for x in ms):

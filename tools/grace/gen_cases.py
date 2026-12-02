@@ -244,6 +244,28 @@ def clause_forms(c: Case):
         k.holds.append((f"{'a' if want else 'no'} match in the list's active set", lambda: bool(hits()) == want))
         del g
 
+    def own_match(fld, want):
+        # Task Operation 64 (Reopen): the addressed record's own field against the other active records of its list
+        def mk(k):
+            me = k.w.addressed()
+            if me is None:
+                raise Stop(f"`its {fld}` against no addressed {lx.record}")
+            others = [t for t in k.w.tasks if t is not me and t[k.w.group_field] == me[k.w.group_field]
+                      and GT.active(k.w, t)]
+            if want:
+                if not others:
+                    raise Stop(f"no other active {lx.record} of the list in the world")
+                others[0][fld] = me[fld]
+            else:
+                for o in others:
+                    if GT.normalize(o[fld]) == GT.normalize(me[fld]):
+                        o[fld] = f"another {fld}"
+            k.holds.append((f"{'a' if want else 'no'} match of its {fld} in the list's active set", lambda: any(
+                t is not k.w.addressed() and t[k.w.group_field] == k.w.addressed()[k.w.group_field]
+                and GT.active(k.w, t) and GT.normalize(t[fld]) == GT.normalize(k.w.addressed()[fld])
+                for t in k.w.tasks) == want))
+        return mk
+
     def matches_member(i, m):
         def mk(k):
             t = next((t for t in k.w.tasks if t[k.w.group_field] == k.group() and t[k.w.state] == m), None)
@@ -460,6 +482,8 @@ def clause_forms(c: Case):
         (r"within the cap and not malformed", lambda m: [within]),
         (rf"no active match in the list|no {rec} of the list's active set matches",
          lambda m: [lambda k: active_match(k, False)]),
+        (rf"no {rec} of its list's active set matches its (?P<f>{F})", lambda m: [own_match(m["f"], False)]),
+        (rf"its (?P<f>{F}) matches an? {rec} in its list's active set", lambda m: [own_match(m["f"], True)]),
         (r"(?:the )?database (?:accepts|answers the read)", lambda m: [lambda k: None]),
         (rf"the list carries {rec}s", lambda m: [carries(True)]),
         (rf"no {rec} carries the (?P<i>{I})", lambda m: [carries(False, m["i"])]),
@@ -886,6 +910,13 @@ def read_effect(k: Case, s: str) -> list[str]:
             (rf"(?P<f>{F}) saved",
              lambda m: [f'assert.deepEqual({rec_of_me}.{cf(m["f"])}, '
                         f'{{ tag: "given", value: {json.dumps(w.inputs[m["f"]])} }});']),
+            (rf"(?P<f>{F})(?: and (?P<g>{F}))? gone",
+             # Task Operation 66 (Reopen): each field left blank, the record's optional empty
+             lambda m: [f'assert.deepEqual({rec_of_me}.{cf(x)}, {{ tag: "none" }});' for x in (m["f"], m["g"]) if x]),
+            (rf"the (?P<fs>(?:{F})(?:, (?:{F}))*,? and (?:{F})) stand",
+             # Task Operation 67 (Reopen): the named fields as they stood
+             lambda m: [f"assert.deepEqual({rec_of_me}.{cf(x)}, me.{cf(x)});"
+                        for x in re.split(r",? and |, ", m["fs"])]),
             (rf"the first (?P<f>{F}) stands",
              lambda m: [f"assert.ok(!{rec_of_me} || JSON.stringify({rec_of_me}.{cf(m['f'])}) === "
                         f"JSON.stringify(me.{cf(m['f'])}));"]),
@@ -962,6 +993,18 @@ def gen_cases(page, lx: R.Lexicon, text: str, res: dict, grp: dict) -> tuple[lis
                             raise Stop(f"the Case clause `{what}` does not hold in the world it made")
                     exp, a_asserts = read_answer(k, answer, last_answer)
                     oracle = GT.expected(k.w, guards)
+                    if admitted and oracle != "right":
+                        # a row of admitted calls (`the database accepts`): the world each action admits, a guard on
+                        # the addressed record's state or its own field made false (Reopen's not-done and
+                        # duplicate-active: a done task, its words matching no pending task of its list)
+                        for g, r in guards:
+                            cond = None if g.get("seam") else r.get("cond")
+                            if cond and GT.holds(k.w, cond):
+                                for a in GT.atoms(cond):
+                                    if GT.form(a) in ("state", "matches-own") and GT.truth(k.w, a):
+                                        GT.make(k.w, a, False)
+                                        break
+                        oracle = GT.expected(k.w, guards)
                     if exp != oracle:
                         raise Stop(f"the row answers {exp}, the guards {oracle}")
                     if admitted and oracle != "right":
