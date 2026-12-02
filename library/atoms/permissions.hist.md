@@ -76,10 +76,14 @@ Deleted: Clock semantics 3. Non-goal 17 owns it.
 
 ```
 Deleted: Operation 6. Operation 33 and Operation 34 own what [Grant] answers and writes on a pair an active grant matches (Identity 7, Invariant 11.1).
+Deleted: Operation 7. Execution Contract Read 4 owns it.
 Deleted: Operation 8. Execution Contract Database 1 owns it.
 Deleted: Operation 12. Execution Contract Database 1 and Execution Contract Database 2 own it.
+Deleted: Operation 13. Execution Contract Read 4 owns it.
 Deleted: Operation 14. Execution Contract Database 3 owns it.
 Deleted: Operation 19. Operation 16 and Execution Contract Read 2 own it.
+Deleted: Operation 21. Term matches and String 1 own it.
+Deleted: Operation 22. Term matches and String 1 own it.
 Deleted: Operation 23. Capability requirement 1 owns it.
 Deleted: Operation 24. Execution Contract Logic confinement 3 owns it.
 Deleted: Operation 25. Execution Contract Logic confinement 3 owns it.
