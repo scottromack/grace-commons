@@ -154,7 +154,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints party id. Needs key actor id; journal party events. Offers key party id.
 
-**[Permissions](./atoms/permissions.idd)** (679 lines). Permissions answers one question: "is this actor allowed to do this thing right now?"
+**[Permissions](./atoms/permissions.idd)** (680 lines). Permissions answers one question: "is this actor allowed to do this thing right now?"
 
 - Mints grant id. Needs key actor id; follow-up Grant. Offers permission opaque; key grant id.
 
