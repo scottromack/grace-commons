@@ -10,7 +10,7 @@ nav_order: 8
 
 Every atom and app in one page, small enough to keep loaded whole: what each one is, the ids it mints, and what it needs and offers, by bond kind and declared word ([Bonds](./bonds.md), [Shared vocabulary](./shared-vocabulary.md)). Read this first; open a page only for its rules. The [bond graph](./graph.md) draws the same needs and offers.
 
-56 atoms, 45 with bond lines; 1 app(s).
+56 atoms, 45 with bond lines; 2 app(s).
 
 ## Atoms
 
@@ -240,7 +240,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 ## Apps
 
-**[Shared Todo as an app](./apps/todo/index.md)**. Atoms: Actor Identity, Assignment, Credential, Dropped Connection, Erasure Tombstone, Event Log, Invitation, List, Notification, Ordering, Permissions, Profile, Session, Task.
+**[Shared Todo as an app](./apps/shared-todo/index.md)**. Atoms: Actor Identity, Assignment, Credential, Dropped Connection, Erasure Tombstone, Event Log, Invitation, List, Notification, Ordering, Permissions, Profile, Session, Task.
 
 - Assignment needs key task id: met by Task.
 - Assignment needs key actor id: met by Actor Identity.
@@ -263,3 +263,21 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 - Task needs key actor id: met by Actor Identity.
 - Task needs journal task events: met by Event Log.
 - Shared Todo as an app needs permission actor id: met by Permissions.
+
+**[Todo as an app](./apps/todo/index.md)**. Atoms: Actor Identity, Credential, Dropped Connection, Event Log, List, Notification, Ordering, Permissions, Profile, Session, Task.
+
+- Credential needs key actor id: met by Actor Identity.
+- List needs key actor id: met by Actor Identity.
+- Notification needs key opaque: met by Actor Identity, Actor Identity, Credential, Event Log, List, Permissions, Session, Task.
+- Ordering needs key opaque: met by Actor Identity, Actor Identity, Credential, Event Log, List, Notification, Permissions, Session, Task.
+- Ordering needs key list id: met by List.
+- Permissions needs key actor id: met by Actor Identity.
+- Permissions needs follow-up Grant: met by no offer of the app's atoms.
+- Profile needs key actor id: met by Actor Identity.
+- Session needs key actor id: met by Actor Identity.
+- Session needs key credential id: met by Credential.
+- Session needs follow-up Issue: met by Credential.
+- Task needs key list id: met by List.
+- Task needs key actor id: met by Actor Identity.
+- Task needs journal task events: met by Event Log.
+- Todo as an app needs permission actor id: met by Permissions.

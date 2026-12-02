@@ -1,5 +1,5 @@
 ---
-title: Shared Todo as an app — connections
+title: Todo as an app — connections
 audience: common
 nav_exclude: true
 ---
@@ -8,23 +8,20 @@ nav_exclude: true
      regenerate with `python3 tools/taxonomy/generate_graph.py .`. Every node, arrow and count below is
      read from the app page and its atoms' need and offer lines. -->
 
-# Shared Todo as an app: connections
+# Todo as an app: connections
 
-How the atoms of [Shared Todo as an app](./index.md) connect, drawn from their own need and offer lines and the app page's bond instance and glue lines ([Bonds](../../bonds.md)). A need met by an offer so many atoms need that it is drawn as no arrow (an actor id, a journal) is a tag in the needing atom's box.
+How the atoms of [Todo as an app](./index.md) connect, drawn from their own need and offer lines and the app page's bond instance and glue lines ([Bonds](../../bonds.md)). A need met by an offer so many atoms need that it is drawn as no arrow (an actor id, a journal) is a tag in the needing atom's box.
 
 ```mermaid
 ---
-title: atomic weight 14 · lines written 3
+title: atomic weight 11 · lines written 2
 ---
 %%{init: {"theme": "dark", "flowchart": {"htmlLabels": true}} }%%
 flowchart LR
   c_actor_identity["Actor Identity<br/><small>serves the actor id tags</small>"]
-  c_assignment["Assignment<br/><small>actor id · journal · glue: claim (bond candidate)</small>"]
   c_credential["Credential<br/><small>actor id</small>"]
   c_dropped_connection["Dropped Connection"]
-  c_erasure_tombstone["Erasure Tombstone"]
   c_event_log["Event Log<br/><small>serves the journal tags</small>"]
-  c_invitation["Invitation<br/><small>actor id · journal</small>"]
   c_list["List<br/><small>actor id</small>"]
   c_notification["Notification"]
   c_ordering["Ordering"]
@@ -32,19 +29,15 @@ flowchart LR
   c_profile["Profile<br/><small>actor id</small>"]
   c_session["Session<br/><small>actor id</small>"]
   c_task["Task<br/><small>actor id · journal</small>"]
-  c_assignment -->|"task id"| c_task
-  c_invitation -->|"list id"| c_list
   c_ordering -->|"list id"| c_list
-  c_permissions -->|"follow-up: Grant after Accept"| c_invitation
   c_session -->|"credential id"| c_credential
   c_session -->|"follow-up: Issue after Verify"| c_credential
   c_task -->|"list id"| c_list
   c_ordering -->|"instance 1: task id"| c_task
   c_notification -->|"instance 2: actor id"| c_actor_identity
-  linkStyle 3 stroke:#5fb878,stroke-width:2px,color:#5fb878
-  linkStyle 5 stroke:#5fb878,stroke-width:2px,color:#5fb878
-  linkStyle 7 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
-  linkStyle 8 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
+  linkStyle 2 stroke:#5fb878,stroke-width:2px,color:#5fb878
+  linkStyle 4 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
+  linkStyle 5 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
 ```
 
 - **Solid arrow:** a key bond that wires itself; the needing atom points at the atom whose offer meets it.
@@ -54,26 +47,21 @@ flowchart LR
 
 ## Tally
 
-**20 bonds**: 2 follow-up arrows, 5 key arrows, 11 tags (actor id 8, journal 3), and 2 bond instances. **1 glue line**, which is not a bond: claim.
+**13 bonds**: 1 follow-up arrow, 3 key arrows, 7 tags (actor id 6, journal 1), and 2 bond instances. **No glue lines.**
 
 The app page's own need, no atom's bond and not counted above: permission actor id, met by Permissions.
+
+Needs no offer of the app's atoms meets: Permissions (follow-up Grant).
 
 ## Edges
 
 | From | To | Kind | Word | Drawn as |
 |---|---|---|---|---|
-| Assignment | Task | key | task id | arrow |
-| Invitation | List | key | list id | arrow |
 | Ordering | List | key | list id | arrow |
-| Permissions | Invitation | follow-up | Grant | arrow |
 | Session | Credential | key | credential id | arrow |
 | Session | Credential | follow-up | Issue | arrow |
 | Task | List | key | list id | arrow |
-| Assignment | Actor Identity | key | actor id | tag |
-| Assignment | Event Log | journal | assignment events | tag |
 | Credential | Actor Identity | key | actor id | tag |
-| Invitation | Actor Identity | key | actor id | tag |
-| Invitation | Event Log | journal | invitation events | tag |
 | List | Actor Identity | key | actor id | tag |
 | Permissions | Actor Identity | key | actor id | tag |
 | Profile | Actor Identity | key | actor id | tag |
@@ -82,4 +70,3 @@ The app page's own need, no atom's bond and not counted above: permission actor 
 | Task | Event Log | journal | task events | tag |
 | Ordering | Task | key | task id | bond instance 1 |
 | Notification | Actor Identity | key | actor id | bond instance 2 |
-| Assignment | — | glue | claim (bond candidate) | tag |

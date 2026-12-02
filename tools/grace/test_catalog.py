@@ -132,7 +132,7 @@ class Connections(unittest.TestCase):
         self.assertIn("| Bee | — | glue | claim (bond candidate) | tag |", page)
 
     def test_the_todo_app_reproduces_its_hand_tally(self):
-        page = catalog.connections_page(ROOT / "library" / "apps" / "todo" / "index.md", catalog.corpus(ROOT))
+        page = catalog.connections_page(ROOT / "library" / "apps" / "shared-todo" / "index.md", catalog.corpus(ROOT))
         # unit `bonds: the follow-up bond kind, accept grants first` (2026-11-27): accept grants left the glue as the
         # follow-up bond, Permissions' Grant after Invitation's Accept, a green arrow
         # unit `composition: Login dissolved, the first dissolve` (2026-11-28): sign in left the glue as a follow-up
@@ -152,13 +152,23 @@ class Connections(unittest.TestCase):
         self.assertIn("title: atomic weight 14 · lines written 3", page)
         self.assertNotIn("glue: sign in", page)
 
+    def test_todo_for_one_person_is_cut_with_no_glue(self):
+        # unit `app: Todo for one person, cut from Shared Todo` (Scott 2026-12-01 3:24 PM Central): eleven atoms,
+        # no glue, and Permissions' follow-up need meets no offer (Bonds Follow-up 6), so it is listed and no arrow
+        page = catalog.connections_page(ROOT / "library" / "apps" / "todo" / "index.md", catalog.corpus(ROOT))
+        self.assertIn("title: atomic weight 11 · lines written 2", page)
+        self.assertIn("**13 bonds**: 1 follow-up arrow, 3 key arrows, 7 tags (actor id 6, journal 1), and 2 bond "
+                      "instances. **No glue lines.**", page)
+        self.assertIn("Needs no offer of the app's atoms meets: Permissions (follow-up Grant).", page)
+        self.assertNotIn("c_assignment", page)
+
     def test_every_app_gets_one_and_glue_naming_no_atom_is_listed(self):
         # Scott 2026-11-27 11:25 AM Central: "yes every app"
         apps = sorted(p.parent.name for p in (ROOT / "library" / "apps").glob("*/index.md"))
         self.assertEqual(sorted(catalog.CONNECTOR_APPS), apps)
         # unit `app: Recoverable Invocation deleted, it was a test` (Scott 2026-11-28 7:51 AM Central): the to-do
         # app is the one app; a glue line names its atom in the tally
-        page = catalog.connections_page(ROOT / "library" / "apps" / "todo" / "index.md", catalog.corpus(ROOT))
+        page = catalog.connections_page(ROOT / "library" / "apps" / "shared-todo" / "index.md", catalog.corpus(ROOT))
         self.assertIn('  c_assignment -->|"task id"| c_task', page)
         self.assertIn("| Assignment | — | glue | claim (bond candidate) | tag |", page)
 

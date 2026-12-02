@@ -13,7 +13,7 @@ nav_order: 4
 {:toc}
 </details>
 
-**Superseded** by [Shared Todo as an app](../apps/todo/index.md) (2026-11-26): this pattern stays as frozen history and is no longer a source of truth.
+**Superseded** by [Shared Todo as an app](../apps/shared-todo/index.md) (2026-11-26): this pattern stays as frozen history and is no longer a source of truth.
 
 ## Summary
 
@@ -621,7 +621,7 @@ Shared Todo is a wiring of three primitives and not a regulated pattern, so it c
 
 ## Status
 
-`done — 2026-11-21` — see the Ledger. Superseded by [Shared Todo as an app](../apps/todo/index.md) on 2026-11-26, after the app passed Scott's design review: frozen history, no longer a source of truth.
+`done — 2026-11-21` — see the Ledger. Superseded by [Shared Todo as an app](../apps/shared-todo/index.md) on 2026-11-26, after the app passed Scott's design review: frozen history, no longer a source of truth.
 
 <details markdown="block">
 <summary>

@@ -265,7 +265,7 @@ def bond_graph(root: Path, data: dict | None = None) -> list[str]:
 # Unit `site: an app's connector diagram, generated — the to-do app first` (Scott 2026-11-27 10:56 AM Central,
 # "Yes,"): an app page's connector diagram is generated from the same bond lines, never drawn by hand. Every render
 # change is pretested on one page; Scott 2026-11-27 11:25 AM Central, on the pretest: "yes every app".
-CONNECTOR_APPS = ("todo",)
+CONNECTOR_APPS = ("shared-todo", "todo")
 GLUE_LINE = re.compile(r"^([a-z][\w ]*?): (.+?)\s*\{birth: ([^}]+)\}\s*$")
 
 
@@ -409,9 +409,9 @@ def render_connections(c: dict, app_title: str) -> str:
     L += ["## Tally", "",
           f"**{total} bond{'s' if total != 1 else ''}**: " + ", ".join(parts + [tag_part])
           + f", and {len(c['instances'])} bond instance{'s' if len(c['instances']) != 1 else ''}. "
-          + f"**{len(c['glue'])} glue line{'s' if len(c['glue']) != 1 else ''}**, which "
-          + ("are not bonds: " if len(c['glue']) != 1 else "is not a bond: ")
-          + ", ".join(g["name"] for g in c["glue"]) + ".", ""]
+          + (f"**{len(c['glue'])} glue line{'s' if len(c['glue']) != 1 else ''}**, which "
+             + ("are not bonds: " if len(c['glue']) != 1 else "is not a bond: ")
+             + ", ".join(g["name"] for g in c["glue"]) + "." if c["glue"] else "**No glue lines.**"), ""]
     unplaced = [g["name"] for g in c["glue"] if not g["atoms"]]
     if unplaced:
         L += [f"{len(unplaced)} of the glue lines name none of the app's atoms by name (`<Atom>'s`), so the diagram "
