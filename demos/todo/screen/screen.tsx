@@ -24,13 +24,17 @@ const ui = {
   primary: "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 h-9 px-4 py-2",
   destructive: "bg-destructive text-white shadow-xs hover:bg-destructive/90 h-9 px-4 py-2",
   outline: "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 h-9 px-4 py-2",
-  ghostSm: "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 h-8 gap-1.5 px-3",
+  ghostIcon: "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 size-11",
+  // Checkbox's box, drawn inside a 44px button (the touch target): its focus and off variants read the button
+  // (group-), and data-state sits on the box as Radix puts it on the Indicator.
+  checkTarget: "group inline-flex size-11 shrink-0 items-center justify-center rounded-md outline-none touch-manipulation disabled:cursor-not-allowed",
+  checkbox: "border-input dark:bg-input/30 data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground dark:data-[state=checked]:bg-primary data-[state=checked]:border-primary group-focus-visible:border-ring group-focus-visible:ring-ring/50 group-focus-visible:ring-[3px] flex items-center justify-center size-4 shrink-0 rounded-[4px] border shadow-xs transition-shadow group-disabled:opacity-50",
   input: "placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground dark:bg-input/30 border-input h-9 w-full min-w-0 rounded-md border bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive touch-manipulation",
   card: "bg-card text-card-foreground flex flex-col gap-6 rounded-xl border py-6 shadow-sm",
   cardHeader: "grid auto-rows-min items-start gap-1.5 px-6",
   cardTitle: "leading-none font-semibold",
   cardContent: "px-6",
-  item: "flex flex-wrap items-center gap-4 rounded-md border border-border p-4 text-sm transition-colors",
+  item: "flex items-center gap-1 rounded-md border border-border p-1 text-sm transition-colors",
 };
 
 /** What a refusal says (Execution Contract: a failure says what happened and what to do next). The first is the one
@@ -74,19 +78,29 @@ async function tasksPiece(s: Screen, listId: string, message?: string) {
   );
 }
 
+/** A task's row: a checkbox, the task's words, an X, and nothing else (Scott, 2026-12-01 8:17 PM Central: "Usually a
+ *  checkbox and X"). The checkbox is the Complete form's own button, so it works with no script; a done task's box
+ *  is checked and off, since Task never reopens a done task. The X only opens the confirm dialog. */
 function TaskItem({ t, listId, piece }: { t: any; listId: string; piece: string }) {
   const done = t.state.tag === "done";
+  const state = done ? "checked" : "unchecked";
   const confirmId = `confirm-delete-${t.taskId}`;
   return (
     <li class={ui.item} data-task={t.taskId}>
-      <span class={`flex-1 ${done ? "line-through text-muted-foreground" : ""}`}>{t.description}</span>
-      {done ? <span class="text-muted-foreground text-xs">Done</span> : (
-        <form method="post" action={`/tasks/${t.taskId}/complete?list=${listId}`}
-              fx-action={`/tasks/${t.taskId}/complete?list=${listId}`} fx-method="post" fx-target={`#${piece}`}>
-          <button class={`${ui.button} ${ui.outline}`}>Complete</button>
-        </form>
-      )}
-      <button type="button" class={`${ui.button} ${ui.ghostSm}`} commandfor={confirmId} command="show-modal">Delete</button>
+      <form method="post" action={`/tasks/${t.taskId}/complete?list=${listId}`}
+            fx-action={`/tasks/${t.taskId}/complete?list=${listId}`} fx-method="post" fx-target={`#${piece}`}>
+        <button role="checkbox" aria-checked={done ? "true" : "false"} aria-label={`Complete: ${t.description}`}
+                class={ui.checkTarget} disabled={done}>
+          <span data-state={state} class={ui.checkbox} aria-hidden="true">
+            {done ? <svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg> : ""}
+          </span>
+        </button>
+      </form>
+      <span class={`flex-1 min-w-0 break-words${done ? " line-through text-muted-foreground" : ""}`}>{t.description}</span>
+      <button type="button" class={`${ui.button} ${ui.ghostIcon}`} aria-label={`Delete: ${t.description}`}
+              commandfor={confirmId} command="show-modal">
+        <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+      </button>
       <dialog id={confirmId} aria-labelledby={`${confirmId}-title`} class={`${ui.card.replace("flex flex-col", "open:flex open:flex-col")} m-auto max-w-sm backdrop:bg-black/50`}>
         <h2 id={`${confirmId}-title`} class={`${ui.cardHeader} ${ui.cardTitle}`}>Delete this task?</h2>
         <p class={`${ui.cardContent} text-sm text-muted-foreground`}>{t.description}</p>

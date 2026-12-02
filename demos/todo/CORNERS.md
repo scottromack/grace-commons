@@ -25,7 +25,7 @@ The render has not run, so no finding or preference yet; they come with the buil
     stand-in: the database's wire driver ← postgres (npm) 4.1.1 over XTDB's Postgres wire port · passes 102 of 102 atom tests (Task) · replace when: a driver of our own speaks the store contract, or XTDB's own client does
     stand-in: Task's journal need (Operation 48, Operation 53) ← a journal table the store keeps (`tasks_journal`), each record appended in the action's own commit · passes 102 of 102 atom tests (Task) · replace when: Event Log is wired to the store and its offer takes the append
     stand-in: the generator (Hydra modules to TypeScript) ← Hydra at upstream main 1ad7c1b (2026-11-28), its kernel and TypeScript coder generated from its own dist/json; npm 0.18.1 prints Task byte for byte the same · passes 102 of 102 atom tests (Task) · replace when: a later head builds every atom with its tests passing, which moves the pin
-    stand-in: the page's partial update (a piece of the page asked for and swapped in its place, no whole page loaded again) ← fixi.js 0.9.4 (3,473 bytes, no build step) · passes 8 of 8 screen tests and the browser drive of the trial · replace when: the browser does a partial swap from HTML attributes alone, or a piece of our own lowered from Contact Layer does it
+    stand-in: the page's partial update (a piece of the page asked for and swapped in its place, no whole page loaded again) ← fixi.js 0.9.4 (3,473 bytes, no build step) · passes 11 of 11 screen tests and the browser drive of the trial · replace when: the browser does a partial swap from HTML attributes alone, or a piece of our own lowered from Contact Layer does it
 
 ## AI-built
 

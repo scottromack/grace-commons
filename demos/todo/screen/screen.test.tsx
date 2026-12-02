@@ -1,5 +1,6 @@
 // ai-built: the list page's tests (screen.sdd), run on the memory store through the runner: the whole page and its
-// piece, the pessimistic reply, the refusal Scott named, the confirm, and the wrapper-div rule.
+// piece, the pessimistic reply, the refusal Scott named, the confirm, a task's row (a checkbox and an X), and the
+// wrapper-div rule.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MemoryStore } from "../store/memory.js";
@@ -19,7 +20,10 @@ async function seeded(store: Store = new MemoryStore()) {
 const FX = { "FX-Request": "true" };
 const post = (app: any, path: string, body: Record<string, string> = {}, headers: Record<string, string> = FX) =>
   app.request(path, { method: "POST", body: new URLSearchParams(body), headers });
-const items = (html: string) => [...html.matchAll(/<li[^>]*><span[^>]*>([^<]*)</g)].map((m) => m[1]);
+const items = (html: string) => [...html.matchAll(/<li[^>]*>.*?<\/form><span[^>]*>([^<]*)</gs)].map((m) => m[1]);
+/** A task's row as the eye meets it: the li's content with its closed dialog left out. */
+const row = (html: string, id: string) =>
+  new RegExp(`<li[^>]*data-task="${id}">(.*?)<dialog`, "s").exec(html)![1];
 const status = (html: string) => /role="status"[^>]*>([^<]*)</.exec(html)?.[1];
 
 test("the whole page: the list's name, its tasks in the read's order, installable, no React, no div", async () => {
@@ -81,6 +85,44 @@ test("delete asks first in a dialog of its own, opened and closed with no script
   assert.match(page, new RegExp(`commandfor="confirm-delete-${bread}" command="close"`));
   const html = await (await post(app, `/tasks/${bread}/delete?list=${L}`)).text();
   assert.deepEqual(items(html), ["Milk"]);
+});
+
+test("a task's row is a checkbox, the task's words and an X, in that order, and nothing else", async () => {
+  const { app, L, milk } = await seeded();
+  const r = row(await (await app.request(`/lists/${L}`)).text(), milk);
+  assert.match(r, new RegExp(
+    `^<form method="post" action="/tasks/${milk}/complete\\?list=${L}"[^>]*>` +
+    `<button role="checkbox" aria-checked="false" aria-label="Complete: Milk"[^>]*>.*?</button></form>` +
+    `<span[^>]*>Milk</span>` +
+    `<button type="button"[^>]*aria-label="Delete: Milk"[^>]*command="show-modal"><svg[^>]*aria-hidden="true">.*?</svg></button>$`, "s"));
+  assert.doesNotMatch(r, />Done<|>Complete<|>Delete</);
+});
+
+test("the checkbox posts Complete with no script, and a done task's box is checked and off", async () => {
+  const { app, L, milk, bread } = await seeded();
+  const before = await (await app.request(`/lists/${L}`)).text();
+  assert.doesNotMatch(row(before, milk), /<button role="checkbox"[^>]*type=/);
+  assert.doesNotMatch(row(before, milk), /<button role="checkbox"[^>]*disabled=""/);
+  const plain = await post(app, `/tasks/${milk}/complete?list=${L}`, {}, {});
+  assert.equal(plain.status, 303);
+  assert.equal(plain.headers.get("location"), `/lists/${L}`);
+  const after = await (await app.request(`/lists/${L}`)).text();
+  assert.match(row(after, milk), /<button role="checkbox" aria-checked="true" aria-label="Complete: Milk"[^>]*disabled=""><span data-state="checked"/);
+  assert.match(row(after, milk), /line-through[^>]*>Milk</);
+  assert.match(row(after, bread), /<button role="checkbox" aria-checked="false"[^>]*><span data-state="unchecked"/);
+});
+
+test("the X posts nothing: only the dialog's Delete posts the delete", async () => {
+  const { app, L, milk } = await seeded();
+  const page = await (await app.request(`/lists/${L}`)).text();
+  const r = row(page, milk);
+  assert.equal([...r.matchAll(/<form /g)].length, 1);
+  assert.doesNotMatch(r, /\/delete/);
+  const posts = [...page.matchAll(new RegExp(`<dialog id="confirm-delete-${milk}".*?</dialog>`, "gs"))].map((m) => m[0]);
+  assert.equal(posts.length, 1);
+  assert.match(posts[0], new RegExp(`<form[^>]*action="/tasks/${milk}/delete\\?list=${L}"`));
+  assert.equal([...page.matchAll(new RegExp(`/tasks/${milk}/delete`, "g"))].length, 2);
+  assert.deepEqual(items(await (await app.request(`/lists/${L}`)).text()), ["Milk", "Bread"]);
 });
 
 test("a call that gets no answer says so and shows the list as read", async () => {
