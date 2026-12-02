@@ -48,6 +48,22 @@ Entries that record a round or a migration rather than a turn the pattern took.
 
 - **2026-09-15 — Capability requirement 1, moved from Operation.** What the deployment supplies, which is what the family means. The rule stood under `Operation` — one action's rules — while naming no action, because this spec was migrated before the standard family had a home in an atom; the five atoms migrated a day later put the same obligation here. The words are the words the rule carried (council read 76).
 
+## Deleted rules
+
+The spec's tombstones that are not on the page (GRACE-lang Term tombstone): each `Deleted:` line byte for byte, under the heading it stood under there. A tombstone carries no obligation, and each still reserves its label: no rule of [Actor Identity](./actor-identity.idd) may carry it again. The page's earlier tombstones stand on the page.
+
+### What people do › Attest
+
+```
+Deleted: Operation 10. Execution Contract Read 4 owns it.
+```
+
+### What people do › Mint Actor Id
+
+```
+Deleted: Operation 45. Execution Contract Read 4 owns it.
+```
+
 ## Gate history
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
