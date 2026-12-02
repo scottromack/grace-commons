@@ -243,7 +243,60 @@ def main() -> int:
     pcode = [r for r in pres if r["kind"] == "code"]
     check("Permissions resolves every code-bearing rule", len(pcode) == 27
           and all(r["verdict"] == "resolved" for r in pcode), [(r["label"], r.get("phrase")) for r in pcode if r["verdict"] != "resolved"])
-    n_tests = 60
+    # an app page (unit `tooling: the resolver reads an app page's actions and gates`): its actions are the rows of its
+    # Actions table and each row's atom calls; the gate form; the checks and the answers the first slice needs
+    apage = ROOT / "library" / "apps" / "todo" / "index.md"
+    check("an app page is one by its Actions table, and an atom page is not",
+          R.is_app_page(apage.read_text(encoding="utf-8")) and not R.is_app_page(PAGE.read_text(encoding="utf-8")), None)
+    alx = R.build_app_lexicon(apage)
+    names = list(alx.actions)
+    dl = [(c.atom, c.action) for c in alx.actions["delete list"].calls]
+    check("an app's actions are its table's rows, each with its atom calls in the row's order",
+          len(names) == 17 and names[0] == "make list"
+          and dl == [("Ordering", "Read Order"), ("Task", "Delete"), ("List", "Delete List")], (names, dl))
+    rc, _ = R.row_calls("Ordering's Move Item (App check 1), counted in the sequence Ordering's Read Order gives", alx.atoms)
+    check("a call named in a noun's relative clause is no call of the row", [(c.atom, c.action) for c in rc]
+          == [("Ordering", "Move Item")], rc)
+    apre = json.loads(subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(apage)],
+                                     capture_output=True, text=True, check=True).stdout)
+    ares = {r["label"]: r for r in R.run(apage, apre)}
+    p1 = ares["App permission 1"]
+    check("the gate: its actions, its standing, the scope's bytes, what it is on and the call it asks",
+          p1.get("form") == "gate" and len(p1["actions"]) == 6 and p1["standing"] == "author"
+          and p1["scope"] == "<list id>:author" and p1["on"]["by"] == "list id"
+          and (p1["asks"]["atom"], p1["asks"]["action"]) == ("Permissions", "Permitted"), p1)
+    p3 = ares["App permission 3"]
+    check("MUST NOT gate: the actions ungated", p3.get("form") == "ungated" and "make list" in p3["actions"], p3)
+    cov = R.gate_cover(alx, list(ares.values()))
+    less = R.gate_cover(alx, [r for r in ares.values() if r["label"] != "App permission 3"])
+    twice = R.gate_cover(alx, list(ares.values()) + [{**p1, "label": "again"}])
+    check("every action gated or ungated by exactly one rule, and the ones that are not named",
+          cov["none"] == [] and cov["twice"] == [] and "make list" in less["none"] and "rename list" in twice["twice"],
+          (cov["none"], less["none"], twice["twice"]))
+    c1 = ares["App check 1"]
+    check("a check confirms an atom call's answer: its inputs from the call and a Term, the record it answers",
+          c1.get("form") == "confirm" and c1["call"] == {"atom": "Task", "action": "Read"}
+          and c1["inputs"]["list id"] == {"from": "the call"} and c1["inputs"]["window"]["term"] == "one week"
+          and c1["answers"]["record carrying"] == "task id", c1)
+    c8, c5 = ares["App check 8"], ares["App check 5"]
+    check("a check's refusal: where the call answers none, or where another check's read answers a state",
+          c8.get("refusal") == "not-known" and c8["where"]["answers"] == {"arm": "none"}
+          and c5["where"] == {"read of": "App check 1", "record": "task", "state": "done"}, (c8, c5))
+    a3 = ares["App answer 3"]
+    check("an action that writes answers its first writing call's answer, the rules' exceptions out",
+          a3.get("form") == "answer of a call" and a3["per action"]["make list"]["answer of"] == ["List", "Make List"]
+          and a3["per action"]["add task"]["whether or not it writes"] is True and "request sign up" in a3["but"]
+          and "sign in" in a3["actions"], a3)
+    a1 = ares["App answer 1"]
+    check("a rule needing a choice the page makes in no form stops and names it",
+          a1["verdict"] == "stop" and a1["phrase"] == "the action" and "prose" in a1["why"], a1)
+    try:
+        R.call_args(R.Call("Task", "Read", 0), "of the description the call carries".split(), alx)
+        stopped = False
+    except R.Stop:
+        stopped = True
+    check("an input no input of the atom's action reads stops", stopped, None)
+    n_tests = 72
     print(f"test_resolve: {n_tests - len(problems)} of {n_tests} pass")
     for p in problems:
         print("  " + p)

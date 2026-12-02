@@ -3,6 +3,7 @@
 (assets/design/lowering-task.md, *One action, one function*; unit `build: Task lowers by form`, step 3).
 
     python3 tools/grace/group.py library/atoms/task.idd [--json]
+    python3 tools/grace/group.py library/apps/todo/index.md [--json]     (an app page: group_app)
 
 Each code-bearing rule that resolve.py resolved goes to every action its subject names, in one role:
   read     the addressed record, read inside the transaction (Execution Contract Database 1, 2; Read 1)
@@ -122,10 +123,62 @@ def group(page: Path, pretest: dict) -> dict:
     return out
 
 
+def group_app(page: Path, pretest: dict) -> dict:
+    """An app page's actions, one each, in its Actions table's order: the atom calls its row names, in the row's order;
+    its gate (or `ungated`); the checks and the answers whose rules name it, in the page's order; and the rules that
+    name it but stopped. A stopped rule whose subject names no action of the table is listed once, under `stopped`."""
+    lx = R.build_app_lexicon(page)
+    res = R.run_app(page, pretest)
+    trees = {r["label"]: R.parse_tree(r["tree"]) for r in pretest["rows"] if r.get("tree")}
+    out = {a.name: {"calls": [f"{R.possessive(c.atom)} {c.action}" for c in a.calls], "gate": None,
+                    "check": [], "answer": [], "stopped": []} for a in lx.actions.values()}
+    loose = []
+    for r in res:
+        if r["kind"] != "code":
+            continue
+        if r["verdict"] != "resolved":
+            t = trees[r["label"]]
+            subj = t[2] if t[0] == "RIf" else t[1]
+            acts = R.app_subject(R.app_words(subj[1]), lx) if subj[0] == "SAtom" else None
+            stop = {"label": r["label"], "phrase": r["phrase"], "why": r["why"]}
+            for a in acts or []:
+                out[a]["stopped"].append(stop)
+            if not acts:
+                loose.append(stop)
+            continue
+        for a in r["actions"]:
+            g = out[a]
+            if r["form"] in ("gate", "ungated"):
+                g["gate"] = {"label": r["label"], **({"scope": r["scope"], "asks": r["asks"]} if r["form"] == "gate"
+                                                     else {"ungated": True})}
+            elif r["form"] in ("confirm", "refuse where"):
+                g["check"].append({"label": r["label"], "form": r["form"]})
+            else:
+                g["answer"].append({"label": r["label"], "form": r["form"]})
+    return {"actions": out, "stopped": loose}
+
+
 def main(argv: list[str]) -> int:
     page = Path(argv[1])
     p = subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(page)],
                        capture_output=True, text=True, check=True)
+    if R.is_app_page(page.read_text(encoding="utf-8")):
+        g = group_app(page, json.loads(p.stdout))
+        if "--json" in argv:
+            print(json.dumps(g, indent=1, ensure_ascii=False))
+            return 0
+        for a, x in g["actions"].items():
+            gate = x["gate"]
+            print(f"{a}: {' ; '.join(x['calls'])}")
+            print(f"  gate    " + ("none" if not gate else gate["label"] + (" (ungated)" if gate.get("ungated") else f" {gate['scope']}")))
+            for k in ("check", "answer"):
+                if x[k]:
+                    print(f"  {k:7} " + ", ".join(i["label"] for i in x[k]))
+            for s in x["stopped"]:
+                print(f"  stopped {s['label']}: {s['phrase']!r}")
+        for s in g["stopped"]:
+            print(f"stopped {s['label']}: {s['phrase']!r}")
+        return 0
     g = group(page, json.loads(p.stdout))
     if "--json" in argv:
         print(json.dumps(g, indent=1))
