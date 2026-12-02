@@ -68,6 +68,7 @@ Deleted: Operation 45. Execution Contract Read 4 owns it.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-02 — Final Critique 27, a delta round, frozen at 96fa0289 — foundational count 1, not clean
 - 2026-12-02 — Final Critique 26, a delta round, frozen at 39ec5b61 — foundational count 1, not clean
 - 2026-11-30 — Final Critique 25, a delta round, frozen at e50667c0 — foundational count 0, clean
 - 2026-11-28 — Final Critique 24, a delta round, frozen at f6d1e31a — foundational count 0, clean
