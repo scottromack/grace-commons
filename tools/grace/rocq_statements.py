@@ -64,7 +64,9 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 import resolve as R  # noqa: E402
 import group as G  # noqa: E402
+import lower_types as LT  # noqa: E402
 from lower_types import camel, lower_camel  # noqa: E402
+from lower_actions import NUMBERS  # noqa: E402
 
 FORM = "IF <condition> THEN [Action] MUST answer <refusal>"
 EFFECT = "[Action] MUST <effect>"
@@ -106,6 +108,7 @@ class Printed:
         self.names: set[str] = set()
         self.field_type: dict[str, str] = {}         # qualified field accessor -> its printed type
         self.ctors: dict[str, list[str]] = {}        # qualified inductive type -> its qualified constructors
+        self.ctor_arg: dict[str, str] = {}           # qualified constructor -> the type of its one argument
         for m, q in self.mods.items():
             p = root / "grace" / f"{m}.v"
             if not p.exists():
@@ -121,6 +124,8 @@ class Printed:
                     self.field_type[f"{q}.{fn}"] = ft.strip()
             for ind, body in re.findall(r"^Inductive (\w+) : Type :=\n(.*?)\.\n", t, re.M | re.S):
                 cs = [f"{q}.{c}" for c in re.findall(r"^\| (\w+) :", body, re.M)]
+                for c, at in re.findall(r"^\| (\w+) : forall \(_ : ([^()]+?)\) , \w+$", body, re.M):
+                    self.ctor_arg[f"{q}.{c}"] = at.strip()
                 self.names.add(f"{q}.{ind}")
                 self.names |= set(cs)
                 self.ctors[f"{q}.{ind}"] = cs
@@ -183,6 +188,10 @@ class Printer:
         self.addressed = lower_camel(self.lx.record)
         self.key = self.lx.key
         text = R.above_status(page.read_text(encoding="utf-8"))
+        self.page_text = text
+        # an owner's rows, one for each <noun> (lower_types.per_rows), named as the lowering prints them
+        self.rows = {k: {"type": f"{self.ns}.{camel(k[0])}{camel(k[1])}", "tag": lower_camel(f"{k[0]} {k[1]}"),
+                         "write": f"Write_{camel(k[0])}{camel(k[1])}"} for k in LT.per_rows(self.lx)}
         lines = {m.group(1): i for i, l in enumerate(text.splitlines(), 1)
                  if (m := re.match(r"^([A-Z][\w ]*? \d+): ", l))}
         rule_text = {m.group(1): m.group(2) for m in re.finditer(r"^([A-Z][\w ]*? \d+): (.+)$", text, re.M)}
@@ -295,7 +304,50 @@ class Printer:
         if s == "constant" and d.get("constant") == "allocated":     # the host allocates it at the seam, into the read
             acc = self.pr.need(f"{self.seam}.read_allocated{camel(d['field'])}")
             return f"({acc} read)"
+        if s == "constant" and d.get("constant") == "supplied":      # the app supplies it at the seam, into the read
+            acc = self.pr.need(f"{self.seam}.read_{lower_camel(d['term'])}")
+            return f"({acc} read)"
+        if s == "field" and d.get("per") and "of" in d:
+            return self.row_value(d, env)
         raise Unstated(f"no statement form for the {s} shape {sh.get('text')!r}")
+
+    def row(self, d: dict) -> tuple[dict, str, str, str]:
+        """The <owner>'s row for one <noun> a field is kept in: its names, the printed type, the <noun>'s accessor and
+        the field's."""
+        key = (d.get("owner"), d.get("per"))
+        if key not in self.rows:
+            raise Unstated(f"a field of {d.get('owner')!r} kept per {d.get('per')!r}, in no row the lowering prints")
+        r = self.rows[key]
+        t = self.pr.need(r["type"])
+        noun = self.pr.need(f"{self.ns}.{r['tag']}_{lower_camel(self.lx.fields[d['per']])}")
+        acc = self.pr.need(f"{self.ns}.{r['tag']}_{lower_camel(self.lx.fields[d['field']])}")
+        return r, t, noun, acc
+
+    def row_value(self, d: dict, env: dict) -> str:
+        """`the <field> of <phrase>`, a field of the <owner>'s row for one <noun> (lower_types.per_rows): the first row
+        the read holds whose <noun> is the phrase, or, where none does, the number the page begins the field at
+        (`... MUST begin the <field> of EVERY <noun> at <n>`), as the lowering reads it. The statement names it, and
+        says what it is in a hypothesis: one of the two, as the read holds the row or not."""
+        r, t, noun, acc = self.row(d)
+        m = re.search(rf"^([A-Z][\w ]*? \d+): .*?MUST begin the {re.escape(d['field'])} of EVERY {re.escape(d['per'])} "
+                      r"at (\w+)\.$", self.page_text, re.M)
+        if not (m and m.group(2) in NUMBERS):
+            raise Unstated(f"no rule begins the {d['field']} of a {d['per']} at a number the lowering reads")
+        rows = f"{self.pr.need(self.seam + '.read_' + r['tag'] + 's')} read"
+        of = self.value(d["of"], env)
+        name = lower_camel(d["field"])
+        have = env.setdefault("rows", {})
+        if name in have:
+            if have[name][0] != of:
+                raise Unstated(f"two rows of the {d['field']} in one call")
+            return name
+        why = (f"the {d['field']} of {d['of'].get('text')}: the first row of the read's {r['tag']}s that carries it, "
+               f"or, where none does, {m.group(2)} ({m.group(1)})")
+        h = (f"(exists (row_before row_after : list {t}) (row : {t}), {rows} = row_before ++ row :: row_after /\\ "
+             f"Forall (fun r : {t} => {noun} r <> {of}) row_before /\\ {noun} row = {of} /\\ {name} = {acc} row) \\/ "
+             f"(Forall (fun r : {t} => {noun} r <> {of}) ({rows}) /\\ {name} = {NUMBERS[m.group(2)]}%Z)")
+        have[name] = (of, f"({name} : {self.pr.field_type[acc]})", why, h)
+        return name
 
     # ---- conditions, as Rocq propositions: (positive, negated) ---------------------------------------------
     def clause(self, c: dict, env: dict) -> tuple[str, str]:
@@ -311,6 +363,13 @@ class Printer:
                 pos, neg = f"{a} = {b}", f"{a} <> {b}"
                 return (pos, neg) if op == "Equals" else (neg, pos)
             if op in ("Exceeds", "NotExceeds") and right["shape"] == "constant" and rd.get("bound") \
+                    and self.bytes_input(left):
+                # a bound on bytes counts them, by the runtime's byte count (lower_actions.py, the byte layer)
+                a = f"{self.rt('byteLength')} rt {self.value(left, env)}"
+                b = self.value(right, env)
+                pos, neg = f"({a} > {b})%Z", f"({a} <= {b})%Z"
+                return (pos, neg) if op == "Exceeds" else (neg, pos)
+            if op in ("Exceeds", "NotExceeds") and right["shape"] == "constant" and rd.get("bound") \
                     and re.search(r"\blength\b", rd.get("term", "")):
                 a = f"Z.of_nat (String.length {self.value(left, env)})"
                 b = self.value(right, env)
@@ -320,6 +379,24 @@ class Printer:
         if "pred" in c:
             p = c["pred"]
             d = p.get("detail") or {}
+            od = d.get("of", {}).get("detail") or {}
+            if d.get("predicate") in ("malformed", "omitted") and self.bytes_input(d["of"]):
+                # the byte layer's tests, where the input is a sequence of bytes (lower_actions.py)
+                piece = "isMalformedBytes" if d["predicate"] == "malformed" else "isOmittedBytes"
+                t = f"{self.rt(piece)} rt {self.value(d['of'], env)}"
+                pos, neg = f"{t} = true", f"{t} = false"
+                return (neg, pos) if d.get("negated") else (pos, neg)
+            if d.get("predicate") == "empty" and self.bytes_input(d["of"]):
+                # an empty sequence of bytes holds none, by the runtime's byte count
+                t = f"{self.rt('byteLength')} rt {self.value(d['of'], env)}"
+                pos, neg = f"({t} = 0)%Z", f"({t} <> 0)%Z"
+                return (neg, pos) if d.get("negated") else (pos, neg)
+            if d.get("predicate") == "malformed" and od.get("constant") == "supplied" \
+                    and "malformed" in self.lx.terms.get(od.get("term", ""), ""):
+                # a value the app supplies at the seam, whose Term says what makes it malformed: its own test
+                t = f"{self.rt('isMalformed' + camel(od['term']))} rt {self.value(d['of'], env)}"
+                pos, neg = f"{t} = true", f"{t} = false"
+                return (neg, pos) if d.get("negated") else (pos, neg)
             if d.get("predicate") == "malformed" and d["of"]["shape"] == "input":
                 t = f"{self.rt('isMalformed')} rt {self.value(d['of'], env)}"
                 pos, neg = f"{t} = true", f"{t} = false"
@@ -339,6 +416,12 @@ class Printer:
                 return (f"~ ({pos})", pos) if d.get("negated") else (pos, f"~ ({pos})")
             raise Unstated(f"no statement form for the predicate {p.get('text')!r}")
         raise Unstated(f"no statement form for the clause {json.dumps(c)[:80]}")
+
+    def bytes_input(self, sh: dict) -> bool:
+        """An input whose field is a sequence of bytes (lower_types.field_type), which the lowering tests and counts
+        by the runtime's byte layer."""
+        i = (sh.get("detail") or {}).get("input")
+        return sh.get("shape") == "input" and i in self.lx.fields and LT.field_type(self.lx, i) == {"literal": "binary"}
 
     def matches(self, d: dict, env: dict) -> str:
         """`X matches a <record> in the <set> of Y`: a record the read holds, in the set Term <set> defines, whose
@@ -391,6 +474,27 @@ class Printer:
             and not d.get("state") and list((d.get("where") or {}).keys()) == [self.key] \
             and (d["where"][self.key].get("detail") or {}).get("input") == self.key
 
+    def carries_key_with(self, c: dict) -> dict | None:
+        """`a <record> of ... carries the <key>`, the key the call carries and another field, as the whole condition:
+        the other fields, read on the record the call addresses (the lookup by key, as every statement reads the record
+        a condition names). Reading it as any record carrying them differs only where two records carry one key."""
+        d = (c.get("pred") or {}).get("detail") or {}
+        where = d.get("where") or {}
+        if d.get("predicate") != "exists" or d.get("negated") or d.get("record") != self.lx.record or d.get("state") \
+                or self.key not in where or len(where) < 2 or (where[self.key].get("detail") or {}).get("input") != self.key:
+            return None
+        return {f: v for f, v in where.items() if f != self.key}
+
+    def arm_field(self, atype: str, fld: str) -> tuple[str, str] | None:
+        """The arm of an answer type whose one argument is a record carrying the field, and that field's accessor."""
+        for ctor in self.pr.ctors.get(atype, []):
+            argt = self.pr.ctor_arg.get(ctor, "")
+            mod, _, short = argt.rpartition(".")
+            acc = f"{mod}.{short[:1].lower()}{short[1:]}_{lower_camel(self.lx.fields.get(fld, ''))}"
+            if short and acc in self.pr.names:
+                return ctor, acc
+        return None
+
     def arm_record(self, act: R.Action, arm: str, fields: list[str]) -> str:
         """The printed record an answer's arm carries, built from the addressed record's fields, in the printed order."""
         name = f"{camel(act.name)}{camel(arm)}"
@@ -420,14 +524,8 @@ class Printer:
     # ---- one statement --------------------------------------------------------------------------------
     def statement(self, rule: Rule) -> Statement:
         act = rule.action
-        fn = lower_camel(act.name)
-        self.pr.need(f"{self.svc}.{fn}")
-        params = self.pr.params(fn)
+        fn, params = self.function(act)
         names = [n for n, _ in params]
-        want = ["rt", "read"] + [lower_camel(i) for i in act.inputs]
-        if names != want:
-            raise Unstated(f"the printed {fn} takes ({', '.join(names)}), where the signature gives "
-                           f"({', '.join(want)})")
         env: dict = {"params": set(names)}
         rej = self.pr.need(f"{self.seam}.{camel(act.name)}Rejection_{camel(rule.member)}")
         earlier = self.guards_of(act, before=rule.member)
@@ -583,7 +681,10 @@ class Printer:
         some = f"(exists {w} : {self.rec_t}, In ({rec} {w}) ({ws}))"
         concl: list[str] = []
         what = ""
-        if verb in ("stand", "leave"):
+        if verb in ("replace", "give", "stamp", "leave") and objs and objs[0]["shape"] == "field" \
+                and (objs[0].get("detail") or {}).get("per"):
+            concl, what = self.row_effect(verb, objs, env, ws)
+        elif verb in ("stand", "leave"):
             mem = objs[-1]["detail"]
             sf = mem.get("sets")
             prop = f"{self.fld(sf, w)} = ({self.member({'member': mem['member'], 'of': sf})})"
@@ -604,8 +705,11 @@ class Printer:
             what = f"every {self.lx.record} the call writes carries the {f0['field']} it is given, and it writes one at least"
         elif verb == "record":
             src = objs[-1]
-            base = ((src.get("detail") or {}).get("of") or {}).get("detail", {}).get("input") \
-                if src["shape"] == "derived" else (src.get("detail") or {}).get("input")
+            sd = src.get("detail") or {}
+            if src["shape"] == "field" and sd.get("per") and sd.get("names") in self.lx.fields:
+                base = sd["names"]      # the record's field the row's number names (`the next sequence number of ...`)
+            else:
+                base = (sd.get("of") or {}).get("detail", {}).get("input") if src["shape"] == "derived" else sd.get("input")
             if base not in self.lx.fields:
                 raise Unstated(f"a record carrying {src.get('text')!r}, no field")
             acc = self.fld(base, w)
@@ -663,8 +767,9 @@ class Printer:
         if (env.get("reads_addressed") or verb in ("take out",) and bound) and not bound:
             hyps += self.bind()
             bound = True
+        rows = list(env.get("rows", {}).values())
         seen, hs = set(), []
-        for why, h in hyps + own:
+        for why, h in hyps + own + [(w_, h_) for _, _, w_, h_ in rows]:
             if h in seen:
                 continue
             seen.add(h)
@@ -672,6 +777,7 @@ class Printer:
         binders = " ".join(f"({n} : {t})" for n, t in params)
         if bound:
             binders += f" (before after : list {self.rec_t}) ({self.addressed} : {self.rec_t})"
+        binders += "".join(f" {b}" for _, b, _, _ in rows)
         name = re.sub(r"\W+", "_", er["label"].lower()) + ("" if len(er["acts"]) == 1 else "_" + re.sub(r"\W+", "_", act.name.lower()))
         call = " ".join(["rt", "read"] + [lower_camel(i) for i in act.inputs])
         lines = [f"(* {er['label']}{'' if len(er['acts']) == 1 else ', for [' + act.name + ']'}: {er['text']} *)",
@@ -687,6 +793,38 @@ class Printer:
         lines.append("      " + " /\\\n      ".join(concl) + ".")
         return Statement(er["label"] + ("" if len(er["acts"]) == 1 else f" [{act.name}]"), name, "\n".join(lines),
                          act.name, verb, [h for _, h in hs] + concl)
+
+    def row_effect(self, verb: str, objs: list[dict], env: dict, ws: str) -> tuple[list[str], str]:
+        """An effect on a field of the <owner>'s row for one <noun>. Replace (give, stamp) the field of the row of a
+        phrase with a value: the call writes a row of the phrase, and every row of the phrase it writes carries the
+        value. Leave the field of EVERY <noun> other than a phrase: every row the call writes for another <noun> is
+        one the read holds, unchanged. A value the page defines `of a <noun>, (<field> + <n>)` (GRACE-lang Closed
+        vocabulary 9) is that sum on the <noun>'s row value, as the lowering reads it."""
+        d = objs[0]["detail"]
+        r, t, noun, acc = self.row(d)
+        wc, w = self.pr.need(f"{self.seam}.{r['write']}"), "w"
+        if verb == "leave" and d.get("every") and d.get("except"):
+            ex = self.value(d["except"], env)
+            rows = f"{self.pr.need(self.seam + '.read_' + r['tag'] + 's')} read"
+            return ([f"(forall {w} : {t}, In ({wc} {w}) ({ws}) -> {noun} {w} <> {ex} -> In {w} ({rows}))"],
+                    f"every row the call writes for a {d['per']} other than {d['except'].get('text')} is one the read "
+                    "holds, unchanged")
+        if verb in ("replace", "give", "stamp") and "of" in d and len(objs) == 2:
+            of = self.value(d["of"], env)
+            src, sd = objs[1], objs[1].get("detail") or {}
+            m = re.match(r"of an? ([a-z]+), \(([a-z ]+) \+ (\d+|one|two)\)", sd.get("definition", ""))
+            if src["shape"] == "derived" and m and m.group(1) == d["per"] and m.group(2) in self.lx.field_of:
+                n = int(m.group(3)) if m.group(3).isdigit() else NUMBERS[m.group(3)]
+                base = self.row_value({"field": m.group(2), "owner": self.lx.field_of[m.group(2)], "per": m.group(1),
+                                       "of": d["of"]}, env)
+                v = f"({base} + {n})%Z"
+            else:
+                v = self.value(src, env)
+            return ([f"(exists {w} : {t}, In ({wc} {w}) ({ws}) /\\ {noun} {w} = {of})",
+                     f"(forall {w} : {t}, In ({wc} {w}) ({ws}) -> {noun} {w} = {of} -> {acc} {w} = {v})"],
+                    f"the call writes a row for {d['of'].get('text')}, and every row for it the call writes carries "
+                    f"the {d['field']} it is given")
+        raise Unstated(f"a {verb} of {objs[0].get('text')!r}")
 
     def emit(self, er: dict, act: R.Action, fn: str, params, bound: bool, hyps, concl: list[str], what: str,
              shape: str, head: str = "an admitted call") -> Statement:
@@ -712,6 +850,10 @@ class Printer:
             lines += [f"    exists out : {self.pr.need(f'{self.seam}.{camel(act.name)}Outcome')},",
                       f"      {self.svc}.{fn} {call} = inr out /\\", f"      (* {er['label']}: {what} *)",
                       "      " + " /\\\n      ".join(concl) + "."]
+        elif shape == "refusal":
+            lines += [f"    match {self.svc}.{fn} {call} with",
+                      f"    | inl r => (* {er['label']}: {what} *)",
+                      "        " + " /\\\n        ".join(concl), "    | inr _ => True", "    end."]
         else:
             lines += [f"    match {self.svc}.{fn} {call} with",
                       f"    | inr out => (* {er['label']}: {what} *)",
@@ -727,6 +869,14 @@ class Printer:
             k = self.fld(self.key, "r")
             hyps.append((f"{er['label']}: {self.cond_text(er)}",
                          f"Forall (fun r : {self.rec_t} => {k} <> {lower_camel(self.key)}) ({self.records()})"))
+        elif c0 and (extra := self.carries_key_with(c0)) is not None:
+            # the record the call addresses, bound by the lookup by key, carrying the condition's other fields
+            if not bound:
+                hyps += [(f"{er['label']}: {self.cond_text(er)}; " + hyps_w, h) if i == 0 else (hyps_w, h)
+                         for i, (hyps_w, h) in enumerate(self.bind())]
+                bound = True
+            for f, v in extra.items():
+                hyps.append(("", f"{self.fld(f, self.addressed)} = {self.value(v, env)}"))
         elif c0 and self.carries_key(c0):
             # `a <record> carries the <key>`: the record the call addresses stands, bound by the lookup by key
             if not bound:
@@ -745,9 +895,15 @@ class Printer:
         fields = [o["detail"]["field"] for o in objs if o["shape"] == "field" and o["detail"].get("which") == "addressed"]
         if len(objs) == 1 and objs[0]["shape"] == "member" and objs[0]["detail"].get("member") in arms:
             mem = objs[0]["detail"]["member"]
+            ctor = f"{atype}_{camel(mem)}"
             if atype == "string":
                 concl, what = [f'{acc} out = "{mem}"%string'], f"the call answers {mem}"
-            elif f"{atype}_{camel(mem)}" in self.pr.ctors.get(atype, []) and not arms[mem]:
+            elif ctor in self.pr.ctors.get(atype, []) and self.pr.ctor_arg.get(ctor) == self.rec_t:
+                # an arm that carries the record itself: the record the call addresses
+                concl = [f"{acc} out = ({ctor} {self.addressed})"]
+                env["reads_addressed"] = True
+                what = f"the call answers {mem}, carrying the {self.lx.record} the call addresses"
+            elif ctor in self.pr.ctors.get(atype, []) and not arms[mem] and self.pr.ctor_arg.get(ctor) == "unit":
                 # an answer of several arms, printed as a type of its own: the arm that carries nothing
                 concl, what = [f"{acc} out = ({atype}_{camel(mem)} tt)"], f"the call answers {mem}"
             else:
@@ -767,6 +923,19 @@ class Printer:
             concl = [f"(exists {w} : {self.rec_t}, In ({rec} {w}) ({ws}))",
                      f"(forall {w} : {self.rec_t}, In ({rec} {w}) ({ws}) -> {acc} out = {self.fld(fields[0], w)})"]
             what = f"the call answers the {fields[0]} of the {self.lx.record} it writes, and it writes one at least"
+        elif len(fields) == 1 == len(objs) and lower_camel(self.key) not in env["params"] and \
+                (arm := self.arm_field(atype, fields[0])):
+            # the call carries no key, so the record it addresses is the one it records: the answer's arm carries that
+            # record's field
+            ctor, armacc = arm
+            ws = f"{self.pr.need(f'{self.seam}.{lower_camel(act.name)}Outcome_writes')} out"
+            rec, w = self.write_ctor("record"), "w"
+            other = " | _ => False" if len(self.pr.ctors[atype]) > 1 else ""
+            concl = [f"(exists {w} : {self.rec_t}, In ({rec} {w}) ({ws}))",
+                     f"(forall {w} : {self.rec_t}, In ({rec} {w}) ({ws}) -> "
+                     f"match {acc} out with {ctor} a => {armacc} a = {self.fld(fields[0], w)}{other} end)"]
+            what = (f"the call answers {ctor.rsplit('_', 1)[1]}, carrying the {fields[0]} of the {self.lx.record} it "
+                    "writes, and it writes one at least")
         elif objs and all(o["shape"] == "field" and (o.get("detail") or {}).get("which") == "addressed" for o in objs):
             if atype != self.rec_t:
                 raise Unstated(f"the fields of the {self.lx.record}, where the printed answer is {atype}")
@@ -796,8 +965,14 @@ class Printer:
         verb, objs = sh[i]["detail"]["verb"], sh[i + 1:]
         ws = f"{self.pr.need(f'{self.seam}.{lower_camel(act.name)}Outcome_writes')} out"
         bound = False
+        shape = "every"
         if verb == "write" and not objs:
             concl, what = [f"{ws} = nil"], "the call writes nothing"
+        elif verb == "answer" and len(objs) == 1 and objs[0]["shape"] == "member" \
+                and objs[0]["detail"].get("member") in act.refuses:
+            mem = objs[0]["detail"]["member"]
+            rej = self.pr.need(f"{self.seam}.{camel(act.name)}Rejection_{camel(mem)}")
+            concl, what, shape = [f"r <> ({rej} tt)"], f"the call is not refused {mem}", "refusal"
         elif verb == "stamp" and len(objs) == 1 and objs[0]["shape"] == "field":
             f0 = objs[0]["detail"]["field"]
             # the record the call addresses is the one the field is read from
@@ -813,7 +988,7 @@ class Printer:
         if env.get("reads_addressed") and not bound:
             hyps = self.bind() + hyps
             bound = True
-        return self.emit(er, act, fn, params, bound, hyps, concl, what, "every", head="every call")
+        return self.emit(er, act, fn, params, bound, hyps, concl, what, shape, head="every call")
 
     def run_form(self, rules: list[dict], build) -> tuple[list[Statement], list[dict]]:
         out, unstated = [], []

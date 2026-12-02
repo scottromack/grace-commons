@@ -3,7 +3,8 @@
 Hydra's coder printed for it (demos/todo/task/proof/printed): the forms it takes (refusals, effects, answers,
 frames), the refusal order, an admitted call, the names it reads from the printed modules and the stops (a name
 missing, Hydra's hydra_fix, two readings), and the modules it writes; then on List, the second atom (every refusal
-ruled out, the seam's included; several actions; OR; its four modules).
+ruled out, the seam's included; several actions; OR; its four modules); then on Event Log, the third (a value the
+seam supplies, the byte layer, a row kept per stream, the answer's arms, a refusal that must not be answered).
 
     python3 tools/grace/test_rocq_statements.py
 """
@@ -193,6 +194,49 @@ def main() -> int:
     _, un8 = lp.run_form(lp.answers, lp.answer_statement)
     check("a refusal the function can answer with no stated rule stops every admitted statement of the action",
           any(u["label"] == "Operation 8" and "invalid-id" in u["why"] for u in un8), un8)
+
+    # Event Log, the third atom: a value the seam supplies, the byte layer, a row kept per stream, the answer's arms,
+    # a refusal a rule says must not be answered; Read printed through hydra_fix, so its four rules stop
+    epage, eproof = ROOT / "library" / "atoms" / "event-log.idd", ROOT / "demos" / "todo" / "event-log" / "proof"
+    epre = json.loads(subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(epage)],
+                                     capture_output=True, text=True, check=True).stdout)
+    ep = RS.Printer(epage, epre, eproof / "printed")
+    est, eun = ep.run()
+    eeff, eeff_un = ep.run_effects()
+    eans, eans_un = ep.run_form(ep.answers, ep.answer_statement)
+    enots, enots_un = ep.run_form(ep.nots, ep.frame_statement)
+    held = sorted(u["label"] for u in eun + eeff_un + eans_un + enots_un)
+    check("Event Log: 14 of 18 stated; Read's four stop on hydra_fix",
+          len(est) == 3 and len(eeff) == 5 and len(eans) == 4 and len(enots) == 2
+          and held == ["Operation 15", "Operation 16", "Operation 17", "Operation 27"]
+          and all("hydra_fix" in u["why"] for u in eun + eeff_un + eans_un + enots_un), held)
+    o25 = next(s for s in est if s.label == "Operation 25")
+    o5 = next(s for s in est if s.label == "Operation 5")
+    check("a value the app supplies at the seam is the read's, tested by its own malformed test",
+          "grace.event_log_seam.runtime_isMalformedSuppliedStream rt (grace.event_log_seam.read_suppliedStream read) = true"
+          in o25.hyps, o25.hyps)
+    check("a bound on bytes counts them by the runtime's byte count, never as Rocq counts a string",
+          "(grace.event_log_seam.runtime_byteLength rt data > (grace.event_log_seam.runtime_payloadCap rt))%Z" in o5.hyps
+          and "String.length" not in o5.text, o5.hyps)
+    s6 = next(s for s in eeff if s.label == "State 6")
+    check("a row kept per stream: the first the read holds, or none and the number the page begins it at (State 5)",
+          "(State 5)" in s6.text and "nextSequenceNumber = 1%Z" in s6.text
+          and "(nextSequenceNumber + 1)%Z" in s6.text, s6.text)
+    o4 = next(s for s in eans if s.label == "Operation 4")
+    o28 = next(s for s in eans if s.label == "Operation 28")
+    check("an answer's arm carries a field of the record written, and an arm the record the call addresses",
+          "match grace.event_log_seam.appendOutcome_answer out with grace.event_log_seam.AppendAnswer_Appended a =>"
+          in o4.text and "(grace.event_log_seam.ReadEventAnswer_Event event)" in o28.text
+          and "grace.event_log.event_stream event = (grace.event_log_seam.read_suppliedStream read)" in o28.hyps,
+          (o4.text, o28.hyps))
+    o6 = next(s for s in enots if s.label == "Operation 6")
+    check("MUST NOT answer a refusal ranges over every call's refusals",
+          "| inl r => " in o6.text and "r <> (grace.event_log_seam.AppendRejection_InvalidPayload tt)" in o6.text, o6.text)
+    check("Event Log's four modules are the proof folder's",
+          ep.module(est) == (eproof / "event_log_statements.v").read_text()
+          and ep.module(eeff, RS.EFFECT) == (eproof / "event_log_effect_statements.v").read_text()
+          and ep.module(eans, RS.ANSWER) == (eproof / "event_log_answer_statements.v").read_text()
+          and ep.module(enots, RS.FRAME) == (eproof / "event_log_frame_statements.v").read_text(), "differs")
 
     print(f"{len(problems)} problem(s)")
     for p in problems:

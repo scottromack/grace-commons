@@ -66,23 +66,35 @@ Ltac split_value :=
     first [reflexivity | exfalso; congruence]
   end.
 
+(* A row kept for one <noun>, as the statement names its field: the first the read holds that carries the noun, or
+   none and the number the page begins the field at. One case each, the name put for the value it has there. *)
+Ltac row_cases :=
+  repeat match goal with
+  | H : (exists _ : list _, _) \/ (Forall _ _ /\ _) |- _ =>
+      let b := fresh "row_before" in let a := fresh "row_after" in let r := fresh "row" in
+      let Hl := fresh "Hl" in let Hb := fresh "Hb" in let Hk := fresh "Hk" in let Hv := fresh "Hv" in
+      destruct H as [(b & a & r & Hl & Hb & Hk & Hv) | (Hb & Hv)];
+      match type of Hv with ?x = _ => subst x end
+  end.
+
 (* What the admitted call writes, read off the outcome: one at least, every one, a count, a take out. *)
 Ltac writes_close :=
   cbn; unfold hydra.core.lib.lists.cons_; cbn;
   repeat match goal with |- _ /\ _ => split end;
   repeat match goal with
+  | |- exists w, _ /\ _ => eexists; split; [in_list | cbn; reflexivity]
   | |- exists w, _ => eexists; in_list
   | |- forall w, _ -> _ =>
       let w := fresh "w" in let Hw := fresh "Hw" in
       intros w Hw; repeat destruct Hw as [Hw | Hw]; try discriminate; try contradiction;
       injection Hw as Hw; subst w; cbn;
-      first [reflexivity | hydra_facts; congruence | split_value]
+      first [reflexivity | hydra_facts; congruence | split_value | intros; reflexivity | intros; congruence]
   | |- _ \/ _ => in_list
   | |- _ = _ => reflexivity
   end.
 
 Ltac call_form :=
-  hnf; intros;
+  hnf; intros; row_cases;
   (* the printed function the statement is about *)
   lazymatch goal with |- exists _, ?g = _ /\ _ => let h := head_of g in unfold h end;
   cbv beta;

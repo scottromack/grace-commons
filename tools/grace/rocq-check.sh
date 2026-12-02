@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Print the atoms' Rocq files again and check every proof file (unit `proof: the statement is generated, tried on
-# Task's refusals`; List added by `proof: Task's forms tried on List, as they stand`). Nothing printed is edited,
+# Task's refusals`; List added by `proof: Task's forms tried on List, as they stand`, Event Log by `proof: the forms
+# tried on Event Log, as they stand`). Nothing printed is edited,
 # and the run stops at the first difference or refusal.
 #
 #   tools/grace/rocq-check.sh <hydra> <run dir> [<work dir>] [<atom>...]
@@ -11,7 +12,8 @@
 #            coder generated beside it (hydra/coq/*), and which holds tsx; the driver (hydra-gen-head.ts.txt,
 #            its `coq` target) is copied in for the run and taken out after.
 # <work dir> where the JSON, the printed files and the compile tree go (default: a fresh temporary folder).
-# <atom>     task, list, or both (the default): the atoms whose proof folders, demos/todo/<atom>/proof, are checked.
+# <atom>     task, list or event-log, or all three (the default): the atoms whose proof folders, demos/todo/<atom>/proof,
+#            are checked.
 #
 # It: prints the five kernel modules Hydra's library needs as Rocq, once, and checks them against the one copy in
 # Task's proof folder; for each atom, lowers it to Hydra's JSON (lower_types.py, lower_actions.py), prints its three
@@ -22,7 +24,7 @@
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd); ROOT=$(cd "$HERE/../.." && pwd)
 HYDRA=$(cd "$1" && pwd); RUN=$(cd "$2" && pwd); WORK=${3:-$(mktemp -d)}; mkdir -p "$WORK"; WORK=$(cd "$WORK" && pwd)
-shift $(( $# < 3 ? $# : 3 )); ATOMS=${*:-task list}
+shift $(( $# < 3 ? $# : 3 )); ATOMS=${*:-task list event-log}
 DEMO=$ROOT/demos/todo; SHARED=$DEMO/task/proof; KJSON=$HYDRA/dist/json/hydra-kernel/src/main/json
 rm -rf "$WORK/kjson" "$WORK/tree"; mkdir -p "$WORK/kjson/hydra/core"
 DRIVER=$RUN/.rocq-check-gen.ts; cp "$HERE/hydra-gen-head.ts.txt" "$DRIVER"; trap 'rm -f "$DRIVER"' EXIT
@@ -34,7 +36,7 @@ rm -rf "$WORK/printed-kernel"; print "$WORK/kjson" "$WORK/printed-kernel"
 same "$WORK/printed-kernel/src/main/coq/hydra" "$SHARED/printed/hydra"
 ROOTS=("$WORK/printed-kernel/src/main/coq"); HAND=("$SHARED/refusal_form.v" "$SHARED/call_form.v" "$SHARED/equality.v")
 for atom in $ATOMS; do
-  PAGE=$ROOT/library/atoms/$atom.idd; PROOF=$DEMO/$atom/proof
+  PAGE=$ROOT/library/atoms/$atom.idd; PROOF=$DEMO/$atom/proof; mod=${atom//-/_}
   rm -rf "$WORK/json-$atom" "$WORK/printed-$atom" "$WORK/statements-$atom"; mkdir -p "$WORK/json-$atom" "$WORK/statements-$atom"
   (cd "$ROOT" && python3 tools/grace/lower_types.py "$PAGE" "$WORK/json-$atom" >/dev/null \
     && python3 tools/grace/lower_actions.py "$PAGE" "$WORK/json-$atom" >/dev/null)
@@ -43,7 +45,7 @@ for atom in $ATOMS; do
   same "$PRINTED/grace" "$PROOF/printed/grace"
   echo "rocq-check: $atom: printed $(find "$PRINTED" -name '*.v' | wc -l | tr -d ' ') files, the same as the proof folder's"
   (cd "$ROOT" && python3 tools/grace/rocq_statements.py "$PAGE" "$PRINTED" --out-dir "$WORK/statements-$atom" >/dev/null)
-  for f in "${atom}_statements" "${atom}_effect_statements" "${atom}_answer_statements" "${atom}_frame_statements"; do
+  for f in "${mod}_statements" "${mod}_effect_statements" "${mod}_answer_statements" "${mod}_frame_statements"; do
     cmp -s "$WORK/statements-$atom/$f.v" "$PROOF/$f.v" || { echo "rocq-check: the statements printed differ from $PROOF/$f.v" >&2; diff "$WORK/statements-$atom/$f.v" "$PROOF/$f.v" | head -20 >&2; exit 1; }
   done
   echo "rocq-check: $atom: statements printed again, the same as the proof folder's four modules"
