@@ -181,7 +181,7 @@ Projection: registry-unavailable
 
 #### Mechanism Unavailable
 
-The [Failed Verification] reason returned when the deployment's credential mechanism supplies no proof check at the seam at verify time, and the refusal [Attest] returns when the mechanism supplies no credential check or no [Proof] at the seam at attest time — a hardware security module that does not answer, a card pulled mid-read, a live revocation service the mechanism rests on that is down. A transient, retryable condition that says nothing about the [Credential] or the [Proof]; distinct from [Registry Unavailable], [Invalid Credential] and [Proof Invalid]. No [Attestation] is recorded.
+The [Failed Verification] reason returned when the deployment's credential mechanism supplies no proof check at the seam at verify time, and the refusal [Attest] returns when the mechanism supplies no credential check or no [Proof] at the seam at attest time — a hardware security module that does not answer, a card pulled mid-read, a live revocation service the mechanism rests on that is down. A transient, retryable condition that says nothing about the [Credential] or the [Proof]; distinct from [Registry Unavailable], [Invalid Credential] and [Proof Invalid]. No [Attestation] is recorded. It is also the answer, at either call, where a revocation status says the [Credential] is revoked and the mechanism supplies no effective instant for the revocation, unless the check fails (Term credential check, Term proof check).
 
 Kind:       Member
 Member of:  the Failed Verification reason and the Attest rejection
@@ -256,16 +256,16 @@ Kind:         Parameter
 Parameter of: Attest
 Projection:   credential
 
-Term credential check: held | failed | unavailable — the supplied credential run against the current material the registry answer carries for the actor reference; unavailable where the credential mechanism supplies no credential check or no proof at the seam, a live revocation service the mechanism rests on being down included (Revocation status 3), which says nothing about the credential, or where a revocation status names the credential revoked and the mechanism supplies no effective instant for it (Revocation status 5); where more than one of held, failed and unavailable applies to one call, the credential check is failed ahead of unavailable and unavailable ahead of held.
+Term credential check: held | failed | unavailable — the supplied credential run against the current material the registry answer carries for the actor reference; unavailable where the credential mechanism supplies no credential check or no proof at the seam, a live revocation service the mechanism rests on being down included (Revocation status 3), which says nothing about the credential, or where a revocation status says the credential is revoked and the mechanism supplies no effective instant for the revocation (Revocation status 5); where more than one of held, failed and unavailable applies to one call, the credential check is failed ahead of unavailable and unavailable ahead of held.
 
 The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the attestation records |
 |---|---|---|---|
-| [Attest] | action reference, actor reference and credential not blank, registry answers material, credential validates, no revocation status names the credential revoked, database accepts | attestation id | one attestation lands in [Attested], and no field of it changes afterward (Operation 1, Operation 2, Operation 38, Operation 39, Invariant 1.1) |
+| [Attest] | action reference, actor reference and credential not blank, registry answers material, credential validates, no revocation status names the credential revoked or says it is revoked with no effective instant, database accepts | attestation id | one attestation lands in [Attested], and no field of it changes afterward (Operation 1, Operation 2, Operation 38, Operation 39, Invariant 1.1) |
 | [Attest] | blank action reference, actor reference or credential, or a string input over the string cap | [Invalid Request] | none (Operation 6 through 8, Operation 37, Execution Contract Input 2) |
 | [Attest] | registry unreachable | [Registry Unavailable] | none (Operation 33) |
-| [Attest] | registry answers material, the credential mechanism supplies no credential check or no proof, a live revocation service the mechanism rests on being down included | [Mechanism Unavailable] | none (Operation 40) |
+| [Attest] | registry answers material, the credential mechanism supplies no credential check or no proof, a live revocation service the mechanism rests on being down included, or the credential does not fail while a revocation status says it is revoked with no effective instant | [Mechanism Unavailable] | none (Operation 40) |
 | [Attest] | registry holds no material for the actor | [Invalid Credential] | none (Operation 31) |
 | [Attest] | credential fails against the actor's current material | [Invalid Credential] | none (Operation 9) |
 | [Attest] | a revocation status names the credential revoked | [Invalid Credential] | none (Operation 36) |
@@ -320,7 +320,7 @@ Operation 41: IF an attestation EXISTS for the attestation id AND registry answe
 Operation 42: [Verify] MUST read a revocation status as of attestation instant.
 ```
 
-Term proof check: held | failed | unavailable — the recorded proof run against the recorded action reference and actor reference under the public material, held where the proof verifies under any one material the public material holds for the actor reference, the current material and any historical material alike, and failed where it verifies under none; failed also where a revocation status names the credential revoked as of attestation instant (Operation 42, Revocation status 1, Revocation status 3); unavailable where the credential mechanism supplies no proof check at the seam, a live revocation service the mechanism rests on being down included (Revocation status 3), which says nothing about the proof, or where a revocation status names the credential revoked and the mechanism supplies no effective instant for it (Revocation status 5); where more than one of held, failed and unavailable applies to one attestation, the proof check is failed ahead of unavailable and unavailable ahead of held.
+Term proof check: held | failed | unavailable — the recorded proof run against the recorded action reference and actor reference under the public material, held where the proof verifies under any one material the public material holds for the actor reference, the current material and any historical material alike, and failed where it verifies under none; failed also where a revocation status names the credential revoked as of attestation instant (Operation 42, Revocation status 1, Revocation status 3); unavailable where the credential mechanism supplies no proof check at the seam, a live revocation service the mechanism rests on being down included (Revocation status 3), which says nothing about the proof, or where a revocation status says the credential is revoked and the mechanism supplies no effective instant for the revocation (Revocation status 5); where more than one of held, failed and unavailable applies to one attestation, the proof check is failed ahead of unavailable and unavailable ahead of held.
 
 Term verification set: the attestation id the call carries and the attestation's own fields together with the registry view for the actor reference and the proof check computed at the seam (Term proof check, which takes in the revocation status a live revocation service answers, Revocation status 3) — and, where the credential mechanism embeds it, the revocation status the proof carries (Revocation status 1, Revocation status 2); and a verification result an implementation caches (Verification caching 1); everything [Verify] is allowed to read, and nothing else.
 
@@ -331,10 +331,10 @@ The case space, and the rule that owns each case:
 | [Verify] | no attestation under that id | [Not Known] | none — the call reads (Operation 15, Operation 20) |
 | [Verify] | attestation found, registry holds no material for the actor | [Actor Unknown In Registry] | none (Operation 16) |
 | [Verify] | attestation found, registry unreachable | [Registry Unavailable] | none (Operation 17) |
-| [Verify] | attestation found, material in hand, the credential mechanism supplies no proof check, a live revocation service the mechanism rests on being down included | [Mechanism Unavailable] | none (Operation 41) |
+| [Verify] | attestation found, material in hand, the credential mechanism supplies no proof check, a live revocation service the mechanism rests on being down included, or a revocation status says the credential is revoked with no effective instant | [Mechanism Unavailable] | none (Operation 41) |
 | [Verify] | attestation found, material in hand, proof does not hold, or a revocation status names the credential revoked as of attestation instant | [Proof Invalid] | none (Operation 18) |
-| [Verify] | attestation found, material in hand, proof holds, no revocation status names the credential revoked as of attestation instant and no live revocation service the mechanism rests on is down | [Verified] | none (Operation 19, Operation 32) |
-| [Verify] | a cached verification result stands for the attestation id and the registry view | the cached answer | none (Verification caching 5) |
+| [Verify] | attestation found, material in hand, proof holds, no revocation status names the credential revoked as of attestation instant or says it is revoked with no effective instant, and no live revocation service the mechanism rests on is down | [Verified] | none (Operation 19, Operation 32) |
+| [Verify] | attestation found, a cached verification result stands for the attestation id and the registry view | the cached answer | none (Verification caching 5) |
 
 Where two [Verify] cases hold at once, a cached verification result answers ahead of the proof check (Verification caching 5), and the proof check answers in the order Term proof check gives: failed, then unavailable, then held.
 
@@ -578,7 +578,7 @@ Verification caching 1: An implementation MAY cache a verification result agains
 Verification caching 2: An implementation MUST NOT cache a verification result across two registry views.
 Verification caching 3: An implementation MUST NOT cache a verification result answering mechanism-unavailable.
 Verification caching 4: An implementation MUST NOT cache a verification result whose revocation status the credential mechanism read from a live revocation service (Revocation status 3).
-Verification caching 5: IF a cached verification result EXISTS for the attestation id and the registry view THEN [Verify] MUST answer the cached result without the seam's proof check.
+Verification caching 5: IF an attestation EXISTS for the attestation id AND a cached verification result EXISTS for the attestation id and the registry view THEN [Verify] MUST answer the cached result without the seam's proof check.
 ```
 
 ## Optional
@@ -813,8 +813,8 @@ Term cited: actor id, attestation id: Shared vocabulary.
 ```
 status: doing
 formal: verified — actor-identity.als + 16 twins (the static data model: State 1, 3, 4 and 7, Identity 2, Invariant 2.1, 3.1 and 5.1, Operation 1, 3, 6 through 9, 31, 33 and 36 through 40 checked on every attestation an admitted [Attest] records, with Operation 5 and 26 checked through them); actor-identity.tla + 20 twins (across steps, while the registry's view moves and revocation statuses arrive, each with the effective instant the mechanism supplies or none: Invariant 1.1, 6.3, 7.1, 8.2 and 9.1, State 5, Capability requirement 6, Operation 2, 14 through 20, 27, 29, 32, 41 and 42, with Identity 6, 7 and 8, State 6, Operation 21 and Non-goal 9 checked through them); the vote no of 2026-06-03 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; Invariant 2.2 and 3.2 (the credential mechanism's unforgeability, computed at the seam), Invariant 8.1 (its condition is no fact the records carry), Operation 13 and Check 3.3 (an auditor's act outside the atom) cannot be stated; 2026-11-12, re-derived 2026-11-20 after the cures of open lines 2026-11-05-a and 2026-11-04-b (a revocation read as of attestation instant, a cached verification: the TLA+ model only, Invariant 8.2 and Operation 42 checked, Operation 32 and 41 checked where no cached verification result exists, as the model caches none, 3 twins added); owed rows: Identity 1; Operation 4, 10 and 28; Verification caching 1 through 5, 2026-11-20; model redraw deferred to Lean: actor-identity.als and actor-identity.tla, Identity 10 through 12, State 8, Operation 43 through 45, Invariant 10.1 and Non-goal 1, 2026-11-25
-last gate: 2026-12-02 — Final Critique 26, a delta round, frozen at 39ec5b61 — foundational count 1, not clean
-foundational: 2026-12-02 — Final Critique 26 — the compromised-credential scenario said the atom does not retroactively invalidate attestations made with a compromised credential, while a revocation recorded with an effective instant no later than the attestation instant makes [Verify] answer proof-invalid (Operation 18, Operation 42), so the compiled scenario test and the rules asked opposite answers; cured by the scenario stating which compromise changes the answer
+last gate: 2026-12-02 — Final Critique 27, a delta round, frozen at 96fa0289 — foundational count 1, not clean
+foundational: 2026-12-02 — Final Critique 27 — Verification caching 5 obliged the cached answer for an attestation id no attestation carries, a purged or never committed one, where Operation 15 obliges not-known, so one build answers verified and another not-known; cured by the rule and its case row asking that the attestation exists
 
 retired labels: 33, listed in [the history](actor-identity.hist.md)
 open: none

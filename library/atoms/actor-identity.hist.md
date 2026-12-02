@@ -68,6 +68,7 @@ Deleted: Operation 45. Execution Contract Read 4 owns it.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-02 — Final Critique 26, a delta round, frozen at 39ec5b61 — foundational count 1, not clean
 - 2026-11-30 — Final Critique 25, a delta round, frozen at e50667c0 — foundational count 0, clean
 - 2026-11-28 — Final Critique 24, a delta round, frozen at f6d1e31a — foundational count 0, clean
 - 2026-11-28 — Final Critique 24, a delta round, one reader (Linus opencode/beam-free; GRID and EOS not run), frozen at f6d1e31a — foundational count 0 after the blind second triage, clean, one sample (the diff base c00e24f8, the reach of bf3c98b8 that adds the Read Actor entry, 6 labels, Operation 46 through 48, Capability requirement 6 and 8 and Term offer key; Linus rated one finding foundational, that Operation 47 answers the actor's actor id unconditionally beside Operation 46's not-known; the blind second triage, one cold reader, placed it rhetorical, Kind D, on Execution Contract Read 4, which makes a rule about what an action answers hold only for a call the action admits, and Task's Read Task, which carries the same pair; the checker's one true hit, no case row for [Read Actor], cured with two table rows, no rule changed)
