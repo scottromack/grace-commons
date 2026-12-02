@@ -150,6 +150,8 @@ Deleted: Revoke persistence 1. Operation 15 owns it.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- last gate: 2026-12-02 — Final Critique 29, a delta round, frozen at 46283563 — foundational count 1, not clean
+  foundational: 2026-12-02 — Final Critique 29 — Invariant 9.2 and Term live at an instant measured a grant's standing in active against clock stamps, though a committed version is decided by the commit order (Execution Contract Order 2) and a call's clock reading precedes its commit (Logic confinement 3, Logic confinement 19), so a [Permitted] answered between a [Revoke]'s reading and its commit, or against a grant stamped after the app's reading, broke the invariant on a conforming build (Invariant 9.2, Term live at an instant, Check 2.1; found by the blind second triage)
 - 2026-12-02 — Final Critique 28, a delta round, frozen at b8ef3b6a — foundational count 1, not clean
   foundational: 2026-12-02 — Final Critique 28 — a grant granted and revoked at one clock reading, which Invariant 9.1 admits, was live at no instant (Term live at an instant held the revocation instant out), though it stood in active between the two calls, so a [Permitted] answered there broke Invariant 9.2 and left Check 2.1's reconstruction empty over an answer that was given (Invariant 9.1, Invariant 9.2, Check 2.1; found by the blind second triage, from Linus's finding on the disputed-access bound)
 - 2026-12-02 — Final Critique 27, a full round, frozen at 447abd71 — foundational count 3, not clean
