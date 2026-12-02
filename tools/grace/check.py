@@ -504,7 +504,8 @@ ADVISORY = {"W-or-word", "W-watch-word", "W-term-unused", "W-lowercase-after",
             "W-condition-operator", "W-duplicate-proposition",
             "D-decl-modal", "D-decl-selfref", "D-decl-unresolved",
             "K-check-bare", "S-action-unused", "E-not-exclusive",
-            "W-unstated-exception", "B-bond-unmet", "B-bond-ambiguous", "B-bond-on-end-idle", "B-record-no-need"}
+            "W-unstated-exception", "B-bond-unmet", "B-bond-ambiguous", "B-bond-on-end-idle", "B-record-no-need",
+            "T-text-five"}  # advisory until the stated defaults and the caps land, then a gate (Scott, 2026-11-30)
 # A-abbreviation gates since the abbreviations left were cured (unit `library: the abbreviations left are cured, and
 # the check is a gate`, Scott 2026-11-29 8:08 AM Central)
 # D-tombstone-form gates: a tombstone in any other shape reserves nothing
@@ -2383,6 +2384,102 @@ def copy_findings(path: Path, text: str) -> list[Finding]:
     return out
 
 
+# The five questions of a text input (unit `tooling: every text input answers the five questions`, 2026-11-29, at
+# Scott's question of 10:30 PM Central, "is there any way to catch more at once?"): Profile's rounds found four
+# defects of one family one a round, each a text input that left a question open. A text input a call carries into
+# state answers, in the rules or Term lines of its page: is it trimmed; what normal form it takes; what its cap is;
+# what the cap measures; how two values compare. "As supplied" (or "unchanged", "verbatim") answers the first two.
+TEXT_STORE = re.compile(r"\bMUST (?:give|record|replace|set|store|keep|hold|stamp|write|carry)\b")
+TEXT_NOT = re.compile(r"\b(?:instant|duration|window|count|number|integer|amount|boolean|EXACTLY ONE OF|one of the|"
+                      r"a value of|an id|actor id|reference|list of|set of|key|token|digest|hash|date|interval|quantity|"
+                      r"opaque content of any value|bytes|payload|map)\b|\S \| \S", re.I)
+TEXT_FIVE = (
+    ("trimmed", re.compile(r"\btrim|leading and trailing|either end|taken off|as supplied|verbatim|unchanged", re.I)),
+    ("normal form", re.compile(r"normal form|normali[sz]|\bNFK?[CD]\b|lower ?case|letter a to z|case[- ]fold|"
+                               r"as supplied|verbatim|unchanged", re.I)),
+    ("cap", re.compile(r"\bcap\b|bound on [^.]*length|at most \d+|maximum length|length limit", re.I)),
+    ("what the cap measures", re.compile(r"code ?points?|\bbytes?\b|octets?|UTF-?(?:8|16)|grapheme|characters?", re.I)),
+    ("how two compare", re.compile(r"compar|EQUALS|equality|byte for byte|code point for code point|\bmatch", re.I)),
+)
+
+
+def text_inputs(text: str) -> dict[str, tuple[int, list[str]]]:
+    """Each input a signature names, spaced as the rules write it: (the first signature's line, its actions)."""
+    out: dict[str, tuple[int, list[str]]] = {}
+    for i, ln in enumerate(text.splitlines(), 1):
+        m = SIG_HEAD.match(ln.strip())
+        if m and m.group(2):
+            for name in m.group(2).split(", "):
+                name = name.replace("optional ", "").replace("_", " ")
+                line, acts = out.get(name, (i, []))
+                out[name] = (line, acts + [m.group(1)])
+    return out
+
+
+def text_context(lines: list[str], name: str) -> tuple[list[str], str]:
+    """The lines that can answer for an input: the Term lines its name heads, the rules that name it, and the
+    paragraphs under the type heading named for it (`#### User Name`). Also the input's own Term line."""
+    word = re.compile(r"\b" + re.escape(name) + r"s?\b", re.I)
+    title = " ".join(w.capitalize() for w in name.split())
+    ctx, term, under = [], "", False
+    for ln in lines:
+        if ln.startswith("#"):
+            under = ln.strip("# ").strip() == title
+            continue
+        if ln.startswith("Term ") and word.search(ln.split(":", 1)[0]):
+            ctx.append(ln)
+            if re.match(r"Term " + re.escape(name) + r":", ln, re.I):
+                term = ln
+        elif LABEL.match(ln) and word.search(ln):
+            ctx.append(ln)
+        elif under and ln.strip():
+            ctx.append(ln)
+    return ctx, term
+
+
+def text_field_refs(lines: list[str], ctx: list[str], name: str) -> list[str]:
+    """The stored fields an input's own lines name by bracket marker (`written into the task's [Description]`): a
+    heading whose Kind is Field. An input written into a field answers by that field's answers, one level deep; a
+    marker naming an action, a refusal or a state is not followed, since its lines answer for no text."""
+    fields, head = set(), None
+    for ln in lines:
+        if ln.startswith("#"):
+            head = ln.strip("# ").strip()
+        elif head and re.match(r"Kind:\s+Field\b", ln):
+            fields.add(head)
+    own = " ".join(w.capitalize() for w in name.split())
+    refs = {m for c in ctx for m in re.findall(r"\[([A-Z][A-Za-z ]*)\]", c)}
+    return sorted(r for r in refs if r in fields and r != own)
+
+
+def text_input_findings(path: Path, text: str) -> list[Finding]:
+    """T-text-five: a text input a call carries into state that leaves one of the five questions open. Text: not an
+    id, and no Term line of its own that makes it an instant, a count, a value set, opaque content or the like.
+    Into state: a rule that names it records, gives, keeps or sets it."""
+    body = text.split("\n## Status")[0]
+    lines = body.splitlines()
+    out = []
+    for name, (line, acts) in text_inputs(body).items():
+        if name == "id" or name.endswith(" id"):
+            continue
+        ctx, term = text_context(lines, name)
+        if not any(TEXT_STORE.search(c) for c in ctx if LABEL.match(c)):
+            continue
+        if term and TEXT_NOT.search(term.split(":", 1)[1][:200]):
+            continue
+        for field in text_field_refs(lines, ctx, name):  # an answer given by reference: the field it is written into
+            ctx = ctx + text_context(lines, field.lower())[0]
+        joined = "\n".join(ctx)
+        capped = "\n".join(c for c in ctx if TEXT_FIVE[2][1].search(c))  # the measure is read on a cap's own line
+        open_ = [q for q, rx in TEXT_FIVE if not rx.search(capped if q == "what the cap measures" else joined)]
+        if open_:
+            acts_s = ", ".join(sorted(set(acts)))
+            out.append(Finding(path, line, "T-text-five",
+                               f"text input `{name}` ({acts_s}) leaves open: {', '.join(open_)} (the five questions: "
+                               "trimmed, normal form, cap, what the cap measures, how two compare)"))
+    return out
+
+
 def contact_layer_copies(root: Path) -> list[Path]:
     """The library's Contact Layer and every app's copy of it in the app's `.grace/` folder (Copy 1, Copy 2)."""
     found = [root / "library" / "atoms" / "contact-layer.idd"]
@@ -2420,6 +2517,9 @@ def main(argv: list[str]) -> int:
             findings += abbreviation_findings(app, app.read_text(encoding="utf-8").split("\n"))
         for copy in contact_layer_copies(root):
             findings += copy_findings(copy, copy.read_text(encoding="utf-8"))
+    for p in paths:
+        if p.exists() and p.parent.name == "atoms" and p.suffix == ".idd":
+            findings += text_input_findings(p, p.read_text(encoding="utf-8"))
     findings.sort(key=lambda f: (str(f.path), f.line, f.code))
     for f in findings:
         try:
