@@ -151,8 +151,89 @@ def predicate(lx: R.Lexicon, body: str, edit_action: str | None, run: dict | Non
         a, b = cf(lx, m["a"]), cf(lx, m["b"])
         return (f"firstBad(h.records(), (t) => present(t.{a}) && present(t.{b}) && "
                 f"rt.instantKey(val(t.{a})) < rt.instantKey(val(t.{b})))")
+    if (pp := grant_predicate(lx, body)) is not None:
+        return pp
     del cond, edit_action
     raise Stop(f"a Check in no form: {body!r}")
+
+
+def grant_predicate(lx: R.Lexicon, body: str) -> str | None:
+    """Permissions' Checks (build: Permissions, sitting 6): its status field, its pair (Term matches), the outcome of
+    [Permitted] read against the store the call read (h.calls), and the store after each step (h.snaps)."""
+    rec, F = re.escape(lx.record), alt(lx.fields)
+    M = alt(m for m, of in lx.members.items() if of == lx.state)
+    sf = T.lower_camel(lx.state_proj)
+    key = cf(lx, lx.key) if lx.key in lx.fields else None
+    fields = lambda s: [x.strip() for x in re.split(r",\s*|\s+and\s+|\s+AND\s+", s) if x.strip()]  # noqa: E731
+
+    def known(fs):
+        for f in fs:
+            if f not in lx.fields:
+                raise Stop(f"{f!r} is no field of the page")
+        return [cf(lx, f) for f in fs]
+    if m := re.match(rf"^An auditor MUST read EVERY {rec}'s (?P<fs>.+) from the database$", body):
+        # every field the auditor reads, present on every record (State 2)
+        return "firstBad(h.records(), (t) => !(" + " && ".join(f"present(t.{f})" for f in known(fields(m["fs"]))) + "))"
+    if m := re.match(rf"^An auditor MUST read (?P<fs>.+) on EVERY (?P<m>{M}) {rec}$", body):
+        return (f"firstBad(h.records(), (t) => t.{sf}.tag === {json.dumps(m['m'])} && !(" +
+                " && ".join(f"present(t.{f})" for f in known(fields(m["fs"]))) + "))")
+    if m := re.match(rf"^EVERY {rec}'s (?P<fs>.+) unchanged across two readings$", body):
+        fs = json.dumps(known(fields(m["fs"])))
+        return (f"firstBad(h.versionsByKey(), (vs) => {fs}.some((f) => "
+                f"new Set(vs.map((v) => JSON.stringify(v[f]))).size > 1))")
+    if (m := re.match(rf"^no two {rec}s sharing an? (?P<k>{F})$", body)) and m["k"] == lx.key:
+        return "firstBad([...h.creates.entries()], ([, n]) => n > 1)"
+    if m := re.match(rf"^no (?P<m>{M}) {rec} carrying (?P<f>{F})$", body):
+        return f"firstBad(h.records(), (t) => t.{sf}.tag === {json.dumps(m['m'])} && present(t.{cf(lx, m['f'])}))"
+    if m := re.match(rf"^no {rec} whose {re.escape(lx.state_proj)} moved out of (?P<m>{M})$", body):
+        return (f"firstBad(h.versionsByKey(), (vs) => {{ const i = vs.findIndex((v) => v.{sf}.tag === {json.dumps(m['m'])}); "
+                f"return i >= 0 && vs.slice(i + 1).some((v) => v.{sf}.tag !== {json.dumps(m['m'])}); }})")
+    if re.match(rf"^the {rec} set never shrinking across two readings$", body) and key:
+        return (f"firstBad(h.snaps.slice(1).map((b, i) => [h.snaps[i], b]), ([a, b]) => "
+                f"a.records.some((t: any) => !b.records.some((u: any) => u.{key} === t.{key})))")
+    if m := re.match(rf"^An auditor MUST reconstruct the {rec}s standing in (?P<m>{M}) at a past instant from "
+                     rf"(?P<a>{F}) and (?P<b>{F})$", body):
+        # Term live at an instant: the start field at or before the instant, the end field absent or after it
+        live = lx.terms.get("live at an instant", "")
+        if not (f"{m['a']} at or before the instant" in live and f"{m['b']} either absent or after the instant" in live):
+            raise Stop("no Term live at an instant reads the two fields as a start and an absent-or-later end")
+        a, b = cf(lx, m["a"]), cf(lx, m["b"])
+        return (f"firstBad(h.snaps, (s) => {{ const at = rt.instantKey(s.now); "
+                f"const want = h.records().filter((t) => rt.instantKey(val(t.{a})) <= at && "
+                f"!(present(t.{b}) && rt.instantKey(val(t.{b})) <= at)).map((t) => t.{key}).sort(); "
+                f"const got = s.records.filter((t: any) => t.{sf}.tag === {json.dumps(m['m'])}).map((t: any) => t.{key}).sort(); "
+                f"return JSON.stringify(want) !== JSON.stringify(got); }})")
+    pair = [f for f in GT.matched_fields(lx)]
+    if m := re.match(rf"^no two (?P<m>{M}) {rec}s sharing a pair$", body):
+        if not pair or "pair" not in lx.terms:
+            raise Stop("a pair with no Term pair and no Term matches over the record's fields")
+        pk = " + '\\u0000' + ".join(f"t.{cf(lx, f)}" for f in pair)
+        return (f"firstBad([h.records().filter((t) => t.{sf}.tag === {json.dumps(m['m'])})], (act) => "
+                f"new Set(act.map((t) => {pk})).size !== act.length)")
+
+    def outcome_act(member):
+        of = lx.members.get(member, "")
+        a = next((a for n, a in lx.actions.items() if of == f"the {n} outcome"), None)
+        if a is None:
+            raise Stop(f"{member} is no member of an action's outcome")
+        ins = [GT.matched_input(lx, a, f) for f in pair]
+        if not pair or None in ins:
+            raise Stop(f"[{a.name}] takes no pair Term matches compares")
+        # the call's pair against an active record of the store the call read; the window of the Check's proviso
+        # holds of every call, since the harness reads the store at the call and no call comes between
+        match = " && ".join(f"t.{cf(lx, f)} === c.args[{a.inputs.index(i)}]" for f, i in zip(pair, ins))
+        first = next(mm for mm, o in lx.members.items() if o == lx.state)
+        hit = f"c.before.some((t: any) => t.{sf}.tag === {json.dumps(first)} && {match})"
+        return f"h.calls.filter((c: any) => c.name === {json.dumps(a.name)} && c.out.tag === \"right\")", hit
+    if m := re.match(rf"^(?P<o>[a-z-]+) for a pair (?P<n>no|an) active {rec} matches, with no \[[^\]]+\].* between .+$", body):
+        calls, hit = outcome_act(m["o"])
+        neg = "!" if m["n"] == "no" else ""
+        return f"firstBad({calls}, (c: any) => {neg}{hit} && c.out.value.answer !== {json.dumps(m['o'])})"
+    if m := re.match(rf"^a matching active {rec} for EVERY (?P<o>[a-z-]+) answer the auditor's \[[^\]]+\] call "
+                     rf"returns with no \[[^\]]+\].* between .+$", body):
+        calls, hit = outcome_act(m["o"])
+        return f"firstBad({calls}, (c: any) => c.out.value.answer === {json.dumps(m['o'])} && !{hit})"
+    return None
 
 
 def seam_predicate(lx: R.Lexicon, body: str, sv: str, sf: str) -> str | None:
@@ -303,14 +384,14 @@ def pools(lx: R.Lexicon, text: str, grp: dict, res: dict, run: dict | None = Non
 
 def harness(lx: R.Lexicon, ps: dict, edit_action: str | None, desc_field: str | None,
             creator: str | None = None, seam: dict | None = None, rows: list | None = None,
-            run: dict | None = None) -> str:
+            run: dict | None = None, calls: bool = False, snaps: bool = False) -> str:
     if run:
         return run_harness(lx, ps, run)
     key = cf(lx, lx.key)
     # an atom with a value the app supplies at the seam, or an owner's rows (Event Log): each call picks a supplied
     # value from SEAM, the rows the calls wrote are injected and kept, and every call is recorded with the store as
     # it stood (h.calls) so the Checks that read a read's answer can; none of this is written for an atom without
-    x = bool(seam or rows)
+    x = bool(seam or rows or calls)
     seam = seam or {}
     rows = rows or []
     x_fields = " calls: any[] = []; order: any[] = []; writes = 0; rows = new Map<string, Map<string, any>>();" if x else ""
@@ -329,6 +410,9 @@ def harness(lx: R.Lexicon, ps: dict, edit_action: str | None, desc_field: str | 
     x_rec = " h.order.push(w.value); h.writes++;" if x else ""
     # the creating action's writes, counted by key, where a Check reads them (h.creates)
     creates_field = " creates = new Map<string, number>();" if creator else ""
+    # the store after each step, with the step's instant, where a Check reads past readings (h.snaps)
+    snaps_field = " snaps: any[] = [];" if snaps else ""
+    snaps_step = "\n    h.snaps.push({ now: inj.now, records: h.records() });" if snaps else ""
     creates_step = (f"""
     if (name === {json.dumps(creator)}) for (const w of r.value.writes) if (w.tag === "record") {{
       const k = w.value.{key}; h.creates.set(k, (h.creates.get(k) ?? 0) + 1 + (h.versions.has(k) || h.deleted.has(k) ? 1 : 0)); }}""" if creator else "")
@@ -343,7 +427,7 @@ const mulberry32 = (a: number) => () => {{ a |= 0; a = (a + 0x6d2b79f5) | 0; let
 const FNS: any = {{ {", ".join(f"{json.dumps(v['fn'])}: {v['fn']}" for v in ps.values())} }};
 class History {{
   store = new Map<string, any>(); versions = new Map<string, any[]>(); deleted = new Set<string>();
-  edits: any[] = []; journal: any[] = [];{creates_field}{x_fields}
+  edits: any[] = []; journal: any[] = [];{creates_field}{snaps_field}{x_fields}
   records() {{ return [...this.store.values()]; }}
   versionsByKey() {{ return [...this.versions.values()]; }}
 }}
@@ -375,7 +459,7 @@ async function run(seed: number, steps: number, checks: ((h: History) => string 
         h.versions.set(w.value.{key}, [...(h.versions.get(w.value.{key}) ?? []), w.value]);{x_rec} }}
       else if (w.tag === "takeOut") {{ h.store.delete(w.value); h.deleted.add(w.value); }}{x_rows}
       else h.journal.push(w.value);
-    }}
+    }}{snaps_step}
     for (const [i, check] of checks.entries()) {{
       if (bads[i] !== null) continue;
       const bad = check(h);
@@ -500,7 +584,8 @@ def gen_checks(lx: R.Lexicon, text: str, res: dict, grp: dict) -> tuple[str, lis
                 pass
     run = run_names(lx, text)
     ps = pools(lx, text, grp, res, run)
-    m = re.search(rf"allocate the {re.escape(lx.key)} for \[(?P<a>[^\]]+)\]", text)
+    m = re.search(rf"allocate the {re.escape(lx.key)} for \[(?P<a>[^\]]+)\]", text) or \
+        re.search(rf"MUST NOT supply an? {re.escape(lx.key)} to \[(?P<a>[^\]]+)\]", text)   # Permissions Identity 4
     creator = m["a"] if m else None
     tests, stops = [], []
     # the harness calls with text inputs and injects no value the app supplies at the seam and no owner's rows: on an
@@ -543,5 +628,6 @@ def gen_checks(lx: R.Lexicon, text: str, res: dict, grp: dict) -> tuple[str, lis
             stops.append(f"{label}: {e}")
     uses_creates = any("h.creates" in t for t in tests)
     return (harness(lx, ps, edit_action, desc_field, creator if uses_creates else None,
-                    sup if sv else None, rows if sv else None, run) + "\n" + "\n".join(tests),
+                    sup if sv else None, rows if sv else None, run, calls=any("h.calls" in t for t in tests),
+                    snaps=any("h.snaps" in t for t in tests)) + "\n" + "\n".join(tests),
             stops, len(tests))

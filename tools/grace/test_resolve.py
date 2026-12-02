@@ -194,7 +194,54 @@ def main() -> int:
     check("leave every field of the record but the named ones",
           lv[0].shape == "fields" and lv[0].detail["every"] is True
           and lv[0].detail["except"] == ["completion instant", "completer"], lv)
-    n_tests = 46
+    # Permissions (unit `build: Permissions lowers by form`): the record named `grant record` in Term records is the
+    # `grant` the rules say; its state is `status` (Term value sets), not `grant state`
+    ppage = ROOT / "library" / "atoms" / "permissions.idd"
+    plx = R.build_lexicon(ppage)
+    check("a record named `X record` is X, and a status value set is its state",
+          plx.record == "grant" and plx.records == "grants" and plx.state == "status" and plx.state_proj == "status"
+          and lx.state == "task state" and lx.state_proj == "state", (plx.record, plx.state, plx.state_proj, lx.state))
+    pres = R.run(ppage, json.loads(subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest",
+                                                    str(ppage), "--json"], capture_output=True, text=True,
+                                                   check=True).stdout))
+    rev = [plx.actions["Revoke"]]
+    st = R.effect_object("stand", "the grant in revoked".split(), plx, rev)
+    check("stand sets the page's state, status", st[1].detail == {"member": "revoked", "sets": "status"}, st)
+    act = R.resolve("an active grant".split(), plx, [plx.actions["Grant"]])
+    check("a member before the record filters on its state", act.shape == "lookup"
+          and act.detail["filter"] == {"state": "active"}, act)
+    i8 = R.effect_object("leave", "EVERY grant other than the grant the grant id identifies".split(), plx, rev)
+    check("leave every record but the one the key addresses", i8[0].shape == "lookup"
+          and i8[0].detail["every"] is True and i8[0].detail["except"] == "addressed", i8)
+    o33 = R.resolve("the grant id of that grant".split(), plx, [plx.actions["Grant"]])
+    check("the field of that record", o33.shape == "field" and o33.detail["field"] == "grant id"
+          and o33.detail["which"] == "that", o33)
+    resolved = {r["label"] for r in pres if r["kind"] == "code" and r["verdict"] == "resolved"}
+    check("Permissions resolves Identity 8, Operation 1, 10, 27, 33, 34, 36 and 37",
+          {"Identity 8", "Operation 1", "Operation 10", "Operation 27", "Operation 33", "Operation 34",
+           "Operation 36", "Operation 37"} <= resolved, sorted(resolved))
+    perm = [plx.actions["Permitted"]]
+    o16 = R.resolve("EXACTLY ONE OF permitted , denied".split(), plx, perm)
+    check("EXACTLY ONE OF the action's answer arms", o16.shape == "arms" and o16.detail["one of"] == ["permitted", "denied"], o16)
+    o18 = R.resolve("denied for a pair no active grant matches".split(), plx, perm)
+    check("an answer where no record matches the Term", o18.shape == "member" and o18.detail["member"] == "denied"
+          and o18.detail["where"]["matches"] == "pair" and o18.detail["where"]["none"]["filter"] == {"state": "active"}, o18)
+    si = R.resolve("a string input".split(), plx, perm)
+    check("a string input is every string input of the action", si.shape == "inputs"
+          and si.detail["inputs"] == ["subject ref", "action scope"] and si.detail["any"] is True, si)
+    psr = R.resolve("the pair 's subject reference".split(), plx, perm)
+    check("a member of Term pair is the input the field projects", psr.shape == "input"
+          and psr.detail["input"] == "subject ref" and psr.detail["member of"] == "pair", psr)
+    psc = R.resolve("the pair 's action scope".split(), plx, perm)
+    check("a member of Term pair named as the input is the input", psc.shape == "input"
+          and psc.detail["input"] == "action scope", psc)
+    gc1 = R.effect_object("record", "EXACTLY ONE grant in all".split(), plx, [plx.actions["Grant"]])
+    check("record EXACTLY ONE record in all", gc1[0].shape == "lookup" and gc1[0].detail.get("in all") is True
+          and gc1[0].detail["new"] is True, gc1)
+    pcode = [r for r in pres if r["kind"] == "code"]
+    check("Permissions resolves every code-bearing rule", len(pcode) == 27
+          and all(r["verdict"] == "resolved" for r in pcode), [(r["label"], r.get("phrase")) for r in pcode if r["verdict"] != "resolved"])
+    n_tests = 60
     print(f"test_resolve: {n_tests - len(problems)} of {n_tests} pass")
     for p in problems:
         print("  " + p)

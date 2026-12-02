@@ -122,6 +122,18 @@ def read_run(text: str, lx: R.Lexicon) -> dict | None:
     return {"group": lx.identities.get(m.group(1)), "field": m.group(2), "first": int(mf.group(1)) if mf else 1}
 
 
+def matched_fields(lx: R.Lexicon) -> list[str]:
+    """The record's fields Term matches compares (`the grant's subject reference EQUALS the pair's ...`)."""
+    return [f for f in re.findall(rf"the {re.escape(lx.record)}'s ([a-z ]+?) EQUALS", lx.terms.get("matches", ""))
+            if f in lx.fields]
+
+
+def matched_input(lx: R.Lexicon, act: R.Action, f: str) -> str | None:
+    """The action's input a matched field is compared with: the field's own phrase, or the input its projection
+    spells (`subject ref` for the Subject Reference field projected subject_ref)."""
+    return next((i for i in act.inputs if i == f or i.replace(" ", "_") == lx.fields[f]), None)
+
+
 class World:
     def __init__(self, lx: R.Lexicon, text: str, act: R.Action):
         self.lx, self.text, self.act = lx, text, act
@@ -131,7 +143,7 @@ class World:
         self.run = read_run(text, lx)
         self.group_field = next((p for p in lx.fields if p.endswith(" id") and p not in self.keys), None)
         self.desc = next((p for p in lx.fields if p == "description"), None)
-        self.state = next((p for p, f in lx.fields.items() if f == "state"), None)  # List keeps no state
+        self.state = next((p for p, f in lx.fields.items() if f == lx.state_proj), None)  # List keeps no state
         self.p = lx.record[0]   # the key values' prefix: t1 for a task, l1 for a list
         if self.key:
             self.tasks = [self.record(f"{self.p}1", "l1", "d one"), self.record(f"{self.p}2", "l1", "d two"),
@@ -201,10 +213,15 @@ class World:
                 ft = T.field_type(self.lx, p)
                 r[p] = [97] if ft == {"literal": "binary"} else 1 if ft == {"literal": {"integer": "int32"}} else \
                     T0 if "instant" in p else f"a {p}"
+        # a field Term matches compares a record by (Permissions' pair): each record its own value, so no match
+        # finds two records of the world (Permissions Invariant 11.1: no two active grants share a pair)
+        for p in matched_fields(self.lx):
+            if p not in (self.key, self.group_field, self.desc) and isinstance(r.get(p), str):
+                r[p] = f"{r[p]} {key}"
         return r
 
     def first_member(self) -> str:
-        return next(m for m, of in self.lx.members.items() if of == f"{self.lx.record} state")
+        return next(m for m, of in self.lx.members.items() if of == self.lx.state)
 
     def addressed(self) -> dict | None:
         return next((t for t in self.tasks if all(t[k] == self.inputs.get(k) for k in self.keys)), None)
@@ -236,7 +253,7 @@ class World:
                 continue  # a field of another owner's row (lower_types.per_rows), no field of the record
             name = T.lower_camel(f)
             v = r.get(p)
-            if f == "state":
+            if f == self.lx.state_proj:
                 parts.append(f"{name}: {{ tag: {json.dumps(v)} }}")
             elif p in req:
                 parts.append(f"{name}: {json.dumps(v)}")
@@ -479,12 +496,28 @@ def fn_name(sig: str) -> str:
     return n + "_" if n in RESERVED else n
 
 
+def expand_inputs(r: dict) -> dict:
+    """`IF a string input EXCEEDS the string cap` (Permissions String 6): the comparison over each input it names, as
+    an OR, as lower_actions.py lowers it; the per-action filter below keeps the action's own inputs."""
+    def ex(c):
+        if not isinstance(c, dict):
+            return c
+        if "and" in c or "or" in c:
+            k = "and" if "and" in c else "or"
+            return {**c, k: [ex(x) for x in c[k]]}
+        if "cmp" in c and c["left"].get("shape") == "inputs" and (c["left"].get("detail") or {}).get("any"):
+            return {"or": [{**c, "left": {"shape": "input", "text": i, "detail": {"input": i}}}
+                           for i in c["left"]["detail"]["inputs"]]}
+        return c
+    return {**r, "cond": ex(r.get("cond"))} if r.get("cond") else r
+
+
 def gen(page: Path, pretest: dict, names: list[str] | None = None) -> tuple[str, list[str]]:
     lx = R.build_lexicon(page)
     if names:
         lx.actions = {n: a for n, a in lx.actions.items() if n in names}
     text = R.above_status(page.read_text(encoding="utf-8"))
-    res = {r["label"]: r for r in R.run(page, pretest)}
+    res = {r["label"]: expand_inputs(r) for r in R.run(page, pretest)}
     grp = G.group(page, pretest)
     tests, stops, used = [], [], set()
     for name, act in lx.actions.items():
@@ -565,6 +598,17 @@ def gen(page: Path, pretest: dict, names: list[str] | None = None) -> tuple[str,
     return head + "\n".join(tests), stops
 
 
+def page_caps(lx: R.Lexicon) -> dict[str, int]:
+    """Each bound the page declares at its own default (`256 code points where a deployment declares none`), by the
+    runtime's name for it (emit_demo.py writes the same into the demo's test-runtime shim)."""
+    caps = {}
+    for t, defn in sorted(lx.terms.items()):
+        m = re.search(r"(\d[\d,]*) (?:code ?points|codepoints|bytes) where a deployment declares none", defn or "")
+        if t.endswith(" cap") and m:
+            caps[T.lower_camel(t)] = int(m.group(1).replace(",", ""))
+    return caps
+
+
 def main(argv: list[str]) -> int:
     page, out, names = Path(argv[1]), Path(argv[2]), argv[3:]
     p = subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(page)],
@@ -572,7 +616,15 @@ def main(argv: list[str]) -> int:
     src, stops = gen(page, json.loads(p.stdout), names)
     out.mkdir(parents=True, exist_ok=True)
     (out / f"{page.stem}.test.ts").write_text(src, encoding="utf-8")
-    shutil.copy(HERE / "testdata" / "test-runtime.ts.txt", out / f"{page.stem}-test-runtime.ts")
+    shared = (HERE / "testdata" / "test-runtime.ts.txt").read_text(encoding="utf-8")
+    # a bound the page declares at another value than the shared runtime holds under its name (Permissions' string
+    # cap, 256, where List's is 1024): the page's own, as emit_demo.py's shim sets it
+    own = {k: v for k, v in page_caps(R.build_lexicon(page)).items()
+           if (m := re.search(rf"^  {k}: (\d+),", shared, re.M)) and int(m[1]) != v}
+    if own:
+        shared += ("// the page's own bounds, where the shared runtime holds another atom's value under the name\n"
+                   f"Object.assign(rt, {{ {', '.join(f'{k}: {v}' for k, v in sorted(own.items()))} }});\n")
+    (out / f"{page.stem}-test-runtime.ts").write_text(shared, encoding="utf-8")
     print(f"{out / (page.stem + '.test.ts')}: {src.count(chr(10) + 'test(') + src.startswith('test(')} tests")
     for s in stops:
         print(f"stop: {s}")

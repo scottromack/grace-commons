@@ -1,0 +1,15 @@
+# Built from library/atoms/permissions.idd at 447abd71 by tools/grace/emit_demo.py; never edited.
+
+Spec: Grant record (model)
+
+Owns:
+  ./permissions.model.ts
+  ./gen/permissions.ts
+
+Can modify:
+  ./permissions.model.ts
+  ./gen/permissions.ts
+
+Must:
+  Be built from library/atoms/permissions.idd at 447abd71 and never edited: change the pattern and build again.
+

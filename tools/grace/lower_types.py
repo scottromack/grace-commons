@@ -91,21 +91,21 @@ def lower(page: Path) -> dict:
     ns = f"grace.{atom}"
     req = required_fields(text, lx.record)
     state_name = f"{ns}.{camel(lx.record)}State"
-    members = [m for m, of in lx.members.items() if of == f"{lx.record} state"]
+    members = [m for m, of in lx.members.items() if of == lx.state]
     defs = []
     if members:
         defs.append(type_def(state_name, annotated(
             {"union": [{"name": m, "type": "unit"} for m in members]},
-            f"The {lx.record} state (Term {lx.record} state): {' | '.join(members)}")))
+            f"The {lx.state} (Term {lx.state}): {' | '.join(members)}")))
     fields = []
     for phrase, proj in lx.fields.items():
         if phrase in lx.field_of:
             continue
-        if proj == "state":
+        if proj == lx.state_proj:
             t = {"variable": state_name}
         else:
             t = field_type(lx, phrase)
-        if phrase not in req and proj != "state":
+        if phrase not in req and proj != lx.state_proj:
             t = {"optional": t}
         fields.append({"name": lower_camel(proj), "type": t})
     defs.append(type_def(f"{ns}.{camel(lx.record)}", annotated(

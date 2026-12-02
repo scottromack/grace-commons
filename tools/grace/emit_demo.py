@@ -38,6 +38,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 import resolve as R  # noqa: E402
+import lower_types as LT  # noqa: E402
 
 # The runtime pieces (Runtime in the seam), each with the form that would replace it.
 PIECES = [
@@ -104,9 +105,19 @@ def main(argv: list[str]) -> int:
     rt_dir = render / "runtime"
     rt_dir.mkdir(parents=True, exist_ok=True)
     shutil.copy(HERE / "testdata" / "test-runtime.ts.txt", rt_dir / "runtime.ts")
+    # each bound the page declares, at the page's own default (`256 code points where a deployment declares none`):
+    # the shared runtime holds one value under a name two atoms may both use (List's and Permissions' string cap)
+    lx = R.build_lexicon(page)
+    caps = []
+    for t, defn in sorted(lx.terms.items()):
+        m = re.search(r"(\d[\d,]*) (?:code ?points|codepoints|bytes) where a deployment declares none", defn or "")
+        if t.endswith(" cap") and m:
+            caps.append(f"{LT.lower_camel(t)}: {int(m.group(1).replace(',', ''))}")
     (gen / f"{atom}-test-runtime.ts").write_text(
-        "// A shim the build writes: the generated tests' runtime, pointed at the render's runtime (AI-built).\n"
-        'export { rt } from "../../runtime/runtime.js";\n', encoding="utf-8")
+        "// A shim the build writes: the generated tests' runtime, pointed at the render's runtime (AI-built),\n"
+        "// with each bound the page declares at the page's own default.\n"
+        'import { rt as shared } from "../../runtime/runtime.js";\n'
+        f"export const rt = {{ ...shared{''.join(', ' + c for c in caps)} }};\n", encoding="utf-8")
     # Hydra names a module's file by its namespace, so a dash in the page's name is an underscore there
     mod = atom.replace("-", "_")
     model_src, seam_src, service_src, store_src = f"{mod}.ts", f"{mod}_seam.ts", f"{mod}_service.ts", f"{mod}_store.ts"

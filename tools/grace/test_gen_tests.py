@@ -130,6 +130,41 @@ def event_log_cases() -> list[str]:
     return out
 
 
+def permissions_cases() -> list[str]:
+    """Permissions' case rows (build: Permissions, sitting 6): the world's grants each carry their own pair (Term
+    matches; Invariant 11.1), so a match finds one; Grant's matched row answers that grant's id and writes nothing,
+    its refused row six worlds (each ref empty or whitespace-only, each over the cap); Revoke's not-known row three
+    (no such id, over the cap, not a string); Permitted answers its outcome's bare member, [Permitted Answer] by its
+    projection; Read answers every grant in Read 5's order, the instant first; Read Grant answers that grant whole."""
+    page = ROOT / "library" / "atoms" / "permissions.idd"
+    src, stops = GT.gen(page, pretest(page))
+    out = []
+    if any("case row" in s for s in stops):
+        out.append(f"permissions: a case row stops: {[s for s in stops if 'case row' in s]}")
+    for want in ('test("case row 173: [Grant]', 'test("case row 172.6: [Grant]', 'test("case row 213.3: [Revoke]',
+                 'test("case row 263: [Permitted]', 'test("case row 264.3: [Permitted]', 'test("case row 305: [Read]',
+                 'test("case row 328.2: [Read Grant]', 'test("case row 329.3: [Read Grant]'):
+        if want not in src:
+            out.append(f"permissions: missing {want}")
+    if 'grant(rt, inj, "a subject reference g1", "a action scope g1")' not in src \
+            or 'assert.equal(r.value.answer, "g1");' not in src:
+        out.append("permissions: the matched [Grant] row does not call with g1's pair or answer g1")
+    if 'assert.equal(r.value.answer, "permitted");' not in src or 'assert.equal(r.value.answer, "denied");' not in src:
+        out.append("permissions: [Permitted]'s rows do not answer the outcome's bare members")
+    if 'revoke(rt, inj, (7 as any))' not in src:
+        out.append("permissions: [Revoke]'s not-known row has no world of an id that is not a string")
+    if 'grantedAt: "2026-11-25T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" }]);' \
+            not in src:
+        out.append("permissions: [Read]'s answer does not put the later-stamped g1 last")
+    # its twelve Checks (sitting 6): every one generated, the outcome Checks over the calls' answers and the store
+    # each call read, the reconstruction and the set's growth over the store after each step
+    if any(s.startswith("Check ") for s in stops) or src.count("CHECKS.push") != 13:
+        out.append(f"permissions: {src.count('CHECKS.push')} Checks generated, not 13, or stops: {stops}")
+    if 'h.calls.filter((c: any) => c.name === "Permitted"' not in src or "h.snaps.push({ now: inj.now" not in src:
+        out.append("permissions: the outcome Checks read no calls, or the harness keeps no store after each step")
+    return out
+
+
 def main() -> int:
     pt = pretest()
     src, stops = GT.gen(PAGE, pt)
@@ -190,9 +225,10 @@ def main() -> int:
     fails += list_checks()
     fails += event_log_append()
     fails += event_log_cases()
+    fails += permissions_cases()
     for f in fails:
         print("FAIL", f)
-    print(f"test_gen_tests: {27 - min(27, len(fails))} of 27")
+    print(f"test_gen_tests: {28 - min(28, len(fails))} of 28")
     return 1 if fails else 0
 
 

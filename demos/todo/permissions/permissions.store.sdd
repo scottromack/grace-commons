@@ -1,0 +1,17 @@
+# Built from library/atoms/permissions.idd at 447abd71 by tools/grace/emit_demo.py; never edited.
+
+Spec: Grant table and read plans (schema)
+
+Owns:
+  ./permissions.store.ts
+  ./gen/permissions_store.ts
+  ./permissions.stored.ts
+
+Can modify:
+  ./permissions.store.ts
+  ./gen/permissions_store.ts
+  ./permissions.stored.ts
+
+Must:
+  Be built from library/atoms/permissions.idd at 447abd71 and never edited: change the pattern and build again.
+

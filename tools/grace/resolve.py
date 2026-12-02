@@ -127,6 +127,8 @@ class Lexicon:
     writing: str = ""                                           # the member a writing action answers (Storage Failure)
     defaults: dict[str, str] = field(default_factory=dict)      # optional input -> the Term it takes when omitted
     field_of: dict[str, str] = field(default_factory=dict)      # a field whose entry says `Field of:` another owner
+    state: str = ""                 # the Term naming the record's state: `task state`, or `status` (Permissions)
+    state_proj: str = "state"       # the state field's projection: state, or status
 
 
 def above_status(text: str) -> str:
@@ -139,7 +141,8 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
     for m in re.finditer(r"^Term ([^:]+): (.*)$", text, re.M):
         lx.terms[m.group(1).strip()] = m.group(2).strip()
     rec = lx.terms.get("records", "")
-    lx.record = rec.split("—")[0].split(";")[0].strip().split(",")[0].strip()
+    # `grant record — ...` (Permissions): the rules say `grant`, as the entries' `Field of: X record` reads X
+    lx.record = rec.split("—")[0].split(";")[0].strip().split(",")[0].strip().removesuffix(" record")
     lx.records = (lx.record[:-1] + "ies" if re.search(r"[^aeiou]y$", lx.record) else lx.record + "s") \
         if lx.record else ""
     for b in lx.terms.get("bounds", "").rstrip(".").split(","):
@@ -157,12 +160,17 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
             if w:
                 lx.members[w] = m.group(1).strip()
     # term entries: a heading, then Kind: Field / Member, then Projection
-    for m in re.finditer(r"^####? (.+)\n\n(?:.*\n)*?Kind:\s+(\w+)\n(?:(?:Field|Member) of:\s+(.*)\n)?(?:Role:.*\n)?(?:Projection:\s+(\S+))?",
+    for m in re.finditer(r"^####? (.+)\n\n(?:(?!#).*\n)*?Kind:\s+(\w+)\n(?:(?:Field|Member) of:\s+(.*)\n)?(?:Role:.*\n)?(?:Projection:\s+(\S+))?",
                          text, re.M):
         head, kind, of, proj = m.group(1).strip(), m.group(2), m.group(3), m.group(4)
         if kind == "Field" and proj:
             lx.fields[head.lower()] = proj
-            if of and of.strip().lower().removesuffix(" record") not in (lx.record, ""):
+            # `Field of: Permissions`, the atom's own name, is its record's field as `Field of: List Record` is, where
+            # no Field entry names the record itself (Event Log's `Field of: Event Log` is a stream's, beside `Event`)
+            title = (re.search(r"^# (.+)$", text, re.M) or [None, ""])[1].strip().lower()
+            owners = {o.strip().lower().removesuffix(" record") for o in re.findall(r"^Field of:\s+(.*)$", text, re.M)}
+            own = (lx.record, "") + ((title,) if lx.record not in owners else ())
+            if of and of.strip().lower().removesuffix(" record") not in own:
                 lx.field_of[head.lower()] = of.strip()
         if kind == "Member" and proj:
             lx.members.setdefault(proj, (of or "").strip())
@@ -177,12 +185,15 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
             inputs.append(a)
             if opt:
                 optional.add(a)
-        for arm in ans.split("|"):
+        # a bare arm in the signature's spelling (`answers grant_id`, Permissions' Grant) is the field phrase, as an
+        # input is (`grant id`); an arm carrying fields (`items(item_id)`) keeps its projections
+        arms = [x.strip() if "(" in x else x.strip().replace("_", " ") for x in ans.split("|")]
+        for arm in arms:
             w = arm.strip().split("(")[0].strip()
             if w and " " not in w:
                 lx.members.setdefault(w, f"{name.strip()} answer")
         lx.actions[name.strip()] = Action(name.strip(), sig, inputs, optional,
-                                           [x.strip() for x in ans.split("|")],
+                                           arms,
                                            [x.strip() for x in (ref or "").split("|") if x.strip()])
     # the key: "Identity N: The atom MUST identify a task by the task id." or "... a list by the list's list id."
     m = re.search(rf"^Identity \d+: The atom MUST identify an? {re.escape(lx.record)} by the "
@@ -215,6 +226,11 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
         lx.fields.setdefault(st, "state")
         for mem in lx.terms[st].split("—")[0].split("|"):
             lx.members.setdefault(mem.strip(), st)
+    lx.state = st
+    # or `status`, a value set of the page with a Field entry (Permissions, Assignment, Session, Credential, Invitation:
+    # `Term value sets: status = active | revoked`, the entry #### Status)
+    if st not in lx.terms and lx.fields.get("status") and any(of == "status" for of in lx.members.values()):
+        lx.state, lx.state_proj = "status", lx.fields["status"]
     # a default an action takes: `IF the call omits the optional X THEN [A] MUST take the X as the Y.`, where
     # take is one of the page's record verbs (GRACE-lang Term effect verbs: the others keep the page's sense)
     # and Y is a Term of the page
@@ -269,6 +285,32 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     s = " ".join(core)
     if not core:
         raise Stop(phrase, "no words after the determiners")
+    # `EXACTLY ONE OF permitted , denied` (Permissions Operation 16): the action's answer arms, each a member, which
+    # the signature's answers line already gives as the answer's type; no branch of its own
+    if ws[:3] == ["EXACTLY", "ONE", "OF"]:
+        arms = [w for w in ws[3:] if w not in (",", "AND", "OR", "and", "or")]
+        if arms and all(a in lx.members for a in arms) and acts \
+                and all(set(arms) <= {x.split("(")[0].strip() for x in a.answers} for a in acts):
+            return Res("arms", phrase, {"one of": arms})
+        raise Stop(phrase, f"EXACTLY ONE OF: {arms} are not the answer arms of {[a.name for a in acts]}")
+    # `denied for a pair no active grant matches` (Permissions Operation 18): an answer member, given where no record
+    # the phrase names matches the Term (Term matches of the page compares the record with it)
+    if len(core) > 4 and core[0] in lx.members and core[1] == "for" and core[-1] == "matches" and "no" in core:
+        k = core.index("no")
+        t = " ".join(strip_det(core[2:k])[0])
+        if t in lx.terms and "matches" in lx.terms:
+            rec = resolve(["an", *core[k + 1:-1]], lx, acts)
+            if rec.shape == "lookup":
+                return Res("member", phrase, {"member": core[0], "of": lx.members[core[0]],
+                                              "where": {"none": rec.detail, "matches": t}})
+        raise Stop(phrase, f"no reading of {phrase!r} as an answer where nothing matches")
+    # `a string input` (Permissions String 6 and 7): every input of the action that holds a string, each compared on
+    # its own (Term string cap: the bound on a string input's length)
+    if s == "string input":
+        ins = [i for a in acts for i in a.inputs if lx.declared.get(i) in (None, "opaque")]
+        if ins:
+            return Res("inputs", phrase, {"inputs": list(dict.fromkeys(ins)), "any": True})
+        raise Stop(phrase, "a string input: the action takes none")
     # `<answer>, <cases> included` (Event Log Operation 29, "answer none, a blank or malformed event id and a
     # malformed supplied stream included"): the answer is the head; the tail names cases the rule's condition already
     # covers, kept for the tests and adding no branch to the code
@@ -351,10 +393,26 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     # Earned vocabulary 27: a name on the action's signature
     if s in inputs:
         return Res("input", phrase, {"input": s})
+    # a field named bare, where the action's input is the field's Projection (Permissions Operation 4, `subject
+    # reference EQUALS blank`: Subject Reference projects subject_ref, the signature's name): the value the call carries
+    if s in lx.fields and (x := next((i for i in sorted(inputs) if i.replace(" ", "_") == lx.fields[s]), None)):
+        return Res("input", phrase, {"input": x, "field": s})
     # a bound or a default: Term bounds, or a Term whose definition sets a value where none is declared
     if s in lx.bounds or (s in lx.terms and re.search(r"where a deployment declares none|\d", lx.terms[s] or "")
                           and ("cap" in s or "default" in s)):
         return Res("constant", phrase, {"bound": s, "term": lx.terms.get(s, "")})
+    # `the pair's subject reference` (Permissions String 7): a member of a Term the page defines as `one <field> with
+    # one <field>` (Term pair), the value the call carries for it: the input that is the field's name, or whose name is
+    # the field's Projection (Subject Reference projects subject_ref, the signature's input; Earned vocabulary 27)
+    if "'s" in core and (t := " ".join(core[:core.index("'s")])) in lx.terms \
+            and not owner_record(core[:core.index("'s")], lx) \
+            and (mem := " ".join(core[core.index("'s") + 1:])) \
+            in re.findall(r"\bone ([a-z ]+?)(?= with\b|,| —|$)", lx.terms[t] or ""):
+        x = next((i for i in sorted(inputs) if mem in lx.fields
+                  and (i == mem or i.replace(" ", "_") == lx.fields[mem])), None)
+        if x:
+            return Res("input", phrase, {"input": x, "member of": t})
+        raise Stop(phrase, f"{mem!r}, a member of Term {t}, is no field an input of the action carries")
     # `the item's entry` (Ordering Ordering 4): the record a key part's owner holds, addressed by the call's key parts
     if "'s" in core and core[core.index("'s") + 1:] == [lx.record] and (k := key_owner(core[:core.index("'s")], lx, inputs)):
         return Res("lookup", phrase, addressed(lx, inputs, {"owner": k}))
@@ -415,6 +473,15 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
             if rest[:1] == ["EVERY"] and rest[1:2] == [per] and rest[2:4] == ["other", "than"]:
                 return Res("field", phrase, {**base, "every": True, "except": resolve(rest[4:], lx, acts).__dict__})
             return Res("field", phrase, {**base, "of": resolve(rest, lx, acts).__dict__})
+    # `the grant id of that grant` (Permissions Operation 33): a field of the record the rule names, `that` pointing
+    # back to the record its condition found
+    if "of" in core and " ".join(core[:core.index("of")]) in lx.fields:
+        i = core.index("of")
+        rest, _ = strip_det(core[i + 1:])
+        det = core[i + 1].lower() if len(core) > i + 1 else ""
+        if rest == [lx.record]:
+            return Res("field", phrase, {"record": lx.record, "field": " ".join(core[:i]),
+                                         "which": det if det in ("that", "another", "a", "an", "every") else "addressed"})
     if s in lx.terms and s not in ("records", "record verbs", "value sets", "bounds", "terms", "actors",
                                    "cadences", "qualifiers", "cited"):
         d = lx.terms[s]
@@ -520,7 +587,7 @@ def owner_record(owner: list[str], lx: Lexicon) -> tuple[str, str | None] | None
     core = strip_det(owner)[0]
     if " ".join(core) in (lx.record, "atom"):
         return " ".join(core), None
-    if len(core) == 2 and core[1] == lx.record and lx.members.get(core[0]) == f"{lx.record} state":
+    if len(core) == 2 and core[1] == lx.record and lx.members.get(core[0]) == lx.state:
         return lx.record, core[0]
     return None
 
@@ -617,7 +684,7 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
     if v in ("stand", "leave"):
         ws = [w for w in o if w != "standing"]
         if (p := split_at(ws, "in")) and len(p[1]) == 1 and p[1][0] in lx.members:
-            return [resolve(p[0], lx, acts), Res("member", p[1][0], {"member": p[1][0], "sets": f"{lx.record} state"})]
+            return [resolve(p[0], lx, acts), Res("member", p[1][0], {"member": p[1][0], "sets": lx.state})]
     if v == "replace" and (p := split_at(o, "with")):
         if "," in p[0]:
             # `replace the completion instant AND the completer with blank` (Task Operation 66): several fields of the
@@ -638,6 +705,12 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
         if bad := [n for n in names if n not in lx.fields]:
             raise Stop(phrase, f"leave: {bad} are no fields of {lx.record!r}")
         return [Res("fields", phrase, {"record": lx.record, "every": True, "except": names, "which": "addressed"})]
+    if v == "leave" and o[:4] == ["EVERY", lx.record, "other", "than"] \
+            and o[4:] == ["the", lx.record, "the", *lx.key.split(), "identifies"]:
+        # `leave EVERY grant other than the grant the grant id identifies` (Permissions Identity 8): a frame over the
+        # records, the one the call's key addresses excepted, so the action writes that record alone
+        return [Res("lookup", phrase, {"record": lx.record, "every": True, "except": "addressed",
+                                       "by": [lx.key]})]
     if v == "give":
         core, _ = strip_det(o)
         if core and core[0] == lx.record:
@@ -651,8 +724,10 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
         parts = phrase.split(" , ")
         head = parts[0].split()
         core, q = strip_det(head)
-        if core and core[0] == lx.record and core[1:] in ([], ["per", "successful", "call"]):
-            out = [Res("lookup", parts[0], {"record": lx.record, "new": True, "quant": q})]
+        if core and core[0] == lx.record and core[1:] in ([], ["per", "successful", "call"], ["in", "all"]):
+            # `EXACTLY ONE grant in all` (Permissions Grant concurrency 1): one record across the calls together
+            out = [Res("lookup", parts[0], {"record": lx.record, "new": True, "quant": q,
+                                            **({"in all": True} if core[1:] == ["in", "all"] else {})})]
             for extra in parts[1:]:
                 ws = strip_det(extra.split())[0]
                 if ws[:2] == [lx.record, "carrying"]:
@@ -701,6 +776,13 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
 
 def subject_actions(ws: list[str], lx: Lexicon) -> list[Action]:
     names = re.findall(r"\[([^\]]+)\]", " ".join(ws))
+    # a qualifier set off by a comma names a circumstance, not a subject (Permissions Grant concurrency 1, `the
+    # admitted concurrent [Grant] calls on the pair, with no [Revoke] of the pair's grant between the calls' commits`)
+    # (a comma before another bracketed name or `and` continues a list of subjects: Task Operation 48)
+    cut = next((i for i, w in enumerate(ws[:-1]) if w == "," and not ws[i + 1].startswith("[")
+                and ws[i + 1] not in ("and", "or", "AND", "OR")), None)
+    if cut is not None and (head := re.findall(r"\[([^\]]+)\]", " ".join(ws[:cut]))):
+        names = head
     # `the writing action` (Ordering Operation 1): every action whose refuses line names the refusal the page's own
     # entry says a writing action answers (Storage Failure)
     if not names and strip_det(ws)[0] == ["writing", "action"] and lx.writing:
@@ -781,9 +863,17 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
             return {"and" if n[0] == "CAnd" else "or": parts}
         return None
 
+    only_if: list[dict] = []
+
     def obl(n):
-        _, modal, verb, obj, *_ = n
+        _, modal, verb, obj, *rest = n
         v = decode(verb)
+        # `... ONLY IF <condition>` (Permissions Operation 17): the tail's condition, which the answer needs
+        tl = rest[0] if rest else None
+        while isinstance(tl, list) and tl[0] == "ConsTail":
+            if isinstance(tl[1], list) and tl[1][0] == "TOnlyIf":
+                only_if.append(cond(tl[1][1]))
+            tl = tl[2]
         if isinstance(obj, list) and obj[0] in ("OAnd", "OOr") and v == "answer":
             shapes.append(Res("effect", v, {"modal": modal, "verb": v}))
             items: list[list[str]] = []
@@ -830,7 +920,7 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
         subj(tree[2]); c = cond(tree[1]); obl(tree[3])
     else:
         raise Stop(f, "a rule form the resolver does not read yet")
-    return {"shapes": [r.__dict__ for r in shapes], "cond": c}
+    return {"shapes": [r.__dict__ for r in shapes], "cond": c, **({"only if": only_if[0]} if only_if else {})}
 
 
 TEST_KINDS = ("Check", "Invariant")

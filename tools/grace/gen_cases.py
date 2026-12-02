@@ -199,7 +199,7 @@ ITEMS = r"(?:is )?(?:blank and different|blank|malformed|over the cap|names noth
 def clause_forms(c: Case):
     """CLAUSES: (regex, handler(case, match) -> list of world-makers). Each maker takes a fresh Case."""
     lx, act = c.lx, c.act
-    I, M, F = alt(act.inputs), alt(m for m, of in lx.members.items() if of == f"{lx.record} state"), alt(lx.fields)
+    I, M, F = alt(act.inputs), alt(m for m, of in lx.members.items() if of == lx.state), alt(lx.fields)
     rec = re.escape(lx.record)
 
     def items(i, s):
@@ -320,6 +320,10 @@ def clause_forms(c: Case):
         for t, d in lx.terms.items():
             if t.endswith("cap") and f"{i}'s length" in d:
                 return GT.bound_value({"text": t, "detail": {"term": d}})
+        for t, d in lx.terms.items():
+            # one cap on every string input (Permissions' Term string cap: `a string input's length`)
+            if t.endswith("cap") and "a string input's length" in d:
+                return GT.bound_value({"text": t, "detail": {"term": d}})
         raise Stop(f"no Term states a cap on the {i}'s length")
 
     def value(i, v):
@@ -384,15 +388,57 @@ def clause_forms(c: Case):
 
     def included(s):
         out = []
-        for item in re.split(r",\s*| or (?=an? )", s):
+        for item in re.split(r",\s*| or (?=an? )| or (?=not a\b)", s):
             item = re.sub(r"^an? ", "", item.strip())
             if m := re.fullmatch(rf"((?:blank|malformed)(?: or (?:blank|malformed))*) {KEY}", item):
                 out += [key_value(v) for v in re.findall(r"blank|malformed", m[1])]
             elif item == f"malformed {sup_t}":
                 out.append(supplied_malformed)
+            elif re.fullmatch(rf"{KEY} over the (?:string )?cap", item):
+                out.append(value(key, "over-cap"))
+            elif item == "not a string" and key in act.inputs:
+                out.append(value(key, "non-string"))
+            elif item == "argument over the string cap as the seam leaves it":
+                # Permissions String 7: each input as the call carries it, over the cap
+                out += [value(i, "over-cap") for i in act.inputs]
             else:
                 raise Stop(f"an included case in no form: {item!r}")
         return out
+
+    # Term matches over a pair (Permissions): the call's inputs against an active record's matched fields
+    pair = [(i, f) for f in GT.matched_fields(lx) if (i := GT.matched_input(lx, act, f))]
+
+    def matching(k):
+        return [t for t in k.w.tasks if GT.active(k.w, t) and all(t[f] == k.w.inputs[i] for i, f in pair)]
+
+    def pair_match(want):
+        def mk(k):
+            if not pair:
+                raise Stop(f"[{act.name}] takes no input Term matches compares")
+            if want:
+                t = next((t for t in k.w.tasks if GT.active(k.w, t)), None)
+                if t is None:
+                    raise Stop(f"no active {lx.record} in the world")
+                for i, f in pair:
+                    k.w.inputs[i] = t[f]
+                k.that = t
+            k.holds.append((f"{'an' if want else 'no'} active {lx.record} matches the pair",
+                            lambda: bool(matching(k)) == want))
+        return mk
+
+    def blank_of(i, v):
+        # `empty or whitespace-only`: the empty string and White_Space only, each blank (GRACE-lang Term blank)
+        def mk(k):
+            k.w.inputs[i] = v
+            k.holds.append((f"{i} {'empty' if v == '' else 'whitespace-only'}", lambda: k.w.inputs[i] == v))
+        return mk
+
+    def carries_that(k):
+        me = k.w.addressed()
+        if me is None:
+            raise Stop(f"no {lx.record} carries the {key} the call carries")
+        k.that = me
+        k.holds.append((f"a {lx.record} carries the {key}", lambda: k.w.addressed() is not None))
 
     def supplied_ok(k):
         k.holds.append((f"the {sup_t} well-formed", lambda: isinstance(k.w.seam[sup_t], list) and len(k.w.seam[sup_t]) > 0))
@@ -492,6 +538,22 @@ def clause_forms(c: Case):
         (rf"the call omits the (?P<i>{I})", lambda m: [omits(m["i"])]),
         (rf"an? (?P<m>{M}) {rec}'s (?P<f>{F}) lies before the window start",
          lambda m: [before_start(m["m"].lower(), m["f"].lower())]),
+        # Permissions' rows: a pair Term matches compares, the key named `the id`, a member named bare
+        (r"(?:the )?refs present(?: and within the (?:string )?cap)?",
+         lambda m: [lambda k: [k.set_form(i, "valid") for i in act.inputs]]),
+        (rf"no active {rec} matches the pair", lambda m: [pair_match(False)]),
+        (rf"an active {rec} (?:already )?matches the pair", lambda m: [pair_match(True)]),
+        (r"nothing matches, (?P<s>.+?) included", lambda m: [pair_match(False)] + included(m["s"])),
+        (r"nothing matches", lambda m: [pair_match(False)]),
+        (r"empty or whitespace-only ref", lambda m: [blank_of(i, v) for i in act.inputs for v in ("", GT.BLANK)]),
+        (r"over the cap", lambda m: [lambda k, i=i: k.set_form(i, "over the cap") for i in act.inputs]),
+        (rf"(?:the )?(?:id|{KEY}) names an? (?P<m>{M}) {rec}", lambda m: [state(m["m"].lower())]),
+        (rf"(?:the )?(?:id|{KEY}) names nothing, (?P<s>.+?) included", lambda m: [names_none] + included(m["s"])),
+        (rf"no {rec} carries the {KEY}, an? (?P<s>(?:blank|malformed)(?: or (?:blank|malformed))*) one included",
+         lambda m: [names_none] + [key_value(v) for v in re.findall(r"blank|malformed", m["s"])]),
+        (rf"an? {rec} carries the {KEY}", lambda m: [carries_that]),
+        (r"any call", lambda m: [lambda k: None]),
+        (rf"(?P<m>{M})", lambda m: [state(m["m"].lower())]),
     ]
 
 
@@ -723,15 +785,22 @@ def worlds(groups: list[list]) -> list[list]:
 def read_answer(k: Case, s: str, prev: str | None) -> tuple[str, list[str]]:
     """ANSWERS: the expected outcome ("left:<tag>" or "right") and the assertions on r.value.answer."""
     lx, w = k.lx, k.w
-    M = alt(m for m, of in lx.members.items() if of == f"{lx.record} state")
+    M = alt(m for m, of in lx.members.items() if of == lx.state)
     s = strip_cites(s)
     if (ra := run_answer(k, s)) is not None:
         return ra
     if m := re.fullmatch(r"\[([^\]]+)\]", s):
         member = m[1].lower().replace(" ", "-")
+        if member not in lx.members:
+            # an entry whose heading is not its projection (Permissions' [Permitted Answer], projected permitted)
+            e = re.search(rf"^####? {re.escape(m[1])}\n(?:(?!#).*\n)*?Projection:\s+(\S+)", w.text, re.M)
+            member = e[1] if e else member
         tag = T.lower_camel(member)
         if lx.members.get(member, "action rejection").endswith("rejection"):
             return f"left:{tag}", []
+        if (lx.members.get(member) or "").endswith(f"{k.act.name} outcome"):
+            # a member of the action's outcome, carrying nothing: the bare value (lower_actions.outcome_type)
+            return "right", [f"assert.equal(r.value.answer, {json.dumps(member)});"]
         if len(k.act.answers) > 1:     # a member of a union answer: its tag
             return "right", [f"assert.deepEqual(r.value.answer, {{ tag: {json.dumps(tag)} }});"]
         return "right", [f"assert.equal(r.value.answer, {json.dumps(member)});"]
@@ -756,6 +825,25 @@ def read_answer(k: Case, s: str, prev: str | None) -> tuple[str, list[str]]:
     if s in (f"a new {lx.record} id", f"the new {w.key}"):
         return "right", [f'assert.equal(r.value.answer, inj.allocated{T.camel(lx.record)}Id);',
                          f'assert.ok(!inj.{lx.record}s.some((t: any) => t.{T.lower_camel(lx.fields[w.key])} === r.value.answer));']
+    if s == w.key and k.that is None and k.act.answers == [w.key]:
+        # `answers grant id`, no record matched: the key the host allocates to the record the call leaves
+        return "right", [f'assert.equal(r.value.answer, inj.allocated{T.camel(lx.record)}Id);',
+                         f'assert.ok(!inj.{lx.record}s.some((t: any) => t.{T.lower_camel(lx.fields[w.key])} === r.value.answer));']
+    if s == "none" and "none" in k.act.answers:
+        return "right", ['assert.deepEqual(r.value.answer, { tag: "none" });']
+    if s == f"every {lx.record}, with its stored fields":
+        # Execution Contract Read 5's default order, as the lowering reads it: the instant every record is stamped
+        # with at its creation, then the key; the first record stamped later, so the order is not the key's alone
+        inst = next((p for p in T.required_fields(w.text, lx.record) if "instant" in p), None)
+        if inst is None or not w.key:
+            raise Stop("every record in Read 5's order, with no stamped instant or no key")
+        w.tasks[0][inst] = GT.T1
+        want = sorted(w.tasks, key=lambda t: (t[inst], t[w.key]))
+        return "right", [f"assert.deepEqual(r.value.answer, [{', '.join(w.ts_record(t) for t in want)}]);"]
+    if s == f"the {w.key} of that {lx.record}":
+        s = f"that {lx.record}'s {w.key}"
+    if s == f"that {lx.record}, with its stored fields":
+        s = f"that {lx.record}"
     if s == f"that {lx.record}'s {w.key}":
         if k.that is None:
             raise Stop(f"`that {lx.record}` with no {lx.record} named by the Case")
@@ -857,9 +945,10 @@ def read_effect(k: Case, s: str) -> list[str]:
     """EFFECTS: assertions on the writes (ws: every write; recs, appends, outs: by tag)."""
     lx, w = k.lx, k.w
     F = alt(lx.fields)
-    M = alt(m for m, of in lx.members.items() if of == f"{lx.record} state")
+    M = alt(m for m, of in lx.members.items() if of == lx.state)
     cf = lambda p: T.lower_camel(lx.fields[p])  # noqa: E731
     kf = cf(w.key) if w.key else None
+    sf = cf(w.state) if w.state else "state"
     me = w.addressed()
     out, named = [], []
     rest, first = strip_cites(s), True
@@ -883,7 +972,7 @@ def read_effect(k: Case, s: str) -> list[str]:
             (rf"one {lx.record} events record (?:is )?appended", lambda m: ["assert.equal(appends.length, 1);"]),
             (rf"one {lx.record} lands in \[(?P<m>{M})\]",
              lambda m: ["assert.equal(recs.length, 1);",
-                        f'assert.deepEqual(recs[0].state, {{ tag: {json.dumps(m["m"].lower())} }});',
+                        f'assert.deepEqual(recs[0].{sf}, {{ tag: {json.dumps(m["m"].lower())} }});',
                         f"assert.equal(recs[0].{kf}, inj.allocated{T.camel(lx.record)}Id);"]),
             (rf"one {lx.record} lands",
              lambda m: ["assert.equal(recs.length, 1);",
@@ -903,8 +992,8 @@ def read_effect(k: Case, s: str) -> list[str]:
             (rf"not the (?P<f>{F})", lambda m: [f"assert.deepEqual({rec_of_me}.{cf(m['f'])}, me.{cf(m['f'])});"]),
             (r"no field changes", lambda m: [f"assert.ok(!{rec_of_me} || changed(me, {rec_of_me}).length === 0);"]),
             (rf"\[(?P<a>{M})\] → \[(?P<b>{M})\]",
-             lambda m: [f'assert.deepEqual(me.state, {{ tag: {json.dumps(m["a"].lower())} }});',
-                        f'assert.deepEqual({rec_of_me}.state, {{ tag: {json.dumps(m["b"].lower())} }});']),
+             lambda m: [f'assert.deepEqual(me.{sf}, {{ tag: {json.dumps(m["a"].lower())} }});',
+                        f'assert.deepEqual({rec_of_me}.{sf}, {{ tag: {json.dumps(m["b"].lower())} }});']),
             (rf"(?P<f>{F}) stamped",
              lambda m: [f'assert.deepEqual({rec_of_me}.{cf(m["f"])}, {{ tag: "given", value: inj.now }});']),
             (rf"(?P<f>{F}) saved",
