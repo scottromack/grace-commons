@@ -123,7 +123,7 @@ Term live at an instant: grant instant at or before the instant, and revocation 
 
 ### Every action
 
-Term pair: one subject reference with one action scope — what [Permitted] matches over.
+Term pair: one subject reference with one action scope, each as the seam leaves it (Execution Contract Logic confinement 13) — what [Permitted] and [Grant] match over.
 
 Term matches: of a grant and a pair, the grant's subject reference EQUALS the pair's subject reference AND the grant's action scope EQUALS the pair's action scope, each compared byte for byte (String 1 through 4).
 
@@ -261,7 +261,7 @@ The case space, and the rule that owns each case:
 | Call | Case | Answer | Effect on the grant records |
 |---|---|---|---|
 | [Permitted] | an active grant matches the pair | [Permitted Answer] | none — the call reads (Operation 17, Operation 20) |
-| [Permitted] | nothing matches, over-length argument included | [Denied] | none (Operation 18, String 7) |
+| [Permitted] | nothing matches, an argument over the string cap as the seam leaves it included | [Denied] | none (Operation 18, String 7) |
 
 #### Permitted Answer
 
@@ -419,7 +419,7 @@ String 3: The atom MUST NOT normalize a string input.
 String 4: The atom MUST NOT case-fold a string input.
 String 5: The atom MUST read a string carrying only white space as empty.
 String 6: IF a string input EXCEEDS the string cap THEN [Grant] MUST answer invalid-request.
-String 7: IF a string input EXCEEDS the string cap THEN [Permitted] MUST answer denied.
+String 7: IF the pair's subject reference EXCEEDS the string cap OR the pair's action scope EXCEEDS the string cap THEN [Permitted] MUST answer denied.
 String 8: IF the grant id is malformed OR the grant id EXCEEDS the string cap THEN [Revoke] MUST answer not-known.
 ```
 
@@ -647,7 +647,7 @@ Term cited: actor id, action scope, grant id, malformed: Shared vocabulary.
 
 ## Status
 
-`done — 2026-11-28` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -655,9 +655,10 @@ Term cited: actor id, action scope, grant id, malformed: Shared vocabulary.
 </summary>
 
 ```
-status: done — 2026-11-28
+status: doing
 formal: verified — permissions.als + 11 twins (the static data model, re-derived 2026-11-12 as every version an ordered sequence of admitted [Grant] and [Revoke] calls leaves, and 2026-11-19 over the rule of 2026-11-16: State 1 through 5, Identity 1, Invariant 8.1 and 11.1, Operation 2, 4 and 5, String 6, with Identity 7 checked through Invariant 11.1 on the records as they stand after every call; the 2026-06-03 model's pre/post checks of Invariant 1, 2, 3 and 10 and its checks of [Check]'s answer taken over by the TLA+ model); permissions.tla + 27 twins (the operation sequences, 2026-11-12, re-derived 2026-11-19 with [Grant] calls in flight together, while the clock moves: Invariant 1.1, 2.2, 4.1, 4.2, 5.1, 7.1, 9.1, 9.2, 10.1 and 11.1, Identity 8, Check 2.1, Operation 1, 7, 9, 10, 11, 15, 17, 20, 26, 28, 33 and 34, Grant concurrency 1, with Invariant 1.2, 3.2 and 6.1, Identity 6 and 7, Operation 3, 13, 18, 21 and 22 checked through them; Operation 6's check retired with the rule, and the twins permissions-buggy-check-latest-grant-only and permissions-buggy-revoke-by-pair, which the rule made equivalent to the model, replaced); Invariant 9.2 at an instant a grant was both granted and revoked in is a finding (the grant stood in active at that instant and is not live at it; the model reads an instant at its end); Grant concurrency 1 where a [Revoke] of the first call's grant commits between two concurrent calls' commits, the 2026-11-19 re-derivation's one finding against Operation 1 (two calls, two grants), is cured the same day (page-finding 41), with the third call in flight and the refused write that restating the check found: the rule now speaks of the admitted calls with no [Revoke] of the pair's grant between the calls' commits, and the check states it as it reads, holding with two calls in flight and, on a scratch copy, three; Invariant 6.2 cannot be stated; coverage 2026-11-19 (unit `atoms/permissions.md formal layer`): owed rows: Operation 27; String 1 through 4 and 7, 2026-11-19; State 11; String 8; model redraw deferred to Lean: permissions.als, State 11, 2026-11-25; model redraw deferred to Lean: permissions.als, String 8, 2026-11-26
-last gate: 2026-11-30 — Final Critique 23, a delta round, frozen at ae9a3a84 — foundational count 0, clean
+last gate: 2026-12-02 — Final Critique 24, a delta round, frozen at 8dfcf02a — foundational count 1, not clean
+foundational: 2026-12-02 — Final Critique 24 — String 7 counted no form of the pair's inputs, so a subject reference over the string cap as the call carries it and within it as the seam leaves it (Execution Contract Logic confinement 13) answered denied by String 7 while an active grant matched it (Invariant 7.1, Operation 17), and two builds counted it two ways
 
 retired labels: 43, listed in [the history](permissions.hist.md)
 open: none
