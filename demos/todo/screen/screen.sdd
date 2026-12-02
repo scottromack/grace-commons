@@ -1,0 +1,63 @@
+# The list page rendered thin, a trial (unit `build: one screen rendered thin, a trial`; Scott 2026-11-30 8:55 AM
+# Central: "We either render to super thin client (default) Or super thick"). AI-built and counted in ../CORNERS.md.
+
+Spec: List page (component)
+
+Purpose:
+  One screen of the to-do app, the list page: plain HTML rendered on the backend by Hono's own JSX, reading Task and List through the runner, each change shown only in the reply that follows its commit.
+
+Owns:
+  ./screen.tsx
+  ./serve.ts
+  ./guard.js
+  ./screen.css
+  ./manifest.webmanifest
+  ./icon.svg
+  ./icon-192.png
+  ./icon-512.png
+  ./screen.test.tsx
+
+Can modify:
+  ./screen.tsx
+  ./serve.ts
+  ./guard.js
+  ./screen.css
+  ./manifest.webmanifest
+  ./screen.test.tsx
+
+References:
+  ../todo.sdd
+  ../store/runner.sdd
+  ../../../library/atoms/contact-layer.idd
+  ../../../library/atoms/dropped-connection.idd
+
+Depends on:
+  ../store/runner.ts
+  ../task/gen/task_service.ts
+  ../list/gen/list_service.ts
+
+Exposes:
+  screen({ store, deps }): the page's handlers, a Hono app
+  GET /lists/:listId: the whole page
+  GET /lists/:listId/tasks: the tasks piece, alone for the page's own requests
+  POST /lists/:listId/tasks, POST /tasks/:taskId/complete, POST /tasks/:taskId/delete: the change, then the piece read again
+
+Must:
+  Render on the backend to semantic HTML; a wrapper div carries its reason in the source as `why="..."`, which is left out of what the browser is sent.
+  Read Task and List through the runner, and show the tasks in the order Task's Read gives them.
+  Show a change only in the reply that follows its commit; a refusal's reply is the same piece read again, with what happened.
+  Show "Task already completed" where Complete answers not-pending.
+  Render every piece that shows a read by one handler at its own address, answering the piece alone or inside the whole page, with the list it shows as its data-list attribute.
+  Turn off every control on the page that makes a call, from the tap until the reply.
+  Ask before a delete in a dialog element of its own, with confirm and cancel, never a second tap.
+  Give the controls `touch-action: manipulation`.
+  Link a web app manifest: name, icons, start address, a standalone window, colours from INKs.
+  Follow the system's light or dark setting.
+
+Must not:
+  Use React.
+  Offer a light or dark toggle.
+  Listen for a double click, or add a timer to ignore fast taps.
+  Keep anything on the device: no service worker, no store on the device, no queue of actions.
+  Push, stream, poll or open a socket.
+  Pull a person back to the page a call was made from.
