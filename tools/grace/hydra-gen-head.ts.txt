@@ -4,7 +4,11 @@
 // - writeOne is head's: one generateSourceFiles call over a group, bisecting on failure (Hydra b01e6c6, #820);
 //   module by module, the 0.18.1 host wrote 1 of 262 kernel files in 15 minutes, in one batch all 262 in 18;
 // - the overlay subs are read from .js or .ts files (a head tree generated here is TypeScript, not compiled);
-// - with GRACE_EMIT_CODER set, it also emits hydra-typescript (the coder) beside the kernel.
+// - with GRACE_EMIT_CODER set, it also emits hydra-typescript (the coder) beside the kernel;
+// - a `coq` target, Hydra's own Coq coder driven as heads/haskell's ExtGeneration.writeCoq drives it, for the
+//   proofs (demos/todo/task/proof; tools/grace/rocq-check.sh runs it, unit `proof: the statement is generated,
+//   tried on Task's refusals`). It needs the coder generated to TypeScript beside the kernel, from a Hydra whose
+//   hydra-coq carries demos/todo/task/proof/hydra-coq.patch.
 // Stand Hydra up at a head: clone it, run this file under the npm 0.18.1 packages with
 //   GRACE_EMIT_CODER=1 npx tsx gen.ts --target typescript --json-dir <hydra>/dist/json/hydra-kernel/src/main/json --output <ts>
 // copy <hydra>/overlay/typescript/hydra-kernel/src/main/typescript/. over <ts>/src/main/typescript/, and point a
@@ -167,6 +171,15 @@ const CODER_DISPATCH: Record<string, {
   doInfer: boolean; doExpand: boolean; doHoistCase: boolean; doHoistPoly: boolean;
   lispDialect?: string; lispFileExt?: string;
 }> = {
+  // the proofs: Hydra's own Coq coder (hydra-coq at the pinned head with hydra-coq.patch, generated to TypeScript
+  // beside the kernel), driven as heads/haskell's ExtGeneration.writeCoq drives it
+  coq: {
+    coderPath:    "hydra-kernel/dist/hydra/coq/generate.js",
+    coderExport:  "moduleToCoq",
+    languagePath: "hydra-kernel/dist/hydra/coq/language.js",
+    languageExport: "coqLanguage",
+    doInfer: false, doExpand: false, doHoistCase: false, doHoistPoly: false,
+  },
   typescript: {
     coderPath:    "hydra-typescript/dist/hydra/typescript/coder.js",
     coderExport:  "moduleToTypeScript",
@@ -272,6 +285,7 @@ const CODER_DISPATCH: Record<string, {
   },
 };
 
+let coqUniverse: unknown[] = [];
 const main = async (): Promise<void> => {
   const opts = parseArgs(process.argv.slice(2));
   const dispatch = CODER_DISPATCH[opts.target];
@@ -333,7 +347,7 @@ const main = async (): Promise<void> => {
   };
   const nonSubEntryNames = new Set(["libraries", "Libraries", "__init__", "PrimitiveType"]);
   const libSubsForTarget = (target: string): string[] => {
-    if (target === "haskell" || target === "go") return [];
+    if (target === "haskell" || target === "go" || target === "coq") return [];  // coq: Hydra's own hydra/lib/*.v, no overlay
     const langSeg = langSegByTarget[target] ?? target;
     if (!distJsonRoot) {
       // grace build: no dist/json root beside a module folder of our own, so read the subs the
@@ -367,7 +381,22 @@ const main = async (): Promise<void> => {
   //      printExpr to a single string, then keyed under the module's per-dialect file
   //      path. Mirrors heads/haskell/.../ExtGeneration.hs moduleToLispDialect.
   let moduleTo: ((m: unknown, defs: unknown[], cx: unknown, g: unknown) => { tag: "left"; value: unknown } | { tag: "right"; value: Map<string, string> });
-  if (dispatch.lispDialect) {
+  if (opts.target === "coq") {
+    // writeCoq: the four global tables over the universe (field mapping, constructor counts, ambiguous names with
+    // the hand-written hydra.lib primitives added, sanitized accessors), computed once, then moduleToCoq per module
+    const setsLib = await import("hydra-kernel/dist/hydra/core/overlay/typescript/lib/sets.js") as any;
+    const coqPrims = setsLib.fromList(["abs", "acos", "acosh", "add", "addFloat64", "alter", "and", "apply", "asin", "asinh", "at", "atan", "atan2", "atanh", "bigintToDecimal", "bigintToInt16", "bigintToInt32", "bigintToInt64", "bigintToInt8", "bigintToUint16", "bigintToUint32", "bigintToUint64", "bigintToUint8", "bimap", "binaryToBytes", "binaryToBase64", "bind", "cases", "cat", "cat2", "ceiling", "charAt", "compare", "compose", "concat", "concat2", "cons", "contains", "cos", "cosh", "decimalToBigint", "decimalToFloat32", "decimalToFloat64", "delete", "difference", "div", "drop", "dropWhile", "e", "either", "elem", "elems", "empty", "equal", "even", "exp", "filter", "filterWithKey", "find", "findAll", "findWithDefault", "first", "float32ToDecimal", "float32ToFloat64", "float64ToDecimal", "float64ToFloat32", "floor", "foldl", "foldr", "fromJust", "fromLeft", "fromList", "fromOptional", "fromRight", "group", "gt", "gte", "head", "identity", "ifElse", "init", "insert", "int16ToBigint", "int32ToBigint", "int64ToBigint", "int8ToBigint", "intercalate", "intersection", "intersperse", "isAlphaNum", "isGiven", "isLeft", "isLower", "isNone", "isRight", "isSpace", "isUpper", "keys", "last", "lefts", "length", "lines", "log", "logBase", "lookup", "lt", "lte", "map", "mapKeys", "mapList", "mapOptional", "mapSet", "matches", "max", "maybe", "maybeAt", "maybeCharAt", "maybeDiv", "maybeHead", "maybeInit", "maybeLast", "maybeMod", "maybePred", "maybeRem", "maybeSucc", "maybeTail", "member", "min", "mod", "mul", "mulFloat64", "negate", "negateFloat64", "not", "nub", "null", "odd", "or", "parseBigint", "parseBoolean", "parseDecimal", "parseFloat32", "parseFloat64", "parseInt16", "parseInt32", "parseInt64", "parseInt8", "parseString", "parseUint16", "parseUint32", "parseUint64", "parseUint8", "partition", "partitionEithers", "pi", "pow", "pred", "printBigint", "printBoolean", "printDecimal", "printFloat32", "printFloat64", "printInt16", "printInt32", "printInt64", "printInt8", "printString", "printUint16", "printUint32", "printUint64", "printUint8", "pure", "range", "rem", "replace", "replaceAll", "replicate", "reverse", "rights", "round", "roundFloat32", "roundFloat64", "safeHead", "second", "signum", "sin", "singleton", "sinh", "size", "sort", "sortOn", "span", "split", "splitOn", "sqrt", "base64ToBinary", "sub", "subFloat64", "succ", "tail", "take", "tan", "tanh", "toList", "toLower", "toUpper", "transpose", "truncate", "uint16ToBigint", "uint32ToBigint", "uint64ToBigint", "uint8ToBigint", "union", "unions", "unlines", "zip", "zipWith"]);
+    const cm = coderMod as any;
+    let globals: any = null;
+    moduleTo = (mod, defs) => {
+      if (!globals) {
+        const u = coqUniverse;
+        globals = [cm.globalFieldMapping(u), cm.globalConstructorCounts(u),
+                   setsLib.union(cm.globalAmbiguousNames(u), coqPrims), cm.globalSanitizedAccessors(u)];
+      }
+      return { tag: "right", value: (rawModuleTo as any)(globals[0], globals[1], globals[2], globals[3], mod, defs) };
+    };
+  } else if (dispatch.lispDialect) {
     const dialectArg = { tag: dispatch.lispDialect } as const;
     const fileExt = dispatch.lispFileExt!;
     // clojure uses Camel case for namespace components; the other three use lower-snake
@@ -531,6 +560,7 @@ const main = async (): Promise<void> => {
   // `const capitalize = mapFirstLetter(toUpper);` which fails under the
   // TS coder's flat-call ABI.
   const allModules = modulesByPath.map((m) => m.module);
+  coqUniverse = allModules;
   const cx = lexical.emptyInferenceContext;
   const outMain = join(opts.output, "src/main", opts.target);
   const outTest = join(opts.output, "src/test", opts.target);
