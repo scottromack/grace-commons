@@ -131,7 +131,7 @@ class Plans:
     def list_of(self, t: dict) -> str | None:
         """The Read list a term reads (`read.<records>`), the atom's records or another table's rows."""
         f, args = unapp(t)
-        if "project" in f and f["project"]["typeName"] == self.lw.read_t and args == [{"variable": "read"}] \
+        if "project" in f and f["project"]["typeName"] == self.lw.read_t and args == [{"variable": "reads"}] \
                 and (f["project"]["fieldName"] == self.records or f["project"]["fieldName"] in self.others):
             return f["project"]["fieldName"]
         return None
@@ -141,7 +141,7 @@ class Plans:
 
     def plan(self, term: dict) -> dict:
         sig = term["signature"]["parameters"]
-        inputs = [p["name"] for p in sig if p["name"] not in ("rt", "read")]
+        inputs = [p["name"] for p in sig if p["name"] not in ("rt", "reads")]
         self.inputs, self.reads, self.bound = set(inputs), [], {}
         self.lets: dict[str, dict] = {}
         self.walk(term["body"], {})
@@ -280,7 +280,7 @@ class Plans:
             v = unannotate(args[0]).get("variable")
             if v in scope:
                 return {"read": scope[v], "field": f["project"]["fieldName"]}
-        if "project" in f and f["project"]["typeName"] == self.lw.read_t and args == [{"variable": "read"}] \
+        if "project" in f and f["project"]["typeName"] == self.lw.read_t and args == [{"variable": "reads"}] \
                 and f["project"]["fieldName"] in {LT.lower_camel(t) for t in self.lw.supplied}:
             return {"seam": f["project"]["fieldName"]}  # a value the app supplies at the seam
         return None

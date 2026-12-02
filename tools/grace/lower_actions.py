@@ -251,7 +251,7 @@ class Lowering:
             x = "r"
             env["lets"][name] = prim("lists.find", lam(x, V(r["type"]), prim(
                 "equality.equal", project(r["type"], lower_camel(self.lx.fields[d["per"]]), V(x)), of)),
-                project(self.read_t, r["records"], V("read")))
+                project(self.read_t, r["records"], V("reads")))
             env["rows_of"][name] = of
         x = "row"
         return prim("optionals.match", V(name), int_lit(NUMBERS[m.group(1)]),
@@ -321,7 +321,7 @@ class Lowering:
             cond = prim("logic.and", cond, prim("logic.not", prim("optionals.isGiven", prim(
                 "lists.find", lam(x, V(self.rec_t), same(V(r), V(x))), exclude["list"]))))
         return prim("lists.sortBy", lam(r, V(self.rec_t), self.run_proj(run["field"], V(r))),
-                    prim("lists.filter", lam(r, V(self.rec_t), cond), project(self.read_t, lower_camel(self.lx.records), V("read"))))
+                    prim("lists.filter", lam(r, V(self.rec_t), cond), project(self.read_t, lower_camel(self.lx.records), V("reads"))))
 
     def run_writes(self, seq: dict, name: str) -> dict:
         """Renumber a group: the records in `seq` take the run's values from the first up, and each whose value
@@ -364,13 +364,13 @@ class Lowering:
             env.setdefault("lets", {})[n] = app(project(self.rt_t, "normalize", V("rt")), inner)
             return V(n)
         if k == "constant" and d.get("constant") == "injected now":
-            return project(self.read_t, "now", V("read"))
+            return project(self.read_t, "now", V("reads"))
         if k == "constant" and d.get("constant") == "allocated" and d.get("field") == self.key:
             # GRACE-lang Term effect verbs, give: a value the host allocates (the page's Identity rule allocating it)
-            return project(self.read_t, "allocated" + camel(self.key), V("read"))
+            return project(self.read_t, "allocated" + camel(self.key), V("reads"))
         if k == "constant" and d.get("constant") == "supplied" and d.get("term") in self.supplied:
             # Execution Contract Logic confinement 3: the host injects the value the app supplies at the seam
-            return project(self.read_t, lower_camel(d["term"]), V("read"))
+            return project(self.read_t, lower_camel(d["term"]), V("reads"))
         if k == "field" and d.get("per") and "of" in d:
             return self.row_value(d, label, env)
         if k == "constant" and d.get("bound") in self.bounds:
@@ -531,7 +531,7 @@ class Lowering:
                     prim("equality.equal", project(self.rec_t, lower_camel(self.lx.fields[whose]), V(t)),
                          inject(self.state_t, member)))
         return prim("lists.filter", lam(t, V(self.rec_t), cond),
-                    project(self.read_t, lower_camel(self.lx.records), V("read")))
+                    project(self.read_t, lower_camel(self.lx.records), V("reads")))
 
     def term_matches(self, a: dict, b: dict, label: str) -> dict:
         """Term matches: `the normalized form of the one EQUALS the normalized form of the other`."""
@@ -565,7 +565,7 @@ class Lowering:
         c = eqs[0]
         for e in eqs[1:]:
             c = prim("logic.and", c, e)
-        return prim("lists.find", lam(t, V(self.rec_t), c), project(self.read_t, lower_camel(self.lx.records), V("read")))
+        return prim("lists.find", lam(t, V(self.rec_t), c), project(self.read_t, lower_camel(self.lx.records), V("reads")))
 
     def answer_field(self, act: R.Action) -> str:
         """The field phrase an action answers (`answers place`)."""
@@ -984,7 +984,7 @@ class Lowering:
             if not creates:
                 raise NoForm(name, "effects on a record no rule records and no guard looks up")
             if self.key:
-                fields.setdefault(self.key, (project(self.read_t, "allocated" + camel(self.key), V("read")), "Identity 2"))
+                fields.setdefault(self.key, (project(self.read_t, "allocated" + camel(self.key), V("reads")), "Identity 2"))
             rec_name = "new" + camel(self.lx.record)
             rec_fields = []
             for phrase, proj in self.lx.fields.items():
@@ -1135,7 +1135,7 @@ class Lowering:
                 final = if_else(c, matched, admitted)
         body = self.chain(steps, final, env["lets"], rej_t)
         doc = f"{act.name} ({act.sig}): " + "; ".join(labels)
-        params = [("rt", V(self.rt_t)), ("read", V(self.read_t))] + [(lower_camel(i), self.input_type(i))
+        params = [("rt", V(self.rt_t)), ("reads", V(self.read_t))] + [(lower_camel(i), self.input_type(i))
                                                                       for i in act.inputs]
         # an action with no guard refuses nothing of its own (storage-failure is the runtime's, Execution
         # Contract): no rejection union, whose empty form no target prints, and a left of unit never built
@@ -1244,7 +1244,7 @@ class Lowering:
             type_def(ans_t, annotated({"union": [{"name": lower_camel(found_m), "type": V(found_t)},
                                                  {"name": lower_camel(none_m), "type": "unit"}]},
                                       f"What {act.name} answers: {act.answers[0]} or {none_m}"))]
-        params = [("rt", V(self.rt_t)), ("read", V(self.read_t))] + [(lower_camel(i), S) for i in act.inputs]
+        params = [("rt", V(self.rt_t)), ("reads", V(self.read_t))] + [(lower_camel(i), S) for i in act.inputs]
         result = {"either": {"left": "unit", "right": V(out_t)}}
         doc = f"{act.name} ({act.sig}): " + "; ".join(labels)
         fn_def = term_def(f"{self.svc}.{lower_camel(act.sig)}", params, result, body, doc)
@@ -1299,7 +1299,7 @@ class Lowering:
                 x = lower_camel(m.group(1))
                 v = V(x + "Taken") if m.group(1) in self.lx.defaults else V(x)
                 env["lets"][lower_camel(t_name)] = app(project(self.rt_t, "instantMinus", V("rt")),
-                                                       project(self.read_t, "now", V("read")), v)
+                                                       project(self.read_t, "now", V("reads")), v)
         admit: list[tuple[str, list[dict]]] = []   # (label, conjuncts) of each rule that admits a record
         exclude: list[tuple[str, list[dict]]] = []
         empty_if: list[tuple[str, dict]] = []      # an answer of no records under a call-level condition
@@ -1388,7 +1388,7 @@ class Lowering:
                 c = prim("logic.and", c, x)
             disj = c if disj is None else prim("logic.or", disj, c)
         answered = prim("lists.filter", lam(t, V(self.rec_t), disj),
-                        project(self.read_t, lower_camel(self.lx.records), V("read")))
+                        project(self.read_t, lower_camel(self.lx.records), V("reads")))
         # Execution Contract Read 5: the order the page names, `in the order Execution Contract Read 5 gives
         # (<f1>, then <f2> ascending)`; sortBy is stable, so the last key sorts first
         sec = re.search(rf"^### {re.escape(name)}\n\n(.*?)\n", self.text, re.M)
@@ -1418,7 +1418,7 @@ class Lowering:
             body = self.chain(steps, body, {}, rej_t)
         labels.append(f"answer: {act.answers[0]} ({act.name}'s signature block)")
         doc = f"{act.name} ({act.sig}): " + "; ".join(labels)
-        params = [("rt", V(self.rt_t)), ("read", V(self.read_t))] + [(lower_camel(i), self.input_type(i))
+        params = [("rt", V(self.rt_t)), ("reads", V(self.read_t))] + [(lower_camel(i), self.input_type(i))
                                                                       for i in act.inputs]
         result = {"either": {"left": V(rej_t) if members else "unit", "right": V(out_t)}}
         fn_def = term_def(f"{self.svc}.{lower_camel(act.sig)}", params, result, body, doc)
@@ -1467,14 +1467,14 @@ class Lowering:
         t, o = "t", "o"
         scoped = prim("lists.filter", lam(t, V(self.rec_t), prim(
             "equality.equal", self.run_proj(key, V(t)), V(lower_camel(key)))),
-            project(self.read_t, lower_camel(self.lx.records), V("read")))
+            project(self.read_t, lower_camel(self.lx.records), V("reads")))
         ordered = prim("lists.sortBy", lam(o, V(self.rec_t), self.run_proj(order["field"], V(o))), scoped)
         answered = prim("lists.map", lam(t, V(self.rec_t), self.run_proj(field, V(t))), ordered)
         out_t = f"{self.seam}.{camel(act.name)}Outcome"
         body = right(record(out_t, [("answer", answered), ("writes", {"list": []})]))
         labels.append(f"answer: {act.answers[0]} ({act.name}'s signature block)")
         doc = f"{act.name} ({act.sig}): " + "; ".join(labels)
-        params = [("rt", V(self.rt_t)), ("read", V(self.read_t))] + [(lower_camel(i), self.input_type(i))
+        params = [("rt", V(self.rt_t)), ("reads", V(self.read_t))] + [(lower_camel(i), self.input_type(i))
                                                                       for i in act.inputs]
         fn_def = term_def(f"{self.svc}.{lower_camel(act.sig)}", params, {"either": {"left": "unit", "right": V(out_t)}},
                           body, doc)
@@ -1670,7 +1670,7 @@ class Lowering:
             t = "r"
             env["lets"][name] = prim("lists.filter", lam(t, V(self.rec_t), prim(
                 "equality.equal", project(self.rec_t, lower_camel(self.lx.fields[inp]), V(t)), V(lower_camel(inp)))),
-                project(self.read_t, lower_camel(self.lx.records), V("read")))
+                project(self.read_t, lower_camel(self.lx.records), V("reads")))
             found = (inp, inp, name, e["label"])
         return found
 

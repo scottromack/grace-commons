@@ -7,25 +7,32 @@ Require Import grace.event_log grace.event_log_seam grace.event_log_service.
 
 (* Operation 5: IF data EXCEEDS the payload cap THEN [Append] MUST answer invalid-payload. *)
 Definition operation_5 : Prop :=
-  forall (rt : grace.event_log_seam.Runtime) (read : grace.event_log_seam.Read) (data : string),
+  forall (rt : grace.event_log_seam.Runtime) (reads : grace.event_log_seam.Read) (data : string),
     (* not Operation 25: the supplied stream is malformed *)
-    grace.event_log_seam.runtime_isMalformedSuppliedStream rt (grace.event_log_seam.read_suppliedStream read) = false ->
+    grace.event_log_seam.runtime_isMalformedSuppliedStream rt (grace.event_log_seam.read_suppliedStream reads) = false ->
     (* Operation 5: data EXCEEDS the payload cap *)
     (grace.event_log_seam.runtime_byteLength rt data > (grace.event_log_seam.runtime_payloadCap rt))%Z ->
-    grace.event_log_service.append rt read data = inl (grace.event_log_seam.AppendRejection_InvalidPayload tt).
+    grace.event_log_service.append rt reads data = inl (grace.event_log_seam.AppendRejection_InvalidPayload tt).
 
 (* Operation 22: IF data is omitted OR data is malformed THEN [Append] MUST answer invalid-payload. *)
 Definition operation_22 : Prop :=
-  forall (rt : grace.event_log_seam.Runtime) (read : grace.event_log_seam.Read) (data : string),
+  forall (rt : grace.event_log_seam.Runtime) (reads : grace.event_log_seam.Read) (data : string),
     (* not Operation 25: the supplied stream is malformed *)
-    grace.event_log_seam.runtime_isMalformedSuppliedStream rt (grace.event_log_seam.read_suppliedStream read) = false ->
+    grace.event_log_seam.runtime_isMalformedSuppliedStream rt (grace.event_log_seam.read_suppliedStream reads) = false ->
     (* Operation 22: data is omitted OR data is malformed *)
     (grace.event_log_seam.runtime_isOmittedBytes rt data = true \/ grace.event_log_seam.runtime_isMalformedBytes rt data = true) ->
-    grace.event_log_service.append rt read data = inl (grace.event_log_seam.AppendRejection_InvalidPayload tt).
+    grace.event_log_service.append rt reads data = inl (grace.event_log_seam.AppendRejection_InvalidPayload tt).
 
 (* Operation 25: IF the supplied stream is malformed THEN [Append] MUST answer invalid-stream. *)
 Definition operation_25 : Prop :=
-  forall (rt : grace.event_log_seam.Runtime) (read : grace.event_log_seam.Read) (data : string),
+  forall (rt : grace.event_log_seam.Runtime) (reads : grace.event_log_seam.Read) (data : string),
     (* Operation 25: the supplied stream is malformed *)
-    grace.event_log_seam.runtime_isMalformedSuppliedStream rt (grace.event_log_seam.read_suppliedStream read) = true ->
-    grace.event_log_service.append rt read data = inl (grace.event_log_seam.AppendRejection_InvalidStream tt).
+    grace.event_log_seam.runtime_isMalformedSuppliedStream rt (grace.event_log_seam.read_suppliedStream reads) = true ->
+    grace.event_log_service.append rt reads data = inl (grace.event_log_seam.AppendRejection_InvalidStream tt).
+
+(* Operation 27: IF the supplied stream is malformed THEN [Read] MUST answer invalid-stream. *)
+Definition operation_27 : Prop :=
+  forall (rt : grace.event_log_seam.Runtime) (reads : grace.event_log_seam.Read) (query : grace.event_log_seam.Query),
+    (* Operation 27: the supplied stream is malformed *)
+    grace.event_log_seam.runtime_isMalformedSuppliedStream rt (grace.event_log_seam.read_suppliedStream reads) = true ->
+    grace.event_log_service.read rt reads query = inl (grace.event_log_seam.ReadRejection_InvalidStream tt).

@@ -16,7 +16,7 @@ import * as $mod_core_lib_ordering from "./core/overlay/typescript/lib/ordering.
 /**
  * Move Item (move_item): Execution Contract Input 3 (guard, invalid-request); Operation 1 (guard, invalid-id); Operation 3 (guard, unknown-item: the lookup by key); Operation 4 (guard, invalid-place); Operation 12 (split: where it holds the call answers place and writes nothing); Operation 10 (answer: the place of the entry the call leaves); Ordering 3 (effect, replace); Ordering 1 (the run: Ordering 3 carries the entry to the place, the others keep their order); answer: place (Move Item's signature block); Operation 12 (frame: Operation 12's branch writes nothing)
  */
-export function moveItem (rt: any, read: any, listId: string, itemId: string, destination: number) : any {
+export function moveItem (rt: any, reads: any, listId: string, itemId: string, destination: number) : any {
   return $mod_core_lib_logic.ifElse (
     $mod_core_lib_logic.or ($mod_core_lib_logic.or (rt.isMalformed (listId), rt.isMalformed (itemId)), rt.isMalformedInt (destination)),
     () => ({
@@ -32,7 +32,7 @@ export function moveItem (rt: any, read: any, listId: string, itemId: string, de
       () => (() => {
         const lookupEntry = $mod_core_lib_lists.find (
           (r: any) => $mod_core_lib_logic.and ($mod_core_lib_equality.equal (r.listId, listId), $mod_core_lib_equality.equal (r.itemId, itemId)),
-          read.entries);
+          reads.entries);
         return $mod_core_lib_optionals.match (
           lookupEntry,
           () => ({
@@ -46,7 +46,7 @@ export function moveItem (rt: any, read: any, listId: string, itemId: string, de
                 destination,
                 $mod_core_lib_lists.length ($mod_core_lib_lists.sortBy (
                   (r: any) => r.place,
-                  $mod_core_lib_lists.filter ((r: any) => $mod_core_lib_equality.equal (r.listId, listId), read.entries)))))),
+                  $mod_core_lib_lists.filter ((r: any) => $mod_core_lib_equality.equal (r.listId, listId), reads.entries)))))),
             () => ({
               tag : "left",
               value : ({
@@ -76,7 +76,7 @@ export function moveItem (rt: any, read: any, listId: string, itemId: string, de
                             (r: any) => $mod_core_lib_logic.and (
                               $mod_core_lib_equality.equal (r.listId, entry.listId),
                               $mod_core_lib_logic.not ($mod_core_lib_logic.and ($mod_core_lib_equality.equal (r.listId, entry.listId), $mod_core_lib_equality.equal (r.itemId, entry.itemId)))),
-                            read.entries));
+                            reads.entries));
                         return (() => {
                           const moved = $mod_core_lib_lists.concat2 (
                             $mod_core_lib_lists.concat2 ($mod_core_lib_lists.take ($mod_core_lib_math.sub (destination, 1), others), [entry]),
@@ -102,7 +102,7 @@ export function moveItem (rt: any, read: any, listId: string, itemId: string, de
 /**
  * Place Item (place_item): Execution Contract Input 3 (guard, invalid-request); Operation 1 (guard, invalid-id); Operation 9 (split: the lookup by key; where an entry carries the list id and item id the call answers it as it stands and writes nothing); Operation 2 (answer: the place of the entry the call addresses or records); Ordering 2 (effect, record); Execution Contract Input 4 (item id: the input of its name); Execution Contract Input 4 (list id: the input of its name); Ordering 1 (the run: a new entry at Ordering 2's place, after every other); answer: place (Place Item's signature block); Operation 9 (frame: Operation 9's branch writes nothing)
  */
-export function placeItem (rt: any, read: any, listId: string, itemId: string) : any {
+export function placeItem (rt: any, reads: any, listId: string, itemId: string) : any {
   return $mod_core_lib_logic.ifElse (
     $mod_core_lib_logic.or (rt.isMalformed (listId), rt.isMalformed (itemId)),
     () => ({
@@ -118,7 +118,7 @@ export function placeItem (rt: any, read: any, listId: string, itemId: string) :
       () => (() => {
         const lookupEntry = $mod_core_lib_lists.find (
           (r: any) => $mod_core_lib_logic.and ($mod_core_lib_equality.equal (r.listId, listId), $mod_core_lib_equality.equal (r.itemId, itemId)),
-          read.entries);
+          reads.entries);
         return $mod_core_lib_optionals.match (
           lookupEntry,
           () => (() => {
@@ -127,7 +127,7 @@ export function placeItem (rt: any, read: any, listId: string, itemId: string) :
               place : $mod_core_lib_math.add (
                 $mod_core_lib_lists.length ($mod_core_lib_lists.sortBy (
                   (r: any) => r.place,
-                  $mod_core_lib_lists.filter ((r: any) => $mod_core_lib_equality.equal (r.listId, listId), read.entries))),
+                  $mod_core_lib_lists.filter ((r: any) => $mod_core_lib_equality.equal (r.listId, listId), reads.entries))),
                 1),
               listId : listId};
             return ({
@@ -149,7 +149,7 @@ export function placeItem (rt: any, read: any, listId: string, itemId: string) :
 /**
  * Read Order (read_order): Operation 13 (scope: the entries carrying the list id the call carries); Operation 6 (answer: every entry's item id, by place, rising); Operation 7 (answer: an empty list where no entry carries the list id, by form: the scope's filter answers none); Operation 8 (frame: the read writes nothing); answer: items(item_id) (Read Order's signature block)
  */
-export function readOrder (rt: any, read: any, listId: string) : any {
+export function readOrder (rt: any, reads: any, listId: string) : any {
   return ({
     tag : "right",
     value : {
@@ -157,14 +157,14 @@ export function readOrder (rt: any, read: any, listId: string) : any {
         (t: any) => t.itemId,
         $mod_core_lib_lists.sortBy (
           (o: any) => o.place,
-          $mod_core_lib_lists.filter ((t: any) => $mod_core_lib_equality.equal (t.listId, listId), read.entries))),
+          $mod_core_lib_lists.filter ((t: any) => $mod_core_lib_equality.equal (t.listId, listId), reads.entries))),
       writes : ([] as any)}} as any);
 }
 
 /**
  * Remove Item (remove_item): Execution Contract Input 3 (guard, invalid-request); Operation 1 (guard, invalid-id); Operation 11 (split: the lookup by key; where no entry carries the list id and item id the call answers ok and writes nothing); Operation 5 (answer: ok); Ordering 4 (effect, take out); Ordering 1 (the run: the sequence closes, the others keep their order); answer: ok (Remove Item's signature block); Operation 11 (frame: Operation 11's branch writes nothing)
  */
-export function removeItem (rt: any, read: any, listId: string, itemId: string) : any {
+export function removeItem (rt: any, reads: any, listId: string, itemId: string) : any {
   return $mod_core_lib_logic.ifElse (
     $mod_core_lib_logic.or (rt.isMalformed (listId), rt.isMalformed (itemId)),
     () => ({
@@ -180,7 +180,7 @@ export function removeItem (rt: any, read: any, listId: string, itemId: string) 
       () => (() => {
         const lookupEntry = $mod_core_lib_lists.find (
           (r: any) => $mod_core_lib_logic.and ($mod_core_lib_equality.equal (r.listId, listId), $mod_core_lib_equality.equal (r.itemId, itemId)),
-          read.entries);
+          reads.entries);
         return $mod_core_lib_optionals.match (
           lookupEntry,
           () => ({
@@ -203,7 +203,7 @@ export function removeItem (rt: any, read: any, listId: string, itemId: string) 
                       (r: any) => $mod_core_lib_logic.and (
                         $mod_core_lib_equality.equal (r.listId, entry.listId),
                         $mod_core_lib_logic.not ($mod_core_lib_logic.and ($mod_core_lib_equality.equal (r.listId, entry.listId), $mod_core_lib_equality.equal (r.itemId, entry.itemId)))),
-                      read.entries));
+                      reads.entries));
                   return $mod_core_lib_lists.concat ($mod_core_lib_lists.zipWith (
                     (r: any, n: any) => $mod_core_lib_logic.ifElse (
                       $mod_core_lib_equality.equal (r.place, n),
@@ -223,7 +223,7 @@ export function removeItem (rt: any, read: any, listId: string, itemId: string) 
 /**
  * Remove Item Everywhere (remove_item_everywhere): Execution Contract Input 3 (guard, invalid-request); Operation 1 (guard, invalid-id); Operation 16 (frame: every write is one of a entry of Operation 14's set, so none where the set is empty); Operation 15 (answer: ok); Operation 14 (effect, take out: every entry carrying the item id, every state); Ordering 1 (the run: each sequence a taken entry stood in closes, the others keep their order); answer: ok (Remove Item Everywhere's signature block)
  */
-export function removeItemEverywhere (rt: any, read: any, itemId: string) : any {
+export function removeItemEverywhere (rt: any, reads: any, itemId: string) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isMalformed (itemId),
     () => ({
@@ -237,7 +237,7 @@ export function removeItemEverywhere (rt: any, read: any, itemId: string) : any 
         value : ({
           tag : "invalidId"} as any)} as any),
       () => (() => {
-        const takenEntries = $mod_core_lib_lists.filter ((r: any) => $mod_core_lib_equality.equal (r.itemId, itemId), read.entries);
+        const takenEntries = $mod_core_lib_lists.filter ((r: any) => $mod_core_lib_equality.equal (r.itemId, itemId), reads.entries);
         return ({
           tag : "right",
           value : {
@@ -258,7 +258,7 @@ export function removeItemEverywhere (rt: any, read: any, itemId: string) : any 
                         $mod_core_lib_logic.not ($mod_core_lib_optionals.isGiven ($mod_core_lib_lists.find (
                           (x: any) => $mod_core_lib_logic.and ($mod_core_lib_equality.equal (r.listId, x.listId), $mod_core_lib_equality.equal (r.itemId, x.itemId)),
                           takenEntries)))),
-                      read.entries));
+                      reads.entries));
                   return $mod_core_lib_lists.concat ($mod_core_lib_lists.zipWith (
                     (r: any, n: any) => $mod_core_lib_logic.ifElse (
                       $mod_core_lib_equality.equal (r.place, n),
@@ -279,7 +279,7 @@ export function removeItemEverywhere (rt: any, read: any, itemId: string) : any 
 /**
  * Remove List Sequence (remove_list_sequence): Execution Contract Input 3 (guard, invalid-request); Operation 1 (guard, invalid-id); Operation 19 (frame: every write is one of a entry of Operation 17's set, so none where the set is empty); Operation 18 (answer: ok); Operation 17 (effect, take out: every entry carrying the list id, every state); Ordering 1 (the run: each sequence a taken entry stood in closes, the others keep their order); answer: ok (Remove List Sequence's signature block)
  */
-export function removeListSequence (rt: any, read: any, listId: string) : any {
+export function removeListSequence (rt: any, reads: any, listId: string) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isMalformed (listId),
     () => ({
@@ -293,7 +293,7 @@ export function removeListSequence (rt: any, read: any, listId: string) : any {
         value : ({
           tag : "invalidId"} as any)} as any),
       () => (() => {
-        const takenEntries = $mod_core_lib_lists.filter ((r: any) => $mod_core_lib_equality.equal (r.listId, listId), read.entries);
+        const takenEntries = $mod_core_lib_lists.filter ((r: any) => $mod_core_lib_equality.equal (r.listId, listId), reads.entries);
         return ({
           tag : "right",
           value : {
@@ -314,7 +314,7 @@ export function removeListSequence (rt: any, read: any, listId: string) : any {
                         $mod_core_lib_logic.not ($mod_core_lib_optionals.isGiven ($mod_core_lib_lists.find (
                           (x: any) => $mod_core_lib_logic.and ($mod_core_lib_equality.equal (r.listId, x.listId), $mod_core_lib_equality.equal (r.itemId, x.itemId)),
                           takenEntries)))),
-                      read.entries));
+                      reads.entries));
                   return $mod_core_lib_lists.concat ($mod_core_lib_lists.zipWith (
                     (r: any, n: any) => $mod_core_lib_logic.ifElse (
                       $mod_core_lib_equality.equal (r.place, n),

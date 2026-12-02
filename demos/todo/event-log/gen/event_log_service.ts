@@ -16,9 +16,9 @@ import * as $mod_core_lib_ordering from "./core/overlay/typescript/lib/ordering.
 /**
  * Append (append): Operation 25 (guard, invalid-stream); Operation 5 (guard, invalid-payload); Operation 22 (guard, invalid-payload); Operation 6 (frame: no invalid-payload guard holds where it does: Operation 5, a length of 0 exceeds no payload cap (Term payload cap: no less than 0); Operation 22, empty is not omitted and empty bytes are bytes (Term data)); Operation 4 (answer: the event id of the record the call leaves); Operation 23 (answer: the sequence number of the record the call leaves); State 6 (effect, replace); Operation 1 (effect, record); Operation 2 (effect, stamp); Operation 24 (effect, give); Execution Contract Input 4 (data: the input of its name); State 10 (frame: the one Event Log row written is the supplied stream's (State 6)); answer: appended(event_id, sequence_number) (Append's signature block)
  */
-export function append (rt: any, read: any, data: ReadonlyArray<number>) : any {
+export function append (rt: any, reads: any, data: ReadonlyArray<number>) : any {
   return $mod_core_lib_logic.ifElse (
-    rt.isMalformedSuppliedStream (read.suppliedStream),
+    rt.isMalformedSuppliedStream (reads.suppliedStream),
     () => ({
       tag : "left",
       value : ({
@@ -36,14 +36,14 @@ export function append (rt: any, read: any, data: ReadonlyArray<number>) : any {
           value : ({
             tag : "invalidPayload"} as any)} as any),
         () => (() => {
-          const streamRow = $mod_core_lib_lists.find ((r: any) => $mod_core_lib_equality.equal (r.stream, read.suppliedStream), read.eventLogStreams);
+          const streamRow = $mod_core_lib_lists.find ((r: any) => $mod_core_lib_equality.equal (r.stream, reads.suppliedStream), reads.eventLogStreams);
           return (() => {
             const newEvent = {
-              stream : read.suppliedStream,
+              stream : reads.suppliedStream,
               sequenceNumber : $mod_core_lib_optionals.match (streamRow, () => 1, (row: any) => row.nextSequenceNumber),
-              recordedAt : read.now,
+              recordedAt : reads.now,
               data : data,
-              eventId : read.allocatedEventId};
+              eventId : reads.allocatedEventId};
             return ({
               tag : "right",
               value : {
@@ -57,7 +57,7 @@ export function append (rt: any, read: any, data: ReadonlyArray<number>) : any {
                   value : newEvent} as any), ({
                   tag : "eventLogStream",
                   value : {
-                    stream : read.suppliedStream,
+                    stream : reads.suppliedStream,
                     nextSequenceNumber : $mod_core_lib_math.add ($mod_core_lib_optionals.match (streamRow, () => 1, (row: any) => row.nextSequenceNumber), 1)}} as any)]}} as any);
           }) ();
         }) ())));
@@ -66,9 +66,9 @@ export function append (rt: any, read: any, data: ReadonlyArray<number>) : any {
 /**
  * Read (read): Operation 27 (guard, invalid-stream); Operation 15 (guard, invalid-query); Operation 17 (frame: the query writes nothing); Invariant 5.1 (an Invariant addressed to the read, read as its admitting rule; every event the read holds is landed (Term landed)); Invariant 5.4 (frame: no record it names is admitted; disjoint from Invariant 5.1 by form); Operation 16 (answer: no events where none matches, by form: the answer is the records the admitting rules hold of, so none where they hold of none); Invariant 5.1 (answer: admits the records it names); Invariant 5.2 (the order: sequence number, rising); answer: events (Read's signature block)
  */
-export function read (rt: any, read: any, query: any) : any {
+export function read (rt: any, reads: any, query: any) : any {
   return $mod_core_lib_logic.ifElse (
-    rt.isMalformedSuppliedStream (read.suppliedStream),
+    rt.isMalformedSuppliedStream (reads.suppliedStream),
     () => ({
       tag : "left",
       value : ({
@@ -85,16 +85,16 @@ export function read (rt: any, read: any, query: any) : any {
           answer : $mod_core_lib_lists.sortBy (
             (o: any) => o.sequenceNumber,
             $mod_core_lib_lists.filter (
-              (t: any) => $mod_core_lib_logic.and ($mod_core_lib_equality.equal (t.stream, read.suppliedStream), rt.queryMatches (query, t)),
-              read.events)),
+              (t: any) => $mod_core_lib_logic.and ($mod_core_lib_equality.equal (t.stream, reads.suppliedStream), rt.queryMatches (query, t)),
+              reads.events)),
           writes : ([] as any)}} as any)));
 }
 
 /**
  * Read Event (read_event): Operation 28 (answer: event, the event, where its stream matches); Operation 29 (answer: none, where the lookup by key finds none or a record whose stream does not match; a blank or malformed event id, a malformed supplied stream included, which the lookup admits to no record); Operation 30 (frame: the action writes nothing); answer: event | none (Read Event's signature block)
  */
-export function readEvent (rt: any, read: any, eventId: string) : any {
-  const lookupEvent = $mod_core_lib_lists.find ((r: any) => $mod_core_lib_equality.equal (r.eventId, eventId), read.events);
+export function readEvent (rt: any, reads: any, eventId: string) : any {
+  const lookupEvent = $mod_core_lib_lists.find ((r: any) => $mod_core_lib_equality.equal (r.eventId, eventId), reads.events);
   return $mod_core_lib_optionals.match (
     lookupEvent,
     () => ({
@@ -104,7 +104,7 @@ export function readEvent (rt: any, read: any, eventId: string) : any {
           tag : "none"} as any),
         writes : ([] as any)}} as any),
     (event: any) => $mod_core_lib_logic.ifElse (
-      $mod_core_lib_equality.equal (event.stream, read.suppliedStream),
+      $mod_core_lib_equality.equal (event.stream, reads.suppliedStream),
       () => ({
         tag : "right",
         value : {

@@ -197,7 +197,8 @@ def main() -> int:
           any(u["label"] == "Operation 8" and "invalid-id" in u["why"] for u in un8), un8)
 
     # Event Log, the third atom: a value the seam supplies, the byte layer, a row kept per stream, the answer's arms,
-    # a refusal a rule says must not be answered; Read printed through hydra_fix, so its four rules stop
+    # a refusal a rule says must not be answered; Read printed as a plain function since the read's parameter is
+    # `reads` (unit `lowering: the transaction read is not named read`), so only the query's malformed test stops
     epage, eproof = ROOT / "library" / "atoms" / "event-log.idd", ROOT / "demos" / "todo" / "event-log" / "proof"
     epre = json.loads(subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(epage)],
                                      capture_output=True, text=True, check=True).stdout)
@@ -207,14 +208,14 @@ def main() -> int:
     eans, eans_un = ep.run_form(ep.answers, ep.answer_statement)
     enots, enots_un = ep.run_form(ep.nots, ep.frame_statement)
     held = sorted(u["label"] for u in eun + eeff_un + eans_un + enots_un)
-    check("Event Log: 14 of 18 stated; Read's four stop on hydra_fix",
-          len(est) == 3 and len(eeff) == 5 and len(eans) == 4 and len(enots) == 2
-          and held == ["Operation 15", "Operation 16", "Operation 17", "Operation 27"]
-          and all("hydra_fix" in u["why"] for u in eun + eeff_un + eans_un + enots_un), held)
+    check("Event Log: 16 of 18 stated; Operation 15 and 16 stop on the query's malformed test, none on hydra_fix",
+          len(est) == 4 and len(eeff) == 5 and len(eans) == 4 and len(enots) == 3
+          and held == ["Operation 15", "Operation 16"]
+          and all("malformed Query" in u["why"] for u in eun + eeff_un + eans_un + enots_un), held)
     o25 = next(s for s in est if s.label == "Operation 25")
     o5 = next(s for s in est if s.label == "Operation 5")
     check("a value the app supplies at the seam is the read's, tested by its own malformed test",
-          "grace.event_log_seam.runtime_isMalformedSuppliedStream rt (grace.event_log_seam.read_suppliedStream read) = true"
+          "grace.event_log_seam.runtime_isMalformedSuppliedStream rt (grace.event_log_seam.read_suppliedStream reads) = true"
           in o25.hyps, o25.hyps)
     check("a bound on bytes counts them by the runtime's byte count, never as Rocq counts a string",
           "(grace.event_log_seam.runtime_byteLength rt data > (grace.event_log_seam.runtime_payloadCap rt))%Z" in o5.hyps
@@ -228,7 +229,7 @@ def main() -> int:
     check("an answer's arm carries a field of the record written, and an arm the record the call addresses",
           "match grace.event_log_seam.appendOutcome_answer out with grace.event_log_seam.AppendAnswer_Appended a =>"
           in o4.text and "(grace.event_log_seam.ReadEventAnswer_Event event)" in o28.text
-          and "grace.event_log.event_stream event = (grace.event_log_seam.read_suppliedStream read)" in o28.hyps,
+          and "grace.event_log.event_stream event = (grace.event_log_seam.read_suppliedStream reads)" in o28.hyps,
           (o4.text, o28.hyps))
     o6 = next(s for s in enots if s.label == "Operation 6")
     check("MUST NOT answer a refusal ranges over every call's refusals",

@@ -16,7 +16,7 @@ import * as $mod_core_lib_strings from "./core/overlay/typescript/lib/strings.js
 /**
  * Delete List (delete_list): Execution Contract Input 3 (guard, invalid-request); Operation 1 (guard, invalid-id); Operation 9 (split: the lookup by key; where no list carries the list id the call answers ok and writes nothing); Operation 8 (answer: ok); List 6 (effect, take out); answer: ok (Delete List's signature block); Operation 9 (frame: Operation 9's branch writes nothing)
  */
-export function deleteList (rt: any, read: any, listId: string) : any {
+export function deleteList (rt: any, reads: any, listId: string) : any {
   return $mod_core_lib_logic.ifElse (
     $mod_core_lib_logic.or (rt.isMalformed (listId), $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (listId), rt.stringCap)),
     () => ({
@@ -30,7 +30,7 @@ export function deleteList (rt: any, read: any, listId: string) : any {
         value : ({
           tag : "invalidId"} as any)} as any),
       () => (() => {
-        const lookupList = $mod_core_lib_lists.find ((r: any) => $mod_core_lib_equality.equal (r.listId, listId), read.lists);
+        const lookupList = $mod_core_lib_lists.find ((r: any) => $mod_core_lib_equality.equal (r.listId, listId), reads.lists);
         return $mod_core_lib_optionals.match (
           lookupList,
           () => ({
@@ -51,7 +51,7 @@ export function deleteList (rt: any, read: any, listId: string) : any {
 /**
  * Make List (make_list): Identity 3 (seam: the signature takes no list id); Execution Contract Input 3 (guard, invalid-request); Operation 2 (guard, invalid-name); Operation 3 (guard, invalid-author); Operation 4 (answer: the list id of the record the call leaves); List 1 (effect, give); Execution Contract Input 4 (name: the input of its name); Execution Contract Input 4 (author: the input of its name); answer: list id (Make List's signature block)
  */
-export function makeList (rt: any, read: any, name: string, author: string) : any {
+export function makeList (rt: any, reads: any, name: string, author: string) : any {
   return $mod_core_lib_logic.ifElse (
     $mod_core_lib_logic.or (rt.isMalformed (name), rt.isMalformed (author)),
     () => ({
@@ -74,7 +74,7 @@ export function makeList (rt: any, read: any, name: string, author: string) : an
           const newList = {
             name : name,
             author : author,
-            listId : read.allocatedListId};
+            listId : reads.allocatedListId};
           return ({
             tag : "right",
             value : {
@@ -88,8 +88,8 @@ export function makeList (rt: any, read: any, name: string, author: string) : an
 /**
  * Read List (read_list): Operation 10 (answer: found, the record's name, author); Operation 11 (answer: none, where the lookup by key finds none); Operation 12 (frame: the action writes nothing); answer: found(name, author) | none (Read List's signature block)
  */
-export function readList (rt: any, read: any, listId: string) : any {
-  const lookupList = $mod_core_lib_lists.find ((r: any) => $mod_core_lib_equality.equal (r.listId, listId), read.lists);
+export function readList (rt: any, reads: any, listId: string) : any {
+  const lookupList = $mod_core_lib_lists.find ((r: any) => $mod_core_lib_equality.equal (r.listId, listId), reads.lists);
   return $mod_core_lib_optionals.match (
     lookupList,
     () => ({
@@ -112,7 +112,7 @@ export function readList (rt: any, read: any, listId: string) : any {
 /**
  * Rename List (rename_list): Execution Contract Input 3 (guard, invalid-request); Operation 1 (guard, invalid-id); Operation 2 (guard, invalid-name); Operation 5 (guard, unknown-list: the lookup by key); Operation 7 (split: where it holds the call answers ok and writes nothing); Operation 6 (answer: ok); List 4 (effect, replace); answer: ok (Rename List's signature block); Operation 7 (frame: Operation 7's branch writes nothing)
  */
-export function renameList (rt: any, read: any, listId: string, name: string) : any {
+export function renameList (rt: any, reads: any, listId: string, name: string) : any {
   return $mod_core_lib_logic.ifElse (
     $mod_core_lib_logic.or (
       $mod_core_lib_logic.or (rt.isMalformed (listId), rt.isMalformed (name)),
@@ -134,7 +134,7 @@ export function renameList (rt: any, read: any, listId: string, name: string) : 
           value : ({
             tag : "invalidName"} as any)} as any),
         () => (() => {
-          const lookupList = $mod_core_lib_lists.find ((r: any) => $mod_core_lib_equality.equal (r.listId, listId), read.lists);
+          const lookupList = $mod_core_lib_lists.find ((r: any) => $mod_core_lib_equality.equal (r.listId, listId), reads.lists);
           return $mod_core_lib_optionals.match (
             lookupList,
             () => ({

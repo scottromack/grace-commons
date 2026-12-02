@@ -61,6 +61,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
+# the printed functions' parameter for what the call's transaction read (lower_actions.py names it so): never `read`,
+# which an action named Read lowers to, and which Hydra's Coq coder then prints through hydra_fix (unit `lowering: the
+# transaction read is not named read`)
+READS = "reads"
 sys.path.insert(0, str(HERE))
 import resolve as R  # noqa: E402
 import group as G  # noqa: E402
@@ -177,6 +181,7 @@ class Statement:
 
 class Printer:
     def __init__(self, page: Path, pretest: dict, printed: Path):
+        self.read_var = READS  # set from each printed function (function())
         self.page = page
         self.lx = R.build_lexicon(page)
         self.atom = page.stem.replace("-", "_")
@@ -271,7 +276,7 @@ class Printer:
         return f"{acc} {of}"
 
     def records(self) -> str:
-        return f"{self.pr.need(f'{self.seam}.read_{lower_camel(self.lx.records)}')} read"
+        return f"{self.pr.need(f'{self.seam}.read_{lower_camel(self.lx.records)}')} {self.read_var}"
 
     def member(self, d: dict) -> str:
         of = d.get("of")
@@ -303,10 +308,10 @@ class Printer:
             return f"({self.rt(lower_camel(d['bound']))} rt)"
         if s == "constant" and d.get("constant") == "allocated":     # the host allocates it at the seam, into the read
             acc = self.pr.need(f"{self.seam}.read_allocated{camel(d['field'])}")
-            return f"({acc} read)"
+            return f"({acc} {self.read_var})"
         if s == "constant" and d.get("constant") == "supplied":      # the app supplies it at the seam, into the read
             acc = self.pr.need(f"{self.seam}.read_{lower_camel(d['term'])}")
-            return f"({acc} read)"
+            return f"({acc} {self.read_var})"
         if s == "field" and d.get("per") and "of" in d:
             return self.row_value(d, env)
         raise Unstated(f"no statement form for the {s} shape {sh.get('text')!r}")
@@ -333,7 +338,7 @@ class Printer:
                       r"at (\w+)\.$", self.page_text, re.M)
         if not (m and m.group(2) in NUMBERS):
             raise Unstated(f"no rule begins the {d['field']} of a {d['per']} at a number the lowering reads")
-        rows = f"{self.pr.need(self.seam + '.read_' + r['tag'] + 's')} read"
+        rows = f"{self.pr.need(self.seam + '.read_' + r['tag'] + 's')} {self.read_var}"
         of = self.value(d["of"], env)
         name = lower_camel(d["field"])
         have = env.setdefault("rows", {})
@@ -398,7 +403,14 @@ class Printer:
                 pos, neg = f"{t} = true", f"{t} = false"
                 return (neg, pos) if d.get("negated") else (pos, neg)
             if d.get("predicate") == "malformed" and d["of"]["shape"] == "input":
-                t = f"{self.rt('isMalformed')} rt {self.value(d['of'], env)}"
+                v = self.value(d['of'], env)
+                ty = env.get("types", {}).get(v, "string")
+                if ty != "string":
+                    # the runtime's text test takes a string; an input of another printed type is tested by a piece of
+                    # its own in the code (Event Log's query, `isMalformedQuery`), which no form here reads yet
+                    raise Unstated(f"no statement form for a malformed {ty.split('.')[-1]}: the input {v} is no string, "
+                                   "and the text test isMalformed takes only a string")
+                t = f"{self.rt('isMalformed')} rt {v}"
                 pos, neg = f"{t} = true", f"{t} = false"
                 return (neg, pos) if d.get("negated") else (pos, neg)
             if d.get("predicate") == "exists" and d.get("record") == self.lx.record and d.get("where"):
@@ -526,7 +538,7 @@ class Printer:
         act = rule.action
         fn, params = self.function(act)
         names = [n for n, _ in params]
-        env: dict = {"params": set(names)}
+        env: dict = {"params": set(names), "types": dict(params)}
         rej = self.pr.need(f"{self.seam}.{camel(act.name)}Rejection_{camel(rule.member)}")
         earlier = self.guards_of(act, before=rule.member)
         hyps: list[tuple[str, str]] = []
@@ -562,7 +574,7 @@ class Printer:
             if why:
                 lines.append(f"    (* {why} *)")
             lines.append(f"    {h} ->")
-        call = " ".join(["rt", "read"] + [lower_camel(i) for i in act.inputs])
+        call = " ".join(["rt", self.read_var] + [lower_camel(i) for i in act.inputs])
         lines.append(f"    {self.svc}.{fn} {call} = inl ({rej} tt).")
         return Statement(rule.label + (f" [{act.name}]" if rule.several else ""), name, "\n".join(lines), act.name,
                          rule.member, [h for _, h in hyps])
@@ -580,7 +592,10 @@ class Printer:
                            "and Rocq proves False from it, so no statement about it is proved")
         params = self.pr.params(fn)
         names = [n for n, _ in params]
-        want = ["rt", "read"] + [lower_camel(i) for i in act.inputs]
+        # the read's parameter is the second, whatever the lowering named it (`reads` since the unit `lowering: the
+        # transaction read is not named read`; `read` in a function printed before it)
+        self.read_var = names[1] if len(names) > 1 and names[1] in (READS, "read") else READS
+        want = ["rt", self.read_var] + [lower_camel(i) for i in act.inputs]
         if names != want:
             raise Unstated(f"the printed {fn} takes ({', '.join(names)}), where the signature gives ({', '.join(want)})")
         return fn, params
@@ -649,7 +664,7 @@ class Printer:
     def effect_statement(self, er: dict, act: R.Action) -> Statement:
         fn, params = self.function(act)
         names = [n for n, _ in params]
-        env: dict = {"params": set(names)}
+        env: dict = {"params": set(names), "types": dict(params)}
         out_t = self.pr.need(f"{self.seam}.{camel(act.name)}Outcome")
         ws = f"{self.pr.need(f'{self.seam}.{lower_camel(act.name)}Outcome_writes')} out"
         hyps, bound = self.admitted(act, env)
@@ -697,7 +712,7 @@ class Printer:
                 raise Unstated(f"a {verb} of {objs[0].get('text')!r}")
             src = objs[1]
             if (src.get("detail") or {}).get("constant") == "injected now":
-                v = f"{self.pr.need(f'{self.seam}.read_now')} read"  # Term now: the clock reading the host injects
+                v = f"{self.pr.need(f'{self.seam}.read_now')} {self.read_var}"  # Term now: the clock reading the host injects
             else:
                 v = self.value(src, env)
             acc = self.fld(f0["field"], w)
@@ -779,7 +794,7 @@ class Printer:
             binders += f" (before after : list {self.rec_t}) ({self.addressed} : {self.rec_t})"
         binders += "".join(f" {b}" for _, b, _, _ in rows)
         name = re.sub(r"\W+", "_", er["label"].lower()) + ("" if len(er["acts"]) == 1 else "_" + re.sub(r"\W+", "_", act.name.lower()))
-        call = " ".join(["rt", "read"] + [lower_camel(i) for i in act.inputs])
+        call = " ".join(["rt", self.read_var] + [lower_camel(i) for i in act.inputs])
         lines = [f"(* {er['label']}{'' if len(er['acts']) == 1 else ', for [' + act.name + ']'}: {er['text']} *)",
                  f"Definition {name} : Prop :=", f"  forall {binders},",
                  "    (* an admitted call *)"]
@@ -805,7 +820,7 @@ class Printer:
         wc, w = self.pr.need(f"{self.seam}.{r['write']}"), "w"
         if verb == "leave" and d.get("every") and d.get("except"):
             ex = self.value(d["except"], env)
-            rows = f"{self.pr.need(self.seam + '.read_' + r['tag'] + 's')} read"
+            rows = f"{self.pr.need(self.seam + '.read_' + r['tag'] + 's')} {self.read_var}"
             return ([f"(forall {w} : {t}, In ({wc} {w}) ({ws}) -> {noun} {w} <> {ex} -> In {w} ({rows}))"],
                     f"every row the call writes for a {d['per']} other than {d['except'].get('text')} is one the read "
                     "holds, unchanged")
@@ -838,7 +853,7 @@ class Printer:
         if bound:
             binders += f" (before after : list {self.rec_t}) ({self.addressed} : {self.rec_t})"
         name = re.sub(r"\W+", "_", er["label"].lower())
-        call = " ".join(["rt", "read"] + [lower_camel(i) for i in act.inputs])
+        call = " ".join(["rt", self.read_var] + [lower_camel(i) for i in act.inputs])
         lines = [f"(* {er['label']}: {er['text']} *)", f"Definition {name} : Prop :=", f"  forall {binders},"]
         if head:
             lines.append(f"    (* {head} *)")
@@ -862,7 +877,7 @@ class Printer:
 
     def answer_statement(self, er: dict, act: R.Action) -> Statement:
         fn, params = self.function(act)
-        env: dict = {"params": {n for n, _ in params}}
+        env: dict = {"params": {n for n, _ in params}, "types": dict(params)}
         hyps, bound = self.admitted(act, env, frames=False)
         c0 = er["cond"]
         if c0 and self.absence(c0, env):
@@ -955,7 +970,7 @@ class Printer:
 
     def frame_statement(self, er: dict, act: R.Action) -> Statement:
         fn, params = self.function(act)
-        env: dict = {"params": {n for n, _ in params}}
+        env: dict = {"params": {n for n, _ in params}, "types": dict(params)}
         hyps: list[tuple[str, str]] = []
         if er["cond"]:
             for k, c in enumerate(self.conjuncts(er["cond"])):

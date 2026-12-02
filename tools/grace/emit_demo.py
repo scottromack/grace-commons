@@ -94,7 +94,11 @@ def main(argv: list[str]) -> int:
 
     d = render / atom
     if d.exists():
-        shutil.rmtree(d)
+        # everything emit_demo writes goes; the atom's proof folder, which rocq-check.sh keeps, stays
+        for child in d.iterdir():
+            if child.name == "proof":
+                continue
+            shutil.rmtree(child) if child.is_dir() else child.unlink()
     gen = d / "gen"
     shutil.copytree(built, gen)
     rt_dir = render / "runtime"
