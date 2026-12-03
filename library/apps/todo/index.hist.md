@@ -42,6 +42,8 @@ Deleted: App answer 11. Change password and sign in with Google are out of the a
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-03 — Final Critique 3, a delta round, frozen at 67da5841 — foundational count 1, not clean
+  - foundational: 2026-12-03 — Final Critique 3 — Jobs 3's check said a checked task can be unchecked by reopen task while it stays crossed out, while reopen task answers `duplicate-active` where another pending task of the list carries its description (Task Operation 64), so two conforming builds could lower acceptance tests that disagree
 - 2026-12-03 — Final Critique 2, a delta round, frozen at 120c16d4 — foundational count 2, not clean
   - foundational: 2026-12-03 — Final Critique 2 — Jobs 3's check said a checked task can be unchecked by reopen task with no limit, while App check 7 answers `not-known` past the done task's week, so two conforming builds could lower acceptance tests that disagree
   - foundational: 2026-12-03 — Final Critique 2 — Jobs 1's check said a task the author removes and restores comes back in its place, while read list shows a done task only inside its week (App check 13), so a done task restored past its week was promised back and not shown
