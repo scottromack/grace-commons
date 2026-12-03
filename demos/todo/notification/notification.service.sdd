@@ -1,0 +1,17 @@
+# Built from library/atoms/notification.idd at ccabad73 by tools/grace/emit_demo.py; never edited.
+
+Spec: Notification actions (service)
+
+Owns:
+  ./notification.service.ts
+  ./gen/notification_service.ts
+  ./gen/notification_seam.ts
+
+Can modify:
+  ./notification.service.ts
+  ./gen/notification_service.ts
+  ./gen/notification_seam.ts
+
+Must:
+  Be built from library/atoms/notification.idd at ccabad73 and never edited: change the pattern and build again.
+

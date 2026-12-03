@@ -1,0 +1,22 @@
+# Built from library/atoms/notification.idd at ccabad73 by tools/grace/emit_demo.py; never edited.
+
+Spec: Notification (module)
+
+Purpose:
+  The Notification atom (library/atoms/notification.idd), lowered by form.
+
+Structure:
+  ./notification.model.ts
+  ./notification.service.ts
+  ./notification.store.ts
+  ./notification.stored.ts
+  ./notification.test.ts
+  ./gen/
+
+Depends on:
+  ../runtime/
+  ../store/
+
+Must:
+  Be built from library/atoms/notification.idd at ccabad73 and never edited: change the pattern and build again.
+

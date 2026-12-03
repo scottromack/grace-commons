@@ -38,6 +38,7 @@ Must:
   Commit with a plain COMMIT, which waits for indexing: never COMMIT ASYNC, and no setting of the store, the driver or the container asks for it.
   Read every record at the end of valid time (FOR VALID_TIME AS OF TIMESTAMP '9999-12-31T23:59:59Z'), writing no valid time of its own: a record's valid time starts at its commit's system time, which under load ran ahead of XTDB's clock at the next query, so a read at the valid time now missed a fresh write and showed a fresh delete (./proof/09; 2026-12-01).
   Map a failed ASSERT (P0004) to Conflict; any other failure before or at COMMIT to StorageFailure; a connection lost once COMMIT was sent to NoAnswer.
+  Refuse, as StorageFailure and before its statement is sent, a write carrying a string that is not well-formed text (a lone surrogate, which UTF-8 and so the wire protocol cannot carry): the database cannot hold it as written, and storing another value in its place would break Database 1 (Notification's payload, opaque content no guard refuses, Term payload: "a payload the database refuses to write answers storage-failure").
   Return every connection to the pool outside any transaction.
   Run its tests on a fresh container started by xtdb.sh and removed after, one container to a run on a port no other run holds; start never removes a container it did not start.
   Give the container's JVM a heap and direct memory that fit inside the Colima VM with room to spare (768 MB and 512 MB in 2 GiB).

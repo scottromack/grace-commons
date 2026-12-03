@@ -137,6 +137,7 @@ class Lexicon:
     state: str = ""                 # the Term naming the record's state: `task state`, or `status` (Permissions)
     state_proj: str = "state"       # the state field's projection: state, or status
     field_sets: set[str] = field(default_factory=set)           # value sets whose members are the record's fields
+    state_adjs: dict[str, list[str]] = field(default_factory=dict)  # `terminal` -> the states whose entry says so
 
 
 def above_status(text: str) -> str:
@@ -230,6 +231,18 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
         lx.actions[name.strip()] = Action(name.strip(), sig, inputs, optional,
                                            arms,
                                            [x.strip() for x in (ref or "").split("|") if x.strip()])
+    # an answers arm whose member entry's Role is Rejection is a refusal (Notification's Status Of, `answers
+    # notification_record | not-known`: #### Not Known, `Role: Rejection`), and an arm naming the record's Type entry is
+    # the record (`notification_record`: Term notification, `a [Notification Record]`)
+    rejections = set(re.findall(r"^Kind:\s+Member\n(?:Member of:.*\n)?Role:\s+Rejection\n(?:Projection:\s+(\S+))",
+                                text, re.M))
+    rtype = re.search(r"\ba \[([^\]]+)\]", lx.terms.get(lx.record, ""))
+    for a in lx.actions.values():
+        if len(a.answers) > 1 and any(x in rejections for x in a.answers[1:]):
+            a.refuses += [x for x in a.answers[1:] if x in rejections and x not in a.refuses]
+            a.answers = [x for x in a.answers if x not in rejections]
+        if rtype and re.search(rf"^#### {re.escape(rtype.group(1))}\n\n(?:(?!#).*\n)*?Kind:\s+Type\b", text, re.M):
+            a.answers = [lx.record if x == rtype.group(1).lower() else x for x in a.answers]
     # the key: "Identity N: The atom MUST identify a task by the task id." or "... a list by the list's list id."
     m = re.search(rf"^Identity \d+: The atom MUST identify an? {re.escape(lx.record)} by the "
                   rf"(?:{re.escape(lx.record)}'s )?([a-z ]+)\.$", text, re.M)
@@ -278,6 +291,13 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
         for x in status_set:
             if len(x.split()) == 1:
                 lx.members[x] = "status"
+    # an adjective the state members' own entries give (Notification's `#### Delivered`: `The terminal state of a
+    # notification ...`; `#### Pending`: `The non-terminal state of ...`): `a terminal notification` is one standing in
+    # any member whose entry says so
+    for m in re.finditer(r"^#### (.+)\n\nThe ([a-z-]+) state of\b", text, re.M):
+        mem = m.group(1).strip().lower()
+        if lx.state and lx.members.get(mem) == lx.state:
+            lx.state_adjs.setdefault(m.group(2), []).append(mem)
     # a default an action takes: `IF the call omits the optional X THEN [A] MUST take the X as the Y.`, where
     # take is one of the page's record verbs (GRACE-lang Term effect verbs: the others keep the page's sense)
     # and Y is a Term of the page
@@ -590,6 +610,11 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
         return Res("constant", phrase, {"constant": s})
     if s.startswith("injected now") or s == "the injected now":
         return Res("constant", phrase, {"constant": "now"})
+    # `an empty list` (Notification Operation 33): the empty answer of an action answering a list, a Term of the page
+    # naming the values of every record it finds (Term notification ids: `the [Notification Id] values of every ...`)
+    if s == "empty list" and acts and all(re.match(r"the \[[^\]]+\] values of every\b", lx.terms.get(a.answers[0], ""))
+                                          for a in acts if a.answers):
+        return Res("constant", phrase, {"constant": "empty"})
     # `an empty list for a <input> whose <record> holds no <record>` (Ordering Operation 7): the records answer, empty,
     # where no record carries the input; the filter answers none by form
     if (m := re.fullmatch(r"empty list for (?:a |an |the )?([a-z ]+?) whose ([a-z]+) holds no ([a-z]+)", s)):
@@ -658,7 +683,11 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
         first = ws[0].lower() if ws else ""
         which = first if first in ("that", "another", "a", "an", "every") else "addressed"
         if o == lx.record and (t in lx.fields or t.replace(" ", "_") in lx.fields.values()):
-            return Res("field", phrase, {"record": o, "field": t, "which": which, **({"state": ostate} if ostate else {})})
+            st = {} if not ostate else {"states": lx.state_adjs[ostate]} if ostate in lx.state_adjs else {"state": ostate}
+            return Res("field", phrase, {"record": o, "field": t, "which": which, **st})
+        # `the notification's stored fields` (Notification Operation 17): every field the record carries, as it stands
+        if o == lx.record and t == "stored fields":
+            return Res("fields", phrase, {"record": o, "every": True, "which": which, "stored": True})
         # `the actor's actor id` (Actor Identity Operation 47): a field of the page's other record (an Identity rule
         # names it, and its field entry says `Field of: Actor`)
         if o in lx.identities and t in lx.fields and (lx.field_of.get(t) or "").lower() == o:
@@ -739,6 +768,12 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
         if rest == [lx.record]:
             return Res("field", phrase, {"record": lx.record, "field": " ".join(core[:i]),
                                          "which": det if det in ("that", "another", "a", "an", "every") else "addressed"})
+        # `the notification id of EVERY pending notification carrying the recipient reference` (Notification Operation
+        # 19): the field of each record a lookup finds, a list
+        if det == "every" and (rest[1:2] == [lx.record] or rest[:1] == [lx.record]):
+            lk = resolve(core[i + 1:], lx, acts)
+            if lk.shape == "lookup" and lk.detail.get("record") == lx.record:
+                return Res("lookup", phrase, {**lk.detail, "every": True, "project": " ".join(core[:i])})
     if s in lx.terms and s not in ("records", "record verbs", "value sets", "bounds", "terms", "actors",
                                    "cadences", "qualifiers", "cited"):
         d = lx.terms[s]
@@ -858,7 +893,7 @@ def owner_record(owner: list[str], lx: Lexicon) -> tuple[str, str | None] | None
     if " ".join(core) in (lx.record, "atom") or " ".join(core) in lx.identities:
         # the page's own record, the atom, or another record an Identity rule names (Actor Identity's actor)
         return " ".join(core), None
-    if len(core) == 2 and core[1] == lx.record and lx.members.get(core[0]) == lx.state:
+    if len(core) == 2 and core[1] == lx.record and (lx.members.get(core[0]) == lx.state or core[0] in lx.state_adjs):
         return lx.record, core[0]
     return None
 
@@ -1008,6 +1043,12 @@ def resolve_pred(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
         i = ws.index("has")
         return Res("predicate", phrase, {"predicate": "exists", "negated": ws[i + 1] == "no",
                                          "term": " ".join(ws[i + 2:]), "for": " ".join(strip_det(ws[:i])[0])})
+    # `the database refuses the write` (Notification Operation 7, 15): the commit failure of Execution Contract Read 4
+    # (the section titled Step 3 failure), which the runner answers where an action's refuses line names storage-failure;
+    # the action's function decides nothing of it
+    if ws == ["the", "database", "refuses", "the", "write"] and acts \
+            and all("storage-failure" in a.refuses for a in acts):
+        return Res("predicate", phrase, {"predicate": "commit refused"})
     raise Stop(phrase, "a predicate no declared word reads")
 
 
@@ -1025,6 +1066,22 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
         # `stamp the profile's creation instant from the injected now` (Profile 2): the record's own field
         if core[1:2] == ["'s"] and core[0] == lx.record and " ".join(core[2:]) in lx.fields:
             core = core[2:]
+        # `stamp the transition's terminal stamp from the injected now` (Notification State 8): a Term of the page
+        # naming fields (Term terminal stamp: `delivery instant | failure instant | lapse instant`), the one each action
+        # of the subject stamps being the field whose entry says it is stamped at that action (`stamped at [Deliver]`)
+        if core[1:2] == ["'s"] and (t := " ".join(core[2:])) in lx.terms and t not in lx.fields and acts:
+            fs = [x.strip() for x in lx.terms[t].split(" — ")[0].split("|")]
+            if len(fs) > 1 and all(x in lx.fields for x in fs):
+                per = {}
+                for a in acts:
+                    hit = [x for x in fs if re.search(rf"^#### {re.escape(x)}\n\n[^\n]*\bstamped at \[{re.escape(a.name)}\]",
+                                                      lx.text, re.M | re.I)]
+                    if len(hit) != 1:
+                        raise Stop(" ".join(p[0]), f"stamp: no one field of Term {t} says it is stamped at [{a.name}]")
+                    per[a.name] = hit[0]
+                return [Res("field", " ".join(p[0]), {"record": lx.record, "field": t, "which": "addressed",
+                                                      "per action": per}), resolve(p[1], lx, acts)]
+            raise Stop(" ".join(p[0]), f"stamp: Term {t} names no fields")
         return [Res("field", " ".join(p[0]), {"record": lx.record, "field": " ".join(core),
                                               "which": "addressed"}), resolve(p[1], lx, acts)]
     if v == "stand" and o[:1] == ["in"] and len(o) > 2 and o[1] in lx.members:
@@ -1362,6 +1419,7 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
         return None
 
     only_if: list[dict] = []
+    implied: list[dict] = []  # a condition the obligation's own words state (`read X as matching nothing`)
 
     def obl(n):
         _, modal, verb, obj, *rest = n
@@ -1433,10 +1491,36 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
             elif (p := split_at(o, "as")):
                 obj = resolve(p[0], lx, acts)
                 obj = Res(obj.shape, obj.text, {**obj.detail, "as": " ".join(strip_det(p[1])[0])})
+            elif core[:1] == ["empty"] and " ".join(core[1:]) in inputs_of(acts):
+                # `[Create] MUST accept an empty payload` (Notification Operation 5): the input holding nothing, a case
+                # no guard of the action refuses
+                obj = Res("input", phrase_of(o), {"input": " ".join(core[1:]), "case": "empty"})
             else:
                 raise Stop(phrase_of(o), "accept: no reading of what the action admits")
             shapes.append(Res("effect", v, {"modal": modal, "verb": v}))
             shapes.append(obj)
+            return
+        if v == "accept" and modal == "MustNot" and v in lx.record_verbs and (p := split_at(o, "from")) \
+                and " ".join(strip_det(p[0])[0]) == lx.key and lx.key in lx.allocated \
+                and " ".join(strip_det(p[1])[0]) in lx.terms:
+            # `[Create] MUST NOT accept a notification id from the business caller` (Notification Identity 4): the
+            # page's own verb, a frame: the record's key is the host's to allocate at the seam (an Identity rule of the
+            # page), so no input of the action carries it
+            shapes.append(Res("effect", v, {"modal": modal, "verb": v, "frame": True}))
+            shapes.append(Res("field", phrase_of(p[0]), {"record": lx.record, "field": lx.key, "which": "new",
+                                                         "from": " ".join(strip_det(p[1])[0])}))
+            return
+        if v == "require" and modal == "MustNot" and v in lx.record_verbs and v not in lx.effect_verbs and o:
+            # `[Expire] MUST NOT require a delivery attempt` (Notification Operation 13): the page's own verb, a frame on
+            # what the call needs before it proceeds: a thing a Term of the page says is another pattern's own (Term
+            # delivery outcome: `a delivery attempt — the composing pattern's own`), which no input and no field carries
+            t = " ".join(strip_det(o)[0])
+            owner = next(((n, m.group(1)) for n, d in sorted(lx.terms.items())
+                          for m in [re.search(rf"\ban? {re.escape(t)} — the ([a-z ]+?)'s own\b", d)] if m), None)
+            if not owner:
+                raise Stop(phrase_of(o), "require: no Term of the page says whose the thing is")
+            shapes.append(Res("effect", v, {"modal": modal, "verb": v, "frame": True}))
+            shapes.append(Res("derived", phrase_of(o), {"names": t, "term": owner[0], "owned by": owner[1]}))
             return
         if v == "recompute" and modal == "MustNot" and (p := split_at(o, "from")):
             # `MUST NOT recompute expiry instant from a later clock reading` (Session Operation 11): a frame on the
@@ -1462,6 +1546,31 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
             # answer holds, the fields of the record the action answers (Session Operation 19, 38, 52, 59, 63)
             shapes.append(Res("effect", v, {"modal": modal, "verb": v}))
             shapes.append(rc)
+            return
+        if v == "read" and modal == "Must" and o[-3:] == ["as", "matching", "nothing"] and acts:
+            # `[Pending For] MUST read an over-length recipient reference as matching nothing`, `... a blank recipient
+            # reference ...` (Notification String 8, 9; Execution Contract Query 5, whose answer the page states in its
+            # place): where the input is so, the read matches no record, so it answers the empty answer. Over-length is
+            # the input EXCEEDS the bound whose Term names the input's field (Term string cap: `the bound on the
+            # recipient reference's length`)
+            core = strip_det(o[:-3])[0]
+            x = resolve(core[1:], lx, acts) if core[:1] in (["over-length"], ["blank"]) else None
+            if x is None or x.shape != "input":
+                raise Stop(phrase_of(o), "read as matching nothing: no input of the action in a case the page names")
+            f = x.detail.get("field") or x.detail["input"]
+            if core[0] == "blank":
+                right = Res("constant", "blank", {"constant": "blank"})
+                implied.append({"cmp": "Equals", "left": x.__dict__, "right": right.__dict__})
+            else:
+                b = next((b for b in sorted(lx.bounds) if re.search(rf"\bthe {re.escape(f)}'s length\b",
+                                                                     lx.terms.get(b, "") + lx.bound_text.get(b, ""))), None)
+                if not b:
+                    raise Stop(phrase_of(o), f"over-length: no bound of the page names the {f}'s length")
+                right = Res("constant", b, {"bound": b, "term": lx.terms.get(b, "") or lx.bound_text.get(b, "")})
+                implied.append({"cmp": "Exceeds", "left": x.__dict__, "right": right.__dict__})
+            shapes.extend([x, right])
+            shapes.append(Res("effect", "answer", {"modal": modal, "verb": "answer", "read as": "matching nothing"}))
+            shapes.append(Res("constant", "matching nothing", {"constant": "empty"}))
             return
         if v in ("consume", "read", "consult") and v in lx.record_verbs and v not in lx.effect_verbs and o:
             # a record verb the page declares (Actor Identity's consume, read, consult) keeps the page's sense
@@ -1615,6 +1724,7 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
     c = None
     if f == "RPlain":
         subj(tree[1]); obl(tree[2])
+        c = implied[0] if implied else None
     elif f == "RIf":
         subj(tree[2]); c = cond(tree[1]); obl(tree[3])
     else:

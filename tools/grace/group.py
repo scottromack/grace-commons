@@ -43,6 +43,10 @@ def role(shapes: list[dict], act: R.Action) -> tuple[str, int]:
     after = shapes[shapes.index(eff) + 1:]
     if modal == "MustNot" or verb in ("leave", "accept"):
         return "frame", 0
+    # `IF the database refuses the write THEN [A] MUST answer storage-failure` (Notification Operation 7, 15): the
+    # runner's answer where the commit fails (Execution Contract Read 4), placed with the frames and decided by no guard
+    if any((s.get("detail") or {}).get("predicate") == "commit refused" for s in shapes):
+        return "frame", 0
     if verb == "answer":
         m = after[0] if after else None
         if m and m["shape"] == "member" and m["detail"]["member"] in act.refuses:
@@ -76,6 +80,10 @@ def seam_guard(lx, act, page_conds: list[dict]) -> dict | None:
         return None
     ors = []
     for i in act.inputs:
+        # an input the page declares opaque content (Notification's Term payload: `the opaque content the notification
+        # carries`) is held to no type: Input 3 does not reach it, and its page forbids validating it (Non-goal 10)
+        if re.match(r"the opaque content\b", lx.terms.get(i, "")):
+            continue
         if not any(_reads(c, "malformed", i) for c in page_conds):
             det = {"predicate": "malformed", "of": _input(i)}
             if i in act.optional:

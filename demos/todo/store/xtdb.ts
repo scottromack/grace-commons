@@ -21,6 +21,8 @@ export type XtdbOptions = {
 };
 
 const NAME = /^[a-z_][a-z0-9_]*$/;
+// a lone surrogate: text UTF-8 has no form for
+const LONE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
 const TOKEN = /^[A-Za-z0-9+/=_-]+$/;
 const VERSION = "CAST(_system_from AS VARCHAR)";
 /** Every read is at the end of valid time (./proof/09). The store writes no valid time of its own, so a record's valid
@@ -193,6 +195,8 @@ export class XtdbStore implements Store {
     const fields = Object.entries(row).map(([c, v]) => {
       if (!NAME.test(c)) throw new StorageFailure(`not a column name: ${c}`);
       if (v === null) return `${c}: NULL`;
+      // a string the wire cannot carry as written (a lone surrogate) is refused, never stored as another value
+      if (typeof v === "string" && LONE.test(v)) throw new StorageFailure(`not well-formed text in ${c}`);
       params.push(v);
       return `${c}: $${params.length}`;
     });

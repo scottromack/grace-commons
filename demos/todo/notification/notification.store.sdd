@@ -1,0 +1,17 @@
+# Built from library/atoms/notification.idd at ccabad73 by tools/grace/emit_demo.py; never edited.
+
+Spec: Notification table and read plans (schema)
+
+Owns:
+  ./notification.store.ts
+  ./gen/notification_store.ts
+  ./notification.stored.ts
+
+Can modify:
+  ./notification.store.ts
+  ./gen/notification_store.ts
+  ./notification.stored.ts
+
+Must:
+  Be built from library/atoms/notification.idd at ccabad73 and never edited: change the pattern and build again.
+

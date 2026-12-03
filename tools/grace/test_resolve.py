@@ -492,7 +492,39 @@ def main() -> int:
     check("Credential resolves every code-bearing rule",
           [r["label"] for r in ccode if r["verdict"] != "resolved"] == [],
           [(r["label"], r.get("phrase")) for r in ccode if r["verdict"] != "resolved"])
-    n_tests = 142
+    # Notification (build: Notification lowers by form)
+    nlx = R.build_lexicon(ROOT / "library" / "atoms" / "notification.idd")
+    nres = {r["label"]: r for r in R.run(ROOT / "library" / "atoms" / "notification.idd", json.loads(subprocess.run(
+        [sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(ROOT / "library/atoms/notification.idd")],
+        capture_output=True, text=True, check=True).stdout))}
+    check("the database refuses the write, the runner's commit failure",
+          nres["Operation 15"]["cond"]["pred"]["detail"] == {"predicate": "commit refused"}, nres["Operation 15"])
+    check("accept an empty <input>", nres["Operation 5"]["shapes"][-1]["detail"] == {"input": "payload", "case": "empty"},
+          nres["Operation 5"])
+    check("MUST NOT accept the host's key from a caller", nres["Identity 4"]["shapes"][-1]["detail"].get("from")
+          == "business caller" and nres["Identity 4"]["shapes"][-1]["detail"]["field"] == "notification id", nres["Identity 4"])
+    check("MUST NOT require a thing a Term says is another's", nres["Operation 13"]["shapes"][-1]["detail"].get("owned by")
+          == "composing pattern", nres["Operation 13"])
+    check("the record's stored fields", nres["Operation 17"]["shapes"][-1]["detail"].get("stored") is True,
+          nres["Operation 17"])
+    o19 = nres["Operation 19"]["shapes"][-1]["detail"]
+    check("<field> of EVERY <records>, a list", o19.get("project") == "notification id" and o19["filter"]["state"]
+          == "pending" and o19["filter"]["carrying"]["detail"]["input"] == "recipient ref", o19)
+    check("a state adjective the members' entries give", nlx.state_adjs.get("terminal") == ["delivered", "failed", "expired"]
+          and nres["Operation 20"]["shapes"][-1]["detail"].get("states") == ["delivered", "failed", "expired"],
+          (nlx.state_adjs, nres["Operation 20"]))
+    check("answer an empty list", nres["Operation 33"]["shapes"][-1]["detail"] == {"constant": "empty"}, nres["Operation 33"])
+    check("read an over-length input as matching nothing", nres["String 8"]["cond"]["cmp"] == "Exceeds"
+          and nres["String 8"]["cond"]["right"]["detail"]["bound"] == "string cap", nres["String 8"])
+    check("read a blank input as matching nothing", nres["String 9"]["cond"]["cmp"] == "Equals"
+          and nres["String 9"]["shapes"][-1]["detail"] == {"constant": "empty"}, nres["String 9"])
+    s8 = next(x for x in nres["State 8"]["shapes"] if x["shape"] == "field")["detail"]
+    check("stamp a Term of fields, the one each action's entry names", s8.get("per action") == {
+        "Deliver": "delivery instant", "Fail": "failure instant", "Expire": "lapse instant"}, s8)
+    ncode = [r for r in nres.values() if r["kind"] == "code"]
+    check("Notification resolves every code-bearing rule", [r["label"] for r in ncode if r["verdict"] != "resolved"] == [],
+          [(r["label"], r.get("phrase")) for r in ncode if r["verdict"] != "resolved"])
+    n_tests = 154
     print(f"test_resolve: {n_tests - len(problems)} of {n_tests} pass")
     for p in problems:
         print("  " + p)

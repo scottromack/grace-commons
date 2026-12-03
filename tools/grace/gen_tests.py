@@ -552,6 +552,8 @@ def form(a: dict) -> str:
             return "not-positive"   # `the session duration DOES NOT EXCEED the zero duration` (Operation 8)
         if a["cmp"] == "Equals" and l["shape"] == "field" and r["shape"] == "member":
             return "state"
+        if a["cmp"] == "NotEquals" and l["shape"] == "field" and r["shape"] == "member":
+            return "state-not"   # `the notification's status DOES NOT EQUAL pending` (Notification Operation 9)
         if a["cmp"] == "NotEquals" and side_input(l) and r["shape"] == "field":
             return "differs"
         if a["cmp"] == "NotIn" and side_input(l) and r["shape"] == "derived" and r["detail"].get("range"):
@@ -627,6 +629,8 @@ def truth(w: World, a: dict) -> bool:
         return v is not None and (isinstance(v, str) or is_bytes(v)) and len(v) > bound_value(a["right"])
     if f == "state":
         return w.addressed() is not None and value_of(w, a["left"]) == value_of(w, a["right"])
+    if f == "state-not":
+        return w.addressed() is not None and value_of(w, a["left"]) != value_of(w, a["right"])
     if f == "differs":
         if w.addressed() is None:
             return False
@@ -811,6 +815,13 @@ def make(w: World, a: dict, want: bool):
         if want:
             w.set_state(a["right"]["detail"]["member"])
         elif truth(w, a):
+            other = next(m for m, of in w.lx.members.items()
+                         if of == a["right"]["detail"]["of"] and m != a["right"]["detail"]["member"])
+            w.set_state(other)
+    elif f == "state-not":
+        if not want:
+            w.set_state(a["right"]["detail"]["member"])
+        elif not truth(w, a):
             other = next(m for m, of in w.lx.members.items()
                          if of == a["right"]["detail"]["of"] and m != a["right"]["detail"]["member"])
             w.set_state(other)

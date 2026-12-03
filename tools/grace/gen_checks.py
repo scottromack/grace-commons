@@ -77,6 +77,9 @@ def predicate(lx: R.Lexicon, body: str, edit_action: str | None, run: dict | Non
     body = re.sub(r"\s*\((?:[A-Z][\w ]+ \d[\d.]*(?:; |, )?)+\)\.?$", "", body).rstrip(".")
     body = re.sub(r"^An auditor MUST find,? ", "", body)
     cond = None
+    # (ahead of the shared forms: `EVERY <record> carrying ...` below reads no committed versions)
+    if (np_ := notification_predicate(lx, body)) is not None:
+        return np_
     if m := re.match(rf"^IF a committed version's {rec} state EQUALS (?P<a>{M}) THEN an auditor MUST find no later "
                      rf"committed version of the {rec} whose {rec} state EQUALS (?P<b>{M})$", body):
         return (f'firstBad(h.versionsByKey(), (vs) => {{ const i = vs.findIndex((v) => v.state.tag === {json.dumps(m["a"])}); '
@@ -333,6 +336,70 @@ def credential_predicate(lx: R.Lexicon, body: str) -> str | None:
                 f"t.{sf}.tag === {json.dumps(cm.group(2))} && (!present(t.{ex}) || at < rt.instantKey(val(t.{ex})))); "
                 f"const ks = live.map((t: any) => JSON.stringify({fs}.map((f: string) => t[f]))); "
                 f"return new Set(ks).size !== ks.length; }})")
+    return None
+
+
+def notification_predicate(lx: R.Lexicon, body: str) -> str | None:
+    """Notification's Checks (build: Notification lowers by form): a Term naming the terminal stamp's fields (Term
+    terminal stamp: `delivery instant | failure instant | lapse instant`), each state member's entry naming the stamp it
+    carries (`Carries [Delivery Instant]`), Term pending at an instant read over the stored fields at each step's
+    reading (h.snaps), and the committed versions (h.versionsByKey). A rule on how an auditor reads, or one the store
+    holds by the key, is listed (`LISTED: <why>`)."""
+    rec, F = re.escape(lx.record), alt(lx.fields)
+    sf = T.lower_camel(lx.state_proj)
+    key = cf(lx, lx.key) if lx.key in lx.fields else None
+    ts = [x.strip() for x in lx.terms.get("terminal stamp", "").split(" — ")[0].split("|") if x.strip()]
+    if not ts or not all(x in lx.fields for x in ts) or not key:
+        return None
+    tsj = json.dumps([cf(lx, x) for x in ts])
+    # each state member and the stamp its entry says it carries
+    carries = {}
+    for m, of in lx.members.items():
+        if of != lx.state:
+            continue
+        e = re.search(rf"^#### {re.escape(m)}\n\n[^\n]*?\bCarries \[([^\]]+)\]", lx.text, re.M | re.I)
+        if e and e.group(1).lower() in lx.fields:
+            carries[cf(lx, e.group(1).lower())] = m
+    first = next(m for m, of in lx.members.items() if of == lx.state)
+    stamps = f"{tsj}.filter((f: string) => present(t[f]))"
+    if re.match(rf"^An auditor MUST read the reconstruction(?:'s [a-z -]+)? as [a-z -]+(?: \(.*\))?$", body):
+        return "LISTED: a rule on how an auditor reads"   # Check 2.2, 2.3: how the auditor holds a reading
+    if m := re.match(rf"^An auditor MUST reconstruct whether an? {rec} is (?P<t>pending at an instant) from "
+                     rf"(?P<a>{F}) and the terminal stamp$", body):
+        # Term pending at an instant: the instant DOES NOT PRECEDE creation instant, and the record carries no terminal
+        # stamp or the instant PRECEDES the one it carries; read at each step's now over the records as they end, it
+        # names the records the store held standing in the first state at that step
+        if not re.match(rf"the instant DOES NOT PRECEDE {re.escape(m['a'])}, and either the {rec} carries no terminal "
+                        rf"stamp or the instant PRECEDES the terminal stamp", lx.terms.get(m["t"], "")):
+            raise Stop(f"Term {m['t']} in no form the reconstruction reads")
+        a = cf(lx, m["a"])
+        return (f"firstBad(h.snaps, (s) => {{ const at = rt.instantKey(s.now); "
+                f"const want = h.records().filter((t: any) => rt.instantKey(val(t.{a})) <= at && "
+                f"{tsj}.every((f: string) => !present(t[f]) || at < rt.instantKey(val(t[f])))).map((t: any) => t.{key}).sort(); "
+                f"const got = s.records.filter((t: any) => t.{sf}.tag === {json.dumps(first)}).map((t: any) => t.{key}).sort(); "
+                f"return JSON.stringify(want) !== JSON.stringify(got); }})")
+    if re.match(rf"^EVERY {rec} whose {re.escape(lx.state_proj)} DOES NOT EQUAL {re.escape(first)} carrying EXACTLY ONE "
+                rf"terminal stamp$", body):
+        return f"firstBad(h.records(), (t: any) => t.{sf}.tag !== {json.dumps(first)} && {stamps}.length !== 1)"
+    if re.match(rf"^no {re.escape(first)} {rec} carrying a terminal stamp$", body):
+        return f"firstBad(h.records(), (t: any) => t.{sf}.tag === {json.dumps(first)} && {stamps}.length > 0)"
+    if re.match(rf"^EVERY terminal stamp matching the {rec}'s {re.escape(lx.state_proj)}$", body):
+        if set(carries) != {cf(lx, x) for x in ts}:
+            raise Stop("a terminal stamp whose state member's entry does not say it carries it")
+        return (f"firstBad(h.records(), (t: any) => {stamps}.some((f: string) => "
+                f"({json.dumps(carries)} as any)[f] !== t.{sf}.tag))")
+    if re.match(rf"^the {rec} set never shrinking across the {rec}s' committed versions$", body):
+        return (f"firstBad(h.snaps.slice(1).map((b, i) => [h.snaps[i], b]), ([a, b]) => "
+                f"a.records.some((t: any) => !b.records.some((u: any) => u.{key} === t.{key})))")
+    if m := re.match(rf"^EVERY {rec} carrying (?P<fs>.+) in each of the {rec}'s committed versions$", body):
+        fs = [x.strip() for x in re.split(r",\s*|\s+and\s+|\s+AND\s+", m["fs"]) if x.strip()]
+        if not all(f in lx.fields for f in fs):
+            raise Stop(f"{[f for f in fs if f not in lx.fields]} no fields of the page")
+        return ("firstBad(h.versionsByKey(), (vs) => vs.some((v: any) => !(" +
+                " && ".join(f"present(v.{cf(lx, f)})" for f in fs) + ")))")
+    if re.match(rf"^EVERY {rec} carrying one {re.escape(lx.key)} across the {rec}'s committed versions$", body):
+        return (f"LISTED: held by the key, the store keeping each {lx.record}'s versions under its {lx.key} "
+                "(Identity 1), so no call sequence can give one record two")
     return None
 
 
@@ -806,6 +873,15 @@ def gen_checks(lx: R.Lexicon, text: str, res: dict, grp: dict) -> tuple[str, lis
             and any((x.get("detail") or {}).get("as") == lx.key for x in sh[1:])
             for e in grp[a]["effect"] for sh in [(res.get(e["label"]) or {}).get("shapes") or []])]
         creator = made or None
+    if creator is None:
+        # `[Create] MUST record EXACTLY ONE notification per successful call` (Notification Operation 1), the key the
+        # host allocates at the seam with no action named (Identity 2): every action whose rules record a new record
+        made = [a for a in lx.actions if any(
+            sh and sh[0]["shape"] == "effect" and sh[0]["detail"].get("verb") == "record"
+            and any(x["shape"] == "lookup" and (x.get("detail") or {}).get("new")
+                    and (x.get("detail") or {}).get("record") == lx.record for x in sh[1:])
+            for e in grp[a]["effect"] for sh in [(res.get(e["label"]) or {}).get("shapes") or []])]
+        creator = (made[0] if len(made) == 1 else made) or None
     tests, stops = [], []
     # the harness calls with text inputs and injects no value the app supplies at the seam and no owner's rows: on an
     # atom that takes either (Event Log's supplied stream, its bytes), every call would refuse and a Check would hold

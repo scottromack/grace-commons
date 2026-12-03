@@ -1168,6 +1168,10 @@ class Lowering:
             # `answers the matching sessions` whose rules carry named fields (Session's Read): each answered record
             # as the fields it carries, in a record type of its own
             return "filter read", {"list": V(f"{self.seam}.{camel(act.name)}{camel(self.lx.record)}")}
+        if a and len(act.answers) == 1 and (vf := self.value_list_field(act)):
+            # `answers notification_ids`, a Term `the [Notification Id] values of every pending notification ...`
+            # (Notification's Pending For): one field of each record the read admits, a list, in Read 5's order
+            return "value list", {"list": LT.field_type(self.lx, vf)}
         if a == self.lx.records or a == f"every {self.lx.record}" or a == f"the matching {self.lx.records}":
             # `answers the matching sessions` (Session's Read): the records its filter matches
             # `answers grants`, or `answers every grant` (Permissions' Read)
@@ -1213,6 +1217,11 @@ class Lowering:
             o, how = self.other_of(act)
             return ("other mint", S) if how == "key" else ("other read", V(self.others[o]["type"]))
         raise NoForm(act.name, f"an admitted answer of {a!r}, which the lowering does not build yet")
+
+    def value_list_field(self, act: R.Action) -> str | None:
+        """The field a list answer's Term names (`Term notification ids: the [Notification Id] values of every ...`)."""
+        m = re.match(r"the \[([^\]]+)\] values of every\b", self.lx.terms.get(act.answers[0], "") if act.answers else "")
+        return m.group(1).lower() if m and m.group(1).lower() in self.lx.fields else None
 
     def other_of(self, act: R.Action) -> tuple[str, str] | None:
         """An action on a record of its own beside the main one: `answers actor_id` (its key, the host allocating it:
@@ -1264,7 +1273,7 @@ class Lowering:
     def lower_action(self, name: str) -> tuple[list[dict], list[str], list[dict]]:
         act = self.lx.actions[name]
         g = self.groups[name]
-        if self.answer_kind(act)[0] == "records":
+        if self.answer_kind(act)[0] in ("records", "value list"):
             return self.lower_query(name)
         if self.answer_kind(act)[0] == "found":
             return self.lower_found(name)
@@ -1494,6 +1503,14 @@ class Lowering:
             fsh_i = [s["shape"] for s in fr["shapes"]].index("effect")
             fsh, fobjs = fr["shapes"][fsh_i], fr["shapes"][fsh_i + 1:]
             verb = fsh["detail"]["verb"]
+            if ((fr.get("cond") or {}).get("pred") or {}).get("detail", {}).get("predicate") == "commit refused":
+                # `IF the database refuses the write THEN [A] MUST answer storage-failure` (Notification Operation 7, 15)
+                if verb != "answer" or [o["detail"].get("member") for o in fobjs] != ["storage-failure"] \
+                        or "storage-failure" not in act.refuses:
+                    raise NoForm(f["label"], "a commit failure answered otherwise than storage-failure")
+                labels.append(f"{f['label']} (runner: Execution Contract Read 4, the runner answers storage-failure "
+                              "where the commit fails)")
+                continue
             if verb == "write" and fsh["detail"].get("modal") == "MustNot" and fr.get("cond") and not every \
                     and not fobjs:
                 cond_frames.append(f)
@@ -1557,6 +1574,47 @@ class Lowering:
                     raise NoForm(f["label"], f"{act.name} reads more than the record its key names")
                 labels.append(f"{f['label']} (frame: the {self.key} is the call's whole authorization; no guard "
                               "reads another standing)")
+            elif verb == "accept" and fsh["detail"].get("modal") == "Must" and not fr.get("cond") and len(fobjs) == 1 \
+                    and fobjs[0]["shape"] == "input" and fobjs[0]["detail"].get("case") == "empty":
+                # `[Create] MUST accept an empty payload` (Notification Operation 5): no guard of the action reads the
+                # input, the seam's included, so a call carrying it empty is admitted as any other
+                # (a guard testing the input's declared type, the seam's malformed, refuses no empty value of it)
+                x = fobjs[0]["detail"]["input"]
+
+                def empties(c) -> bool:
+                    if not isinstance(c, dict):
+                        return False
+                    if "and" in c or "or" in c:
+                        return any(empties(y) for y in c.get("and", []) + c.get("or", []))
+                    d = (c.get("pred") or {}).get("detail") or {}
+                    if d:
+                        return d.get("predicate") != "malformed" and x in json.dumps(d)
+                    return (c.get("left") or {}).get("detail", {}).get("input") == x
+                if any(empties(x_.get("cond") if x_.get("seam") else self.resolved[x_["label"]].get("cond"))
+                       for x_ in g["guard"]):
+                    raise NoForm(f["label"], f"a guard of {act.name} compares the {x}, which accepting it empty forbids")
+                labels.append(f"{f['label']} (frame: no guard of {act.name} compares the {x} or measures it, the "
+                              "seam's type test aside, so an empty one is admitted)")
+            elif verb == "accept" and fsh["detail"].get("modal") == "MustNot" and not fr.get("cond") and len(fobjs) == 1 \
+                    and fobjs[0]["shape"] == "field" and fobjs[0]["detail"].get("field") == self.key \
+                    and fobjs[0]["detail"].get("from"):
+                # `[Create] MUST NOT accept a notification id from the business caller` (Notification Identity 4): the
+                # signature carries no input that is the key, which the host allocates at the seam
+                if any(i == self.key or i.replace(" ", "_") == self.lx.fields.get(self.key) for i in act.inputs):
+                    raise NoForm(f["label"], f"{act.name}'s signature takes the {self.key}")
+                labels.append(f"{f['label']} (frame: the signature takes no {self.key}; the host allocates it at the "
+                              "seam)")
+            elif verb == "require" and fsh["detail"].get("modal") == "MustNot" and not fr.get("cond") \
+                    and len(fobjs) == 1 and (fobjs[0].get("detail") or {}).get("owned by"):
+                # `[Expire] MUST NOT require a delivery attempt` (Notification Operation 13): a thing another pattern
+                # owns (its Term says so), which no input of the call and no field of the record carries, so no guard
+                # of the action can read it
+                t = fobjs[0]["detail"]["names"]
+                if t in act.inputs or t in self.lx.fields or any(t in json.dumps(self.resolved[x["label"]].get("cond"))
+                                                                 for x in g["guard"] if not x.get("seam")):
+                    raise NoForm(f["label"], f"{act.name} reads a {t}")
+                labels.append(f"{f['label']} (frame: no input of {act.name}, no field and no guard carries a {t}, the "
+                              f"{fobjs[0]['detail']['owned by']}'s own, Term {fobjs[0]['detail']['term']})")
             elif verb == "recompute" and fsh["detail"].get("modal") == "MustNot" and not fr.get("cond") and len(fobjs) == 1 \
                     and fobjs[0]["shape"] == "field" and (fobjs[0].get("detail") or {}).get("from"):
                 # `[Issue] MUST NOT recompute expiry instant from a later clock reading` (Session Operation 11): an
@@ -1614,6 +1672,12 @@ class Lowering:
                     and objs[0]["detail"]["field"] == self.answer_field(act) and objs[0]["detail"].get("which") == "addressed":
                 labels.append(f"{a['label']} (answer: the {objs[0]['detail']['field']} of the {self.lx.record} the call "
                               f"{'leaves' if objs[0]['detail'].get('new') else 'addresses or records'})")
+                continue
+            if kind == "record" and len(objs) == 1 and objs[0]["shape"] == "fields" and objs[0]["detail"].get("stored") \
+                    and objs[0]["detail"].get("every"):
+                # `[Status Of] MUST answer the notification's stored fields` (Notification Operation 17): every field
+                answered |= set(self.lx.fields)
+                labels.append(f"{a['label']} (answer: the record's stored fields, every one)")
                 continue
             if kind != "record" or any(o["shape"] != "field" for o in objs):
                 raise NoForm(a["label"], "an unconditional answer the lowering does not build")
@@ -1763,7 +1827,17 @@ class Lowering:
                     if self.is_required(fld):
                         raise NoForm(lab, f"blank for the required field {fld!r}")
                     fields[fld] = (BLANK, lab)
+            elif verb == "stamp" and objs and objs[0]["shape"] == "field" and len(objs) == 2 \
+                    and objs[0]["detail"].get("per action"):
+                # `A terminal transition MUST stamp the transition's terminal stamp from the injected now` (Notification
+                # State 8): the field of the Term's fields this action's entry says it stamps
+                fld = objs[0]["detail"]["per action"].get(act.name)
+                if fld not in self.lx.fields:
+                    raise NoForm(lab, f"no field of Term {objs[0]['detail']['field']} is {act.name}'s to stamp")
+                fields[fld] = (self.value(objs[1], lab, env), lab)
             elif verb in ("stamp", "give", "replace") and objs and objs[0]["shape"] == "field" and len(objs) == 2:
+                if objs[0]["detail"]["field"] not in self.lx.fields:
+                    raise NoForm(lab, f"a {verb} of {objs[0]['detail']['field']!r}, no field of the record")
                 fields[objs[0]["detail"]["field"]] = (self.value(objs[1], lab, env), lab)
             elif verb == "stand" and objs and objs[-1]["shape"] == "member":
                 m = objs[-1]["detail"]["member"]
@@ -1934,11 +2008,15 @@ class Lowering:
                                        else {"optional": t}))
                 elif phrase in self.lx.field_of:
                     continue  # a field of another owner's row (lower_types.per_rows), no field of the record
-                elif phrase in act.inputs:
-                    # Execution Contract Input 4: an admitted call sets the field from the input of its name
-                    rec_fields.append((lower_camel(proj), V(lower_camel(phrase)) if self.is_required(phrase)
-                                       else {"optional": V(lower_camel(phrase))}))
-                    labels.append(f"Execution Contract Input 4 ({phrase}: the input of its name)")
+                elif phrase in act.inputs or (creates and (ip := next((i for i in act.inputs if i not in self.lx.fields
+                                                                         and i.replace(" ", "_") == proj), None))):
+                    # Execution Contract Input 4: an admitted call sets the field from the input of its name, or the
+                    # input named as the field's Projection (Notification's recipient_ref, Recipient Reference)
+                    x = phrase if phrase in act.inputs else ip
+                    rec_fields.append((lower_camel(proj), V(lower_camel(x)) if self.is_required(phrase)
+                                       else {"optional": V(lower_camel(x))}))
+                    labels.append(f"Execution Contract Input 4 ({phrase}: the input of its name"
+                                  + ("" if x == phrase else f", {proj}") + ")")
                 elif self.is_required(phrase):
                     raise NoForm(name, f"no effect gives the required field {phrase!r}")
                 else:
@@ -3575,6 +3653,9 @@ class Lowering:
         empty_if: list[tuple[str, dict]] = []      # an answer of no records under a call-level condition
         empty_by_form: list[str] = []
         covered: set[str] = set()
+        vfield = self.value_list_field(act) if self.answer_kind(act)[0] == "value list" else None
+        projected: set[str] = set()
+        excl_states: list[tuple[str, list[str]]] = []
         for a in g["answer"] + g["frame"]:
             r = self.resolved[a["label"]]
             sh = r["shapes"]
@@ -3627,6 +3708,20 @@ class Lowering:
                 # record matches; the malformed input is the guards'
                 empty_by_form.append(lab)
                 continue
+            if vfield and len(objs) == 1 and objs[0]["shape"] == "constant" and objs[0]["detail"].get("constant") == "empty" \
+                    and r.get("cond") and eff["modal"] == "Must":
+                # `IF a recipient reference is malformed THEN [Pending For] MUST answer an empty list` (Notification
+                # Operation 33), `[Pending For] MUST read an over-length / a blank recipient reference as matching
+                # nothing` (String 8, 9): the empty answer where a condition on the call holds, read as a guard's is
+                empty_if.append((lab, self.cond(r["cond"], lab, env)))
+                continue
+            if vfield and eff["modal"] == "MustNot" and not r.get("cond") and len(objs) == 1 \
+                    and objs[0]["shape"] == "field" and objs[0]["detail"].get("field") == vfield \
+                    and objs[0]["detail"].get("states"):
+                # `[Pending For] MUST NOT answer a terminal notification's notification id` (Notification Operation 20):
+                # no record standing in those states is admitted, checked against the admitting rules below
+                excl_states.append((lab, objs[0]["detail"]["states"]))
+                continue
             cd = (r.get("cond") or {}).get("pred", {}).get("detail", {})
             if cd.get("predicate") == "answers":
                 # `IF [A] answers a <record> THEN [A] MUST answer the <record>'s f1, f2 ... AND fn`
@@ -3651,7 +3746,13 @@ class Lowering:
                 continue
             conj = self.query_conj(r.get("cond"), lab, env)
             obj = objs[0] if objs else {}
-            if obj.get("shape") == "lookup":
+            if obj.get("shape") == "lookup" and vfield and obj["detail"].get("project") == vfield:
+                # `[Pending For] MUST answer the notification id of EVERY pending notification carrying the recipient
+                # reference` (Notification Operation 19): the records the lookup finds, each answered by the field
+                projected.add(vfield)
+                conj += self.lookup_conj({k: v for k, v in obj["detail"].items() if k not in ("project", "every")},
+                                         lab, env)
+            elif obj.get("shape") == "lookup":
                 conj += self.lookup_conj(obj["detail"], lab, env)
             elif otext != f"the {self.lx.record}" or not any(self.mentions(c, "t") for c in conj):
                 raise NoForm(lab, f"an answered object {otext!r} the query does not read")
@@ -3659,10 +3760,23 @@ class Lowering:
         order = None
         if not admit:
             admit, exclude, order, covered = self.read_invariants(act, env, labels, exclude, covered)
-        if covered != set(self.lx.fields) - set(self.lx.field_of):
+        if vfield:
+            if projected != {vfield}:
+                raise NoForm(name, f"no rule answers the {vfield} of the records it admits")
+        elif covered != set(self.lx.fields) - set(self.lx.field_of):
             raise NoForm(name, f"the answer leaves out {sorted(set(self.lx.fields) - set(self.lx.field_of) - covered)}")
         if not admit:
             raise NoForm(name, "a query no rule admits a record to")
+        for lab, sts in excl_states:
+            # each admitting rule puts the record in a state outside those named, so none of theirs is admitted
+            for alab, aconj in admit:
+                ka = {self.term_key(x) for x in aconj}
+                inside = [m for m, of in self.lx.members.items() if of == self.lx.state
+                          and self.term_key(self.state_is(m)) in ka]
+                if not inside or set(inside) & set(sts):
+                    raise NoForm(lab, f"{alab} admits a record that may stand in {sts}")
+            labels.append(f"{lab} (frame: no {' or '.join(sts)} {self.lx.record} is admitted; every admitting rule "
+                          f"puts the record in another state, by form)")
         keys = [{self.term_key(c) for c in conj} for _, conj in admit]
         for lab, conj in exclude:
             for (alab, aconj), ak in zip(admit, keys):
@@ -3716,6 +3830,9 @@ class Lowering:
             answered = prim("lists.sortBy", lam("o", V(self.rec_t), k), answered)
         if not order:
             labels.append(f"Execution Contract Read 5 (the order the page names: {m.group(1)}, then {m.group(2)})")
+        if vfield:
+            answered = prim("lists.map", lam("o", V(self.rec_t), project(self.rec_t, lower_camel(self.lx.fields[vfield]),
+                                                                          V("o"))), answered)
         none_out = right(record(out_t, [("answer", {"list": []}), ("writes", {"list": []})]))
         body = right(record(out_t, [("answer", answered), ("writes", {"list": []})]))
         body = self.chain([], body, env["lets"], "")
@@ -3898,6 +4015,8 @@ class Lowering:
         if f.get("carrying"):
             v = f["carrying"]
             name = (v.get("detail") or {}).get("input")
+            if name not in self.lx.fields and (v.get("detail") or {}).get("field") in self.lx.fields:
+                name = v["detail"]["field"]  # an input named for its field's Projection (recipient_ref)
             if name not in self.lx.fields:
                 raise NoForm(label, f"carrying {name!r}, no field of the record")
             out.append(prim("equality.equal", project(self.rec_t, lower_camel(self.lx.fields[name]), V("t")),

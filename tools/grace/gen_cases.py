@@ -642,6 +642,103 @@ def clause_forms(c: Case):
         (rf"an? {rec} carries the {KEY}", lambda m: [carries_that]),
         (r"any call", lambda m: [lambda k: None]),
         (rf"(?P<m>{M})", lambda m: [state(m["m"].lower())]),
+    ] + notification_clause_forms(c)
+
+
+def notification_clause_forms(c: Case) -> list:
+    """Notification's case cells (unit `build: Notification lowers by form`): an input named by its first word (`recipient`
+    for the recipient ref), a key named bare (`id`), a list read's recipient with pending records or none, and a case the
+    atom cannot see (`attempted or not`: no input carries a delivery attempt, Operation 13)."""
+    lx, act, w = c.lx, c.act, c.w
+    by_word = {i.split()[0]: i for i in act.inputs if len({x.split()[0] for x in act.inputs}) == len(act.inputs)}
+    W = alt(by_word) if by_word else r"(?!)"
+    key = w.key
+    rec = re.escape(lx.record)
+    first = next((m for m, of in lx.members.items() if of == lx.state), None)
+    terminal = lx.state_adjs.get("terminal", [])
+    if first is None or not key:
+        return []
+
+    def form(i, f):
+        return lambda k: k.set_form(i, f)
+
+    def blank_payload(i):
+        def mk(k):
+            k.w.inputs[i] = ""
+            k.holds.append((f"{i} empty", lambda: k.w.inputs[i] == ""))
+        return mk
+
+    def names(want):
+        def mk(k):
+            if want:
+                me = k.w.addressed()
+                if me is None:
+                    raise Stop(f"no {lx.record} carries the {key} the call carries")
+                k.that = me
+            else:
+                k.w.inputs[key] = f"{k.w.p}9"
+            k.holds.append((f"{'a' if want else 'no'} {lx.record} carries the {key}",
+                            lambda: (k.w.addressed() is not None) == want))
+        return mk
+
+    def key_malformed(k):
+        k.w.inputs[key] = GT.MALFORMED
+        k.holds.append((f"the {key} malformed", lambda: k.w.inputs[key] == GT.MALFORMED))
+
+    # a list read by a field the call carries (Pending For, by the recipient reference): the records carrying it
+    lf = next((f for f in lx.fields if len(act.inputs) == 1 and act.inputs[0].replace(" ", "_") == lx.fields[f]), None)
+
+    def carrying(how):
+        def mk(k):
+            i = act.inputs[0]
+            v = k.w.tasks[0][lf]
+            if how == "none":
+                k.w.inputs[i] = f"{v} nobody"
+            else:
+                k.w.inputs[i] = v
+                mine = [t for t in k.w.tasks if t[lf] == v]
+                if how == "terminal":
+                    for t, m in zip(mine, terminal * len(mine)):
+                        t[k.w.state] = m
+                        for f in GT.member_required(k.w.text, lx.record, m):
+                            t[f] = GT.T1 if "instant" in f else f"a {f}"
+                elif not any(t[k.w.state] == first for t in mine):
+                    raise Stop(f"no {first} {lx.record} carries the {lf}")
+            k.holds.append((f"the {lf} {how}", lambda: k.w.inputs[i] is not None))
+        return mk
+
+    def witness(i, how):
+        # a read's argument the page answers with the empty answer and no guard (Operation 33, String 8, 9): the value
+        # itself, over the bound whose Term names the field's length where over-length
+        def mk(k):
+            if how == "over the cap":
+                f = lf or i
+                t = next((t for t, d in lx.terms.items() if t.endswith("cap") and f"{f}'s length" in d), None)
+                if t is None:
+                    raise Stop(f"no Term states a cap on the {f}'s length")
+                k.w.inputs[i] = "x" * (GT.bound_value({"text": t, "detail": {"term": lx.terms[t]}}) + 1)
+            else:
+                k.w.inputs[i] = {"blank": GT.BLANK, "malformed": GT.MALFORMED}[how]
+            v = k.w.inputs[i]
+            k.holds.append((f"{i} {how}", lambda: k.w.inputs[i] == v))
+        return mk
+
+    return [
+        (rf"(?P<w>{W}) present", lambda m: [form(by_word[m["w"]], "valid")]),
+        (rf"blank or malformed (?P<w>{W}), or over the cap",
+         lambda m: [form(by_word[m["w"]], f) for f in ("blank", "malformed", "over the cap")]),
+        # `empty payload` (Create): the input empty, every other input valid
+        (rf"empty (?P<w>{W})", lambda m: [lambda k, i=by_word[m["w"]]: ([k.set_form(x, "valid") for x in act.inputs
+                                                                          if x != i], blank_payload(i)(k))]),
+        (r"attempted or not", lambda m: [lambda k: None]),
+        (rf"(?:the )?id names an? {rec}", lambda m: [names(True)]),
+        (r"(?:the )?id names nothing", lambda m: [names(False)]),
+        (r"is malformed", lambda m: [key_malformed] if key else []),
+        (rf"(?P<w>{W}) has {first} {rec}s", lambda m: [carrying("pending")] if lf else []),
+        (rf"(?P<w>{W}) has none", lambda m: [carrying("none")] if lf else []),
+        (r"only terminal ones", lambda m: [carrying("terminal")] if lf and terminal else []),
+        (rf"malformed, over-length or blank (?P<w>{W})",
+         lambda m: [witness(by_word[m["w"]], f) for f in ("malformed", "over the cap", "blank")]),
     ]
 
 
@@ -1308,6 +1405,33 @@ def read_answer(k: Case, s: str, prev: str | None) -> tuple[str, list[str]]:
         return "right", [f"assert.deepEqual(r.value.answer, [{', '.join(w.ts_record(x) for x in exp)}]);"]
     if s == "the call's answer":
         return "right", []
+    if s == "its stored fields" and k.act.answers == [lx.record] and w.addressed() is not None:
+        # `[Status Of] ... its stored fields` (Notification): the addressed record, whole
+        return "right", [f"assert.deepEqual(r.value.answer, {w.ts_record(w.addressed())});"]
+    if s in k.act.refuses and s in lx.members:
+        # a refusal named bare (`not-known`, Notification's Status Of)
+        return f"left:{T.lower_camel(s)}", []
+    vlist = re.match(r"the \[([^\]]+)\] values of every\b", lx.terms.get(k.act.answers[0], "") if k.act.answers else "")
+    if vlist and s == "empty list":
+        return "right", ["assert.deepEqual(r.value.answer, []);"]
+    if vlist and s == "their ids, in Execution Contract Read 5's order":
+        # Pending For: the key of each record carrying the call's value in the first state, by Read 5's default order
+        # (the instant every record is stamped with at its creation, then the key); the first record stamped later,
+        # so the order is not the key's alone
+        i = k.act.inputs[0]
+        lf = next(f for f in lx.fields if lx.fields[f] == i.replace(" ", "_"))
+        inst = next((p for p in T.required_fields(w.text, lx.record) if "instant" in p), None)
+        first = next(m for m, of in lx.members.items() if of == lx.state)
+        if inst is None or not w.key or vlist[1].lower() != w.key:
+            raise Stop("a list of keys in Read 5's order, with no stamped instant or no key")
+        mine = [t for t in w.tasks if t[lf] == w.inputs[i] and t[w.state] == first]
+        if len(mine) < 2:
+            raise Stop("a list of keys in an order, with fewer than two records to order")
+        mine[0][inst] = GT.T1
+        want = [t[w.key] for t in sorted(mine, key=lambda t: (t[inst], t[w.key]))]
+        if want == sorted(want):
+            raise Stop("Read 5's order the same as the key's alone")
+        return "right", [f"assert.deepEqual(r.value.answer, {json.dumps(want)});"]
     if s == f"the {lx.record}, with its stored fields":
         return "right", [f"assert.deepEqual(r.value.answer, {w.ts_record(w.addressed())});"]
     if s == f"no {lx.record}s":
@@ -1498,6 +1622,14 @@ def read_effect(k: Case, s: str) -> list[str]:
              lambda m: ["assert.equal(recs.length, 1);",
                         f'assert.deepEqual(recs[0].{sf}, {{ tag: {json.dumps(m["m"].lower())} }});',
                         f"assert.equal(recs[0].{kf}, inj.allocated{T.camel(lx.record)}Id);"]),
+            (rf"one {lx.record} lands — [^,;]+",
+             # `one notification lands — the payload is the caller's business` (Notification, Create): the words after
+             # the dash its reason
+             lambda m: ["assert.equal(recs.length, 1);",
+                        f"assert.equal(recs[0].{kf}, inj.allocated{T.camel(lx.record)}Id);"]
+             + [f"assert.equal(recs[0].{cf(f)}, {json.dumps(w.inputs[i])});" for f in lx.fields
+                if f not in lx.field_of and (i := next((x for x in k.act.inputs if x.replace(" ", "_") == lx.fields[f]),
+                                                       None))]),
             (rf"one {lx.record} lands(?: in \[(?P<s>[A-Z][a-z]+)\](?=,| and|$))?",
              # `lands in [Attested]` where the page keeps no state field: [Attested] is its one stable state
              lambda m: ["assert.equal(recs.length, 1);",

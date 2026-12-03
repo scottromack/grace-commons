@@ -1,0 +1,15 @@
+# Built from library/atoms/notification.idd at ccabad73 by tools/grace/emit_demo.py; never edited.
+
+Spec: Notification record (model)
+
+Owns:
+  ./notification.model.ts
+  ./gen/notification.ts
+
+Can modify:
+  ./notification.model.ts
+  ./gen/notification.ts
+
+Must:
+  Be built from library/atoms/notification.idd at ccabad73 and never edited: change the pattern and build again.
+
