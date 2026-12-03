@@ -42,6 +42,9 @@ Deleted: App answer 11. Change password and sign in with Google are out of the a
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-03 — Final Critique 2, a delta round, frozen at 120c16d4 — foundational count 2, not clean
+  - foundational: 2026-12-03 — Final Critique 2 — Jobs 3's check said a checked task can be unchecked by reopen task with no limit, while App check 7 answers `not-known` past the done task's week, so two conforming builds could lower acceptance tests that disagree
+  - foundational: 2026-12-03 — Final Critique 2 — Jobs 1's check said a task the author removes and restores comes back in its place, while read list shows a done task only inside its week (App check 13), so a done task restored past its week was promised back and not shown
 - 2026-12-01 — Final Critique 1, a full round, frozen at cdcedca5 — foundational count 2, not clean
   - foundational: 2026-12-01 — Final Critique 1 — the rows of finish sign up and finish reset named no issued_by_ref and no session duration for Session's Issue, which Bonds Follow-up 8 owes the Actions table, so a build lowered from the rows called Issue with a blank issued-by reference and every finish sign up and finish reset failed
   - foundational: 2026-12-01 — Final Critique 1 — a pending task's blank completer was an actor id Read Profile answers none for, so every pending task of read list carried the shown name `a former member` in one build and no shown name in another
