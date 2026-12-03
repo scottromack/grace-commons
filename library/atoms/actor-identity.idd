@@ -31,7 +31,7 @@ Term attestation: one recorded binding of an actor to an action — an [Attestat
 
 #### Attestation
 
-The record this atom defines: an immutable, verifiable binding of one action to the actor who authorized it. It carries its attestation id, [Action Reference], [Actor Reference], [Proof], and [Attestation Instant]; nothing about it changes once recorded, and the atom offers no surface to revoke or modify it.
+The record this atom defines: an immutable, verifiable binding of one action to the actor who authorized it. It carries its attestation id, [Action Reference], [Actor Reference], [Proof], and [Attestation Instant]; nothing about it changes once recorded, and the atom offers no surface to revoke or modify it. An attestation id, and an actor's actor id, are stored and compared as Execution Contract Logic confinement 22 states.
 
 Kind: Type
 
@@ -538,7 +538,7 @@ NOTE: watch the external answer that moves (Invariant 2.1, Invariant 3.1, Invari
 
 NOTE: watch the host's state (Invariant 6.3).
 
-Action binding and actor binding give the *attribution* property — *who authorized this?* answered structurally. Immutability and self-containment give *survivability* — an attestation stays verifiable independent of the system that recorded it. The non-repudiation contract names the bar the atom is built to clear, and its condition.
+Action binding and actor binding give the *attribution* property — *who authorized this?* answered structurally. Immutability and self-containment give *survivability* — an attestation stays verifiable independent of the system that recorded it. The non-repudiation contract names the bar the atom is built to clear, and its condition. No writing action of this atom is undone: the atom offers no revocation surface and no deletion surface (State 5, State 6), Invariant 1.1 and Invariant 9.1 keep what [Attest] writes, and the atom retires no actor that [Mint Actor Id] records (Non-goal 2), so no undo is owed (Execution Contract Undo 4).
 
 ## When something happens
 
@@ -602,7 +602,7 @@ Term transition: the atom's evaluation of one call against the attestation recor
 
 Term business caller: the party whose action the call carries, as Execution Contract Logic confinement 14 declares it.
 
-Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance where it compares now or attestation instant with an era or with a revocation's effective instant, since an era is on the deployment's clock and a credential mechanism states a revocation's effective instant on the deployment's clock (Operation 36, Operation 42, Revocation status 5, Execution Contract Logic confinement 7 and Execution Contract Logic confinement 18).
+Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance where it compares now or attestation instant with an era or with a revocation's effective instant, since an era is on the deployment's clock and a credential mechanism states a revocation's effective instant on the deployment's clock (Operation 9, Operation 18, Operation 19, Operation 36, Operation 40, Operation 41, Operation 42, Revocation status 5, Execution Contract Logic confinement 7 and Execution Contract Logic confinement 18).
 
 Term string cap: the bound on a string input's length in Unicode code points, counted as Execution Contract Input 2 counts it; 4,096 code points where a deployment declares none.
 
@@ -666,11 +666,11 @@ The same atom, five regulated domains, identical mechanic.
 
 ### Banking — wire transfer authorization
 
-A teller initiates a $50,000 wire. Bank policy requires supervisor approval for wires over $10,000. The supervisor reviews and attests — `attest(wire_w91, supervisor_s12, supervisor_credential) → attestation_a44`. The attestation is stored alongside the wire record. Six months later, an internal auditor reviewing the day's high-value wires queries `verify(a44)` and receives verified — confirming supervisor s12 authorized wire w91 at the recorded time, without trusting the teller's account of the conversation that preceded it.
+A teller initiates a $50,000 wire. Bank policy requires supervisor approval for wires over $10,000. The supervisor reviews and attests — `attest(wire_w91, supervisor_s12, supervisor_credential) → attestation_a44`. The attestation is stored alongside the wire record. Six months later, an internal auditor reviewing the day's high-value wires queries `verify(attestation_a44)` and, the registry still holding the material in force at the attestation instant (Registry view 3), receives verified — confirming supervisor s12 authorized wire w91 at the recorded time, without trusting the teller's account of the conversation that preceded it.
 
 ### Healthcare — electronic prescription for a controlled substance
 
-A physician writes a Schedule II prescription. US Drug Enforcement Administration Electronic Prescriptions for Controlled Substances (EPCS) regulations require two-factor cryptographic attestation. The physician's electronic health record system (the digital patient chart) computes `attest(rx_r37, dr_park, dr_park_credential)` using the physician's smart-card-bound credential and a second factor. The prescription transmits to the pharmacy with `attestation_a91`. The pharmacy calls `verify(a91)` before dispensing; verified → fill. Two years later, during a Drug Enforcement Administration audit, the same verification proves Dr. Park authorized that specific prescription, recorded on that specific date.
+A physician writes a Schedule II prescription. US Drug Enforcement Administration Electronic Prescriptions for Controlled Substances (EPCS) regulations require two-factor cryptographic attestation. The physician's electronic health record system (the digital patient chart) computes `attest(rx_r37, dr_park, dr_park_credential)` using the physician's smart-card-bound credential, which a composing pattern pairs with a second factor. The prescription transmits to the pharmacy with `attestation_a91`. The pharmacy calls `verify(attestation_a91)` before dispensing; verified → fill. Two years later, during a Drug Enforcement Administration audit, the same verification, where the registry still holds that material (Registry view 3), proves Dr. Park authorized that specific prescription, recorded on that specific date.
 
 ### Payments — chip-and-PIN transaction
 
@@ -682,7 +682,7 @@ Two parties sign a contract via a qualified electronic signature service. Each i
 
 ### Source control — signed commits in regulated software
 
-A developer at a US Food and Drug Administration-cleared (the federal agency regulating drugs and medical devices) medical-device company pushes a commit signed with their hardware-key-backed credential. The version-control system records the attestation: `attest(commit_c44a, dev_smith, smith_credential) → attestation_a17`. Continuous integration infrastructure (the automated build and test system) calls `verify(a17)` before allowing merge into the release branch. During a Food and Drug Administration software-of-unknown-provenance audit, the auditor walks the release branch and re-verifies every commit's attestation. SOX (Sarbanes-Oxley Act — US financial reporting law)-scoped financial systems and products evaluated under the Common Criteria (the international standard for evaluating the security of information-technology products) follow the same pattern.
+A developer at a US Food and Drug Administration-cleared (the federal agency regulating drugs and medical devices) medical-device company pushes a commit signed with their hardware-key-backed credential. The version-control system records the attestation: `attest(commit_c44a, dev_smith, smith_credential) → attestation_a17`. Continuous integration infrastructure (the automated build and test system) calls `verify(attestation_a17)` before allowing merge into the release branch. During a Food and Drug Administration software-of-unknown-provenance audit, the auditor walks the release branch and re-verifies every commit's attestation. SOX (Sarbanes-Oxley Act — US financial reporting law)-scoped financial systems and products evaluated under the Common Criteria (the international standard for evaluating the security of information-technology products) follow the same pattern.
 
 The mechanic is identical across all five. What differs: the credential mechanism (smart card, software key, qualified signature instrument, hardware token, chip-card secure element), the verification frequency (every action vs. on dispute vs. on audit), the regulatory consequence of [Failed Verification], and the composing patterns active around it (two-factor for prescriptions, witness signatures for some legal contracts, multi-factor authentication, requiring two or more independent proofs of identity — for high-value wires).
 
@@ -729,8 +729,8 @@ Check 1.1: An auditor MUST reconstruct EVERY attestation from the attestation's 
 Check 1.2: IF the credential mechanism rests on no live revocation service THEN an auditor MUST NOT need state beyond those fields and the registry's public material to verify an attestation (Invariant 6.3).
 Check 1.3: IF the credential mechanism rests on a live revocation service THEN an auditor MUST NOT need state beyond those fields, the registry's public material and the revocation status that service answers to verify an attestation (Invariant 6.3, Revocation status 3).
 Check 2.1: An auditor MUST verify an attestation without privileged access to the system (Operation 21).
-Check 3.1: IF the current material at attestation instant IS IN the public material THEN an auditor MUST confirm that the proof holds against the recorded action reference under the current material at attestation instant and against no other action (Invariant 2.1, Invariant 2.2).
-Check 3.2: IF the current material at attestation instant IS IN the public material THEN an auditor MUST confirm that the proof holds against the recorded actor reference under the current material at attestation instant and against no other actor (Invariant 3.1, Invariant 3.2).
+Check 3.1: IF the current material at attestation instant IS IN the public material THEN an auditor MUST confirm that the proof holds against the recorded action reference under the current material at attestation instant and against no other action reference the attestation records carry (Invariant 2.1, Invariant 2.2).
+Check 3.2: IF the current material at attestation instant IS IN the public material THEN an auditor MUST confirm that the proof holds against the recorded actor reference under the current material at attestation instant and against no other actor reference the attestation records carry (Invariant 3.1, Invariant 3.2).
 Deleted: Check 3.3. External check 2 owns it.
 Check 4.1: An auditor MUST read verified, failed-verification and not-known as three distinct answers (Operation 14).
 Check 4.2: An auditor MUST read proof-invalid, actor-unknown-in-registry, registry-unavailable and mechanism-unavailable as four distinct reasons (Operation 16 through 18, Operation 41).
@@ -814,8 +814,8 @@ Term cited: actor id, attestation id: Shared vocabulary.
 ```
 status: doing
 formal: verified — actor-identity.als + 16 twins (the static data model: State 1, 3, 4 and 7, Identity 2, Invariant 2.1, 3.1 and 5.1, Operation 1, 3, 6 through 9, 31, 33 and 36 through 40 checked on every attestation an admitted [Attest] records, with Operation 5 and 26 checked through them); actor-identity.tla + 20 twins (across steps, while the registry's view moves and revocation statuses arrive, each with the effective instant the mechanism supplies or none: Invariant 1.1, 6.3, 7.1, 8.2 and 9.1, State 5, Capability requirement 6, Operation 2, 14 through 20, 27, 29, 32, 41 and 42, with Identity 6, 7 and 8, State 6, Operation 21 and Non-goal 9 checked through them); the vote no of 2026-06-03 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; Invariant 2.2 and 3.2 (the credential mechanism's unforgeability, computed at the seam), Invariant 8.1 (its condition is no fact the records carry), Operation 13 and External check 2 (an auditor's act outside the atom) cannot be stated; 2026-11-12, re-derived 2026-11-20 after the cures of open lines 2026-11-05-a and 2026-11-04-b (a revocation read as of attestation instant, a cached verification: the TLA+ model only, Invariant 8.2 and Operation 42 checked, Operation 32 and 41 checked where no cached verification result exists, as the model caches none, 3 twins added); owed rows: Identity 1; Operation 4, 10 and 28; Verification caching 1 through 5, 2026-11-20; model redraw deferred to Lean: actor-identity.als and actor-identity.tla, Identity 10 through 12, State 8, Operation 43 through 45, Invariant 10.1 and Non-goal 1, 2026-11-25
-last gate: 2026-12-02 — Final Critique 32, a delta round, frozen at 424bb3b3 — foundational count 1, not clean
-foundational: 2026-12-02 — Final Critique 32 — nothing said which spelling of a reference the credential mechanism computes the proof over or the registry is asked with, so a deployment whose canonical form changes a spelling could record a proof that verifies under no recorded reference; cured by both taking the canonical form the record holds
+last gate: 2026-12-02 — Final Critique 33, a full round, frozen at 0a3b598c — foundational count 1, not clean
+foundational: 2026-12-02 — Final Critique 33 — the Execution Contract answers state-unavailable, with no guard run, where a seam mechanism supplies no result, while this pattern answers mechanism-unavailable, so two builds can answer one call differently; the cure is on the contract, held for the maintenance window
 
 retired labels: 34, listed in [the history](actor-identity.hist.md)
 open: none
