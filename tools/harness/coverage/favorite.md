@@ -55,7 +55,7 @@ The Alloy model builds every version an ordered sequence of admitted [Mark] and 
 | Operation 23 — [Look Up] with a bad item reference answers unmarked | no | `checked` covered (TLA+) | `Op23_LookUpBadItemUnmarked`. Broken by `favorite-buggy-look-up-validates.tla`. |
 | Operation 24 — [List] with a bad person reference answers an empty list | no | `checked` covered (TLA+) | `Op24_ListBadPersonEmpty`. Broken by `favorite-buggy-list-refuses-bad-person.tla`. |
 | Operation 25 — [List] answers by first marked instant, earliest first, then by item reference | no | `checked` covered (TLA+) | `Op25_ListOrder`, the item references in code point order (Execution Contract Logic confinement 10): Kettle-Blue before kettle-blue at one instant. Broken by `favorite-buggy-list-newest-first.tla` (the display order Non-goal 6 leaves to the composing pattern). |
-| Capability requirement 4 and 5 — the deployment never normalizes a reference at the seam | no | `unstatable` | A deployment's duty before the seam: both models take each reference as the call carries it, and the atom's own share (Identity 2 and 4) is checked above. |
+| Capability requirement 4 and 5 — the deployment never normalizes a reference at the seam | no | `deployment` | A deployment's duty before the seam: both models take each reference as the call carries it, and the atom's own share (Identity 2 and 4) is checked above. |
 
 ## Step 3 — bound saturation
 

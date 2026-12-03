@@ -56,8 +56,8 @@ The Alloy model builds every version an ordered sequence of admitted [Issue], [S
 | Operation 17 — [Read] answers the card id, goal, stamps and redemptions | no | `checked` covered (TLA+) | `Op17_ReadAnswersCard`: the card id given, and the punch card's own goal, not the stamp goal now in force (the café example). Broken by `punch-card-buggy-read-answers-stamp-goal.tla`. |
 | Operation 18 — [Read] never answers the card code | no | `checked` covered (TLA+) | `Op18_ReadNeverAnswersCode`. Broken by `punch-card-buggy-read-answers-code.tla`. |
 | Operation 19 — [Read] writes nothing | no | `checked` covered (TLA+) | `Op19_ReadWritesNothing`. Broken by `punch-card-buggy-read-writes.tla`. |
-| Capability requirement 3 and 4 — a card code drawn from a cryptographically secure source, carrying the code entropy | no | `unstatable` | The deployment's random source, which an auditor clears from outside the records (External check 1); neither model draws randomness. |
-| Capability requirement 7 — the deployment never normalizes a card code at the seam | no | `unstatable` | A deployment's duty before the seam: both models take the code as the seam supplies it, and the atom's own share (Identity 8) is checked above. |
+| Capability requirement 3 and 4 — a card code drawn from a cryptographically secure source, carrying the code entropy | no | `deployment` | The deployment's random source, which an auditor clears from outside the records (External check 1); neither model draws randomness. |
+| Capability requirement 7 — the deployment never normalizes a card code at the seam | no | `deployment` | A deployment's duty before the seam: both models take the code as the seam supplies it, and the atom's own share (Identity 8) is checked above. |
 
 ## Step 3 — bound saturation
 

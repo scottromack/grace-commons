@@ -33,7 +33,7 @@
 | Capability requirement 12 — a holder clock measures no span short | no | `checked` covered (TLA+, 2026-11-21) | The model times the holder's issue on the host's one clock (`P1Issue`, `now <= chk + Pause`), which is the requirement held. Broken by `lease-buggy-drift.tla` (the holder's clock one tick slow over the span from its reading to its issue): the lone write lands at the instant, after the next holder has taken the key and read (`Inv_NoLateWrite`). |
 | Composition note 5c — no release with a call in flight | YES | `checked` **covered** | `P1Release` guard; twin `lease-buggy-release` is rejected. Broken by `lease-buggy-release.tla`. |
 | Sizing 5, 5a, 6 — a unit of work, the share term | no | `unstatable` out-of-scope (arithmetic over a pattern's own bounds; Audit Trail's closure enumerator carries its instance) | — |
-| Capability requirement 10, 11 — one application, one delivery | no | `unstatable` out-of-scope (the model delivers each call once by construction) | — |
+| Capability requirement 10, 11 — one application, one delivery | no | `deployment` out-of-scope (the model delivers each call once by construction) | — |
 
 ## Step 3 — bound saturation
 

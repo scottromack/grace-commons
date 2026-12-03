@@ -57,8 +57,8 @@ The Alloy model builds every version an ordered sequence of admitted [Issue] and
 | Operation 14 and 15 — what [Read] answers: not-known for an unknown card id or one over the string cap, else the card id, currency, value and balance | no | `owed` (TLA+) | A check that the model's [Read] answers the page's own fields would restate that [Read]; with Identity 11, a model with string card ids could state it. |
 | Operation 16 — [Read] never answers the card code digest | no | `checked` covered (TLA+) | `Op16_ReadNeverAnswersCode`. Broken by `gift-card-buggy-read-answers-code.tla` (the whole record answered). |
 | Operation 17 — [Read] writes nothing | no | `checked` covered (TLA+) | `Op17_ReadWritesNothing`. Broken by `gift-card-buggy-read-writes.tla`. |
-| Capability requirement 3 and 4 — a card code drawn from a cryptographically secure source, the code entropy not exceeding its random material | no | `unstatable` | The deployment's random source, which an auditor clears from outside the records (External check 1); neither model draws randomness. |
-| Capability requirement 12 and 13 — the seam supplies the card code digests; the string cap is declared PER Execution Contract Input 2 | no | `unstatable` | The mechanism that computes a digest and a deployment's setting; neither model computes a digest or measures a length. |
+| Capability requirement 3 and 4 — a card code drawn from a cryptographically secure source, the code entropy not exceeding its random material | no | `deployment` | The deployment's random source, which an auditor clears from outside the records (External check 1); neither model draws randomness. |
+| Capability requirement 12 and 13 — the seam supplies the card code digests; the string cap is declared PER Execution Contract Input 2 | no | `deployment` | The mechanism that computes a digest and a deployment's setting; neither model computes a digest or measures a length. |
 
 ## Step 3 — bound saturation
 

@@ -10,8 +10,11 @@ breaks it`, Scott 2026-11-10 12:29 PM Central):
                 that breaks that check (a `-buggy` file)
   `elsewhere`   another page's model checks it, and the row names the page
   `owed`        no model checks it yet, and a model could
-  `unstatable`  no model in the page's tools can state it (a wiring rule, a non-goal,
-                a deployment's duty); the row says why
+  `unstatable`  no model in the page's tools can state it (a wiring rule, a non-goal);
+                the row says why
+  `deployment`  a requirement on whoever deploys the pattern, a Capability requirement
+                or a rule about what the pattern cannot observe (GRACE-lang Standard
+                label 15): counted on its own line, never as checked or proved
   `retired`     the rule is deleted or merged into another row: not a rule, not counted
 
 The words replace the sort the coverage unit of 2026-11-10 kept by hand in
@@ -27,7 +30,7 @@ import re
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
-WORDS = ("checked", "elsewhere", "owed", "unstatable", "retired")
+WORDS = ("checked", "elsewhere", "owed", "unstatable", "deployment", "retired")
 NOT_MATRICES = {"README.md"}
 SEPARATOR = re.compile(r"^\|[\s:|-]+\|$")
 TWIN = re.compile(r"[\w.-]*buggy[\w.-]*\.(?:tla|als)")
@@ -94,11 +97,12 @@ def count(directory=HERE / "coverage"):
 
 def summary(pages):
     t = {w: sum(p[w] for p in pages.values()) for w in WORDS}
-    rules = t["checked"] + t["elsewhere"] + t["owed"] + t["unstatable"]
+    rules = t["checked"] + t["elsewhere"] + t["owed"] + t["unstatable"] + t["deployment"]
     pct = lambda k: f"{t[k]} ({round(100 * t[k] / rules) if rules else 0}%)"
-    counted = sum(1 for p in pages.values() if p["checked"] + p["elsewhere"] + p["owed"] + p["unstatable"])
+    counted = sum(1 for p in pages.values() if p["checked"] + p["elsewhere"] + p["owed"] + p["unstatable"] + p["deployment"])
     return (f"Of {rules} rules on {counted} matrices: {pct('checked')} checked by a model that holds, "
-            f"{pct('elsewhere')} checked on another pattern, {pct('owed')} owed, {pct('unstatable')} cannot be stated")
+            f"{pct('elsewhere')} checked on another pattern, {pct('owed')} owed, {pct('unstatable')} cannot be stated, "
+            f"{pct('deployment')} the deployment's to meet")
 
 
 def main(argv):

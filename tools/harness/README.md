@@ -57,7 +57,7 @@ The cure is the model's: a fact that should be an action's guard becomes one, a 
 
 ## The coverage figure
 
-`python3 coverage.py --summary` prints one line from the matrices in `coverage/`: the rules, how many a check of a model that holds states, how many another page's model checks, how many are owed, and how many no model can state. Each matrix row opens its Verdict cell with one word in backticks — `checked`, `elsewhere`, `owed`, `unstatable`, or `retired` for a deleted rule, which is not counted — and a `checked` row names the twin that breaks its check. `python3 coverage.py` prints each page's counts and every row with no word or a `checked` row with no twin, and exits `1` on any.
+`python3 coverage.py --summary` prints one line from the matrices in `coverage/`: the rules, how many a check of a model that holds states, how many another page's model checks, how many are owed, how many no model can state, and how many are the deployment's to meet. Each matrix row opens its Verdict cell with one word in backticks — `checked`, `elsewhere`, `owed`, `unstatable`, `deployment`, or `retired` for a deleted rule, which is not counted — and a `checked` row names the twin that breaks its check. `python3 coverage.py` prints each page's counts and every row with no word or a `checked` row with no twin, and exits `1` on any.
 
 ## The closure enumerator
 

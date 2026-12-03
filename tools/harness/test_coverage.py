@@ -19,6 +19,7 @@ MATRIX = """# Coverage matrix — `x`
 | Invariant 5 — five | no | `unstatable` out-of-scope | wiring |
 | Invariant 6 — six | no | `retired` deleted | merged into 5 |
 | Invariant 7 — seven | no | out-of-scope | no word |
+| Capability requirement 1 — one | no | `deployment` out-of-scope | the deployment's to meet |
 
 | Twin | Check it breaks alone |
 |---|---|
@@ -36,9 +37,17 @@ def run(text):
 class Coverage(unittest.TestCase):
     def test_each_word_counted_and_retired_left_out(self):
         pages, _ = run(MATRIX)
-        self.assertEqual(pages["x"], {"checked": 2, "elsewhere": 1, "owed": 1, "unstatable": 1, "retired": 1})
-        self.assertEqual(summary(pages), "Of 5 rules on 1 matrices: 2 (40%) checked by a model that holds, "
-                         "1 (20%) checked on another pattern, 1 (20%) owed, 1 (20%) cannot be stated")
+        self.assertEqual(pages["x"], {"checked": 2, "elsewhere": 1, "owed": 1, "unstatable": 1, "deployment": 1, "retired": 1})
+        self.assertEqual(summary(pages), "Of 6 rules on 1 matrices: 2 (33%) checked by a model that holds, "
+                         "1 (17%) checked on another pattern, 1 (17%) owed, 1 (17%) cannot be stated, "
+                         "1 (17%) the deployment's to meet")
+
+    def test_a_deployment_requirement_is_counted_apart_never_as_checked(self):
+        pages, problems = run("| Rule | Verdict |\n|---|---|\n| Capability requirement 1 | `deployment` outside the atom |\n")
+        self.assertEqual(pages["x"]["deployment"], 1)
+        self.assertEqual(pages["x"]["checked"] + pages["x"]["unstatable"], 0)
+        self.assertEqual(problems, [])
+        self.assertIn("1 (100%) the deployment's to meet", summary(pages))
 
     def test_a_row_with_no_word_and_a_checked_row_with_no_twin_are_problems(self):
         _, problems = run(MATRIX)

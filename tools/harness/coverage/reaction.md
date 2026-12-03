@@ -62,8 +62,8 @@ The Alloy model builds every version an ordered sequence of admitted [React] and
 | Operation 28 — [Count] with a bad item reference answers an empty list | no | `checked` covered (TLA+) | `Op28_CountBadItemEmpty` (`count("")`). Broken by `reaction-buggy-count-refuses-bad-item.tla`. |
 | Operation 29 — [Look Up] answers reaction names in codepoint order | no | `checked` covered (TLA+) | `Op29_LookUpOrder`: like before love (Execution Contract Logic confinement 10). Broken by `reaction-buggy-look-up-reverse-order.tla`. |
 | Operation 30 — [Count] answers tallies in codepoint order of reaction name | no | `checked` covered (TLA+) | `Op30_CountOrder`. Broken by `reaction-buggy-count-reverse-order.tla`. |
-| Capability requirement 4 through 6 — the deployment never normalizes a value at the seam | no | `unstatable` | A deployment's duty before the seam: both models take each value as the call carries it, and the atom's own share (Identity 2, 4 and 6) is checked above. |
-| Capability requirement 9 — the deployment never declares a blank or over-cap reaction name | no | `unstatable` | A deployment's duty: the models take each reaction set as declared, and every set the TLA+ model's .cfg lists keeps it. |
+| Capability requirement 4 through 6 — the deployment never normalizes a value at the seam | no | `deployment` | A deployment's duty before the seam: both models take each value as the call carries it, and the atom's own share (Identity 2, 4 and 6) is checked above. |
+| Capability requirement 9 — the deployment never declares a blank or over-cap reaction name | no | `deployment` | A deployment's duty: the models take each reaction set as declared, and every set the TLA+ model's .cfg lists keeps it. |
 
 ## Step 3 — bound saturation
 
