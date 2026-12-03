@@ -94,6 +94,8 @@ Deleted: Non-goal 8. Dropped Connection Non-goal 3 owns it.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-03 — Final Critique 21, a delta round, frozen at fc3f063f — foundational count 1, not clean
+  - foundational: 2026-12-03 — Final Critique 21 — EVERY refusal an action answers had to reach the person as a message while Operation 41 forbids showing an answer that comes after the showing ended, so a build showed nothing, a message on the page the person went to, or the page they left brought back; cured by Message 1, 4, 10, 11 and 18, Page map 12 and 13, Operation 7, 10 and 23 and Invariant 1.1, 1.4 and 1.6 setting the late answer aside
 - 2026-12-03 — Final Critique 20, a full round, frozen at ffbd423a — foundational count 2, not clean
   - foundational: 2026-12-03 — Final Critique 20 — no rule kept two pages off one path while the app's copy sets page paths, so under one copy two builds opened different pages at one path; cured by Page map 18, Copy 15 and Check 35
   - foundational: 2026-12-03 — Final Critique 20 — Term marked control named a control only where a call outcome opens or takes away a confirm step, which no call outcome does, so builds put the focus on the cancel control, the confirm control or nowhere when a step opened, closed or confirmed, and nowhere or on the undo control when a row was replaced; cured by Term marked control, Operation 45 through 47 and Check 36 through 38

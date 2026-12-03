@@ -252,7 +252,7 @@ The first screen of the to-do app (demos/todo/screen, Scott's review of 2026-12-
 
 </details>
 
-  Term showing: of a page, the span from an instant the render shows the page until the first instant after that instant at which the render shows another page in the page's place or the render ends; a locked screen or a hidden window ends no showing, a piece drawn again in place ends none, and a page the render shows again starts a new showing.
+  Term showing: of a page, the span from an instant the render shows the page until the first instant after that instant at which the render shows another page in the page's place or the render ends; a locked screen or a hidden window ends no showing, a piece drawn again in place ends none, a page the render shows again starts a new showing, and a page the render has yet to show when the person opens another page has a showing that ends at that instant.
 
   Term piece: of a page, a part the render draws again in place, without the page loading again, after a call from inside the part: a read's answer with the forms and the controls that act on it, such as the to-do app's tasks of a list; the render draws each piece by one handler at the piece's own address, alone or inside the whole page, and the piece names, as an attribute, the record whose records it shows.
 
@@ -302,9 +302,9 @@ open_page(page_path)
 ```
 Operation 1: [Open Page] MUST answer the [Page] the page map gives at the path, sitting in the layout (Layout 1).
 Operation 2: IF the page map holds no page at the path THEN [Open Page] MUST answer not-found AND show the message of not-found in the main region of the default layout, with a link to the first page, on a screen of the render that is no page standing at a path of the page map (Invariant 2.1, Check 2).
-Operation 3: IF the page has a read THEN [Open Page] MUST call the page's read with the link values named for the read's inputs AND show the read's answer.
-Operation 4: IF the page's read answers a refusal THEN [Open Page] MUST answer the [Page] AND show the refusal's message in the main region of the layout (Message 1).
-Operation 9: IF the page's read answers state-unavailable THEN [Open Page] MUST answer the [Page] AND show the message of state-unavailable in the main region of the layout (Message 11).
+Operation 3: IF the page has a read THEN [Open Page] MUST call the page's read with the link values named for the read's inputs AND show the read's answer, an answer that comes once the showing of the page has ended aside (Operation 41).
+Operation 4: IF the page's read answers a refusal THEN [Open Page] MUST answer the [Page] AND show the refusal's message in the main region of the layout, a refusal that comes once the showing of the page has ended aside (Message 1, Operation 41).
+Operation 9: IF the page's read answers state-unavailable THEN [Open Page] MUST answer the [Page] AND show the message of state-unavailable in the main region of the layout, an answer that comes once the showing of the page has ended aside (Message 11, Operation 41).
 ```
 
 #### Not Found
@@ -334,7 +334,7 @@ Term screen: what the render shows a person at one time, in a layout; a page is 
 
 Term action refusal: the refusal the app's action answers, its code as the action answers it, which [Call Action] answers unchanged as its refusal (Operation 7, Message 9).
 
-Term page the action was called from: of a call of an action, the page of the render, or the screen Operation 2 shows, on which the person tapped the action's control, and, of a read the render calls after an action's success with no tap of a control, the page the render shows for that success (Page map 7, Page map 8, Page map 9, Page map 11).
+Term page the action was called from: of a call of an action, the page of the render, or the screen Operation 2 shows, on which the person tapped the action's control; of a read the render calls after an action's success with no tap of a control, the page the render shows for that success (Page map 7, Page map 8, Page map 9, Page map 11); and, of the read [Open Page] calls for a page, that page (Operation 3).
 
 Term callable actions: of a page, the actions the page map places on the page, none of them a read (Page map 3, Page map 4), and the header action; of the screen Operation 2 shows, the header action.
 
@@ -592,8 +592,8 @@ Term terms: element, grid, digest, layout, layouts, default layout, page map, pa
 ```
 status: doing
 formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Lean replaces the model layer
-last gate: 2026-12-03 — Final Critique 21, a delta round, frozen at fc3f063f — foundational count 1, not clean
-foundational: 2026-12-03 — Final Critique 21 — EVERY refusal an action answers had to reach the person as a message while Operation 41 forbids showing an answer that comes after the showing ended, so a build showed nothing, a message on the page the person went to, or the page they left brought back; cured by Message 1, 4, 10, 11 and 18, Page map 12 and 13, Operation 7, 10 and 23 and Invariant 1.1, 1.4 and 1.6 setting the late answer aside
+last gate: 2026-12-03 — Final Critique 22, a delta round, frozen at c4a05999 — foundational count 1, not clean
+foundational: 2026-12-03 — Final Critique 22 — the read [Open Page] calls had no page it was called from and a page not yet shown had no showing to end, so a build dropped a late refusal or state-unavailable answer while another brought the left page back with its message
 retired labels: 24, listed in [the history](contact-layer.hist.md)
 open: none
 ```
