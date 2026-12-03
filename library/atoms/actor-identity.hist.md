@@ -68,6 +68,8 @@ Deleted: Operation 45. Execution Contract Read 4 owns it.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-02 — Final Critique 33, a full round, frozen at 0a3b598c — foundational count 1, not clean
+  - foundational: 2026-12-02 — Final Critique 33 — the Execution Contract answers state-unavailable, with no guard run, where a seam mechanism supplies no result, while this pattern answers mechanism-unavailable, so two builds can answer one call differently; the cure is on the contract, held for the maintenance window
 - 2026-12-02 — Final Critique 32, a delta round, frozen at 424bb3b3 — foundational count 1, not clean
 - 2026-12-02 — Final Critique 31, a delta round, frozen at d2b1c8e6 — foundational count 1, not clean
 - 2026-12-02 — Final Critique 30, a delta round, frozen at 1b5f96c5 — foundational count 1, not clean
