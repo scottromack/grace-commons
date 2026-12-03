@@ -1,0 +1,24 @@
+# Every pattern rests on these, so changes go one at a time:
+# a pull request that touches one of these paths asks for the owner's review.
+/library/execution-contract.md @scottromack
+/library/execution-contract.hist.md @scottromack
+/library/bonds.md @scottromack
+/library/shared-vocabulary.md @scottromack
+/library/contracts.md @scottromack
+/how/GRACE-lang.md @scottromack
+/how/GRACE-lang.hist.md @scottromack
+/how/spec-format.md @scottromack
+/how/spec-format.hist.md @scottromack
+/how/pressure-testing.md @scottromack
+/how/pressure-testing.hist.md @scottromack
+/tools/grammar/ @scottromack
+/tools/grace/ @scottromack
+/tools/linter/ @scottromack
+/tools/harness/ @scottromack
+/tools/alloy/ @scottromack
+/tools/tlc/ @scottromack
+/tools/taxonomy/ @scottromack
+/demos/todo/runtime/ @scottromack
+/demos/todo/store/ @scottromack
+/_data/pattern-ids.yml @scottromack
+/.github/ @scottromack
