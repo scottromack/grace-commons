@@ -35,7 +35,7 @@ Inductive CompleteRejection : Type :=
 | CompleteRejection_NotPending : forall (_ : unit) , CompleteRejection.
 
 Record DeleteListTasksOutcome : Type := Build_DeleteListTasksOutcome {
-deleteListTasksOutcome_answer : string ;
+deleteListTasksOutcome_answer : (list) (string) ;
 deleteListTasksOutcome_writes : (list) (grace.task_seam.Write) ;
 }.
 
@@ -86,6 +86,16 @@ Inductive ReopenRejection : Type :=
 | ReopenRejection_NotKnown : forall (_ : unit) , ReopenRejection
 | ReopenRejection_NotDone : forall (_ : unit) , ReopenRejection
 | ReopenRejection_DuplicateActive : forall (_ : unit) , ReopenRejection.
+
+Record RestoreOutcome : Type := Build_RestoreOutcome {
+restoreOutcome_answer : string ;
+restoreOutcome_writes : (list) (grace.task_seam.Write) ;
+}.
+
+Inductive RestoreRejection : Type :=
+| RestoreRejection_NotKnown : forall (_ : unit) , RestoreRejection
+| RestoreRejection_NotRemoved : forall (_ : unit) , RestoreRejection
+| RestoreRejection_DuplicateActive : forall (_ : unit) , RestoreRejection.
 
 Record Runtime : Type := Build_Runtime {
 runtime_isBlank : forall (_ : string) , bool ;

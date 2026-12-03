@@ -765,6 +765,10 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
         i = core.index("of")
         rest, _ = strip_det(core[i + 1:])
         det = core[i + 1].lower() if len(core) > i + 1 else ""
+        # `the task id of the task the call takes out` (Task Operation 76): the field of each record the action's
+        # take-out names
+        if rest == [lx.record, "the", "call", "takes", "out"]:
+            return Res("field", phrase, {"record": lx.record, "field": " ".join(core[:i]), "which": "taken out"})
         if rest == [lx.record]:
             return Res("field", phrase, {"record": lx.record, "field": " ".join(core[:i]),
                                          "which": det if det in ("that", "another", "a", "an", "every") else "addressed"})
@@ -784,6 +788,9 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     # material: `material that is absent OR of size zero ...`), as IS IN compares a value with it
     if s.endswith("s") and s[:-1] in lx.terms and not lx.terms[s[:-1]].startswith(("the ", "of ")):
         return Res("derived", phrase, {"term": s[:-1], "definition": lx.terms[s[:-1]], "set": True})
+    # `no task ids` (Task Operation 59): an answer of a field's values that holds none
+    if quant == "none" and s.endswith("s") and s[:-1] in lx.fields:
+        return Res("constant", phrase, {"constant": "empty list", "of": s[:-1]})
     # a set or one record: "a task in the active set of the list id the call carries",
     # "EVERY task carrying the list id", "a pending task", "the tasks"
     if core[0] in (lx.record, lx.records) or (len(core) > 1 and core[1] in (lx.record, lx.records)):
@@ -832,6 +839,25 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
                         raise Stop(phrase, f"no reading of {' '.join(tail)!r} after the supplied value")
                     filt["matches"] = " ".join(tail[tail.index("'s") + 1:-1])
                 return Res("lookup", phrase, {"record": lx.record, "filter": filt, "quant": quant})
+        # `, in order of addition instant, earliest first, then by task id ascending` (Task Operation 51): the order of
+        # an answer, each key a field rising or falling (Execution Contract Read 5)
+        order = None
+        if "in" in rest and rest[rest.index("in") - 1:rest.index("in") + 3] == [",", "in", "order", "of"]:
+            i = rest.index("in")
+            order = []
+            for part in re.split(r"\s*,\s*then by\s+", " ".join(rest[i + 3:])):
+                m = re.fullmatch(r"(.+?)(?: , (earliest|latest) first| (ascending|descending))", part)
+                if not m or m.group(1) not in lx.fields:
+                    raise Stop(phrase, f"no reading of {part!r} as a key of the order")
+                order.append({"field": m.group(1),
+                              "dir": "rising" if (m.group(2) or m.group(3)) in ("earliest", "ascending") else "falling"})
+            rest = rest[:i - 1]
+        # `EVERY task the call takes out` (Task Operation 51, 76): the records the action's own take-out names
+        if rest == ["the", "call", "takes", "out"]:
+            return Res("lookup", phrase, {"record": lx.record, "filter": filt, "quant": quant, "taken out": True,
+                                          **({"order": order} if order else {})})
+        if order is not None:
+            raise Stop(phrase, f"no reading of {' '.join(rest)!r} before the order")
         if not rest:
             return Res("lookup", phrase, {"record": lx.record, "filter": filt, "quant": quant})
         if rest[0] == "in" and len(rest) > 2:
@@ -962,6 +988,14 @@ def resolve_pred(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
             and lx.terms[ws[3]].startswith(f"the {lx.record}'s "):
         return Res("predicate", phrase, {"predicate": "term", "term": ws[3], "record": lx.record,
                                          "which": "addressed", "definition": lx.terms[ws[3]].split(" — ")[0]})
+    # `the task is removed` (Task Operation 7, 68, 72): a Term of the page that names a record carrying a value in an
+    # optional field (Term removed: `of a task, carrying a removal instant`), read as `the task carries a removal
+    # instant` reads
+    if len(ws) == 4 and ws[:2] == ["the", lx.record] and ws[2] == "is" and ws[3] in lx.terms \
+            and (m := re.match(rf"of an? {re.escape(lx.record)}, carrying an? ([a-z ]+?)(?:;|$)", lx.terms[ws[3]])) \
+            and m.group(1) in lx.fields:
+        return Res("predicate", phrase, {"predicate": "present", "negated": False, "record": lx.record,
+                                         "field": m.group(1), "which": "addressed", "term": ws[3]})
     # Shared vocabulary's `omitted` (absent from the call), and `empty` (holding nothing: GRACE-lang Term blank names
     # an empty value apart from an absent one)
     if ws[-2:] == ["is", "omitted"] and lx.declared.get("omitted") == "predicate":
@@ -1227,13 +1261,31 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
         if "," in ws:
             i = ws.index(",")
             states = [w for w in ws[i + 1:] if w not in (",", "AND", "and")]
-            if not all(x in lx.members for x in states):
+            # `, removed AND not removed` (Task Operation 50): a Term naming a record that carries an optional field
+            # (Term removed), with its negation; both named, so the take-out reads the field neither way
+            quals: list[str] = []
+            k = 0
+            while k < len(states):
+                neg = states[k] == "not"
+                w = states[k + 1] if neg and k + 1 < len(states) else states[k]
+                if w not in lx.members and w in lx.terms \
+                        and re.match(rf"of an? {re.escape(lx.record)}, carrying an? ", lx.terms[w]):
+                    quals.append(("not " if neg else "") + w)
+                    k += 2 if neg else 1
+                    continue
+                k += 1
+            states = [w for w in states if w in lx.members or not quals]
+            if not all(x in lx.members for x in states) or \
+                    any(q.removeprefix("not ") == q and f"not {q}" not in quals for q in quals):
                 raise Stop(phrase, f"take out: {states} are not all members")
             ws = ws[:i]
+        else:
+            quals = []
         if ws[-3:] == ["of", "the", lx.records]:
             ws = ws[:-3]
         out = [resolve(ws, lx, acts)]
         out += [Res("member", x, {"member": x, "of": lx.members[x]}) for x in states]
+        out += [Res("qualifier", q, {"term": q.removeprefix("not "), "negated": q.startswith("not ")}) for q in quals]
         return out
     if v == "append":
         # "one task events record through the atom's journal need [for EVERY admitted call that is no <term>]"
@@ -1335,11 +1387,13 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
     acts: list[Action] = []
 
     answering: list[str] = []
+    subject: list[str] = []
 
     def subj(n):
         nonlocal acts
         if n[0] == "SAtom":
             ws = words_of(n[1])
+            subject[:] = ws
             acts = subject_actions(ws, lx)
             # `A [Verify] answering verified` (Credential Operation 84): the answer the rule speaks of
             if "answering" in ws and ws[ws.index("answering") + 1:] and ws[-1] in lx.members:
@@ -1457,6 +1511,14 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
                 ws = [w for w in ws if w.lower() != "every"]
                 if len(ws) > 3 and ws[-3:] == ["the", lx.record, "carries"]:
                     ws = ws[:-3]
+                # `EVERY pending task that carries the list id the call carries AND carries no removal instant` (Task
+                # Operation 28): a second relative clause of the record the item before it found, a field it holds none of
+                if ws[:2] == ["carries", "no"] and " ".join(ws[2:]) in lx.fields and shapes \
+                        and shapes[-1].shape == "lookup" and shapes[-1].detail.get("record") == lx.record:
+                    prev = shapes[-1]
+                    filt = {**prev.detail.get("filter", {}), "absent": " ".join(ws[2:])}
+                    shapes[-1] = Res("lookup", f"{prev.text} AND {' '.join(ws)}", {**prev.detail, "filter": filt})
+                    continue
                 shapes.append(resolve(ws, lx, acts))
             return
         if isinstance(obj, list) and obj[0] in ("OAnd", "OOr"):
@@ -1687,6 +1749,22 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
                 raise Stop(phrase_of(o), f"assign: {obj.text!r} is not the record's key {lx.key!r}")
             shapes.append(Res("effect", v, {"modal": modal, "verb": v}))
             shapes.append(Res(obj.shape, obj.text, {**obj.detail, "as": lx.key}))
+            return
+        if v == "carry" and v in lx.record_verbs and v not in lx.effect_verbs and acts \
+                and (jm := re.match(r"(?:an? )?(.+?) record (?:an admitted |the )?.*\bappends$", " ".join(subject))) \
+                and jm.group(1) in lx.declared:
+            # `A task events record an admitted [Add], ... [Restore] appends MUST carry the action AND the task as the
+            # call leaves the task` (Task Operation 75, 76): what the journal record each action appends holds, the
+            # append itself being Operation 48's and 53's
+            shapes.append(Res("effect", v, {"modal": modal, "verb": v, "record type": jm.group(1)}))
+            for x in re.split(r"\s+(?:,|and|AND)\s+", " ".join(o)):
+                w = x.split()
+                if w == ["the", "action"]:
+                    shapes.append(Res("constant", x, {"constant": "action name"}))
+                elif w == ["the", lx.record, "as", "the", "call", "leaves", "the", lx.record]:
+                    shapes.append(Res("lookup", x, {"record": lx.record, "which": "left"}))
+                else:
+                    shapes.append(resolve(w, lx, acts))
             return
         if v == "erase" and v in lx.record_verbs and v not in lx.effect_verbs \
                 and o[:4] == ["EVERY", "version", "of", "the"] and o[4:] == [lx.record]:

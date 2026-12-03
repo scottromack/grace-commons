@@ -72,6 +72,8 @@ Ltac split_test b :=
   | andb ?x _ => split_test x
   | orb ?x _ => split_test x
   | negb ?x => split_test x
+  (* `isGiven o` unfolded: split on the option itself, so a statement's `o = None` or `o <> None` decides it *)
+  | match ?o with Some _ => true | None => false end => let E := fresh "E" in destruct o eqn:E
   | _ => let E := fresh "E" in destruct b eqn:E
   end.
 
@@ -92,8 +94,8 @@ Ltac refusal_form :=
       rewrite (find_none p L) by (apply key_differs; assumption)
   end;
   unfold hydra.core.lib.logic.ifElse, hydra.core.lib.logic.and, hydra.core.lib.logic.or,
-         hydra.core.lib.logic.not, hydra.core.lib.optionals.match_, hydra.core.lib.strings.length,
-         hydra.core.lib.equality.equal;
+         hydra.core.lib.logic.not, hydra.core.lib.optionals.match_, hydra.core.lib.optionals.isGiven,
+         hydra.core.lib.strings.length, hydra.core.lib.equality.equal;
   cbv beta zeta iota;
   repeat (match goal with
           | |- context [if ?b then _ else _] => split_test b

@@ -84,7 +84,9 @@ def predicate(lx: R.Lexicon, body: str, edit_action: str | None, run: dict | Non
                      rf"committed version of the {rec} whose {rec} state EQUALS (?P<b>{M})$", body):
         return (f'firstBad(h.versionsByKey(), (vs) => {{ const i = vs.findIndex((v) => v.state.tag === {json.dumps(m["a"])}); '
                 f'return i >= 0 && vs.slice(i + 1).some((v) => v.state.tag === {json.dumps(m["b"])}); }})')
-    if m := re.match(rf"^no {rec} standing in (?P<m>{M}) whose committed versions hold a \[(?P<a>[A-Z][A-Za-z ]+)\] for "
+    # (`whose task events hold`, Task Check 2.6 and 2.7 since Final Critique 25: the journal, as before)
+    if m := re.match(rf"^no {rec} standing in (?P<m>{M}) whose (?:committed versions|{rec} events) hold a "
+                     rf"\[(?P<a>[A-Z][A-Za-z ]+)\] for "
                      rf"the {rec} that no later \[(?P<b>[A-Z][A-Za-z ]+)\] for the {rec} follows$", body):
         # Task Check 2.6 (Invariant 2.1's reopen clause): the journal holds each admitted call's action and the record
         # as the call left it, so a record standing in the member whose last [A] comes after its last [B] is the fault
@@ -97,6 +99,9 @@ def predicate(lx: R.Lexicon, body: str, edit_action: str | None, run: dict | Non
         if not all(x in lx.members for x in ms):
             raise Stop(f"members {ms} not all of the page")
         return f"firstBad(h.records(), (t) => !{json.dumps(ms)}.includes(t.state.tag))"
+    if m := re.match(rf"^EVERY {rec} carrying (?P<f>{F}) standing in (?P<m>{M})$", body):
+        # Task Check 1.6 and 1.7 (State 14, 15): a record holding the field stands in the member
+        return f"firstBad(h.records(), (t) => present(t.{cf(lx, m['f'])}) && t.state.tag !== {json.dumps(m['m'])})"
     if m := re.match(rf"^EVERY (?:(?P<m>{M}) )?{rec} carrying (?P<fs>.+)$", body):
         fs = [x.strip() for x in re.split(r",\s*|\s+AND\s+", m["fs"]) if x.strip()]
         for f in fs:
@@ -105,7 +110,8 @@ def predicate(lx: R.Lexicon, body: str, edit_action: str | None, run: dict | Non
         state = f't.state.tag === {json.dumps(m["m"])} && ' if m["m"] else ""
         return (f"firstBad(h.records(), (t) => {state}!(" +
                 " && ".join(f"present(t.{cf(lx, f)})" for f in fs) + "))")
-    if m := re.match(rf"^no deleted {rec} whose (?P<k>{F}) IS IN the {rec}s$", body):
+    # (`no task [Delete List Tasks] took out whose ...`, Task Check 2.1 since Restore: the keys taken out, as before)
+    if m := re.match(rf"^no (?:deleted {rec}|{rec} \[[A-Z][A-Za-z ]+\] took out) whose (?P<k>{F}) IS IN the {rec}s$", body):
         return f"firstBad(h.records(), (t) => h.deleted.has(t.{cf(lx, m['k'])}))"
     if m := re.match(rf"^no two {rec}s sharing a (?P<k>{F}) across the {rec}s' committed versions$", body):
         # two tasks: two records under one key that are not versions of one record (another addition instant)
@@ -141,7 +147,10 @@ def predicate(lx: R.Lexicon, body: str, edit_action: str | None, run: dict | Non
     if m := re.match(rf"^no two {rec}s in one list's active set sharing a normalized (?P<f>{F})$", body):
         g = next((p for p in lx.fields if p.endswith(" id") and p != lx.key), None)
         first = next(mm for mm, of in lx.members.items() if of == f"{lx.record} state")
-        return (f"firstBad([h.records().filter((t) => t.state.tag === {json.dumps(first)})], (act) => "
+        # Term active set's `that carry no <field>` (Task's removal instant, since Restore): such a record is in none
+        na = re.search(r"\bthat carry no ([a-z ]+?)(?= —|$)", lx.terms.get("active set", ""))
+        absent = f" && !present(t.{cf(lx, na.group(1))})" if na and na.group(1) in lx.fields else ""
+        return (f"firstBad([h.records().filter((t) => t.state.tag === {json.dumps(first)}{absent})], (act) => "
                 f"new Set(act.map((t) => t.{cf(lx, g)} + '\\u0000' + rt.normalize(t.{cf(lx, m['f'])}))).size !== act.length)")
     if m := re.match(rf"^an edit changing no field beside (?P<a>{F}) AND (?P<b>{F})$", body):
         ok = json.dumps(sorted([cf(lx, m["a"]), cf(lx, m["b"])]))

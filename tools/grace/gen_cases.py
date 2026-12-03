@@ -246,6 +246,8 @@ def clause_forms(c: Case):
         if want:
             a = k.atom(i, "matches-another")
             GT.make(k.w, a, True)
+        else:
+            GT.removed_decoy(k.w, k.w.addressed(), g, k.w.desc, k.w.inputs[i])
         k.holds.append((f"{'a' if want else 'no'} match in the list's active set", lambda: bool(hits()) == want))
         del g
 
@@ -265,6 +267,7 @@ def clause_forms(c: Case):
                 for o in others:
                     if GT.normalize(o[fld]) == GT.normalize(me[fld]):
                         o[fld] = f"another {fld}"
+                GT.removed_decoy(k.w, me, me[k.w.group_field], fld, me[fld])
             k.holds.append((f"{'a' if want else 'no'} match of its {fld} in the list's active set", lambda: any(
                 t is not k.w.addressed() and t[k.w.group_field] == k.w.addressed()[k.w.group_field]
                 and GT.active(k.w, t) and GT.normalize(t[fld]) == GT.normalize(k.w.addressed()[fld])
@@ -348,6 +351,39 @@ def clause_forms(c: Case):
             k.holds.append((f"the {i} {v}", lambda: k.w.inputs[i] is NON_STRING if v == "non-string" else
                             GT.normalize(k.w.inputs[i]) == "" if v == "blank" else len(k.w.inputs[i]) > cap_of(i)))
         return mk
+
+    # a Term naming a record that holds an optional field (Task's Term removed: `of a task, carrying a removal
+    # instant`): the field, so a clause can make the addressed record (or one of its list) so, or not so
+    qterms = {t: m.group(1) for t, d in lx.terms.items()
+              if (m := re.match(rf"of an? {rec}, carrying an? ([a-z ]+?)(?:;|$)", d)) and m.group(1) in lx.fields}
+    QT = alt(qterms) if qterms else r"(?!)"
+
+    def qual(q, want):
+        def mk(k):
+            me = k.w.addressed()
+            if me is None:
+                raise Stop(f"`{q}` of no addressed {lx.record}")
+            f = qterms[q]
+            me[f] = (GT.T1 if "instant" in f else f"a {f}") if want else None
+            k.holds.append((f"the {lx.record} is {'' if want else 'not '}{q}",
+                            lambda: ((k.w.addressed() or {}).get(f) is not None) == want))
+        return mk
+
+    def qual_of_list(q):
+        # `a task is removed` (Task's Read row, Operation 68): a pending record of the call's list the read would
+        # answer, made so; the answer cell names it `the task`
+        def mk(k):
+            t = next((t for t in k.w.tasks if t[k.w.group_field] == k.group() and t[k.w.state] == k.w.first_member()), None)
+            if t is None:
+                raise Stop(f"no {k.w.first_member()} {lx.record} of the list in the world")
+            f = qterms[q]
+            t[f] = GT.T1 if "instant" in f else f"a {f}"
+            k.that = t
+            k.holds.append((f"a {lx.record} of the list is {q}", lambda: t[f] is not None))
+        return mk
+
+    def all_of(*mks):
+        return lambda k: [mk(k) for mk in mks]
 
     V = r"(?:an? )?(?:blank|over-cap|non-string)"
     # the key the call carries: the allocated key, or the input filling a one-part key (Profile's actor id)
@@ -608,6 +644,17 @@ def clause_forms(c: Case):
         (rf"(?:the )?(?P<i>{I}) matches an? \[(?P<m>{M})\] {rec} of the list",
          lambda m: [matches_member(m["i"], m["m"].lower())]),
         (rf"(?:the )?(?P<i>{I}) (?P<s>{ITEMS}(?:(?:, or |, | or ){ITEMS})*)", lambda m: items(m["i"], m["s"])),
+        (rf"(?:the )?{KEY} names an? (?P<q>{QT}) {rec}", lambda m: [qual(m["q"], True)]),
+        # Task's Restore row: `task is removed and done, or removed and pending with no task of its list's active set
+        # matching its description` (each arm one world)
+        (rf"(?:the )?{rec} is (?P<q>{QT}) and (?P<m>{M}), or (?P=q) and (?P<n>{M}) with no {rec} of its list's active "
+         rf"set matching its (?P<f>{F})",
+         lambda m: [all_of(state(m["m"].lower()), qual(m["q"], True)),
+                    all_of(state(m["n"].lower()), qual(m["q"], True), own_match(m["f"], False))]),
+        (rf"(?:the )?{rec} is (?P<neg>not )?(?P<q>{QT})", lambda m: [qual(m["q"], not m["neg"])]),
+        (rf"an? {rec} is (?P<q>{QT})", lambda m: [qual_of_list(m["q"])]),
+        (rf"not (?P<q>{QT})", lambda m: [qual(m["q"], False)]),
+        (rf"(?P<q>{QT})", lambda m: [qual(m["q"], True)]),
         (rf"(?:the )?{rec} is (?P<m>{M})(?: or (?P<n>{M}))?",
          lambda m: [state(m["m"].lower())] + ([state(m["n"].lower())] if m["n"] else [])),
         (rf"whatever the (?P<i>{I})", lambda m: whatever(m["i"])),
@@ -1436,6 +1483,23 @@ def read_answer(k: Case, s: str, prev: str | None) -> tuple[str, list[str]]:
         return "right", [f"assert.deepEqual(r.value.answer, {w.ts_record(w.addressed())});"]
     if s == f"no {lx.record}s":
         return "right", ["assert.deepEqual(r.value.answer, []);"]
+    if w.key and s == f"no {w.key}s":
+        # `no task ids` (Task Operation 51, 59): Delete List Tasks' empty answer
+        return "right", ["assert.deepEqual(r.value.answer, []);"]
+    if w.key and (m := re.fullmatch(rf"the {re.escape(w.key)}s of the list's {re.escape(lx.records)}, the "
+                                    rf"(?P<q>[a-z]+) ones included", s)):
+        # `the task ids of the list's tasks, the removed ones included` (Task Operation 50, 51): every record of the
+        # list, in Operation 51's order, by addition instant and then the key; witnesses: one record of the list made
+        # so (Term removed), and the last added first, so the order is the addition instant's and not the key's
+        f = next((x.group(1) for t, d in lx.terms.items() if t == m["q"]
+                  and (x := re.match(rf"of an? {re.escape(lx.record)}, carrying an? ([a-z ]+?)(?:;|$)", d))), None)
+        mine = [t for t in w.tasks if t[w.group_field] == k.group()]
+        if f not in lx.fields or len(mine) < 2:
+            raise Stop(f"`the {m['q']} ones included` with no Term {m['q']} naming a field, or one record of the list")
+        mine[0][f] = GT.T1 if "instant" in f else f"a {f}"
+        mine[-1]["addition instant"] = iso(at(GT.T0) - timedelta(days=1))
+        want = sorted(mine, key=lambda t: (t["addition instant"], t[w.key]))
+        return "right", [f"assert.deepEqual(r.value.answer, {json.dumps([t[w.key] for t in want])});"]
     if s == f"the {lx.record} is left out":
         if k.that is None:
             raise Stop(f"`the {lx.record} is left out` with no {lx.record} named by the Case")
@@ -1651,6 +1715,12 @@ def read_effect(k: Case, s: str) -> list[str]:
              lambda m: [f"assert.equal(recs[0].{cf(x)}, {json.dumps(w.inputs[x])});" for x in (m["f"], m["g"]) if x]),
             (rf"the {lx.record}'s (?P<f>{F}) becomes the (?P=f) given", lambda m: named.append(m["f"]) or
              [f"assert.ok({rec_of_me});", f"assert.equal({rec_of_me}.{cf(m['f'])}, {json.dumps(w.inputs[m['f']])});"]),
+            (rf"the {re.escape(lx.record)} (?:keeps its state and|stands in its state with) every other field",
+             # Task Operation 20 and 74 (Delete, Restore): only the field the cell stamps or takes off changes
+             lambda m: [f"assert.ok({rec_of_me});", f"assert.deepEqual(changed(me, {rec_of_me}), "
+                        f"{json.dumps(sorted(cf(x) for x in re.findall(rf'({F}) (?:stamped|gone)', s)))});"]),
+            (rf"its (?P<f>{F}) (?:stands|the same)",
+             lambda m: [f"assert.deepEqual({rec_of_me}.{cf(m['f'])}, me.{cf(m['f'])});"]),
             (rf"its (?P<f>{F})(?: and (?P<g>{F}))? stays?",
              lambda m: [f"assert.deepEqual({rec_of_me}.{cf(x)}, me.{cf(x)});" for x in (m["f"], m["g"]) if x]),
             (rf"the {lx.record} has ended", lambda m: [f"assert.deepEqual(outs, [{json.dumps(me[w.key]) if me else 'undefined'}]);"]),
@@ -1756,12 +1826,14 @@ def gen_cases(page, lx: R.Lexicon, text: str, res: dict, grp: dict) -> tuple[lis
                     if admitted and oracle != "right":
                         # a row of admitted calls (`the database accepts`): the world each action admits, a guard on
                         # the addressed record's state or its own field made false (Reopen's not-done and
-                        # duplicate-active: a done task, its words matching no pending task of its list)
+                        # duplicate-active: a done task, its words matching no pending task of its list; Restore's
+                        # not-removed: a removed task, its removal instant made present)
                         for g, r in guards:
                             cond = None if g.get("seam") else r.get("cond")
                             if cond and GT.holds(k.w, cond):
                                 for a in GT.atoms(cond):
-                                    if GT.form(a) in ("state", "matches-own") and GT.truth(k.w, a):
+                                    if GT.form(a) in ("state", "matches-own", "field-blank", "present") \
+                                            and GT.truth(k.w, a):
                                         GT.make(k.w, a, False)
                                         break
                         oracle = GT.expected(k.w, guards)

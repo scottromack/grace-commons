@@ -36,6 +36,13 @@ Theorem operation_58_holds : task_statements.operation_58. Proof. refusal_form. 
 Theorem description_4_holds : task_statements.description_4. Proof. refusal_form. Qed.
 Theorem description_5_holds : task_statements.description_5. Proof. refusal_form. Qed.
 Theorem description_9_holds : task_statements.description_9. Proof. refusal_form. Qed.
+Theorem operation_7_found_holds : task_statements.operation_7_found. Proof. refusal_form. Qed.
+Theorem operation_15_found_holds : task_statements.operation_15_found. Proof. refusal_form. Qed.
+Theorem operation_18_found_holds : task_statements.operation_18_found. Proof. refusal_form. Qed.
+Theorem operation_61_found_holds : task_statements.operation_61_found. Proof. refusal_form. Qed.
+Theorem operation_69_holds : task_statements.operation_69. Proof. refusal_form. Qed.
+Theorem operation_70_holds : task_statements.operation_70. Proof. refusal_form. Qed.
+Theorem operation_71_holds : task_statements.operation_71. Proof. refusal_form. Qed.
 
 (* Operation 9, by a proof of its own. The form's proof carries it to the last test, the lookup of a task the
    new description matches; there the statement's task, which the read holds, is in the set the lookup searches
@@ -45,37 +52,62 @@ Proof.
   refusal_form.
   all: exfalso;
     match goal with
-    | Hx : exists o, _, Hl : read_tasks _ = _,
-      E : hydra.core.lib.optionals.isGiven (hydra.core.lib.lists.find ?p ?l) = false |- _ =>
-        destruct Hx as [o [Hin [Hlist [Hst [Hother Hm]]]]]; rewrite Hl in Hin;
-        rewrite (find_given p l o) in E; [discriminate | |]
+    | Hx : exists o, _, Hl : read_tasks _ = _, E : hydra.core.lib.lists.find ?p ?l = None |- _ =>
+        destruct Hx as [o [Hin [Hlist [Hst [Hrem [Hother Hm]]]]]]; rewrite Hl in Hin;
+        enough (G : hydra.core.lib.optionals.isGiven (hydra.core.lib.lists.find p l) = true)
+          by (rewrite E in G; discriminate G);
+        apply (find_given p l o)
     end.
   all: cbv beta; unfold hydra.core.lib.lists.filter.
   all: try (apply equal_means; assumption).
   all: apply filter_In; split; [apply filter_In; split; [assumption |] |].
-  all: try (apply andb_true_iff; split; apply equal_means; assumption).
+  all: try (apply andb_true_iff; split; [apply andb_true_iff; split; apply equal_means; assumption |];
+            unfold hydra.core.lib.logic.not, hydra.core.lib.optionals.isGiven; rewrite Hrem; reflexivity).
   all: apply negb_true_iff, equal_false_means; assumption.
 Qed.
 
 Theorem operation_61_holds : task_statements.operation_61. Proof. refusal_form. Qed.
 Theorem operation_62_holds : task_statements.operation_62. Proof. refusal_form. Qed.
 Theorem operation_63_holds : task_statements.operation_63. Proof. refusal_form. Qed.
-(* Operation 64 (Reopen): Operation 9's proof, for the addressed task's own description, with one filter of a
-   conjunction where Edit's has two, and no "another" (the task is done, so it is in no active set). *)
+(* Operation 64 (Reopen): Operation 9's proof, for the addressed task's own description, with one filter where
+   Edit's has two, and no "another" (the task is done, so it is in no active set). Each takes the active set's three
+   tests since Restore: the list, pending, and no removal instant. *)
 Theorem operation_64_holds : task_statements.operation_64.
 Proof.
   refusal_form.
   all: exfalso;
     match goal with
-    | Hx : exists o, _, Hl : read_tasks _ = _,
-      E : hydra.core.lib.optionals.isGiven (hydra.core.lib.lists.find ?p ?l) = false |- _ =>
-        destruct Hx as [o [Hin [Hlist [Hst Hm]]]]; rewrite Hl in Hin;
-        rewrite (find_given p l o) in E; [discriminate | |]
+    | Hx : exists o, _, Hl : read_tasks _ = _, E : hydra.core.lib.lists.find ?p ?l = None |- _ =>
+        destruct Hx as [o [Hin [Hlist [Hst [Hrem Hm]]]]]; rewrite Hl in Hin;
+        enough (G : hydra.core.lib.optionals.isGiven (hydra.core.lib.lists.find p l) = true)
+          by (rewrite E in G; discriminate G);
+        apply (find_given p l o)
     end.
   all: cbv beta; unfold hydra.core.lib.lists.filter.
   all: try (apply equal_means; assumption).
   all: apply filter_In; split; [assumption |].
-  all: apply andb_true_iff; split; apply equal_means; assumption.
+  all: apply andb_true_iff; split; [apply andb_true_iff; split; apply equal_means; assumption |].
+  all: unfold hydra.core.lib.logic.not, hydra.core.lib.optionals.isGiven; rewrite Hrem; reflexivity.
+Qed.
+
+(* Operation 72 (Restore): Operation 64's proof, the active set's third test (no removal instant) beside its
+   two, the statement's task carrying none. *)
+Theorem operation_72_holds : task_statements.operation_72.
+Proof.
+  refusal_form.
+  all: exfalso;
+    match goal with
+    | Hx : exists o, _, Hl : read_tasks _ = _, E : hydra.core.lib.lists.find ?p ?l = None |- _ =>
+        destruct Hx as [o [Hin [Hlist [Hst [Hrem Hm]]]]]; rewrite Hl in Hin;
+        enough (G : hydra.core.lib.optionals.isGiven (hydra.core.lib.lists.find p l) = true)
+          by (rewrite E in G; discriminate G);
+        apply (find_given p l o)
+    end.
+  all: cbv beta; unfold hydra.core.lib.lists.filter.
+  all: try (apply equal_means; assumption).
+  all: apply filter_In; split; [assumption |].
+  all: apply andb_true_iff; split; [apply andb_true_iff; split; apply equal_means; assumption |].
+  all: unfold hydra.core.lib.logic.not, hydra.core.lib.optionals.isGiven; rewrite Hrem; reflexivity.
 Qed.
 
 Print Assumptions operation_35_holds.
@@ -103,3 +135,11 @@ Print Assumptions operation_61_holds.
 Print Assumptions operation_62_holds.
 Print Assumptions operation_63_holds.
 Print Assumptions operation_64_holds.
+Print Assumptions operation_7_found_holds.
+Print Assumptions operation_15_found_holds.
+Print Assumptions operation_18_found_holds.
+Print Assumptions operation_61_found_holds.
+Print Assumptions operation_69_holds.
+Print Assumptions operation_70_holds.
+Print Assumptions operation_71_holds.
+Print Assumptions operation_72_holds.

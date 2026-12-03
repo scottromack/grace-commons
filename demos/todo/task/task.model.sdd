@@ -1,4 +1,4 @@
-# Built from library/atoms/task.idd at 2835482e by tools/grace/emit_demo.py; never edited.
+# Built from library/atoms/task.idd at 120c16d4 by tools/grace/emit_demo.py; never edited.
 
 Spec: Task record (model)
 
@@ -11,5 +11,5 @@ Can modify:
   ./gen/task.ts
 
 Must:
-  Be built from library/atoms/task.idd at 2835482e and never edited: change the pattern and build again.
+  Be built from library/atoms/task.idd at 120c16d4 and never edited: change the pattern and build again.
 

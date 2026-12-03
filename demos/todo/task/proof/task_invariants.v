@@ -39,6 +39,11 @@ Theorem invariant_7_3_kept_by_add_holds : invariant_7_3_kept_by_add. Proof. kept
 Theorem invariant_7_3_kept_by_reopen_holds : invariant_7_3_kept_by_reopen. Proof. kept_form. Qed.
 Theorem invariant_7_3_kept_by_delete_holds : invariant_7_3_kept_by_delete. Proof. kept_form. Qed.
 Theorem invariant_7_3_kept_by_delete_list_tasks_holds : invariant_7_3_kept_by_delete_list_tasks. Proof. kept_form. Qed.
+Theorem identity_5_kept_by_restore_holds : identity_5_kept_by_restore. Proof. kept_form. Qed.
+Theorem invariant_6_1_kept_by_restore_holds : invariant_6_1_kept_by_restore. Proof. kept_form. Qed.
+Theorem invariant_7_1_kept_by_restore_holds : invariant_7_1_kept_by_restore. Proof. kept_form. Qed.
+Theorem invariant_7_2_kept_by_restore_holds : invariant_7_2_kept_by_restore. Proof. kept_form. Qed.
+Theorem invariant_7_3_kept_by_restore_holds : invariant_7_3_kept_by_restore. Proof. kept_form. Qed.
 
 (* The four that are false. *)
 Open Scope string_scope.
@@ -66,7 +71,7 @@ Theorem invariant_7_1_not_kept_by_edit :
   (exists a b : string, hydra.core.lib.ordering.lt a b = true) -> ~ invariant_7_1_kept_by_edit.
 Proof.
   intros (a & b & Hab) H.
-  pose (t0 := grace.task.Build_Task "x" b None None None "k" "l" (grace.task.TaskState_Pending tt)).
+  pose (t0 := grace.task.Build_Task "x" b None None None None "k" "l" (grace.task.TaskState_Pending tt)).
   destruct (grace.task_service.edit rt0 (one t0 a) "k" "y") as [r | out] eqn:Hc0; pose proof Hc0 as Hc; run_call Hc; [discriminate |].
   injection Hc as <-.
   assert (Hk := H rt0 (one t0 a) "k" "y" _ ltac:(intros t x [<- | []] Hx; discriminate Hx) Hc0).
@@ -77,7 +82,7 @@ Theorem invariant_7_2_not_kept_by_complete :
   (exists a b : string, hydra.core.lib.ordering.lt a b = true) -> ~ invariant_7_2_kept_by_complete.
 Proof.
   intros (a & b & Hab) H.
-  pose (t0 := grace.task.Build_Task "x" b None None None "k" "l" (grace.task.TaskState_Pending tt)).
+  pose (t0 := grace.task.Build_Task "x" b None None None None "k" "l" (grace.task.TaskState_Pending tt)).
   destruct (grace.task_service.complete rt0 (one t0 a) "k" "c") as [r | out] eqn:Hc0; pose proof Hc0 as Hc; run_call Hc; [discriminate |].
   injection Hc as <-.
   assert (Hk := H rt0 (one t0 a) "k" "c" _ ltac:(intros t x [<- | []] Hx; discriminate Hx) Hc0).
@@ -88,7 +93,7 @@ Theorem invariant_7_3_not_kept_by_complete :
   (exists a b : string, hydra.core.lib.ordering.lt a b = true) -> ~ invariant_7_3_kept_by_complete.
 Proof.
   intros (a & b & Hab) H.
-  pose (t0 := grace.task.Build_Task "x" "z" (Some b) None None "k" "l" (grace.task.TaskState_Pending tt)).
+  pose (t0 := grace.task.Build_Task "x" "z" (Some b) None None None "k" "l" (grace.task.TaskState_Pending tt)).
   destruct (grace.task_service.complete rt0 (one t0 a) "k" "c") as [r | out] eqn:Hc0; pose proof Hc0 as Hc; run_call Hc; [discriminate |].
   injection Hc as <-.
   assert (Hk := H rt0 (one t0 a) "k" "c" _ ltac:(intros t x y [<- | []] Hx Hy; discriminate Hy) Hc0).
@@ -99,9 +104,14 @@ Theorem invariant_7_3_not_kept_by_edit :
   (exists a b : string, hydra.core.lib.ordering.lt a b = true) -> ~ invariant_7_3_kept_by_edit.
 Proof.
   intros (a & b & Hab) H.
-  pose (t0 := grace.task.Build_Task "x" "z" None (Some a) None "k" "l" (grace.task.TaskState_Pending tt)).
+  pose (t0 := grace.task.Build_Task "x" "z" None (Some a) None None "k" "l" (grace.task.TaskState_Pending tt)).
   destruct (grace.task_service.edit rt0 (one t0 b) "k" "y") as [r | out] eqn:Hc0; pose proof Hc0 as Hc; run_call Hc; [discriminate |].
   injection Hc as <-.
   assert (Hk := H rt0 (one t0 b) "k" "y" _ ltac:(intros t x y [<- | []] Hx Hy; discriminate Hx) Hc0).
   cbn in Hk. pose proof (Hk _ b a (or_introl eq_refl) eq_refl eq_refl) as Hf; cbn in Hf; congruence.
 Qed.
+Print Assumptions identity_5_kept_by_restore_holds.
+Print Assumptions invariant_6_1_kept_by_restore_holds.
+Print Assumptions invariant_7_1_kept_by_restore_holds.
+Print Assumptions invariant_7_2_kept_by_restore_holds.
+Print Assumptions invariant_7_3_kept_by_restore_holds.

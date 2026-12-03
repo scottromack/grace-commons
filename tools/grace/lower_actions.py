@@ -696,6 +696,12 @@ class Lowering:
                 # `the default validity EQUALS unbounded` (Credential Operation 13, 71): the deployment declared none
                 return prim("logic.not", prim("optionals.isGiven", project(self.rt_t, lower_camel(lt["detail"]["bound"]),
                                                                            V("rt"))))
+            if c["cmp"] == "Equals" and (rt.get("detail") or {}).get("constant") == "blank" and lt["shape"] == "field" \
+                    and (lt.get("detail") or {}).get("record") == self.lx.record \
+                    and lt["detail"].get("field") in self.lx.fields and not self.is_required(lt["detail"]["field"]):
+                # `the task's removal instant EQUALS blank` (Task Operation 71): an optional field of the record holds
+                # none (GRACE-lang Term blank: a value that is absent), not a string's blankness
+                return prim("logic.not", prim("optionals.isGiven", self.value(lt, label, env)))
             if c["cmp"] == "Equals" and (rt.get("detail") or {}).get("constant") == "blank":
                 piece = "isBlankInt" if lt["shape"] == "input" and self.blank_int(lt["detail"]["input"]) else "isBlank"
                 return app(project(self.rt_t, piece, V("rt")), self.value(lt, label, env))
@@ -982,17 +988,26 @@ class Lowering:
     def term_set(self, term: str, of: dict, label: str) -> dict:
         """Term <set>: `of one <x>, the <records> that carry the <x>'s <field> and whose <field> EQUALS <member>`."""
         text = self.lx.terms.get(term, "")
-        m = re.match(r"of one (\w[\w ]*?), the \w+ that carry the \1's ([\w ]+?) and whose ([\w ]+?) EQUALS (\w+)", text)
+        # `..., whose task state EQUALS pending and that carry no removal instant` (Task's active set since Restore,
+        # 8cb0c028): an optional field the set's records hold none of
+        m = re.match(r"of one (\w[\w ]*?), the \w+ that carry the \1's ([\w ]+?),? and whose ([\w ]+?) EQUALS (\w+)"
+                     r"(?: and that carry no ([\w ]+?)(?= —|$))?", text) \
+            or re.match(r"of one (\w[\w ]*?), the \w+ that carry the \1's ([\w ]+?), whose ([\w ]+?) EQUALS (\w+)"
+                        r" and that carry no ([\w ]+?)(?= —|$)", text)
         if not m:
             raise NoForm(label, f"Term {term} is in no set form the lowering reads: {text[:80]!r}")
-        _, carry, whose, member = m.groups()
-        if carry not in self.lx.fields or whose not in self.lx.fields or member not in self.lx.members:
+        _, carry, whose, member, absent = m.groups()
+        if carry not in self.lx.fields or whose not in self.lx.fields or member not in self.lx.members \
+                or (absent and (absent not in self.lx.fields or self.is_required(absent))):
             raise NoForm(label, f"Term {term} names a field or member the lexicon lacks")
         t = "r"
         cond = prim("logic.and",
                     prim("equality.equal", project(self.rec_t, lower_camel(self.lx.fields[carry]), V(t)), of),
                     prim("equality.equal", project(self.rec_t, lower_camel(self.lx.fields[whose]), V(t)),
                          inject(self.state_t, member)))
+        if absent:
+            cond = prim("logic.and", cond, prim("logic.not", prim(
+                "optionals.isGiven", project(self.rec_t, lower_camel(self.lx.fields[absent]), V(t)))))
         return prim("lists.filter", lam(t, V(self.rec_t), cond),
                     project(self.read_t, lower_camel(self.lx.records), V("reads")))
 
@@ -1216,6 +1231,10 @@ class Lowering:
         if self.other_of(act):
             o, how = self.other_of(act)
             return ("other mint", S) if how == "key" else ("other read", V(self.others[o]["type"]))
+        if self.key and a == f"{self.key}s" and len(act.answers) == 1:
+            # `answers task ids` (Task's Delete List Tasks, since Restore): the key of each record a take out over a set
+            # takes, in the order its answer rule states (Operation 51)
+            return "taken keys", {"list": S}
         raise NoForm(act.name, f"an admitted answer of {a!r}, which the lowering does not build yet")
 
     def value_list_field(self, act: R.Action) -> str | None:
@@ -1329,7 +1348,14 @@ class Lowering:
             m = act.refuses[gd["order"]]
             if m not in members:
                 members.append(m)
+            # `IF no task EXISTS for the task id OR the task is removed THEN ... not-known` (Task Operation 7, 15, 18, 61,
+            # since Restore): the absence binds the addressed record, and the rest of the OR, a condition on that
+            # record, answers the same member where the lookup finds it
+            ors = r["cond"].get("or") or []
             b = self.absence(r["cond"], act, gd["label"])
+            rest_of_or = None
+            if not b and len(ors) == 2 and not bound and (b := self.absence(ors[0], act, gd["label"])):
+                rest_of_or = ors[1]
             if b:
                 if bound:
                     raise NoForm(gd["label"], "a second absence guard")
@@ -1338,6 +1364,11 @@ class Lowering:
                 steps.append(("bind", "lookup" + camel(self.lx.record), m, gd["label"], gd["order"]))
                 bound = True
                 labels.append(f"{gd['label']} (guard, {m}: the lookup by key)")
+                if rest_of_or is not None:
+                    c = self.cond(rest_of_or, gd["label"], env)
+                    steps.append(("if", c, m, gd["label"], gd["order"]))
+                    passed.append((rest_of_or, gd["label"]))
+                    labels.append(f"{gd['label']} (guard, {m}: where the lookup finds the {self.lx.record})")
                 continue
             later = not bound and any(self.absence_quiet(self.resolved[x["label"]].get("cond") or {}, act)
                                       for x in g["guard"] if not x.get("seam"))
@@ -1424,6 +1455,11 @@ class Lowering:
                 split = (c, self.value(ans_sh, a["label"], env), a["label"], "that")
             elif ans_sh["shape"] == "member" and (ans_sh.get("detail") or {}).get("member") in act.answers:
                 split = (c, {"literal": {"string": ans_sh["detail"]["member"]}}, a["label"], "if")
+            elif ans_sh["shape"] == "constant" and kind == "taken keys" \
+                    and (ans_sh.get("detail") or {}).get("constant") == "empty list" \
+                    and ans_sh["detail"].get("of") == self.key:
+                # `IF the list id is malformed THEN [Delete List Tasks] MUST answer no task ids` (Task Operation 59)
+                split = (c, {"list": []}, a["label"], "if")
             else:
                 raise NoForm(a["label"], f"a conditional answer of the {ans_sh['shape']} shape")
             why = f"; {', '.join(decided)} decide its other conjuncts" if decided else ""
@@ -1653,6 +1689,16 @@ class Lowering:
             if kind == "member" and m == act.answers[0]:
                 labels.append(f"{a['label']} (answer: {m})")
                 continue
+            if kind == "taken keys" and every and len(objs) == 1 and objs[0]["shape"] == "lookup" \
+                    and objs[0]["detail"].get("taken out") and objs[0]["detail"].get("project") == self.key \
+                    and all(o["field"] in self.lx.fields for o in objs[0]["detail"].get("order") or []):
+                # `[Delete List Tasks] MUST answer the task id of EVERY task the call takes out, in order of addition
+                # instant, earliest first, then by task id ascending` (Task Operation 51)
+                env["taken_order"] = (objs[0]["detail"].get("order") or [], a["label"])
+                ks = ", then ".join(f"{o['field']} {o['dir']}" for o in env["taken_order"][0])
+                labels.append(f"{a['label']} (answer: the {self.key} of every {self.lx.record} taken out"
+                              + (f", by {ks}; instants as instants)" if ks else ")"))
+                continue
             if kind == "carrying" and objs and all(o["shape"] == "field" and o["detail"]["field"] in self.carried(act)[1]
                                                    for o in objs):
                 # one field, or several joined by AND (Session Operation 3: the session token digest AND the session id)
@@ -1827,6 +1873,13 @@ class Lowering:
                     if self.is_required(fld):
                         raise NoForm(lab, f"blank for the required field {fld!r}")
                     fields[fld] = (BLANK, lab)
+            elif verb == "replace" and len(objs) == 2 and objs[0]["shape"] == "field" \
+                    and objs[0]["detail"].get("field") in self.lx.fields \
+                    and (objs[1].get("detail") or {}).get("constant") == "blank":
+                # `replace the removal instant with blank` (Task Operation 73): one field, as Operation 66's several
+                if self.is_required(objs[0]["detail"]["field"]):
+                    raise NoForm(lab, f"blank for the required field {objs[0]['detail']['field']!r}")
+                fields[objs[0]["detail"]["field"]] = (BLANK, lab)
             elif verb == "stamp" and objs and objs[0]["shape"] == "field" and len(objs) == 2 \
                     and objs[0]["detail"].get("per action"):
                 # `A terminal transition MUST stamp the transition's terminal stamp from the injected now` (Notification
@@ -1883,6 +1936,21 @@ class Lowering:
                 else:
                     journal_all = True
                 journal = lab
+            elif verb == "carry" and sh[i]["detail"].get("record type") and len(objs) == 2 \
+                    and (objs[0].get("detail") or {}).get("constant") == "action name" \
+                    and (((objs[1].get("detail") or {}).get("which") == "left" and objs[1]["shape"] == "lookup"
+                          and not every)
+                         or ((objs[1].get("detail") or {}).get("which") == "taken out" and every
+                             and objs[1]["detail"].get("field") == self.key)):
+                # `A task events record an admitted [Add], ... appends MUST carry the action AND the task as the call
+                # leaves the task` (Task Operation 75), and Delete List Tasks' `... the task id of the task the call
+                # takes out` (76): the journal record the append hands over, its Event type the action's name and the
+                # record (a taken record holds its key)
+                env.setdefault("carries", []).append(lab)
+                labels.append(f"{lab} (effect, carry: the journal record holds the action's name and the "
+                              + (f"{self.lx.record} as the call leaves it)" if not every else
+                                 f"{self.lx.record} taken out, whose {self.key} it holds)"))
+                continue
             elif verb == "take out" and every and lab == every[3]:
                 labels.append(f"{lab} (effect, take out: every {self.lx.record} carrying the {every[1]}, every state)")
                 continue
@@ -1923,6 +1991,9 @@ class Lowering:
         for lab, inp in env.get("consumed", []):
             if any(self.mentions(t, lower_camel(inp)) for t, _ in fields.values()):
                 raise NoForm(lab, f"a field {act.name} writes is made from the {inp} it consumes")
+        for cl in env.get("carries", []):
+            if not journal:
+                raise NoForm(cl, "what a journal record carries, for an action that appends none")
         if writes_nothing and (fields or journal or take_out or creates):
             raise NoForm(name, "an action whose frame writes nothing carries effects")
         state_fld = next((f for f, p in self.lx.fields.items() if p == self.lx.state_proj), None)
@@ -2145,6 +2216,19 @@ class Lowering:
                 f"{self.seam}.{camel(act.name)}{camel(mem)}",
                 [(lower_camel(self.lx.fields[f]), project(self.rec_t, lower_camel(self.lx.fields[f]), V(rec_name)))
                  for f in flds]))
+        elif kind == "taken keys":
+            if not every or "taken_order" not in env:
+                raise NoForm(name, "an answer of the keys taken out with no take out over a set, or no rule answering them")
+            taken = V(every[2])
+            for o in reversed(env["taken_order"][0]):
+                if o["dir"] != "rising":
+                    raise NoForm(env["taken_order"][1], "an order falling, which the lowering does not build yet")
+                k = project(self.rec_t, lower_camel(self.lx.fields[o["field"]]), V("o"))
+                if o["field"].endswith(" instant"):
+                    k = app(project(self.rt_t, "instantKey", V("rt")), k)
+                taken = prim("lists.sortBy", lam("o", V(self.rec_t), k), taken)
+            ans = prim("lists.map", lam("o", V(self.rec_t), project(self.rec_t, lower_camel(self.lx.fields[self.key]),
+                                                                   V("o"))), taken)
         elif kind == "record":
             if not bound:
                 raise NoForm(name, "an answer of the record with no guard that looks it up")
@@ -3764,7 +3848,17 @@ class Lowering:
             if projected != {vfield}:
                 raise NoForm(name, f"no rule answers the {vfield} of the records it admits")
         elif covered != set(self.lx.fields) - set(self.lx.field_of):
-            raise NoForm(name, f"the answer leaves out {sorted(set(self.lx.fields) - set(self.lx.field_of) - covered)}")
+            # an optional field no admitted record holds (Task's removal instant: Operation 28 and 45 admit only a task
+            # carrying none, so Operation 29 names it not): the answer is each record whole, the field always none
+            left = sorted(set(self.lx.fields) - set(self.lx.field_of) - covered)
+            nones = {f: self.term_key(prim("logic.not", prim("optionals.isGiven", project(
+                self.rec_t, lower_camel(self.lx.fields[f]), V("t")))))
+                for f in left if not self.is_required(f)}
+            if not admit or len(nones) != len(left) or not all(
+                    nk in {self.term_key(c) for c in aconj} for nk in nones.values() for _, aconj in admit):
+                raise NoForm(name, f"the answer leaves out {left}")
+            labels.append(f"answer: each {self.lx.record} whole; its {' and '.join(left)} always none, since "
+                          f"{', '.join(a for a, _ in admit)} admit only a {self.lx.record} carrying none")
         if not admit:
             raise NoForm(name, "a query no rule admits a record to")
         for lab, sts in excl_states:
@@ -3978,12 +4072,27 @@ class Lowering:
                     else "isMalformed"
                 t = app(project(self.rt_t, piece, V("rt")), V(x + "Taken") if of.get("defaulted") else V(x))
                 return [prim("logic.not", t) if d.get("negated") else t]
+            if d.get("predicate") == "present" and d.get("record") == self.lx.record \
+                    and d.get("field") in self.lx.fields and not self.is_required(d["field"]):
+                # `IF the task is removed THEN [Read] MUST NOT answer the task` (Task Operation 68): the record holds a
+                # value in an optional field (Term removed)
+                t = prim("optionals.isGiven", project(self.rec_t, lower_camel(self.lx.fields[d["field"]]), V("t")))
+                return [prim("logic.not", t) if d.get("negated") else t]
             if d.get("predicate") == "exists" and not d.get("negated") and d.get("record") == self.lx.record:
                 out = [self.state_is(d["state"])] if d.get("state") else []
                 for fld, val in d["where"].items():
                     out.append(prim("equality.equal", project(self.rec_t, lower_camel(self.lx.fields[fld]), V("t")),
                                     self.value(val, label, env)))
                 return out
+        if c.get("cmp") == "Equals" and c["left"]["shape"] == "field" \
+                and (c["left"].get("detail") or {}).get("record") == self.lx.record \
+                and (c["right"].get("detail") or {}).get("constant") == "blank":
+            # `the task's removal instant EQUALS blank` (Task Operation 45): an optional field the record holds none of
+            fld = c["left"]["detail"]["field"]
+            if fld not in self.lx.fields or self.is_required(fld):
+                raise NoForm(label, f"{fld!r} EQUALS blank: no optional field of the record")
+            return [prim("logic.not", prim("optionals.isGiven",
+                                           project(self.rec_t, lower_camel(self.lx.fields[fld]), V("t"))))]
         if "cmp" in c and c["cmp"] in ("Precedes", "NotPrecedes"):
             lt, rt_ = c["left"], c["right"]
             ld = lt.get("detail") or {}
@@ -4009,9 +4118,15 @@ class Lowering:
     def lookup_conj(self, d: dict, label: str, env: dict) -> list[dict]:
         """`EVERY <state> <record> that carries the <input>`: conjuncts on `t`."""
         f = d.get("filter") or {}
-        if set(f) - {"state", "carrying"} or d.get("quant") not in (None, "every"):
+        if set(f) - {"state", "carrying", "absent"} or d.get("quant") not in (None, "every"):
             raise NoForm(label, f"a lookup in no form the query reads: {json.dumps(d)[:80]}")
         out = [self.state_is(f["state"])] if f.get("state") else []
+        if f.get("absent"):
+            # `... AND carries no removal instant` (Task Operation 28): an optional field the record holds none of
+            if f["absent"] not in self.lx.fields or self.is_required(f["absent"]):
+                raise NoForm(label, f"carries no {f['absent']!r}: no optional field of the record")
+            out.append(prim("logic.not", prim("optionals.isGiven",
+                                              project(self.rec_t, lower_camel(self.lx.fields[f["absent"]]), V("t")))))
         if f.get("carrying"):
             v = f["carrying"]
             name = (v.get("detail") or {}).get("input")
@@ -4092,7 +4207,10 @@ class Lowering:
             inp = carry["detail"]["input"]
             mems = {o["detail"]["member"] for o in objs[1:] if o["shape"] == "member"}
             states = {m for m, of in self.lx.members.items() if of == self.lx.state}
-            if inp not in self.lx.fields or mems != states or r.get("cond") or found:
+            # `, removed AND not removed` (Task Operation 50): a Term named both ways, so no record is left by it
+            quals = {(o["detail"]["term"], o["detail"]["negated"]) for o in objs[1:] if o["shape"] == "qualifier"}
+            if inp not in self.lx.fields or mems != states or r.get("cond") or found \
+                    or any((t, not n) not in quals for t, n in quals):
                 raise NoForm(e["label"], "a take out over a set in no form the lowering reads")
             name = "taken" + camel(self.lx.records)
             t = "r"

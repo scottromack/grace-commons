@@ -12,6 +12,7 @@ task_addedAt : string ;
 task_lastEditedAt : (option) (string) ;
 task_completedAt : (option) (string) ;
 task_completedBy : (option) (string) ;
+task_removedAt : (option) (string) ;
 task_taskId : string ;
 task_listId : string ;
 task_state : grace.task.TaskState ;

@@ -173,14 +173,14 @@ def main() -> int:
     c = src.count("\ntest(\"case row ")
     if stops:
         fails.append(f"stops: {stops}")
-    if n != 50:
-        fails.append(f"{n} guard tests, not 50 (two for each of Task's 25 guards)")
-    if c != 50:
-        fails.append(f"{c} case-row tests, not 50 (27 rows of the service, one test per world)")
+    if n != 62:
+        fails.append(f"{n} guard tests, not 62 (two for each of Task's 31 guards, Restore's and the removed-task arms since 8cb0c028)")
+    if c != 63:
+        fails.append(f"{c} case-row tests, not 63 (33 rows of the service, one test per world)")
     if src.count("// not the service's: ") != 2:
         fails.append("the two database rows (lines 158, 159) are not listed as the runtime's")
-    for want in ('"case row 224.3: [Add] description blank, over the cap or malformed answers [Invalid Description]"',
-                 '"case row 292.4: [Edit] task is done, whatever the new description answers [Not Editable]"',
+    for want in ('"case row 242.3: [Add] description blank, over the cap or malformed answers [Invalid Description]"',
+                 '"case row 310.4: [Edit] task is done, whatever the new description answers [Not Editable]"',
                  'read(rt, inj, "l1", undefined)'):
         if want not in src:
             fails.append(f"missing {want}")
@@ -201,8 +201,8 @@ def main() -> int:
     if not any("the row answers left:duplicateActive, the guards left:notEditable" in s for s in bstops):
         fails.append(f"a row the guards answer otherwise did not stop: {bstops}")
     k = src.count("\ntest(\"Check ")
-    if k != 16:
-        fails.append(f"{k} property tests, not 16 (one for each of Task's Checks)")
+    if k != 19:
+        fails.append(f"{k} property tests, not 19 (one for each of Task's Checks)")
     if "seeded sequences" not in src or "mulberry32" not in src:
         fails.append("the property harness is missing")
     try:

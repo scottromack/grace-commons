@@ -194,6 +194,38 @@ def main() -> int:
     check("leave every field of the record but the named ones",
           lv[0].shape == "fields" and lv[0].detail["every"] is True
           and lv[0].detail["except"] == ["completion instant", "completer"], lv)
+    # Task's Restore (unit `build: Task takes Restore, and the screen offers Undo`): a Term naming a record that carries
+    # an optional field, the take-out that names it both ways, the answered ids in order, an empty answer, and what a
+    # journal record carries
+    rm = R.resolve_pred("the task is removed".split(), lx, [lx.actions["Edit"]])
+    check("`the task is removed` reads Term removed: the removal instant present",
+          rm.detail.get("predicate") == "present" and rm.detail.get("field") == "removal instant"
+          and rm.detail.get("negated") is False, rm)
+    dlt = [lx.actions["Delete List Tasks"]]
+    to = R.effect_object("take out", "EVERY task carrying the list id out of the tasks , pending AND done , removed AND "
+                                     "not removed".split(), lx, dlt)
+    check("a take-out names a Term both ways", [x.shape for x in to] == ["lookup", "member", "member", "qualifier",
+                                                                          "qualifier"]
+          and [x.detail.get("negated") for x in to[3:]] == [False, True], to)
+    ids = R.resolve("the task id of EVERY task the call takes out , in order of addition instant , earliest first , "
+                    "then by task id ascending".split(), lx, dlt)
+    check("the taken records' ids, in a stated order", ids.detail.get("taken out") is True
+          and ids.detail.get("project") == "task id"
+          and ids.detail.get("order") == [{"field": "addition instant", "dir": "rising"},
+                                          {"field": "task id", "dir": "rising"}], ids)
+    none = R.resolve("no task ids".split(), lx, dlt)
+    check("`no task ids` is an empty answer", none.detail == {"constant": "empty list", "of": "task id"}, none)
+    by = {r["label"]: r for r in res}
+    for lab, want in (("Operation 75", ["effect", "constant", "lookup"]), ("Operation 76", ["effect", "constant", "field"])):
+        check(f"{lab}: what a task events record carries", by[lab]["verdict"] == "resolved"
+              and [s["shape"] for s in by[lab]["shapes"]] == want, by[lab])
+    o28 = [s for s in by["Operation 28"]["shapes"] if s["shape"] == "lookup"]
+    check("Operation 28: a second relative clause, a field held none of", len(o28) == 1
+          and o28[0]["detail"]["filter"].get("absent") == "removal instant", o28)
+    tcode = [r for r in res if r.get("kind") == "code"]
+    check("Task resolves every code-bearing rule but the seam rule", len(tcode) == 71
+          and [r["label"] for r in tcode if r["verdict"] != "resolved"] == ["Identity 4"],
+          [(r["label"], r.get("phrase")) for r in tcode if r["verdict"] != "resolved"])
     # Permissions (unit `build: Permissions lowers by form`): the record named `grant record` in Term records is the
     # `grant` the rules say; its state is `status` (Term value sets), not `grant state`
     # Permissions as its demo was built from it (built_page; FC27 moved the page ahead of its build, b8ef3b6a)
@@ -563,7 +595,7 @@ def main() -> int:
     ncode = [r for r in nres.values() if r["kind"] == "code"]
     check("Notification resolves every code-bearing rule", [r["label"] for r in ncode if r["verdict"] != "resolved"] == [],
           [(r["label"], r.get("phrase")) for r in ncode if r["verdict"] != "resolved"])
-    n_tests = 154
+    n_tests = 167
     print(f"test_resolve: {n_tests - len(problems)} of {n_tests} pass")
     for p in problems:
         print("  " + p)

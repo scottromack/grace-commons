@@ -10,7 +10,7 @@ Definition operation_60 : Prop :=
   forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string) (description : string),
     (* every call *)
     (* Operation 60: the normalized description matches a task in the active set of the list id the call carries *)
-    (exists o : grace.task.Task, In o (grace.task_seam.read_tasks reads) /\ grace.task.task_listId o = listId /\ grace.task.task_state o = (grace.task.TaskState_Pending tt) /\ grace.task_seam.runtime_normalize rt (grace.task_seam.runtime_normalize rt description) = grace.task_seam.runtime_normalize rt (grace.task.task_description o)) ->
+    (exists o : grace.task.Task, In o (grace.task_seam.read_tasks reads) /\ grace.task.task_listId o = listId /\ grace.task.task_state o = (grace.task.TaskState_Pending tt) /\ grace.task.task_removedAt o = None /\ grace.task_seam.runtime_normalize rt (grace.task_seam.runtime_normalize rt description) = grace.task_seam.runtime_normalize rt (grace.task.task_description o)) ->
     match grace.task_service.add rt reads listId description with
     | inr out => (* Operation 60: the call writes nothing *)
         grace.task_seam.addOutcome_writes out = nil
@@ -64,6 +64,18 @@ Definition operation_46 : Prop :=
     grace.task.task_state t = (grace.task.TaskState_Done tt) /\ (exists c : string, grace.task.task_completedAt t = Some c /\ hydra.core.lib.ordering.lt (grace.task_seam.runtime_instantKey rt c) (grace.task_seam.runtime_instantKey rt (grace.task_seam.runtime_instantMinus rt (grace.task_seam.read_now reads) (if grace.task_seam.runtime_isBlank rt window then grace.task_seam.runtime_defaultWindow rt else window))) = true) ->
     match grace.task_service.read rt reads listId window with
     | inr out => (* Operation 46: the call does not answer the task *)
+        ~ In t (grace.task_seam.readOutcome_answer out)
+    | inl _ => True
+    end.
+
+(* Operation 68: IF the task is removed THEN [Read] MUST NOT answer the task. *)
+Definition operation_68 : Prop :=
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string) (window : string) (t : grace.task.Task),
+    (* every call *)
+    (* Operation 68: the task is removed *)
+    grace.task.task_removedAt t <> None ->
+    match grace.task_service.read rt reads listId window with
+    | inr out => (* Operation 68: the call does not answer the task *)
         ~ In t (grace.task_seam.readOutcome_answer out)
     | inl _ => True
     end.

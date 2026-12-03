@@ -91,6 +91,19 @@ test("Job 1, keep work in priority order: the author reads the list in the autho
   ok(await act(s, deps(), "move task", a, { "list id": l, "task id": t1, place: 3 }));
   const read = ok(await act(s, deps(), "read list", a, { "list id": l }));
   assert.deepEqual(read.map((t: any) => [t.taskId, t.place]), [[t3, 1], [t2, 2], [t1, 3]]);
+  // a task the author removes and restores comes back in its place (Jobs 1's check)
+  ok(await act(s, deps(), "delete task", a, { "list id": l, "task id": t2 }));
+  assert.ok(!ok(await act(s, deps(), "read list", a, { "list id": l })).some((t: any) => t.taskId === t2));
+  ok(await act(s, deps(), "restore task", a, { "list id": l, "task id": t2 }));
+  assert.deepEqual(ok(await act(s, deps(), "read list", a, { "list id": l })).map((t: any) => [t.taskId, t.place]),
+                   [[t3, 1], [t2, 2], [t1, 3]]);
+  // unless it is a done task past its week (App check 13): restored, and not shown
+  ok(await act(s, deps(), "complete", a, { "list id": l, "task id": t2 }));
+  ok(await act(s, deps(), "delete task", a, { "list id": l, "task id": t2 }));
+  clock += 7 * DAY + 1000;
+  const a2 = await signIn(s, "ana");
+  ok(await act(s, deps(), "restore task", a2, { "list id": l, "task id": t2 }));
+  assert.ok(!ok(await act(s, deps(), "read list", a2, { "list id": l })).some((t: any) => t.taskId === t2));
 });
 
 test("Job 3, know what is done and by whom: completer shown, crossed out a week, reopen, a second check-off refused", async () => {
@@ -111,6 +124,11 @@ test("Job 3, know what is done and by whom: completer shown, crossed out a week,
   assert.notEqual(ok(await act(s, deps(), "read list", a, { "list id": l })).find((x: any) => x.taskId === t).state.tag, "done");
   // crossed out a week, then gone: past the week a check-off and a move answer not-known (App check 7)
   ok(await act(s, deps(), "complete", a, { "list id": l, "task id": t }));
+  // not while its words are taken: a pending task of the list with the same words refuses the reopen (Task
+  // Operation 64)
+  const t2 = ok(await act(s, deps(), "add task", a, { "list id": l, description: "milk" }));
+  assert.equal(refused(await act(s, deps(), "reopen task", a, { "list id": l, "task id": t })), "duplicateActive");
+  ok(await act(s, deps(), "delete task", a, { "list id": l, "task id": t2 }));
   clock += 7 * DAY;
   const a2 = await signIn(s, "ana");
   assert.ok(ok(await act(s, deps(), "read list", a2, { "list id": l })).some((x: any) => x.taskId === t));
@@ -118,6 +136,8 @@ test("Job 3, know what is done and by whom: completer shown, crossed out a week,
   assert.ok(!ok(await act(s, deps(), "read list", a2, { "list id": l })).some((x: any) => x.taskId === t));
   assert.equal(refused(await act(s, deps(), "complete", a2, { "list id": l, "task id": t })), "notKnown");
   assert.equal(refused(await act(s, deps(), "move task", a2, { "list id": l, "task id": t, place: 1 })), "notKnown");
+  // and reopen task answers not-known past its week (Jobs 3's check)
+  assert.equal(refused(await act(s, deps(), "reopen task", a2, { "list id": l, "task id": t })), "notKnown");
 });
 
 test("Job 4, keep it the author's list: a non-author's rename, delete list, add, edit, reorder or delete is refused", async () => {

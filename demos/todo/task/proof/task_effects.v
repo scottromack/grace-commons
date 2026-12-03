@@ -26,9 +26,13 @@ Theorem operation_17_holds : task_effect_statements.operation_17. Proof. call_fo
 Theorem operation_41_holds : task_effect_statements.operation_41. Proof. call_form. Qed.
 Theorem operation_19_holds : task_effect_statements.operation_19. Proof. call_form. Qed.
 Theorem operation_20_holds : task_effect_statements.operation_20. Proof. call_form. Qed.
+Theorem operation_48_restore_holds : task_effect_statements.operation_48_restore. Proof. call_form. Qed.
+Theorem operation_73_holds : task_effect_statements.operation_73. Proof. call_form. Qed.
+Theorem operation_74_holds : task_effect_statements.operation_74. Proof. call_form. Qed.
 
 (* Delete List Tasks, by proofs of their own: its writes are a take out and an append for each task the
-   filter keeps, block by block, so its rules range over that list. *)
+   filter keeps, block by block, so its rules range over that list; a well-formed list id, since a malformed one is
+   Operation 59's branch, which answers no task ids and takes nothing out. *)
 (* Delete List Tasks writes, for each task it takes, a take out and an append, block by block. *)
 Definition dlt_block (t : grace.task.Task) : list grace.task_seam.Write :=
   [grace.task_seam.Write_TakeOut (grace.task.task_taskId t);
@@ -43,8 +47,8 @@ Proof. induction l as [| t l [IH1 IH2]]; cbn; [auto | split; f_equal; assumption
 
 Theorem operation_50_holds : task_effect_statements.operation_50.
 Proof.
-  hnf; intros rt read listId _.
-  unfold grace.task_service.deleteListTasks; cbv beta zeta.
+  hnf; intros rt read listId Hm _.
+  unfold grace.task_service.deleteListTasks, hydra.core.lib.logic.ifElse; cbv beta zeta. rewrite Hm.
   eexists; split; [reflexivity |]. cbn.
   intros t Hin Hl.
   unfold hydra.core.lib.lists.concat, hydra.core.lib.lists.map, hydra.core.lib.lists.filter, hydra.core.lib.lists.cons_.
@@ -56,8 +60,8 @@ Qed.
 
 Theorem operation_53_holds : task_effect_statements.operation_53.
 Proof.
-  hnf; intros rt read listId _.
-  unfold grace.task_service.deleteListTasks; cbv beta zeta.
+  hnf; intros rt read listId Hm _.
+  unfold grace.task_service.deleteListTasks, hydra.core.lib.logic.ifElse; cbv beta zeta. rewrite Hm.
   eexists; split; [reflexivity |]. cbn.
   unfold hydra.core.lib.lists.concat, hydra.core.lib.lists.map, hydra.core.lib.lists.cons_.
   change (fun taken : grace.task.Task =>
@@ -101,3 +105,6 @@ Print Assumptions operation_48_reopen_holds.
 Print Assumptions operation_65_holds.
 Print Assumptions operation_66_holds.
 Print Assumptions operation_67_holds.
+Print Assumptions operation_48_restore_holds.
+Print Assumptions operation_73_holds.
+Print Assumptions operation_74_holds.

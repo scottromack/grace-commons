@@ -37,6 +37,13 @@ Definition operation_62 : Prop :=
     grace.task_seam.runtime_isMalformed rt taskId = true ->
     grace.task_service.reopen rt reads taskId = inl (grace.task_seam.ReopenRejection_NotKnown tt).
 
+(* Operation 69: IF the task id is malformed THEN [Restore] MUST answer not-known (Execution Contract Input 1). *)
+Definition operation_69 : Prop :=
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string),
+    (* Operation 69: the task id is malformed *)
+    grace.task_seam.runtime_isMalformed rt taskId = true ->
+    grace.task_service.restore rt reads taskId = inl (grace.task_seam.RestoreRejection_NotKnown tt).
+
 (* Operation 39: IF the list id EQUALS blank THEN [Add] MUST answer invalid-list-id. *)
 Definition operation_39 : Prop :=
   forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string) (description : string),
@@ -51,11 +58,22 @@ Definition operation_40 : Prop :=
     grace.task_seam.runtime_isMalformed rt listId = true ->
     grace.task_service.add rt reads listId description = inl (grace.task_seam.AddRejection_InvalidListId tt).
 
-(* Operation 7: IF no task EXISTS for the task id THEN [Edit] MUST answer not-known. *)
+(* Operation 7: IF no task EXISTS for the task id OR the task is removed THEN [Edit] MUST answer not-known. *)
 Definition operation_7 : Prop :=
   forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (newDescription : string),
-    (* Operation 7: no task EXISTS for the task id *)
+    (* Operation 7: no task EXISTS for the task id OR the task is removed *)
     Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) (grace.task_seam.read_tasks reads) ->
+    grace.task_service.edit rt reads taskId newDescription = inl (grace.task_seam.EditRejection_NotKnown tt).
+
+(* Operation 7: IF no task EXISTS for the task id OR the task is removed THEN [Edit] MUST answer not-known. *)
+Definition operation_7_found : Prop :=
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (newDescription : string) (before after : list grace.task.Task) (task : grace.task.Task),
+    (* the task the call addresses: the first of the read's tasks that carries the task id the call carries *)
+    grace.task_seam.read_tasks reads = before ++ task :: after ->
+    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
+    grace.task.task_taskId task = taskId ->
+    (* Operation 7, the task found: no task EXISTS for the task id OR the task is removed *)
+    grace.task.task_removedAt task <> None ->
     grace.task_service.edit rt reads taskId newDescription = inl (grace.task_seam.EditRejection_NotKnown tt).
 
 (* Operation 8: IF the task state EQUALS done THEN [Edit] MUST answer not-editable. *)
@@ -67,11 +85,13 @@ Definition operation_8 : Prop :=
     grace.task_seam.read_tasks reads = before ++ task :: after ->
     Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
     grace.task.task_taskId task = taskId ->
+    (* not Operation 7: no task EXISTS for the task id OR the task is removed *)
+    grace.task.task_removedAt task = None ->
     (* Operation 8: the task state EQUALS done *)
     grace.task.task_state task = (grace.task.TaskState_Done tt) ->
     grace.task_service.edit rt reads taskId newDescription = inl (grace.task_seam.EditRejection_NotEditable tt).
 
-(* Operation 9: IF the task state EQUALS pending AND the normalized new description matches another task in the active set of the task's list THEN [Edit] MUST answer duplicate-active. *)
+(* Operation 9: IF the task state EQUALS pending AND the normalized new description matches another task in the active set of the task's list THEN [Edit] MUST answer duplicate-active (Execution Contract Refusal 1). *)
 Definition operation_9 : Prop :=
   forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (newDescription : string) (before after : list grace.task.Task) (task : grace.task.Task),
     (* not Operation 35: the task id is malformed *)
@@ -80,6 +100,8 @@ Definition operation_9 : Prop :=
     grace.task_seam.read_tasks reads = before ++ task :: after ->
     Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
     grace.task.task_taskId task = taskId ->
+    (* not Operation 7: no task EXISTS for the task id OR the task is removed *)
+    grace.task.task_removedAt task = None ->
     (* not Operation 8: the task state EQUALS done *)
     grace.task.task_state task <> (grace.task.TaskState_Done tt) ->
     (* not Operation 32: the task state EQUALS pending AND the normalized new description DOES NOT EQUAL the task's description AND the normalized new description EQUALS blank *)
@@ -90,7 +112,7 @@ Definition operation_9 : Prop :=
     ~ (grace.task.task_state task = (grace.task.TaskState_Pending tt) /\ grace.task_seam.runtime_isMalformed rt newDescription = true) ->
     (* Operation 9: the task state EQUALS pending AND the normalized new description matches another task in the active set of the task's list *)
     grace.task.task_state task = (grace.task.TaskState_Pending tt) ->
-    (exists o : grace.task.Task, In o (grace.task_seam.read_tasks reads) /\ grace.task.task_listId o = grace.task.task_listId task /\ grace.task.task_state o = (grace.task.TaskState_Pending tt) /\ grace.task.task_taskId o <> grace.task.task_taskId task /\ grace.task_seam.runtime_normalize rt (grace.task_seam.runtime_normalize rt newDescription) = grace.task_seam.runtime_normalize rt (grace.task.task_description o)) ->
+    (exists o : grace.task.Task, In o (grace.task_seam.read_tasks reads) /\ grace.task.task_listId o = grace.task.task_listId task /\ grace.task.task_state o = (grace.task.TaskState_Pending tt) /\ grace.task.task_removedAt o = None /\ grace.task.task_taskId o <> grace.task.task_taskId task /\ grace.task_seam.runtime_normalize rt (grace.task_seam.runtime_normalize rt newDescription) = grace.task_seam.runtime_normalize rt (grace.task.task_description o)) ->
     grace.task_service.edit rt reads taskId newDescription = inl (grace.task_seam.EditRejection_DuplicateActive tt).
 
 (* Operation 32: IF the task state EQUALS pending AND the normalized new description DOES NOT EQUAL the task's description AND the normalized new description EQUALS blank THEN [Edit] MUST answer invalid-description. *)
@@ -102,6 +124,8 @@ Definition operation_32 : Prop :=
     grace.task_seam.read_tasks reads = before ++ task :: after ->
     Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
     grace.task.task_taskId task = taskId ->
+    (* not Operation 7: no task EXISTS for the task id OR the task is removed *)
+    grace.task.task_removedAt task = None ->
     (* not Operation 8: the task state EQUALS done *)
     grace.task.task_state task <> (grace.task.TaskState_Done tt) ->
     (* Operation 32: the task state EQUALS pending AND the normalized new description DOES NOT EQUAL the task's description AND the normalized new description EQUALS blank *)
@@ -110,7 +134,7 @@ Definition operation_32 : Prop :=
     grace.task_seam.runtime_isBlank rt (grace.task_seam.runtime_normalize rt newDescription) = true ->
     grace.task_service.edit rt reads taskId newDescription = inl (grace.task_seam.EditRejection_InvalidDescription tt).
 
-(* Operation 33: IF the task state EQUALS pending AND the new description the call carries EXCEEDS the description cap THEN [Edit] MUST answer invalid-description (Execution Contract Input 2). *)
+(* Operation 33: IF the task state EQUALS pending AND the new description the call carries EXCEEDS the description cap THEN [Edit] MUST answer invalid-description (Execution Contract Input 2, Execution Contract Refusal 1). *)
 Definition operation_33 : Prop :=
   forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (newDescription : string) (before after : list grace.task.Task) (task : grace.task.Task),
     (* not Operation 35: the task id is malformed *)
@@ -119,6 +143,8 @@ Definition operation_33 : Prop :=
     grace.task_seam.read_tasks reads = before ++ task :: after ->
     Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
     grace.task.task_taskId task = taskId ->
+    (* not Operation 7: no task EXISTS for the task id OR the task is removed *)
+    grace.task.task_removedAt task = None ->
     (* not Operation 8: the task state EQUALS done *)
     grace.task.task_state task <> (grace.task.TaskState_Done tt) ->
     (* Operation 33: the task state EQUALS pending AND the new description the call carries EXCEEDS the description cap *)
@@ -135,6 +161,8 @@ Definition operation_34 : Prop :=
     grace.task_seam.read_tasks reads = before ++ task :: after ->
     Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
     grace.task.task_taskId task = taskId ->
+    (* not Operation 7: no task EXISTS for the task id OR the task is removed *)
+    grace.task.task_removedAt task = None ->
     (* not Operation 8: the task state EQUALS done *)
     grace.task.task_state task <> (grace.task.TaskState_Done tt) ->
     (* Operation 34: the task state EQUALS pending AND the new description is malformed *)
@@ -142,15 +170,30 @@ Definition operation_34 : Prop :=
     grace.task_seam.runtime_isMalformed rt newDescription = true ->
     grace.task_service.edit rt reads taskId newDescription = inl (grace.task_seam.EditRejection_InvalidDescription tt).
 
-(* Operation 15: IF no task EXISTS for the task id THEN [Complete] MUST answer not-known. *)
+(* Operation 15: IF no task EXISTS for the task id OR the task is removed THEN [Complete] MUST answer not-known. *)
 Definition operation_15 : Prop :=
   forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (completer : string),
     (* not Operation 42: the completer EQUALS blank *)
     grace.task_seam.runtime_isBlank rt completer = false ->
     (* not Operation 43: the completer is malformed *)
     grace.task_seam.runtime_isMalformed rt completer = false ->
-    (* Operation 15: no task EXISTS for the task id *)
+    (* Operation 15: no task EXISTS for the task id OR the task is removed *)
     Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) (grace.task_seam.read_tasks reads) ->
+    grace.task_service.complete rt reads taskId completer = inl (grace.task_seam.CompleteRejection_NotKnown tt).
+
+(* Operation 15: IF no task EXISTS for the task id OR the task is removed THEN [Complete] MUST answer not-known. *)
+Definition operation_15_found : Prop :=
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (completer : string) (before after : list grace.task.Task) (task : grace.task.Task),
+    (* not Operation 42: the completer EQUALS blank *)
+    grace.task_seam.runtime_isBlank rt completer = false ->
+    (* not Operation 43: the completer is malformed *)
+    grace.task_seam.runtime_isMalformed rt completer = false ->
+    (* the task the call addresses: the first of the read's tasks that carries the task id the call carries *)
+    grace.task_seam.read_tasks reads = before ++ task :: after ->
+    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
+    grace.task.task_taskId task = taskId ->
+    (* Operation 15, the task found: no task EXISTS for the task id OR the task is removed *)
+    grace.task.task_removedAt task <> None ->
     grace.task_service.complete rt reads taskId completer = inl (grace.task_seam.CompleteRejection_NotKnown tt).
 
 (* Operation 16: IF the task state EQUALS done THEN [Complete] MUST answer not-pending. *)
@@ -166,6 +209,8 @@ Definition operation_16 : Prop :=
     grace.task_seam.read_tasks reads = before ++ task :: after ->
     Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
     grace.task.task_taskId task = taskId ->
+    (* not Operation 15: no task EXISTS for the task id OR the task is removed *)
+    grace.task.task_removedAt task = None ->
     (* Operation 16: the task state EQUALS done *)
     grace.task.task_state task = (grace.task.TaskState_Done tt) ->
     grace.task_service.complete rt reads taskId completer = inl (grace.task_seam.CompleteRejection_NotPending tt).
@@ -184,11 +229,22 @@ Definition operation_43 : Prop :=
     grace.task_seam.runtime_isMalformed rt completer = true ->
     grace.task_service.complete rt reads taskId completer = inl (grace.task_seam.CompleteRejection_InvalidCompleter tt).
 
-(* Operation 61: IF no task EXISTS for the task id THEN [Reopen] MUST answer not-known. *)
+(* Operation 61: IF no task EXISTS for the task id OR the task is removed THEN [Reopen] MUST answer not-known. *)
 Definition operation_61 : Prop :=
   forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string),
-    (* Operation 61: no task EXISTS for the task id *)
+    (* Operation 61: no task EXISTS for the task id OR the task is removed *)
     Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) (grace.task_seam.read_tasks reads) ->
+    grace.task_service.reopen rt reads taskId = inl (grace.task_seam.ReopenRejection_NotKnown tt).
+
+(* Operation 61: IF no task EXISTS for the task id OR the task is removed THEN [Reopen] MUST answer not-known. *)
+Definition operation_61_found : Prop :=
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (before after : list grace.task.Task) (task : grace.task.Task),
+    (* the task the call addresses: the first of the read's tasks that carries the task id the call carries *)
+    grace.task_seam.read_tasks reads = before ++ task :: after ->
+    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
+    grace.task.task_taskId task = taskId ->
+    (* Operation 61, the task found: no task EXISTS for the task id OR the task is removed *)
+    grace.task.task_removedAt task <> None ->
     grace.task_service.reopen rt reads taskId = inl (grace.task_seam.ReopenRejection_NotKnown tt).
 
 (* Operation 63: IF the task state EQUALS pending THEN [Reopen] MUST answer not-done. *)
@@ -200,6 +256,8 @@ Definition operation_63 : Prop :=
     grace.task_seam.read_tasks reads = before ++ task :: after ->
     Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
     grace.task.task_taskId task = taskId ->
+    (* not Operation 61: no task EXISTS for the task id OR the task is removed *)
+    grace.task.task_removedAt task = None ->
     (* Operation 63: the task state EQUALS pending *)
     grace.task.task_state task = (grace.task.TaskState_Pending tt) ->
     grace.task_service.reopen rt reads taskId = inl (grace.task_seam.ReopenRejection_NotDone tt).
@@ -213,19 +271,69 @@ Definition operation_64 : Prop :=
     grace.task_seam.read_tasks reads = before ++ task :: after ->
     Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
     grace.task.task_taskId task = taskId ->
+    (* not Operation 61: no task EXISTS for the task id OR the task is removed *)
+    grace.task.task_removedAt task = None ->
     (* not Operation 63: the task state EQUALS pending *)
     grace.task.task_state task <> (grace.task.TaskState_Pending tt) ->
     (* Operation 64: the task state EQUALS done AND the task's description matches a task in the active set of the task's list *)
     grace.task.task_state task = (grace.task.TaskState_Done tt) ->
-    (exists o : grace.task.Task, In o (grace.task_seam.read_tasks reads) /\ grace.task.task_listId o = grace.task.task_listId task /\ grace.task.task_state o = (grace.task.TaskState_Pending tt) /\ grace.task_seam.runtime_normalize rt (grace.task.task_description task) = grace.task_seam.runtime_normalize rt (grace.task.task_description o)) ->
+    (exists o : grace.task.Task, In o (grace.task_seam.read_tasks reads) /\ grace.task.task_listId o = grace.task.task_listId task /\ grace.task.task_state o = (grace.task.TaskState_Pending tt) /\ grace.task.task_removedAt o = None /\ grace.task_seam.runtime_normalize rt (grace.task.task_description task) = grace.task_seam.runtime_normalize rt (grace.task.task_description o)) ->
     grace.task_service.reopen rt reads taskId = inl (grace.task_seam.ReopenRejection_DuplicateActive tt).
 
-(* Operation 18: IF no task EXISTS for the task id THEN [Delete] MUST answer not-known. *)
+(* Operation 18: IF no task EXISTS for the task id OR the task is removed THEN [Delete] MUST answer not-known. *)
 Definition operation_18 : Prop :=
   forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string),
-    (* Operation 18: no task EXISTS for the task id *)
+    (* Operation 18: no task EXISTS for the task id OR the task is removed *)
     Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) (grace.task_seam.read_tasks reads) ->
     grace.task_service.delete rt reads taskId = inl (grace.task_seam.DeleteRejection_NotKnown tt).
+
+(* Operation 18: IF no task EXISTS for the task id OR the task is removed THEN [Delete] MUST answer not-known. *)
+Definition operation_18_found : Prop :=
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (before after : list grace.task.Task) (task : grace.task.Task),
+    (* the task the call addresses: the first of the read's tasks that carries the task id the call carries *)
+    grace.task_seam.read_tasks reads = before ++ task :: after ->
+    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
+    grace.task.task_taskId task = taskId ->
+    (* Operation 18, the task found: no task EXISTS for the task id OR the task is removed *)
+    grace.task.task_removedAt task <> None ->
+    grace.task_service.delete rt reads taskId = inl (grace.task_seam.DeleteRejection_NotKnown tt).
+
+(* Operation 70: IF no task EXISTS for the task id THEN [Restore] MUST answer not-known. *)
+Definition operation_70 : Prop :=
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string),
+    (* Operation 70: no task EXISTS for the task id *)
+    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) (grace.task_seam.read_tasks reads) ->
+    grace.task_service.restore rt reads taskId = inl (grace.task_seam.RestoreRejection_NotKnown tt).
+
+(* Operation 71: IF the task's removal instant EQUALS blank THEN [Restore] MUST answer not-removed. *)
+Definition operation_71 : Prop :=
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (before after : list grace.task.Task) (task : grace.task.Task),
+    (* not Operation 69: the task id is malformed *)
+    grace.task_seam.runtime_isMalformed rt taskId = false ->
+    (* the task the call addresses: the first of the read's tasks that carries the task id the call carries *)
+    grace.task_seam.read_tasks reads = before ++ task :: after ->
+    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
+    grace.task.task_taskId task = taskId ->
+    (* Operation 71: the task's removal instant EQUALS blank *)
+    grace.task.task_removedAt task = None ->
+    grace.task_service.restore rt reads taskId = inl (grace.task_seam.RestoreRejection_NotRemoved tt).
+
+(* Operation 72: IF the task is removed AND the task state EQUALS pending AND the task's description matches a task in the active set of the task's list THEN [Restore] MUST answer duplicate-active. *)
+Definition operation_72 : Prop :=
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (before after : list grace.task.Task) (task : grace.task.Task),
+    (* not Operation 69: the task id is malformed *)
+    grace.task_seam.runtime_isMalformed rt taskId = false ->
+    (* the task the call addresses: the first of the read's tasks that carries the task id the call carries *)
+    grace.task_seam.read_tasks reads = before ++ task :: after ->
+    Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
+    grace.task.task_taskId task = taskId ->
+    (* not Operation 71: the task's removal instant EQUALS blank *)
+    grace.task.task_removedAt task <> None ->
+    (* Operation 72: the task is removed AND the task state EQUALS pending AND the task's description matches a task in the active set of the task's list *)
+    grace.task.task_removedAt task <> None ->
+    grace.task.task_state task = (grace.task.TaskState_Pending tt) ->
+    (exists o : grace.task.Task, In o (grace.task_seam.read_tasks reads) /\ grace.task.task_listId o = grace.task.task_listId task /\ grace.task.task_state o = (grace.task.TaskState_Pending tt) /\ grace.task.task_removedAt o = None /\ grace.task_seam.runtime_normalize rt (grace.task.task_description task) = grace.task_seam.runtime_normalize rt (grace.task.task_description o)) ->
+    grace.task_service.restore rt reads taskId = inl (grace.task_seam.RestoreRejection_DuplicateActive tt).
 
 (* Operation 54: IF no task EXISTS for the task id THEN [Read Task] MUST answer not-known. *)
 Definition operation_54 : Prop :=

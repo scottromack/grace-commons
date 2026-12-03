@@ -578,6 +578,13 @@ def form(a: dict) -> str:
                 and "active set" in p["right"]["text"]:
             # Task Operation 64: the addressed record's own field against its list's active set (Reopen)
             return "matches-own"
+    if "pred" in a and a["pred"]["detail"].get("predicate") == "present" \
+            and a["pred"]["detail"].get("which") == "addressed" and a["pred"]["detail"].get("field") in _LX.fields:
+        return "present"   # `the task is removed` (Task Operation 7, 68, 72; Term removed): an optional field held
+    if "cmp" in a and a["cmp"] == "Equals" and a["left"]["shape"] == "field" \
+            and a["left"]["detail"].get("which") == "addressed" and a["left"]["detail"].get("field") in _LX.fields \
+            and a["right"]["shape"] == "constant" and a["right"]["detail"].get("constant") == "blank":
+        return "field-blank"   # `the task's removal instant EQUALS blank` (Task Operation 71): an optional field none
     if "cmp" in a and a["cmp"] == "Equals" and a["left"]["shape"] == "derived" and a["right"]["shape"] == "member":
         return "seam-set"   # `registry answer EQUALS unreachable` (Actor Identity Operation 33)
     if "pred" in a and a["pred"]["detail"].get("predicate") == "names" and a["pred"]["detail"].get("as"):
@@ -606,8 +613,24 @@ def form(a: dict) -> str:
 
 
 def active(w: World, t: dict) -> bool:
-    # Term active set: the records of one list whose state EQUALS the first member (pending)
-    return t[w.state] == w.first_member()
+    # Term active set: the records of one list whose state EQUALS the first member (pending), and, where the Term says
+    # `that carry no <field>` (Task's removal instant, since Restore), that hold none of that field
+    m = re.search(r"\bthat carry no ([a-z ]+?)(?= —|$)", w.lx.terms.get("active set", ""))
+    return t[w.state] == w.first_member() and not (m and m.group(1) in w.lx.fields and t.get(m.group(1)) is not None)
+
+
+def removed_decoy(w: World, me: dict | None, group, fld: str, value):
+    """Where Term active set leaves out a record carrying an optional field (`that carry no removal instant`, Task
+    since Restore), a no-match world also holds such a record of the list carrying the matched value: a near miss,
+    so a build whose active set kept it fails."""
+    m = re.search(r"\bthat carry no ([a-z ]+?)(?= —|$)", w.lx.terms.get("active set", ""))
+    if not (m and m.group(1) in w.lx.fields and fld and group is not None):
+        return
+    t = next((t for t in w.tasks if t is not me and t[w.group_field] == group), None)
+    if t is not None:
+        t[fld] = value
+        t[w.state] = w.first_member()
+        t[m.group(1)] = T1 if "instant" in m.group(1) else f"a {m.group(1)}"
 
 
 def truth(w: World, a: dict) -> bool:
@@ -662,6 +685,13 @@ def truth(w: World, a: dict) -> bool:
         fld = a["pred"]["detail"]["left"]["detail"]["field"]
         return any(t is not me and t[w.group_field] == me[w.group_field] and active(w, t)
                    and normalize(t[fld]) == normalize(me[fld]) for t in w.tasks)
+    if f == "present":
+        d = a["pred"]["detail"]
+        me = w.addressed()
+        return me is not None and (me[d["field"]] is not None) != bool(d.get("negated"))
+    if f == "field-blank":
+        me = w.addressed()
+        return me is not None and me[a["left"]["detail"]["field"]] is None
     if f == "seam-set":
         t = a["left"]["detail"]["term"]
         if t not in w.seam_sets:
@@ -841,6 +871,8 @@ def make(w: World, a: dict, want: bool):
             w.inputs[i] = other[w.desc]
         elif truth(w, a):
             w.inputs[i] = f"a {i}"
+        if not want and me is not None:
+            removed_decoy(w, me, me[w.group_field], w.desc, w.inputs[i])
     elif f == "matches-own":
         me = w.addressed()
         fld = a["pred"]["detail"]["left"]["detail"]["field"]
@@ -853,6 +885,14 @@ def make(w: World, a: dict, want: bool):
             for o in others:
                 if normalize(o[fld]) == normalize(me[fld]):
                     o[fld] = f"another {fld}"
+            removed_decoy(w, me, me[w.group_field], fld, me[fld])
+    elif f in ("present", "field-blank"):
+        me = w.addressed()
+        if me is None:
+            raise Stop("a field of the addressed record, where no record is addressed")
+        fld = a["pred"]["detail"]["field"] if f == "present" else a["left"]["detail"]["field"]
+        held = want != bool(a["pred"]["detail"].get("negated")) if f == "present" else not want
+        me[fld] = (T1 if "instant" in fld else f"a {fld}") if held else None
     elif f == "seam-set":
         t, m = a["left"]["detail"]["term"], a["right"]["detail"]["member"]
         vs = seam_value_sets(w.lx, w.text)[t]

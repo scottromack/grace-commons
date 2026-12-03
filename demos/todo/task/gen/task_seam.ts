@@ -161,10 +161,25 @@ export interface DeleteOutcome {
 
 
 /**
- * What Delete List Tasks answers when admitted (ok), and the writes it asks of the transaction
+ * The refusals Restore's guards answer, in its refuses line's order
+ */
+export type RestoreRejection = { readonly tag: "notKnown" } | { readonly tag: "notRemoved" } | { readonly tag: "duplicateActive" };
+
+
+/**
+ * What Restore answers when admitted (ok), and the writes it asks of the transaction
+ */
+export interface RestoreOutcome {
+  readonly answer: string;
+  readonly writes: ReadonlyArray<Write>;
+}
+
+
+/**
+ * What Delete List Tasks answers when admitted (task ids), and the writes it asks of the transaction
  */
 export interface DeleteListTasksOutcome {
-  readonly answer: string;
+  readonly answer: ReadonlyArray<string>;
   readonly writes: ReadonlyArray<Write>;
 }
 

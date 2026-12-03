@@ -1,6 +1,6 @@
 // ai-built: a page driven in headless Chrome over the DevTools protocol, for the list page's browser tests
 // (screen.sdd): the screen's app served on node, Chrome started with no profile of its own, and the few commands the
-// tests need (evaluate, keys, typed text, script off, colour scheme, a screenshot). Nothing is installed: Chrome is
+// tests need (evaluate, keys, typed text, the mouse, script off, colour scheme and hover, a screenshot). Nothing is installed: Chrome is
 // the one on the machine (CHROME names another), and a test with no Chrome is skipped, saying so.
 import { spawn, type ChildProcess } from "node:child_process";
 import { createServer, type Server } from "node:http";
@@ -96,6 +96,11 @@ export class Browser {
   async type(text: string) { await this.send("Input.insertText", { text }); }
   async scriptOff(off: boolean) { await this.send("Emulation.setScriptExecutionDisabled", { value: off }); }
   async scheme(dark: boolean) { await this.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: dark ? "dark" : "light" }] }); }
+  /** Whether the device hovers: a touch screen's does not. Chrome takes no `hover` media feature to emulate, but its
+   *  touch emulation answers `(hover: none)`. */
+  async hover(can: boolean) { await this.send("Emulation.setTouchEmulationEnabled", { enabled: !can, ...(can ? {} : { maxTouchPoints: 1 }) }); }
+  /** The mouse moved to a point of the page. */
+  async mouse(x: number, y: number) { await this.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y }); }
   async shot(): Promise<Buffer> { return Buffer.from((await this.send("Page.captureScreenshot", { format: "png" })).data, "base64"); }
 
   async close() {

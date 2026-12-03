@@ -1,6 +1,6 @@
 // ai-built: the list page's tests (screen.sdd), run on the memory store through the runner: the whole page and its
-// piece, the pessimistic reply, the refusal Scott named, the confirm (open only where the request names it), a task's
-// row (a checkbox and an X), the wrapper-div rule, and an id on every island and every row in it. What a browser
+// piece, the pessimistic reply, the refusal Scott named, the X that removes at once and the Undo only its reply shows, a
+// task's row (a checkbox and an X), the wrapper-div rule, and an id on every island and every row in it. What a browser
 // keeps across a redraw is morph.test.tsx's.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -78,35 +78,84 @@ test("a refusal's reply is the same piece read again; with no script the page lo
   assert.match(status(await (await app.request(plain.headers.get("location"))).text())!, /A task needs a few words/);
 });
 
-test("delete asks first in a dialog of its own, open only where the request names it, then the piece read again", async () => {
+test("the X removes at once; its reply says Task removed with an Undo, and Undo brings the same task back in its place", async () => {
   const { app, L, milk, bread } = await seeded();
   const fresh = await (await app.request(`/lists/${L}`)).text();
-  assert.doesNotMatch(fresh, /<dialog/, "a page loaded fresh shows no dialog");
-  assert.doesNotMatch(fresh, /\sinert=/);
-  // with no script, the X asks for the whole page with its confirm open; the page's own request asks for the piece
-  for (const html of [await (await app.request(`/lists/${L}?confirm=${bread}`)).text(),
-                      await (await app.request(`/lists/${L}/tasks?confirm=${bread}`, { headers: FX })).text()]) {
-    const dialogs = [...html.matchAll(/<dialog id="([^"]+)" open="" aria-modal="true"/g)].map((m) => m[1]);
-    assert.deepEqual(dialogs, [`confirm-delete-${bread}`]);
-    assert.match(html, new RegExp(`<button id="confirm-delete-${bread}-cancel" name="closed" value="${bread}"[^>]*autofocus=""[^>]*>Cancel</button>`));
-    assert.match(html, new RegExp(`<form method="post" action="/tasks/${bread}/delete\\?list=${L}"[^>]*><button id="confirm-delete-${bread}-yes"[^>]*>Delete</button>`));
-    assert.match(html, /<form [^>]*inert=""[^>]*><label[^>]*>New task/, "the add field is inert behind it");
-    assert.match(html, /<ol [^>]*inert="">/, "the rows are inert behind it");
+  assert.doesNotMatch(fresh, /<dialog|removed-|undo-/, "a page loaded fresh shows no notice");
+  const gone = await (await post(app, `/tasks/${milk}/delete?list=${L}`)).text();
+  assert.deepEqual(items(gone), ["Bread"]);
+  assert.equal(status(gone), "Task removed");
+  assert.match(gone, new RegExp(`<form id="removed-${milk}"[^>]*method="post" action="/tasks/${milk}/restore\\?list=${L}"[^>]*fx-swap="morph"[^>]*>` +
+    `<span aria-hidden="true">Task removed</span><button id="undo-${milk}"[^>]*aria-label="Undo remove: Milk" autofocus="">Undo</button></form>`));
+  assert.equal([...gone.matchAll(/autofocus=""/g)].length, 1);
+  const back = await (await post(app, `/tasks/${milk}/restore?list=${L}`)).text();
+  assert.deepEqual(items(back), ["Milk", "Bread"], "back in its place");
+  assert.equal(status(back), "");
+  assert.doesNotMatch(back, /removed-|undo-/);
+  assert.match(back, new RegExp(`<button id="check-${milk}"[^>]*autofocus=""`), "the restored task's checkbox takes focus");
+  assert.equal([...back.matchAll(/autofocus=""/g)].length, 1);
+  void bread;
+});
+
+test("a done task removed and brought back is done still, in its place", async () => {
+  const { app, L, milk } = await seeded();
+  await post(app, `/tasks/${milk}/complete?list=${L}`);
+  await post(app, `/tasks/${milk}/delete?list=${L}`);
+  const back = await (await post(app, `/tasks/${milk}/restore?list=${L}`)).text();
+  assert.deepEqual(items(back), ["Milk", "Bread"]);
+  assert.match(row(back, milk), /aria-checked="true" aria-label="Reopen: Milk"/);
+  assert.match(row(back, milk), /line-through[^>]*>Milk</);
+});
+
+test("the Undo shows in the delete's reply alone: any next action's reply leaves it out", async () => {
+  const { app, L, milk, bread } = await seeded();
+  for (const next of [
+    () => post(app, `/tasks/${bread}/complete?list=${L}`),
+    () => post(app, `/lists/${L}/tasks`, { description: "Eggs" }),
+    () => app.request(`/lists/${L}/tasks`, { headers: FX }),
+    () => app.request(`/lists/${L}`),
+  ]) {
+    const gone = await (await post(app, `/tasks/${milk}/delete?list=${L}`)).text();
+    assert.match(gone, new RegExp(`id="undo-${milk}"`));
+    const html = await (await next()).text();
+    assert.doesNotMatch(html, /removed-|undo-|Task removed/);
+    await post(app, `/tasks/${milk}/restore?list=${L}`);
   }
-  const plain = await app.request(`/lists/${L}/tasks?confirm=${bread}`);
-  assert.equal(plain.status, 303);
-  assert.equal(plain.headers.get("location"), `/lists/${L}?confirm=${bread}`);
-  // Cancel asks again with none open, and the X it came from takes focus back
-  const cancelled = await (await app.request(`/lists/${L}/tasks?closed=${bread}`, { headers: FX })).text();
-  assert.doesNotMatch(cancelled, /<dialog|\sinert=/);
-  assert.match(cancelled, new RegExp(`<button id="delete-${bread}"[^>]*autofocus=""`));
-  assert.equal([...cancelled.matchAll(/autofocus=""/g)].length, 1);
-  // a confirm naming no task of this list opens nothing
-  assert.doesNotMatch(await (await app.request(`/lists/${L}/tasks?confirm=nothing`, { headers: FX })).text(), /<dialog|\sinert=/);
-  const html = await (await post(app, `/tasks/${bread}/delete?list=${L}`)).text();
-  assert.deepEqual(items(html), ["Milk"]);
-  assert.doesNotMatch(html, /<dialog/);
-  void milk;
+  // removing another takes the first's Undo away: the reply names only the task it removed
+  await post(app, `/tasks/${milk}/delete?list=${L}`);
+  const second = await (await post(app, `/tasks/${bread}/delete?list=${L}`)).text();
+  assert.deepEqual([...second.matchAll(/id="undo-([^"]+)"/g)].map((m) => m[1]), [bread]);
+});
+
+test("with no script, the delete's redirect names the task, and the page shows its Undo only while it is removed", async () => {
+  const { app, L, milk, store } = await seeded();
+  const del = await post(app, `/tasks/${milk}/delete?list=${L}`, {}, {});
+  assert.equal(del.status, 303);
+  assert.equal(del.headers.get("location"), `/lists/${L}?removed=${milk}`);
+  const page = await (await app.request(del.headers.get("location")!)).text();
+  assert.match(page, new RegExp(`<button id="undo-${milk}"[^>]*autofocus=""`));
+  const res = await post(app, `/tasks/${milk}/restore?list=${L}`, {}, {});
+  assert.equal(res.headers.get("location"), `/lists/${L}?restored=${milk}`);
+  const back = await (await app.request(res.headers.get("location")!)).text();
+  assert.deepEqual(items(back), ["Milk", "Bread"]);
+  assert.match(back, new RegExp(`<button id="check-${milk}"[^>]*autofocus=""`));
+  // a name that is stale (the task is back), unknown or another list's shows nothing
+  for (const q of [`removed=${milk}`, "removed=nothing"]) assert.doesNotMatch(await (await app.request(`/lists/${L}?${q}`)).text(), /undo-|Task removed/);
+  await post(app, `/tasks/${milk}/delete?list=${L}`);
+  const other: string = ((await run(store, list, deps(), "makeList", ["Other", PERSON])) as any).value.answer;
+  assert.match(await (await app.request(`/lists/${L}?removed=${milk}`)).text(), /undo-/);
+  assert.doesNotMatch(await (await app.request(`/lists/${other}?removed=${milk}`)).text(), /undo-|Task removed/);
+});
+
+test("Undo refused says why, and shows no notice", async () => {
+  const { app, L, milk } = await seeded();
+  const html = await (await post(app, `/tasks/${milk}/restore?list=${L}`)).text();
+  assert.equal(status(html), "That task is already back.");
+  await post(app, `/tasks/${milk}/delete?list=${L}`);
+  await post(app, `/lists/${L}/tasks`, { description: "Milk" });
+  const dup = await (await post(app, `/tasks/${milk}/restore?list=${L}`)).text();
+  assert.equal(status(dup), "Another open task already says that.");
+  assert.doesNotMatch(dup, /undo-/);
 });
 
 test("a task's row is a checkbox, the task's words and an X, in that order, and nothing else", async () => {
@@ -116,7 +165,7 @@ test("a task's row is a checkbox, the task's words and an X, in that order, and 
     `^<form method="post" action="/tasks/${milk}/complete\\?list=${L}"[^>]*>` +
     `<button id="check-[^"]+" role="checkbox" aria-checked="false" aria-label="Complete: Milk"[^>]*>.*?</button></form>` +
     `<span[^>]*>Milk</span>` +
-    `<form method="get" action="/lists/${L}"[^>]*><button id="delete-${milk}" name="confirm" value="${milk}"[^>]*aria-label="Delete: Milk"[^>]*>` +
+    `<form method="post" action="/tasks/${milk}/delete\\?list=${L}"[^>]*><button id="delete-${milk}"[^>]*aria-label="Delete: Milk"[^>]*>` +
     `<svg[^>]*aria-hidden="true">.*?</svg></button></form>$`, "s"));
   assert.doesNotMatch(r, />Done<|>Complete<|>Delete</);
 });
@@ -137,19 +186,12 @@ test("the checkbox posts Complete with no script, and a done task's box is check
   assert.match(row(after, bread), /<button id="check-[^"]+" role="checkbox" aria-checked="false"[^>]*><span data-state="unchecked"/);
 });
 
-test("the X posts nothing: it asks for its confirm, and only the confirm's Delete posts the delete", async () => {
+test("where the device hovers, the X shows while its row is hovered or holds focus, and always where it does not", async () => {
   const { app, L, milk } = await seeded();
-  const page = await (await app.request(`/lists/${L}`)).text();
-  const r = row(page, milk);
-  assert.equal([...r.matchAll(/<form /g)].length, 2);
-  assert.match(r, /<form method="get"[^>]*fx-method="get"[^>]*><button id="delete-/);
-  assert.doesNotMatch(page, /\/delete/);
-  const open = await (await app.request(`/lists/${L}?confirm=${milk}`)).text();
-  const posts = [...open.matchAll(new RegExp(`<dialog id="confirm-delete-${milk}".*?</dialog>`, "gs"))].map((m) => m[0]);
-  assert.equal(posts.length, 1);
-  assert.match(posts[0], new RegExp(`<form[^>]*action="/tasks/${milk}/delete\\?list=${L}"`));
-  assert.equal([...open.matchAll(new RegExp(`/tasks/${milk}/delete`, "g"))].length, 2);
-  assert.deepEqual(items(await (await app.request(`/lists/${L}`)).text()), ["Milk", "Bread"]);
+  const r = row(await (await app.request(`/lists/${L}`)).text(), milk);
+  assert.match(await (await app.request(`/lists/${L}`)).text(), new RegExp(`<li id="task-${milk}" class="[^"]*\\bgroup/row\\b`));
+  const x = new RegExp(`<button id="delete-${milk}" class="([^"]*)"`).exec(r)![1].split(" ");
+  for (const c of ["[@media(hover:hover)]:opacity-0", "group-hover/row:opacity-100", "group-focus-within/row:opacity-100"]) assert.ok(x.includes(c), c);
 });
 
 test("a call that gets no answer says so and shows the list as read", async () => {
@@ -203,13 +245,12 @@ test("every island carries an id, and every row in it, each built from its recor
   const done = await (await post(app, `/tasks/${milk}/complete?list=${L}`)).text();
   assert.deepEqual(idsOf(done), idsOf(first));
   assert.match(done, new RegExp(`<button id="check-${milk}" role="checkbox" aria-checked="true"`));
-  // an open confirm adds its own ids, built from its task's
-  const open = await (await app.request(`/lists/${L}/tasks?confirm=${bread}`, { headers: FX })).text();
-  assert.deepEqual(idsOf(open).sort(), [...want, ...["", "-title", "-cancel", "-yes"].map((x) => `confirm-delete-${bread}${x}`)].sort());
-  // a row's change and a confirm's opening and closing are morphed in; an add's reply replaces the piece, so its field
-  // empties
+  // a delete's reply adds the notice's ids, built from its task's; a row's change and Undo are morphed in; an add's
+  // reply replaces the piece, so its field empties
+  const gone = await (await post(app, `/tasks/${bread}/delete?list=${L}`)).text();
+  assert.deepEqual(idsOf(gone).sort(), [`tasks-${L}`, `add-${L}`, `task-${milk}`, `check-${milk}`, `delete-${milk}`, `removed-${bread}`, `undo-${bread}`].sort());
   assert.equal((first.match(/fx-swap="morph"/g) ?? []).length, 4);
-  assert.equal((open.match(/fx-swap="morph"/g) ?? []).length, 6);
+  assert.equal((gone.match(/fx-swap="morph"/g) ?? []).length, 3);
   assert.doesNotMatch(/<form[^>]*fx-action="\/lists\/[^"]*\/tasks"[^>]*>/.exec(first)![0], /fx-swap/);
 });
 

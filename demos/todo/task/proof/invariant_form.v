@@ -29,6 +29,11 @@ Ltac kept_facts :=
   | H : ?a = ?b, E : context [@hydra_eq ?A ?a ?b] |- _ =>
       rewrite (proj2 (equal_means a b) H) in E; cbn [andb orb negb] in E
   | E : hydra.core.lib.optionals.isGiven _ = false |- _ => apply given_none in E
+  (* a test decided by another fact, read into the conjunction it stands in (Restore's guard: the task is removed,
+     pending and a match is given) *)
+  | E : negb ?b = false |- _ => apply negb_false_iff in E
+  | E : hydra.core.lib.optionals.isGiven ?x = true, E2 : context [hydra.core.lib.optionals.isGiven ?x] |- _ =>
+      rewrite E in E2; cbn [andb orb negb] in E2
   end.
 
 (* The writes of a call that writes no record (each block a take out and an append): every record of the read after

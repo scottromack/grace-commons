@@ -1,5 +1,5 @@
 (* Task's Operation 17 with Operation 41, stated by hand against what the printed function writes: where no
-   refusal holds, [Complete] answers ok, writes the task the call addresses, and every task it writes stands in
+   refusal holds (since [Restore], 8cb0c028, the task is also not removed: Operation 15), [Complete] answers ok, writes the task the call addresses, and every task it writes stands in
    done and carries the completer the call carries. A trial of what a write's statement needs. *)
 
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.
@@ -17,6 +17,7 @@ Theorem complete_stands_the_task_in_done_with_the_completer :
     grace.task_seam.read_tasks read = before ++ task :: after ->
     Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
     grace.task.task_taskId task = taskId ->
+    grace.task.task_removedAt task = None ->
     grace.task.task_state task <> grace.task.TaskState_Done tt ->
     exists out : grace.task_seam.CompleteOutcome,
       grace.task_service.complete rt read taskId completer = inr out /\
@@ -28,12 +29,13 @@ Theorem complete_stands_the_task_in_done_with_the_completer :
         (* Operation 41: the task carries the completer the call carries *)
         grace.task.task_completedBy w = Some completer.
 Proof.
-  intros rt read taskId completer before after task H42 H43 H36 Hl Hb Hk H16.
+  intros rt read taskId completer before after task H42 H43 H36 Hl Hb Hk Hrem H16.
   unfold grace.task_service.complete. cbv beta.
   rewrite Hl, (find_first _ before task after);
     [| apply key_differs; assumption | apply equal_means; assumption].
   unfold hydra.core.lib.logic.ifElse, hydra.core.lib.optionals.match_, hydra.core.lib.equality.equal.
   rewrite H42, H43, H36. cbv beta zeta iota.
+  unfold hydra.core.lib.optionals.isGiven. rewrite Hrem. cbv iota.
   rewrite (proj2 (equal_false_means _ _) H16).
   eexists. split; [reflexivity |]. unfold hydra.core.lib.lists.cons_. cbn.
   split.

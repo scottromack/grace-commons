@@ -83,6 +83,11 @@ Ltac call_facts :=
   | E : In _ (List.filter _ _) |- _ => apply filter_In in E
   | E : (_ && _)%bool = true |- _ => apply andb_true_iff in E
   | E : negb _ = true |- _ => apply negb_true_iff in E
+  (* `isGiven o` unfolded, as a fact: o itself, given or none (Task's removal instant, since Restore) *)
+  | E : match ?o with Some _ => true | None => false end = false |- _ =>
+      let Eo := fresh "Eo" in destruct o eqn:Eo; [discriminate E | clear E]
+  | E : match ?o with Some _ => true | None => false end = true |- _ =>
+      let Eo := fresh "Eo" in destruct o eqn:Eo; [clear E | discriminate E]
   | E : _ /\ _ |- _ => destruct E
   end;
   hydra_facts; law_facts;
@@ -148,11 +153,14 @@ Ltac if_facts :=
 
 (* A filter's test on one record, decided from the facts: each test it makes, in turn, its cases ruled out. *)
 Ltac test_close :=
-  cbv beta; if_facts; call_facts;
+  (* `isGiven o` read as the match on o it is, so a fact `o = None` decides it (Task's active set since Restore) *)
+  cbv beta; try unfold hydra.core.lib.optionals.isGiven; if_facts; call_facts;
   repeat (match goal with
           | |- context [@hydra_eq ?A ?a ?b] => let E := fresh "E" in destruct (@hydra_eq A a b) eqn:E
           | |- context [negb ?b] =>
-              lazymatch b with true => fail | false => fail | _ => let E := fresh "E" in destruct b eqn:E end
+              lazymatch b with true => fail | false => fail
+                             | match _ with Some _ => _ | None => _ end => fail
+                             | _ => let E := fresh "E" in destruct b eqn:E end
           | |- context [match ?o with Some _ => _ | None => _ end] => let E := fresh "E" in destruct o eqn:E
           end; cbn [andb orb negb] in *);
   hydra_facts; law_facts;
@@ -229,6 +237,8 @@ Ltac call_form :=
   unfold hydra.core.lib.logic.ifElse, hydra.core.lib.logic.and, hydra.core.lib.logic.or,
          hydra.core.lib.logic.not, hydra.core.lib.optionals.match_, hydra.core.lib.strings.length,
          hydra.core.lib.equality.equal, hydra.core.lib.lists.filter;
+  (* `isGiven o` as the match on o it is, which split_test splits on o (Task's removal instant, since Restore) *)
+  try unfold hydra.core.lib.optionals.isGiven;
   cbv beta zeta iota;
   repeat (match goal with
           | |- context [if ?b then _ else _] => split_test b
@@ -254,6 +264,8 @@ Ltac frame_form :=
   unfold hydra.core.lib.logic.ifElse, hydra.core.lib.logic.and, hydra.core.lib.logic.or,
          hydra.core.lib.logic.not, hydra.core.lib.optionals.match_, hydra.core.lib.strings.length,
          hydra.core.lib.equality.equal, hydra.core.lib.lists.filter;
+  (* `isGiven o` as the match on o it is, which split_test splits on o (Task's removal instant, since Restore) *)
+  try unfold hydra.core.lib.optionals.isGiven;
   cbv beta zeta iota;
   repeat (match goal with
           | |- context [if ?b then _ else _] => split_test b

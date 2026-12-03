@@ -58,6 +58,7 @@ How each piece of a condition reads in Rocq, the Execution Contract's layer and 
 """
 from __future__ import annotations
 
+import dataclasses
 import json
 import re
 import subprocess
@@ -194,6 +195,7 @@ class Rule:
     cond: dict
     line: int
     several: bool = False          # the rule's subject names several actions: one statement for each
+    arm: str = ""                  # one arm of an OR guard stated on its own (`found`: the record the key finds)
 
 
 @dataclass
@@ -395,6 +397,15 @@ class Printer:
         if "cmp" in c:
             op, left, right = c["cmp"], c["left"], c["right"]
             rd = right.get("detail") or {}
+            ld = left.get("detail") or {}
+            if op in ("Equals", "NotEquals") and right["shape"] == "constant" and rd.get("constant") == "blank" \
+                    and left["shape"] == "field" and ld.get("which") == "addressed" and ld.get("record") == self.lx.record \
+                    and ld.get("field") in self.lx.fields and self.optional(ld["field"]):
+                # `the task's removal instant EQUALS blank` (Task Operation 71): an optional field holds none; of the
+                # record a clause before it bound (`a done task carries ...`, Operation 45), where one is
+                v = self.fld(ld["field"], env["this"]) if env.get("this") else self.value(left, env)
+                pos, neg = f"{v} = None", f"{v} <> None"
+                return (pos, neg) if op == "Equals" else (neg, pos)
             if op in ("Equals", "NotEquals") and right["shape"] == "constant" and rd.get("constant") == "blank":
                 t = f"{self.rt('isBlank')} rt {self.value(left, env)}"
                 pos, neg = f"{t} = true", f"{t} = false"
@@ -472,6 +483,21 @@ class Printer:
                     parts.append(f"{self.fld(sf, o)} = ({self.member({'member': d['state'], 'of': sf})})")
                 pos = f"(exists {o} : {self.rec_t}, " + " /\\ ".join(parts) + ")"
                 return (f"~ {pos}", pos) if d.get("negated") else (pos, f"~ {pos}")
+            if d.get("predicate") == "present" and d.get("which") == "addressed" and d.get("record") == self.lx.record \
+                    and d.get("field") in self.lx.fields and self.optional(d["field"]):
+                # `the task is removed` (Task Operation 7, 68, 72; Term removed): the addressed record holds the field;
+                # in a rule of an action with no lookup by key (Read's Operation 68), a record the rule names, bound as
+                # a PRECEDES binds it
+                if env.get("bind_this"):
+                    if not env.get("this"):
+                        env["this"] = "t"
+                        env.setdefault("binders", []).append(f"(t : {self.rec_t})")
+                    v = self.fld(d["field"], env["this"])
+                else:
+                    env["reads_addressed"] = True
+                    v = self.fld(d["field"], self.addressed)
+                pos, neg = f"{v} <> None", f"{v} = None"
+                return (neg, pos) if d.get("negated") else (pos, neg)
             if d.get("predicate") == "matches":
                 pos = self.matches(d, env)
                 return (f"~ ({pos})", pos) if d.get("negated") else (pos, f"~ ({pos})")
@@ -528,13 +554,15 @@ class Printer:
         parts = [f"In {a_} ({self.records()})", f"In {b_} ({self.records()})"]
         if set_name:
             st = self.lx.terms.get(set_name, "")
-            ms = re.match(r"of one (\w[\w ]*?), the \w+ that carry the \1's ([\w ]+?) and whose ([\w ]+?) EQUALS (\w+)", st)
+            ms = self.set_form(st)
             if not ms:
                 raise Unstated(f"Term {set_name} is in no set form the printer reads")
-            _, carry, whose, mem = ms.groups()
+            carry, whose, mem, absent = ms
             sv = self.member({"member": mem, "of": whose})
             parts += [f"{self.fld(carry, a_)} = {self.fld(carry, b_)}", f"{self.fld(whose, a_)} = ({sv})",
                       f"{self.fld(whose, b_)} = ({sv})"]
+            if absent:
+                parts += [f"{self.fld(absent, a_)} = None", f"{self.fld(absent, b_)} = None"]
         if normalized:
             norm = self.rt("normalize")
             parts.append(f"{norm} rt ({self.fld(field, a_)}) = {norm} rt ({self.fld(field, b_)})")
@@ -581,6 +609,18 @@ class Printer:
         pos = " /\\ ".join(st + [f"(exists c : string, {acc} = Some c /\\ {cmp} = {'true' if op == 'Precedes' else 'false'})"])
         return pos, f"~ ({pos})"
 
+    def set_form(self, st: str):
+        """Term <set>: `of one <x>, the <records> that carry the <x>'s <field>[,] and whose <field> EQUALS <member>`, and,
+        since Task's Restore (8cb0c028), `... and that carry no <optional field>`: (carry, whose, member, absent or None)."""
+        m = re.match(r"of one (\w[\w ]*?), the \w+ that carry the \1's ([\w ]+?),? (?:and )?whose ([\w ]+?) EQUALS (\w+)"
+                     r"(?: and that carry no ([\w ]+?)(?= —|$))?", st)
+        if not m:
+            return None
+        _, carry, whose, mem, absent = m.groups()
+        if absent and (absent not in self.lx.fields or not self.optional(absent)):
+            return None
+        return carry, whose, mem, absent
+
     def matches(self, d: dict, env: dict, bind: str | None = None) -> str | list[str]:
         """`X matches a <record> in the <set> of Y`: a record the read holds, in the set Term <set> defines, whose
         field matches X by Term matches (`the normalized form of the one EQUALS the normalized form of the other`)."""
@@ -590,10 +630,10 @@ class Printer:
         if r.get("shape") != "lookup" or "in" not in filt or rd.get("record") != self.lx.record:
             raise Unstated(f"a match against {r.get('text')!r}")
         st = self.lx.terms.get(filt["in"], "")
-        m = re.match(r"of one (\w[\w ]*?), the \w+ that carry the \1's ([\w ]+?) and whose ([\w ]+?) EQUALS (\w+)", st)
+        m = self.set_form(st)
         if not m:
             raise Unstated(f"Term {filt['in']} is in no set form the printer reads")
-        _, carry, whose, mem = m.groups()
+        carry, whose, mem, absent = m
         mt = self.lx.terms.get("matches", "")
         if "the normalized form of the one EQUALS the normalized form of the other" not in mt:
             raise Unstated("Term matches is in no form the printer reads")
@@ -605,6 +645,8 @@ class Printer:
         parts = [f"In {o} ({self.records()})",
                  f"{self.fld(carry, o)} = {self.value(filt['of'], env)}",
                  f"{self.fld(whose, o)} = ({self.member({'member': mem, 'of': whose})})"]
+        if absent:
+            parts.append(f"{self.fld(absent, o)} = None")
         if rd.get("quant") == "another":
             env["reads_addressed"] = True
             parts.append(f"{self.fld(self.key, o)} <> {self.fld(self.key, self.addressed)}")
@@ -629,6 +671,19 @@ class Printer:
         if lower_camel(self.key) not in env["params"]:
             raise Unstated(f"the printed function takes no parameter {lower_camel(self.key)}")
         return True
+
+    def optional(self, phrase: str) -> bool:
+        """A field the printed record holds as an option."""
+        acc = f"{self.ns}.{self.addressed}_{lower_camel(self.lx.fields[phrase])}"
+        return self.pr.field_type.get(self.pr.need(acc), "").startswith("(option)")
+
+    def or_absence(self, c: dict, env: dict) -> dict | None:
+        """`no <record> EXISTS for the <key> OR <a condition on that record>` (Task Operation 7, 15, 18, 61, since
+        Restore): the second arm, which reads the record the key finds; None for any other condition."""
+        ors = c.get("or") or []
+        if len(ors) == 2 and "exists" in ors[0] and self.absence(ors[0], env):
+            return ors[1]
+        return None
 
     def carries_key(self, c: dict) -> bool:
         """`a <record> carries the <key>`, the key the call carries, as the whole condition."""
@@ -695,13 +750,24 @@ class Printer:
         hyps: list[tuple[str, str]] = []
         bound = False
         for g in earlier:
+            if (rest := self.or_absence(g.cond, env)) is not None:
+                hyps += self.bind()
+                bound = True
+                hyps.append((f"not {g.label}: {self.cond_text(g)}", self.clause(rest, env)[1]))
+                continue
             if self.absence(g.cond, env):
                 hyps += self.bind()
                 bound = True
                 continue
             hyps += self.negated(g, env)
         own: list[tuple[str, str]] = []
-        if "or" in rule.cond:
+        if rule.arm == "found":
+            # the OR guard's second arm: the record the key finds, and the condition on it
+            hyps += self.bind()
+            bound = True
+            own.append((f"{rule.label}, the {self.lx.record} found: {self.cond_text(rule)}",
+                        self.clause(rule.cond, env)[0]))
+        elif "or" in rule.cond:
             own.append((f"{rule.label}: {self.cond_text(rule)}",
                         "(" + " \\/ ".join(self.clause(c, env)[0] for c in rule.cond["or"]) + ")"))
         elif self.absence(rule.cond, env):
@@ -718,7 +784,8 @@ class Printer:
         binders = " ".join(f"({n} : {t})" for n, t in params)
         if bound:
             binders += f" (before after : list {self.rec_t}) ({self.addressed} : {self.rec_t})"
-        name = re.sub(r"\W+", "_", rule.label.lower()) + ("_" + re.sub(r"\W+", "_", act.name.lower()) if rule.several else "")
+        name = re.sub(r"\W+", "_", rule.label.lower()) + ("_" + re.sub(r"\W+", "_", act.name.lower()) if rule.several else "") \
+            + (f"_{rule.arm}" if rule.arm else "")
         lines = [f"(* {rule.label}{f', for [{act.name}]' if rule.several else ''}: {rule.text} *)",
                  f"Definition {name} : Prop :=", f"  forall {binders},"]
         for why, h in hyps:
@@ -727,7 +794,8 @@ class Printer:
             lines.append(f"    {h} ->")
         call = " ".join(["rt", self.read_var] + [lower_camel(i) for i in act.inputs])
         lines.append(f"    {self.svc}.{fn} {call} = inl ({rej} tt).")
-        return Statement(rule.label + (f" [{act.name}]" if rule.several else ""), name, "\n".join(lines), act.name,
+        return Statement(rule.label + (f" [{act.name}]" if rule.several else "") + (f" ({rule.arm})" if rule.arm else ""),
+                         name, "\n".join(lines), act.name,
                          rule.member, [h for _, h in hyps])
 
     def function(self, act: R.Action) -> tuple[str, list[tuple[str, str]]]:
@@ -787,11 +855,24 @@ class Printer:
         hyps: list[tuple[str, str]] = []
         bound = False
         for g in self.guards_of(act):
+            if (rest := self.or_absence(g.cond, env)) is not None:
+                hyps += self.bind()
+                bound = True
+                hyps.append((f"not {g.label}: {self.cond_text(g)}", self.clause(rest, env)[1]))
+                continue
             if self.absence(g.cond, env):
                 hyps += self.bind()
                 bound = True
                 continue
             hyps += self.negated(g, env)
+        # a conditional answer of no keys (Task's Operation 59: a malformed list id answers no task ids) is a branch
+        # of the call that takes nothing out, as the lowering splits it: an effect is stated where it does not hold
+        for other in self.answers if frames else []:
+            o = next((x for x in other["shapes"][[y["shape"] for y in other["shapes"]].index("effect") + 1:]), {})
+            if act.name in [a.name for a in other["acts"]] and other["cond"] \
+                    and (o.get("detail") or {}).get("constant") == "empty list":
+                for k, c in enumerate(self.conjuncts(other["cond"])):
+                    hyps.append((f"not {other['label']}: {self.cond_text(other)}" if k == 0 else "", self.clause(c, env)[1]))
         for fr in self.frames if frames else []:
             if act.name not in [a.name for a in fr["acts"]]:
                 continue
@@ -850,11 +931,12 @@ class Printer:
         if verb in ("replace", "give", "stamp", "leave") and objs and objs[0]["shape"] == "field" \
                 and (objs[0].get("detail") or {}).get("per"):
             concl, what = self.row_effect(verb, objs, env, ws)
-        elif verb == "replace" and len(objs) == 2 and objs[0]["shape"] == "fields" \
+        elif verb == "replace" and len(objs) == 2 and objs[0]["shape"] in ("fields", "field") \
                 and (objs[1].get("detail") or {}).get("constant") == "blank":
             # `replace the <field> AND the <field> with blank`: every record the call writes carries none of them, an
-            # optional field left with no value (GRACE-lang Term blank), and it writes one at least
-            fs = objs[0]["detail"].get("fields") or []
+            # optional field left with no value (GRACE-lang Term blank), and it writes one at least; one field the same
+            # way (`replace the removal instant with blank`, Task Operation 73)
+            fs = objs[0]["detail"].get("fields") or [] if objs[0]["shape"] == "fields" else [objs[0]["detail"]["field"]]
             for f in fs:
                 if not self.pr.field_type.get(self.fld(f, w).split(" ")[0], "").startswith("(option)"):
                     raise Unstated(f"a replace of the required {f} with blank")
@@ -1202,6 +1284,8 @@ class Printer:
         every record the read holds). `IF [A] answers a <record> THEN [A] MUST answer the <record>'s <fields>`: every
         record it answers carries those fields of one the read holds."""
         atype = self.pr.field_type.get(acc, "")
+        if atype == "(list) (string)" and self.key:
+            return self.key_list_answer(er, act, fn, params, env, hyps, acc)
         if atype != f"(list) ({self.rec_t})":
             raise Unstated(f"an answer of {atype}, no list of {self.lx.records}")
         ans = f"({acc} out)"
@@ -1244,9 +1328,14 @@ class Printer:
         od = o0.get("detail") or {}
         if o0.get("shape") == "lookup" and od.get("record") == self.lx.record and not od.get("quant"):
             filt = od.get("filter") or {}
-            if set(filt) - {"state", "carrying"}:
+            if set(filt) - {"state", "carrying", "absent"}:
                 raise Unstated(f"an answer of {o0.get('text')!r}")
             parts = [f"In t ({self.records()})"]
+            if filt.get("absent"):
+                # `... AND carries no removal instant` (Task Operation 28): an optional field the record holds none of
+                if filt["absent"] not in self.lx.fields or not self.optional(filt["absent"]):
+                    raise Unstated(f"carries no {filt['absent']!r}, no optional field")
+                parts.append(f"{self.fld(filt['absent'], 't')} = None")
             if filt.get("state"):
                 sf = self.lx.members.get(filt["state"])
                 parts.append(f"{self.fld(sf, 't')} = ({self.member({'member': filt['state'], 'of': sf})})")
@@ -1274,9 +1363,51 @@ class Printer:
             raise Unstated(f"an answer of {', '.join(o.get('text', '') for o in objs)!r}")
         return self.emit(er, act, fn, params, False, list(hyps) + own, concl, what, "admitted", env=env)
 
+    def key_list_answer(self, er: dict, act: R.Action, fn: str, params, env: dict, hyps, acc: str) -> Statement:
+        """An answer of the keys of the records a take out over a set takes (Task's Delete List Tasks, `answers task
+        ids`): `no <key>s` under a condition is the empty list (Operation 59); `the <key> of EVERY <record> the call takes
+        out` (Operation 51) is stated as membership both ways, under every other answer rule's condition not holding:
+        every record the read holds carrying the value the take out names has its key answered, and every key answered is
+        one such record's. Its order is the generated tests' (gen_cases), not this statement's."""
+        ans = f"({acc} out)"
+        sh = er["shapes"]
+        objs = sh[[x["shape"] for x in sh].index("effect") + 1:]
+        o0 = objs[0] if len(objs) == 1 else {}
+        od = o0.get("detail") or {}
+        own: list[tuple[str, str]] = []
+        for k, c in enumerate(self.conjuncts(er["cond"]) if er["cond"] else []):
+            own.append((f"{er['label']}: {self.cond_text(er)}" if k == 0 else "", self.clause(c, env)[0]))
+        if o0.get("shape") == "constant" and od.get("constant") == "empty list" and od.get("of") == self.key:
+            concl, what = [f"{ans} = nil"], f"the call answers no {self.key}s"
+        elif o0.get("shape") == "lookup" and od.get("taken out") and od.get("project") == self.key:
+            take = next((e for e in self.effects if act.name in [a.name for a in e["acts"]]
+                         and any(x.get("detail", {}).get("verb") == "take out" for x in e["shapes"] if x["shape"] == "effect")), None)
+            tl = next((x for x in (take or {}).get("shapes", []) if x["shape"] == "lookup"), None)
+            cv = (((tl or {}).get("detail") or {}).get("filter") or {}).get("carrying") or {}
+            cf = (cv.get("detail") or {}).get("input")
+            if cf not in self.lx.fields:
+                raise Unstated("the keys taken out, where no take out over a set names the field it carries")
+            for other in self.answers:
+                if other is er or act.name not in [a.name for a in other["acts"]] or not other["cond"]:
+                    continue
+                for k, c in enumerate(self.conjuncts(other["cond"])):
+                    own.append((f"not {other['label']}: {self.cond_text(other)}" if k == 0 else "", self.clause(c, env)[1]))
+            kf = lambda v: self.fld(self.key, v)  # noqa: E731
+            concl = [f"(forall t : {self.rec_t}, In t ({self.records()}) -> {self.fld(cf, 't')} = {self.value(cv, env)} -> "
+                     f"In ({kf('t')}) {ans})",
+                     f"(forall k : string, In k {ans} -> exists t : {self.rec_t}, In t ({self.records()}) /\\ "
+                     f"{self.fld(cf, 't')} = {self.value(cv, env)} /\\ {kf('t')} = k)"]
+            what = (f"the {self.key}s answered are those of the {self.lx.records} the call takes out, every one; "
+                    "their order is the generated tests'")
+        else:
+            raise Unstated(f"an answer of {', '.join(o.get('text', '') for o in objs)!r}")
+        return self.emit(er, act, fn, params, False, list(hyps) + own, concl, what, "admitted", env=env)
+
     def frame_statement(self, er: dict, act: R.Action) -> Statement:
         fn, params = self.function(act)
         env: dict = {"params": {n for n, _ in params}, "types": dict(params)}
+        if not any(self.absence(g.cond, env) or self.or_absence(g.cond, env) is not None for g in self.guards_of(act)):
+            env["bind_this"] = True   # no lookup by key: a record a condition names is any the rule speaks of
         hyps: list[tuple[str, str]] = []
         if er["cond"]:
             for k, c in enumerate(self.conjuncts(er["cond"])):
@@ -1305,7 +1436,7 @@ class Printer:
         elif verb == "stamp" and len(objs) == 1 and objs[0]["shape"] == "field":
             f0 = objs[0]["detail"]["field"]
             # the record the call addresses is the one the field is read from
-            if not any(self.absence(g.cond, env) for g in self.guards_of(act)):
+            if not any(self.absence(g.cond, env) or self.or_absence(g.cond, env) is not None for g in self.guards_of(act)):
                 raise Unstated("a field kept on the addressed record, with no lookup by key")
             hyps = self.bind() + hyps
             bound = True
@@ -1377,7 +1508,15 @@ class Printer:
         out, unstated = [], []
         for r in self.rules:
             try:
-                out.append(self.statement(r))
+                env = {"params": {n for n, _ in self.function(r.action)[1]}}
+                rest = self.or_absence(r.cond, env)
+                if rest is not None:
+                    # an OR guard whose first arm is the absence by key: the absence stated as it was alone, and the
+                    # second arm on the record the key finds, each a statement of its own
+                    out.append(self.statement(dataclasses.replace(r, cond=r.cond["or"][0])))
+                    out.append(self.statement(dataclasses.replace(r, cond=rest, arm="found")))
+                else:
+                    out.append(self.statement(r))
             except Unstated as e:
                 unstated.append({"label": r.label, "why": e.why})
         return out, unstated

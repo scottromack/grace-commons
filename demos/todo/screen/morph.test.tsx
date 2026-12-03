@@ -1,10 +1,11 @@
 // ai-built: the list page in a browser (screen.sdd): a row's change morphs the tasks piece in (paxi) and the person
-// keeps their place, and a confirm is open because the server rendered it so. Driven in headless Chrome over the
-// DevTools protocol (browser.ts) by keyboard, on the memory store: (a) focus stays on the checkbox a key checked;
-// (b) words typed in the add field and not yet sent survive another row's redraw; (c) an open confirm stays open,
-// keeping focus, across a redraw behind it, and Cancel gives focus back to its X; (d) with script off, every action
-// works by a full page load, the confirm's too; (e) opening a confirm costs one round trip, timed. With SCREEN_SHOTS
-// naming a folder, each state is pictured light and dark.
+// keeps their place. Driven in headless Chrome over the DevTools protocol (browser.ts) by keyboard, on the memory
+// store: (a) focus stays on the checkbox a key checked; (b) words typed in the add field and not yet sent survive
+// another row's redraw; (c) the X removes at once, Undo takes focus and brings the same task back in its place, done or
+// not, its checkbox taking focus; (c2) the Undo is gone after any other action; (d) with script off, every action
+// works by a full page load, the Undo's too; (e) removing a task costs one round trip, timed; (f) the X shows on hover
+// or focus where the device hovers, always where it does not. With SCREEN_SHOTS naming a folder, each state is
+// pictured light and dark.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
@@ -91,43 +92,55 @@ test("(b) words typed in the add field and not yet sent are still there after an
   } finally { await srv.close(); }
 });
 
-const confirmOf = (id: string) => `document.getElementById('confirm-delete-${id}')`;
+const rowsOf = () => b.eval<string[]>(`[...document.querySelectorAll('li > span')].map((s) => s.textContent)`);
+const undoOf = (id: string) => `document.getElementById('undo-${id}')`;
 
-test("(c) an open confirm stays open and keeps focus across a redraw behind it, and Cancel gives focus back to its X", { skip }, async () => {
+test("(c) the X removes at once, Undo takes focus and brings the same task back in its place, done or not", { skip }, async () => {
   const { L, t, srv } = await page();
   try {
-    const dialog = confirmOf(t.milk);
-    assert.equal(await b.eval(`${dialog} === null`), true, "a page loaded fresh shows no dialog");
     await b.eval(`document.getElementById('delete-${t.milk}').focus()`);
-    await b.key(" ");                                     // the X asks the server for the piece with Milk's confirm open
-    await b.until(`${dialog}?.open`);
-    await b.until(`document.activeElement?.id === 'confirm-delete-${t.milk}-cancel'`);
-    assert.equal(await b.eval(`document.getElementById('check-${t.coffee}').closest('[inert]') !== null`), true, "nothing behind it takes a key");
+    await b.key(" ");                                     // the X posts Delete: no confirm
+    await b.until(`document.getElementById('task-${t.milk}') === null`);
+    assert.equal(await b.eval(`document.querySelector('dialog') === null`), true, "no confirm");
+    await b.until(`document.activeElement?.id === 'undo-${t.milk}'`);
+    assert.equal(await b.eval(`document.getElementById('removed-${t.milk}').textContent`), "Task removedUndo");
+    assert.equal(await b.eval(`${undoOf(t.milk)}.getAttribute('aria-label')`), "Undo remove: Milk");
+    assert.deepEqual(await rowsOf(), ["Bread", "Coffee beans"]);
+    await pictures("c-task-removed");
+    await b.key("Enter");                                 // Undo posts Restore
+    await b.until(`document.getElementById('task-${t.milk}') !== null`);
+    await b.until(`document.activeElement?.id === 'check-${t.milk}'`);
+    assert.equal(await b.eval(`${undoOf(t.milk)} === null`), true);
+    assert.deepEqual(await rowsOf(), ["Milk", "Bread", "Coffee beans"], "back in its place");
+    await pictures("c-task-back");
+    // a done task: checked, removed, back checked
+    await b.eval(`document.getElementById('check-${t.bread}').focus()`);
+    await b.key(" ");
+    await b.until(checked(t.bread));
     await b.key("Tab");
-    assert.equal(await focused(), `confirm-delete-${t.milk}-yes`);
-    // The redraw behind it. Nothing on the page can ask for the piece while a confirm is open (the guard holds one call
-    // at a time and the rest of the piece is inert), so Coffee beans is completed elsewhere, as in a second tab, and the
-    // piece is asked for again through fixi, naming the open confirm, as anything that redraws it must.
-    await b.eval(`${dialog}.kept = true`);
-    await b.eval(`fetch('/tasks/${t.coffee}/complete?list=${L}', { method: 'POST' }).then((r) => r.ok)`);
-    await b.eval(`(() => { const x = document.createElement('button'); x.id = 'redraw'; x.setAttribute('fx-action', '/lists/${L}/tasks?confirm=${t.milk}');
-      x.setAttribute('fx-target', '#tasks-${L}'); x.setAttribute('fx-swap', 'morph'); document.body.append(x); })()`);
-    await b.until(`document.getElementById('redraw').__fixi`);
-    await b.eval(`document.getElementById('redraw').click()`);
+    assert.equal(await focused(), `delete-${t.bread}`);
+    await b.key(" ");
+    await b.until(`document.activeElement?.id === 'undo-${t.bread}'`);
+    await b.key(" ");
+    await b.until(`document.activeElement?.id === 'check-${t.bread}'`);
+    assert.equal(await b.eval(checked(t.bread)), true, "done still");
+    assert.deepEqual(await rowsOf(), ["Milk", "Bread", "Coffee beans"]);
+    void L;
+  } finally { await srv.close(); }
+});
+
+test("(c2) the Undo is gone after any other action", { skip }, async () => {
+  const { t, srv } = await page();
+  try {
+    await b.eval(`document.getElementById('delete-${t.milk}').focus()`);
+    await b.key(" ");
+    await b.until(`document.activeElement?.id === 'undo-${t.milk}'`);
+    await b.eval(`document.getElementById('check-${t.coffee}').focus()`);
+    await b.key(" ");
     await b.until(checked(t.coffee));
-    await b.until(`!document.getElementById('redraw').disabled`);
-    assert.equal(await b.eval(`${dialog}.open && ${dialog}.kept === true`), true, "the same dialog, still open");
-    assert.equal(await focused(), `confirm-delete-${t.milk}-yes`);
-    assert.equal(await b.eval(`document.getElementById('confirm-delete-${t.milk}-yes').disabled`), false);
-    await b.eval(`document.getElementById('redraw').remove()`);
-    await pictures("c-dialog-kept-open");
-    await b.key("Tab", true);
-    assert.equal(await focused(), `confirm-delete-${t.milk}-cancel`);
-    await b.key("Enter");                                 // Cancel asks for the piece with no confirm open
-    await b.until(`${dialog} === null`);
-    await b.until(`document.activeElement?.id === 'delete-${t.milk}'`);
-    assert.equal(await b.eval(`document.getElementById('check-${t.coffee}').closest('[inert]') === null`), true);
-    assert.deepEqual(await b.eval(`[...document.querySelectorAll('li > span')].map((s) => s.textContent)`), ["Milk", "Bread", "Coffee beans"]);
+    assert.equal(await b.eval(`${undoOf(t.milk)} === null && document.getElementById('removed-${t.milk}') === null`), true);
+    await b.until(`document.activeElement?.id === 'check-${t.coffee}'`);   // once fixi's view transition has finished
+    assert.deepEqual(await rowsOf(), ["Bread", "Coffee beans"]);
   } finally { await srv.close(); }
 });
 
@@ -148,39 +161,64 @@ test("(d) with script off, every action still works by a full page load", { skip
     await b.loadOf(() => b.key(" "));
     assert.equal(await b.eval(checked(t.milk)), false, "Reopen");
     await b.eval(`document.getElementById('delete-${t.bread}').focus()`);
-    await b.loadOf(() => b.key(" "));                     // the X loads the page with Bread's confirm open
-    assert.equal(await b.eval(`${confirmOf(t.bread)}?.open`), true);
-    assert.equal(await focused(), `confirm-delete-${t.bread}-cancel`, "the browser's own autofocus, on load");
-    await b.loadOf(() => b.key(" "));                     // Cancel
-    assert.equal(await b.eval(`${confirmOf(t.bread)} === null`), true);
-    assert.equal(await focused(), `delete-${t.bread}`, "focus back on the X");
+    await b.loadOf(() => b.key(" "));                     // the X posts Delete; the page loads with Bread's Undo
+    assert.deepEqual(await rows(), ["Milk", "Coffee beans", "Eggs"]);
+    assert.equal(await focused(), `undo-${t.bread}`, "the browser's own autofocus, on load");
+    await b.loadOf(() => b.key(" "));                     // Undo
+    assert.deepEqual(await rows(), ["Milk", "Bread", "Coffee beans", "Eggs"]);
+    assert.equal(await focused(), `check-${t.bread}`, "focus on the task brought back");
+    assert.equal(await b.eval(`${undoOf(t.bread)} === null`), true);
+    await b.eval(`document.getElementById('delete-${t.bread}').focus()`);
     await b.loadOf(() => b.key(" "));
-    await b.key("Tab");
-    assert.equal(await focused(), `confirm-delete-${t.bread}-yes`);
-    await b.loadOf(() => b.key(" "));                     // Delete
+    await b.eval(`document.getElementById('check-${t.milk}').focus()`);
+    await b.loadOf(() => b.key(" "));                     // any other action: the Undo is gone
+    assert.equal(await b.eval(`${undoOf(t.bread)} === null`), true);
     assert.deepEqual(await rows(), ["Milk", "Coffee beans", "Eggs"]);
   } finally { await b.scriptOff(false); await srv.close(); }
 });
 
-test("(e) opening a confirm costs one round trip, timed on the local server", { skip }, async (ctx) => {
+test("(e) removing a task costs one round trip, timed on the local server", { skip }, async (ctx) => {
   const { t, srv } = await page();
   try {
     const trips: number[] = []; const shown: number[] = [];
     for (let i = 0; i < 7; i++) {
       await b.eval(`performance.clearResourceTimings()`);
       await b.eval(`document.getElementById('delete-${t.bread}').focus()`);
-      await b.eval(`window.__t0 = performance.now(); new MutationObserver((_, o) => { const d = document.getElementById('confirm-delete-${t.bread}');
-        if (d?.open) { window.__shown = performance.now() - window.__t0; o.disconnect(); } }).observe(document.body, { subtree: true, childList: true, attributes: true })`);
+      await b.eval(`window.__t0 = performance.now(); new MutationObserver((_, o) => { if (document.getElementById('undo-${t.bread}')) {
+        window.__shown = performance.now() - window.__t0; o.disconnect(); } }).observe(document.body, { subtree: true, childList: true })`);
       await b.key(" ");
-      await b.until(`${confirmOf(t.bread)}?.open && document.activeElement?.id === 'confirm-delete-${t.bread}-cancel'`);
+      await b.until(`document.activeElement?.id === 'undo-${t.bread}'`);
       const asked = await b.eval<[string, number][]>(`performance.getEntriesByType('resource').filter((e) => e.initiatorType === 'fetch').map((e) => [e.name, e.duration])`);
       assert.equal(asked.length, 1, "one request");
-      assert.match(asked[0][0], new RegExp(`/tasks\\?confirm=${t.bread}$`));
+      assert.match(asked[0][0], new RegExp(`/tasks/${t.bread}/delete\\?list=`));
       trips.push(asked[0][1]); shown.push(await b.eval<number>("window.__shown"));
-      await b.key("Enter");                               // Cancel, to open it again
-      await b.until(`${confirmOf(t.bread)} === null && document.activeElement?.id === 'delete-${t.bread}'`);
+      await b.key("Enter");                               // Undo, to remove it again
+      await b.until(`document.activeElement?.id === 'check-${t.bread}'`);
     }
     const mid = (xs: number[]) => [...xs].sort((x, y) => x - y)[xs.length >> 1].toFixed(1);
-    ctx.diagnostic(`opening a confirm, 7 times: one request each; the round trip ${mid(trips)} ms (median; ${trips.map((x) => x.toFixed(1)).join(", ")}); key to dialog shown ${mid(shown)} ms (median; ${shown.map((x) => x.toFixed(1)).join(", ")})`);
+    ctx.diagnostic(`removing a task, 7 times: one request each; the round trip ${mid(trips)} ms (median; ${trips.map((x) => x.toFixed(1)).join(", ")}); key to Undo shown ${mid(shown)} ms (median; ${shown.map((x) => x.toFixed(1)).join(", ")})`);
   } finally { await srv.close(); }
+});
+
+test("(f) where the device hovers the X shows on its row's hover or focus; where it does not, always", { skip }, async () => {
+  const { t, srv } = await page();
+  const opacity = (id: string) => `getComputedStyle(document.getElementById('delete-${id}')).opacity`;
+  try {
+    await b.hover(true);
+    await b.mouse(0, 0);
+    await b.until(`${opacity(t.milk)} === '0' && ${opacity(t.bread)} === '0'`);
+    const r = await b.eval<{ x: number; y: number }>(`(() => { const r = document.getElementById('task-${t.bread}').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    await b.mouse(r.x, r.y);
+    await b.until(`${opacity(t.bread)} === '1' && ${opacity(t.milk)} === '0'`);
+    await pictures("f-x-on-hover");
+    await b.hover(true); await b.mouse(0, 0);
+    await b.eval(`document.getElementById('check-${t.milk}').focus()`);  // focus in the row shows its X
+    await b.until(`${opacity(t.milk)} === '1' && ${opacity(t.bread)} === '0'`);
+    await b.key("Tab");
+    assert.equal(await focused(), `delete-${t.milk}`, "a hidden X still takes focus in the row's order");
+    await b.until(`${opacity(t.milk)} === '1'`);
+    await b.eval(`document.activeElement.blur()`);
+    await b.hover(false);                                 // a touch screen
+    await b.until(`${opacity(t.milk)} === '1' && ${opacity(t.bread)} === '1' && ${opacity(t.coffee)} === '1'`);
+  } finally { await b.hover(true); await srv.close(); }
 });

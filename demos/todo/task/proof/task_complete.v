@@ -12,7 +12,8 @@ Require Import hydra.core.lib.equality hydra.core.lib.lists hydra.core.lib.logic
 Require Import grace.task grace.task_seam grace.task_service.
 Require Import task_equality task_statements.
 
-(* The statement as the first proof wrote it by hand. *)
+(* The statement as the first proof wrote it by hand, with one hypothesis added when Task gained [Restore]
+   (8cb0c028): the task is not removed, since a removed task answers [Not Known] first (Operation 15). *)
 Definition complete_refuses_a_task_not_pending_by_hand : Prop :=
   forall (rt : grace.task_seam.Runtime) (rd : grace.task_seam.Read)
          (taskId completer : string) (before after : list grace.task.Task) (t : grace.task.Task),
@@ -22,13 +23,14 @@ Definition complete_refuses_a_task_not_pending_by_hand : Prop :=
     read_tasks rd = before ++ t :: after ->
     Forall (fun r => task_taskId r <> taskId) before ->
     task_taskId t = taskId ->
+    task_removedAt t = None ->
     task_state t <> grace.task.TaskState_Pending tt ->
     grace.task_service.complete rt rd taskId completer
       = inl (grace.task_seam.CompleteRejection_NotPending tt).
 
 Theorem complete_refuses_a_task_not_pending : complete_refuses_a_task_not_pending_by_hand.
 Proof.
-  intros rt rd taskId completer before after t Hblank Hmal Hid Htasks Hbefore Htid Hstate.
+  intros rt rd taskId completer before after t Hblank Hmal Hid Htasks Hbefore Htid Hrem Hstate.
   assert (Hfind : hydra.core.lib.lists.find
                     (fun r => hydra.core.lib.equality.equal (task_taskId r) taskId)
                     (read_tasks rd) = Some t).
@@ -46,6 +48,7 @@ Proof.
   unfold grace.task_service.complete, hydra.core.lib.logic.ifElse.
   rewrite Hblank, Hmal, Hid.
   cbv beta. rewrite Hfind. unfold hydra.core.lib.optionals.match_.
+  unfold hydra.core.lib.optionals.isGiven. rewrite Hrem. cbv beta iota.
   rewrite Hdone. reflexivity.
 Qed.
 
@@ -54,7 +57,7 @@ Qed.
    the task is not pending; the line that turned "not pending" into "done" became `exact Hstate`. *)
 Theorem operation_16_by_the_first_script : task_statements.operation_16.
 Proof.
-  intros rt rd taskId completer before after t Hblank Hmal Hid Htasks Hbefore Htid Hstate.
+  intros rt rd taskId completer before after t Hblank Hmal Hid Htasks Hbefore Htid Hrem Hstate.
   assert (Hfind : hydra.core.lib.lists.find
                     (fun r => hydra.core.lib.equality.equal (task_taskId r) taskId)
                     (read_tasks rd) = Some t).
@@ -72,6 +75,7 @@ Proof.
   unfold grace.task_service.complete, hydra.core.lib.logic.ifElse.
   rewrite Hblank, Hmal, Hid.
   cbv beta. rewrite Hfind. unfold hydra.core.lib.optionals.match_.
+  unfold hydra.core.lib.optionals.isGiven. rewrite Hrem. cbv beta iota.
   rewrite Hdone. reflexivity.
 Qed.
 
@@ -84,8 +88,8 @@ Proof.
              s <> grace.task.TaskState_Pending tt <-> s = grace.task.TaskState_Done tt).
   { intros [[] | []]; split; intro H; congruence. }
   unfold task_statements.operation_16, complete_refuses_a_task_not_pending_by_hand.
-  split; intros H rt rd taskId completer before after t H1 H2 H3 H4 H5 H6 H7;
-    apply (H rt rd taskId completer before after t H1 H2 H3 H4 H5 H6); apply Hs; exact H7.
+  split; intros H rt rd taskId completer before after t H1 H2 H3 H4 H5 H6 Hr H7;
+    apply (H rt rd taskId completer before after t H1 H2 H3 H4 H5 H6 Hr); apply Hs; exact H7.
 Qed.
 
 Print Assumptions complete_refuses_a_task_not_pending.

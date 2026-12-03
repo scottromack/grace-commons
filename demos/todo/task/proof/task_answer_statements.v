@@ -8,7 +8,7 @@ Require Import host_laws.
 
 (* Invariant 6.1: Two tasks in one list's active set MUST NOT share a normalized description. Owed by the atom's invariants: a later form proves that every action keeps it. *)
 Definition invariant_6_1 (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) : Prop :=
-  forall a b : grace.task.Task, In a (grace.task_seam.read_tasks reads) -> In b (grace.task_seam.read_tasks reads) -> grace.task.task_listId a = grace.task.task_listId b -> grace.task.task_state a = (grace.task.TaskState_Pending tt) -> grace.task.task_state b = (grace.task.TaskState_Pending tt) -> grace.task_seam.runtime_normalize rt (grace.task.task_description a) = grace.task_seam.runtime_normalize rt (grace.task.task_description b) -> a = b.
+  forall a b : grace.task.Task, In a (grace.task_seam.read_tasks reads) -> In b (grace.task_seam.read_tasks reads) -> grace.task.task_listId a = grace.task.task_listId b -> grace.task.task_state a = (grace.task.TaskState_Pending tt) -> grace.task.task_state b = (grace.task.TaskState_Pending tt) -> grace.task.task_removedAt a = None -> grace.task.task_removedAt b = None -> grace.task_seam.runtime_normalize rt (grace.task.task_description a) = grace.task_seam.runtime_normalize rt (grace.task.task_description b) -> a = b.
 
 (* Operation 4: IF the normalized description matches a task in the active set of the list id the call carries THEN [Add] MUST answer that task's task id. *)
 Definition operation_4 : Prop :=
@@ -30,6 +30,7 @@ Definition operation_4 : Prop :=
     In that (grace.task_seam.read_tasks reads) ->
     grace.task.task_listId that = listId ->
     grace.task.task_state that = (grace.task.TaskState_Pending tt) ->
+    grace.task.task_removedAt that = None ->
     grace.task_seam.runtime_normalize rt (grace.task_seam.runtime_normalize rt description) = grace.task_seam.runtime_normalize rt (grace.task.task_description that) ->
     exists out : grace.task_seam.AddOutcome,
       grace.task_service.add rt reads listId description = inr out /\
@@ -46,6 +47,8 @@ Definition operation_10 : Prop :=
     grace.task_seam.read_tasks reads = before ++ task :: after ->
     Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
     grace.task.task_taskId task = taskId ->
+    (* not Operation 7: no task EXISTS for the task id OR the task is removed *)
+    grace.task.task_removedAt task = None ->
     (* not Operation 8: the task state EQUALS done *)
     grace.task.task_state task <> (grace.task.TaskState_Done tt) ->
     (* not Operation 32: the task state EQUALS pending AND the normalized new description DOES NOT EQUAL the task's description AND the normalized new description EQUALS blank *)
@@ -55,7 +58,7 @@ Definition operation_10 : Prop :=
     (* not Operation 34: the task state EQUALS pending AND the new description is malformed *)
     ~ (grace.task.task_state task = (grace.task.TaskState_Pending tt) /\ grace.task_seam.runtime_isMalformed rt newDescription = true) ->
     (* not Operation 9: the task state EQUALS pending AND the normalized new description matches another task in the active set of the task's list *)
-    ~ (grace.task.task_state task = (grace.task.TaskState_Pending tt) /\ (exists o : grace.task.Task, In o (grace.task_seam.read_tasks reads) /\ grace.task.task_listId o = grace.task.task_listId task /\ grace.task.task_state o = (grace.task.TaskState_Pending tt) /\ grace.task.task_taskId o <> grace.task.task_taskId task /\ grace.task_seam.runtime_normalize rt (grace.task_seam.runtime_normalize rt newDescription) = grace.task_seam.runtime_normalize rt (grace.task.task_description o))) ->
+    ~ (grace.task.task_state task = (grace.task.TaskState_Pending tt) /\ (exists o : grace.task.Task, In o (grace.task_seam.read_tasks reads) /\ grace.task.task_listId o = grace.task.task_listId task /\ grace.task.task_state o = (grace.task.TaskState_Pending tt) /\ grace.task.task_removedAt o = None /\ grace.task.task_taskId o <> grace.task.task_taskId task /\ grace.task_seam.runtime_normalize rt (grace.task_seam.runtime_normalize rt newDescription) = grace.task_seam.runtime_normalize rt (grace.task.task_description o))) ->
     (* Operation 10: the task state EQUALS pending AND the normalized new description EQUALS the task's description AND the new description the call carries DOES NOT EXCEED the description cap AND the new description is not malformed *)
     grace.task.task_state task = (grace.task.TaskState_Pending tt) ->
     (grace.task_seam.runtime_normalize rt newDescription) = grace.task.task_description task ->
@@ -66,16 +69,19 @@ Definition operation_10 : Prop :=
       (* Operation 10: the call answers ok *)
       grace.task_seam.editOutcome_answer out = "ok"%string.
 
-(* Operation 51: [Delete List Tasks] MUST answer ok. *)
+(* Operation 51: [Delete List Tasks] MUST answer the task id of EVERY task the call takes out, in order of addition instant, earliest first, then by task id ascending (Execution Contract Read 5, Execution Contract Logic confinement 10). *)
 Definition operation_51 : Prop :=
   forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string),
     (* an admitted call *)
+    (* not Operation 59: the list id is malformed *)
+    grace.task_seam.runtime_isMalformed rt listId = false ->
     exists out : grace.task_seam.DeleteListTasksOutcome,
       grace.task_service.deleteListTasks rt reads listId = inr out /\
-      (* Operation 51: the call answers ok *)
-      grace.task_seam.deleteListTasksOutcome_answer out = "ok"%string.
+      (* Operation 51: the task ids answered are those of the tasks the call takes out, every one; their order is the generated tests' *)
+      (forall t : grace.task.Task, In t (grace.task_seam.read_tasks reads) -> grace.task.task_listId t = listId -> In (grace.task.task_taskId t) (grace.task_seam.deleteListTasksOutcome_answer out)) /\
+      (forall k : string, In k (grace.task_seam.deleteListTasksOutcome_answer out) -> exists t : grace.task.Task, In t (grace.task_seam.read_tasks reads) /\ grace.task.task_listId t = listId /\ grace.task.task_taskId t = k).
 
-(* Operation 59: IF the list id is malformed THEN [Delete List Tasks] MUST answer ok (Execution Contract Input 3). *)
+(* Operation 59: IF the list id is malformed THEN [Delete List Tasks] MUST answer no task ids (Execution Contract Input 3). *)
 Definition operation_59 : Prop :=
   forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string),
     (* an admitted call *)
@@ -83,10 +89,10 @@ Definition operation_59 : Prop :=
     grace.task_seam.runtime_isMalformed rt listId = true ->
     exists out : grace.task_seam.DeleteListTasksOutcome,
       grace.task_service.deleteListTasks rt reads listId = inr out /\
-      (* Operation 59: the call answers ok *)
-      grace.task_seam.deleteListTasksOutcome_answer out = "ok"%string.
+      (* Operation 59: the call answers no task ids *)
+      (grace.task_seam.deleteListTasksOutcome_answer out) = nil.
 
-(* Operation 28: IF the window the call carries or takes is not malformed THEN [Read] MUST answer EVERY pending task that carries the list id the call carries. *)
+(* Operation 28: IF the window the call carries or takes is not malformed THEN [Read] MUST answer EVERY pending task that carries the list id the call carries AND carries no removal instant. *)
 Definition operation_28 : Prop :=
   forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string) (window : string),
     (* an admitted call *)
@@ -96,8 +102,8 @@ Definition operation_28 : Prop :=
     grace.task_seam.runtime_isMalformedWindow rt (if grace.task_seam.runtime_isBlank rt window then grace.task_seam.runtime_defaultWindow rt else window) = false ->
     exists out : grace.task_seam.ReadOutcome,
       grace.task_service.read rt reads listId window = inr out /\
-      (* Operation 28: every pending task that carries the list id the read holds is among the tasks the call answers *)
-      (forall t : grace.task.Task, In t (grace.task_seam.read_tasks reads) -> grace.task.task_state t = (grace.task.TaskState_Pending tt) -> grace.task.task_listId t = listId -> In t (grace.task_seam.readOutcome_answer out)).
+      (* Operation 28: every pending task that carries the list id AND carries no removal instant the read holds is among the tasks the call answers *)
+      (forall t : grace.task.Task, In t (grace.task_seam.read_tasks reads) -> grace.task.task_removedAt t = None -> grace.task.task_state t = (grace.task.TaskState_Pending tt) -> grace.task.task_listId t = listId -> In t (grace.task_seam.readOutcome_answer out)).
 
 (* Operation 29: IF [Read] answers a task THEN [Read] MUST answer the task's task id, list id, description, task state, addition instant, last edit instant, completion instant AND completer. *)
 Definition operation_29 : Prop :=
@@ -109,24 +115,25 @@ Definition operation_29 : Prop :=
     | inl _ => True
     end.
 
-(* Operation 45: IF the window the call carries or takes is not malformed AND a done task carries the list id the call carries AND the task's completion instant DOES NOT PRECEDE the window start THEN [Read] MUST answer the task. *)
+(* Operation 45: IF the window the call carries or takes is not malformed AND a done task carries the list id the call carries AND the task's removal instant EQUALS blank AND the task's completion instant DOES NOT PRECEDE the window start THEN [Read] MUST answer the task. *)
 Definition operation_45 : Prop :=
   forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string) (window : string) (t : grace.task.Task),
     (* an admitted call *)
     (* the host owes it: Shared vocabulary Term malformed, cited by the page: a blank input is not malformed *)
     host_laws.blank_not_malformed (grace.task_seam.runtime_isBlank rt) (grace.task_seam.runtime_isMalformedWindow rt) ->
-    (* Operation 45: the window the call carries or takes is not malformed AND a done task carries the list id the call carries AND the task's completion instant DOES NOT PRECEDE the window start *)
+    (* Operation 45: the window the call carries or takes is not malformed AND a done task carries the list id the call carries AND the task's removal instant EQUALS blank AND the task's completion instant DOES NOT PRECEDE the window start *)
     grace.task_seam.runtime_isMalformedWindow rt (if grace.task_seam.runtime_isBlank rt window then grace.task_seam.runtime_defaultWindow rt else window) = false ->
     In t (grace.task_seam.read_tasks reads) ->
     grace.task.task_listId t = listId ->
     grace.task.task_state t = (grace.task.TaskState_Done tt) ->
+    grace.task.task_removedAt t = None ->
     (exists c : string, grace.task.task_completedAt t = Some c /\ hydra.core.lib.ordering.lt (grace.task_seam.runtime_instantKey rt c) (grace.task_seam.runtime_instantKey rt (grace.task_seam.runtime_instantMinus rt (grace.task_seam.read_now reads) (if grace.task_seam.runtime_isBlank rt window then grace.task_seam.runtime_defaultWindow rt else window))) = false) ->
     exists out : grace.task_seam.ReadOutcome,
       grace.task_service.read rt reads listId window = inr out /\
       (* Operation 45: the task is among the tasks the call answers *)
       In t (grace.task_seam.readOutcome_answer out).
 
-(* Operation 47: IF no task carries the list id the call carries THEN [Read] MUST answer no tasks. *)
+(* Operation 47: IF no task carries the list id the call carries THEN [Read] MUST answer no tasks (Execution Contract Query 5). *)
 Definition operation_47 : Prop :=
   forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string) (window : string),
     (* an admitted call *)
@@ -167,7 +174,7 @@ Definition operation_55 : Prop :=
       grace.task.task_addedAt (grace.task_seam.readTaskOutcome_answer out) = grace.task.task_addedAt task /\
       grace.task.task_state (grace.task_seam.readTaskOutcome_answer out) = grace.task.task_state task.
 
-(* Operation 57: [Read Task] MUST answer EVERY last edit instant, completion instant AND completer the task carries. *)
+(* Operation 57: [Read Task] MUST answer EVERY last edit instant, completion instant, completer AND removal instant the task carries. *)
 Definition operation_57 : Prop :=
   forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (before after : list grace.task.Task) (task : grace.task.Task),
     (* an admitted call *)
@@ -179,7 +186,8 @@ Definition operation_57 : Prop :=
     grace.task_seam.runtime_isMalformed rt taskId = false ->
     exists out : grace.task_seam.ReadTaskOutcome,
       grace.task_service.readTask rt reads taskId = inr out /\
-      (* Operation 57: the answer carries the last edit instant, completion instant, completer of the task the call addresses *)
+      (* Operation 57: the answer carries the last edit instant, completion instant, completer, removal instant of the task the call addresses *)
       grace.task.task_lastEditedAt (grace.task_seam.readTaskOutcome_answer out) = grace.task.task_lastEditedAt task /\
       grace.task.task_completedAt (grace.task_seam.readTaskOutcome_answer out) = grace.task.task_completedAt task /\
-      grace.task.task_completedBy (grace.task_seam.readTaskOutcome_answer out) = grace.task.task_completedBy task.
+      grace.task.task_completedBy (grace.task_seam.readTaskOutcome_answer out) = grace.task.task_completedBy task /\
+      grace.task.task_removedAt (grace.task_seam.readTaskOutcome_answer out) = grace.task.task_removedAt task.

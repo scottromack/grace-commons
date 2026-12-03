@@ -51,6 +51,8 @@ Definition operation_16 : Prop :=
     grace.task_seam.read_tasks reads = before ++ task :: after ->
     Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) before ->
     grace.task.task_taskId task = taskId ->
+    (* not Operation 15: no task EXISTS for the task id OR the task is removed *)
+    grace.task.task_removedAt task = None ->
     (* Operation 16: the task state EQUALS done *)
     grace.task.task_state task = (grace.task.TaskState_Done tt) ->
     grace.task_service.complete rt reads taskId completer = inl (grace.task_seam.CompleteRejection_NotPending tt)."""
@@ -74,11 +76,17 @@ def main() -> int:
             "Operation 8", "Operation 9", "Operation 32", "Operation 33", "Operation 34", "Operation 15",
             "Operation 16", "Operation 42", "Operation 43", "Operation 18", "Operation 54", "Operation 58",
             "Operation 61", "Operation 62", "Operation 63", "Operation 64",
-            "Description 4", "Description 5", "Description 9"}
-    check("the form takes Task's 25 refusal rules", set(by) == want and not unstated, (sorted(by), unstated))
+            "Description 4", "Description 5", "Description 9",
+            # Restore's, and the second arm of each `no task EXISTS ... OR the task is removed` guard, stated apart
+            "Operation 69", "Operation 70", "Operation 71", "Operation 72",
+            "Operation 7 (found)", "Operation 15 (found)", "Operation 18 (found)", "Operation 61 (found)"}
+    check("the form takes Task's 29 refusal rules as 33 statements", set(by) == want and not unstated,
+          (sorted(by), unstated))
     others = {o["label"]: o["form"] for o in pr.others}
     check("what no form takes yet: a rule of several obligations and one the resolver stops at",
-          others == {"Operation 44": "several obligations", "Identity 4": "not resolved"}, others)
+          others == {"Operation 44": "several obligations", "Identity 4": "not resolved",
+                     "Operation 75": "[Action] MUST carry <effect>", "Operation 76": "[Action] MUST carry <effect>"},
+          others)
 
     # Operation 16, whole: the statement the first proof's script proves
     check("Operation 16's statement", by["Operation 16"].text == OPERATION_16, by["Operation 16"].text)
@@ -129,20 +137,15 @@ def main() -> int:
     # two fields with blank) and 67 (every field but three left as it was), stated since `proof: what the host owes is
     # stated; Read's rules; Task with Reopen`
     eff, eff_un = pr.run_effects()
-    check("the effect form states its 18 rules as 22 statements, none stopped",
-          len(pr.effects) == 18 and len(eff) == 22 and not eff_un, ([s.label for s in eff], eff_un))
+    check("the effect form states its 20 rules as 25 statements, none stopped",
+          len(pr.effects) == 20 and len(eff) == 25 and not eff_un, ([s.label for s in eff], eff_un))
     s66 = next(s for s in eff if s.label == "Operation 66")
     check("a replace of two optional fields with blank: every task written carries None in each, one written at least",
           "grace.task.task_completedAt w = None)" in s66.text and "grace.task.task_completedBy w = None)" in s66.text
           and "(exists w : grace.task.Task, In (grace.task_seam.Write_Record w)" in s66.text, s66.text)
-    # Operation 67 as Final Critique 24 wrote it (20c5c80a, which named task state among the fields Reopen changes; at
-    # the pin the rule left task state too, which the printed reopen does not). Read at that commit, not live: the live
-    # page has moved on (Restore, 2026-12-03, a Term active set the printer does not read yet) ahead of its build.
-    fc24 = ROOT / "build" / "built-page" / "20c5c80a" / "atoms" / "task.idd"
-    fc24.parent.mkdir(parents=True, exist_ok=True)
-    fc24.write_text(subprocess.run(["git", "-C", str(ROOT), "show", "20c5c80a:library/atoms/task.idd"], capture_output=True,
-                                   text=True, check=True).stdout, encoding="utf-8")
-    live = RS.Printer(fc24, pretest(fc24), PRINTED)
+    # the page as it stands, which the build of Restore (unit `build: Task takes Restore, and the screen offers Undo`)
+    # brought the demo to: the proof folder is printed from it
+    live = RS.Printer(LIVE, pretest(LIVE), PRINTED)
     leff_live, _ = live.run_effects()
     s67 = next(s for s in leff_live if s.label == "Operation 67")
     check("every field but the three named left: each other field of every task written is the addressed task's",
@@ -198,9 +201,9 @@ def main() -> int:
     nots, nots_un = pr.run_form(pr.nots, pr.frame_statement)
     f56 = next(s for s in nots if s.label == "Operation 56")
     f46 = next(s for s in nots if s.label == "Operation 46")
-    check("the frame form states six over every call, Read's Operation 30 and 46 among them",
+    check("the frame form states seven over every call, Read's Operation 30, 46 and 68 among them",
           sorted(s.label for s in nots) == ["Operation 12", "Operation 30", "Operation 46", "Operation 52", "Operation 56",
-                                            "Operation 60"]
+                                            "Operation 60", "Operation 68"]
           and "| inl _ => True" in f56.text and "readTaskOutcome_writes out = nil" in f56.text and not nots_un,
           (f56.text, nots_un))
     check("Operation 46: a done task whose completion instant precedes the window start is not answered, no law taken",
@@ -309,10 +312,10 @@ def main() -> int:
     tinv = RS.Invariants(live)
     tkept, tkept_un = tinv.run({n for s in lans_live for n in s.owed})
     tmod = tinv.module(tkept)
-    check("Task: 30 statements, five invariants by each of the six actions that write",
-          len(tkept) == 30 and sorted({s.label for s in tkept}) == ["Identity 5", "Invariant 6.1", "Invariant 7.1",
+    check("Task: 35 statements, five invariants by each of the seven actions that write",
+          len(tkept) == 35 and sorted({s.label for s in tkept}) == ["Identity 5", "Invariant 6.1", "Invariant 7.1",
                                                                    "Invariant 7.2", "Invariant 7.3"]
-          and {s.action for s in tkept} == {"Add", "Edit", "Complete", "Reopen", "Delete", "Delete List Tasks"},
+          and {s.action for s in tkept} == {"Add", "Edit", "Complete", "Reopen", "Delete", "Restore", "Delete List Tasks"},
           sorted({(s.label, s.action) for s in tkept}))
     check("an invariant the answers take as owed is read from their module, not printed twice",
           "Require Import task_answer_statements." in tmod and "Definition invariant_6_1 " not in tmod

@@ -81,6 +81,7 @@ const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
   "delete task": (c) => [c.input["task id"]],
   "complete": (c) => [c.input["task id"], c.caller],
   "reopen task": (c) => [c.input["task id"]],
+  "restore task": (c) => [c.input["task id"]],
   "sign out": (c) => [c.session, c.caller, "signed out"],
   "delete list": (c) => [c.input["list id"]],
   // sign in: Find By Email of the email; Verify of the actor id it answers, `password` and the password; Issue of the
@@ -187,7 +188,8 @@ const AFTER: Record<string, (c: Ctx, i: number, call: (a: string, x: string, arg
 // AI-built: the on end calls that follow an ending (Bonds Key 3), as the page's Bonds prose names them for the slice.
 // Form that replaces it: the on end calls read from the atoms' own need and offer lines (step 3 of the unit).
 const ON_END: Record<string, (id: string) => [string, string, unknown[]][]> = {
-  "Task Delete": (id) => [["Ordering", "Remove Item Everywhere", [id]]],
+  // (no "Task Delete": since Restore, Task's Delete removes a task and keeps its place, and ends no task id; the
+  // delete task row says no on end call follows)
   "List Delete List": (id) => [["Task", "Delete List Tasks", [id]], ["Ordering", "Remove List Sequence", [id]]],
   // Credential's Revoke and Rotate end a credential; Session's Revoke Sessions For Credential follows in the same
   // transaction (Bonds Key 3; App permission 10 names it for a Revoke outside an action's flow)
@@ -236,7 +238,11 @@ export async function act(store: Store, deps: Deps, action: string, session: str
         const ans = read[key];
         if (w.answers?.arm && ans?.tag === w.answers.arm) refuse(k.refusal.replace(/-(.)/g, (_: string, x: string) => x.toUpperCase()));
         if (w["answers not"]) {
-          const hit = (ans as any[]).find((r) => r.taskId === input["task id"]);
+          // a read of the list answers its tasks (App check 7); Task's Read Task answers one task, which must carry the
+          // list id the call carries (App check 18, restore task)
+          const one = !Array.isArray(ans);
+          const hit = (one ? (ans ? [ans] : []) : (ans as any[])).find((r: any) => r?.taskId === input["task id"]
+            && (!one || w["answers not"]["record carrying"] !== "list id" || r.listId === input["list id"]));
           if (!hit) refuse("notKnown");
           read[k.rule.replace("7", "1")] = hit;   // App check 1's read: the task it answers
         }

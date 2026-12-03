@@ -11,7 +11,21 @@ Require Import task_equality refusal_form task_refusals call_form task_answer_st
 Import ListNotations.
 
 Theorem operation_10_holds : task_answer_statements.operation_10. Proof. call_form. Qed.
-Theorem operation_51_holds : task_answer_statements.operation_51. Proof. call_form. Qed.
+(* Operation 51 (Delete List Tasks' answered ids), by a proof of its own: the ids are the map of the taken tasks,
+   sorted twice, and a sort keeps every member (in_sortBy); the order itself is the generated tests'. *)
+Theorem operation_51_holds : task_answer_statements.operation_51.
+Proof.
+  hnf; intros rt reads listId Hm.
+  unfold grace.task_service.deleteListTasks, hydra.core.lib.logic.ifElse. cbv beta zeta. rewrite Hm.
+  eexists; split; [reflexivity |]. cbn [grace.task_seam.deleteListTasksOutcome_answer].
+  unfold hydra.core.lib.lists.map, hydra.core.lib.lists.filter, hydra.core.lib.equality.equal.
+  split.
+  - intros t Hin Hl. apply in_map_iff. exists t. split; [reflexivity |].
+    rewrite !in_sortBy. apply filter_In. split; [exact Hin | apply equal_means; exact Hl].
+  - intros k Hk. apply in_map_iff in Hk. destruct Hk as [t [Hk Ht]].
+    rewrite !in_sortBy in Ht. apply filter_In in Ht. destruct Ht as [Hin Hp].
+    exists t. split; [exact Hin |]. split; [apply equal_means; exact Hp | exact Hk].
+Qed.
 Theorem operation_59_holds : task_answer_statements.operation_59. Proof. call_form. Qed.
 Theorem operation_55_holds : task_answer_statements.operation_55. Proof. call_form. Qed.
 Theorem operation_57_holds : task_answer_statements.operation_57. Proof. call_form. Qed.
