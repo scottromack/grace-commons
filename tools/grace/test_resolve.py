@@ -258,6 +258,14 @@ def main() -> int:
     rc, _ = R.row_calls("Ordering's Move Item (App check 1), counted in the sequence Ordering's Read Order gives", alx.atoms)
     check("a call named in a noun's relative clause is no call of the row", [(c.atom, c.action) for c in rc]
           == [("Ordering", "Move Item")], rc)
+    rs = alx.actions["request sign up"].calls
+    rr = alx.actions["request reset"].calls
+    check("a branch on a call's answer: `where it answers none,` puts the calls after it under the last call's answer, "
+          "and `no further call` admits none",
+          [c.when for c in rs] == [None, (0, "none"), (0, "none"), (0, "none")]
+          and [c.when for c in rr] == [None] + [(0, "found")] * 4
+          and all(c.when is None for n, a in alx.actions.items() if n not in ("request sign up", "request reset")
+                  for c in a.calls), ([c.when for c in rs], [c.when for c in rr]))
     apre = json.loads(subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(apage)],
                                      capture_output=True, text=True, check=True).stdout)
     ares = {r["label"]: r for r in R.run(apage, apre)}

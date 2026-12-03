@@ -167,3 +167,100 @@ test("delete list answers List's Delete List's answer, with tasks or with none (
   assert.deepEqual(ok(e), ok(f));
   assert.deepEqual(ok(await act(s, deps(), "read my lists", a, {})), []);
 });
+
+// The second slice: the sign-in actions (sign in, request sign up). A person is seeded through the atoms' own actions
+// in the test's setup (Actor Identity's Mint Actor Id, Profile's Create, Credential's Register of a password), as the
+// finish sign up row makes one; no person or password is made up inside the app.
+import { registerSeam } from "./host.js";
+const seedPerson = async (s: Store, email: string, password: string): Promise<string> => {
+  const out: any = await runApp(s, deps(), async (call) => {
+    const actor = await call(ATOMS["Actor Identity"], "mintActorId", []);
+    await call(ATOMS.Profile, "create", [actor, email, ""]);
+    await call(ATOMS.Credential, "register", [actor, password, "password", ""], { seam: registerSeam(password) });
+    return actor;
+  }, []);
+  assert.equal(out.tag, "right", JSON.stringify(out));
+  return out.value.answer;
+};
+
+test("sign in: the right password issues a session that Validate takes (Job 6)", async () => {
+  const s = await store(); await seedPerson(s, "ana@example.com", "correct horse");
+  const issued = ok(await act(s, deps(), "sign in", null, { email: "Ana@Example.com ", password: "correct horse" }));
+  assert.equal(issued.tag, "issued");
+  ok(await act(s, deps(), "read my lists", issued.value.sessionTokenDigest, {}));
+});
+
+test("sign in: a wrong password and an unknown email answer the same failed-verification, nothing written (App answer 2, 13, 14)", async () => {
+  const s = await store(); await seedPerson(s, "ana@example.com", "correct horse");
+  const wrong: any = await act(s, deps(), "sign in", null, { email: "ana@example.com", password: "battery" });
+  const none: any = await act(s, deps(), "sign in", null, { email: "bob@example.com", password: "battery" });
+  assert.deepEqual([wrong.tag, wrong.value.tag], ["left", "failedVerification"]);
+  assert.deepEqual(none.value, wrong.value);
+  const sessions: any = await runApp(s, deps(), async (call) => call(ATOMS.Session, "read", [{}]), []);
+  assert.deepEqual(sessions.value?.answer ?? [], []);
+});
+
+test("request sign up: a new email answers ok, registers a sign-up link and mails it after commit (App answer 4, 6, 19)", async () => {
+  const s = await store(); const sent: any[] = [];
+  const out = ok(await act(s, deps(), "request sign up", null, { email: " New@Example.com" }, (m) => sent.push(m)));
+  assert.deepEqual(out, { tag: "ok" });
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].email, "new@example.com");
+  assert.match(sent[0].token, /^[A-Za-z0-9_-]{22}$/);
+  assert.ok(!JSON.stringify(out).includes(sent[0].token));
+  const pending: any = await runApp(s, deps(), async (call) => call(ATOMS.Notification, "pendingFor", [sent[0].actorId]), []);
+  assert.equal(pending.tag, "right");
+  assert.equal((pending.value.answer as any[]).length, 1);
+});
+
+test("request sign up: an email with an account answers the same ok, commits nothing and mails nothing (App answer 5, 17)", async () => {
+  const s = await store(); const actor = await seedPerson(s, "ana@example.com", "correct horse"); const sent: any[] = [];
+  const out = ok(await act(s, deps(), "request sign up", null, { email: "ana@example.com" }, (m) => sent.push(m)));
+  assert.deepEqual(out, { tag: "ok" });
+  assert.equal(sent.length, 0);
+  const creds: any = await runApp(s, deps(), async (call) => call(ATOMS.Credential, "read", [{ principalRef: actor }]), []);
+  assert.deepEqual((creds.value.answer as any[]).map((c: any) => c.credentialType), ["password"]);
+});
+
+test("request sign up: an email that is not one answers invalid-email ahead of every call (App answer 8)", async () => {
+  const s = await store(); const sent: any[] = [];
+  assert.equal(refused(await act(s, deps(), "request sign up", null, { email: "not an email" }, (m) => sent.push(m))), "invalidEmail");
+  assert.equal(sent.length, 0);
+});
+
+test("Job 6, sign up, sign in and reset: a new person signs up from the mailed link, signs in, resets, and only the new password works", async () => {
+  const s = await store(); const sent: any[] = [];
+  ok(await act(s, deps(), "request sign up", null, { email: "cy@example.com" }, (m) => sent.push(m)));
+  const link = sent.pop();
+  const signedUp = ok(await act(s, deps(), "finish sign up", null,
+    { "actor id": link.actorId, "link token": link.token, email: "cy@example.com", password: "first pass", "user name": "Cy" }));
+  assert.equal(signedUp.tag, "issued");                                   // App answer 15
+  ok(await act(s, deps(), "read my lists", signedUp.value.sessionTokenDigest, {}));
+  // the link is used: a second finish answers failed-verification and makes no second profile (App answer 7, 20)
+  const again: any = await act(s, deps(), "finish sign up", null,
+    { "actor id": link.actorId, "link token": link.token, email: "cy@example.com", password: "other", "user name": "" });
+  assert.deepEqual([again.tag, again.value.tag], ["left", "failedVerification"]);
+  const signedIn = ok(await act(s, deps(), "sign in", null, { email: "cy@example.com", password: "first pass" }));
+  // reset: a mailed reset link, then the new password; the old sessions end with the old password (App answer 4)
+  ok(await act(s, deps(), "request reset", null, { email: "CY@example.com" }, (m) => sent.push(m)));
+  const reset = sent.pop();
+  assert.equal(reset.kind, "reset link");
+  assert.deepEqual(ok(await act(s, deps(), "finish reset", null,
+    { "actor id": reset.actorId, "link token": reset.token, email: "cy@example.com", "new password": "second pass" })), { tag: "ok" });
+  assert.equal(refused(await act(s, deps(), "read my lists", signedIn.value.sessionTokenDigest, {})), "invalid");
+  assert.equal(refused(await act(s, deps(), "sign in", null, { email: "cy@example.com", password: "first pass" })), "failedVerification");
+  ok(await act(s, deps(), "sign in", null, { email: "cy@example.com", password: "second pass" }));
+});
+
+test("request reset: an email with no account answers the same ok and commits nothing (App answer 5, 18); a second request replaces the first link", async () => {
+  const s = await store(); const sent: any[] = [];
+  assert.deepEqual(ok(await act(s, deps(), "request reset", null, { email: "nobody@example.com" }, (m) => sent.push(m))), { tag: "ok" });
+  assert.equal(sent.length, 0);
+  const actor = await seedPerson(s, "ana@example.com", "correct horse");
+  ok(await act(s, deps(), "request reset", null, { email: "ana@example.com" }, (m) => sent.push(m)));
+  ok(await act(s, deps(), "request reset", null, { email: "ana@example.com" }, (m) => sent.push(m)));
+  const first = sent[0];
+  const stale: any = await act(s, deps(), "finish reset", null,
+    { "actor id": actor, "link token": first.token, email: "ana@example.com", "new password": "x" });
+  assert.equal(stale.value.tag, "failedVerification");                    // replaced (App answer 7)
+});

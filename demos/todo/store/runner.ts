@@ -194,7 +194,10 @@ function toWrites(atom: Atom, ws: any[]): Write[] {
 /** One atom call inside an app action: the atom, its action, its arguments. A refusal ends the action, unless the
  *  call asks to see it (`{ refusal: "answer" }`: the call answers `{ refused: <the refusal> }` and writes nothing, as
  *  App answer 1 maps Session's Validate's not-known). */
-export type AppCall = (atom: Atom, action: string, args: unknown[], opts?: { refusal?: "answer" }) => Promise<any>;
+/** `seam`: values the host supplies at the seam for this one call (Credential's derived verifier and check function),
+ *  laid over the action's `deps.seam`. */
+export type AppCall = (atom: Atom, action: string, args: unknown[],
+                       opts?: { refusal?: "answer"; seam?: Record<string, unknown> }) => Promise<any>;
 /** A refusal of the app's own (denied, not-known, invalid): ends the action, nothing commits. */
 export type AppRefuse = (tag: string, value?: unknown) => never;
 /** An app action's flow: its atom calls, in the row's order, each answered by `call`; what the flow returns is the
@@ -238,13 +241,13 @@ export async function runApp(store: Store, deps: Deps, flow: AppFlow, args: unkn
           const plan = atom.plans[action];
           const fn = fnOf(atom, action);
           if (!plan || !fn) throw new Error(`no action ${action} in the atom`);
-          const read = await readAt(store, snap, atom.table, plan, cargs, atom.tables, deps.seam, atom.rt);
+          const read = await readAt(store, snap, atom.table, plan, cargs, atom.tables, { ...deps.seam, ...opts?.seam }, atom.rt);
           checks.push(...read.checks);
           const others = Object.fromEntries(Object.entries(read.others).map(([n, rs]) => {
             const t = Object.values(atom.tables ?? {}).find((x) => x.read.records === n);
             return [n, t ? overlay(t, rs as Rec[], writes) : rs];
           }));
-          const inj = { ...deps.seam, [atom.table.read.now]: now,
+          const inj = { ...deps.seam, ...opts?.seam, [atom.table.read.now]: now,
                         ...(atom.table.read.allocated ? { [atom.table.read.allocated]: deps.id() } : {}),
                         ...Object.fromEntries((atom.table.read.allocatedMore ?? []).map((n) => [n, deps.id()])),
                         [atom.table.read.records]: overlay(atom.table, read.records, writes), ...others };

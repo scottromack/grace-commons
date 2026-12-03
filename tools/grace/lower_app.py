@@ -52,6 +52,9 @@ def main(argv: list[str]) -> int:
         for c, raw in zip(calls, a["calls"]):
             c["atom"] = re.sub(r"'s?$", "", raw.split(" ")[0]) if raw.split(" ")[0].endswith("'") else c["atom"]
             c["action"] = re.sub(r"^.+?'s? ", "", raw)
+        for c, w in zip(calls, a.get("when") or [None] * len(calls)):
+            if w:
+                c["when"] = {"call": w[0], "answers": w[1]}
         waits = sorted({c["atom"] for c in calls} - built)
         if waits:
             left[name] = waits
@@ -74,6 +77,14 @@ def main(argv: list[str]) -> int:
             if pa and "answer of" in pa:
                 atom, act = pa["answer of"]
                 answer = next((i for i, c in enumerate(calls) if c["atom"] == atom and c["action"] == act), None)
+        success = None
+        for lab, r in rules.items():
+            if r.get("verdict") != "resolved" or name not in r.get("actions", []):
+                continue
+            if r.get("form") == "answer on success":      # App answer 4: the action answers ok on success
+                success = r["answer"]
+            elif r.get("form") == "answer of a call":     # App answer 15: the answer of one call of the row, by place
+                answer = (r.get("per action") or {}).get(name, {}).get("call", answer)
         read = {}
         for lab, r in rules.items():
             if r.get("verdict") == "resolved" and name in r.get("actions", []):
@@ -89,7 +100,8 @@ def main(argv: list[str]) -> int:
         if a.get("inputs") is None:
             raise SystemExit(f"stop: {name}: the Actions table has no Inputs column")
         flows[name] = {"session": name not in sessionless, "inputs": a["inputs"], "gate": gate, "checks": checks,
-                       "calls": calls, "answer": answer, **({"read": read} if read else {})}
+                       "calls": calls, "answer": answer, **({"success": success} if success else {}),
+                       **({"read": read} if read else {})}
     src = ("// Generated from " + str(page.relative_to(ROOT) if page.is_absolute() else page) + " by tools/grace/lower_app.py;"
            " never edited.\n// The flows of the app's actions whose rows call only built atoms; each run through "
            "store/runner.ts's runApp by app.ts.\n"

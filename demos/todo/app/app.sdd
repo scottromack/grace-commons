@@ -9,11 +9,13 @@ Purpose:
 
 Owns:
   ./app.ts
+  ./host.ts
   ./app.test.ts
   ./gen/todo_flow.ts
 
 Can modify:
   ./app.ts
+  ./host.ts
   ./app.test.ts
 
 References:

@@ -77,19 +77,11 @@ export const flows = {
   "checks": [],
   "calls": [
    {
-    "atom": "Ordering",
-    "action": "Read Order"
-   },
-   {
-    "atom": "Task",
-    "action": "Delete"
-   },
-   {
     "atom": "List",
     "action": "Delete List"
    }
   ],
-  "answer": 2
+  "answer": 0
  },
  "add task": {
   "session": true,
@@ -382,6 +374,71 @@ export const flows = {
   ],
   "answer": 0
  },
+ "restore task": {
+  "session": true,
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   },
+   {
+    "name": "task id",
+    "optional": false
+   }
+  ],
+  "gate": {
+   "rule": "App permission 1",
+   "standing": "author",
+   "on": "list id",
+   "asks": [
+    "Permissions",
+    "Permitted"
+   ]
+  },
+  "checks": [
+   {
+    "rule": "App check 17",
+    "form": "confirm",
+    "call": {
+     "atom": "Task",
+     "action": "Read Task"
+    },
+    "answers": {
+     "record carrying": "list id",
+     "value": "the call's",
+     "of": "task"
+    }
+   },
+   {
+    "rule": "App check 18",
+    "form": "refuse where",
+    "where": {
+     "call": {
+      "atom": "Task",
+      "action": "Read Task"
+     },
+     "inputs": {
+      "task id": {
+       "from": "the call"
+      }
+     },
+     "answers not": {
+      "record carrying": "list id",
+      "value": "the call's",
+      "of": "task"
+     }
+    },
+    "refusal": "not-known"
+   }
+  ],
+  "calls": [
+   {
+    "atom": "Task",
+    "action": "Restore"
+   }
+  ],
+  "answer": 0
+ },
  "complete": {
   "session": true,
   "inputs": [
@@ -520,6 +577,36 @@ export const flows = {
   ],
   "answer": 0
  },
+ "sign in": {
+  "session": false,
+  "inputs": [
+   {
+    "name": "email",
+    "optional": false
+   },
+   {
+    "name": "password",
+    "optional": false
+   }
+  ],
+  "gate": null,
+  "checks": [],
+  "calls": [
+   {
+    "atom": "Profile",
+    "action": "Find By Email"
+   },
+   {
+    "atom": "Credential",
+    "action": "Verify"
+   },
+   {
+    "atom": "Session",
+    "action": "Issue"
+   }
+  ],
+  "answer": 2
+ },
  "sign out": {
   "session": true,
   "inputs": [],
@@ -532,6 +619,209 @@ export const flows = {
    }
   ],
   "answer": 0
+ },
+ "request sign up": {
+  "session": false,
+  "inputs": [
+   {
+    "name": "email",
+    "optional": false
+   }
+  ],
+  "gate": null,
+  "checks": [],
+  "calls": [
+   {
+    "atom": "Profile",
+    "action": "Find By Email"
+   },
+   {
+    "atom": "Actor Identity",
+    "action": "Mint Actor Id",
+    "when": {
+     "call": 0,
+     "answers": "none"
+    }
+   },
+   {
+    "atom": "Credential",
+    "action": "Register",
+    "when": {
+     "call": 0,
+     "answers": "none"
+    }
+   },
+   {
+    "atom": "Notification",
+    "action": "Create",
+    "when": {
+     "call": 0,
+     "answers": "none"
+    }
+   }
+  ],
+  "answer": null,
+  "success": "ok"
+ },
+ "finish sign up": {
+  "session": false,
+  "inputs": [
+   {
+    "name": "actor id",
+    "optional": false
+   },
+   {
+    "name": "link token",
+    "optional": false
+   },
+   {
+    "name": "email",
+    "optional": false
+   },
+   {
+    "name": "password",
+    "optional": false
+   },
+   {
+    "name": "user name",
+    "optional": true
+   }
+  ],
+  "gate": null,
+  "checks": [],
+  "calls": [
+   {
+    "atom": "Credential",
+    "action": "Verify"
+   },
+   {
+    "atom": "Session",
+    "action": "Issue"
+   },
+   {
+    "atom": "Credential",
+    "action": "Revoke"
+   },
+   {
+    "atom": "Profile",
+    "action": "Create"
+   },
+   {
+    "atom": "Credential",
+    "action": "Register"
+   },
+   {
+    "atom": "Credential",
+    "action": "Verify"
+   },
+   {
+    "atom": "Session",
+    "action": "Issue"
+   }
+  ],
+  "answer": 6
+ },
+ "request reset": {
+  "session": false,
+  "inputs": [
+   {
+    "name": "email",
+    "optional": false
+   }
+  ],
+  "gate": null,
+  "checks": [],
+  "calls": [
+   {
+    "atom": "Profile",
+    "action": "Find By Email"
+   },
+   {
+    "atom": "Credential",
+    "action": "Read",
+    "when": {
+     "call": 0,
+     "answers": "found"
+    }
+   },
+   {
+    "atom": "Credential",
+    "action": "Revoke",
+    "when": {
+     "call": 0,
+     "answers": "found"
+    }
+   },
+   {
+    "atom": "Credential",
+    "action": "Register",
+    "when": {
+     "call": 0,
+     "answers": "found"
+    }
+   },
+   {
+    "atom": "Notification",
+    "action": "Create",
+    "when": {
+     "call": 0,
+     "answers": "found"
+    }
+   }
+  ],
+  "answer": null,
+  "success": "ok"
+ },
+ "finish reset": {
+  "session": false,
+  "inputs": [
+   {
+    "name": "actor id",
+    "optional": false
+   },
+   {
+    "name": "link token",
+    "optional": false
+   },
+   {
+    "name": "email",
+    "optional": false
+   },
+   {
+    "name": "new password",
+    "optional": false
+   }
+  ],
+  "gate": null,
+  "checks": [],
+  "calls": [
+   {
+    "atom": "Credential",
+    "action": "Verify"
+   },
+   {
+    "atom": "Session",
+    "action": "Issue"
+   },
+   {
+    "atom": "Credential",
+    "action": "Revoke"
+   },
+   {
+    "atom": "Credential",
+    "action": "Read"
+   },
+   {
+    "atom": "Credential",
+    "action": "Rotate"
+   },
+   {
+    "atom": "Credential",
+    "action": "Register"
+   }
+  ],
+  "answer": null,
+  "success": "ok"
  },
  "read my lists": {
   "session": true,
@@ -802,4 +1092,4 @@ export const flows = {
  }
 } as const;
 /** Actions left out, each with the atoms it waits for. */
-export const waiting = {"sign in": ["Credential"], "request sign up": ["Credential", "Notification"], "finish sign up": ["Credential"], "request reset": ["Credential", "Notification"], "finish reset": ["Credential"]} as const;
+export const waiting = {} as const;

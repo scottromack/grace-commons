@@ -4,7 +4,7 @@
 // a malformed input answers (App answer 9), the checks (App check 1, 3, 5, 7, 8), the row's calls, the answer
 // (App answer 3), the inputs (the Actions table's Inputs column) and each read's join (App check 6, 10 to 16). What
 // the page says only in prose, and the evaluation of what the flow chooses, is the AI-built part, each piece counted in
-// ../CORNERS.md: ARGS, ON_END, deleteList's iteration, Term shown name and the join's evaluation.
+// ../CORNERS.md: ARGS, ON_END, SEAM, BEFORE and AFTER, EACH and SKIP, Term shown name and the join's evaluation.
 import { flows } from "./gen/todo_flow.js";
 import { runApp, type AppCall, type AppRefuse, type Atom, type Deps, type Outcome } from "../store/runner.js";
 import { type Store } from "../store/store.js";
@@ -21,6 +21,13 @@ import * as sessService from "../session/gen/session_service.js";
 import * as sessStore from "../session/gen/session_store.js";
 import * as profService from "../profile/gen/profile_service.js";
 import * as profStore from "../profile/gen/profile_store.js";
+import * as credService from "../credential/gen/credential_service.js";
+import * as credStore from "../credential/gen/credential_store.js";
+import * as noteService from "../notification/gen/notification_service.js";
+import * as noteStore from "../notification/gen/notification_store.js";
+import * as actorService from "../actor-identity/gen/actor_identity_service.js";
+import * as actorStore from "../actor-identity/gen/actor_identity_store.js";
+import { drawLinkToken, linkMaterial, registerSeam, verifySeam, type Mail } from "./host.js";
 
 const atom = (service: any, st: any, journal: string): Atom =>
   ({ service, table: st.table, plans: st.plans, rt, journal, ...(st.tables ? { tables: st.tables } : {}) });
@@ -32,6 +39,9 @@ export const ATOMS: Record<string, Atom> = {
   Ordering: atom(ordService, ordStore, "entries_journal"),
   Session: atom(sessService, sessStore, "sessions_journal"),
   Profile: atom(profService, profStore, "profiles_journal"),
+  Credential: atom(credService, credStore, "credentials_journal"),
+  Notification: atom(noteService, noteStore, "notifications_journal"),
+  "Actor Identity": atom(actorService, actorStore, "actors_journal"),
 };
 /** Every table the slice's atoms keep, for a store to declare. */
 export const TABLES = Object.values(ATOMS).flatMap((a) => [a.table, ...Object.values(a.tables ?? {})]);
@@ -50,7 +60,14 @@ const argsOf = (inputs: Record<string, any>, input: Record<string, any>) =>
   Object.entries(inputs).map(([n, v]: any) => v.from === "the call" ? input[n] : v.term === "one week" ? ONE_WEEK : undefined);
 const camel = (p: string) => p.replace(/_(.)/g, (_, x) => x.toUpperCase());
 
-type Ctx = { input: Record<string, any>; caller: string; session: string; answers: any[] };
+type Ctx = { input: Record<string, any>; caller: string; session: string; answers: any[]; now: string;
+             token?: string; mail?: Mail };
+// Term sign-up link life and Term reset link life, in seconds (the deployment may declare others, App permission 18)
+const SIGN_UP_LINK_LIFE = 604800;
+const RESET_LINK_LIFE = 3600;
+/** Term link expiry: now at the seam plus the link's life, as Credential's Register's expiry instant. */
+const linkExpiry = (c: Ctx, life: number) => rt.instantPlusSeconds(c.now, life);
+const normal = (e: unknown) => rt.normalizeEmail(String(e));
 // AI-built: each call's arguments as the row says them in prose (`with the caller as author`, `of the task Add
 // answers`, `of \`author\` on the new list to the caller`), by the call's place in the row.
 // Form that replaces it: a call's arguments read from the row's words.
@@ -65,28 +82,135 @@ const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
   "complete": (c) => [c.input["task id"], c.caller],
   "reopen task": (c) => [c.input["task id"]],
   "sign out": (c) => [c.session, c.caller, "signed out"],
+  "delete list": (c) => [c.input["list id"]],
+  // sign in: Find By Email of the email; Verify of the actor id it answers, `password` and the password; Issue of the
+  // principal and the credential id Verify answers, `shared todo`, no session duration
+  "sign in": (c, i) => [[c.input["email"]], [c.answers[0]?.value?.actorId, "password", c.input["password"]],
+                        [c.answers[1]?.value?.principalRef, c.answers[1]?.value?.credentialId, "shared todo", null]][i],
+  // request sign up: Find By Email; where none, Mint Actor Id, Register of that actor id, the link material,
+  // `sign-up link` and the link expiry, and Notification's Create of that actor id and `sign-up link`
+  "request sign up": (c, i) => [[c.input["email"]], [],
+                                [c.answers[1], linkMaterial(c.token!, normal(c.input["email"])), "sign-up link",
+                                 linkExpiry(c, SIGN_UP_LINK_LIFE)],
+                                [c.answers[1], "sign-up link"]][i],
+  // finish sign up: Verify of the link; Issue; Revoke of the link's credential, `used`; Profile's Create; Register of
+  // the password, no expiry; Verify of the password; Issue (App answer 15: its issued is the answer)
+  "finish sign up": (c, i) => {
+    const link = linkMaterial(String(c.input["link token"]), normal(c.input["email"]));
+    const who = c.answers[0]?.value?.principalRef;
+    return [[c.input["actor id"], "sign-up link", link], [who, c.answers[0]?.value?.credentialId, "shared todo", null],
+            [c.answers[0]?.value?.credentialId, "shared todo", "used"], [who, c.input["email"], c.input["user name"] ?? ""],
+            [who, c.input["password"], "password", ""], [who, "password", c.input["password"]],
+            [who, c.answers[5]?.value?.credentialId, "shared todo", null]][i];
+  },
+  // request reset: Find By Email; where found, Read of the owner's reset links, Revoke of each effective-active one
+  // (EACH), Register of a new one with the reset link life, and Notification's Create of the owner and `reset link`
+  "request reset": (c, i) => {
+    const owner = c.answers[0]?.value?.actorId;
+    return [[c.input["email"]], [{ principalRef: owner, credentialType: "reset link" }], [],
+            [owner, linkMaterial(c.token!, normal(c.input["email"])), "reset link", linkExpiry(c, RESET_LINK_LIFE)],
+            [owner, "reset link"]][i];
+  },
+  // finish reset: Verify of the link; Issue; Revoke of the link's credential, `used`; Read of the principal's passwords;
+  // Rotate of the effective-active one with the new password, or, where none is, Register of it (SKIP); no expiry
+  "finish reset": (c, i) => {
+    const who = c.answers[0]?.value?.principalRef;
+    const live = activeOf(c.answers[3])[0];
+    return [[c.input["actor id"], "reset link", linkMaterial(String(c.input["link token"]), normal(c.input["email"]))],
+            [who, c.answers[0]?.value?.credentialId, "shared todo", null],
+            [c.answers[0]?.value?.credentialId, "shared todo", "used"], [{ principalRef: who, credentialType: "password" }],
+            [live?.credentialId, c.input["new password"], ""], [who, c.input["new password"], "password", ""]][i];
+  },
 };
+/** Credential's Read answer, its effective-active credentials (Credential Term effective-active credential). */
+const activeOf = (read: unknown): any[] => (Array.isArray(read) ? read : []).filter((x: any) => x.effectiveStatus === "active");
+// AI-built: a row's call made once for each item of an earlier call's answer (`Revoke of each effective-active one`),
+// once for each. Form that replaces it: a row's iteration over a call's answer.
+const EACH: Record<string, (c: Ctx, i: number) => unknown[][] | undefined> = {
+  "request reset": (c, i) => (i === 2 ? activeOf(c.answers[1]).map((x) => [x.credentialId, "shared todo", "replaced"]) : undefined),
+};
+// AI-built: a call the row makes only where an earlier answer holds (`or, where none is effective-active, Register`).
+// Form that replaces it: a branch on a call's answer's contents, beside `where it answers <answer>,`.
+const SKIP: Record<string, (c: Ctx, i: number) => boolean> = {
+  "finish reset": (c, i) => (i === 4 ? activeOf(c.answers[3]).length === 0 : i === 5 ? activeOf(c.answers[3]).length > 0 : false),
+};
+// AI-built: what the host supplies at the seam for one call (Credential's derivation and check functions, host.ts).
+// Form that replaces it: the deployment's derivation registry read at the seam (App permission 14).
+const SEAM: Record<string, (c: Ctx, i: number) => Record<string, unknown> | undefined> = {
+  "sign in": (c, i) => (i === 1 ? verifySeam(c.input["password"]) : undefined),
+  "request sign up": (c, i) => (i === 2 ? registerSeam(linkMaterial(c.token!, normal(c.input["email"]))) : undefined),
+  "finish sign up": (c, i) => (i === 0 ? verifySeam(linkMaterial(String(c.input["link token"]), normal(c.input["email"])))
+    : i === 4 ? registerSeam(String(c.input["password"])) : i === 5 ? verifySeam(String(c.input["password"])) : undefined),
+  "request reset": (c, i) => (i === 3 ? registerSeam(linkMaterial(c.token!, normal(c.input["email"]))) : undefined),
+  "finish reset": (c, i) => (i === 0 ? verifySeam(linkMaterial(String(c.input["link token"]), normal(c.input["email"])))
+    : i === 4 || i === 5 ? registerSeam(String(c.input["new password"])) : undefined),
+};
+// AI-built: the action's own checks before its calls (App answer 8) and after a call (App answer 2, 7, 13, 14;
+// App check 4, 9). Form that replaces them: a refuse-where on the call's input, and on a call's answer (the resolver
+// stops on both: "no form for an action's rule with this verb and object yet").
+const BEFORE: Record<string, (c: Ctx, refuse: AppRefuse) => void> = {
+  "request sign up": (c, refuse) => {   // App answer 8: invalid-email ahead of every call the row names
+    const e = normal(c.input["email"]);
+    if (rt.isBlank(e) || !rt.inValidEmails(e) || [...e].length > rt.emailCap) refuse("invalidEmail");
+    c.token = drawLinkToken();           // drawn at the seam once per attempt; the committed attempt's is mailed
+  },
+  "request reset": (c) => { c.token = drawLinkToken(); },
+};
+/** App answer 7, 20 and App check 4, 9 after a Verify of a finish: the failure unchanged, nothing committed. */
+const afterVerify = async (c: Ctx, i: number, call: (a: string, x: string, args: unknown[]) => Promise<any>, refuse: AppRefuse) => {
+  if (c.answers[i]?.tag === "failedVerification") refuse("failedVerification", c.answers[i].value);
+  const got = await call("Credential", "Read", [{ credentialId: c.answers[i].value.credentialId }]);
+  if (!Array.isArray(got) || got.length === 0) refuse("notKnown");
+};
+const AFTER: Record<string, (c: Ctx, i: number, call: (a: string, x: string, args: unknown[]) => Promise<any>,
+                             refuse: AppRefuse) => Promise<void>> = {
+  "sign in": async (c, i, call, refuse) => {
+    // App answer 2, 13, 14: no profile for the email, or a failed Verify: failed-verification carrying
+    // material-mismatch, no Session action, nothing committed (a refusal commits nothing)
+    if (i === 0 && c.answers[0]?.tag === "none") refuse("failedVerification", { tag: "materialMismatch" });
+    if (i === 1 && c.answers[1]?.tag === "failedVerification") refuse("failedVerification", { tag: "materialMismatch" });
+    if (i === 1) {   // App check 4, 9: Credential's Read of the credential id Verify answers answers the credential
+      const got = await call("Credential", "Read", [{ credentialId: c.answers[1].value.credentialId }]);
+      if (!Array.isArray(got) || got.length === 0) refuse("notKnown");
+    }
+  },
+  "request sign up": async (c, i) => {
+    if (i === 3) c.mail = { kind: "sign-up link", email: normal(c.input["email"]), actorId: c.answers[1], token: c.token! };
+  },
+  "finish sign up": async (c, i, call, refuse) => { if (i === 0 || i === 5) await afterVerify(c, i, call, refuse); },
+  "request reset": async (c, i) => {
+    if (i === 4) c.mail = { kind: "reset link", email: normal(c.input["email"]), actorId: c.answers[0].value.actorId, token: c.token! };
+  },
+  "finish reset": async (c, i, call, refuse) => { if (i === 0) await afterVerify(c, i, call, refuse); },
+};
+
 // AI-built: the on end calls that follow an ending (Bonds Key 3), as the page's Bonds prose names them for the slice.
 // Form that replaces it: the on end calls read from the atoms' own need and offer lines (step 3 of the unit).
 const ON_END: Record<string, (id: string) => [string, string, unknown[]][]> = {
   "Task Delete": (id) => [["Ordering", "Remove Item Everywhere", [id]]],
   "List Delete List": (id) => [["Task", "Delete List Tasks", [id]], ["Ordering", "Remove List Sequence", [id]]],
+  // Credential's Revoke and Rotate end a credential; Session's Revoke Sessions For Credential follows in the same
+  // transaction (Bonds Key 3; App permission 10 names it for a Revoke outside an action's flow)
+  "Credential Revoke": (id) => [["Session", "Revoke Sessions For Credential", [id]]],
+  "Credential Rotate": (id) => [["Session", "Revoke Sessions For Credential", [id]]],
 };
 
-async function runCall(call: AppCall, atomName: string, action: string, args: unknown[]) {
-  const a = await callOf(call)(atomName, action, args);
+async function runCall(call: AppCall, atomName: string, action: string, args: unknown[], seam?: Record<string, unknown>) {
+  const a = await callOf(call)(atomName, action, args, seam ? { seam } : undefined);
   for (const [o, oa, oargs] of ON_END[`${atomName} ${action}`]?.(String(args[0])) ?? []) await callOf(call)(o, oa, oargs);
   return a;
 }
 
 /** One app action: the session it is called with (a token digest, Session's Validate) and its inputs by name. */
 export async function act(store: Store, deps: Deps, action: string, session: string | null,
-                          input: Record<string, unknown>): Promise<Outcome> {
+                          input: Record<string, unknown>, transport?: (mail: Mail) => void): Promise<Outcome> {
   const flow = (flows as any)[action];
   if (!flow) throw new Error(`no action ${action} in the slice`);
-  return runApp(store, deps, async (call: AppCall, _a: unknown[], refuse: AppRefuse) => {
+  let mail: Mail | undefined;
+  const out = await runApp(store, deps, async (call: AppCall, _a: unknown[], refuse: AppRefuse) => {
     const c = callOf(call);
-    const ctx: Ctx = { input: input as any, caller: "", session: session ?? "", answers: [] };
+    const ctx: Ctx = { input: input as any, caller: "", session: session ?? "", answers: [], now: deps.clock() };
+    mail = undefined;
     if (flow.session) {   // App answer 1, App answer 12: nothing past Validate where it does not answer valid
       const v = await c("Session", "Validate", [session], { refusal: "answer" });
       if (v.refused) refuse("invalid", v.refused);
@@ -121,22 +245,33 @@ export async function act(store: Store, deps: Deps, action: string, session: str
       }
     }
     if (flow.read) return readJoin(c, ctx, flow.read, read);
-    if (action === "delete list") return deleteList(call, ctx, flow.answer);
-    for (const [i, k] of flow.calls.entries()) ctx.answers.push(await runCall(call, k.atom, k.action, ARGS[action](ctx, i)));
+    BEFORE[action]?.(ctx, refuse);
+    for (const [i, k] of flow.calls.entries()) {
+      // a branch on an earlier call's answer (the flow's `when`, lowered from the row's `where it answers <answer>,`):
+      // a call whose branch the answer does not take is not made, and keeps its place in the answers
+      const w = (k as { when?: { call: number; answers: string } }).when;
+      if (w && (ctx.answers[w.call] as { tag?: string } | undefined)?.tag !== w.answers) { ctx.answers.push(undefined); continue; }
+      if (SKIP[action]?.(ctx, i)) { ctx.answers.push(undefined); continue; }
+      const each = EACH[action]?.(ctx, i);
+      if (each) {
+        const got = [];
+        for (const a of each) got.push(await runCall(call, k.atom, k.action, a));
+        ctx.answers.push(got);
+        await AFTER[action]?.(ctx, i, c, refuse);
+        continue;
+      }
+      ctx.answers.push(await runCall(call, k.atom, k.action, ARGS[action](ctx, i), SEAM[action]?.(ctx, i)));
+      await AFTER[action]?.(ctx, i, c, refuse);
+    }
+    mail = ctx.mail;
+    if (flow.success) return { tag: flow.success };   // App answer 4: ok on success, whichever branch ran (App answer 5)
     return ctx.answers[flow.answer];
   }, []);
+  // App answer 19: the link goes to the mail transport alone, at the seam, once the action commits; never in the answer
+  if (out.tag === "right" && mail) transport?.(mail);
+  return out;
 }
 
-// AI-built: delete list's row, `each task id it answers` (one Delete per id). Its answer is the flow's (App answer 3:
-// List's Delete List, whether or not a Task's Delete ran). Form that replaces it: a row's iteration over a call's answer.
-async function deleteList(call: AppCall, ctx: Ctx, answer: number) {
-  const id = ctx.input["list id"];
-  const order = await callOf(call)("Ordering", "Read Order", [id]);
-  const answers: any[] = [order, undefined];
-  for (const t of order as string[]) { const a = await runCall(call, "Task", "Delete", [t]); answers[1] ??= a; }
-  answers.push(await runCall(call, "List", "Delete List", [id]));
-  return answers[answer];
-}
 
 // AI-built: Term shown name (of a non-blank actor id, the display name Profile's Read Profile answers, or `a former
 // member` where it answers none; a blank actor id has none). Form that replaces it: a Term's lowering.

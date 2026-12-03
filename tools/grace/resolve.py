@@ -1793,6 +1793,7 @@ class Call:
     atom: str                       # Task
     action: str                     # Add
     at: int                         # where the row names it
+    when: tuple | None = None       # (index of the call whose answer admits it, the answer): `where it answers none, ...`
 
 
 @dataclass
@@ -1884,6 +1885,18 @@ def row_calls(row: str, atoms: dict[str, Lexicon]) -> tuple[list[Call], list[str
             else:
                 unread.append(f"{possessive(a)} {' '.join(rest.split()[:3])}")
     calls.sort(key=lambda c: c.at)
+    # A branch on a call's answer (the to-do app's request sign up and request reset): `; where it answers <answer>,`
+    # puts the calls after it, up to the next such clause or the row's end, under the answer of the last call named
+    # before the clause; `where it answers <answer>, no further call` admits none.
+    clauses = [(m.start(), m.group(1)) for m in re.finditer(r"\bwhere it answers ([a-z][a-z-]*),", row)]
+    for i, (at, answer) in enumerate(clauses):
+        end = clauses[i + 1][0] if i + 1 < len(clauses) else len(row)
+        before = [k for k, c in enumerate(calls) if c.at < at]
+        if not before:
+            raise SystemExit(f"stop: {row[:40]!r}: `where it answers {answer}` follows no call")
+        for c in calls:
+            if at < c.at < end:
+                c.when = (before[-1], answer)
     return calls, unread
 
 
@@ -2458,6 +2471,8 @@ def main(argv: list[str]) -> int:
         alx = build_app_lexicon(page)
         cover = gate_cover(alx, res)
         acts = {a.name: {"calls": [f"{possessive(c.atom)} {c.action}" for c in a.calls], "unread": a.unread,
+                         **({"when": [list(c.when) if c.when else None for c in a.calls]}
+                            if any(c.when for c in a.calls) else {}),
                          **({"inputs": a.inputs} if a.inputs is not None else {})}
                 for a in alx.actions.values()}
         if "--json" in argv:
