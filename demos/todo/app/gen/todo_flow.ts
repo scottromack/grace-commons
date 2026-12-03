@@ -3,6 +3,12 @@
 export const flows = {
  "make list": {
   "session": true,
+  "inputs": [
+   {
+    "name": "name",
+    "optional": false
+   }
+  ],
   "gate": null,
   "checks": [],
   "calls": [
@@ -13,12 +19,26 @@ export const flows = {
    {
     "atom": "Permissions",
     "action": "Grant"
+   },
+   {
+    "atom": "Permissions",
+    "action": "Grant"
    }
   ],
   "answer": 0
  },
  "rename list": {
   "session": true,
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   },
+   {
+    "name": "name",
+    "optional": false
+   }
+  ],
   "gate": {
    "rule": "App permission 1",
    "standing": "author",
@@ -39,6 +59,12 @@ export const flows = {
  },
  "delete list": {
   "session": true,
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   }
+  ],
   "gate": {
    "rule": "App permission 1",
    "standing": "author",
@@ -63,10 +89,20 @@ export const flows = {
     "action": "Delete List"
    }
   ],
-  "answer": 1
+  "answer": 2
  },
  "add task": {
   "session": true,
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   },
+   {
+    "name": "description",
+    "optional": false
+   }
+  ],
   "gate": {
    "rule": "App permission 1",
    "standing": "author",
@@ -123,6 +159,20 @@ export const flows = {
  },
  "edit task": {
   "session": true,
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   },
+   {
+    "name": "task id",
+    "optional": false
+   },
+   {
+    "name": "new description",
+    "optional": false
+   }
+  ],
   "gate": {
    "rule": "App permission 1",
    "standing": "author",
@@ -182,6 +232,20 @@ export const flows = {
  },
  "move task": {
   "session": true,
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   },
+   {
+    "name": "task id",
+    "optional": false
+   },
+   {
+    "name": "place",
+    "optional": false
+   }
+  ],
   "gate": {
    "rule": "App permission 1",
    "standing": "author",
@@ -251,6 +315,16 @@ export const flows = {
  },
  "delete task": {
   "session": true,
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   },
+   {
+    "name": "task id",
+    "optional": false
+   }
+  ],
   "gate": {
    "rule": "App permission 1",
    "standing": "author",
@@ -310,6 +384,16 @@ export const flows = {
  },
  "complete": {
   "session": true,
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   },
+   {
+    "name": "task id",
+    "optional": false
+   }
+  ],
   "gate": {
    "rule": "App permission 2",
    "standing": "member",
@@ -369,6 +453,16 @@ export const flows = {
  },
  "reopen task": {
   "session": true,
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   },
+   {
+    "name": "task id",
+    "optional": false
+   }
+  ],
   "gate": {
    "rule": "App permission 2",
    "standing": "member",
@@ -428,6 +522,7 @@ export const flows = {
  },
  "sign out": {
   "session": true,
+  "inputs": [],
   "gate": null,
   "checks": [],
   "calls": [
@@ -440,6 +535,7 @@ export const flows = {
  },
  "read my lists": {
   "session": true,
+  "inputs": [],
   "gate": null,
   "checks": [],
   "calls": [
@@ -456,10 +552,99 @@ export const flows = {
     "action": "Read Profile"
    }
   ],
-  "answer": null
+  "answer": null,
+  "read": {
+   "every": {
+    "rule": "App check 6",
+    "record": "list",
+    "atom": "List",
+    "where": [
+     {
+      "key": "list id",
+      "projection": "list_id",
+      "named by": {
+       "atom": "Permissions",
+       "read": "Read",
+       "record": "grant",
+       "state": {
+        "field": "status",
+        "projection": "status",
+        "member": "active"
+       },
+       "subject": {
+        "field": "subject reference",
+        "projection": "subject_ref",
+        "is": "the caller"
+       },
+       "scope": {
+        "field": "action scope",
+        "projection": "action_scope",
+        "standing": "member",
+        "bytes": "<list id>:member"
+       }
+      }
+     },
+     {
+      "call": {
+       "atom": "List",
+       "action": "Read List"
+      },
+      "of": "list id",
+      "projection": "list_id",
+      "answers": {
+       "arm": "found"
+      }
+     }
+    ]
+   },
+   "none outside": {
+    "rule": "App check 10",
+    "of": "App check 6"
+   },
+   "order": {
+    "rule": "App check 11",
+    "field": "list id",
+    "projection": "list_id",
+    "direction": "ascending"
+   },
+   "carries": {
+    "rule": "App check 12",
+    "items": [
+     {
+      "field": "list id",
+      "projection": "list_id"
+     },
+     {
+      "field": "name",
+      "projection": "name"
+     },
+     {
+      "field": "author",
+      "projection": "author"
+     },
+     {
+      "term": "shown name",
+      "of field": "author",
+      "projection": "author",
+      "calls": [
+       {
+        "atom": "Profile",
+        "action": "Read Profile"
+       }
+      ]
+     }
+    ]
+   }
+  }
  },
  "read list": {
   "session": true,
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   }
+  ],
   "gate": {
    "rule": "App permission 2",
    "standing": "member",
@@ -520,7 +705,100 @@ export const flows = {
     "action": "Read Profile"
    }
   ],
-  "answer": null
+  "answer": null,
+  "read": {
+   "every": {
+    "rule": "App check 13",
+    "record": "task",
+    "atom": "Task",
+    "where": [
+     {
+      "source": {
+       "call": {
+        "atom": "Task",
+        "action": "Read"
+       },
+       "inputs": {
+        "list id": {
+         "from": "the call"
+        },
+        "window": {
+         "term": "one week",
+         "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone); a done task lies inside it where its completion instant does not precede now by more than that, the instant exactly one week back included (Task's Read; Execution Contract Query 2)."
+        }
+       }
+      }
+     },
+     {
+      "key": "task id",
+      "projection": "task_id",
+      "in answer of": {
+       "call": {
+        "atom": "Ordering",
+        "action": "Read Order"
+       },
+       "inputs": {
+        "list id": {
+         "from": "the call"
+        }
+       }
+      }
+     }
+    ]
+   },
+   "none outside": {
+    "rule": "App check 14",
+    "of": "App check 13"
+   },
+   "order": {
+    "rule": "App check 15",
+    "answer of": {
+     "call": {
+      "atom": "Ordering",
+      "action": "Read Order"
+     },
+     "inputs": {
+      "list id": {
+       "from": "the call"
+      }
+     }
+    },
+    "field": "task id",
+    "projection": "task_id"
+   },
+   "carries": {
+    "rule": "App check 16",
+    "items": [
+     {
+      "field of the call": "place",
+      "in": {
+       "call": {
+        "atom": "Ordering",
+        "action": "Read Order"
+       },
+       "inputs": {
+        "list id": {
+         "from": "the call"
+        }
+       }
+      },
+      "by": "task id",
+      "projection": "task_id"
+     },
+     {
+      "term": "shown name",
+      "of field": "completer",
+      "projection": "completed_by",
+      "calls": [
+       {
+        "atom": "Profile",
+        "action": "Read Profile"
+       }
+      ]
+     }
+    ]
+   }
+  }
  }
 } as const;
 /** Actions left out, each with the atoms it waits for. */

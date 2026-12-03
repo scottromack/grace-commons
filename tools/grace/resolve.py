@@ -1801,6 +1801,7 @@ class AppAction:
     row: str                        # the row's second cell, as written
     calls: list[Call] = field(default_factory=list)
     unread: list[str] = field(default_factory=list)    # `<Atom>'s <words>` that name no action of the atom
+    inputs: list[dict] | None = None    # the Inputs column: [{"name": "list id", "optional": False}], None with no column
 
 
 @dataclass
@@ -1819,14 +1820,44 @@ def is_app_page(text: str) -> bool:
     return bool(re.search(r"^## Actions\n(?:(?!^## ).*\n)*?\| Action \|", text, re.M))
 
 
-def app_rows(text: str) -> list[tuple[str, str]]:
+def app_rows(text: str) -> list[tuple[str, str, str | None]]:
+    """Each row of the Actions table: the action, its calls cell and its Inputs cell (None where the table has no
+    Inputs column). The columns are found by the header's names (`Action`, `Inputs`, `Atoms' actions it calls`)."""
     m = re.search(r"^## Actions\n((?:(?!^## ).*\n)*)", text, re.M)
-    rows = []
+    rows, head = [], None
     for line in (m.group(1) if m else "").splitlines():
+        if not line.startswith("|"):
+            continue
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
-        if line.startswith("|") and len(cells) >= 2 and cells[0] not in ("Action", "") and not set(cells[0]) <= set("-: "):
-            rows.append((cells[0], "|".join(cells[1:])))
+        if cells[0] == "Action":
+            head = cells
+            continue
+        if len(cells) < 2 or cells[0] == "" or set(cells[0]) <= set("-: "):
+            continue
+        if head and "Inputs" in head:
+            i = head.index("Inputs")
+            calls = "|".join(c for k, c in enumerate(cells[1:], 1) if k != i)
+            rows.append((cells[0], calls, cells[i]))
+        else:
+            rows.append((cells[0], "|".join(cells[1:]), None))
     return rows
+
+
+def row_inputs(cell: str | None) -> list[dict] | None:
+    """`actor id, link token, email, password, user name (optional)`: each input by name, in the order the call carries
+    them, `(optional)` marking one the call may omit; `none` names no input."""
+    if cell is None:
+        return None
+    if cell.strip() == "none":
+        return []
+    out = []
+    for part in [x.strip() for x in cell.split(",")]:
+        opt = part.endswith("(optional)")
+        name = part.removesuffix("(optional)").strip()
+        if not re.fullmatch(r"[a-z][a-z ]*", name):
+            raise SystemExit(f"stop: the Inputs cell {cell!r} names {part!r}, which is no input name")
+        out.append({"name": name, "optional": opt})
+    return out
 
 
 def possessive(name: str) -> str:
@@ -1865,9 +1896,9 @@ def build_app_lexicon(page: Path, root: Path = ROOT) -> AppLexicon:
     atoms_sec = re.search(r"^## Atoms\n((?:(?!^## ).*\n)*)", text, re.M)
     for m in re.finditer(r"^- \*\*\[([^\]]+)\]\(([^)]+)\)\*\*", atoms_sec.group(1) if atoms_sec else "", re.M):
         lx.atoms[m.group(1)] = build_lexicon((page.parent / m.group(2)).resolve(), root)
-    for name, row in app_rows(text):
+    for name, row, inputs in app_rows(text):
         calls, unread = row_calls(row, lx.atoms)
-        lx.actions[name] = AppAction(name, row, calls, unread)
+        lx.actions[name] = AppAction(name, row, calls, unread, row_inputs(inputs))
     # the scope's bytes: a Term that writes `the scope `<standing>` of a <noun> (`<bytes>`` (Term scope length)
     for d in lx.terms.values():
         for m in re.finditer(r"the scope `([^`]+)` of (?:a|the) [a-z ]+? \(`([^`]+)`", d):
@@ -1984,6 +2015,183 @@ def app_subject(ws: list[str], lx: AppLexicon) -> list[str] | None:
     return name_list(ws, lx.actions)
 
 
+def app_record(lx: AppLexicon, word: str) -> tuple[str, Lexicon] | None:
+    """`list` or `lists`: the atom of the app whose record it is."""
+    return next(((a, alx) for a, alx in lx.atoms.items() if word in (alx.record, alx.records)), None)
+
+
+def call_of(ws: list[str], lx: AppLexicon) -> dict | None:
+    """`Ordering 's Read Order of the list id the call carries`: the call and its inputs, or None where the words open
+    no call of the app's atoms. A call that takes no input carries no `of`."""
+    c = atom_call(ws, lx)
+    if not c:
+        return None
+    call, rest = c
+    out = {"call": {"atom": call.atom, "action": call.action}}
+    if rest:
+        out["inputs"] = call_args(call, rest, lx)
+    elif [i for i in lx.atoms[call.atom].actions[call.action].inputs if i not in lx.atoms[call.atom].actions[call.action].optional]:
+        raise Stop(" ".join(ws), f"{possessive(call.atom)} {call.action} takes inputs the words do not give")
+    return out
+
+
+def term_calls(lx: AppLexicon, term: str) -> list[dict]:
+    """The atom calls a Term of the page names in its definition (`the display name Profile's Read Profile answers`),
+    each once: a Term defines a value by the call that gives it, so every `<Atom>'s <Action>` in it is that call."""
+    out = []
+    for a, alx in lx.atoms.items():
+        for m in re.finditer(rf"(?<![\w-]){re.escape(possessive(a))} ", lx.terms[term]):
+            rest = lx.terms[term][m.end():]
+            act = next((x for x in sorted(alx.actions, key=len, reverse=True) if re.match(rf"{re.escape(x)}\b", rest)), None)
+            if act and {"atom": a, "action": act} not in out:
+                out.append({"atom": a, "action": act})
+    return out
+
+
+def field_prefix(ws: list[str], alx: Lexicon) -> tuple[str, list[str]] | None:
+    """The longest field of the record the words open with, and the words after it."""
+    for k in range(len(ws), 0, -1):
+        if " ".join(ws[:k]) in alx.fields:
+            return " ".join(ws[:k]), ws[k:]
+    return None
+
+
+def join_clause(ws: list[str], rec: str, alx: Lexicon, lx: AppLexicon) -> dict:
+    """One clause of `EVERY <record> whose ... AND whose ...` or `EVERY <record> that <call> answers`."""
+    head, body = ws[0], ws[1:]
+    if head == "that":
+        if body[-1:] != ["answers"] or not (c := call_of(body[:-1], lx)):
+            raise Stop(" ".join(ws), "EVERY <record> that ...: no `<call> answers`")
+        if lx.atoms[c["call"]["atom"]] is not alx:
+            raise Stop(" ".join(ws), f"EVERY {rec} that ...: the call answers no {rec}")
+        return {"source": c}
+    # `whose <Atom>'s <Action> answers <arm>`: the call of the record's own key
+    if (c := atom_call(body, lx)) and c[1][:1] == ["answers"]:
+        call, rest = c
+        act = lx.atoms[call.atom].actions[call.action]
+        if len(act.inputs) != 1 or act.inputs[0] not in alx.fields:
+            raise Stop(" ".join(ws), f"whose {possessive(call.atom)} {call.action}: it takes {act.inputs}, not one key of the {rec}")
+        arms = [x.split("(")[0] for x in act.answers]
+        ans = {"arm": rest[1]} if len(rest) == 2 and rest[1] in arms else call_answer(call, rest[1:], lx)
+        return {"call": {"atom": call.atom, "action": call.action}, "of": act.inputs[0],
+                "projection": alx.fields[act.inputs[0]], "answers": ans}
+    fp = field_prefix(body, alx)
+    if not fp:
+        raise Stop(" ".join(ws), f"whose ...: no field of the {rec} after `whose`")
+    key, rest = fp
+    # `whose <field> <call> answers`: the field's value among the values the call answers
+    if rest[-1:] == ["answers"] and (c := call_of(rest[:-1], lx)):
+        return {"key": key, "projection": alx.fields[key], "in answer of": c}
+    # `whose <field> an active grant of the caller on the scope `<standing>` of the <record> names`
+    m = re.fullmatch(r"an? ([a-z-]+) ([a-z]+) of the caller on the scope `([^`]+)` of the ([a-z]+) names", " ".join(rest))
+    if m:
+        state, grec, standing, back = m.groups()
+        g = app_record(lx, grec)
+        if not g or back != rec:
+            raise Stop(" ".join(rest), f"whose {key} ... names: {grec!r} is no record of the app's atoms, or {back!r} is not the {rec}")
+        ga, galx = g
+        if galx.members.get(state) != galx.state:
+            raise Stop(state, f"{state!r} is no {galx.state!r} of {ga}'s {grec}")
+        if standing not in lx.scopes:
+            raise Stop(standing, f"no Term of the page writes the bytes of the scope {standing!r}")
+        reads = [x for x, a in galx.actions.items() if a.answers == [f"every {galx.record}"]]
+        subj = [f for f in galx.fields if "subject" in f]
+        scope = [f for f in galx.fields if "scope" in f]
+        if len(reads) != 1 or len(subj) != 1 or len(scope) != 1:
+            raise Stop(" ".join(rest), f"{ga}: no one read of every {grec}, or no one subject and scope field ({reads}, {subj}, {scope})")
+        return {"key": key, "projection": alx.fields[key],
+                "named by": {"atom": ga, "read": reads[0], "record": grec,
+                             "state": {"field": galx.state, "projection": galx.state_proj, "member": state},
+                             "subject": {"field": subj[0], "projection": galx.fields[subj[0]], "is": "the caller"},
+                             "scope": {"field": scope[0], "projection": galx.fields[scope[0]], "standing": standing,
+                                       "bytes": lx.scopes[standing]}}}
+    raise Stop(" ".join(rest), f"whose {key} ...: neither `<call> answers` nor `an <state> <record> of the caller on the scope ... names`")
+
+
+def done_every(done: dict, acts: list[str]) -> dict | None:
+    """The `answer every` rule resolved so far for these actions."""
+    return next((r for r in done.values() if r.get("form") == "answer every" and r["actions"] == acts), None)
+
+
+def resolve_app_read(acts: list[str], modal: str, ow: list[str], lx: AppLexicon, done: dict) -> dict | None:
+    """A read action's answer, said as a join (unit `app: Todo names each action's inputs and answers`): which records
+    (`EVERY <record> whose ... AND whose ...`, and none outside them), in what order, and what each carries. None
+    where the words are none of these."""
+    o = " ".join(ow)
+    if modal == "MustNot":
+        m = re.fullmatch(r"an? ([a-z]+) outside the ([a-z]+) (App check \d+) names", o)
+        if not m:
+            return None
+        rec, recs, ref = m.groups()
+        r = done.get(ref)
+        if not r or r.get("form") != "answer every" or r["record"] != rec or set(acts) - set(r["actions"]):
+            raise Stop(ref, f"none outside: {ref} is no `EVERY {rec}` this page resolved for {acts}")
+        return {"form": "none outside", "actions": acts, "record": rec, "of": ref}
+    if (m := re.fullmatch(r"in the action 's one transaction , EVERY ([a-z]+) ((?:whose|that) .+)", o)):
+        rec = m.group(1)
+        if not (r := app_record(lx, rec)):
+            raise Stop(rec, f"EVERY {rec}: no atom of the app keeps a {rec}")
+        cl, cur = [], []
+        for w in m.group(2).split():
+            if w in ("whose", "that") and cur:
+                cl.append(cur)
+                cur = []
+            cur.append(w)
+        cl.append(cur)
+        return {"form": "answer every", "actions": acts, "record": rec, "atom": r[0], "in": "the action's one transaction",
+                "where": [join_clause(c, rec, r[1], lx) for c in cl]}
+    if (m := re.fullmatch(r"the ([a-z]+) in the order of (.+)", o)):
+        recs, rest = m.groups()
+        if not (r := app_record(lx, recs)):
+            raise Stop(recs, f"order: no atom of the app keeps {recs}")
+        if (mm := re.fullmatch(rf"the {recs} ' (.+?)s , (ascending|descending)", rest)):
+            if mm.group(1) not in r[1].fields:
+                raise Stop(mm.group(1), f"order: no field {mm.group(1)!r} of the {r[1].record}")
+            return {"form": "order", "actions": acts, "record": r[1].record,
+                    "by": {"field": mm.group(1), "projection": r[1].fields[mm.group(1)], "direction": mm.group(2)}}
+        if (c := call_of(rest.split(), lx)):
+            # the records in the order of the values the call answers: the record's field the join matched to them
+            k = next((w["key"] for w in (done_every(done, acts) or {}).get("where", []) if w.get("in answer of") == c), None)
+            if not k:
+                raise Stop(rest, "order by a call's answer: no `whose <field> <the same call> answers` in the action's EVERY rule")
+            return {"form": "order", "actions": acts, "record": r[1].record,
+                    "by": {"answer of": c, "field": k, "projection": r[1].fields[k]}}
+        raise Stop(rest, "order: neither `the <records>' <field>s, ascending` nor an atom call's answer")
+    if (m := re.fullmatch(r"with EVERY ([a-z]+) ([a-z ]+?) answers , (.+)", o)):
+        rec, who = m.group(1), m.group(2)
+        if name_list(who.split(), lx.actions) != acts:
+            raise Stop(who, f"carry: `with EVERY {rec} <actions> answers` names {who!r}, not the rule's own actions {acts}")
+        if not (r := app_record(lx, rec)):
+            raise Stop(rec, f"carry: no atom of the app keeps a {rec}")
+        items, cur = [], []
+        for w in m.group(3).split() + [","]:
+            if w in (",", "and"):
+                if cur:
+                    items.append(cur)
+                cur = []
+            else:
+                cur.append(w)
+        carry = []
+        for it in items:
+            s_ = " ".join(it)
+            if (mm := re.fullmatch(rf"the {rec} 's (.+)", s_)) and mm.group(1) in r[1].fields:
+                carry.append({"field": mm.group(1), "projection": r[1].fields[mm.group(1)]})
+            elif (mm := re.fullmatch(rf"the ([a-z ]+?) of the {rec} 's (.+)", s_)) and mm.group(1) in lx.terms \
+                    and mm.group(2) in r[1].fields:
+                carry.append({"term": mm.group(1), "of field": mm.group(2), "projection": r[1].fields[mm.group(2)],
+                              "calls": term_calls(lx, mm.group(1))})
+            elif (mm := re.fullmatch(rf"the {rec} 's ([a-z]+) in (.+)", s_)) and (c := call_of(mm.group(2).split(), lx)) \
+                    and mm.group(1) in lx.atoms[c["call"]["atom"]].fields:
+                k = next((w for w in (done_every(done, acts) or {}).get("where", []) if w.get("in answer of") == c), None)
+                if not k:
+                    raise Stop(s_, "carry: a <field> in a call that no `whose <field> <the same call> answers` matches")
+                carry.append({"field of the call": mm.group(1), "in": c, "by": k["key"], "projection": k["projection"]})
+            else:
+                raise Stop(s_, f"carry: neither a field of the {rec}, a Term of the page of one, nor its <field> in an atom call")
+        return {"form": "carry", "actions": acts, "record": rec, "carries": carry}
+    return None
+
+
 def resolve_app_rule(label: str, tree, lx: AppLexicon, done: dict) -> dict:
     """One rule of an app page in one of the forms below, or Stop. `done` holds the rules resolved so far by label."""
     if tree[0] == "RPlain":
@@ -2095,6 +2303,9 @@ def resolve_app_rule(label: str, tree, lx: AppLexicon, done: dict) -> dict:
             raise Stop(" ".join(body), "answer ... where: neither an atom call nor `the <record> <check>'s read answers is a <state> <record>`")
         return {"form": "refuse where", "actions": acts, "refusal": refusal, "where": where,
                 **({"after": "the refusal a malformed input of the call answers"} if after else {})}
+    # a read's answer as a join: which records, none outside them, their order, what each carries
+    if acts and v == "answer" and not cond and (r := resolve_app_read(acts, modal, ow, lx, done)):
+        return r
     # the answers: `an action that writes, but the actions <rules> name, MUST answer the answer of the first atom action
     # the action's row names that writes[, or, in <action>, the answer of <call> whether or not <Action> wrote]`
     if (m := re.fullmatch(r"an action that writes , but the actions ((?:App answer \d+(?: and | , )?)+) name", " ".join(sw))):
@@ -2106,18 +2317,29 @@ def resolve_app_rule(label: str, tree, lx: AppLexicon, done: dict) -> dict:
         acts = [n for n, w in writes.items() if w and n not in excluded]
         o = " ".join(ow)
         if v == "answer" and modal == "Must":
-            mm = re.fullmatch(r"the answer of the first atom action the action 's row names that writes"
-                              r"(?: , or , in ([a-z ]+) , the answer of (.+?) whether or not (.+?) wrote)?", o)
-            if not mm:
+            head = "the answer of the first atom action the action 's row names that writes"
+            clause = r" , or , in ([a-z ]+) , the answer of (.+?) whether or not (.+?) (wrote|ran)(?= , or , in |$)"
+            tail = o[len(head):] if o.startswith(head) else None
+            found = list(re.finditer(clause, tail)) if tail is not None else []
+            if tail is None or "".join(x.group(0) for x in found) != tail:
                 raise Stop(o, "an action that writes MUST answer: no reading of the answer")
             per = {n: {"answer of": [writes[n][0].atom, writes[n][0].action]} for n in acts}
-            if mm.group(1):
-                if mm.group(1) not in acts:
-                    raise Stop(mm.group(1), "the action the `or, in` clause names is not one this rule covers")
-                c = atom_call(mm.group(2).split(), lx)
-                if not c or c[1] or mm.group(3) != c[0].action:
-                    raise Stop(mm.group(2), "the `or, in` clause names no call of the app's atoms")
-                per[mm.group(1)] = {"answer of": [c[0].atom, c[0].action], "whether or not it writes": True}
+            for x in found:
+                name, said, whether, verb = x.groups()
+                if name not in acts:
+                    raise Stop(name, "the action the `or, in` clause names is not one this rule covers")
+                c = atom_call(said.split(), lx)
+                if not c or c[1] or (c[0].atom, c[0].action) not in [(k.atom, k.action) for k in lx.actions[name].calls]:
+                    raise Stop(said, f"the `or, in` clause names no call of {name}'s row")
+                if verb == "wrote":
+                    if whether != c[0].action:
+                        raise Stop(whether, "`whether or not <Action> wrote` names another action than the clause's call")
+                    per[name] = {"answer of": [c[0].atom, c[0].action], "whether or not it writes": True}
+                else:
+                    w = atom_call(whether.split()[1:], lx) if whether.split()[:1] in (["a"], ["an"]) else None
+                    if not w or w[1] or (w[0].atom, w[0].action) not in [(k.atom, k.action) for k in lx.actions[name].calls]:
+                        raise Stop(whether, f"`whether or not a <call> ran` names no call of {name}'s row")
+                    per[name] = {"answer of": [c[0].atom, c[0].action], "whether or not it runs": [w[0].atom, w[0].action]}
             return {"form": "answer of a call", "actions": acts, "but": sorted(excluded), "per action": per}
         if v == "carry" and modal == "Must" and (mm := re.fullmatch(
                 r"no answer of an atom action the action 's row names other than the answer (App answer \d+) names", o)):
@@ -2159,8 +2381,11 @@ def resolve_app_rule(label: str, tree, lx: AppLexicon, done: dict) -> dict:
         return {"form": "pass the atom's refusal", "actions": list(lx.actions),
                 "where": "a malformed input of the call reaches an atom call whose rule for the input answers a refusal"}
     if " ".join(sw).startswith("where a malformed input of the call reaches no atom rule"):
-        raise Stop(" ".join(sw), "which inputs of an app action reach no atom rule needs the action's inputs, and the rows name "
-                                 "inputs only for the five actions called with no session (`an email and a password: ...`)")
+        if any(a.inputs is None for a in lx.actions.values()):
+            raise Stop(" ".join(sw), "which inputs of an app action reach no atom rule needs the action's inputs, and the Actions "
+                                     "table has no Inputs column")
+        raise Stop(" ".join(sw), "which inputs of an app action reach no atom rule needs each input matched to the atom input "
+                                 "it feeds, and the Inputs column names the action's inputs, not the atom inputs they feed")
     if strip_det(sw)[0] == ["action"] and cond:
         raise Stop(" ".join(sw), "`the action` under a condition on `the session an action is called with`: which actions are "
                                  "called with a session the page says in the Actions section's prose (`Every action but ... is "
@@ -2236,7 +2461,8 @@ def main(argv: list[str]) -> int:
     if is_app_page(page.read_text(encoding="utf-8")):
         alx = build_app_lexicon(page)
         cover = gate_cover(alx, res)
-        acts = {a.name: {"calls": [f"{possessive(c.atom)} {c.action}" for c in a.calls], "unread": a.unread}
+        acts = {a.name: {"calls": [f"{possessive(c.atom)} {c.action}" for c in a.calls], "unread": a.unread,
+                         **({"inputs": a.inputs} if a.inputs is not None else {})}
                 for a in alx.actions.values()}
         if "--json" in argv:
             print(json.dumps({"actions": acts, "rules": res, "gates": cover}, indent=1, ensure_ascii=False))

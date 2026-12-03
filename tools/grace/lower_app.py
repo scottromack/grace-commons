@@ -8,11 +8,14 @@ calls in the row's order; the gate rules; the checks; the answers) and prints on
 built atoms (`--built`, the atoms with a generated demo under demos/todo/): its calls in order, whether it is called with
 a session (the Actions section's sentence `Every action but <actions> is called with a session`, App answer 1), its gate
 (App permission: the standing its scope names and the input the list id comes from, or ungated), its confirm and
-refuse-where checks, and the call whose answer is the action's (App answer 3). Nothing of Todo is written here.
+refuse-where checks, the call whose answer is the action's (App answer 3), its inputs (the Actions table's Inputs
+column, in the order the call carries them) and, for a read, its join (which records, none outside them, their order and
+what each carries: the forms `answer every`, `none outside`, `order` and `carry`). Nothing of Todo is written here.
 
 It prints data, as lower_store.py does: the flow interpreter (demos/todo/app/app.ts) runs it through store/runner.ts's
 runApp. What a row says only in prose, a call's arguments, is not here: the interpreter holds it, AI-built, each piece
-counted in demos/todo/CORNERS.md. An action left out is printed with the atoms it waits for.
+counted in demos/todo/CORNERS.md; so is the evaluation of a read's join, whose choices (the records, the standing, the
+order, the fields and Terms carried) come from here. An action left out is printed with the atoms it waits for.
 """
 from __future__ import annotations
 
@@ -71,8 +74,22 @@ def main(argv: list[str]) -> int:
             if pa and "answer of" in pa:
                 atom, act = pa["answer of"]
                 answer = next((i for i, c in enumerate(calls) if c["atom"] == atom and c["action"] == act), None)
-        flows[name] = {"session": name not in sessionless, "gate": gate, "checks": checks, "calls": calls,
-                       "answer": answer}
+        read = {}
+        for lab, r in rules.items():
+            if r.get("verdict") == "resolved" and name in r.get("actions", []):
+                f = r.get("form")
+                if f == "answer every":
+                    read["every"] = {"rule": lab, "record": r["record"], "atom": r["atom"], "where": r["where"]}
+                elif f == "none outside":
+                    read["none outside"] = {"rule": lab, "of": r["of"]}
+                elif f == "order":
+                    read["order"] = {"rule": lab, **r["by"]}
+                elif f == "carry":
+                    read["carries"] = {"rule": lab, "items": r["carries"]}
+        if a.get("inputs") is None:
+            raise SystemExit(f"stop: {name}: the Actions table has no Inputs column")
+        flows[name] = {"session": name not in sessionless, "inputs": a["inputs"], "gate": gate, "checks": checks,
+                       "calls": calls, "answer": answer, **({"read": read} if read else {})}
     src = ("// Generated from " + str(page.relative_to(ROOT) if page.is_absolute() else page) + " by tools/grace/lower_app.py;"
            " never edited.\n// The flows of the app's actions whose rows call only built atoms; each run through "
            "store/runner.ts's runApp by app.ts.\n"
@@ -84,7 +101,9 @@ def main(argv: list[str]) -> int:
     for n, f in flows.items():
         print(f"  {n}: {'session, ' if f['session'] else ''}{'gate ' + f['gate']['standing'] if f['gate'] else 'ungated'}; "
               f"{len(f['checks'])} checks; calls {', '.join(c['atom'] + ' ' + c['action'] for c in f['calls'])}; "
-              f"answer {'call ' + str(f['answer'] + 1) if f['answer'] is not None else 'none read'}")
+              f"answer {'call ' + str(f['answer'] + 1) if f['answer'] is not None else 'none read'}"
+              f"{'; read ' + ', '.join(f['read']) if f.get('read') else ''}; inputs "
+              f"{', '.join(i['name'] + ('?' if i['optional'] else '') for i in f['inputs']) or 'none'}")
     for n, w in left.items():
         print(f"  waits: {n} ({', '.join(w)})")
     return 0

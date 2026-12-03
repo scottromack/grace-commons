@@ -102,7 +102,7 @@ test("Job 3, know what is done and by whom: completer shown, crossed out a week,
   ok(await act(s, deps(), "complete", a, { "list id": l, "task id": t }));
   const done = ok(await act(s, deps(), "read list", a, { "list id": l })).find((x: any) => x.taskId === t);
   assert.equal(done.state.tag, "done");
-  assert.deepEqual([done.completedBy.value, done.completerName], ["ana", "Ana"]);
+  assert.deepEqual([done.completedBy.value, done.completedByShownName], ["ana", "Ana"]);
   // a second check-off inside the week: Task refuses it for complete; move answers not-known (App check 5)
   assert.equal(refused(await act(s, deps(), "complete", a, { "list id": l, "task id": t })), "notPending");
   assert.equal(refused(await act(s, deps(), "move task", a, { "list id": l, "task id": t, place: 2 })), "notKnown");
@@ -140,7 +140,30 @@ test("Job 5, see my lists: a person sees every list they may read, by its name a
   const la = ok(await act(s, deps(), "make list", a, { name: "home" }));
   const lb = ok(await act(s, deps(), "make list", b, { name: "work" }));
   const mine = ok(await act(s, deps(), "read my lists", a, {}));
-  assert.deepEqual(mine.map((x: any) => [x.listId, x.name, x.author, x.authorName]), [[la, "home", "ana", "Ana"]]);
+  assert.deepEqual(mine.map((x: any) => [x.listId, x.name, x.author, x.authorShownName]), [[la, "home", "ana", "Ana"]]);
   const theirs = ok(await act(s, deps(), "read my lists", b, {}));
-  assert.deepEqual(theirs.map((x: any) => [x.listId, x.name, x.author]), [[lb, "work", "bo"]]);
+  // bo holds no profile: Read Profile answers none, so the author's shown name is `a former member` (Term shown name)
+  assert.deepEqual(theirs.map((x: any) => [x.listId, x.name, x.author, x.authorShownName]), [[lb, "work", "bo", "a former member"]]);
+});
+
+test("make list grants the author both scopes, as two calls (its row); read list carries no shown name for a pending task", async () => {
+  const s = await store(); const a = await signIn(s, "ana");
+  const l = ok(await act(s, deps(), "make list", a, { name: "home" }));
+  const snap = await s.snapshot();
+  const scopes = (await s.readSet(snap, ATOMS.Permissions.table, [])).map((g: any) => g.record.actionScope).sort();
+  assert.deepEqual(scopes, [`${l}:author`, `${l}:member`]);
+  ok(await act(s, deps(), "add task", a, { "list id": l, description: "milk" }));
+  const [t] = ok(await act(s, deps(), "read list", a, { "list id": l }));
+  assert.equal("completedByShownName" in t, false);
+});
+
+test("delete list answers List's Delete List's answer, with tasks or with none (App answer 3)", async () => {
+  const s = await store(); const a = await signIn(s, "ana");
+  const empty = ok(await act(s, deps(), "make list", a, { name: "empty" }));
+  const full = ok(await act(s, deps(), "make list", a, { name: "full" }));
+  ok(await act(s, deps(), "add task", a, { "list id": full, description: "milk" }));
+  const e = await act(s, deps(), "delete list", a, { "list id": empty });
+  const f = await act(s, deps(), "delete list", a, { "list id": full });
+  assert.deepEqual(ok(e), ok(f));
+  assert.deepEqual(ok(await act(s, deps(), "read my lists", a, {})), []);
 });

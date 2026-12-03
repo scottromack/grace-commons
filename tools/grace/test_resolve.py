@@ -287,6 +287,33 @@ def main() -> int:
           a3.get("form") == "answer of a call" and a3["per action"]["make list"]["answer of"] == ["List", "Make List"]
           and a3["per action"]["add task"]["whether or not it writes"] is True and "request sign up" in a3["but"]
           and "sign in" in a3["actions"], a3)
+    check("an `or, in` clause per action: delete list answers List's Delete List whether or not a Task's Delete ran",
+          a3["per action"]["delete list"] == {"answer of": ["List", "Delete List"], "whether or not it runs": ["Task", "Delete"]},
+          a3["per action"]["delete list"])
+    # unit `app: Todo names each action's inputs and answers`: the Inputs column, two calls of one action, the joins
+    check("the Inputs column: each action's inputs in the call's order, optional marked, none for none",
+          alx.actions["edit task"].inputs == [{"name": n, "optional": False} for n in ("list id", "task id", "new description")]
+          and alx.actions["finish sign up"].inputs[-1] == {"name": "user name", "optional": True}
+          and alx.actions["sign out"].inputs == [], (alx.actions["edit task"].inputs, alx.actions["sign out"].inputs))
+    check("a row naming one atom action twice is two calls", [(c.atom, c.action) for c in alx.actions["make list"].calls]
+          == [("List", "Make List"), ("Permissions", "Grant"), ("Permissions", "Grant")], alx.actions["make list"].calls)
+    c6, c13 = ares["App check 6"], ares["App check 13"]
+    check("EVERY <record> whose <key> an active grant of the caller names AND whose <call> answers found",
+          c6.get("form") == "answer every" and c6["where"][0]["named by"]["scope"]["standing"] == "member"
+          and c6["where"][0]["named by"]["state"]["member"] == "active" and c6["where"][1]["answers"] == {"arm": "found"}, c6)
+    check("EVERY <record> that <call> answers AND whose <key> <call> answers",
+          c13.get("form") == "answer every" and c13["where"][0]["source"]["call"] == {"atom": "Task", "action": "Read"}
+          and c13["where"][1]["in answer of"]["call"] == {"atom": "Ordering", "action": "Read Order"}, c13)
+    c10, c11, c15 = ares["App check 10"], ares["App check 11"], ares["App check 15"]
+    check("none outside, and the order by a field or by a call's answer",
+          c10.get("form") == "none outside" and c10["of"] == "App check 6"
+          and c11["by"] == {"field": "list id", "projection": "list_id", "direction": "ascending"}
+          and c15["by"]["answer of"]["call"]["action"] == "Read Order" and c15["by"]["field"] == "task id", (c10, c11, c15))
+    c12, c16 = ares["App check 12"], ares["App check 16"]
+    check("carry: the record's fields, a Term of a field with the calls its definition names, a field of a call's answer",
+          [i.get("field") for i in c12["carries"][:3]] == ["list id", "name", "author"]
+          and c12["carries"][3]["calls"] == [{"atom": "Profile", "action": "Read Profile"}]
+          and c16["carries"][0]["field of the call"] == "place" and c16["carries"][1]["of field"] == "completer", (c12, c16))
     a1 = ares["App answer 1"]
     check("a rule needing a choice the page makes in no form stops and names it",
           a1["verdict"] == "stop" and a1["phrase"] == "the action" and "prose" in a1["why"], a1)

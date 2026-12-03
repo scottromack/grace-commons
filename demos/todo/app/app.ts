@@ -2,8 +2,9 @@
 // library/apps/todo/index.md by tools/grace/lower_app.py) through store/runner.ts's runApp, in the order the page's
 // Actions section gives: Session's Validate of the session (App answer 1), the gate (App permission 1, 2), the refusal
 // a malformed input answers (App answer 9), the checks (App check 1, 3, 5, 7, 8), the row's calls, the answer
-// (App answer 3). What the page says only in prose is the AI-built part, each piece counted in ../CORNERS.md:
-// INPUTS, ARGS, ON_END and the two reads' joins.
+// (App answer 3), the inputs (the Actions table's Inputs column) and each read's join (App check 6, 10 to 16). What
+// the page says only in prose, and the evaluation of what the flow chooses, is the AI-built part, each piece counted in
+// ../CORNERS.md: ARGS, ON_END, deleteList's iteration, Term shown name and the join's evaluation.
 import { flows } from "./gen/todo_flow.js";
 import { runApp, type AppCall, type AppRefuse, type Atom, type Deps, type Outcome } from "../store/runner.js";
 import { type Store } from "../store/store.js";
@@ -42,33 +43,28 @@ const fn = (action: string) => {
 const callOf = (call: AppCall) => (atomName: string, action: string, args: unknown[], opts?: { refusal?: "answer" }) =>
   call(ATOMS[atomName], fn(action), args, opts);
 
-// AI-built: the actions' inputs, read off the rows' prose (no row or rule names them; BUILD-NOTES finding 1). Form that
-// replaces it: an app action's inputs read from its row (a signature column, or the inputs its calls take from the call).
-export const INPUTS: Record<string, string[]> = {
-  "make list": ["name"], "rename list": ["list id", "name"], "delete list": ["list id"],
-  "add task": ["list id", "description"], "edit task": ["list id", "task id", "new description"],
-  "move task": ["list id", "task id", "place"], "delete task": ["list id", "task id"],
-  "complete": ["list id", "task id"], "reopen task": ["list id", "task id"], "sign out": [],
-  "read my lists": [], "read list": ["list id"],
-};
 // Term one week (604800 seconds) as Task's Read takes a window: a duration
 const ONE_WEEK = "P7D";
+/** A call's inputs as the flow gives them: the value the app action's call carries, or a Term of the page. */
+const argsOf = (inputs: Record<string, any>, input: Record<string, any>) =>
+  Object.entries(inputs).map(([n, v]: any) => v.from === "the call" ? input[n] : v.term === "one week" ? ONE_WEEK : undefined);
+const camel = (p: string) => p.replace(/_(.)/g, (_, x) => x.toUpperCase());
 
 type Ctx = { input: Record<string, any>; caller: string; session: string; answers: any[] };
 // AI-built: each call's arguments as the row says them in prose (`with the caller as author`, `of the task Add
-// answers`, `the caller as completer`), one list per run of the call (`of \`author\` and \`member\``: two Grants).
+// answers`, `of \`author\` on the new list to the caller`), by the call's place in the row.
 // Form that replaces it: a call's arguments read from the row's words.
-const ARGS: Record<string, (c: Ctx, i: number) => unknown[][]> = {
-  "make list": (c, i) => i === 0 ? [[c.input["name"], c.caller]]
-    : [[c.caller, `${c.answers[0]}:author`], [c.caller, `${c.answers[0]}:member`]],
-  "rename list": (c) => [[c.input["list id"], c.input["name"]]],
-  "add task": (c, i) => i === 0 ? [[c.input["list id"], c.input["description"]]] : [[c.input["list id"], c.answers[0]]],
-  "edit task": (c) => [[c.input["task id"], c.input["new description"]]],
-  "move task": (c) => [[c.input["list id"], c.input["task id"], c.input["place"]]],
-  "delete task": (c) => [[c.input["task id"]]],
-  "complete": (c) => [[c.input["task id"], c.caller]],
-  "reopen task": (c) => [[c.input["task id"]]],
-  "sign out": (c) => [[c.session, c.caller, "signed out"]],
+const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
+  "make list": (c, i) => [[c.input["name"], c.caller], [c.caller, `${c.answers[0]}:author`],
+                          [c.caller, `${c.answers[0]}:member`]][i],
+  "rename list": (c) => [c.input["list id"], c.input["name"]],
+  "add task": (c, i) => i === 0 ? [c.input["list id"], c.input["description"]] : [c.input["list id"], c.answers[0]],
+  "edit task": (c) => [c.input["task id"], c.input["new description"]],
+  "move task": (c) => [c.input["list id"], c.input["task id"], c.input["place"]],
+  "delete task": (c) => [c.input["task id"]],
+  "complete": (c) => [c.input["task id"], c.caller],
+  "reopen task": (c) => [c.input["task id"]],
+  "sign out": (c) => [c.session, c.caller, "signed out"],
 };
 // AI-built: the on end calls that follow an ending (Bonds Key 3), as the page's Bonds prose names them for the slice.
 // Form that replaces it: the on end calls read from the atoms' own need and offer lines (step 3 of the unit).
@@ -101,18 +97,18 @@ export async function act(store: Store, deps: Deps, action: string, session: str
       const p = await c("Permissions", "Permitted", [ctx.caller, `${input[flow.gate.on]}:${flow.gate.standing}`]);
       if (p !== "permitted") refuse("denied");
     }
-    // App answer 9 (AI-built: the form is the atom's own Input 1 guard): an input that is no string answers
-    // invalid-request ahead of the checks, as the Actions section orders it
-    for (const n of INPUTS[action]) if (typeof input[n] !== "string" && !(n === "place" && Number.isInteger(input[n])))
-      refuse("invalidRequest");
+    // App answer 9 (AI-built: the form is the atom's own Input 1 guard): an input of the flow's Inputs that is no
+    // string answers invalid-request ahead of the checks, as the Actions section orders it; an optional one may be omitted
+    for (const { name: n, optional } of flow.inputs as readonly { name: string; optional: boolean }[])
+      if (!(optional && input[n] === undefined) && typeof input[n] !== "string" && !(n === "place" && Number.isInteger(input[n])))
+        refuse("invalidRequest");
     // the checks, each refuse-where with its call (its confirm the same call): App check 3 and 8, 1 and 7, 5
     const read: Record<string, any> = {};
     for (const k of flow.checks.filter((x: any) => x.form === "refuse where")) {
       const w = k.where;
       if (w.call) {
-        const key = `${w.call.atom} ${w.call.action}`;
-        const args = Object.entries(w.inputs).map(([n, v]: any) => v.from === "the call" ? input[n] : v.term === "one week" ? ONE_WEEK : undefined);
-        read[key] ??= await c(w.call.atom, w.call.action, args);
+        const key = `${w.call.atom} ${w.call.action} ${JSON.stringify(argsOf(w.inputs, input))}`;
+        read[key] ??= await c(w.call.atom, w.call.action, argsOf(w.inputs, input));
         const ans = read[key];
         if (w.answers?.arm && ans?.tag === w.answers.arm) refuse(k.refusal.replace(/-(.)/g, (_: string, x: string) => x.toUpperCase()));
         if (w["answers not"]) {
@@ -124,59 +120,78 @@ export async function act(store: Store, deps: Deps, action: string, session: str
         if (read[w["read of"]]?.state?.tag === w.state) refuse(k.refusal.replace(/-(.)/g, (_: string, x: string) => x.toUpperCase()));
       }
     }
-    if (action === "read my lists") return readMyLists(c, ctx);
-    if (action === "read list") return readList(c, ctx, read);
-    if (action === "delete list") return deleteList(call, ctx);
-    for (const [i, k] of flow.calls.entries()) {
-      let first: any = undefined;
-      for (const args of ARGS[action](ctx, i)) { const a = await runCall(call, k.atom, k.action, args); if (first === undefined) first = a; }
-      ctx.answers.push(first);
-    }
+    if (flow.read) return readJoin(c, ctx, flow.read, read);
+    if (action === "delete list") return deleteList(call, ctx, flow.answer);
+    for (const [i, k] of flow.calls.entries()) ctx.answers.push(await runCall(call, k.atom, k.action, ARGS[action](ctx, i)));
     return ctx.answers[flow.answer];
   }, []);
 }
 
-// AI-built: delete list's row, `each task id it answers` (one Delete per id), and its answer: App answer 3 names Task's
-// Delete, the first call that writes; on a list with no task, List's Delete List is (BUILD-NOTES finding 2).
-async function deleteList(call: AppCall, ctx: Ctx) {
+// AI-built: delete list's row, `each task id it answers` (one Delete per id). Its answer is the flow's (App answer 3:
+// List's Delete List, whether or not a Task's Delete ran). Form that replaces it: a row's iteration over a call's answer.
+async function deleteList(call: AppCall, ctx: Ctx, answer: number) {
   const id = ctx.input["list id"];
   const order = await callOf(call)("Ordering", "Read Order", [id]);
-  let first: any = undefined;
-  for (const t of order as string[]) { const a = await runCall(call, "Task", "Delete", [t]); first ??= a; }
-  const d = await runCall(call, "List", "Delete List", [id]);
-  return first ?? d;
+  const answers: any[] = [order, undefined];
+  for (const t of order as string[]) { const a = await runCall(call, "Task", "Delete", [t]); answers[1] ??= a; }
+  answers.push(await runCall(call, "List", "Delete List", [id]));
+  return answers[answer];
 }
 
-const shown = (p: any) => p?.tag === "found" ? p.value.displayName : undefined;
-// AI-built: read my lists' join (App check 6, 10, 11 do not resolve): every list an active `member` grant of the caller
-// names and Read List finds, with its name, author and the author's shown name, by list id ascending.
-async function readMyLists(c: ReturnType<typeof callOf>, ctx: Ctx) {
-  const grants = await c("Permissions", "Read", []);
-  const ids = [...new Set((grants as any[]).filter((g) => g.subjectRef === ctx.caller && g.status.tag === "active"
-    && g.actionScope.endsWith(":member")).map((g) => g.actionScope.slice(0, -":member".length)))].sort();
-  const out = [];
-  for (const id of ids) {
-    const l = await c("List", "Read List", [id]);
-    if (l.tag !== "found") continue;
-    out.push({ listId: id, name: l.value.name, author: l.value.author,
-               authorName: shown(await c("Profile", "Read Profile", [l.value.author])) });
+// AI-built: Term shown name (of a non-blank actor id, the display name Profile's Read Profile answers, or `a former
+// member` where it answers none; a blank actor id has none). Form that replaces it: a Term's lowering.
+const given = (v: any) => v && typeof v === "object" ? (v.tag === "given" ? v.value : undefined) : (v === "" ? undefined : v);
+async function shownName(c: ReturnType<typeof callOf>, actor: string | undefined) {
+  if (actor === undefined) return undefined;
+  const p = await c("Profile", "Read Profile", [actor]);
+  return p?.tag === "found" ? p.value.displayName : "a former member";
+}
+
+// AI-built: a read's join evaluated from the flow (flow.read, from App check 6 and 10 to 16): which records, the
+// order, what each carries. The choices are the flow's; the evaluation is this. Form that replaces it: a join's lowering.
+async function readJoin(c: ReturnType<typeof callOf>, ctx: Ctx, spec: any, read: Record<string, any>) {
+  const answerOf = async (k: any) => {
+    const args = argsOf(k.inputs ?? {}, ctx.input);
+    return read[`${k.call.atom} ${k.call.action} ${JSON.stringify(args)}`] ??= await c(k.call.atom, k.call.action, args);
+  };
+  let recs: any[] = [];
+  let keys: string[] = [];
+  for (const w of spec.every.where) {
+    if (w.source) recs = await answerOf(w.source);
+    else if (w["named by"]) {    // the keys an active grant of the caller names in the scope's standing
+      const n = w["named by"], suffix = n.scope.bytes.replace(/^<[^>]+>/, "");
+      const grants: any[] = await c(n.atom, n.read, []);
+      keys = [...new Set(grants.filter((g) => g[camel(n.subject.projection)] === ctx.caller
+        && g[camel(n.state.projection)].tag === n.state.member && g[camel(n.scope.projection)].endsWith(suffix))
+        .map((g) => g[camel(n.scope.projection)].slice(0, -suffix.length)))];
+    } else if (w.call) {         // the records the key's call answers in its arm, the key with them
+      for (const k of keys) {
+        const a = await c(w.call.atom, w.call.action, [k]);
+        if (a.tag === w.answers.arm) recs.push({ [camel(w.projection)]: k, ...a.value });
+      }
+    } else if (w["in answer of"]) {
+      const ids: string[] = await answerOf(w["in answer of"]);
+      recs = recs.filter((r) => ids.includes(r[camel(w.projection)]));
+    }
   }
-  return out;
-}
-
-// AI-built: read list's join (the row's prose): the tasks Task's Read answers, each with its place in Ordering's
-// Read Order, in that order, a completer with its shown name.
-async function readList(c: ReturnType<typeof callOf>, ctx: Ctx, read: Record<string, any>) {
-  const id = ctx.input["list id"];
-  const order: string[] = await c("Ordering", "Read Order", [id]);
-  const tasks: any[] = read["Task Read"] ?? await c("Task", "Read", [id, ONE_WEEK]);
-  const byId = new Map(tasks.map((t) => [t.taskId, t]));
+  const o = spec.order, by = camel(o.projection);
+  if (o["answer of"]) {
+    const seq: string[] = await answerOf(o["answer of"]);
+    recs = [...recs].sort((x, y) => seq.indexOf(x[by]) - seq.indexOf(y[by]));
+  } else recs = [...recs].sort((x, y) => (x[by] < y[by] ? -1 : x[by] > y[by] ? 1 : 0) * (o.direction === "descending" ? -1 : 1));
   const out = [];
-  for (const [i, tid] of order.entries()) {
-    const t = byId.get(tid);
-    if (!t) continue;
-    const by = t.completedBy.tag === "given" ? shown(await c("Profile", "Read Profile", [t.completedBy.value])) : undefined;
-    out.push({ ...t, place: i + 1, ...(by !== undefined ? { completerName: by } : {}) });
+  for (const r of recs) {
+    const row: any = { ...r };
+    for (const it of spec.carries.items) {
+      if (it["field of the call"]) {   // its place: the record's number in the call's whole sequence, from 1
+        const seq: string[] = await answerOf(it.in);
+        row[camel(it["field of the call"])] = seq.indexOf(r[camel(it.projection)]) + 1;
+      } else if (it.term === "shown name") {
+        const sn = await shownName(c, given(r[camel(it.projection)]));
+        if (sn !== undefined) row[`${camel(it.projection)}ShownName`] = sn;
+      }
+    }
+    out.push(row);
   }
   return out;
 }
