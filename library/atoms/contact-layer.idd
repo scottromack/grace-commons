@@ -124,8 +124,8 @@ NOTE: the mechanism of Layout 11 and Layout 20, in the release of `shadcn/ui` th
   Page map 17: IF a page shows a done notice AND the render makes a call from the page THEN the render MUST take the done notice away from the call until the render shows the call outcome.
   Page map 10: The page map MAY name, for a page, a layout of the set.
   Page map 11: IF the header action answers the header action's success AND the showing of the page the header action was called from stands THEN the render MUST show the first page, with the first page's read, where the first page has a read, called with EVERY input of the read left blank.
-  Page map 12: IF the read of a page the render shows after an action's success answers a refusal OR a read the render calls with the call's session after the success answers a refusal THEN the render MUST show the refusal's message at the read's message place on the page the render shows (Page map 7, Page map 8, Page map 9, Page map 11, Message 1).
-  Page map 13: IF the read of a page the render shows after an action's success answers state-unavailable OR a read the render calls with the call's session after the success answers state-unavailable THEN the render MUST show the message of state-unavailable after a success at the read's message place on the page the render shows (Page map 7, Page map 8, Page map 9, Page map 11, Message 9, Message 11).
+  Page map 12: IF the read of a page the render shows after an action's success answers a refusal OR a read the render calls with the call's session after the success answers a refusal THEN the render MUST show the refusal's message at the top of the main region of the layout of the page the render shows (Page map 7, Page map 8, Page map 9, Page map 11, Message 1).
+  Page map 13: IF the read of a page the render shows after an action's success answers state-unavailable OR a read the render calls with the call's session after the success answers state-unavailable THEN the render MUST show the message of state-unavailable after a success at the top of the main region of the layout of the page the render shows (Page map 7, Page map 8, Page map 9, Page map 11, Message 9, Message 11).
   ```
   Term page-map order: the order of the page map's rows: the pages of the app's reads first, in the order the app's Actions table lists the reads, then the pages of the actions that have a page of their own, in the order the Actions table lists those actions.
 
@@ -146,8 +146,6 @@ NOTE: the mechanism of Layout 11 and Layout 20, in the release of `shadcn/ui` th
 
   Term message answer: an answer of an action of the app that a message is worded for: a refusal, state-unavailable or storage-failure (Message 1, Message 11, Message 18).
 
-  Term message place: of a call or of a read on a page, where the render shows the message the call or the read answers: the top of the piece the call or the read draws again, below the piece's form where the piece opens with one; beside the form that made the call where the call draws no piece again; and the top of the main region of the layout otherwise, the header action's call among them (Message 4).
-
   ```
   Message 1: EVERY refusal an action of the app answers MUST show a message.
   Message 11: A state-unavailable answer of an action of the app MUST show a message.
@@ -156,10 +154,11 @@ NOTE: the mechanism of Layout 11 and Layout 20, in the release of `shadcn/ui` th
   Message 3: A message MUST NOT show a refusal code.
   Message 7: A message or a done notice MUST NOT show an id.
   Message 8: A message or a done notice MUST NOT show a value the person did not enter.
-  Message 4: IF an action of the app answers a message answer THEN the message MUST stand at the call's message place on the page the action was called from.
+  Message 4: IF a form called the action AND the action answers a message answer THEN a message MUST stand on the page the action was called from, beside the form that called the action.
   Message 5: IF the form's action answers a refusal THEN the form MUST keep EVERY value the person entered, until a call of the form's action answers the action's success.
   Message 19: IF the form's action answers state-unavailable OR the form's action answers storage-failure THEN the form MUST keep EVERY value the person entered, until a call of the form's action answers the action's success.
   Message 6: IF the message table words no message for a refusal THEN the render MUST show the default message.
+  Message 10: IF a control outside a form calls an action AND the action answers a message answer THEN a message MUST stand at the top of the main region of the page the action was called from.
   Message 9: The generator MUST derive the message table from the app's Actions table, the app's copy AND the refuses lines of the atoms' actions each row calls, with each rejection the row renames, or lands as a code of the app's own, under the code the row gives, with one row for not-found, one row for storage-failure, one row for state-unavailable AND one row for state-unavailable after a success.
   Message 17: IF the app's copy words a warning for an action AND a form holds the action THEN the action's form MUST show the warning above the form's control.
   Message 20: IF the app picks Dropped Connection THEN the generator MUST derive one no answer row of the message table.
@@ -299,8 +298,8 @@ open_page(page_path)
 Operation 1: [Open Page] MUST answer the [Page] the page map gives at the path, sitting in the layout (Layout 1).
 Operation 2: IF the page map holds no page at the path THEN [Open Page] MUST answer not-found AND show the message of not-found in the main region of the default layout, with a link to the first page, on a screen of the render that is no page standing at a path of the page map (Invariant 2.1, Check 2).
 Operation 3: IF the page has a read THEN [Open Page] MUST call the page's read with the link values named for the read's inputs AND show the read's answer.
-Operation 4: IF the page's read answers a refusal THEN [Open Page] MUST answer the [Page] AND show the refusal's message at the read's message place (Message 1).
-Operation 9: IF the page's read answers state-unavailable THEN [Open Page] MUST answer the [Page] AND show the message of state-unavailable at the read's message place (Message 11).
+Operation 4: IF the page's read answers a refusal THEN [Open Page] MUST answer the [Page] AND show the refusal's message in the main region of the layout (Message 1).
+Operation 9: IF the page's read answers state-unavailable THEN [Open Page] MUST answer the [Page] AND show the message of state-unavailable in the main region of the layout (Message 11).
 ```
 
 #### Not Found
@@ -338,9 +337,9 @@ Term callable actions: of a page, the actions the page map places on the page, n
 
 Operation 5: IF the app's action IS IN the callable actions of the page THEN [Call Action] MUST call the app's action with the inputs the form holds, and with no inputs where the action is the header action, which no form holds.
 Operation 6: IF the app's action answers the action's success THEN [Call Action] MUST answer the page the render shows (Page map 7, Page map 8, Page map 9, Page map 11, Page map 15).
-Operation 7: IF the app's action answers a refusal THEN [Call Action] MUST answer the refusal AND show the refusal's message on the page the action was called from (Message 4).
-Operation 10: IF the app's action answers state-unavailable THEN [Call Action] MUST answer the page the action was called from AND show the message of state-unavailable on that page (Message 4, Message 11).
-Operation 23: IF the app's action answers storage-failure THEN [Call Action] MUST answer the page the action was called from AND show the message of storage-failure on that page (Message 4, Message 18).
+Operation 7: IF the app's action answers a refusal THEN [Call Action] MUST answer the refusal AND show the refusal's message on the page the action was called from (Message 4, Message 10).
+Operation 10: IF the app's action answers state-unavailable THEN [Call Action] MUST answer the page the action was called from AND show the message of state-unavailable on that page (Message 4, Message 10, Message 11).
+Operation 23: IF the app's action answers storage-failure THEN [Call Action] MUST answer the page the action was called from AND show the message of storage-failure on that page (Message 4, Message 10, Message 18).
 Operation 22: IF the app's copy words a warning for the app's action THEN [Call Action] MUST NOT call the app's action BEFORE the person confirms the warning, once for each call the person makes (Message 17).
 Operation 27: IF the page was opened by a link AND the link carries a link value named for an input of the app's action AND the form holds no value the person entered for the input THEN the form of the action MUST hold the link value as the input's value.
 Operation 28: IF the app's copy words a warning for the app's action THEN the render MUST show the action's confirm step for a tap of the control that calls the action, where the control is not off, AND make no call of the action for the tap.
@@ -564,7 +563,7 @@ Term qualifiers: migrated — drafted in GRACE lang v0.76 (2026-11-29) from Scot
 
 Term cited: App answer 1, App answer 2, App answer 7, App check 1, App check 2, App check 3, App check 4, App check 5, App permission 1, App permission 2: Shared Todo as an app.
 
-Term terms: element, grid, digest, layout, layouts, default layout, page map, page path, read, job, first page, message, message answer, message table, no answer row, default message, what happened, what to do, copy, sticky region, main region, header, nav, footer, call's session, link values, page the action was called from, header action, action controls, warned tap, confirm step, confirm control, cancel control, busy, style home, reached records, holding reads, nearest read, arrived records, callable actions, action refusal, screen, control's call, call outcome, off, page, part, role, form, sign in, sign out, page-map order, message handling, signed-out action, done notice, warning, message place, showing, piece, request, undo offer, undo control, marked control.
+Term terms: element, grid, digest, layout, layouts, default layout, page map, page path, read, job, first page, message, message answer, message table, no answer row, default message, what happened, what to do, copy, sticky region, main region, header, nav, footer, call's session, link values, page the action was called from, header action, action controls, warned tap, confirm step, confirm control, cancel control, busy, style home, reached records, holding reads, nearest read, arrived records, callable actions, action refusal, screen, control's call, call outcome, off, page, part, role, form, sign in, sign out, page-map order, message handling, signed-out action, done notice, warning, showing, piece, request, undo offer, undo control, marked control.
 
 [Open Page]: #open-page
 [Call Action]: #call-action
@@ -592,7 +591,7 @@ foundational: 2026-12-01 — Final Critique 19 — Term call's session named no 
 foundational: 2026-12-01 — Final Critique 19 — Call Action's signature refused `refusal` with no payload while Operation 7 answers the app action's refusal and Closed vocabulary 22 lands no outcome the signature lacks; cured by `refusal(action refusal)` and a Term declaring it
 foundational: 2026-12-01 — Final Critique 19 — Operation 34 named the page an action was called from, which a read the render calls after a success has none of, so after sign out, or a success whose deciding read refuses, one build showed Page map 12's page with its message and one returned to the page of the tap; cured by Term page the action was called from naming the page the success shows
 foundational: 2026-12-01 — Final Critique 19 — Term holding reads bound no inputs, so one build read it statically and one per binding and an action landed on different pages; cured by `for some inputs the read takes`
-retired labels: 25, listed in [the history](contact-layer.hist.md)
+retired labels: 24, listed in [the history](contact-layer.hist.md)
 open: none
 ```
 

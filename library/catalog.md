@@ -62,7 +62,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints consent id. Needs key actor id. Offers key consent id.
 
-**[Contact Layer](./atoms/contact-layer.idd)** (611 lines). Contact Layer is what a person sees and touches of an app: one page frame that every page of the app sits in, one page for each read the app answers and one for each action that acts on nothing a read shows, and a message for every refusal or failure, saying what happened and what to do, in plain words; what a call that gets no answer shows is Dropped Connection's, an atom an app may pick.
+**[Contact Layer](./atoms/contact-layer.idd)** (610 lines). Contact Layer is what a person sees and touches of an app: one page frame that every page of the app sits in, one page for each read the app answers and one for each action that acts on nothing a read shows, and a message for every refusal or failure, saying what happened and what to do, in plain words; what a call that gets no answer shows is Dropped Connection's, an atom an app may pick.
 
 - No bond lines yet.
 
@@ -70,7 +70,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints credential id. Needs key actor id. Offers key credential id; follow-up Verify.
 
-**[Dropped Connection](./atoms/dropped-connection.idd)** (225 lines). Dropped Connection is what an app's render does when a person's connection drops: each call counted as having met no answer shows one message, at the call's message place (Contact Layer Term message place; No answer 3, No answer 5), keeps what the person typed, and, where the page has a read, sends nothing more from that page until the person taps check again and the page's read answers the page's records inside the reply window, all for one showing of the page, a page shown again starting idle with the forms the app's page gives (Invariant 1.4).
+**[Dropped Connection](./atoms/dropped-connection.idd)** (225 lines). Dropped Connection is what an app's render does when a person's connection drops: each call counted as having met no answer shows one message, beside the control that made the call (at the top of the main region of the page where the control is the header action) or, where the call is the page's read, at the top of the main region of the page (No answer 5), keeps what the person typed, and, where the page has a read, sends nothing more from that page until the person taps check again and the page's read answers the page's records inside the reply window, all for one showing of the page, a page shown again starting idle with the forms the app's page gives (Invariant 1.4).
 
 - No bond lines yet.
 
