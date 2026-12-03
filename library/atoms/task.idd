@@ -157,7 +157,8 @@ Operation 36: IF the task id is malformed THEN [Complete] MUST answer not-known 
 Operation 37: IF the task id is malformed THEN [Delete] MUST answer not-known (Execution Contract Input 1).
 Operation 62: IF the task id is malformed THEN [Reopen] MUST answer not-known (Execution Contract Input 1).
 Operation 69: IF the task id is malformed THEN [Restore] MUST answer not-known (Execution Contract Input 1).
-Operation 48: [Add], [Edit], [Complete], [Reopen], [Delete] and [Restore] MUST append one task events record through the atom's journal need for EVERY admitted call that is no matched add.
+Operation 48: [Add], [Edit], [Complete], [Reopen], [Delete] and [Restore] MUST append one task events record through the atom's journal need for EVERY admitted call that is no matched add (Execution Contract Database 1).
+Operation 75: A task events record an admitted [Add], [Edit], [Complete], [Reopen], [Delete] and [Restore] appends MUST carry the action AND the task as the call leaves the task.
 ```
 
 NOTE: watch the untyped input (Operation 35, Operation 36, Operation 37, Operation 62, Operation 69).
@@ -172,7 +173,7 @@ The case space, and the rule that owns each case:
 | [Edit], [Complete], [Reopen] or [Delete] | task id names a removed task | [Not Known] | none (Operation 7, Operation 15, Operation 61, Operation 18) |
 | any writing call | database refuses | [Storage Failure] | none (Execution Contract Read 4) |
 | any | the database read fails | state-unavailable | none (Execution Contract Read 1, Execution Contract Read 3) |
-| any admitted call of [Add], [Edit], [Complete], [Reopen], [Delete] or [Restore], a matched add excepted | the database accepts | the call's answer | one task events record appended (Operation 48) |
+| any admitted call of [Add], [Edit], [Complete], [Reopen], [Delete] or [Restore], a matched add excepted | the database accepts | the call's answer | one task events record appended (Operation 48, Operation 75) |
 
 #### Not Known
 
@@ -278,13 +279,13 @@ edit(task_id, new_description)
 ```
 Operation 7: IF no task EXISTS for the task id OR the task is removed THEN [Edit] MUST answer not-known.
 Operation 8: IF the task state EQUALS done THEN [Edit] MUST answer not-editable.
-Operation 9: IF the task state EQUALS pending AND the normalized new description matches another task in the active set of the task's list THEN [Edit] MUST answer duplicate-active.
+Operation 9: IF the task state EQUALS pending AND the normalized new description matches another task in the active set of the task's list THEN [Edit] MUST answer duplicate-active (Execution Contract Refusal 1).
 Operation 10: IF the task state EQUALS pending AND the normalized new description EQUALS the task's description AND the new description the call carries DOES NOT EXCEED the description cap AND the new description is not malformed THEN [Edit] MUST answer ok.
 Operation 12: IF the normalized new description EQUALS the task's description THEN [Edit] MUST NOT stamp last edit instant.
 Operation 13: IF the normalized new description DOES NOT EQUAL the task's description THEN [Edit] MUST replace the task's description with the normalized new description.
 Operation 14: [Edit] MUST leave the task standing in pending.
 Operation 32: IF the task state EQUALS pending AND the normalized new description DOES NOT EQUAL the task's description AND the normalized new description EQUALS blank THEN [Edit] MUST answer invalid-description.
-Operation 33: IF the task state EQUALS pending AND the new description the call carries EXCEEDS the description cap THEN [Edit] MUST answer invalid-description (Execution Contract Input 2).
+Operation 33: IF the task state EQUALS pending AND the new description the call carries EXCEEDS the description cap THEN [Edit] MUST answer invalid-description (Execution Contract Input 2, Execution Contract Refusal 1).
 Operation 34: IF the task state EQUALS pending AND the new description is malformed THEN [Edit] MUST answer invalid-description (Execution Contract Input 1).
 ```
 
@@ -365,7 +366,7 @@ Projection: not-pending
 
 ### Reopen
 
-The behavior that opens a [Done] task again, moving it [Done] → [Pending]: the undo of [Complete]. The reopened task is the task it was, with the same task id, list id, description, addition instant and last edit instant; its [Completion Instant] and its [Completer] leave it, since a pending task carries neither (Operation 66), and the [Complete] that set them stays in the journal. It takes no actor, as [Add], [Edit], [Delete] and [Restore] take none: the task events record an admitted reopen appends carries the action and the task as the call leaves it (Operation 48). Where a pending task of the same list now carries the same normalized description, however the pending task came to hold it, the reopen is refused as [Duplicate Active] and nothing changes.
+The behavior that opens a [Done] task again, moving it [Done] → [Pending]: the undo of [Complete]. The reopened task is the task it was, with the same task id, list id, description, addition instant and last edit instant; its [Completion Instant] and its [Completer] leave it, since a pending task carries neither (Operation 66), and the [Complete] that set them stays in the journal. It takes no actor, as [Add], [Edit], [Delete] and [Restore] take none: the task events record an admitted reopen appends carries the action and the task as the call leaves it (Operation 75). Where a pending task of the same list now carries the same normalized description, however the pending task came to hold it, the reopen is refused as [Duplicate Active] and nothing changes.
 
 Kind: Operation
 
@@ -485,12 +486,13 @@ Operation 50: [Delete List Tasks] MUST take EVERY task carrying the list id out 
 Operation 51: [Delete List Tasks] MUST answer the task id of EVERY task the call takes out.
 Operation 52: IF no task carries the list id THEN [Delete List Tasks] MUST NOT write.
 Operation 59: IF the list id is malformed THEN [Delete List Tasks] MUST answer no task ids (Execution Contract Input 3).
-Operation 53: IF a task carries the list id THEN [Delete List Tasks] MUST append one task events record through the atom's journal need for EVERY task the call takes out.
+Operation 53: IF a task carries the list id THEN [Delete List Tasks] MUST append one task events record through the atom's journal need for EVERY task the call takes out (Execution Contract Database 1).
+Operation 76: A task events record [Delete List Tasks] appends MUST carry the action AND the task id of the task the call takes out.
 ```
 
 | Call | Case | Answer | Effect on the tasks |
 |---|---|---|---|
-| [Delete List Tasks] | the list carries tasks | the task ids of the list's tasks, the removed ones included (Operation 51) | every task of the list leaves, each task id not reused (Operation 50, Identity 5), and one task events record is appended for each (Operation 53) |
+| [Delete List Tasks] | the list carries tasks | the task ids of the list's tasks, the removed ones included (Operation 51) | every task of the list leaves, each task id not reused (Operation 50, Identity 5), and one task events record is appended for each (Operation 53, Operation 76) |
 | [Delete List Tasks] | no task carries the list id | no task ids (Operation 51) | none, no write (Operation 52) |
 | [Delete List Tasks] | the list id is malformed | no task ids (Operation 59) | none, no write (Operation 52) |
 
@@ -573,11 +575,11 @@ Operation 58: IF the task id is malformed THEN [Read Task] MUST answer not-known
   Deleted: Invariant 1.1. State 1 owns it.
 - **Invariant 2 — Add-then-Pending persistence.**
   ```
-  Invariant 2.1: A recorded task MUST stand in pending ONLY IF EVERY [Complete] for the task PRECEDES a [Reopen] for the task.
+  Invariant 2.1: A recorded task MUST stand in pending ONLY IF EVERY admitted [Complete] for the task PRECEDES an admitted [Reopen] for the task (Execution Contract Order 1).
   ```
 - **Invariant 3 — Complete-then-Done persistence.**
   ```
-  Invariant 3.1: A completed task MUST stand in done ONLY IF EVERY [Reopen] for the task PRECEDES a [Complete] for the task.
+  Invariant 3.1: A completed task MUST stand in done ONLY IF EVERY admitted [Reopen] for the task PRECEDES an admitted [Complete] for the task (Execution Contract Order 1).
   ```
 - **Invariant 4 — The list's end is terminal.**
   ```
@@ -668,7 +670,7 @@ Term business caller: the party whose action the call carries; never the source 
 
 NOTE: watch the seam citation (Term seam, Term transition, Term business caller).
 
-Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it.
+Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance, since [Read] (Operation 45, Operation 46) compares the window start taken from a call's reading only with a completion instant an earlier [Complete] call stamped from the deployment's one clock, and Invariant 7.1 through 7.3 compare only instants that calls stamped from that clock, whose monotonicity and agreement across nodes the deployment owns (Execution Contract Logic confinement 7 and Execution Contract Logic confinement 18).
 
 #### Now
 
@@ -792,6 +794,7 @@ Check 2.2: An auditor MUST find no two tasks sharing a task id across the tasks'
 Check 2.3: An auditor MUST find a task's task id unchanged across an edit (Invariant 8.3; Execution Contract Generation acceptance 1).
 Check 2.5: An auditor MUST find a task's list id unchanged across the task's committed versions (Invariant 9.1; Execution Contract Generation acceptance 1).
 Check 2.6: An auditor MUST find no task standing in pending whose task events hold a [Complete] for the task that no later [Reopen] for the task follows (Invariant 2.1, Operation 48).
+Check 2.7: An auditor MUST find no task standing in done whose task events hold a [Reopen] for the task that no later [Complete] for the task follows (Invariant 3.1, Operation 48).
 Check 3.1: An auditor MUST find no two tasks in one list's active set sharing a normalized description (Invariant 6.1).
 Check 3.3: An auditor MUST find an edit changing no field beside description AND last edit instant (Invariant 5.2; Execution Contract Generation acceptance 1).
 Check 3.4: An auditor MUST find no last edit instant stamped for an edit answering ok on an unchanged description (Operation 12; Execution Contract Generation acceptance 1).
@@ -870,7 +873,7 @@ Term cited: malformed, omitted, task id, list id, actor id, task events: Shared 
 
 ## Status
 
-`done — 2026-11-29` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -878,9 +881,12 @@ Term cited: malformed, omitted, task id, list id, actor id, task events: Shared 
 </summary>
 
 ```
-status: done — 2026-11-29
+status: doing
 formal: verified — task.als + 18 twins (the static data model: State 1, 2 and 4 through 7, Identity 5, Invariant 6.1 and 7.1 through 7.3, Description 1, 2, 4 and 5 checked on every state a sequence of admitted calls leaves, Identity 4 and 6 caught by the Identity 5 check, Operation 9 and Description 7 by the Invariant 6.1 check, Operation 8 by the Invariant 7.3 check, Operation 32 and 33 by the Description 4 and 5 checks); task.tla + 11 twins (across steps, as the clock moves: Invariant 2.1, 3.1, 4.1, 5.2, 8.2 and 8.3, State 9, Operation 4 (Description 6, Re-adding 1), 12 and 30); the vote no of 2026-06-03 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; owed rows: Operation 28 and 29, Description 3, 2026-11-11; model redraw deferred to Lean: task.als, Invariant 6.1, State 11 and State 12; task.tla, Operation 4, Operation 9, Operation 17 and Operation 38 through 49 (the models check the one-list case, which the rules still hold), 2026-11-25; model redraw deferred to Lean: task.als, Invariant 6.1 and Operation 4 and Operation 60 (the active set is now the pending tasks alone, and an add that matches answers the task there and writes nothing; task-buggy-add-pending-only.als models what the rules now say); task.tla, Operation 4 and Operation 48, 2026-11-29; model redraw deferred to Lean: task.tla, Invariant 2.1, the deleted State 9 and Operation 61 through 67 (a done task opened again by [Reopen]; the model still checks a task that is never reopened), 2026-12-02; model redraw deferred to Lean: task.tla, State 10, Invariant 2.1, 3.1 and 4.1, Operation 18 through 20, 50, 51 and 68 through 74 (a deleted task is removed and kept, and [Restore] gives it back; the model still takes a deleted task out), 2026-12-03
-last gate: 2026-12-02 — Final Critique 24, a delta round, frozen at 2835482e — foundational count 0, clean
+last gate: 2026-12-03 — Final Critique 25, a delta round, frozen at bf8e2cef — foundational count 3, not clean
+foundational: 2026-12-03 — Final Critique 25 — Invariant 2.1 and 3.1 read every call of Complete and Reopen, so the refused calls the page's own examples make broke them
+foundational: 2026-12-03 — Final Critique 25 — no rule said what a task events record carries, so two builds could append different records and the persistence checks could not run on one
+foundational: 2026-12-03 — Final Critique 25 — Read compares the window start with a completion instant another call stamped, and Term now neither spent the clock allowance nor said it spends none
 
 retired labels: 35, listed in [the history](task.hist.md)
 open: none
