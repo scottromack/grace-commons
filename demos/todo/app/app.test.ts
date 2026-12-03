@@ -268,6 +268,13 @@ test("Job 6, sign up, sign in and reset: a new person signs up from the mailed l
   assert.deepEqual(ok(await act(s, deps(), "finish reset", null,
     { "actor id": reset.actorId, "link token": reset.token, email: "cy@example.com", "new password": "second pass" })), { tag: "ok" });
   assert.equal(refused(await act(s, deps(), "read my lists", signedIn.value.sessionTokenDigest, {})), "invalid");
+  // a reset ends every session of the person, the one sign up answered and those issued from a link included (Jobs
+  // 6's check; Term ending a person's sessions)
+  assert.equal(refused(await act(s, deps(), "read my lists", signedUp.value.sessionTokenDigest, {})), "invalid");
+  const left: any = await runApp(s, deps(), async (call) => call(ATOMS.Session, "read", [{}]), []);
+  const mine = (left.value?.answer ?? []).filter((x: any) => x.principalRef === link.actorId);
+  assert.equal(mine.length, 4, "sign up's two (the link's, the password's), sign in's and the reset link's");
+  assert.deepEqual(mine.filter((x: any) => x.effectiveStatus !== "revoked").map((x: any) => x.sessionId), []);
   assert.equal(refused(await act(s, deps(), "sign in", null, { email: "cy@example.com", password: "first pass" })), "failedVerification");
   ok(await act(s, deps(), "sign in", null, { email: "cy@example.com", password: "second pass" }));
 });
