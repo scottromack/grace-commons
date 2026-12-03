@@ -42,4 +42,7 @@ Deleted: App answer 11. Change password and sign in with Google are out of the a
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-01 — Final Critique 1, a full round, frozen at cdcedca5 — foundational count 2, not clean
+  - foundational: 2026-12-01 — Final Critique 1 — the rows of finish sign up and finish reset named no issued_by_ref and no session duration for Session's Issue, which Bonds Follow-up 8 owes the Actions table, so a build lowered from the rows called Issue with a blank issued-by reference and every finish sign up and finish reset failed
+  - foundational: 2026-12-01 — Final Critique 1 — a pending task's blank completer was an actor id Read Profile answers none for, so every pending task of read list carried the shown name `a former member` in one build and no shown name in another
 - last gate: none
