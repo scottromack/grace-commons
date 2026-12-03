@@ -153,6 +153,10 @@ Deleted: Composition note 4. Execution Contract Database 5 owns it.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-03 — Final Critique 25, a delta round, frozen at bf8e2cef — foundational count 3, not clean
+  - foundational: 2026-12-03 — Final Critique 25 — Invariant 2.1 and 3.1 read every call of Complete and Reopen, so the refused calls the page's own examples make broke them
+  - foundational: 2026-12-03 — Final Critique 25 — no rule said what a task events record carries, so two builds could append different records and the persistence checks could not run on one
+  - foundational: 2026-12-03 — Final Critique 25 — Read compares the window start with a completion instant another call stamped, and Term now neither spent the clock allowance nor said it spends none
 - 2026-12-02 — Final Critique 24, a delta round, frozen at 2835482e — foundational count 0, clean
 - 2026-12-02 — Final Critique 23, a delta round, frozen at 685f2c15 — foundational count 0, clean
 - 2026-11-29 — Final Critique 22, a delta round, frozen at c30569cf — foundational count 0, clean
