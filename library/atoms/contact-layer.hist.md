@@ -94,6 +94,8 @@ Deleted: Non-goal 8. Dropped Connection Non-goal 3 owns it.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-03 — Final Critique 22, a delta round, frozen at c4a05999 — foundational count 1, not clean
+  - foundational: 2026-12-03 — Final Critique 22 — the read [Open Page] calls had no page it was called from and a page not yet shown had no showing to end, so a build dropped a late refusal or state-unavailable answer while another brought the left page back with its message
 - 2026-12-03 — Final Critique 21, a delta round, frozen at fc3f063f — foundational count 1, not clean
   - foundational: 2026-12-03 — Final Critique 21 — EVERY refusal an action answers had to reach the person as a message while Operation 41 forbids showing an answer that comes after the showing ended, so a build showed nothing, a message on the page the person went to, or the page they left brought back; cured by Message 1, 4, 10, 11 and 18, Page map 12 and 13, Operation 7, 10 and 23 and Invariant 1.1, 1.4 and 1.6 setting the late answer aside
 - 2026-12-03 — Final Critique 20, a full round, frozen at ffbd423a — foundational count 2, not clean
