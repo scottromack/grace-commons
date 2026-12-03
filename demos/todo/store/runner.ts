@@ -62,7 +62,7 @@ export async function run(store: Store, atom: Atom, deps: Deps, action: string, 
     // 1. Read, at one moment of the database.
     let read: { records: Rec[]; checks: Check[] };
     try {
-      read = await readPlan(store, atom.table, plan, args, atom.tables, deps.seam);
+      read = await readPlan(store, atom.table, plan, args, atom.tables, deps.seam, atom.rt);
     } catch (e) {
       if (e instanceof Unavailable) return refusal(STATE_UNAVAILABLE); // Read 1, Read 3: nothing is written
       throw e;
@@ -96,12 +96,12 @@ export async function run(store: Store, atom: Atom, deps: Deps, action: string, 
 /** Make the reads a plan names, at one snapshot, in the plan's order; a read that depends on a record another read
  *  did not find is not made (its condition names nothing). Answers the records, each once, and a check per read. */
 export async function readPlan(store: Store, table: Table, plan: Plan, args: unknown[],
-                               tables?: Atom["tables"], seam?: Record<string, unknown>) {
-  return store.reading((snap) => readAt(store, snap, table, plan, args, tables, seam));
+                               tables?: Atom["tables"], seam?: Record<string, unknown>, rt?: unknown) {
+  return store.reading((snap) => readAt(store, snap, table, plan, args, tables, seam, rt));
 }
 
 async function readAt(store: Store, snap: Snapshot, main: Table, plan: Plan, args: unknown[],
-                      tables: Atom["tables"] = {}, seam: Record<string, unknown> = {}) {
+                      tables: Atom["tables"] = {}, seam: Record<string, unknown> = {}, rt: unknown = {}) {
   const input = Object.fromEntries(plan.inputs.map((n, i) => [n, args[i]]));
   const found = new Map<string, Found | null>();
   const sets = new Map<string, Found[]>();
@@ -117,7 +117,7 @@ async function readAt(store: Store, snap: Snapshot, main: Table, plan: Plan, arg
       const seen = new Set<string>();
       const all: Found[] = [];
       for (const each of sets.get(r.each) ?? []) {
-        const where = conditions(r, input, found, seam, each);
+        const where = conditions(r, input, found, seam, each, rt);
         if (!where || seen.has(JSON.stringify(where))) continue;
         seen.add(JSON.stringify(where));
         const fs = await store.readSet(snap, table, where);
@@ -127,7 +127,7 @@ async function readAt(store: Store, snap: Snapshot, main: Table, plan: Plan, arg
       sets.set(r.name, all);
       continue;
     }
-    const where = conditions(r, input, found, seam);
+    const where = conditions(r, input, found, seam, undefined, rt);
     if (!where) continue;
     const table = r.table ? tables[r.table] : main;
     if (!table) throw new Error(`a read of a table the atom has not: ${r.table}`);
@@ -152,11 +152,12 @@ async function readAt(store: Store, snap: Snapshot, main: Table, plan: Plan, arg
 }
 
 function conditions(r: ReadSpec, input: Record<string, unknown>, found: Map<string, Found | null>,
-                    seam: Record<string, unknown>, each?: Found): Eq[] | null {
+                    seam: Record<string, unknown>, each?: Found, rt: unknown = {}): Eq[] | null {
   const out: Eq[] = [];
   for (const c of r.where) {
     const f = c.from;
-    if ("input" in f) out.push({ field: c.field, value: input[f.input] ?? "" });
+    if ("rt" in f) out.push({ field: c.field, value: (rt as Record<string, (x: unknown) => unknown>)[f.rt](input[f.input]) });
+    else if ("input" in f) out.push({ field: c.field, value: input[f.input] ?? "" });
     else if ("seam" in f) out.push({ field: c.field, value: seam[f.seam] ?? "" });
     else if ("member" in f) out.push({ field: c.field, value: { tag: f.member } });
     else {
@@ -168,7 +169,8 @@ function conditions(r: ReadSpec, input: Record<string, unknown>, found: Map<stri
   return out;
 }
 
-/** The generated writes as the store's: a record stands, a record is taken out, a journal record is appended. */
+/** The generated writes as the store's: a record stands, a record is taken out, every version of one is erased, a
+ *  journal record is appended. */
 function toWrites(atom: Atom, ws: any[]): Write[] {
   return ws.map((w): Write => {
     // a row of another of the atom's tables, tagged with that table, stands as given (Event Log State 6)
@@ -179,6 +181,10 @@ function toWrites(atom: Atom, ws: any[]): Write[] {
     // a key of several fields: the generated write carries the record taken out, and its key is read from it
     if (w.tag === "takeOut")
       return { kind: "remove", table, key: Array.isArray(table.key) ? keyOf(table, w.value) : keyOf(table, { [table.key]: w.value }) };
+    // every version of the record taken out (Execution Contract Database 5, Undo 1): Profile's Destroy; the write
+    // carries the record where the atom's key is no allocated id, its key read from it
+    if (w.tag === "erase")
+      return { kind: "erase", table, key: typeof w.value === "object" && w.value !== null ? keyOf(table, w.value) : keyOf(table, { [table.key as string]: w.value }) };
     // the stand-in journal names its own records; Event Log mints its own event id once it is wired
     if (w.tag === "append") return { kind: "append", journal: atom.journal, id: randomUUID(), event: w.value };
     throw new Error(`a write the store does not know: ${w.tag}`);

@@ -284,9 +284,15 @@ def clause_forms(c: Case):
     def carries(want, i=None):
         def mk(k):
             j = i or k.w.group_field
+            # the field the input is compared with: the group, the key, the key part it fills (Profile's actor id as
+            # the owner), or a field held as the input's example member (the email)
+            fills = next((f for f, x in k.w.key_inputs.items() if x == j and f != j), None)
+            fld = k.w.group_field if j == k.w.group_field else fills or (j if j in k.w.example_fields else k.w.key)
             if not want:
-                k.w.inputs[j] = "l9" if j == k.w.group_field else f"{k.w.p}9"
-            fld = k.w.group_field if j == k.w.group_field else k.w.key
+                k.w.inputs[j] = "l9" if j == k.w.group_field else \
+                    GT.EXAMPLES[k.w.example_fields[j]][0](f"{k.w.p}9") if j in k.w.example_fields else f"{k.w.p}9"
+            elif j in k.w.example_fields or fills:
+                k.w.inputs[j] = k.w.tasks[0][fld]
             k.holds.append((f"{'a' if want else 'no'} {lx.record} carries the {j}",
                             lambda: any(t[fld] == k.w.inputs[j] for t in k.w.tasks) == want))
         return mk
@@ -344,7 +350,8 @@ def clause_forms(c: Case):
         return mk
 
     V = r"(?:an? )?(?:blank|over-cap|non-string)"
-    key = c.w.key
+    # the key the call carries: the allocated key, or the input filling a one-part key (Profile's actor id)
+    key = c.w.key or (c.w.key_inputs[c.w.keys[0]] if len(c.w.keys) == 1 else None)
 
     def before_start(m, f):
         def mk(k):
@@ -544,7 +551,7 @@ def clause_forms(c: Case):
                             lambda: bool(k.expected) == match))
         return mk
 
-    return seam_clause_forms(c) + run_clause_forms(c) + [
+    return derived_clause_forms(c) + seam_clause_forms(c) + run_clause_forms(c) + [
         # Session's rows (unit `build: Session lowers by form`)
         (rf"(?:the )?{KEY} names nothing$", lambda m: [names_none]),
         (rf"(?:the )?{KEY} names an? {rec} in \[(?P<m>{M})\](?P<past> past its deadline)?",
@@ -729,6 +736,9 @@ def seam_clause_forms(c: Case) -> list:
          # Term credential check: unavailable there, the revocation carrying no effective instant (none at the seam)
          lambda m: [lambda k: (seam(cc, "unavailable")(k), revoked(False)(k))]),
         (rf"the credential mechanism supplies no proof check, {down}", lambda m: [seam(pc, "unavailable")]),
+        (rf"the proof does not fail while {undated}",
+         # Term proof check since Final Critique 32's row: unavailable there, failed ahead of it
+         lambda m: [seam(pc, "unavailable")]),
         (undated, lambda m: [seam(pc, "unavailable") if pc in w.seam_sets and "attestation id" in act.inputs
                              else seam(cc, "unavailable")]),
         (r"no revocation status names the credential revoked as of attestation instant or says it is revoked with no "
@@ -747,7 +757,9 @@ def seam_clause_forms(c: Case) -> list:
         (rf"an? {rec} carries the id", lambda m: [found]),
         (rf"no {rec} exists for the id, (?:an? )?(?P<vs>(?:blank|malformed)(?: or (?:blank|malformed))*) one included",
          lambda m: [none_found] + [key_is(v) for v in re.findall(r"blank|malformed", m["vs"])]),
-        (r"a cached verification result stands for the attestation id and the registry view", no_call),
+        # the key's parts, the credential mechanism among them since Final Critique 29
+        (r"a cached verification result stands for the attestation id(?:,| and) the registry view"
+         r"(?: and the credential mechanism)?", no_call),
         *[(rf"an? {re.escape(o.lower())} carries the {re.escape(kk)}", lambda m: [other(True)])
           for o, (kk, fs) in T.other_records(lx).items()],
         *[(rf"no {re.escape(o.lower())} exists for the {re.escape(kk)}", lambda m: [other(False)])
@@ -941,6 +953,105 @@ def run_effects(k: Case) -> list:
     ]
 
 
+def derived_clause_forms(c: Case):
+    """Rows naming an input by a value derived from it (Profile: `the normalized email`, `the trimmed user name`), a
+    set an outside standard defines (`not a valid email`), a cap on the derived value (`over the email cap`), and a key
+    filled by an input of another name. None on a page with neither a trimmed Term nor an example field."""
+    lx, act, w0 = c.lx, c.act, c.w
+    trimmed = GT.trimmed_terms(lx)
+    if not trimmed and not w0.example_fields:
+        return []
+    rec = re.escape(lx.record)
+    I = alt(act.inputs)
+    # a derived phrase -> the input it is taken from
+    der = {t: i for t, i in trimmed.items() if i in act.inputs}
+    der.update({f"normalized {i}": i for i in act.inputs if f"normalized {i}" in lx.terms})
+    D = alt(der) if der else "(?!)"
+    # a cap -> the input its Term measures (`the bound on a normalized email's length`)
+    caps = {}
+    for t, d in lx.terms.items():
+        m = re.match(r"the bound on an? (?:normalized |trimmed )?([a-z ]+?)'s length", d)
+        if t.endswith("cap") and m and m.group(1) in act.inputs:
+            caps[t] = m.group(1)
+    B = alt(caps) if caps else "(?!)"
+    sets = {t[:-1]: t for t in GT.EXAMPLES if t in lx.terms}   # `valid email` -> Term valid emails
+    S = alt(sets) if sets else "(?!)"
+    ex_in = next((i for i in act.inputs if i in w0.example_fields), None)
+    fills = {v: k for k, v in w0.key_inputs.items() if v != k}
+
+    def put(i, v, what, test):
+        def mk(k):
+            k.w.inputs[i] = v(k) if callable(v) else v
+            k.holds.append((what, lambda: test(k)))
+        return mk
+
+    def item(i, x):
+        # one alternative of `is blank, not a valid email, or over the email cap`
+        if x == "blank":
+            return put(i, GT.BLANK, f"the {i} blank", lambda k: GT.trim(k.w.inputs[i]) == "")
+        if x == "non-string":
+            return put(i, NON_STRING, f"the {i} no string", lambda k: k.w.inputs[i] is NON_STRING)
+        if x in ("invalid",) or x.startswith("not "):
+            t = sets[re.sub(r"^not an? ", "", x)] if x.startswith("not ") else w0.example_fields[i]
+            return put(i, GT.EXAMPLES[t][1], f"the {i} no member of the {t}",
+                       lambda k: not GT.EXAMPLE_TEST[t](GT.page_normalize(lx, i, k.w.inputs[i])))
+        b = re.sub(r"^over the ", "", x)
+        n = GT.bound_value({"text": b, "detail": {"term": lx.terms[b]}})
+        if i in w0.example_fields:
+            tail = GT.EXAMPLES[w0.example_fields[i]][0]("")
+            v = "x" * (n + 1 - len(tail)) + tail   # a member over the cap: the cap alone answers
+        else:
+            v = "x" * (n + 1)
+        return put(i, v, f"the {i} over the {b}", lambda k: len(GT.trim(k.w.inputs[i])) > n)
+
+    def fresh(i):
+        t = w0.example_fields.get(i)
+        return put(i, lambda k: GT.EXAMPLES[t][0](f"{k.w.p}9") if t else f"{k.w.p}9", f"no {lx.record} carries the {i}",
+                   lambda k: not any(x.get(fills.get(i, i)) == k.w.inputs[i] for x in k.w.tasks))
+
+    def carried(i):
+        f = fills.get(i, i)
+        return put(i, lambda k: k.w.tasks[0][f], f"a {lx.record} carries the {i}",
+                   lambda k: any(x.get(f) == GT.page_normalize(lx, i, k.w.inputs[i]) for x in k.w.tasks))
+
+    def field_set(f, v):
+        def mk(k):
+            me = k.w.addressed()
+            if me is None:
+                raise Stop(f"the {lx.record}'s {f} with no addressed {lx.record}")
+            me[f] = v
+            k.holds.append((f"the {lx.record}'s {f} {'set' if v else 'none'}", lambda: (k.w.addressed() or {}).get(f) == v))
+        return mk
+
+    ALT = rf"(?:blank|not an? (?:{S})|over the (?:{B}))"
+    VAL = r"(?:an? )?(?:blank|non-string|invalid)"
+    return [
+        (rf"the (?P<d>{D}) is (?P<s>{ALT}(?:(?:, or |, | or ){ALT})*)",
+         lambda m: [item(der[m["d"]], x) for x in re.findall(ALT, m["s"])]),
+        (rf"the (?P<d>{D}) is the {rec}'s own, or blank where the {rec} carries none",
+         lambda m: [lambda k, i=der[m["d"]]: (field_set(i, f"a {i}")(k), put(i, f"  a {i} ", f"the {i} its own",
+                                                                            lambda k: True)(k)),
+                    lambda k, i=der[m["d"]]: (field_set(i, None)(k), item(i, "blank")(k))]),
+        (rf"the (?P<d>{D}) is new",
+         lambda m: [put(der[m["d"]], f"a new {der[m['d']]}", f"the {der[m['d']]} new",
+                        lambda k, i=der[m["d"]]: GT.trim(k.w.inputs[i]) != (k.w.addressed() or {}).get(i))]),
+        (rf"the {rec} carries an? (?P<f>{alt(lx.fields)})", lambda m: [field_set(m["f"], f"a {m['f']}")]),
+        (rf"an? {rec} (?:already )?carries the (?P<i>{I}|{D})", lambda m: [carried(der.get(m["i"], m["i"]))]),
+        (rf"a new (?P<i>{I})", lambda m: [fresh(m["i"])]),
+        (rf"no (?P<i>{I})", lambda m: [put(m["i"], None, f"the {m['i']} omitted", lambda k, i=m["i"]: k.w.inputs[i] is None)]
+         if m["i"] in act.optional else []),
+        (rf"with an? (?P<i>{I})", lambda m: [put(m["i"], f"a {m['i']}", f"a {m['i']}", lambda k: True)]),
+        (rf"no {rec} carries the (?P<i>{I}), (?P<s>{VAL}(?:(?:, | or ){VAL})*) one included",
+         lambda m: [fresh(m["i"])] + [item(m["i"], re.sub(r"^an? ", "", x)) for x in re.findall(VAL, m["s"])]),
+        (rf"no {rec} carries it, (?P<s>{VAL}(?:(?:, | or ){VAL})*) one, or one whose (?P<d>{D}) is over the (?P<b>{B}), "
+         r"included",
+         lambda m: [fresh(ex_in or act.inputs[0])] + [item(ex_in or act.inputs[0], re.sub(r"^an? ", "", x))
+                                                      for x in re.findall(VAL, m["s"])]
+         + [item(der[m["d"]], f"over the {m['b']}")]),
+        (rf"(?:the )?{rec} was destroyed", lambda m: [fresh(next(iter(fills), act.inputs[0]))]),
+    ]
+
+
 def read_case(c: Case, s: str) -> list[list]:
     """The Case cell as groups of alternatives: a world takes one maker from each group."""
     forms = clause_forms(c)
@@ -1109,6 +1220,32 @@ def read_answer(k: Case, s: str, prev: str | None) -> tuple[str, list[str]]:
         fs = re.split(r" and ", m[2])
         val = ", ".join(f"{T.lower_camel(lx.fields[f])}: me.{T.lower_camel(lx.fields[f])}" for f in fs)
         return "right", [f"assert.deepEqual(r.value.answer, {{ tag: {json.dumps(T.lower_camel(member))}, value: {{ {val} }} }});"]
+    carried_terms = [t for t in lx.terms if re.search(r"\bits ([a-z ]+?) where it carries one, and its ([a-z ]+?) where it "
+                                                         r"carries none\b", lx.terms[t])]
+    X = alt(list(lx.fields) + carried_terms)
+    if (m := re.fullmatch(rf"\[([^\]]+)\], its ((?:{X})(?:, (?:{X}))*,? and (?:{X}))", s)) and w.addressed() is not None:
+        # `[Found], its email, user name, display name and creation instant` (Profile's reads): each field of the
+        # addressed record as the record holds it, and a Term read off two fields (display name: the user name where
+        # one is held, else the email)
+        member = m[1].lower().replace(" ", "-")
+        parts = []
+        for f in re.split(r",? and |, ", m[2]):
+            if f in lx.fields:
+                pc = T.lower_camel(lx.fields[f])
+                parts.append(f"{pc}: me.{pc}")
+            else:
+                a, b = re.search(r"\bits ([a-z ]+?) where it carries one, and its ([a-z ]+?) where it carries none\b",
+                                 lx.terms[f]).groups()
+                ac, bc = T.lower_camel(lx.fields[a]), T.lower_camel(lx.fields[b])
+                parts.append(f'{T.lower_camel(f)}: me.{ac}.tag === "given" ? me.{ac}.value : me.{bc}')
+        return "right", [f"assert.deepEqual(r.value.answer, {{ tag: {json.dumps(T.lower_camel(member))}, "
+                         f"value: {{ {', '.join(parts)} }} }});"]
+    if (m := re.fullmatch(rf"\[([^\]]+)\], the ({alt(k.act.inputs)})", s)) and \
+            any(a.startswith(m[1].lower().replace(" ", "-") + "(") for a in k.act.answers):
+        # `[Destroyed], the actor id` (Profile's Destroy): the member carrying the input the call carries
+        member, i = m[1].lower().replace(" ", "-"), m[2]
+        return "right", [f"assert.deepEqual(r.value.answer, {{ tag: {json.dumps(T.lower_camel(member))}, "
+                         f"value: {{ {T.lower_camel(i)}: {json.dumps(w.inputs[i])} }} }});"]
     if m := re.fullmatch(rf"\[([^\]]+)\], carrying the ((?:{alt(lx.fields)})(?: and the (?:{alt(lx.fields)}))*) "
                          rf"the {re.escape(lx.record)} carries", s):
         # `answers appended(event_id, sequence_number)`: the member, carrying fields of the record the call leaves
@@ -1294,6 +1431,14 @@ def session_effect(k, s: str) -> list[str] | None:
 
 def read_effect(k: Case, s: str) -> list[str]:
     """EFFECTS: assertions on the writes (ws: every write; recs, appends, outs: by tag)."""
+    st = strip_cites(s)
+    if (m := re.fullmatch(r"as above, carrying the ([a-z ]+)", st)) and derived_effects(k):
+        # `as above, carrying the trimmed user name` (Profile, Create): the row above's effects, its clause that the
+        # field the value fills holds none taken out, and the value carried
+        tr = GT.trimmed_terms(k.lx)
+        f = tr.get(m[1]) or re.sub(r"^normalized ", "", m[1])
+        base = re.sub(rf",? and no {re.escape(f)}\b", "", strip_cites(_LAST_EFFECT[0]))
+        return read_effect(k, f"{base}, {st}")
     if strip_cites(s).startswith("as above"):
         # `as above — a lapse is not a stored terminal`: the row above's effects, the words after the dash its reason
         s = _LAST_EFFECT[0]
@@ -1338,6 +1483,7 @@ def read_effect(k: Case, s: str) -> list[str]:
         first = False
         pats = [
             # `none — the call reads`: none, the words after the dash its reason, asserting nothing more
+            *derived_effects(k),
             *run_effects(k),
             (r"none(?: — [^,;]+)?", lambda m: ["assert.deepEqual(ws, []);"]),
             (r"no write", lambda m: ["assert.equal(recs.length + outs.length, 0);"]),
@@ -1564,6 +1710,79 @@ def run_other_group_tests(lx, text, res, grp, line, call, case, answer):
         tests.append(f"test({title}, async () => {{\n  " + "\n  ".join(body) + "\n});\n")
         used.add(fn)
     return tests, used
+
+
+def derived_effects(k: Case) -> list:
+    """Effects on a page whose key is filled by an input of another name and whose fields are held as values derived
+    from inputs (Profile): the record that lands and what it carries, a field that becomes a derived value or is
+    cleared, the fields that stay, and the erase of every version. None on any other page."""
+    lx, w = k.lx, k.w
+    trimmed = GT.trimmed_terms(lx)
+    if w.key or (not trimmed and not w.example_fields):
+        return []
+    rec = re.escape(lx.record)
+    key = w.keys[0]
+    kc = T.lower_camel(lx.fields[key])
+    kin = w.key_inputs[key]
+    cf = lambda p: T.lower_camel(lx.fields[p])  # noqa: E731
+    req = T.required_fields(w.text, lx.record)
+    me = w.addressed()
+    js = lambda v: repr(v) if isinstance(v, NonString) else json.dumps(v)  # noqa: E731
+    found = f"recs.find((x: any) => x.{kc} === {js(w.inputs.get(kin))})"
+
+    def opt(f, v):
+        return json.dumps(v) if f in req else ('{ tag: "none" }' if v is None else f'{{ tag: "given", value: {json.dumps(v)} }}')
+
+    def carried(phrase):
+        """A value a new record carries, by its phrase: the field and its expected TypeScript value."""
+        p = re.sub(r"^the ", "", phrase)
+        if p == key:
+            return key, js(w.inputs.get(kin))
+        if p.endswith("instant") and p in lx.fields:
+            return p, "inj.now"
+        if p in trimmed and trimmed[p] in k.act.inputs:
+            f = trimmed[p]
+            return f, opt(f, GT.trim(w.inputs.get(f)))
+        if p.startswith("normalized ") and p[len("normalized "):] in k.act.inputs:
+            i = p[len("normalized "):]
+            return i, opt(i, GT.page_normalize(lx, i, w.inputs.get(i)))
+        raise Stop(f"a carried value in no form: {phrase!r}")
+
+    der = alt([f"the {x}" for x in list(trimmed) + [f"normalized {i}" for i in k.act.inputs]] + [f"the {f}" for f in lx.fields])
+    LIST = rf"(?:{der})(?:, (?:{der}))*,? and (?:{der})"
+
+    def lands(m):
+        out = ["assert.equal(recs.length, 1);"]
+        for ph in re.split(r",? and |, ", m["fs"]):
+            f, v = carried(ph)
+            out.append(f"assert.deepEqual(recs[0].{cf(f)}, {v});")
+        return out
+
+    def stays(m):
+        if me is None:
+            raise Stop("fields that stay, with no addressed record")
+        return [f"assert.ok({found});"] + [f"assert.deepEqual({found}.{cf(f)}, me.{cf(f)});"
+                                           for f in re.split(r",? and |, ", m["fs"])]
+    F = alt(lx.fields)
+    return [
+        (rf"one {rec} lands, carrying (?P<fs>{LIST})", lands),
+        (rf"as above, carrying (?P<p>{der})", lambda m: (lambda f, v: ["assert.equal(recs.length, 1);",
+                                                                       f"assert.deepEqual(recs[0].{cf(f)}, {v});"])(
+            *carried(m["p"]))),
+        (rf"no (?P<f>{F})", lambda m: [f'assert.deepEqual(recs[0].{cf(m["f"])}, {{ tag: "none" }});']
+         if m["f"] not in req else (_ for _ in ()).throw(Stop(f"no {m['f']}, a required field"))),
+        (rf"the (?P<f>{F}) becomes (?P<p>{der})", lambda m: (lambda f, v: [f"assert.ok({found});",
+                                                                         f"assert.deepEqual({found}.{cf(f)}, {v});"])(
+            *carried(m["p"]))),
+        (rf"the (?P<f>{F}) is cleared", lambda m: [f"assert.ok({found});",
+                                                   f'assert.deepEqual({found}.{cf(m["f"])}, {{ tag: "none" }});']),
+        (rf"(?P<fs>(?:{F})(?:, (?:{F}))*,? and (?:{F})) stay", stays),
+        (rf"the {rec} and every earlier version of it are erased", lambda m: [
+            'const erased = ws.filter((x: any) => x.tag === "erase");',
+            "assert.equal(erased.length, 1);",
+            f"assert.equal(erased[0].value.{kc}, {js(w.inputs.get(kin))});",
+            "assert.equal(recs.length, 0);"]),
+    ]
 
 
 def writes_by_tag() -> list[str]:

@@ -134,6 +134,40 @@ def matched_input(lx: R.Lexicon, act: R.Action, f: str) -> str | None:
     return next((i for i in act.inputs if i == f or i.replace(" ", "_") == lx.fields[f]), None)
 
 
+# Example members of a set a Term defines by an outside standard, which no rule of the page can generate: (a member
+# for a key, a value that is no member). Term valid emails: the HTML Living Standard's valid email address.
+EXAMPLES = {
+    "valid emails": (lambda k: f"{k}@example.com", "not an email"),
+}
+# whether a value is a member, as the runtime decides it (demos/todo/runtime/runtime.ts, the same pattern)
+EXAMPLE_TEST = {
+    "valid emails": re.compile(r"^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?"
+                               r"(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$").match,
+}
+WS = "".join(chr(c) for c in range(0x110000) if chr(c).isspace()) + "\u0085"
+
+
+def trim(v):
+    """GRACE-lang Term blank's White_Space taken off both ends (runtime.ts trim); an absent value trims to ''."""
+    return "" if v is None else str(v).strip(WS)
+
+
+def trimmed_terms(lx) -> dict[str, str]:
+    """Term <x>: `a <input> as the call carries it, with its leading and trailing whitespace taken off` (lower_actions)."""
+    return {t: m.group(1) for t, d in lx.terms.items()
+            if (m := re.match(r"an? ([a-z ]+?) as the call carries it, with its leading and trailing whitespace taken "
+                              r"off \(GRACE-lang Term blank\)\.?$", d))}
+
+
+def page_normalize(lx, inp: str, v: str) -> str:
+    """The page's own normalization of an input (Term normalized <input>: Profile's email, trimmed and A to Z lowered),
+    or the description policy."""
+    d = lx.terms.get(f"normalized {inp}", "")
+    if "every letter A to Z made the matching letter a to z" in d:
+        return re.sub(r"[A-Z]", lambda m: m.group(0).lower(), trim(v))
+    return normalize(v)
+
+
 class World:
     def __init__(self, lx: R.Lexicon, text: str, act: R.Action):
         self.lx, self.text, self.act = lx, text, act
@@ -146,6 +180,14 @@ class World:
         # a key of several parts (Ordering's entry: list id and item id), each an input of the action
         self.keys = [self.key] if self.key else list(lx.keys)
         self.run = read_run(text, lx)
+        # the input filling each key part: its own name, or the input the page gives as the key (Profile's `the actor id
+        # as the profile's owner`), as lower_actions.key_inputs reads it
+        self.key_inputs = {k: next((i for a in lx.actions.values() for i in a.inputs if re.search(
+            rf"\bthe {re.escape(i)} as the {re.escape(lx.record)}'s {re.escape(k)}\b", text)), k) for k in self.keys}
+        # a field held as a value a set Term defined by an outside standard must hold (Profile's email, `IS NOT IN the
+        # valid emails`): each record a member of its own, from EXAMPLES
+        self.example_fields = {f: t for t in EXAMPLES if t in lx.terms for f in lx.fields
+                               if re.search(rf"\bthe normalized {re.escape(f)} IS NOT IN the {re.escape(t)}\b", text)}
         self.group_field = next((p for p in lx.fields if p.endswith(" id") and p not in self.keys
                                  and p not in lx.field_of), None)  # a field of another record groups nothing
         self.desc = next((p for p in lx.fields if p == "description"), None)
@@ -154,6 +196,9 @@ class World:
         if self.key:
             self.tasks = [self.record(f"{self.p}1", "l1", "d one"), self.record(f"{self.p}2", "l1", "d two"),
                           self.record(f"{self.p}3", "l2", "d three")]
+        elif not self.run and len(self.keys) == 1:
+            # one key part no host allocates, filled by an input (Profile's owner, from the actor id): three records
+            self.tasks = [self.record(f"{self.p}{n}", "l1", f"d {n}") for n in (1, 2, 3)]
         else:
             # a run's records: two of one group at the first two places, one of another group at the first
             g, f, item = self.run["group"], self.run["field"], next(k for k in self.keys if k != self.run["group"])
@@ -163,9 +208,18 @@ class World:
                           self.parts({g: "l1", item: "c", f: first + 2}), self.parts({g: "l2", item: "d", f: first})]
         self.inputs: dict = {}
         self.structured = structured_examples(lx, text, act)
+        key_in = {v: k for k, v in self.key_inputs.items() if v != k}
         for i in act.inputs:
             if i in lx.fields and (i.endswith(" id") or i in self.keys):
                 self.inputs[i] = self.tasks[0][i]
+            elif i in key_in and re.search(rf"^\w+ [\d.]+: IF an? {re.escape(lx.record)} carries the {re.escape(i)} as the "
+                                           rf"{re.escape(lx.record)}'s {re.escape(key_in[i])} THEN \[{re.escape(act.name)}\] "
+                                           r"MUST answer", text, re.M):
+                self.inputs[i] = f"{self.p}4"  # an action refusing a key a record carries (Create): a fresh one
+            elif i in key_in:
+                self.inputs[i] = self.tasks[0][key_in[i]]  # the input that fills the key: the first record's
+            elif i in self.example_fields:
+                self.inputs[i] = EXAMPLES[self.example_fields[i]][0](f"{self.p}4")  # a member no record holds
             elif self.is_int(i):
                 self.inputs[i] = self.run["first"] if self.run else 1  # a whole number in range (Term destination)
             elif self.is_bin(i):
@@ -227,13 +281,15 @@ class World:
 
     def record(self, key: str, group: str, desc: str) -> dict:
         r = {p: None for p in self.lx.fields}
-        r[self.key] = key
+        r[self.key or self.keys[0]] = key
         if self.state:
             r[self.state] = self.first_member()
         if self.group_field:
             r[self.group_field] = group
         if self.desc:
             r[self.desc] = desc
+        for p, t in getattr(self, "example_fields", {}).items():
+            r[p] = EXAMPLES[t][0](key)
         for p in T.required_fields(self.text, self.lx.record):
             if r.get(p) is None:
                 ft = T.field_type(self.lx, p)
@@ -252,6 +308,17 @@ class World:
     def addressed(self) -> dict | None:
         # by the key the call carries, or, where it carries none, by the one field of the record it does carry
         # (Session's Read Session, by the session id, which Invariant 7.3 keeps unique)
+        if not self.key and len(self.keys) == 1 and self.key_inputs[self.keys[0]] in self.act.inputs \
+                and self.key_inputs[self.keys[0]] != self.keys[0]:
+            # Profile: the key part the actor id fills
+            k = self.keys[0]
+            return next((t for t in self.tasks if t[k] == self.inputs.get(self.key_inputs[k])), None)
+        ex = [i for i in self.act.inputs if i in self.example_fields]
+        if not self.key and len(self.keys) == 1 and self.key_inputs[self.keys[0]] not in self.act.inputs and len(ex) == 1:
+            # Profile's Find By Email: the record whose field holds the input as the page normalizes it
+            v = self.inputs.get(ex[0])
+            v = page_normalize(self.lx, ex[0], v) if isinstance(v, str) else v
+            return next((t for t in self.tasks if t[ex[0]] == v), None)
         ks = self.keys if all(k in self.act.inputs for k in self.keys) else \
             [i for i in self.act.inputs if i in self.lx.fields and re.search(
                 rf"^\s*Invariant [\d.]+: Two {re.escape(self.lx.records)} MUST NOT share an? {re.escape(i)}\.$",
@@ -339,7 +406,9 @@ def side_input(side: dict) -> str | None:
         return side["detail"]["input"]
     if side["shape"] == "derived" and side["detail"].get("by") == "normalize":
         return side_input(side["detail"]["of"])
-    return None
+    m = re.match(r"an? ([a-z ]+?) as the call carries it, with its leading and trailing whitespace taken off",
+                 side["detail"].get("definition", "")) if side["shape"] == "derived" else None
+    return m.group(1) if m else None  # Profile's trimmed user name: the input it is taken from
 
 
 def bound_value(side: dict) -> int:
@@ -357,7 +426,9 @@ def value_of(w: World, side: dict):
         return w.inputs[side["detail"]["input"]]
     if s == "derived" and side["detail"].get("by") == "normalize":
         v = value_of(w, side["detail"]["of"])
-        return None if v is None else normalize(v)
+        return None if v is None else page_normalize(w.lx, side_input(side), v)
+    if s == "derived" and side["detail"].get("term") in trimmed_terms(w.lx):
+        return trim(w.inputs[trimmed_terms(w.lx)[side["detail"]["term"]]])
     if s == "field" and side["detail"].get("which") == "addressed":
         a = w.addressed()
         return None if a is None else a[side["detail"]["field"]]
@@ -412,6 +483,8 @@ def form(a: dict) -> str:
             return "differs"
         if a["cmp"] == "NotIn" and side_input(l) and r["shape"] == "derived" and r["detail"].get("range"):
             return "out-of-range"
+        if a["cmp"] == "NotIn" and side_input(l) and r["shape"] == "derived" and r["detail"].get("term") in EXAMPLES:
+            return "not-member"   # `the normalized email IS NOT IN the valid emails` (Profile Operation 2)
     if "pred" in a:
         p = a["pred"]["detail"]
         if p.get("predicate") == "malformed" and p["of"]["shape"] == "input":
@@ -434,6 +507,9 @@ def form(a: dict) -> str:
         return "seam-set"   # `registry answer EQUALS unreachable` (Actor Identity Operation 33)
     if "pred" in a and a["pred"]["detail"].get("predicate") == "names" and a["pred"]["detail"].get("as"):
         return "seam-names"  # `a revocation status names the credential revoked` (Operation 36)
+    if "pred" in a and a["pred"]["detail"].get("predicate") == "exists" and len(a["pred"]["detail"].get("where") or {}) == 1 \
+            and side_input(next(iter(a["pred"]["detail"]["where"].values()))):
+        return "carries-where"   # `a profile carries the normalized email`, `no profile carries the actor id as ...`
     if "exists" in a:
         m, k = a["exists"]
         if m["shape"] in ("member", "derived") and m["text"].startswith("no ") and k["shape"] == "input":
@@ -516,6 +592,14 @@ def truth(w: World, a: dict) -> bool:
     if f == "out-of-range":
         v = w.inputs[side_input(a["left"])]
         return not (isinstance(v, int) and w.run["first"] <= v <= w.run_last())
+    if f == "not-member":
+        v = value_of(w, a["left"])
+        return not (isinstance(v, str) and EXAMPLE_TEST[a["right"]["detail"]["term"]](v))
+    if f == "carries-where":
+        d = a["pred"]["detail"]
+        fld, v = next(iter(d["where"].items()))
+        x = value_of(w, v)
+        return any(t.get(fld) == x for t in w.tasks) != bool(d.get("negated"))
     raise AssertionError(f)
 
 
@@ -548,6 +632,15 @@ def make(w: World, a: dict, want: bool):
     elif f == "malformed" and a["pred"]["detail"]["of"]["detail"]["input"] in w.structured:
         i = a["pred"]["detail"]["of"]["detail"]["input"]
         w.inputs[i] = w.structured[i][1 if want else 0]
+    elif f == "exceeds" and side_input(a["left"]) in w.example_fields:
+        # a member of the set over the cap, so the cap alone answers (Profile Operation 2: a valid email of 255)
+        i = side_input(a["left"])
+        t, n = w.example_fields[i], bound_value(a["right"])
+        tail = EXAMPLES[t][0]("")
+        if want:
+            w.inputs[i] = "x" * (n + 1 - len(tail)) + tail
+        elif truth(w, a):
+            w.inputs[i] = "x" * (n - len(tail)) + tail  # the boundary: at the bound, not over it
     elif f in ("blank", "exceeds", "malformed"):
         i = side_input(a["left"]) if f != "malformed" else a["pred"]["detail"]["of"]["detail"]["input"]
         if want:
@@ -610,6 +703,21 @@ def make(w: World, a: dict, want: bool):
     elif f == "out-of-range":
         i = side_input(a["left"])
         w.inputs[i] = w.run_last() + 1 if want else w.run["first"]
+    elif f == "not-member":
+        i, t = side_input(a["left"]), a["right"]["detail"]["term"]
+        if want:
+            w.inputs[i] = EXAMPLES[t][1]
+        elif truth(w, a):
+            w.inputs[i] = EXAMPLES[t][0](f"{w.p}4")
+    elif f == "carries-where":
+        d = a["pred"]["detail"]
+        fld, v = next(iter(d["where"].items()))
+        i = side_input(v)
+        if want != bool(d.get("negated")):
+            w.inputs[i] = w.tasks[0][fld]   # the first record's own value carries it
+        else:
+            t = w.example_fields.get(fld)
+            w.inputs[i] = EXAMPLES[t][0](f"{w.p}9") if t else f"{w.p}9"
     if truth(w, a) != want:
         raise Stop(f"the {f} atom could not be made {want}")
 

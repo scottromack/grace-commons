@@ -1,0 +1,17 @@
+# Built from library/atoms/profile.idd at ccabad73 by tools/grace/emit_demo.py; never edited.
+
+Spec: Profile actions (service)
+
+Owns:
+  ./profile.service.ts
+  ./gen/profile_service.ts
+  ./gen/profile_seam.ts
+
+Can modify:
+  ./profile.service.ts
+  ./gen/profile_service.ts
+  ./gen/profile_seam.ts
+
+Must:
+  Be built from library/atoms/profile.idd at ccabad73 and never edited: change the pattern and build again.
+

@@ -77,6 +77,16 @@ PIECES = [
     ("tokenEntropy", "Session: Term token entropy", "a bound read from the deployment's declarations"),
     ("zeroDuration", "Session: Term zero duration", "a constant lowered from the Term's text (no length)"),
     ("maximumLength", "Session: Term bounds, maximum length; String 6", "a bound read from the deployment's declarations"),
+    ("trim", "Profile: Term trimmed user name (GRACE-lang Term blank); Operation 3, 7, 8, 11, 12, 13, 23",
+     "a string primitive in Hydra's library taking off GRACE-lang Term blank's White_Space"),
+    ("normalizeEmail", "Profile: Term normalized email; Profile 1; Operation 2, 5, 18, 19",
+     "a lowering of the Term's two steps (trim, A to Z lowered) to Hydra's string primitives"),
+    ("inValidEmails", "Profile: Term valid emails; Operation 2",
+     "a matcher generated from the HTML Living Standard's valid email address grammar"),
+    ("emailCap", "Profile: Term email cap; Operation 2", "a bound read from the deployment's declarations, at the page's "
+                                                         "default (254 code points)"),
+    ("userNameCap", "Profile: Term user name cap; Operation 3", "a bound read from the deployment's declarations, at "
+                                                                "the page's default (64 code points)"),
 ]
 
 

@@ -123,6 +123,25 @@ class Lowering:
         self.groups = G.group(page, pretest)
         self.resolved = {r["label"]: r for r in R.run(page, pretest) if r.get("verdict") == "resolved"}
         self.rt_t, self.read_t, self.write_t = f"{self.seam}.Runtime", f"{self.seam}.Read", f"{self.seam}.Write"
+        # an action that erases EVERY version of a record (the page's own verb erase, Execution Contract Database 5)
+        self.erases = any(sh.get("shape") == "effect" and sh["detail"].get("verb") == "erase"
+                          for r in self.resolved.values() for sh in (r.get("shapes") or []))
+        # Term <x>: `a <input> as the call carries it, with its leading and trailing whitespace taken off (GRACE-lang
+        # Term blank)` (Profile's trimmed user name): the input, trimmed, by Term
+        self.trimmed = {t: m.group(1) for t, d in self.lx.terms.items()
+                        if (m := re.match(r"an? ([a-z ]+?) as the call carries it, with its leading and trailing "
+                                          r"whitespace taken off \(GRACE-lang Term blank\)\.?$", d))}
+        # Term normalized <input>: the page's own normalization of the input (Profile's normalized email: trimmed, A
+        # to Z lowered), which is not the description policy `rt.normalize` holds
+        self.normalized = {t[len("normalized "):]: d for t, d in self.lx.terms.items()
+                           if t.startswith("normalized ") and re.match(rf"an? {re.escape(t[len('normalized '):])} as the call carries it\b", d)}
+        # a set a Term defines, compared by IS IN or IS NOT IN (Profile's valid emails: the HTML Living Standard's E-mail
+        # state): membership is the runtime's
+        self.member_sets = sorted({c["right"]["detail"]["term"] for r in self.resolved.values()
+                                   for c in self.cmps(r.get("cond") or {})
+                                   if c["cmp"] in ("In", "NotIn") and c["right"].get("shape") == "derived"
+                                   and not (c["right"].get("detail") or {}).get("range")
+                                   and (c["right"].get("detail") or {}).get("term") in self.lx.terms})
         self.bounds = [b.strip() for b in re.split(r"[,;]", re.sub(r"\(.*?\)", "", self.lx.terms.get("bounds", "")))
                        if b.strip() and b.strip() != "empty."]
         self.bounds = [b.rstrip(".").strip() for b in self.bounds]
@@ -136,6 +155,13 @@ class Lowering:
         self.keys = [self.key] if self.key else list(self.lx.keys)
         if not self.keys or any(k not in self.lx.fields for k in self.keys):
             raise NoForm(self.lx.record, f"no key field of the {self.lx.record} the lowering reads")
+        # the input that fills each key part: the input of its name, or one the page gives under the key's name
+        # (Profile's `the actor id as the profile's owner`, Term owner: the actor id of the person)
+        named_as = {}
+        for r in self.resolved.values():
+            for m in re.finditer(r'"input": "([a-z ]+)", "as": "([a-z ]+)"', json.dumps(r)):
+                named_as.setdefault(m.group(2), m.group(1))
+        self.key_inputs = {k: k if k not in named_as else named_as[k] for k in self.keys}
         # the values the app supplies at the seam (a Term `the <field> the app supplies at the seam`), by Read field
         self.supplied = {t: m.group(1) for t, d in self.lx.terms.items()
                          if (m := re.match(r"the ([a-z ]+?) the app supplies at the seam\b", d)) and m.group(1) in self.lx.fields}
@@ -211,6 +237,12 @@ class Lowering:
             return [c["pred"]]
         return [y for x in (c.get("and") or c.get("or") or []) for y in cls.preds(x)]
 
+    @classmethod
+    def cmps(cls, c: dict) -> list[dict]:
+        if "cmp" in c:
+            return [c]
+        return [y for x in (c.get("and") or c.get("or") or []) for y in cls.cmps(x)]
+
     def seam_set_t(self, term: str) -> str:
         return f"{self.seam}.{camel(term)}"
 
@@ -221,6 +253,16 @@ class Lowering:
               ("normalize", fn(S, S), f"the {self.lx.terms.get('description', 'description')[:0]}description policy "
                                      "(Term description): trim, then normal form C")]
         rt += [(lower_camel(b), I32, f"Term {b}") for b in self.bounds]
+        # a value the call carries with its leading and trailing whitespace taken off (Profile's Term trimmed user
+        # name), the page's own normalization of an input (Term normalized email), and a set a Term defines by an
+        # outside standard, read as membership (Term valid emails): the runtime's, each named by its Term
+        if self.trimmed:
+            rt.append(("trim", fn(S, S), "GRACE-lang Term blank: the value with its leading and trailing White_Space "
+                                         "taken off"))
+        for inp in sorted(self.normalized):
+            rt.append(("normalize" + camel(inp), fn(S, S), f"Term normalized {inp}: {self.normalized[inp]}"))
+        for t in sorted(self.member_sets):
+            rt.append(("in" + camel(t), fn(S, B), f"Term {t}: whether the value is one of them"))
         # the query's pieces: a default an optional input takes, a malformed test the page's Term gives an input,
         # and the instant layer (an instant as a key whose order is time order; an instant less a duration)
         for inp, term in sorted(self.lx.defaults.items()):
@@ -285,7 +327,8 @@ class Lowering:
         write = type_def(self.write_t, annotated({"union": [
             {"name": "record", "type": V(self.rec_t)},
             {"name": "append", "type": V(f"{self.seam}.Event")},
-            {"name": "takeOut", "type": S if self.key else V(self.rec_t)}] + [
+            {"name": "takeOut", "type": S if self.key else V(self.rec_t)}] + (
+            [{"name": "erase", "type": S if self.key else V(self.rec_t)}] if self.erases else []) + [
             {"name": r["tag"], "type": V(r["type"])} for _, r in sorted(self.rows.items())] + [
             {"name": r["tag"], "type": V(r["type"])} for _, r in sorted(self.others.items())]},
             "A write the runtime applies inside the call's transaction: a record stands as given, one journal "
@@ -474,8 +517,15 @@ class Lowering:
             return V(lower_camel(d["input"]))
         if k == "derived" and d.get("by") == "normalize":
             inner = self.value(d["of"], label, env)
-            n = "normalized" + camel(d["of"]["detail"]["input"])
-            env.setdefault("lets", {})[n] = app(project(self.rt_t, "normalize", V("rt")), inner)
+            inp = d["of"]["detail"]["input"]
+            n = "normalized" + camel(inp)
+            piece = "normalize" + camel(inp) if inp in self.normalized else "normalize"
+            env.setdefault("lets", {})[n] = app(project(self.rt_t, piece, V("rt")), inner)
+            return V(n)
+        if k == "derived" and d.get("term") in self.trimmed and self.trimmed[d["term"]] in env.get("inputs", []):
+            n = lower_camel(d["term"])
+            env.setdefault("lets", {})[n] = app(project(self.rt_t, "trim", V("rt")),
+                                                V(lower_camel(self.trimmed[d["term"]])))
             return V(n)
         if k == "constant" and d.get("constant") == "injected now":
             return project(self.read_t, "now", V("reads"))
@@ -568,6 +618,9 @@ class Lowering:
                                 self.value(rt, label, env))
                 return prim("ordering.gt", prim("strings.length", self.value(lt, label, env)),
                             self.value(rt, label, env))
+            if c["cmp"] == "In" and rt["shape"] == "derived" and (rt.get("detail") or {}).get("term") in self.member_sets:
+                # `the normalized email IS NOT IN the valid emails` (Profile Operation 2): the Term's set, the runtime's
+                return app(project(self.rt_t, "in" + camel(rt["detail"]["term"]), V("rt")), self.value(lt, label, env))
             if c["cmp"] == "In" and rt["shape"] == "derived" and (rt.get("detail") or {}).get("range") and self.run:
                 # `IS IN the whole numbers from the first place to the last`: both ends inside
                 rg, v = rt["detail"]["range"], self.value(lt, label, env)
@@ -575,7 +628,14 @@ class Lowering:
                             prim("ordering.lte", v, self.run_value(rg["to"], label, env)))
             if c["cmp"] == "Equals" and rt["shape"] in ("field", "derived", "input") \
                     and lt["shape"] in ("field", "derived", "input"):
-                return prim("equality.equal", self.value(lt, label, env), self.value(rt, label, env))
+                lv, rv = self.value(lt, label, env), self.value(rt, label, env)
+                opt = [x["shape"] == "field" and (x.get("detail") or {}).get("field") in self.lx.fields
+                       and not self.is_required(x["detail"]["field"]) for x in (lt, rt)]
+                if opt[0] != opt[1]:
+                    # `the trimmed user name EQUALS the profile's user name` (Profile Operation 11, 13): the value as
+                    # given against the optional field, so a field that holds none equals no value
+                    lv, rv = (lv, {"optional": rv}) if opt[0] else ({"optional": lv}, rv)
+                return prim("equality.equal", lv, rv)
             raise NoForm(label, f"no comparison form for {c['cmp']} against {json.dumps(rt.get('detail'))[:60]}")
         if "pred" in c:
             return self.pred(c["pred"], label, env)
@@ -605,6 +665,12 @@ class Lowering:
                     v = self.value(of, label, env)
                     return prim("logic.and", prim("logic.not", app(project(self.rt_t, "isBlankInt", V("rt")), v)),
                                 app(project(self.rt_t, piece, V("rt")), v))
+            elif d["predicate"] == "malformed" and d.get("optional"):
+                # an optional string input the call may omit (Profile's `create(actor_id, email, optional user_name)`):
+                # malformed only where it carries one; GRACE-lang Term blank holds of an absent value
+                v = self.value(of, label, env)
+                return prim("logic.and", prim("logic.not", app(project(self.rt_t, "isBlank", V("rt")), v)),
+                            app(project(self.rt_t, "isMalformed", V("rt")), v))
             elif d["predicate"] == "malformed":
                 piece = "isMalformed"
             else:
@@ -627,6 +693,24 @@ class Lowering:
             return prim("logic.not", t) if d.get("negated") != none else t
         if d.get("predicate") == "term":
             return self.term_pred(d, label, env)
+        if d.get("predicate") == "present" and d.get("record") == self.lx.record and d.get("which") == "addressed" \
+                and d.get("field") in self.lx.fields and not self.is_required(d["field"]) and env.get("addressed"):
+            # `the profile carries a user name` (Profile Operation 12, 23): the optional field holds a value
+            t = prim("optionals.isGiven", project(self.rec_t, lower_camel(self.lx.fields[d["field"]]), V(env["addressed"])))
+            return prim("logic.not", t) if d.get("negated") else t
+        if d.get("predicate") == "exists" and d.get("record") == self.lx.record and d.get("where") \
+                and not d.get("state") and all(f in self.lx.fields for f in d["where"]):
+            # `a profile carries the normalized email` (Profile Operation 5): some record the call read carries each
+            # value in its field
+            r = "r"
+            c = None
+            for f, v in d["where"].items():
+                e = prim("equality.equal", project(self.rec_t, lower_camel(self.lx.fields[f]), V(r)),
+                         self.value(v, label, env))
+                c = e if c is None else prim("logic.and", c, e)
+            t = prim("optionals.isGiven", prim("lists.find", lam(r, V(self.rec_t), c),
+                                               project(self.read_t, lower_camel(self.lx.records), V("reads"))))
+            return prim("logic.not", t) if d.get("negated") else t
         raise NoForm(label, f"no predicate form for {json.dumps(d)[:80]}")
 
     def term_pred(self, d: dict, label: str, env: dict) -> dict:
@@ -738,6 +822,11 @@ class Lowering:
         base = (d.get("of") or {}).get("detail", {}).get("input") if left["shape"] == "derived" else d.get("input")
         if base in self.lx.fields:
             return base
+        # the field the value is given as or held as (resolve.held_field, the one judge: `the actor id as the
+        # profile's owner`, `the normalized email` into email)
+        held = R.held_field(R.Res(left.get("shape"), left.get("text"), d), self.lx)
+        if held in self.lx.fields:
+            return held
         raise NoForm("?", f"no field for {base!r}")
 
     def term_set(self, term: str, of: dict, label: str) -> dict:
@@ -770,6 +859,10 @@ class Lowering:
         """`no <record> EXISTS for the <key>`: the lookup by key (GRACE-lang's absence form, Fix 1). Answers the
         name the found record is bound to, the addressed record of every later phrase."""
         if "exists" not in c:
+            # `no profile carries the actor id as the profile's owner` (Profile Operation 10): the absence form as a
+            # predicate whose `where` names the key's parts, each filled by its input
+            if self.is_absent_of_key(c) and all(i in act.inputs for i in self.key_inputs.values()):
+                return lower_camel(self.lx.record)
             return None
         rec, key = (c["exists"] + [None, None])[:2]
         kd = (key or {}).get("detail") or {}
@@ -802,8 +895,8 @@ class Lowering:
 
     def lookup_by_key(self) -> dict:
         t = "r"
-        eqs = [prim("equality.equal", project(self.rec_t, lower_camel(self.lx.fields[k]), V(t)), V(lower_camel(k)))
-               for k in self.keys]
+        eqs = [prim("equality.equal", project(self.rec_t, lower_camel(self.lx.fields[k]), V(t)),
+                    V(lower_camel(self.key_inputs[k]))) for k in self.keys]
         c = eqs[0]
         for e in eqs[1:]:
             c = prim("logic.and", c, e)
@@ -826,7 +919,7 @@ class Lowering:
     def is_key_where(self, where: dict) -> bool:
         """An exists clause's `where` names exactly the key's parts, each the input of its name."""
         return set(where) == set(self.keys) and all(
-            (where[k].get("detail") or {}).get("input") == k for k in self.keys)
+            (where[k].get("detail") or {}).get("input") == self.key_inputs[k] for k in self.keys)
 
     def answer_kind(self, act: R.Action) -> tuple[str, dict]:
         a = act.answers[0] if act.answers else None
@@ -880,8 +973,10 @@ class Lowering:
             # (`the issue outcome`, Session's Issue: the action's outcome, named in lower case, is its answer set)
             # `answers appended(event_id, sequence_number)`: one member carrying fields of the record the call leaves
             return "carrying", V(f"{self.seam}.{camel(act.name)}Answer")
-        if m and self.lx.members.get(m.group(1)) == f"the {act.name} answer":
-            # `answers found(name, author) | none`: the record's named fields, or a member carrying nothing
+        if m and (self.lx.members.get(m.group(1)) == f"the {act.name} answer"
+                  or re.search(rf"(?:^|, | and )the {re.escape(act.name)} answer(?:,| and |$)", self.lx.members.get(m.group(1)) or "")):
+            # `answers found(name, author) | none`: the record's named fields, or a member carrying nothing; a member
+            # several actions' answers share (Profile's found: `the Read Profile answer and the Find By Email answer`)
             return "found", V(f"{self.seam}.{camel(act.name)}Answer")
         if self.seam_verdict_arms(act):
             return "seam verdict", V(f"{self.seam}.{camel(act.name)}Answer")
@@ -1162,12 +1257,16 @@ class Lowering:
                                   "writes nothing)")
                     break
         writes_nothing = False
+        cond_frames: list[dict] = []  # `IF <c> THEN [A] MUST NOT write`, placed once the effects are read
         for f in frames:
             fr = self.resolved[f["label"]]
             fsh_i = [s["shape"] for s in fr["shapes"]].index("effect")
             fsh, fobjs = fr["shapes"][fsh_i], fr["shapes"][fsh_i + 1:]
             verb = fsh["detail"]["verb"]
-            if verb == "write" and not fr.get("cond"):
+            if verb == "write" and fsh["detail"].get("modal") == "MustNot" and fr.get("cond") and not every \
+                    and not fobjs:
+                cond_frames.append(f)
+            elif verb == "write" and not fr.get("cond"):
                 writes_nothing = True
                 labels.append(f"{f['label']} (frame: the action writes nothing)")
             elif verb == "write" and fsh["detail"].get("modal") == "MustNot" and every \
@@ -1295,6 +1394,8 @@ class Lowering:
         creates = False
         take_out: set[str] = set()
         row_writes: dict[tuple, tuple] = {}  # (owner, noun) -> (the noun's value, the field, its new value, label)
+        guarded: dict[str, list] = {}  # an optional field -> [(condition, value or BLANK, label)], each under its IF
+        opt_ready: set[str] = set()  # fields whose value is already optional-typed
         for e in g["effect"]:
             r = self.resolved[e["label"]]
             sh = r["shapes"]
@@ -1307,7 +1408,18 @@ class Lowering:
             if r.get("cond") and split and split[3] == "present" and self.is_absent_of_key(r["cond"]):
                 pass  # `IF the item holds no entry ...`: the present split's other branch
             elif r.get("cond") and not per_set and not (split and self.is_negation_of(r["cond"], split, env, e["label"])):
-                raise NoForm(e["label"], "an effect under a condition other than the split's other branch")
+                fa = self.field_arms(verb, objs, e["label"], env)
+                if fa is None:
+                    raise NoForm(e["label"], "an effect under a condition other than the split's other branch")
+                # `IF the trimmed user name DOES NOT EQUAL blank THEN [Create] MUST give the profile the trimmed user
+                # name` beside `IF ... EQUALS blank THEN [Create] MUST record the profile with no user name` (Profile
+                # Operation 7, 8): an optional field's value under each of two conditions, joined below
+                c = self.cond(r["cond"], e["label"], env)
+                for f, v in fa:
+                    guarded.setdefault(f, []).append((c, v, e["label"], r["cond"]))
+                if verb == "record":
+                    creates = True
+                continue
             lab = e["label"]
             if verb == "give" and len(objs) == 2 and objs[0]["shape"] == "field" \
                     and objs[0]["detail"]["field"] == self.key and objs[1]["shape"] == "constant" \
@@ -1431,6 +1543,46 @@ class Lowering:
         rec_name = None
         writes: list[dict] = []
         lets_after: list[tuple[str, dict]] = []
+        write_when = None  # an update whose every change is under a condition writes only where one holds
+        for f, arms in guarded.items():
+            if self.is_required(f) or f in fields:
+                raise NoForm(arms[0][2], f"a field {f!r} given under a condition and also required or given outright")
+            wrap = [BLANK if v is BLANK else {"optional": v} for _, v, _, _ in arms]
+            if creates:
+                if len(arms) != 2 or not (self.same_term(arms[1][0], prim("logic.not", arms[0][0]))
+                                          or self.same_term(arms[0][0], prim("logic.not", arms[1][0]))):
+                    raise NoForm(arms[0][2], f"the {f} given under conditions that are not one condition and its negation")
+                fields[f] = (if_else(arms[0][0], wrap[0], wrap[1]), arms[0][2])
+                labels += [f"{lab} (effect, the {f} where its condition holds; {arms[1 - i][2]} holds where it does not)"
+                           for i, (_, _, lab, _) in enumerate(arms)]
+            elif bound:
+                # `IF ... THEN [Set User Name] MUST give the profile the trimmed user name` beside `IF ... THEN ... MUST
+                # clear the profile's user name` (Profile Operation 11, 12): each arm in page order, the record's own
+                # value where none holds
+                v = project(self.rec_t, lower_camel(self.lx.fields[f]), V(addressed))
+                for (c, _, _, _), w in reversed(list(zip(arms, wrap))):
+                    v = if_else(c, w, v)
+                fields[f] = (v, arms[0][2])
+                for c, _, lab, _ in arms:
+                    write_when = c if write_when is None else prim("logic.or", write_when, c)
+                    labels.append(f"{lab} (effect, the {f}, where its condition holds)")
+            else:
+                raise NoForm(arms[0][2], "an effect under a condition on no record the call records or looks up")
+            opt_ready.add(f)
+        if write_when is not None and set(fields) != set(guarded):
+            raise NoForm(name, "an update changing fields both under conditions and outright")
+        for f in cond_frames:
+            # the frame holds by construction where its condition excludes every effect's: the call writes only
+            # where an effect's condition holds
+            fc = self.resolved[f["label"]]["cond"]
+            for arms in guarded.values():
+                for _, _, lab, ac in arms:
+                    if not self.excludes(fc, ac, f["label"]):
+                        raise NoForm(f["label"], f"a frame whose condition does not exclude {lab}'s")
+            if write_when is None:
+                raise NoForm(f["label"], "a frame rule the lowering does not place")
+            labels.append(f"{f['label']} (frame: its condition excludes every effect's, and the call writes only "
+                          "where an effect's holds)")
         state_members = [m for m, of in self.lx.members.items() if of == self.lx.state]
         if creates or (fields and not bound):
             if not creates:
@@ -1442,7 +1594,8 @@ class Lowering:
             for phrase, proj in self.lx.fields.items():
                 if phrase in fields:
                     t = fields[phrase][0]
-                    rec_fields.append((lower_camel(proj), t if self.is_required(phrase) else {"optional": t}))
+                    rec_fields.append((lower_camel(proj), t if self.is_required(phrase) or phrase in opt_ready
+                                       else {"optional": t}))
                 elif phrase in self.lx.field_of:
                     continue  # a field of another owner's row (lower_types.per_rows), no field of the record
                 elif phrase in act.inputs:
@@ -1462,7 +1615,7 @@ class Lowering:
                 if phrase in fields:
                     t = fields[phrase][0]
                     rec_fields.append((lower_camel(proj), BLANK if t is BLANK
-                                       else t if self.is_required(phrase) else {"optional": t}))
+                                       else t if self.is_required(phrase) or phrase in opt_ready else {"optional": t}))
                 else:
                     rec_fields.append((lower_camel(proj), project(self.rec_t, lower_camel(proj), V(addressed))))
             lets_after.append((rec_name, record(self.rec_t, rec_fields)))
@@ -1565,6 +1718,8 @@ class Lowering:
         else:
             ans = {"literal": {"string": act.answers[0]}}
         wt = writes_term or {"list": writes}
+        if write_when is not None:
+            wt = if_else(write_when, wt, {"list": []})
         if run_extra:
             wt = prim("lists.concat2", wt, run_extra)
         admitted = let(lets_after, right(record(out_t, [("answer", ans), ("writes", wt)])))
@@ -2423,9 +2578,13 @@ class Lowering:
         so a record of another value answers the member carrying nothing as an absent one does."""
         act = self.lx.actions[name]
         g = self.groups[name]
+        whole = act.answers[0] == self.lx.record
+        if any(self.effect_verb(e["label"]) == "erase" for e in g["effect"]):
+            return self.lower_erase(name)
+        if not whole and not re.match(r"^([a-z]+)\(([a-z ,]+)\)$", act.answers[0]):
+            return self.lower_found_carrying(name)
         if g["guard"] or g["effect"] or g["stopped"]:
             raise NoForm(name, "a read by key with guards, effects or stopped rules")
-        whole = act.answers[0] == self.lx.record
         if whole:
             found_m, flds = self.lx.record, None
         else:
@@ -2528,6 +2687,258 @@ class Lowering:
             type_def(ans_t, annotated({"union": [{"name": lower_camel(found_m), "type": V(found_t)},
                                                  {"name": lower_camel(none_m), "type": "unit"}]},
                                       f"What {act.name} answers: {act.answers[0]} or {none_m}"))]
+        params = [("rt", V(self.rt_t)), ("reads", V(self.read_t))] + [(lower_camel(i), S) for i in act.inputs]
+        result = {"either": {"left": "unit", "right": V(out_t)}}
+        doc = f"{act.name} ({act.sig}): " + "; ".join(labels)
+        fn_def = term_def(f"{self.svc}.{lower_camel(act.sig)}", params, result, body, doc)
+        return types + self.outcome_type(act) + [fn_def], labels, []
+
+    def effect_verb(self, label: str) -> str | None:
+        sh = (self.resolved.get(label) or {}).get("shapes") or []
+        return next((x["detail"].get("verb") for x in sh if x["shape"] == "effect"), None)
+
+    def lower_erase(self, name: str) -> tuple[list[dict], list[str], list[dict]]:
+        """An action that, past its guards, erases EVERY version of the record its key names (Profile's Destroy:
+        Profile 6, Execution Contract Database 5 and Undo 1) and answers a member carrying its key input, or a member
+        carrying nothing and writes nothing where no record carries the key (Operation 21, 22, 24)."""
+        act = self.lx.actions[name]
+        g = self.groups[name]
+        if g["stopped"] or g["bind"] or len(g["effect"]) != 1 or len(act.answers) != 2:
+            raise NoForm(name, "an erase with stopped rules, binds, other effects, or not two answers")
+        m = re.match(r"^([a-z]+)\(([a-z_ ,]+)\)$", act.answers[0])
+        done_m, none_m = (m.group(1) if m else None), act.answers[1]
+        if not (m and self.member_of(done_m, act) and self.member_of(none_m, act)):
+            raise NoForm(name, "an erase whose answers are not both its own members")
+        projs = [x.strip() for x in m.group(2).split(",")]
+        ins = [i for p in projs for i in act.inputs if i.replace(" ", "_") == p]
+        if len(ins) != len(projs) or not all(i in act.inputs for i in self.key_inputs.values()):
+            raise NoForm(name, f"an erase answer carrying {projs}, not the call's own inputs, or no key input")
+        env: dict = {"lets": {}, "inputs": act.inputs}
+        labels: list[str] = []
+        rej_t = f"{self.seam}.{camel(act.name)}Rejection"
+        steps, members = [], []
+        for gd in g["guard"]:
+            r = gd if gd.get("seam") else self.resolved[gd["label"]]
+            if not r.get("cond") or self.absence(r["cond"], act, gd["label"]):
+                raise NoForm(gd["label"], "a guard of an erase other than a condition on the call's inputs")
+            mm = act.refuses[gd["order"]]
+            members += [mm] if mm not in members else []
+            c = self.cond(r["cond"], gd["label"], env)
+            if self.mentions(c, lower_camel(self.lx.record)):
+                raise NoForm(gd["label"], "a guard of an erase reading the record")
+            steps.append(("if", c, mm, gd["label"], gd["order"]))
+            labels.append(f"{gd['label']} (guard, {mm})")
+        steps.sort(key=lambda st: st[4])
+
+        def key_pred(c: dict | None, negated: bool) -> bool:
+            d = ((c or {}).get("pred") or {}).get("detail") or {}
+            return d.get("predicate") == "exists" and bool(d.get("negated")) == negated \
+                and d.get("record") == self.lx.record and self.is_key_where(d.get("where") or {})
+        e = g["effect"][0]
+        er = self.resolved[e["label"]]
+        obj = er["shapes"][-1]
+        if not (key_pred(er.get("cond"), False) and obj["shape"] == "lookup"
+                and (obj.get("detail") or {}).get("versions") == "every"
+                and (obj.get("detail") or {}).get("which") == "addressed"):
+            raise NoForm(e["label"], "an erase of other than EVERY version of the record the key names")
+        labels.append(f"{e['label']} (effect, erase: every version of the {self.lx.record} the lookup by key finds)")
+        got = set()
+        for a in g["answer"]:
+            r = self.resolved[a["label"]]
+            last = r["shapes"][-1]
+            mem = (last.get("detail") or {}).get("member")
+            carried = [(x.get("detail") or {}).get("input") for x in (last.get("detail") or {}).get("carries") or []]
+            if mem == done_m and key_pred(r.get("cond"), False) and carried == ins:
+                got.add(done_m)
+                labels.append(f"{a['label']} (answer: {done_m}, carrying the {', '.join(ins)}, where it erases)")
+            elif mem == none_m and key_pred(r.get("cond"), True) and not carried:
+                got.add(none_m)
+                labels.append(f"{a['label']} (answer: {none_m}, where the lookup by key finds none)")
+            else:
+                raise NoForm(a["label"], "an answer of an erase in no form the lowering builds")
+        if got != {done_m, none_m}:
+            raise NoForm(name, f"an erase that does not answer both {done_m} and {none_m}")
+        for f in g["frame"]:
+            r = self.resolved[f["label"]]
+            if self.effect_verb(f["label"]) != "write" or not key_pred(r.get("cond"), True):
+                raise NoForm(f["label"], "a frame of an erase other than writing nothing where none is found")
+            labels.append(f"{f['label']} (frame: where the lookup by key finds none the call writes nothing)")
+        ans_t = f"{self.seam}.{camel(act.name)}Answer"
+        done_t = f"{self.seam}.{camel(act.name)}{camel(done_m)}"
+        out_t = f"{self.seam}.{camel(act.name)}Outcome"
+        addressed = lower_camel(self.lx.record)
+        lookup = "lookup" + camel(self.lx.record)
+        key_v = project(self.rec_t, lower_camel(self.lx.fields[self.key]), V(addressed)) if self.key else V(addressed)
+        none_out = right(record(out_t, [("answer", inject(ans_t, lower_camel(none_m))), ("writes", {"list": []})]))
+        done_out = right(record(out_t, [("answer", inject(ans_t, lower_camel(done_m), record(
+            done_t, [(lower_camel(p), V(lower_camel(i))) for p, i in zip(projs, ins)]))),
+            ("writes", {"list": [inject(self.write_t, "erase", key_v)]})]))
+        final = let([(lookup, self.lookup_by_key())],
+                    prim("optionals.match", V(lookup), none_out, lam(addressed, V(self.rec_t), done_out)))
+        body = self.chain(steps, final, env["lets"], rej_t)
+        labels.append(f"answer: {act.answers[0]} | {none_m} ({act.name}'s signature block)")
+        types = [type_def(done_t, annotated({"record": [{"name": lower_camel(p), "type": S} for p in projs]},
+                                            f"Term {done_m}")),
+                 type_def(ans_t, annotated({"union": [{"name": lower_camel(done_m), "type": V(done_t)},
+                                                      {"name": lower_camel(none_m), "type": "unit"}]},
+                                           f"What {act.name} answers: {act.answers[0]} or {none_m}")),
+                 self.rejection_type(act, members)]
+        params = [("rt", V(self.rt_t)), ("reads", V(self.read_t))] + [(lower_camel(i), S) for i in act.inputs]
+        result = {"either": {"left": V(rej_t), "right": V(out_t)}}
+        doc = f"{act.name} ({act.sig}): " + "; ".join(labels)
+        fn_def = term_def(f"{self.svc}.{lower_camel(act.sig)}", params, result, body, doc)
+        return types + self.outcome_type(act) + [fn_def], labels, []
+
+    def member_of(self, member: str, act: R.Action) -> bool:
+        """The member is one of the action's answers: its `Member of:` names the action's answer, alone or among
+        others (Profile's found: `the Read Profile answer and the Find By Email answer`)."""
+        own = rf"(?:^|, | and )the {re.escape(act.name)} answer(?:,| and |$)"
+        of = self.lx.members.get(member) or ""
+        if of in (f"the {act.name} answer", f"{act.name} answer") or re.search(own, of):
+            return True
+        # the member's own entry (the lexicon keeps one owner per member, so a shared one is read here)
+        m = re.search(rf"^Member of:\s+(.*)\n(?:Role:.*\n)?Projection:\s+{re.escape(member)}$", self.text, re.M)
+        if m and re.search(own, m.group(1).strip()):
+            return True
+        # Term value sets: `the <Action> answer — a | b`
+        m = re.search(rf"\bthe {re.escape(act.name)} answer — ([^;]*?)(?:;|\.$|$)", self.lx.terms.get("value sets", ""))
+        return bool(m and member in [x.strip().rstrip(".") for x in m.group(1).split("|")])
+
+    def carried_phrase(self, proj: str) -> str | None:
+        """A projection in a signature's answer (`user_name`) as the field or Term the page names it by."""
+        f = next((ph for ph, p in self.lx.fields.items() if p == proj), None)
+        if f:
+            return f
+        t = proj.replace("_", " ")
+        return t if t in self.lx.terms else None
+
+    def shown_value(self, sh: dict, rec: dict, label: str) -> tuple[dict, dict]:
+        """One value an answer carries of the found record, with its type: a field (optional where the record may
+        hold none), or a Term read off two fields (`Term display name: ... its user name where it carries one, and
+        its email where it carries none`)."""
+        d = sh.get("detail") or {}
+        if sh["shape"] == "field" and d.get("field") in self.lx.fields:
+            f = d["field"]
+            t = LT.field_type(self.lx, f)
+            return project(self.rec_t, lower_camel(self.lx.fields[f]), rec), t if self.is_required(f) else {"optional": t}
+        m = re.search(r"\bits ([a-z ]+?) where it carries one, and its ([a-z ]+?) where it carries none\b",
+                      self.lx.terms.get(d.get("term", ""), ""))
+        if sh["shape"] == "derived" and m and m.group(1) in self.lx.fields and m.group(2) in self.lx.fields \
+                and not self.is_required(m.group(1)) and self.is_required(m.group(2)):
+            a, b = (lower_camel(self.lx.fields[x]) for x in m.groups())
+            return prim("optionals.match", project(self.rec_t, a, rec), project(self.rec_t, b, rec),
+                        lam("x", S, V("x"))), S
+        raise NoForm(label, f"a carried value in no form the lowering reads: {sh.get('text')!r}")
+
+    def lower_found_carrying(self, name: str) -> tuple[list[dict], list[str], list[dict]]:
+        """A read-only action answering, where one record carries the value the call gives in a field that names one
+        record (the key, or a field an Identity rule names the action by and an invariant keeps unique), a member
+        carrying values of that record, and a member carrying nothing where none does (Profile's Read Profile,
+        `found(email, user_name, display_name, creation_instant) | none`, and Find By Email by the normalized email).
+        A none rule whose condition also names the input malformed (`the email the call carries is no string`,
+        Operation 19) answers none for such a call before any lookup."""
+        act = self.lx.actions[name]
+        g = self.groups[name]
+        rec = re.escape(self.lx.record)
+        recs = re.escape(self.lx.records)
+        # `Identity 2: [Find By Email] MUST identify a profile by the profile's email`: the lookup this read makes
+        ident = {}
+        for e in g["effect"]:
+            m = re.search(rf"^{re.escape(e['label'])}: \[{re.escape(name)}\] MUST identify an? {rec} by the {rec}'s "
+                          r"([a-z ]+)\.$", self.text, re.M)
+            if not m:
+                raise NoForm(e["label"], "an effect of a read other than the Identity rule naming its lookup")
+            ident[m.group(1)] = e["label"]
+        if g["guard"] or g["stopped"] or g["bind"] or len(act.answers) != 2:
+            raise NoForm(name, "a read with guards, binds or stopped rules, or not two answers")
+        m = re.match(r"^([a-z]+)\(([a-z_ ,]+)\)$", act.answers[0])
+        found_m, none_m = (m.group(1) if m else None), act.answers[1]
+        if not (m and self.member_of(found_m, act) and self.member_of(none_m, act)):
+            raise NoForm(name, "a read whose answers are not both its own members")
+        projs = [x.strip() for x in m.group(2).split(",")]
+        phrases = [self.carried_phrase(p) for p in projs]
+        if None in phrases:
+            raise NoForm(name, f"an answer carrying {projs[phrases.index(None)]!r}, no field or Term of the page")
+
+        def lookup_of(d: dict) -> tuple[str, dict] | None:
+            w = d.get("where") or {}
+            if d.get("predicate") != "exists" or d.get("record") != self.lx.record or len(w) != 1:
+                return None
+            f, v = next(iter(w.items()))
+            by_key = f in self.keys and len(self.keys) == 1 and (v.get("detail") or {}).get("input") == self.key_inputs[f]
+            named = f in ident and \
+                re.search(rf"^\s*Invariant [\d.]+: Two (?:{recs}|{rec} records) MUST NOT share an? {re.escape(f)}\.$",
+                          self.text, re.M)
+            return (f, v) if by_key or named else None
+
+        labels: list[str] = []
+        env: dict = {"lets": {}, "inputs": act.inputs}
+        found_by = none_by = None
+        malformed = None
+        for a in g["answer"]:
+            r = self.resolved[a["label"]]
+            c, sh = r.get("cond") or {}, r["shapes"]
+            last = sh[-1]
+            arms = c.get("or") or [c]
+            preds = [((x.get("pred") or {}).get("detail")) or {} for x in arms]
+            lk = [lookup_of(d) for d in preds]
+            if last["shape"] == "member" and last["detail"].get("member") == found_m and len(arms) == 1 and lk[0] \
+                    and not preds[0].get("negated"):
+                carried = last["detail"].get("carries") or []
+                if [R.held_field(R.Res(x["shape"], x.get("text"), x.get("detail") or {}), self.lx)
+                        if x["shape"] == "field" else (x.get("detail") or {}).get("term") for x in carried] != phrases:
+                    raise NoForm(a["label"], f"the found rule carries other values than {act.answers[0]}")
+                found_by, carried_sh = lk[0], carried
+                labels.append(f"{a['label']} (answer: {found_m}, carrying {', '.join(phrases)}, where the lookup by the "
+                              f"{lk[0][0]} finds the {self.lx.record})")
+            elif last["shape"] == "member" and last["detail"].get("member") == none_m and not last["detail"].get("carries"):
+                for d, l in zip(preds, lk):
+                    if l and d.get("negated"):
+                        none_by = l
+                    elif d.get("predicate") == "malformed" and (d.get("of") or {}).get("shape") == "input" \
+                            and d["of"]["detail"].get("input") in act.inputs and malformed is None:
+                        malformed = {"pred": {"shape": "predicate", "detail": d}}
+                    else:
+                        raise NoForm(a["label"], "a none rule in no form the lowering reads")
+                labels.append(f"{a['label']} (answer: {none_m}, where the lookup finds none"
+                              + (", or where the call's value is malformed, before the lookup" if malformed else "") + ")")
+            else:
+                raise NoForm(a["label"], "an answer of a read in no form the lowering builds")
+        if not (found_by and none_by) or self.key_of(found_by[1]) != self.key_of(none_by[1]) or found_by[0] != none_by[0]:
+            raise NoForm(name, f"a read that does not answer {found_m} and {none_m} by one lookup")
+        for f in g["frame"]:
+            r = self.resolved[f["label"]]
+            fsh = r["shapes"][[x["shape"] for x in r["shapes"]].index("effect")]["detail"]
+            if r.get("cond") or fsh.get("verb") != "write" or fsh.get("modal") != "MustNot":
+                raise NoForm(f["label"], "a frame of a read other than MUST NOT write")
+            labels.append(f"{f['label']} (frame: the action writes nothing)")
+        fld, v = found_by
+        if ident and set(ident) != {fld}:
+            raise NoForm(name, f"an Identity rule naming a lookup by {sorted(ident)}, not the read's {fld}")
+        labels += [f"{lab} (the lookup by the {f}, which Invariant's `MUST NOT share` keeps to one)" for f, lab in ident.items()]
+        ans_t = f"{self.seam}.{camel(act.name)}Answer"
+        found_t = f"{self.seam}.{camel(act.name)}{camel(found_m)}"
+        out_t = f"{self.seam}.{camel(act.name)}Outcome"
+        addressed = lower_camel(self.lx.record)
+        lookup = "lookup" + camel(self.lx.record)
+        shown = [self.shown_value(x, V(addressed), name) for x in carried_sh]
+        none_out = right(record(out_t, [("answer", inject(ans_t, lower_camel(none_m))), ("writes", {"list": []})]))
+        found_out = right(record(out_t, [("answer", inject(ans_t, lower_camel(found_m), record(found_t, [
+            (lower_camel(p), sv) for p, (sv, _) in zip(projs, shown)]))), ("writes", {"list": []})]))
+        r = "r"
+        val = self.value(v, name, env)
+        find = prim("lists.find", lam(r, V(self.rec_t), prim("equality.equal", project(
+            self.rec_t, lower_camel(self.lx.fields[fld]), V(r)), val)), project(self.read_t, lower_camel(self.lx.records), V("reads")))
+        body = let(list(env["lets"].items()) + [(lookup, find)],
+                   prim("optionals.match", V(lookup), none_out, lam(addressed, V(self.rec_t), found_out)))
+        if malformed:
+            body = if_else(self.cond(malformed, name, {"lets": {}, "inputs": act.inputs}), none_out, body)
+        labels.append(f"answer: {act.answers[0]} | {none_m} ({act.name}'s signature block)")
+        types = [type_def(found_t, annotated({"record": [{"name": lower_camel(p), "type": t}
+                                                         for p, (_, t) in zip(projs, shown)]}, f"Term {found_m}")),
+                 type_def(ans_t, annotated({"union": [{"name": lower_camel(found_m), "type": V(found_t)},
+                                                      {"name": lower_camel(none_m), "type": "unit"}]},
+                                           f"What {act.name} answers: {act.answers[0]} or {none_m}"))]
         params = [("rt", V(self.rt_t)), ("reads", V(self.read_t))] + [(lower_camel(i), S) for i in act.inputs]
         result = {"either": {"left": "unit", "right": V(out_t)}}
         doc = f"{act.name} ({act.sig}): " + "; ".join(labels)
@@ -3180,6 +3591,67 @@ class Lowering:
     def required(self) -> set[str]:
         from lower_types import required_fields
         return required_fields(R.above_status(self.page.read_text(encoding="utf-8")), self.lx.record)
+
+    def field_arms(self, verb: str, objs: list[dict], label: str, env: dict) -> list[tuple] | None:
+        """The optional fields an effect under a condition sets, each with its value (BLANK for none): `give the
+        profile the trimmed user name`; `record the profile with no user name`; `clear the profile's user name`."""
+        if verb in ("give", "replace") and len(objs) == 2 and objs[0]["shape"] == "field" \
+                and not self.is_required(objs[0]["detail"]["field"]):
+            return [(objs[0]["detail"]["field"], self.value(objs[1], label, env))]
+        if verb == "record" and objs and objs[0]["shape"] == "lookup" and (objs[0].get("detail") or {}).get("new") \
+                and len(objs) > 1 and all(o["shape"] == "field" and (o.get("detail") or {}).get("absent")
+                                          and not self.is_required(o["detail"]["field"]) for o in objs[1:]):
+            return [(o["detail"]["field"], BLANK) for o in objs[1:]]
+        if verb == "clear" and len(objs) == 1 and objs[0]["shape"] == "field" \
+                and not self.is_required(objs[0]["detail"]["field"]):
+            return [(objs[0]["detail"]["field"], BLANK)]
+        return None
+
+    def excludes(self, a: dict, b: dict, label: str) -> bool:
+        """Two conditions, each a conjunction, that no call meets both of: a conjunct of one is the other's negated, or
+        they hold a value blank and the same value equal to a field the atom never gives a blank value (Profile
+        Operation 12 against 13: the trimmed user name blank and equal to the held user name, which Operation 7 and
+        11 give only where it is not blank)."""
+        lits = self.leaves(a, label) + self.leaves(b, label)
+        pol: dict[str, bool] = {}
+        for k, p, _ in lits:
+            if k in pol and pol[k] != p:
+                return True
+            pol[k] = p
+        blank_of = {self.key_of(pos["left"]) for _, p, pos in lits if p and pos.get("cmp") == "Equals"
+                    and (pos["right"].get("detail") or {}).get("constant") == "blank"}
+        for _, p, pos in lits:
+            if not (p and pos.get("cmp") == "Equals"):
+                continue
+            for x, y in ((pos["left"], pos["right"]), (pos["right"], pos["left"])):
+                if y["shape"] == "field" and self.key_of(x) in blank_of and self.never_blank(y["detail"]["field"]):
+                    return True
+        return False
+
+    def never_blank(self, fld: str) -> bool:
+        """Every rule that gives the field a value does so only where that value is not blank."""
+        gives = []
+        for r in self.resolved.values():
+            sh = r.get("shapes") or []
+            ks = [x["shape"] for x in sh]
+            if "effect" not in ks:
+                continue
+            i = ks.index("effect")
+            if sh[i]["detail"].get("verb") in ("give", "replace") and len(sh) == i + 3 and sh[i + 1]["shape"] == "field" \
+                    and sh[i + 1]["detail"].get("field") == fld:
+                gives.append((r, sh[i + 2]))
+        if not gives:
+            return False
+        for r, v in gives:
+            if v["shape"] == "constant":
+                return False
+            want = self.key_of({"cmp": "Equals", "left": v, "right": {"shape": "constant", "detail": {"constant": "blank"}}})
+            try:
+                if not any(k == want and not p for k, p, _ in self.leaves(r.get("cond") or {"and": []}, r["label"])):
+                    return False
+            except NoForm:
+                return False
+        return True
 
     def is_negation_of(self, c: dict, split, env, label) -> bool:
         return self.same_term(self.cond(c, label, env), prim("logic.not", split[0]))

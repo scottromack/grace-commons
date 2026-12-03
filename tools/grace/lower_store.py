@@ -19,7 +19,8 @@ list is the records the transaction read (`read.<records>`) is one read the acti
 predicate is split at `logic.and` into conjuncts and at `logic.or` into arms; a conjunct `<field of the record>
 EQUALS <value>` is a condition the store's read takes, where the value is an input of the call, a member of a union,
 or a field of a record another read of the same call found (the read it depends on). A value the app supplies at the seam (`read.<supplied>`)
-is a fourth. Every other conjunct (a
+is a fourth, and a runtime piece the generated code applies to an input (`rt.normalizeEmail(email)`, bound by a
+let: Profile's normalized email) a fifth, which the runner computes with the atom's runtime. Every other conjunct (a
 normalized match, a window) is decided by the generated code over what the read answers, which is at least every
 record that code can admit. A read whose arm carries no such condition, or whose value is none of the three, stops
 the lowering: it would read the whole table, which only a rule answering EVERY record asks (Actor Identity's
@@ -318,6 +319,14 @@ class Plans:
         t = unannotate(t)
         if t.get("variable") in self.inputs:
             return {"input": t["variable"]}
+        if t.get("variable") in self.lets:
+            # a let the generated code binds to a runtime piece of an input (`normalizedEmail = rt.normalizeEmail(email)`,
+            # Profile Operation 5, 18): the runner computes the same value with the atom's runtime
+            f, args = unapp(unannotate(self.lets[t["variable"]]))
+            a = [unannotate(x) for x in args]
+            if "project" in f and f["project"]["typeName"] == self.lw.rt_t and len(a) == 2 \
+                    and a[0] == {"variable": "rt"} and a[1].get("variable") in self.inputs:
+                return {"rt": f["project"]["fieldName"], "input": a[1]["variable"]}
         if "inject" in t and t["inject"]["typeName"] == self.lw.state_t and t["inject"]["field"]["term"] == "unit":
             return {"member": t["inject"]["field"]["name"]}
         f, args = unapp(t)
@@ -389,7 +398,7 @@ def main(argv: list[str]) -> int:
     out.write_text(emit(page, tbl, pls, others), encoding="utf-8")
     for n, pl in pls.items():
         print(f"{n}: " + "; ".join(f"{r['name']} {r['kind']} " + ", ".join(
-            f"{c['field']}={list(c['from'].values())[0] if len(c['from']) == 1 else c['from']['read'] + '.' + c['from']['field']}"
+            f"{c['field']}={list(c['from'].values())[0] if len(c['from']) == 1 else c['from']['rt'] + '(' + c['from']['input'] + ')' if 'rt' in c['from'] else c['from']['read'] + '.' + c['from']['field']}"
             for c in r["where"]) for r in pl["reads"]) if pl["reads"] else f"{n}: no read")
     print(out)
     return 0

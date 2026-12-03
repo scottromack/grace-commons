@@ -1,0 +1,17 @@
+# Built from library/atoms/profile.idd at ccabad73 by tools/grace/emit_demo.py; never edited.
+
+Spec: Profile table and read plans (schema)
+
+Owns:
+  ./profile.store.ts
+  ./gen/profile_store.ts
+  ./profile.stored.ts
+
+Can modify:
+  ./profile.store.ts
+  ./gen/profile_store.ts
+  ./profile.stored.ts
+
+Must:
+  Be built from library/atoms/profile.idd at ccabad73 and never edited: change the pattern and build again.
+

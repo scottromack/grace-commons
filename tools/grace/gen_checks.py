@@ -151,12 +151,37 @@ def predicate(lx: R.Lexicon, body: str, edit_action: str | None, run: dict | Non
         a, b = cf(lx, m["a"]), cf(lx, m["b"])
         return (f"firstBad(h.records(), (t) => present(t.{a}) && present(t.{b}) && "
                 f"rt.instantKey(val(t.{a})) < rt.instantKey(val(t.{b})))")
+    if (dp := derived_predicate(lx, body)) is not None:
+        return dp
     if (pp := grant_predicate(lx, body)) is not None:
         return pp
     if (sp := session_predicate(lx, body)) is not None:
         return sp
     del cond, edit_action
     raise Stop(f"a Check in no form: {body!r}")
+
+
+def derived_predicate(lx: R.Lexicon, body: str) -> str | None:
+    """Profile's checks: fields no two records share at any commit (Invariant 1.1, 1.2), a field trimmed and held with
+    no A to Z (the page's own normalization), fields unchanged across successive versions, a field in a set a Term
+    defines (the runtime's membership piece, as the lowering's)."""
+    rec, F = re.escape(lx.record), alt(lx.fields)
+    if m := re.match(rf"^no two {rec}s sharing an? (?P<a>{F})(?P<more>(?:,? AND no two sharing an? (?:{F}))*), at any "
+                     r"commit$", body):
+        fs = [m["a"]] + re.findall(rf"no two sharing an? ({F})", m["more"] or "")
+        return (f"firstBad([h.records()], (rs) => {json.dumps([cf(lx, f) for f in fs])}.some((f) => "
+                f"new Set(rs.map((t: any) => JSON.stringify(t[f]))).size !== rs.length))")
+    if m := re.match(rf"^EVERY {rec}'s (?P<f>{F}) trimmed AND written with no uppercase letter A to Z$", body):
+        f = cf(lx, m["f"])
+        return f"firstBad(h.records(), (t) => t.{f} !== rt.trim(t.{f}) || /[A-Z]/.test(t.{f}))"
+    if m := re.match(rf"^across two successive versions of an? {rec}, the (?P<fs>(?:{F})(?:, the (?:{F}))*,? AND the "
+                     rf"(?:{F})) unchanged$", body):
+        fs = [cf(lx, f) for f in re.split(r",? AND the |, the ", m["fs"])]
+        return (f"firstBad(h.versionsByKey(), (vs) => vs.some((v, i) => i > 0 && {json.dumps(fs)}.some((f) => "
+                f"JSON.stringify(vs[i - 1][f]) !== JSON.stringify(v[f]))))")
+    if (m := re.match(rf"^EVERY {rec}'s (?P<f>{F}) in the (?P<t>[a-z ]+)$", body)) and m["t"] in lx.terms:
+        return f"firstBad(h.records(), (t) => !rt.in{T.camel(m['t'])}(t.{cf(lx, m['f'])}))"
+    return None
 
 
 def session_predicate(lx: R.Lexicon, body: str) -> str | None:
@@ -412,6 +437,19 @@ def pools(lx: R.Lexicon, text: str, grp: dict, res: dict, run: dict | None = Non
                 vals += ["l1", "l2"]
             elif "a duration" in lx.terms.get(i, ""):
                 vals += [None, "P6D", "PT1M", "a week or so"]
+            elif (t := next((t for t in GT.EXAMPLES if t in lx.terms and re.search(
+                    rf"\bthe normalized {re.escape(i)} IS NOT IN the {re.escape(t)}\b", text)), None)):
+                # an input a set an outside standard defines must hold (Profile's email): two members, the first padded
+                # and in capitals as a person types it (the page's own example, `"  Ana@Example.com "`), a non-member,
+                # and a member over the cap
+                a, b = GT.EXAMPLES[t][0]("ana"), GT.EXAMPLES[t][0]("bo")
+                vals = [x for x in vals if not x.startswith("y")] + [a, b, f"  {a.title()} ", GT.EXAMPLES[t][1]]
+                caps = [GT.bound_value(a2["right"]) for _, r in guards for conj in GT.disjuncts(r["cond"]) for a2 in conj
+                        if "cmp" in a2 and GT.form(a2) == "exceeds" and GT.side_input(a2["left"]) == i]
+                if caps:
+                    tail = GT.EXAMPLES[t][0]("")
+                    vals.append("x" * (caps[0] + 1 - len(tail)) + tail)
+                kinds.append("text-of-store")
             else:
                 vals += [f"{i} one", f"{i} two", f"  {i} one "]
                 kinds.append("text-of-store")

@@ -1,0 +1,22 @@
+# Built from library/atoms/profile.idd at ccabad73 by tools/grace/emit_demo.py; never edited.
+
+Spec: Profile (module)
+
+Purpose:
+  The Profile atom (library/atoms/profile.idd), lowered by form.
+
+Structure:
+  ./profile.model.ts
+  ./profile.service.ts
+  ./profile.store.ts
+  ./profile.stored.ts
+  ./profile.test.ts
+  ./gen/
+
+Depends on:
+  ../runtime/
+  ../store/
+
+Must:
+  Be built from library/atoms/profile.idd at ccabad73 and never edited: change the pattern and build again.
+

@@ -31,6 +31,10 @@ const queryMalformed = (q: any) => {
       (q.wallTimeRange.length === 2 && Date.parse(q.wallTimeRange[0]) > Date.parse(q.wallTimeRange[1])))) return true;
   return false;
 };
+// GRACE-lang Term blank's White_Space, taken off both ends; an absent value trims to the empty string, which is blank
+const trim = (s: string) => s == null ? "" : String(s).replace(/^[\s\u0085]+|[\s\u0085]+$/gu, "");
+// Profile's Term valid emails: the HTML Living Standard's valid email address (the input element's E-mail state)
+const VALID_EMAIL = /^[a-zA-Z0-9.!#$%&'*+\/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
 export const rt = {
   // GRACE-lang Term blank: absent, empty, or White_Space only
   isBlank: blank,
@@ -88,4 +92,13 @@ export const rt = {
   tokenEntropy: 128,
   zeroDuration: 0,
   maximumLength: 1024,
+  // Profile: GRACE-lang Term blank, the leading and trailing White_Space taken off (Term trimmed user name)
+  trim,
+  // Profile's Term normalized email: trimmed, and every letter A to Z made the matching letter a to z
+  normalizeEmail: (s: string) => trim(s).replace(/[A-Z]/g, (c) => c.toLowerCase()),
+  // Profile's Term valid emails
+  inValidEmails: (s: string) => VALID_EMAIL.test(s),
+  // Profile's bounds at the page's own defaults: Term email cap (254 code points), Term user name cap (64)
+  emailCap: 254,
+  userNameCap: 64,
 };

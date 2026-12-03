@@ -24,6 +24,7 @@ own for a malformed value of that input, or where an input is over a cap a Term 
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -76,10 +77,15 @@ def seam_guard(lx, act, page_conds: list[dict]) -> dict | None:
     ors = []
     for i in act.inputs:
         if not any(_reads(c, "malformed", i) for c in page_conds):
-            ors.append({"pred": {"shape": "predicate", "text": f"the {i} is malformed",
-                                 "detail": {"predicate": "malformed", "of": _input(i)}}})
+            det = {"predicate": "malformed", "of": _input(i)}
+            if i in act.optional:
+                det["optional"] = True  # an optional input: malformed only where the call carries one
+            ors.append({"pred": {"shape": "predicate", "text": f"the {i} is malformed", "detail": det}})
     for i in act.inputs:
-        cap = next((t for t, d in lx.terms.items() if t.endswith("cap") and f"{i}'s length" in d), None)
+        # the cap of the input itself (`a description's length`), not of a value derived from it (Profile's email
+        # cap: `a normalized email's length`, measured in Operation 2 in place of Input 2's count)
+        cap = next((t for t, d in lx.terms.items() if t.endswith("cap")
+                    and re.search(rf"\b(?:an?|the) {re.escape(i)}'s length", d)), None)
         if cap and not any(_reads(c, "exceeds", i) for c in page_conds):
             ors.append({"cmp": "Exceeds", "left": _input(i),
                         "right": {"shape": "constant", "text": f"the {cap}",

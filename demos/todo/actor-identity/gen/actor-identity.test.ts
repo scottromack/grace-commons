@@ -5,7 +5,7 @@
 // for each Check over seeded call sequences (tools/grace/gen_checks.py).
 // not the service's: line 171: database refuses the write answers [Storage Failure], the runtime's arm (Execution Contract Read 4)
 // not the service's: line 272: database refuses the write answers [Storage Failure], the runtime's arm (Execution Contract Read 4)
-// no test of its own, line 337: [Verify] attestation found, a cached verification result stands for the attestation id and the registry view answers the cached answer; no call reaches it: the build keeps no verification result (Verification caching 1 lets it keep none), so no call finds a cached one
+// no test of its own, line 337: [Verify] attestation found, a cached verification result stands for the attestation id, the registry view and the credential mechanism answers the cached answer; no call reaches it: the build keeps no verification result (Verification caching 1 lets it keep none), so no call finds a cached one
 // not the service's: line 438: database refuses the write answers [Storage Failure], the runtime's arm (Execution Contract Read 4)
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -440,7 +440,7 @@ test("case row 333: [Verify] attestation found, registry unreachable answers [Re
   assert.deepEqual(ws, []);
 });
 
-test("case row 334.1: [Verify] attestation found, material in hand, the credential mechanism supplies no proof check, a live revocation service the mechanism rests on being down included, or a revocation status says the credential is revoked with no effective instant answers [Mechanism Unavailable]", async () => {
+test("case row 334.1: [Verify] attestation found, material in hand, the credential mechanism supplies no proof check, a live revocation service the mechanism rests on being down included, or the proof does not fail while a revocation status says the credential is revoked with no effective instant answers [Mechanism Unavailable]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAttestationId: "a4", attestations: [
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a1" },
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a2" },
@@ -457,7 +457,7 @@ test("case row 334.1: [Verify] attestation found, material in hand, the credenti
   assert.deepEqual(ws, []);
 });
 
-test("case row 334.2: [Verify] attestation found, material in hand, the credential mechanism supplies no proof check, a live revocation service the mechanism rests on being down included, or a revocation status says the credential is revoked with no effective instant answers [Mechanism Unavailable]", async () => {
+test("case row 334.2: [Verify] attestation found, material in hand, the credential mechanism supplies no proof check, a live revocation service the mechanism rests on being down included, or the proof does not fail while a revocation status says the credential is revoked with no effective instant answers [Mechanism Unavailable]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAttestationId: "a4", attestations: [
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a1" },
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a2" },

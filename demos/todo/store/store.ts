@@ -11,9 +11,11 @@ export type Column = { field: string; column: string; kind: "text" | "optional" 
  *  has no column of its own: the store keeps its key text (keyOf) as the row's id. */
 export type Table = { name: string; record: string; key: string | string[]; columns: Column[] };
 
-/** Where a read's condition takes its value: an input of the call, a member of a union, or a field of a record
- *  another read of the same call found. */
-export type Source = { input: string } | { member: string } | { read: string; field: string } | { seam: string };
+/** Where a read's condition takes its value: an input of the call, a member of a union, a field of a record
+ *  another read of the same call found, a value the app supplies at the seam, or a runtime piece applied to an input
+ *  (Profile's normalized email, `rt.normalizeEmail(email)`), the value the generated code compares with. */
+export type Source = { input: string } | { member: string } | { read: string; field: string } | { seam: string }
+  | { rt: string; input: string };
 /** `table` names another table of the atom by its record (Atom.tables); none reads the atom's own. */
 export type ReadSpec = { name: string; kind: "key" | "set"; where: { field: string; from: Source }[]; after?: string[]; table?: string;
   /** A set read made once for each record the named set read found, its `{ read, field }` conditions taken from

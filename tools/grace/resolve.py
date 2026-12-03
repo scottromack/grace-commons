@@ -242,7 +242,7 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
         lx.writing = m.group(1)
     # carried fields: "State N: EVERY task MUST carry task id, description and addition instant."
     for m in re.finditer(rf"^State \d+: (?:EVERY|A|An) (?:[a-z]+ )?{re.escape(lx.record)} MU?S?T? ?(?:MAY )?(?:MUST )?carry (.+)\.$", text, re.M):
-        for f in re.split(r",\s*|\s+and\s+", m.group(1)):
+        for f in re.split(r",\s*|\s+(?:and|AND)\s+", m.group(1)):   # Profile's State 1 joins with AND
             # `State 15: EVERY session MUST carry a session id.`: the field is the session id, not "a session id"
             f = re.sub(r"^(?:an?|the) ", "", f.strip())
             if f:
@@ -304,6 +304,27 @@ def strip_det(ws: list[str]) -> tuple[list[str], str | None]:
     return ws, q
 
 
+def held_field(val: "Res", lx: Lexicon) -> str | None:
+    """The record's field a value goes into or is compared with: the field itself, the input of that name, the field
+    the value stands for (`the actor id as the profile's owner`), or the field a derived value is held as (Term email:
+    `held as the normalized email`; `the trimmed user name` into user name)."""
+    d = val.detail
+    if d.get("as") in lx.fields:
+        return d["as"]
+    name = d.get("field") if d.get("field") in lx.fields else d.get("input")
+    if name in lx.fields:
+        return name
+    if val.shape == "derived":
+        if isinstance(d.get("of"), dict):
+            inner = d["of"]
+            return held_field(Res(inner.get("shape"), inner.get("phrase"), inner.get("detail") or {}), lx)
+        t = d.get("term") or ""
+        hits = [f for f in lx.fields if t.endswith(" " + f) and re.search(rf"\b{re.escape(f)}\b", lx.terms.get(t, ""))]
+        if len(hits) == 1:
+            return hits[0]
+    return name
+
+
 def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     """One phrase, as a word list, to one shape. Raises Stop where nothing on the page resolves it."""
     phrase = " ".join(ws)
@@ -312,6 +333,15 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     s = " ".join(core)
     if not core:
         raise Stop(phrase, "no words after the determiners")
+    # `the actor id as the profile's owner` (Profile Operation 4, 6, 10): a value read as a field of the record under
+    # the field's own name, the Term the value fills naming the field (Term owner: `the actor id of the person the
+    # profile belongs to`); the value resolves as itself and carries the field it stands for
+    if "as" in core[1:] and "'s" in core[len(core) - 1 - core[::-1].index("as"):]:
+        i = len(core) - 1 - core[::-1].index("as")
+        tail, _ = strip_det(core[i + 1:])
+        if len(tail) >= 3 and tail[0] == lx.record and tail[1] == "'s" and " ".join(tail[2:]) in lx.fields:
+            val = resolve(core[:i], lx, acts)
+            return Res(val.shape, phrase, {**val.detail, "as": " ".join(tail[2:])})
     # `EXACTLY ONE OF permitted , denied` (Permissions Operation 16): the action's answer arms, each a member, which
     # the signature's answers line already gives as the answer's type; no branch of its own
     if ws[:3] == ["EXACTLY", "ONE", "OF"]:
@@ -636,6 +666,10 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
         if rest[:2] == ["out", "of"]:
             return Res("lookup", phrase, {"record": lx.record, "filter": filt, "out of": " ".join(rest[2:])})
         raise Stop(phrase, f"no reading of {' '.join(rest)!r} after {lx.record!r}")
+    # `the credential mechanism` (Actor Identity Verification caching 5, since Final Critique 29): a setting the page
+    # names as the deployment's own (`the deployment's credential mechanism`), part of a key and nothing the call carries
+    if core[:1] != [lx.record] and re.search(rf"\bthe deployment's {re.escape(s)}\b", lx.text):
+        return Res("constant", phrase, {"constant": "deployment", "names": s})
     # a word Shared vocabulary declares (an id type)
     if s in lx.declared:
         return Res("input" if s in inputs else "constant", phrase, {"declared": s, "type": lx.declared[s]})
@@ -706,13 +740,24 @@ def resolve_pred(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
         if a and a in acts and lx.records in a.answers:
             return Res("predicate", phrase, {"predicate": "answers", "action": a.name, "record": lx.record})
         raise Stop(phrase, "answers: the action's signature answers no records")
+    # `the profile carries a user name` / `carries no user name` (Profile Operation 12, 23): whether the addressed
+    # record holds a value in an optional field (State 1 names the fields every record carries; the rest are optional)
+    if ws[:3] == ["the", lx.record, "carries"] and len(ws) > 4 and ws[3] in ("a", "an", "no") \
+            and " ".join(ws[4:]) in lx.fields:
+        return Res("predicate", phrase, {"predicate": "present", "negated": ws[3] == "no", "record": lx.record,
+                                         "field": " ".join(ws[4:]), "which": "addressed"})
     if ws[0] in ("no", "a", "an") and len(ws) > 2 and ws[1] == lx.record and ws[2] == "carries":
         val = resolve(ws[3:], lx, acts)
-        name = val.detail.get("input") or val.detail.get("field")
+        name = held_field(val, lx)
         if name not in lx.fields:
             raise Stop(phrase, f"carries: {name!r} is no field of {lx.record!r}")
         return Res("predicate", phrase, {"predicate": "exists", "negated": ws[0] == "no", "record": lx.record,
                                          "where": {name: val.__dict__}, **({"state": st} if st else {})})
+    # `the email the call carries is no string` (Profile Operation 19): the input's declared type does not hold
+    # (Execution Contract Input 1), a malformed value the page answers in its own way
+    if ws[-3:] == ["is", "no", "string"] and len(ws) > 3:
+        return Res("predicate", phrase, {"predicate": "malformed", "by type": "string",
+                                         "of": resolve(ws[:-3], lx, acts).__dict__})
     if ws[-2:] == ["is", "malformed"]:
         return Res("predicate", phrase, {"predicate": "malformed", "of": resolve(ws[:-2], lx, acts).__dict__})
     # `the session token digest names no session` (Session Operation 14): whether a record carries the key the call
@@ -799,7 +844,11 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
     """The object of an effect verb, read in the form the verb takes (GRACE-lang Term effect verbs)."""
     phrase = " ".join(o)
     if v == "stamp" and (p := split_at(o, "from")):
-        return [Res("field", " ".join(p[0]), {"record": lx.record, "field": " ".join(strip_det(p[0])[0]),
+        core = strip_det(p[0])[0]
+        # `stamp the profile's creation instant from the injected now` (Profile 2): the record's own field
+        if core[1:2] == ["'s"] and core[0] == lx.record and " ".join(core[2:]) in lx.fields:
+            core = core[2:]
+        return [Res("field", " ".join(p[0]), {"record": lx.record, "field": " ".join(core),
                                               "which": "addressed"}), resolve(p[1], lx, acts)]
     if v == "stand" and o[:1] == ["in"] and len(o) > 2 and o[1] in lx.members:
         # `stand in revoked EVERY active session that carries the credential id` (Session Operation 68): the member
@@ -854,7 +903,7 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
                     resolve(core[1:i], lx, acts)]
         if core and core[0] == lx.record:
             val = resolve(core[1:], lx, acts)
-            name = val.detail.get("field") if val.detail.get("field") in lx.fields else val.detail.get("input")
+            name = held_field(val, lx)
             if name not in lx.fields:
                 # the input the field projects to (Session Operation 50: `principal ref`, Principal Reference's
                 # projection principal_ref): the field the call's value goes into
@@ -875,6 +924,13 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
         # `EXACTLY ONE attestation per admitted attest`, `EXACTLY ONE actor per admitted call` (Actor Identity
         # Operation 2, 43): an admitted call is a successful one (Execution Contract Read 4), and the record may be
         # the page's other one (an Identity rule names it)
+        # `record the profile with no user name` (Profile Operation 8): the record the action records, an optional
+        # field of it left without a value
+        if core and core[0] == lx.record and core[1:3] == ["with", "no"] and " ".join(core[3:]) in lx.fields \
+                and len(parts) == 1:
+            f = " ".join(core[3:])
+            return [Res("lookup", parts[0], {"record": lx.record, "new": True, "quant": q}),
+                    Res("field", f, {"record": lx.record, "field": f, "which": "addressed", "absent": True})]
         admitted = [["per", "admitted", "call"]] + [["per", "admitted"] + a.name.lower().split() for a in acts]
         if core and core[0] in lx.identities and core[0] != lx.record and core[1:] in ([], *admitted):
             return [Res("lookup", parts[0], {"record": core[0], "new": True, "quant": q})]
@@ -886,6 +942,9 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
                 ws = strip_det(extra.split())[0]
                 if ws[:2] == [lx.record, "carrying"]:
                     out.append(resolve(ws[2:], lx, acts))
+                elif ws[:1] == ["carrying"]:
+                    # `record EXACTLY ONE profile, carrying the actor id as the profile's owner` (Profile Operation 6)
+                    out.append(resolve(ws[1:], lx, acts))
                 else:
                     raise Stop(extra, "record: no reading of this clause")
             return out
@@ -923,6 +982,12 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
             return out
     if v == "answer" and len(o) == 1 and o[0] in lx.members:
         return [Res("member", o[0], {"member": o[0]})]
+    if v == "answer" and len(o) > 3 and o[0] in lx.members and o[1:3] == [",", "carrying"]:
+        # `answer found, carrying the profile's email, user name, display name AND creation instant` (Profile
+        # Operation 15, 18), `answer destroyed, carrying the actor id` (Operation 21): the member and what it carries,
+        # each named value resolved on its own (a bare field is the addressed record's)
+        items = [x.split() for x in re.split(r"\s+(?:,|and|AND)\s+", " ".join(o[3:]))]
+        return [Res("member", o[0], {"member": o[0], "carries": [resolve(x, lx, acts).__dict__ for x in items]})]
     return [resolve(o, lx, acts)]
 
 
@@ -1018,11 +1083,12 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
             args = [resolve(words_of(a), lx, acts) for a in n[1:2]]
             for a in n[2:]:
                 ws = words_of(a)
-                # `a cached verification result EXISTS for the attestation id and the registry view` (Actor Identity
-                # Verification caching 5): a cache's key of two parts, each resolved
+                # `a cached verification result EXISTS for the attestation id, the registry view and the credential
+                # mechanism` (Actor Identity Verification caching 5, since Final Critique 29): a cache's key of several
+                # parts, each resolved
                 if args and args[0].detail.get("cache") and "and" in ws:
-                    i = ws.index("and")
-                    parts = [resolve(ws[:i], lx, acts).__dict__, resolve(ws[i + 1:], lx, acts).__dict__]
+                    items = [x.split() for x in re.split(r"\s+(?:,|and|AND)\s+", " ".join(ws))]
+                    parts = [resolve(x, lx, acts).__dict__ for x in items]
                     args.append(Res("key", " ".join(ws), {"parts": parts}))
                 else:
                     args.append(resolve(ws, lx, acts))
@@ -1084,6 +1150,14 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
                         cur = []
                     else:
                         cur.append(w)
+            if len(items) > 1 and items[0] and len(items[0]) == 1 and items[0][0] in lx.members \
+                    and items[1][:1] == ["carrying"]:
+                # `answer found, carrying the profile's email, user name, display name AND creation instant`
+                # (Profile Operation 15, 18): one member and the values it carries
+                items[1] = items[1][1:]
+                shapes.append(Res("member", items[0][0], {"member": items[0][0], "carries": [
+                    resolve(x, lx, acts).__dict__ for x in items[1:]]}))
+                return
             for ws in items:
                 ws = [w for w in ws if w.lower() != "every"]
                 if len(ws) > 3 and ws[-3:] == ["the", lx.record, "carries"]:
@@ -1173,6 +1247,31 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
             shapes.append(Res("effect", v, {"modal": modal, "verb": v, "seam": True}))
             shapes.append(Res(obj.shape, obj.text, {**obj.detail, **extra}))
             return
+        if v == "erase" and v in lx.record_verbs and v not in lx.effect_verbs \
+                and o[:4] == ["EVERY", "version", "of", "the"] and o[4:] == [lx.record]:
+            # `[Destroy] MUST erase EVERY version of the profile` (Profile 6): the page's own verb in its sense, the
+            # record and every earlier version of it gone (Execution Contract Database 5, Undo 1; the store's erase)
+            shapes.append(Res("effect", v, {"modal": modal, "verb": v}))
+            shapes.append(Res("lookup", phrase_of(o), {"record": lx.record, "which": "addressed", "versions": "every"}))
+            return
+        if v == "clear" and v in lx.record_verbs and v not in lx.effect_verbs and o:
+            # `[Set User Name] MUST clear the profile's user name` (Profile Operation 12): the page's own verb in its
+            # sense, an optional field of the addressed record left without a value
+            f = resolve(o, lx, acts)
+            if f.shape == "field" and f.detail.get("field") in lx.fields:
+                shapes.append(Res("effect", v, {"modal": modal, "verb": v}))
+                shapes.append(Res("field", f.text, {**f.detail, "absent": True}))
+                return
+        if v == "identify" and v in lx.record_verbs and v not in lx.effect_verbs and "by" in o:
+            # `[Find By Email] MUST identify a profile by the profile's email` (Profile Identity 2): the page's own verb
+            # in its sense, the action finding the record by a field other than its key (Invariant 1.2 keeps it unique)
+            i = o.index("by")
+            rec, _ = strip_det(o[:i])
+            f = resolve(o[i + 1:], lx, acts)
+            if rec == [lx.record] and f.detail.get("field") in lx.fields:
+                shapes.append(Res("effect", v, {"modal": modal, "verb": v}))
+                shapes.append(Res("lookup", phrase_of(o), {"record": lx.record, "by": [f.detail["field"]]}))
+                return
         if v in lx.effect_verbs:
             shapes.append(Res("effect", v, {"modal": modal, "verb": v}))
         else:

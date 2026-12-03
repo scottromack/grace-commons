@@ -364,7 +364,46 @@ def main() -> int:
     check("Actor Identity resolves every code-bearing rule but Identity 12, the seam check",
           [r["label"] for r in acode if r["verdict"] != "resolved"] == ["Identity 12"],
           [(r["label"], r.get("phrase")) for r in acode if r["verdict"] != "resolved"])
-    n_tests = 95
+    # Profile (build: Profile lowers by form, sitting 2)
+    plx = R.build_lexicon(ROOT / "library" / "atoms" / "profile.idd")
+    check("State 1's fields split at AND", sorted(plx.fields) == ["creation instant", "email", "owner", "user name"],
+          plx.fields)
+    pcr = [plx.actions["Create"]]
+    o4 = R.resolve_pred("a profile carries the actor id as the profile 's owner".split(), plx, pcr)
+    check("<input> as the <record>'s <field>", o4.detail.get("where", {}).get("owner", {}).get("detail", {})
+          .get("input") == "actor id", o4)
+    g1 = R.effect_object("give", "the profile the normalized email".split(), plx, pcr)
+    check("a derived value given to the field it is held as", g1[0].detail.get("field") == "email", g1)
+    p12 = R.resolve_pred("the profile carries a user name".split(), plx, [plx.actions["Set User Name"]])
+    check("an optional field's presence", p12.detail.get("predicate") == "present" and not p12.detail["negated"]
+          and p12.detail["field"] == "user name", p12)
+    p23 = R.resolve_pred("the profile carries no user name".split(), plx, [plx.actions["Set User Name"]])
+    check("an optional field's absence", p23.detail.get("negated") is True, p23)
+    o8 = R.effect_object("record", "the profile with no user name".split(), plx, pcr)
+    check("record the <record> with no <field>", o8[0].detail.get("new") and o8[1].detail.get("absent"), o8)
+    p19 = R.resolve_pred("the email the call carries is no string".split(), plx, [plx.actions["Find By Email"]])
+    check("<input> is no string", p19.detail.get("predicate") == "malformed" and p19.detail["by type"] == "string", p19)
+    pres = {r["label"]: r for r in R.run(ROOT / "library" / "atoms" / "profile.idd", json.loads(subprocess.run(
+        [sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(ROOT / "library/atoms/profile.idd")],
+        capture_output=True, text=True, check=True).stdout))}
+    r15 = pres["Operation 15"]
+    m15 = next(x for x in r15["shapes"] if x["shape"] == "member")
+    check("answer <member>, carrying <values>", m15["detail"]["member"] == "found"
+          and [c["detail"].get("field") or c["detail"].get("term") for c in m15["detail"]["carries"]]
+          == ["email", "user name", "display name", "creation instant"], m15)
+    after = lambda r, verb: r["shapes"][[x["detail"].get("verb") for x in r["shapes"]].index(verb) + 1]["detail"]
+    check("the page's own verb erase, every version", after(pres["Profile 6"], "erase").get("versions") == "every",
+          pres["Profile 6"])
+    check("the page's own verb clear, an optional field", after(pres["Operation 12"], "clear").get("absent"),
+          pres["Operation 12"])
+    check("the page's own verb identify, a lookup by a field", after(pres["Identity 2"], "identify").get("by")
+          == ["email"], pres["Identity 2"])
+    check("stamp the record's own field, the possessive taken off", pres["Profile 2"]["shapes"][1]["detail"]["field"]
+          == "creation instant", pres["Profile 2"])
+    pcode = [r for r in pres.values() if r["kind"] == "code"]
+    check("Profile resolves every code-bearing rule", all(r["verdict"] == "resolved" for r in pcode),
+          [(r["label"], r.get("phrase")) for r in pcode if r["verdict"] != "resolved"])
+    n_tests = 108
     print(f"test_resolve: {n_tests - len(problems)} of {n_tests} pass")
     for p in problems:
         print("  " + p)

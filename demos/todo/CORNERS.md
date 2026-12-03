@@ -55,6 +55,11 @@ The render has not run, so no finding or preference yet; they come with the buil
     ai-built: runtime/runtime.ts rt.tokenEntropy (Session: Term token entropy) · form: a bound read from the deployment's declarations · replace when: its lowering exists
     ai-built: runtime/runtime.ts rt.zeroDuration (Session: Term zero duration) · form: a constant lowered from the Term's text (no length) · replace when: its lowering exists
     ai-built: runtime/runtime.ts rt.maximumLength (Session: Term bounds, maximum length; String 6) · form: a bound read from the deployment's declarations · replace when: its lowering exists
+    ai-built: runtime/runtime.ts rt.trim (Profile: Term trimmed user name (GRACE-lang Term blank); Operation 3, 7, 8, 11, 12, 13, 23) · form: a string primitive in Hydra's library taking off GRACE-lang Term blank's White_Space · replace when: its lowering exists
+    ai-built: runtime/runtime.ts rt.normalizeEmail (Profile: Term normalized email; Profile 1; Operation 2, 5, 18, 19) · form: a lowering of the Term's two steps (trim, A to Z lowered) to Hydra's string primitives · replace when: its lowering exists
+    ai-built: runtime/runtime.ts rt.inValidEmails (Profile: Term valid emails; Operation 2) · form: a matcher generated from the HTML Living Standard's valid email address grammar · replace when: its lowering exists
+    ai-built: runtime/runtime.ts rt.emailCap (Profile: Term email cap; Operation 2) · form: a bound read from the deployment's declarations, at the page's default (254 code points) · replace when: its lowering exists
+    ai-built: runtime/runtime.ts rt.userNameCap (Profile: Term user name cap; Operation 3) · form: a bound read from the deployment's declarations, at the page's default (64 code points) · replace when: its lowering exists
     ai-built: store/store.ts (the store contract: Database 1 to 8, Order 1 and 2, Read 1 to 7) · form: the contract's own types, lowered from the Execution Contract's Database, Order and Read families · replace when: its lowering exists
     ai-built: store/memory.ts (the memory store) · form: none: a test stand-in, kept to the same store tests · replace when: the rule tests run on XTDB as fast
     ai-built: store/xtdb.ts, store/xtdb.sh, store/proof/ (the XTDB store and its proofs) · form: a lowering of the store contract to XTDB's SQL · replace when: its lowering exists
