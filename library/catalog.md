@@ -14,7 +14,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 ## Atoms
 
-**[Actor Identity](./atoms/actor-identity.idd)** (838 lines). Actor Identity answers one question: "who authorized this action, and can you prove it?"
+**[Actor Identity](./atoms/actor-identity.idd)** (837 lines). Actor Identity answers one question: "who authorized this action, and can you prove it?"
 
 - Mints actor id, attestation id. Offers key actor id; key attestation id.
 
