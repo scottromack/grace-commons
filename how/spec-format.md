@@ -37,7 +37,7 @@ This document does not duplicate the methodology — see [`pressure-testing.md`]
 
 Two shapes are canonical; the [Glossary](./glossary.md#concept-atom-composition-candidate-concept) says what an atom and a composition are:
 
-1. **Atom shape** — a freestanding concept's specification. Specification does not name another atom. Files live flat in `atoms/` (`atoms/<name>.md`); classification is derived, not a folder (see [`atoms/_TAXONOMY.md`](../library/atoms/_TAXONOMY.md)). A file in a pattern folder whose name starts with `_` is a helper, not a pattern; `index.md` is the folder's page, as `index.html` is; a pattern's `.hist.md` is the pattern's own; and a folder, such as `models/`, needs no `_`.
+1. **Atom shape** — a freestanding concept's specification. Specification does not name another atom. Files live flat in `atoms/` (`atoms/<name>.idd`); classification is derived, not a folder (see [`atoms/_TAXONOMY.md`](../library/atoms/_TAXONOMY.md)). A file in a pattern folder whose name starts with `_` is a helper, not a pattern; `index.md` is the folder's page, as `index.html` is; a pattern's `.hist.md` is the pattern's own; and a folder, such as `models/`, needs no `_`.
 2. **Composition shape** — a composition of two or more atoms. Specification names the atoms it composes. Files live in `compositions/`.
 
 The regulated overlay is no third shape: every pattern carries Generation acceptance, regulated or not. The overlay adds one optional Examples subsection, *Regulated adversarial scenarios*, owed by a pattern whose acceptance bar an external evaluator sets (the section titled *Regulated-pattern conventions* in [`pressure-testing.md`](./pressure-testing.md)).
@@ -93,7 +93,7 @@ A pattern's rule has two homes. A rule only that pattern needs, its own seams am
 
 ## Atom shape
 
-Reference examples: [`atoms/task.md`](../library/atoms/task.idd) for the simplest shape; [`atoms/actor-identity.md`](../library/atoms/actor-identity.idd) for a regulated atom, with the overlay's Examples subsection.
+Reference examples: [`atoms/task.idd`](../library/atoms/task.idd) for the simplest shape; [`atoms/actor-identity.idd`](../library/atoms/actor-identity.idd) for a regulated atom, with the overlay's Examples subsection.
 
 ### Required sections, in order
 
