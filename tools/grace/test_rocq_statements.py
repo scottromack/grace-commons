@@ -135,9 +135,14 @@ def main() -> int:
     check("a replace of two optional fields with blank: every task written carries None in each, one written at least",
           "grace.task.task_completedAt w = None)" in s66.text and "grace.task.task_completedBy w = None)" in s66.text
           and "(exists w : grace.task.Task, In (grace.task_seam.Write_Record w)" in s66.text, s66.text)
-    # Operation 67 on the page as it stands (Final Critique 24, 20c5c80a, named task state among the fields Reopen
-    # changes; at the pin the rule left task state too, which the printed reopen does not)
-    live = RS.Printer(LIVE, pretest(LIVE), PRINTED)
+    # Operation 67 as Final Critique 24 wrote it (20c5c80a, which named task state among the fields Reopen changes; at
+    # the pin the rule left task state too, which the printed reopen does not). Read at that commit, not live: the live
+    # page has moved on (Restore, 2026-12-03, a Term active set the printer does not read yet) ahead of its build.
+    fc24 = ROOT / "build" / "built-page" / "20c5c80a" / "atoms" / "task.idd"
+    fc24.parent.mkdir(parents=True, exist_ok=True)
+    fc24.write_text(subprocess.run(["git", "-C", str(ROOT), "show", "20c5c80a:library/atoms/task.idd"], capture_output=True,
+                                   text=True, check=True).stdout, encoding="utf-8")
+    live = RS.Printer(fc24, pretest(fc24), PRINTED)
     leff_live, _ = live.run_effects()
     s67 = next(s for s in leff_live if s.label == "Operation 67")
     check("every field but the three named left: each other field of every task written is the addressed task's",

@@ -2000,8 +2000,10 @@ def call_answer(call: Call, ws: list[str], lx: AppLexicon, negated: bool = False
         return {"arm": "none"}
     if s == alx.record and (found := [a for a in arms if a.split("(")[0] != "none"]):
         return {"arm": found[0].split("(")[0], "record": alx.record}
-    if s in alx.fields and arms in ([alx.records], [f"{alx.record}s"]):
-        return {"record carrying": s, "value": "the call's", "of": alx.record}
+    # `the task id` (App check 1) or `the list id the call carries` (App check 17): the call's own value of the field
+    f = s.removesuffix(" the call carries")
+    if f in alx.fields and arms in ([alx.records], [f"{alx.record}s"], [alx.record]):
+        return {"record carrying": f, "value": "the call's", "of": alx.record}
     raise Stop(" ".join(ws), f"{possessive(call.atom)} {call.action} answers {arms}; nothing of it reads {s!r}")
 
 
@@ -2318,28 +2320,22 @@ def resolve_app_rule(label: str, tree, lx: AppLexicon, done: dict) -> dict:
         o = " ".join(ow)
         if v == "answer" and modal == "Must":
             head = "the answer of the first atom action the action 's row names that writes"
-            clause = r" , or , in ([a-z ]+) , the answer of (.+?) whether or not (.+?) (wrote|ran)(?= , or , in |$)"
+            clause = r" , or , in ([a-z ]+) , the answer of (.+?) whether or not (.+?) wrote(?= , or , in |$)"
             tail = o[len(head):] if o.startswith(head) else None
             found = list(re.finditer(clause, tail)) if tail is not None else []
             if tail is None or "".join(x.group(0) for x in found) != tail:
                 raise Stop(o, "an action that writes MUST answer: no reading of the answer")
             per = {n: {"answer of": [writes[n][0].atom, writes[n][0].action]} for n in acts}
             for x in found:
-                name, said, whether, verb = x.groups()
+                name, said, whether = x.groups()
                 if name not in acts:
                     raise Stop(name, "the action the `or, in` clause names is not one this rule covers")
                 c = atom_call(said.split(), lx)
                 if not c or c[1] or (c[0].atom, c[0].action) not in [(k.atom, k.action) for k in lx.actions[name].calls]:
                     raise Stop(said, f"the `or, in` clause names no call of {name}'s row")
-                if verb == "wrote":
-                    if whether != c[0].action:
-                        raise Stop(whether, "`whether or not <Action> wrote` names another action than the clause's call")
-                    per[name] = {"answer of": [c[0].atom, c[0].action], "whether or not it writes": True}
-                else:
-                    w = atom_call(whether.split()[1:], lx) if whether.split()[:1] in (["a"], ["an"]) else None
-                    if not w or w[1] or (w[0].atom, w[0].action) not in [(k.atom, k.action) for k in lx.actions[name].calls]:
-                        raise Stop(whether, f"`whether or not a <call> ran` names no call of {name}'s row")
-                    per[name] = {"answer of": [c[0].atom, c[0].action], "whether or not it runs": [w[0].atom, w[0].action]}
+                if whether != c[0].action:
+                    raise Stop(whether, "`whether or not <Action> wrote` names another action than the clause's call")
+                per[name] = {"answer of": [c[0].atom, c[0].action], "whether or not it writes": True}
             return {"form": "answer of a call", "actions": acts, "but": sorted(excluded), "per action": per}
         if v == "carry" and modal == "Must" and (mm := re.fullmatch(
                 r"no answer of an atom action the action 's row names other than the answer (App answer \d+) names", o)):

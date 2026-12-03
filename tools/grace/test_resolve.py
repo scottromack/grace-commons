@@ -251,9 +251,10 @@ def main() -> int:
     alx = R.build_app_lexicon(apage)
     names = list(alx.actions)
     dl = [(c.atom, c.action) for c in alx.actions["delete list"].calls]
+    ad = [(c.atom, c.action) for c in alx.actions["add task"].calls]
     check("an app's actions are its table's rows, each with its atom calls in the row's order",
-          len(names) == 17 and names[0] == "make list"
-          and dl == [("Ordering", "Read Order"), ("Task", "Delete"), ("List", "Delete List")], (names, dl))
+          len(names) == 18 and names[0] == "make list" and dl == [("List", "Delete List")]
+          and ad == [("Task", "Add"), ("Ordering", "Place Item")], (names, dl, ad))
     rc, _ = R.row_calls("Ordering's Move Item (App check 1), counted in the sequence Ordering's Read Order gives", alx.atoms)
     check("a call named in a noun's relative clause is no call of the row", [(c.atom, c.action) for c in rc]
           == [("Ordering", "Move Item")], rc)
@@ -262,7 +263,7 @@ def main() -> int:
     ares = {r["label"]: r for r in R.run(apage, apre)}
     p1 = ares["App permission 1"]
     check("the gate: its actions, its standing, the scope's bytes, what it is on and the call it asks",
-          p1.get("form") == "gate" and len(p1["actions"]) == 6 and p1["standing"] == "author"
+          p1.get("form") == "gate" and len(p1["actions"]) == 7 and p1["standing"] == "author"
           and p1["scope"] == "<list id>:author" and p1["on"]["by"] == "list id"
           and (p1["asks"]["atom"], p1["asks"]["action"]) == ("Permissions", "Permitted"), p1)
     p3 = ares["App permission 3"]
@@ -287,9 +288,12 @@ def main() -> int:
           a3.get("form") == "answer of a call" and a3["per action"]["make list"]["answer of"] == ["List", "Make List"]
           and a3["per action"]["add task"]["whether or not it writes"] is True and "request sign up" in a3["but"]
           and "sign in" in a3["actions"], a3)
-    check("an `or, in` clause per action: delete list answers List's Delete List whether or not a Task's Delete ran",
-          a3["per action"]["delete list"] == {"answer of": ["List", "Delete List"], "whether or not it runs": ["Task", "Delete"]},
-          a3["per action"]["delete list"])
+    c17 = ares["App check 17"]
+    check("a confirm reads one record's field in a call that answers one record",
+          c17.get("form") == "confirm" and c17["call"] == {"atom": "Task", "action": "Read Task"}
+          and c17["answers"] == {"record carrying": "list id", "value": "the call's", "of": "task"}, c17)
+    check("delete list answers its first writing call's answer, List's Delete List",
+          a3["per action"]["delete list"] == {"answer of": ["List", "Delete List"]}, a3["per action"]["delete list"])
     # unit `app: Todo names each action's inputs and answers`: the Inputs column, two calls of one action, the joins
     check("the Inputs column: each action's inputs in the call's order, optional marked, none for none",
           alx.actions["edit task"].inputs == [{"name": n, "optional": False} for n in ("list id", "task id", "new description")]
