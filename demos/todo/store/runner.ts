@@ -190,3 +190,94 @@ function toWrites(atom: Atom, ws: any[]): Write[] {
     throw new Error(`a write the store does not know: ${w.tag}`);
   });
 }
+
+/** One atom call inside an app action: the atom, its action, its arguments. A refusal ends the action, unless the
+ *  call asks to see it (`{ refusal: "answer" }`: the call answers `{ refused: <the refusal> }` and writes nothing, as
+ *  App answer 1 maps Session's Validate's not-known). */
+export type AppCall = (atom: Atom, action: string, args: unknown[], opts?: { refusal?: "answer" }) => Promise<any>;
+/** A refusal of the app's own (denied, not-known, invalid): ends the action, nothing commits. */
+export type AppRefuse = (tag: string, value?: unknown) => never;
+/** An app action's flow: its atom calls, in the row's order, each answered by `call`; what the flow returns is the
+ *  app action's answer. */
+export type AppFlow = (call: AppCall, args: unknown[], refuse: AppRefuse) => Promise<any>;
+
+/** A refusal one atom call answered, ending the app action: nothing of it commits (Read 4, Database 1). */
+class CallRefused extends Error {
+  constructor(readonly outcome: Outcome) { super("an atom call refused"); }
+}
+
+/** The writes of the calls before, laid over what a call read (a put replaces by key, a remove or erase drops), so
+ *  each call decides on the records as the action has left them so far (database-layer.md, *Rules of the runner*). */
+function overlay(table: Table, recs: Rec[], pending: Write[]): Rec[] {
+  const byKey = new Map(recs.map((r) => [keyOf(table, r), r]));
+  for (const w of pending) {
+    if ((w.kind === "put") && w.table.name === table.name) byKey.set(keyOf(table, w.record), w.record);
+    else if ((w.kind === "remove" || w.kind === "erase") && w.table.name === table.name) byKey.delete(w.key);
+  }
+  return [...byKey.values()];
+}
+
+/** An app action (Execution Contract, *The pipeline applies to app actions*): its atom calls run in the flow's
+ *  order at one snapshot, each its atom's whole pipeline (read by its own plan, decide by its generated function),
+ *  each seeing the writes of the calls before it; a refusal ends the action and commits nothing; every write of every
+ *  call commits in one transaction with every call's checks, or none does (Database 1), read again and decided again
+ *  where a check fails (Database 2), storage-failure where the commit fails (Constituent failure 1). */
+export async function runApp(store: Store, deps: Deps, flow: AppFlow, args: unknown[]): Promise<Outcome> {
+  const tries = deps.tries ?? 5;
+  for (let attempt = 1; attempt <= tries; attempt++) {
+    const now = deps.clock();
+    let decided: { answer: any; writes: Write[]; checks: Check[] } | Outcome;
+    try {
+      decided = await store.reading(async (snap) => {
+        const writes: Write[] = [];
+        const checks: Check[] = [];
+        const refuse: AppRefuse = (tag, value) => {
+          throw new CallRefused({ tag: "left", value: (value === undefined ? { tag } : { tag, value }) as any });
+        };
+        const call: AppCall = async (atom, action, cargs, opts) => {
+          const plan = atom.plans[action];
+          const fn = fnOf(atom, action);
+          if (!plan || !fn) throw new Error(`no action ${action} in the atom`);
+          const read = await readAt(store, snap, atom.table, plan, cargs, atom.tables, deps.seam, atom.rt);
+          checks.push(...read.checks);
+          const others = Object.fromEntries(Object.entries(read.others).map(([n, rs]) => {
+            const t = Object.values(atom.tables ?? {}).find((x) => x.read.records === n);
+            return [n, t ? overlay(t, rs as Rec[], writes) : rs];
+          }));
+          const inj = { ...deps.seam, [atom.table.read.now]: now,
+                        ...(atom.table.read.allocated ? { [atom.table.read.allocated]: deps.id() } : {}),
+                        ...Object.fromEntries((atom.table.read.allocatedMore ?? []).map((n) => [n, deps.id()])),
+                        [atom.table.read.records]: overlay(atom.table, read.records, writes), ...others };
+          const out = fn(atom.rt, inj, ...cargs);
+          if (out.tag !== "right" && opts?.refusal === "answer") return { refused: out.value };
+          if (out.tag !== "right") throw new CallRefused(out);
+          writes.push(...toWrites(atom, out.value.writes));
+          return out.value.answer;
+        };
+        try {
+          return { answer: await flow(call, args, refuse), writes, checks };
+        } catch (e) {
+          if (e instanceof CallRefused) return e.outcome; // Read 4: the refusal stands, nothing commits
+          throw e;
+        }
+      });
+    } catch (e) {
+      if (e instanceof Unavailable) return refusal(STATE_UNAVAILABLE); // Constituent failure 3
+      throw e;
+    }
+    if ("tag" in decided) return decided;
+    const out: Outcome = { tag: "right", value: { answer: decided.answer, writes: [] } };
+    if (!decided.writes.length) return out;
+    if (deps.beforeCommit) await deps.beforeCommit(attempt);
+    try {
+      await store.commit(decided.writes, decided.checks);
+      return out;
+    } catch (e) {
+      if (e instanceof Conflict) continue; // Database 2: read again and decide again
+      if (e instanceof NoAnswer) return { tag: "noAnswer" };
+      if (e instanceof StorageFailure) return refusal(STORAGE_FAILURE); // Constituent failure 1
+      throw e;
+    }
+  }
+  return refusal(STORAGE_FAILURE);
+}

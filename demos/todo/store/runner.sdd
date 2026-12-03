@@ -22,6 +22,7 @@ Depends on:
 Exposes:
   run(store, atom, deps, action, args): the generated function's Either, state-unavailable, storage-failure, or no answer
   readPlan(store, table, plan, args): the records a plan reads at one snapshot, and a check per read
+  runApp(store, deps, flow, args): an app action: its atom calls in the flow's order at one snapshot, each seeing the writes of the calls before it, a refusal committing nothing, every write in one transaction or none
 
 Must:
   Read the clock and the id once per call and hand them in; the generated code reads neither (the pipeline's injection rule).

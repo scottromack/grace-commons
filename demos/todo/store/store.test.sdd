@@ -6,11 +6,13 @@ Spec: Store and runner tests (test)
 Owns:
   ./store.test.ts
   ./runner.test.ts
+  ./app-runner.test.ts
   ./fixtures.ts
 
 Can modify:
   ./store.test.ts
   ./runner.test.ts
+  ./app-runner.test.ts
   ./fixtures.ts
 
 References:
@@ -21,3 +23,4 @@ Must:
   Test every Must line of store.sdd at least once, each test named by the label it tests, against both stores.
   Test the runner with Task's generated service: two calls racing for one record (one commits, the other is decided again on the new state), two adds racing on one list, a commit that fails midway (nothing visible), a check that fails on every try, a failed read, a lost answer, and a refusal reaching no commit.
   Report the time one action takes, median and 90th percentile over 40 calls.
+  Test the app runner (runApp) with the generated List, Permissions, Task and Ordering services: an app action's calls commit in one transaction (make list: the list and both grants), a call sees the writes of the calls before it (add task: Place Item of the task Add wrote), and a later call's refusal commits nothing of the earlier calls.

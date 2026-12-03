@@ -1,0 +1,36 @@
+# The to-do app's actions, the first slice (unit `build: the to-do app's actions, a first slice`). gen/todo_flow.ts is
+# generated from the page by tools/grace/lower_app.py and never edited; app.ts runs it, AI-built and counted in
+# ../CORNERS.md.
+
+Spec: Todo app actions (service)
+
+Purpose:
+  Run each action of library/apps/todo/index.md whose row calls only built atoms, as the page says it: Session's Validate of the session, the gate, the refusal a malformed input answers, the checks, the row's calls in its order, the answer, all in one transaction through the runner.
+
+Owns:
+  ./app.ts
+  ./app.test.ts
+  ./gen/todo_flow.ts
+
+Can modify:
+  ./app.ts
+  ./app.test.ts
+
+References:
+  ../../../library/apps/todo/index.md
+  ../../../library/execution-contract.md
+  ../store/runner.sdd
+
+Depends on:
+  ../store/runner.ts
+  ./gen/todo_flow.ts
+
+Exposes:
+  act(store, deps, action, session, input): one app action: its answer, or the refusal the page orders first (invalid, denied, invalid-request, not-known, then an atom's own, passed through)
+  ATOMS, TABLES: the slice's atoms as the runner takes them, and every table they keep
+
+Must:
+  Run every call of one action in one transaction: a refusal commits nothing, every write commits or none does (Execution Contract Database 1, The pipeline applies to app actions).
+  Call no atom's action beyond Session's Validate where Validate does not answer valid (App answer 12).
+  Take the flow (calls, session, gate, checks, answer) from gen/todo_flow.ts only; what it holds of the page's prose (inputs, call arguments, on end calls, the two reads' joins) is each listed in ../CORNERS.md with the form that replaces it.
+  Get a test's caller from Session's Issue in the test's own setup; make up no person, account or password inside the app.

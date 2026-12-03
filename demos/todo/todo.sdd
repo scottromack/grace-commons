@@ -2,14 +2,14 @@
 # It carries what TARGET.md carried: the output stack, the UX and the existing systems.
 # Sources: assets/design/todo-app.md "The rendered app" (Scott, 2026-11-25 11:07 AM Central), each line's ruling beside it.
 
-Spec: Shared to-do list
+Spec: To-do list
 
 # Hono on Bun (Scott, 2026-11-16); XTDB the default store, one store (2026-10-12, 2026-10-14).
 # SpecDD 1.6 inherits Platform in child specs natively, so the platform line needs no extension of ours.
 Platform: Hono on Bun, XTDB
 
 Purpose:
-  The render of the shared to-do list: an author hands a set of to-dos to a team in priority order, and the team claims them and checks them off.
+  The render of the to-do app for one person (1.0): a person signs up and signs in, keeps lists of their own, adds, edits, orders and checks off tasks in their own order, and sees who completed a task; sharing a list and claiming tasks wait for Shared Todo in 1.1.
   The intent is the app page and its pinned atoms in `.grace/`; this spec carries the render's target and no rule of the app.
 
 Structure:
