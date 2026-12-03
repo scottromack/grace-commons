@@ -48,13 +48,18 @@ nav_sort: case_insensitive
 
 markdown: kramdown
 
-# A rule's fixed words explain themselves (_plugins/fixed_words.rb, unit `site: a rule's fixed words explain themselves,
-# tried on Task`): on each page named here, each fixed word in a rule's code block carries its one line from GRACE lang
-# as a title, a bracketed name links to its heading, and one link at the top leads to the key, "How to read a rule".
-# A trial on one pattern, for Scott's design review before it goes to every pattern.
+# A rule's fixed words explain themselves (_plugins/fixed_words.rb, units `site: a rule's fixed words explain themselves,
+# tried on Task` and `site: the fixed words on every pattern, one colour for each group`): on each page `pages` names and
+# `except` does not (paths or globs), each fixed word in a rule's code block takes its group's colour and carries its one
+# line from GRACE lang as a title, a bracketed name links to its heading, and one link at the top leads to the page's key,
+# "How to read a rule". Every atom and every composition.
 fixed_words:
   pages:
-    - library/atoms/task.idd
+    - library/atoms/*.idd
+    - library/compositions/*.md
+  except:
+    - library/compositions/*.hist.md
+    - library/compositions/README.md
 
 # Derived pattern cards: library/atoms/ and library/compositions/ pages get the theme's `pattern` layout
 # (which injects its pattern-card.html from _data/patterns.json) via defaults,

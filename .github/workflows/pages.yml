@@ -63,7 +63,8 @@ jobs:
 
       - name: Check each fixed word's hover text against the key
         # On a page _config.yml's fixed_words switches on, a fixed word in a rule carries its one line from GRACE lang as a
-        # title, and the key "How to read a rule" carries the same line (_plugins/fixed_words.rb); a build where the two differ,
+        # title and takes its group's colour from the theme's grace-words.js, and the key "How to read a rule" carries the same
+        # line (_plugins/fixed_words.rb); a build where the two differ, where a colour is not the table's,
         # or a rule no longer copies as written, fails here before anything deploys.
         run: python3 tools/linter/site_fixed_words.py _site
 
