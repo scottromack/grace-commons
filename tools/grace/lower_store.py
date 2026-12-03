@@ -172,6 +172,9 @@ class Plans:
         lw = self.lw
         names = {LT.lower_camel(t) for t in lw.supplied} | {LT.lower_camel(t) for t in lw.seam_sets} \
             | set(lw.seam_names.values())
+        # the deployment's functions the host runs at the seam (Credential): the derived value, and the check function
+        names |= {LT.lower_camel(f"derived {f}") if k == "derive" else LT.lower_camel(t)
+                  for t, (k, f) in getattr(lw, "seam_fns", {}).items()}
         found: set[str] = set()
 
         def scan(x):

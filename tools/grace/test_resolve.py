@@ -403,7 +403,96 @@ def main() -> int:
     pcode = [r for r in pres.values() if r["kind"] == "code"]
     check("Profile resolves every code-bearing rule", all(r["verdict"] == "resolved" for r in pcode),
           [(r["label"], r.get("phrase")) for r in pcode if r["verdict"] != "resolved"])
-    n_tests = 108
+    # Credential (build: Credential lowers by form, sitting 2)
+    clx = R.build_lexicon(ROOT / "library" / "atoms" / "credential.idd")
+    creg, crot, crd = [clx.actions["Register"]], [clx.actions["Rotate"]], [clx.actions["Read"]]
+    check("an admitted <signature> names the action", R.subject_actions("An admitted register".split(), clx) == creg,
+          R.subject_actions("An admitted register".split(), clx))
+    check("a Term naming the actions it covers", [a.name for a in R.subject_actions("a transitioning write".split(), clx)]
+          == ["Rotate", "Revoke"], R.subject_actions("a transitioning write".split(), clx))
+    e5 = R.resolve("a supplied expiry instant".split(), clx, creg)
+    check("a supplied <field>, the input that fills it", e5.detail == {"input": "expires at", "field": "expiry instant",
+          "supplied": True, "optional": True}, e5)
+    m2 = R.resolve("the empty materials".split(), clx, creg)
+    check("a Term's plural, its set", m2.detail.get("term") == "empty material" and m2.detail.get("set"), m2)
+    u13 = R.resolve(["unbounded"], clx, creg)
+    check("unbounded, the value a bound's Term allows", u13.detail == {"constant": "unbounded", "of bound": "default validity"}, u13)
+    v11 = R.resolve("the derived verifier".split(), clx, creg)
+    check("the derived <field>, by the page's derivation Term", v11.detail.get("function") == "derivation function", v11)
+    n14 = R.resolve("now as registration instant".split(), clx, creg)
+    check("<value> as <field>", n14.detail.get("as") == "registration instant", n14)
+    o43 = R.effect_object("record", "revoked by reference , reason as revocation reason and now as revocation instant"
+                          .split(), clx, [clx.actions["Revoke"]])
+    check("record a list of values, each into its field", [R.held_field(x, clx) for x in o43]
+          == ["revoked by reference", "revocation reason", "revocation instant"], o43)
+    o71 = R.effect_object("record", "no expiry instant".split(), clx, creg)
+    check("record no <field>", o71[0].detail.get("absent") and o71[0].detail["field"] == "expiry instant", o71)
+    d13 = R.resolve("the default expiry".split(), clx, creg)
+    check("a declared-arithmetic Term into the field its gloss names", R.held_field(d13, clx) == "expiry instant", d13)
+    f26 = R.effect_object("record", "a field".split(), clx, [clx.actions["Verify"]])
+    check("MUST NOT record a field, a frame over every field", f26[0].detail.get("any") is True, f26)
+    r51 = R.resolve("EVERY matching credential".split(), clx, crd)
+    check("EVERY matching <record>, by the filter's Term", r51.detail == {"record": "credential", "every": True,
+          "matches input": "filter"}, r51)
+    cres = {r["label"]: r for r in R.run(ROOT / "library" / "atoms" / "credential.idd", json.loads(subprocess.run(
+        [sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(ROOT / "library/atoms/credential.idd")],
+        capture_output=True, text=True, check=True).stdout))}
+    check("retain, a frame with what is kept beyond it", after(cres["Operation 17"], "retain").get("beyond", {})
+          .get("detail", {}).get("field") == "verifier", cres["Operation 17"])
+    check("check BEFORE, a frame on the order of steps", after(cres["Operation 20"], "check").get("before", {})
+          .get("detail", {}).get("term") == "window reading", cres["Operation 20"])
+    check("order the answer by a field, then a tie-break", after(cres["Operation 69"], "order").get("by")
+          == ["registration instant", "credential id"], cres["Operation 69"])
+    check("assign the key a Term's value", after(cres["Operation 9"], "assign").get("as") == "credential id",
+          cres["Operation 9"])
+    # Credential, sitting 3: Rotate's two records, by the roles Term actors names
+    check("the prior credential, the record the key addresses", (R.role_of("the prior credential".split(), clx, crot)
+          or {}).get("which") == "addressed", R.role_of("the prior credential".split(), clx, crot))
+    check("the successor, the new record its id field names", (R.role_of("the successor".split(), clx, crot)
+          or {}).get("which") == "new", R.role_of("the successor".split(), clx, crot))
+    check("a state is no role", R.role_of("the revoked credential".split(), clx, crot) is None,
+          R.role_of("the revoked credential".split(), clx, crot))
+    p35 = R.resolve("the prior credential 's pair".split(), clx, crot)
+    check("a role's Term of two fields together", p35.detail.get("fields") == ["principal reference", "credential type"]
+          and p35.detail.get("role") == "prior", p35)
+    o39 = R.resolve("the successor 's credential id as the prior credential 's successor credential id".split(), clx, crot)
+    check("a role's field as another role's field", o39.detail.get("role") == "successor"
+          and o39.detail.get("as") == "successor credential id" and o39.detail["on"]["role"] == "prior", o39)
+    o72 = R.effect_object("record", "no expiry instant on the successor".split(), clx, crot)
+    check("record no <field> on a role", o72[0].detail.get("absent") and o72[0].detail["which"] == "new", o72)
+    check("assign a role a Term's value", after(cres["Operation 58"], "assign").get("on", {}).get("role")
+          == "successor", cres.get("Operation 58"))
+    check("the status set keeps its members against later sets", clx.state == "status" and clx.members["revoked"]
+          == "status" and clx.members["expired"] == "effective status", (clx.state, clx.members))
+    # Credential, sitting 4: the seam's functions, Operation 65, 70, 84, 19
+    cver = [clx.actions["Verify"]]
+    p4 = R.resolve_pred("the credential type names no derivation function".split(), clx, creg)
+    check("<input> names no <seam function>", p4.detail.get("predicate") == "declares" and p4.detail["negated"], p4)
+    p66 = R.resolve_pred("the derivation function refuses the credential material".split(), clx, creg)
+    check("the <seam function> refuses <input>", p66.detail.get("predicate") == "refuses"
+          and p66.detail["of"]["detail"]["input"] == "credential material", p66)
+    p22 = R.resolve_pred("the check function answers no match".split(), clx, cver)
+    check("the <seam function> answers no <word>", p22.detail.get("answer") == "match" and p22.detail["negated"], p22)
+    p65 = R.resolve_pred("a credential beside the credential id is effective-active for the pair".split(), clx, crot)
+    check("another record than the addressed one, holding a Term", p65.detail.get("except") == "addressed"
+          and p65.detail["term"] == "effective-active credential", p65)
+    check("check ... against the record a choice names", after(cres["Operation 70"], "check").get("latest")
+          == "registration instant" and after(cres["Operation 70"], "check").get("tie") == "credential id", cres["Operation 70"])
+    check("check <input> against <field> PER the <input>'s <seam function>", cres["Operation 21"]["shapes"][-1]["detail"]
+          .get("function") == "check function", cres["Operation 21"])
+    c84 = after(cres["Operation 84"], "carry")
+    check("an answering subject's carried values, in order", c84.get("member") == "verified"
+          and [c["detail"].get("field") for c in c84["carries"]] == ["principal reference", "credential id"]
+          and c84["carries"][1]["detail"].get("by rule") == "Operation 70", c84)
+    check("distinguish, a frame over a clause", after(cres["Operation 19"], "distinguish").get("for") == "pair",
+          cres["Operation 19"])
+    ccode = [r for r in cres.values() if r["kind"] == "code"]
+    check("a rule addressed to the deployment is contract", cres["External check 12"]["kind"] == "contract",
+          cres["External check 12"])
+    check("Credential resolves every code-bearing rule",
+          [r["label"] for r in ccode if r["verdict"] != "resolved"] == [],
+          [(r["label"], r.get("phrase")) for r in ccode if r["verdict"] != "resolved"])
+    n_tests = 142
     print(f"test_resolve: {n_tests - len(problems)} of {n_tests} pass")
     for p in problems:
         print("  " + p)

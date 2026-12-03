@@ -87,6 +87,14 @@ PIECES = [
                                                          "default (254 code points)"),
     ("userNameCap", "Profile: Term user name cap; Operation 3", "a bound read from the deployment's declarations, at "
                                                                 "the page's default (64 code points)"),
+    ("inEmptyMaterial", "Credential: Term empty material; Operation 2, 31",
+     "a lowering of the Term's two cases (absent, size zero) to Hydra's string primitives"),
+    ("credentialFilterMatches", "Credential: Term filter; Operation 51, 73, 83",
+     "a lowering of Term filter's cases to a record type and a predicate on the credential"),
+    ("lengthBound", "Credential: Term length bound; String 7, 9, 11", "a bound read from the deployment's declarations, "
+                                                                   "at the page's default (1,024 code points)"),
+    ("defaultValidity", "Credential: Term default validity; Capability requirement 7; Operation 13, 62, 71, 72",
+     "a bound the deployment declares, none for unbounded; the test deployment's 30 days"),
 ]
 
 

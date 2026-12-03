@@ -40,11 +40,19 @@ import resolve as R  # noqa: E402
 MALFORMED = "x\udc00"   # the test runtime's isMalformed answers yes for a lone surrogate (Execution Contract Input 1)
 BLANK = "  "            # GRACE-lang Term blank: White_Space only
 T0, T1, NOW = "2026-11-20T09:00:00Z", "2026-11-25T09:00:00Z", "2026-11-30T12:00:00Z"
+LATER = "2026-12-31T09:00:00Z"   # an instant after now (Credential's supplied expiry instant, well-formed and live)
 RESERVED = {"delete", "new", "class", "function", "default", "in", "var"}
 
 
 class Stop(Exception):
     pass
+
+
+_LX = None   # the page's lexicon, set by World, for the forms that read a Term (the class form)
+
+
+def LX_CLASS(t) -> bool:
+    return bool(_LX is not None and class_term(_LX, t))
 
 
 class Bytes:
@@ -170,6 +178,8 @@ def page_normalize(lx, inp: str, v: str) -> str:
 
 class World:
     def __init__(self, lx: R.Lexicon, text: str, act: R.Action):
+        global _LX
+        _LX = lx
         self.lx, self.text, self.act = lx, text, act
         self.key = next((p for p, f in lx.fields.items() if f == f"{lx.record}_id".replace(" ", "_")), None)
         if len(lx.keys) == 1 and lx.keys[0] in lx.fields and lx.keys[0] != self.key and self.key:
@@ -189,7 +199,8 @@ class World:
         self.example_fields = {f: t for t in EXAMPLES if t in lx.terms for f in lx.fields
                                if re.search(rf"\bthe normalized {re.escape(f)} IS NOT IN the {re.escape(t)}\b", text)}
         self.group_field = next((p for p in lx.fields if p.endswith(" id") and p not in self.keys
-                                 and p not in lx.field_of), None)  # a field of another record groups nothing
+                                 and p not in lx.field_of and p in T.required_fields(text, lx.record)), None)
+        # (a field of another record groups nothing; nor does an optional one, Credential's successor credential id)
         self.desc = next((p for p in lx.fields if p == "description"), None)
         self.state = next((p for p, f in lx.fields.items() if f == lx.state_proj), None)  # List keeps no state
         self.p = lx.record[0]   # the key values' prefix: t1 for a task, l1 for a list
@@ -226,6 +237,9 @@ class World:
                 self.inputs[i] = Bytes(3)
             elif i in self.structured:
                 self.inputs[i] = self.structured[i][0]
+            elif i in act.optional and any(f.endswith(" instant") and pj == i.replace(" ", "_")
+                                           for f, pj in lx.fields.items()):
+                self.inputs[i] = LATER   # an optional instant the call supplies (Credential's expiry), after now
             else:
                 self.inputs[i] = f"a {i}"
         # a value the app supplies at the seam (Term `the <field> the app supplies at the seam`), well-formed
@@ -237,6 +251,13 @@ class World:
         # with its own members, each at its first member, the admitted one in the page's order (registry answer
         # material, credential check held); a Term naming a thing so as of an instant (revocation status), none
         self.seam_sets = {t: vs[0] for t, vs in seam_value_sets(lx, text).items()}
+        # the deployment's functions at the seam (Credential's derivation and check functions): the derivation run
+        # answers derived, with its verifier beside it; the check run answers match
+        self.fns = seam_fns(lx)
+        for t, (k, f) in self.fns.items():
+            if k == "derive":
+                self.seam_sets[t] = "derived"
+        self.check_answer = "match"
         self.seam_names = {f: None for f in seam_names(lx, text).values()}
         # a field's value the deployment supplies at the seam, said in a rule (`the proof the deployment supplies at
         # the seam`): well-formed text
@@ -297,6 +318,12 @@ class World:
                     T0 if "instant" in p else f"a {p} {key}" if p in getattr(self, "more_alloc", []) else f"a {p}"
         # a field Term matches compares a record by (Permissions' pair): each record its own value, so no match
         # finds two records of the world (Permissions Invariant 11.1: no two active grants share a pair)
+        # the fields Term pair joins (Credential's `principal reference and credential type together`): each record
+        # its own, so the world starts with one effective-active credential per pair (Invariant 1.1)
+        pm = re.match(r"([a-z ]+?) and ([a-z ]+?) together\b", self.lx.terms.get("pair", ""))
+        for p in (pm.groups() if pm else ()):
+            if isinstance(r.get(p), str):
+                r[p] = f"{r[p]} {key}"
         for p in matched_fields(self.lx):
             if p not in (self.key, self.group_field, self.desc) and isinstance(r.get(p), str):
                 r[p] = f"{r[p]} {key}"
@@ -343,7 +370,10 @@ class World:
             "".join(f', {T.lower_camel(t)}: {{ tag: {json.dumps(T.lower_camel(v))} }}' for t, v in sorted(self.seam_sets.items())) + \
             "".join(f", {n}: " + ('{ tag: "none" }' if v is None else f'{{ tag: "given", value: {json.dumps(v)} }}')
                     for n, v in sorted(self.seam_names.items())) + \
-            "".join(f", {T.lower_camel(self.lx.fields[f])}: {json.dumps(v)}" for f, v in sorted(self.seam_text.items()))
+            "".join(f", {T.lower_camel(self.lx.fields[f])}: {json.dumps(v)}" for f, v in sorted(self.seam_text.items())) + \
+            "".join(f', {T.lower_camel("derived " + f)}: "a derived {f}"' if k == "derive" else
+                    f', {T.lower_camel(t)}: (_v: unknown) => ({{ tag: {json.dumps(T.lower_camel(self.check_answer))} }})'
+                    for t, (k, f) in sorted(getattr(self, "fns", {}).items()))
         for o, (k, fs) in sorted(T.other_records(self.lx).items()):
             kc = T.lower_camel(self.lx.fields[k])
             extra += f", {T.lower_camel(o)}s: [" + ", ".join(
@@ -384,6 +414,49 @@ def seam_value_sets(lx: R.Lexicon, text: str) -> dict[str, list[str]]:
         m = re.match(r"^([a-z][a-z-]*(?: \| [a-z][a-z-]*)+)(?: —|\.|$)", d)
         if m and t not in lx.fields and re.search(rf"\b{re.escape(t)} EQUALS ", text):
             out[t] = [x.strip() for x in m.group(1).split("|")]
+    return out
+
+
+def seam_fns(lx: R.Lexicon) -> dict[str, tuple[str, str]]:
+    """The deployment's functions the host runs at the seam (lower_actions.seam_fns): Term -> (derive | check, field)."""
+    out = {}
+    for t, d in lx.terms.items():
+        if not d.startswith("the deployment's function"):
+            continue
+        if (m := re.search(r"\bfrom [a-z ]+ to an? ([a-z ]+?)(?:,|;| —|$)", d)) and m.group(1) in lx.fields:
+            out[t] = ("derive", m.group(1))
+        elif (m := re.search(r"answering whether [a-z ]+ matches an? (?:recorded )?([a-z ]+?)(?:\.|,|;|$)", d)) \
+                and m.group(1) in lx.fields:
+            out[t] = ("check", m.group(1))
+    return out
+
+
+def class_term(lx: R.Lexicon, t: str | None) -> re.Match | None:
+    """`Term effective-active credential: a credential whose status EQUALS active that reads live` (lower_actions)."""
+    return re.match(rf"an? {re.escape(lx.record)} whose ([a-z ]+?) EQUALS ([a-z-]+) that reads ([a-z-]+)\.?$",
+                    lx.terms.get(t or "", ""))
+
+
+def in_class(w: "World", t: dict, term: str) -> bool:
+    """The class's condition on a record of the world: the state, and the window's optional instant none or after now."""
+    m = class_term(w.lx, term)
+    win = re.search(r"whose ([a-z ]+?) EQUALS blank, OR now PRECEDES \1\.?$", w.lx.terms.get(m.group(3), ""))
+    if not (m and win):
+        raise Stop(f"Term {term} in no class form the generator reads")
+    v = t.get(win.group(1))
+    return t.get(m.group(1)) == m.group(2) and (v is None or NOW < v)
+
+
+def pair_values(w: "World", term: str, rec: dict | None) -> list[tuple[str, object]] | None:
+    """`for the pair` (Term pair: `principal reference and credential type together`): each field with the call's
+    value (an input whose name or projection is the field's) or the record's own."""
+    m = re.match(r"([a-z ]+?) and ([a-z ]+?) together\b", w.lx.terms.get(term or "", ""))
+    if not m:
+        return None
+    out = []
+    for f in m.groups():
+        i = next((x for x in w.act.inputs if x == f or x.replace(" ", "_") == w.lx.fields.get(f)), None)
+        out.append((f, w.inputs[i] if i else (rec or {}).get(f)))
     return out
 
 
@@ -510,6 +583,19 @@ def form(a: dict) -> str:
     if "pred" in a and a["pred"]["detail"].get("predicate") == "exists" and len(a["pred"]["detail"].get("where") or {}) == 1 \
             and side_input(next(iter(a["pred"]["detail"]["where"].values()))):
         return "carries-where"   # `a profile carries the normalized email`, `no profile carries the actor id as ...`
+    if "exists" in a and a["exists"] and a["exists"][0]["shape"] == "derived" \
+            and LX_CLASS(a["exists"][0]["detail"].get("term")):
+        return "class-exists"   # `(no) effective-active credential EXISTS for the pair / the credential id` (Credential)
+    if "pred" in a and a["pred"]["detail"].get("predicate") == "exists" and a["pred"]["detail"].get("except") == "addressed":
+        return "class-other"    # `a credential beside the credential id is effective-active for the pair` (Operation 65)
+    if "pred" in a and a["pred"]["detail"].get("function") and a["pred"]["detail"].get("predicate") in ("declares", "refuses", "answers"):
+        return "seam-fn"        # the derivation or check function's answer at the seam (Credential Operation 4, 66)
+    if "cmp" in a and a["cmp"] == "IsIn" and a["right"]["shape"] == "derived" and a["right"]["detail"].get("set") \
+            and side_input(a["left"]):
+        return "in-set"         # `credential material IS IN the empty materials` (Credential Operation 2)
+    if "cmp" in a and a["cmp"] in ("Precedes", "NotPrecedes") and a["right"]["shape"] == "input" \
+            and a["right"]["detail"].get("supplied") and a["left"]["detail"].get("constant") in ("now", "injected now"):
+        return "supplied-instant"   # `now DOES NOT PRECEDE a supplied expiry instant` (Credential Operation 5)
     if "exists" in a:
         m, k = a["exists"]
         if m["shape"] in ("member", "derived") and m["text"].startswith("no ") and k["shape"] == "input":
@@ -600,7 +686,79 @@ def truth(w: World, a: dict) -> bool:
         fld, v = next(iter(d["where"].items()))
         x = value_of(w, v)
         return any(t.get(fld) == x for t in w.tasks) != bool(d.get("negated"))
+    if f == "class-exists":
+        return class_exists(w, a) != a["exists"][0]["text"].startswith("no ")
+    if f == "class-other":
+        return bool(class_others(w, a)) != bool(a["pred"]["detail"].get("negated"))
+    if f == "seam-fn":
+        d = a["pred"]["detail"]
+        k, _ = w.fns[d["function"]]
+        if k == "derive":
+            return w.seam_sets[d["function"]] == seam_fn_member(d)
+        return w.check_answer == seam_fn_member(d)
+    if f == "in-set":
+        v = value_of(w, a["left"])
+        if not re.match(r"[a-z ]+ that is absent OR of size zero\b", w.lx.terms.get(a["right"]["detail"]["term"], "")):
+            raise Stop(f"Term {a['right']['detail']['term']}: a set in no form the generator reads")
+        return v is None or len(v) == 0
+    if f == "supplied-instant":
+        v = value_of(w, a["right"])
+        if v is None or normalize(v) == "" or v == MALFORMED:
+            return False
+        return (NOW < v) == (a["cmp"] == "Precedes")
     raise AssertionError(f)
+
+
+def seam_fn_member(d: dict) -> str:
+    if d["predicate"] == "declares":
+        return "no function" if d.get("negated") else "derived"
+    if d["predicate"] == "refuses":
+        return "refused"
+    return ("no " if d.get("negated") else "") + d["answer"]
+
+
+def class_exists(w: World, a: dict) -> bool:
+    """`effective-active credential EXISTS for the pair` (the call's pair) or `... for the credential id` (the addressed
+    record), as lower_actions.cond reads it."""
+    term, of = a["exists"][0]["detail"]["term"], a["exists"][1]
+    if (of.get("detail") or {}).get("input") == w.key:
+        me = w.addressed()
+        return me is not None and in_class(w, me, term)
+    pv = pair_values(w, (of.get("detail") or {}).get("term"), w.addressed())
+    if pv is None:
+        raise Stop(f"EXISTS ... for {of.get('text')!r}: no pair form")
+    return any(in_class(w, t, term) and all(t.get(f) == v for f, v in pv) for t in w.tasks)
+
+
+def class_others(w: World, a: dict) -> list[dict]:
+    d = a["pred"]["detail"]
+    me = w.addressed()
+    if me is None:
+        return []
+    pv = pair_values(w, d["for"], me)
+    return [t for t in w.tasks if t is not me and in_class(w, t, d["term"]) and all(t.get(f) == v for f, v in pv)]
+
+
+def leave_class(w: World, t: dict, term: str):
+    """Take a record out of the class: the state's other member a State rule lets it carry (revoked, with the fields
+    that member's records carry)."""
+    m = class_term(w.lx, term)
+    other = next(x for x, of in w.lx.members.items() if of == w.lx.state and x != m.group(2)
+                 and x != w.first_member()) if False else \
+        [x for x, of in w.lx.members.items() if of == w.lx.state and x != m.group(2)][-1]
+    t[m.group(1)] = other
+    for p in member_required(w.text, w.lx.record, other):
+        t[p] = T1 if "instant" in p else f"a {p}"
+
+
+def enter_class(w: World, t: dict, term: str):
+    m = class_term(w.lx, term)
+    win = re.search(r"whose ([a-z ]+?) EQUALS blank, OR now PRECEDES \1\.?$", w.lx.terms.get(m.group(3), ""))
+    t[m.group(1)] = m.group(2)
+    t[win.group(1)] = None
+    for p in w.lx.fields:   # a record in the class carries no terminal field (Credential State 5)
+        if p not in T.required_fields(w.text, w.lx.record) and p != win.group(1) and p != w.key:
+            t[p] = None
 
 
 def make(w: World, a: dict, want: bool):
@@ -709,6 +867,56 @@ def make(w: World, a: dict, want: bool):
             w.inputs[i] = EXAMPLES[t][1]
         elif truth(w, a):
             w.inputs[i] = EXAMPLES[t][0](f"{w.p}4")
+    elif f == "class-exists":
+        neg = a["exists"][0]["text"].startswith("no ")
+        pos = want != neg
+        term, of = a["exists"][0]["detail"]["term"], a["exists"][1]
+        if (of.get("detail") or {}).get("input") == w.key:
+            me = w.addressed()
+            if me is None:
+                raise Stop("the class of the addressed record, where no record is addressed")
+            (enter_class if pos else leave_class)(w, me, term)
+        else:
+            pv = pair_values(w, (of.get("detail") or {}).get("term"), w.addressed())
+            if pos:
+                t = w.tasks[1]
+                enter_class(w, t, term)
+                for fld, v in pv:
+                    t[fld] = v
+            else:
+                for t in w.tasks:
+                    if in_class(w, t, term) and all(t.get(fld) == v for fld, v in pv):
+                        leave_class(w, t, term)
+    elif f == "class-other":
+        d = a["pred"]["detail"]
+        pos = want != bool(d.get("negated"))
+        me = w.addressed()
+        if me is None:
+            raise Stop("another record beside the addressed one, where no record is addressed")
+        if pos:
+            t = next(x for x in w.tasks if x is not me)
+            enter_class(w, t, d["term"])
+            for fld, v in pair_values(w, d["for"], me):
+                t[fld] = v
+        else:
+            for t in class_others(w, a):
+                leave_class(w, t, d["term"])
+    elif f == "seam-fn":
+        d = a["pred"]["detail"]
+        k, _ = w.fns[d["function"]]
+        mem = seam_fn_member(d)
+        alts = ["no function", "refused", "derived"] if k == "derive" else ["match", "no match", "refused"]
+        val = mem if want else next(x for x in alts[::-1] if x != mem)
+        if k == "derive":
+            w.seam_sets[d["function"]] = val
+        else:
+            w.check_answer = val
+    elif f == "in-set":
+        w.inputs[side_input(a["left"])] = "" if want else f"a {side_input(a['left'])}"
+    elif f == "supplied-instant":
+        i = a["right"]["detail"]["input"]
+        holds_before = a["cmp"] == "Precedes"
+        w.inputs[i] = (LATER if holds_before else T0) if want else (T0 if holds_before else LATER)
     elif f == "carries-where":
         d = a["pred"]["detail"]
         fld, v = next(iter(d["where"].items()))
@@ -806,9 +1014,22 @@ def gen(page: Path, pretest: dict, names: list[str] | None = None) -> tuple[str,
                     make(held, conj[-1], False)
                 if holds(held, r["cond"]):
                     raise Stop("the guard still holds with each disjunct's last condition made false")
+                kept = []
+                for (w, how), conj in zip(worlds, ds + [None] * (len(worlds) - len(ds))):
+                    exp = expected(w, guards)
+                    if exp != f"left:{want}" and conj and len(ds) > 1 and w.key and all(
+                            side_input(x.get("left") or (x.get("pred") or {}).get("detail", {}).get("of") or {}) == w.key
+                            for x in conj) and w.addressed() is None:
+                        # an arm on the key itself (`a string input`, the seam's malformed: an over-long or malformed
+                        # credential id): it names no record, so the absence guard, earlier in the refuses line, answers
+                        # (Execution Contract Refusal 1); the world stays, with that answer
+                        kept.append((w, how + f" (on the {w.key}: {exp[5:]} answers first)"))
+                        continue
+                    kept.append((w, how))
+                worlds = kept
                 for w, how in worlds + [(held, "does not fire")]:
                     exp = expected(w, guards)
-                    if how.startswith("fires") and exp != f"left:{want}":
+                    if how.startswith("fires") and exp != f"left:{want}" and "answers first)" not in how:
                         raise Stop(f"an earlier guard answers first in the firing world ({exp})")
                     if how == "does not fire" and exp == f"left:{want}" and \
                             not any(o is not g and holds(w, o2["cond"]) for o, o2 in guards):

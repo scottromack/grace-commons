@@ -101,4 +101,22 @@ export const rt = {
   // Profile's bounds at the page's own defaults: Term email cap (254 code points), Term user name cap (64)
   emailCap: 254,
   userNameCap: 64,
+  // Credential's Term empty material: absent, or of size zero (code points, for material the call carries as a string)
+  inEmptyMaterial: (s: string) => s == null || [...s].length === 0,
+  // Credential's Term filter: principal reference, credential type, credential id or any combination, each one value; a
+  // credential matches where it carries every value the filter names and the filter names no other field; a filter
+  // naming a blank value or one over the length bound (1,024 code points) matches none (Operation 73, 83)
+  credentialFilterMatches: (f: any, c: any) => {
+    if (f == null || typeof f !== "object" || Array.isArray(f)) return false;
+    for (const [k, v] of Object.entries(f)) {
+      if (k !== "principalRef" && k !== "credentialType" && k !== "credentialId") return false;
+      if (typeof v !== "string" || blank(v) || [...v].length > 1024 || c[k] !== v) return false;
+    }
+    return true;
+  },
+  // Credential's Term length bound at the page's default (1,024 code points)
+  lengthBound: 1024,
+  // Credential's Term default validity: the test deployment declares 30 days, in whole seconds (Capability requirement
+  // 7: the deployment declares it; the page gives no default); none would be unbounded
+  defaultValidity: { tag: "given", value: 2592000 } as { tag: "given"; value: number } | { tag: "none" },
 };

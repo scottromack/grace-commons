@@ -136,6 +136,7 @@ class Lexicon:
     field_of: dict[str, str] = field(default_factory=dict)      # a field whose entry says `Field of:` another owner
     state: str = ""                 # the Term naming the record's state: `task state`, or `status` (Permissions)
     state_proj: str = "state"       # the state field's projection: state, or status
+    field_sets: set[str] = field(default_factory=set)           # value sets whose members are the record's fields
 
 
 def above_status(text: str) -> str:
@@ -175,6 +176,8 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
     lx.record_verbs = {v.strip() for v in lx.terms.get("record verbs", "").rstrip(".").split(",") if v.strip()}
     # value sets: "task state = pending | done; action rejection — a | b | c."
     vs = lx.terms.get("value sets", "")
+    field_sets_seen: list[tuple[str, list[str]]] = []
+    one_word: set[str] = set()
     # entries joined by `;` or, as Actor Identity writes them, by `. ` (`registry answer = material | ... . proof
     # check = held | failed | unavailable.`)
     for part in re.split(r"(?:;|\.)\s+(?=[a-z][a-z ]+ (?:=|—))", vs):
@@ -183,8 +186,14 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
             continue
         for mem in m.group(2).split("|"):
             w = mem.strip().split()[0].strip(".;,") if mem.strip() else ""
-            if w:
+            # a member of several words is kept by its first word, which never displaces a one-word member of
+            # another set (Credential's `revoked by reference`, of `terminal field`, beside the status `revoked`)
+            if w and (len(mem.strip().rstrip(".;,").split()) == 1 or w not in one_word):
                 lx.members[w] = m.group(1).strip()
+            if w and len(mem.strip().rstrip(".;,").split()) == 1:
+                one_word.add(w)
+        full = [x.strip().rstrip(".;,") for x in m.group(2).split("|")]
+        field_sets_seen.append((m.group(1).strip(), full))
     # term entries: a heading, then Kind: Field / Member, then Projection
     for m in re.finditer(r"^####? (.+)\n\n(?:(?!#).*\n)*?Kind:\s+(\w+)\n(?:(?:Field|Member) of:\s+(.*)\n)?(?:Role:.*\n)?(?:Projection:\s+(\S+))?",
                          text, re.M):
@@ -247,6 +256,9 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
             f = re.sub(r"^(?:an?|the) ", "", f.strip())
             if f:
                 lx.fields.setdefault(f, f.replace(" ", "_"))
+    # a value set whose members are the record's fields (Credential's `property = principal reference | ... | verifier
+    # | ...`): a member of it named bare is the field
+    lx.field_sets = {n for n, full in field_sets_seen if full and all(x in lx.fields for x in full)}
     # the record's state: a Term whose definition is a value set, named "<record> state"
     st = f"{lx.record} state"
     if st in lx.terms:
@@ -258,6 +270,14 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
     # `Term value sets: status = active | revoked`, the entry #### Status)
     if st not in lx.terms and lx.fields.get("status") and any(of == "status" for of in lx.members.values()):
         lx.state, lx.state_proj = "status", lx.fields["status"]
+    # the status set keeps its members where later sets name them again (Credential's `effective status = active |
+    # rotated | revoked | expired` and `stored terminal = rotated | revoked`, after `status = active | rotated | revoked`)
+    status_set = next((full for n, full in field_sets_seen if n == "status"), None)
+    if st not in lx.terms and lx.fields.get("status") and status_set and lx.state != "status":
+        lx.state, lx.state_proj = "status", lx.fields["status"]
+        for x in status_set:
+            if len(x.split()) == 1:
+                lx.members[x] = "status"
     # a default an action takes: `IF the call omits the optional X THEN [A] MUST take the X as the Y.`, where
     # take is one of the page's record verbs (GRACE-lang Term effect verbs: the others keep the page's sense)
     # and Y is a Term of the page
@@ -322,7 +342,49 @@ def held_field(val: "Res", lx: Lexicon) -> str | None:
         hits = [f for f in lx.fields if t.endswith(" " + f) and re.search(rf"\b{re.escape(f)}\b", lx.terms.get(t, ""))]
         if len(hits) == 1:
             return hits[0]
+    # `the default expiry` (Credential Term default expiry: `(now + default validity) — the expiry instant an admitted
+    # register or rotate records ...`, declared arithmetic read as a bound): the field the Term's gloss says it is
+    t = d.get("bound") if val.shape == "constant" else d.get("term") if val.shape == "derived" else None
+    if t and (m := re.search(r" — the ([a-z ]+?) (?:an?|the) ", lx.terms.get(t, ""))) and m.group(1) in lx.fields:
+        return m.group(1)
     return name
+
+
+def role_of(ws: list[str], lx: Lexicon, acts: list[Action]) -> dict | None:
+    """`the prior credential`, `the successor`, `a successor credential` (Credential Operation 35 to 41, 58 to 64): a
+    record in a role the page's Term actors names (`a successor credential; a prior credential`), no state and no Term
+    of its own. The role whose `<role> <record> id` is a field of the record (Successor Credential Id) is the new record
+    the action records; another role, in an action whose key input addresses a record, is that record."""
+    core = strip_det(list(ws))[0]
+    if not core or core[1:] not in ([], [lx.record]):
+        return None
+    r = core[0]
+    # (a field set's member is only its first word, `successor` of `successor credential id`: no state)
+    if (r in lx.members and lx.members[r] not in lx.field_sets) or r == lx.record or f"{r} {lx.record}" in lx.terms \
+            or not re.search(rf"\ban? {re.escape(r)} {re.escape(lx.record)}\b", lx.terms.get("actors", "")):
+        return None
+    if f"{r} {lx.record} id" in lx.fields:
+        return {"which": "new", "role": r}
+    if acts and all(lx.key in a.inputs for a in acts):
+        return {"which": "addressed", "role": r}
+    return None
+
+
+def seam_fn(ws: list[str], lx: Lexicon) -> str | None:
+    """`the derivation function`, `the check function` (Credential Term derivation function, Term check function: `the
+    deployment's function ..., declared for one credential type`): a function the deployment supplies at the seam."""
+    t = " ".join(strip_det(list(ws))[0])
+    return t if lx.terms.get(t, "").startswith("the deployment's function") else None
+
+
+def as_field(r: Res, lx: Lexicon) -> Res:
+    """Where a field is what the place takes (what `retain ... beyond` keeps, what `record` writes), a member of a value
+    set whose members are the record's fields (Credential's `property = principal reference | ... | verifier`) is the
+    field of the addressed record."""
+    m = r.detail.get("member")
+    if r.shape == "member" and m in lx.fields and lx.members.get(m) in lx.field_sets:
+        return Res("field", r.text, {"record": lx.record, "field": m, "which": "addressed"})
+    return r
 
 
 def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
@@ -342,6 +404,54 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
         if len(tail) >= 3 and tail[0] == lx.record and tail[1] == "'s" and " ".join(tail[2:]) in lx.fields:
             val = resolve(core[:i], lx, acts)
             return Res(val.shape, phrase, {**val.detail, "as": " ".join(tail[2:])})
+    # `now as registration instant`, `reason as revocation reason` (Credential Operation 14, 43): a value recorded
+    # into a field of the record named bare
+    if "as" in core[1:-1]:
+        i = len(core) - 1 - core[::-1].index("as")
+        tail, _ = strip_det(core[i + 1:])
+        if " ".join(tail) in lx.fields:
+            val = resolve(core[:i], lx, acts)
+            return Res(val.shape, phrase, {**val.detail, "as": " ".join(tail)})
+        # `now as the prior credential's rotation instant` (Operation 38, 39): into the field of a record in a role
+        if "'s" in tail and (rl := role_of(tail[:tail.index("'s")], lx, acts)) \
+                and " ".join(tail[tail.index("'s") + 1:]) in lx.fields:
+            val = resolve(core[:i], lx, acts)
+            return Res(val.shape, phrase, {**val.detail, "as": " ".join(tail[tail.index("'s") + 1:]), "on": rl})
+    # `the recorded verifier` (Credential Operation 21): the field as the record the action reads holds it
+    if core[0] == "recorded" and " ".join(core[1:]) in lx.fields:
+        return Res("field", phrase, {"record": lx.record, "field": " ".join(core[1:]), "which": "checked"})
+    # `the credential type 's check function` (Credential Operation 21): the seam's function the deployment declares
+    # for the value the call carries
+    if "'s" in core and (fn := seam_fn(core[core.index("'s") + 1:], lx)):
+        return Res("constant", phrase, {"constant": "seam function", "function": fn,
+                                        "for": resolve(core[:core.index("'s")], lx, acts).__dict__})
+    # `the credential carrying the latest registration instant among the pair 's credentials effective-active at the
+    # verify 's reading , and , where two such credentials share that instant , ... the one whose credential id comes
+    # first in ascending order` (Credential Operation 70): one record chosen among those a Term of the page names for
+    # the pair, by a field's latest value and a tie-break (Execution Contract Logic confinement 10)
+    if (m := re.fullmatch(rf"{re.escape(lx.record)} carrying the latest ([a-z ]+?) among the ([a-z ]+?) 's "
+                          rf"{re.escape(lx.records)} ([a-z-]+) at the ([a-z ]+?) 's reading , and , where two such "
+                          rf"{re.escape(lx.records)} share that instant , against the one whose ([a-z ]+?) comes first "
+                          rf"in ascending order", s)) \
+            and m.group(1) in lx.fields and m.group(5) in lx.fields and f"{m.group(3)} {lx.record}" in lx.terms \
+            and m.group(2) in lx.terms:
+        return Res("lookup", phrase, {"record": lx.record, "which": "checked", "among": f"{m.group(3)} {lx.record}",
+                                      "for": m.group(2), "latest": m.group(1), "tie": m.group(5), "ascending": True})
+    # a record in a role (role_of), and a field or a Term of it: `the successor 's credential id`, `the prior
+    # credential 's pair` (Term pair: `principal reference and credential type together`), `the successor 's derived
+    # verifier`
+    if (rl := role_of(ws, lx, acts)):
+        return Res("lookup", phrase, {"record": lx.record, **rl})
+    if "'s" in core and (rl := role_of(core[:core.index("'s")], lx, acts)):
+        tail = core[core.index("'s") + 1:]
+        t = " ".join(tail)
+        if t in lx.fields:
+            return Res("field", phrase, {"record": lx.record, "field": t, **rl})
+        if t in lx.terms and (m := re.match(r"([a-z ]+?) and ([a-z ]+?) together\b", lx.terms[t])) \
+                and m.group(1) in lx.fields and m.group(2) in lx.fields:
+            return Res("fields", phrase, {"record": lx.record, "fields": [m.group(1), m.group(2)], "term": t, **rl})
+        inner = resolve(tail, lx, acts)
+        return Res(inner.shape, phrase, {**inner.detail, "on": rl})
     # `EXACTLY ONE OF permitted , denied` (Permissions Operation 16): the action's answer arms, each a member, which
     # the signature's answers line already gives as the answer's type; no branch of its own
     if ws[:3] == ["EXACTLY", "ONE", "OF"]:
@@ -365,6 +475,20 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     # its own (Term string cap: the bound on a string input's length)
     if s == "string input":
         ins = [i for a in acts for i in a.inputs if lx.declared.get(i) in (None, "opaque")]
+        # where the page's Term string input lists what it covers (Credential's `a reference, credential type OR reason
+        # — every caller-supplied string this atom accepts beside material`), the inputs it names: by their own name,
+        # their field's, or a field a listed Term names (Term reference: `credential id, principal reference, ...`)
+        if (ts := lx.terms.get("string input")):
+            kinds = [re.sub(r"^(?:an?|the) ", "", x.strip()) for x in re.split(r",\s*|\s+OR\s+", ts.split(" — ")[0])]
+            def field_of_input(i):
+                return next((f for f, pj in lx.fields.items() if f == i or pj == i.replace(" ", "_")), i)
+            def covered(i):
+                f = field_of_input(i)
+                return any(k in (i, f) or (k in lx.terms and re.search(rf"(?:^|, | OR ){re.escape(f)}(?:,| OR | —|$)",
+                                                                       lx.terms[k].split(" — ")[0])) for k in kinds)
+            narrowed = [i for i in ins if covered(i)]
+            if narrowed:
+                ins = narrowed
         if ins:
             return Res("inputs", phrase, {"inputs": list(dict.fromkeys(ins)), "any": True})
         raise Stop(phrase, "a string input: the action takes none")
@@ -411,6 +535,24 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
         return resolve(core[:-3], lx, acts) if " ".join(core[:-3]) not in inputs else Res("input", phrase, {"input": " ".join(core[:-3])})
     if core[0] == "supplied" and " ".join(core[1:]) in inputs:
         return Res("input", phrase, {"input": " ".join(core[1:])})
+    # `a supplied expiry instant` (Credential Operation 5, 12, 80): the field named for the input that fills it (Expiry
+    # Instant projects expires_at, the signature's optional input), as the call carries it
+    if core[0] == "supplied" and (f := " ".join(core[1:])) in lx.fields \
+            and (x := next((i for i in sorted(inputs) if i.replace(" ", "_") == lx.fields[f]), None)):
+        return Res("input", phrase, {"input": x, "field": f, "supplied": True,
+                                     **({"optional": True} if any(x in a.optional for a in acts) else {})})
+    # `unbounded` (Credential Operation 13, 71): the value a bound's Term says it may take in place of a duration
+    # (Term default validity: `which EXCEEDS zero OR EQUALS unbounded`)
+    if s == "unbounded" and (b := next((b for b in sorted(lx.bounds) if "EQUALS unbounded" in lx.terms.get(b, "")), None)):
+        return Res("constant", phrase, {"constant": "unbounded", "of bound": b})
+    # `the derived verifier` (Credential Operation 11): the field's value as the page derives it (its record verb
+    # derive; Term derivation function), as `the normalized X` is the page's normalization
+    if core[0] == "derived" and "derive" in lx.record_verbs and " ".join(core[1:]) in lx.fields:
+        f = " ".join(core[1:])
+        fn = next((t for t in sorted(lx.terms) if t.startswith("derivation ") and re.search(
+            rf"\bto an? {re.escape(f)}\b", lx.terms[t])), None)
+        if fn:
+            return Res("derived", phrase, {"by": "derive", "field": f, "function": fn})
     # `an empty sequence for a well-formed <input> matching nothing` (Event Log Operation 16): the records answer,
     # empty, where no record matches the input; the condition is the input's, well-formed (its malformed guard
     # answers first)
@@ -603,12 +745,21 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
         if re.match(r"(of one |of two |the tasks |an? \[)", d) or "carry" in d or "EQUALS" in d:
             return Res("lookup" if ("tasks" in d or "the tasks" in d) else "derived", phrase, {"term": s, "definition": d})
         return Res("derived", phrase, {"term": s, "definition": d})
+    # `the empty materials` (Credential Operation 2, 31): a Term's plural, the set of what the Term defines (Term empty
+    # material: `material that is absent OR of size zero ...`), as IS IN compares a value with it
+    if s.endswith("s") and s[:-1] in lx.terms and not lx.terms[s[:-1]].startswith(("the ", "of ")):
+        return Res("derived", phrase, {"term": s[:-1], "definition": lx.terms[s[:-1]], "set": True})
     # a set or one record: "a task in the active set of the list id the call carries",
     # "EVERY task carrying the list id", "a pending task", "the tasks"
     if core[0] in (lx.record, lx.records) or (len(core) > 1 and core[1] in (lx.record, lx.records)):
         j = core.index(lx.record) if lx.record in core else core.index(lx.records)
         adj = core[:j]
         rest = core[j + 1:]
+        # `EVERY matching credential` (Credential Operation 51): the records a structured input matches, where the
+        # input's Term says when a record matches it (Term filter), as Session's `EVERY session the filter matches`
+        if adj == ["matching"] and not rest and (x := next((i for i in sorted(inputs) if
+                                                            f"a {lx.record} matches a {i}" in (lx.terms.get(i) or "")), None)):
+            return Res("lookup", phrase, {"record": lx.record, "every": True, "matches input": x})
         filt: dict = {}
         for a in adj:
             if a in lx.members:
@@ -831,6 +982,32 @@ def resolve_pred(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     if sub in inputs and f"a {lx.record} matches a {sub}" in (lx.terms.get(sub) or "") \
             and (ws[2] == "names" or ws[2] == "carries"):
         return Res("predicate", phrase, {"predicate": "term clause", "input": sub, "term": sub, "clause": " ".join(ws[2:])})
+    # the seam's functions (Credential Operation 4, 22, 23, 66, 67, 68): whether the deployment declares one for the
+    # value the call carries, what it answers, and its refusal
+    if "names" in ws and ws[ws.index("names") + 1:ws.index("names") + 2] == ["no"] \
+            and (fn := seam_fn(ws[ws.index("names") + 2:], lx)):
+        return Res("predicate", phrase, {"predicate": "declares", "negated": True, "function": fn,
+                                         "for": resolve(ws[:ws.index("names")], lx, acts).__dict__})
+    if "refuses" in ws and (fn := seam_fn(ws[:ws.index("refuses")], lx)):
+        return Res("predicate", phrase, {"predicate": "refuses", "function": fn,
+                                         "of": resolve(ws[ws.index("refuses") + 1:], lx, acts).__dict__})
+    if "answers" in ws and (fn := seam_fn(ws[:ws.index("answers")], lx)) and len(ws) == ws.index("answers") + 3 \
+            and ws[-2] in ("a", "an", "no") and re.search(rf"\b{re.escape(ws[-1])}e?s\b", lx.terms[fn]):
+        return Res("predicate", phrase, {"predicate": "answers", "function": fn, "answer": ws[-1],
+                                         "negated": ws[-2] == "no"})
+    # `a credential beside the credential id is effective-active for the pair` (Credential Operation 65): another
+    # record than the one the key addresses, holding a Term of the page for the pair
+    if (m := re.fullmatch(rf"an? {re.escape(lx.record)} beside the {re.escape(lx.key)} is ([a-z-]+) for the ([a-z ]+)",
+                          phrase)) and f"{m.group(1)} {lx.record}" in lx.terms and m.group(2) in lx.terms:
+        return Res("predicate", phrase, {"predicate": "exists", "record": lx.record, "term": f"{m.group(1)} {lx.record}",
+                                         "for": m.group(2), "except": "addressed"})
+    # `the pair has no effective-active credential` (Credential Operation 19), as `no effective-active credential
+    # EXISTS for the pair` (Operation 18) reads
+    if "has" in ws and ws[ws.index("has") + 1:ws.index("has") + 2] in (["no"], ["a"], ["an"]) \
+            and " ".join(ws[ws.index("has") + 2:]) in lx.terms and " ".join(strip_det(ws[:ws.index("has")])[0]) in lx.terms:
+        i = ws.index("has")
+        return Res("predicate", phrase, {"predicate": "exists", "negated": ws[i + 1] == "no",
+                                         "term": " ".join(ws[i + 2:]), "for": " ".join(strip_det(ws[:i])[0])})
     raise Stop(phrase, "a predicate no declared word reads")
 
 
@@ -948,6 +1125,45 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
                 else:
                     raise Stop(extra, "record: no reading of this clause")
             return out
+    if v == "record" and o in (["a", "field"], ["any", "field"]):
+        # `[Verify] MUST NOT record a field` (Credential Operation 26, 54): a frame over every field of every record, so
+        # the action writes nothing
+        return [Res("fields", phrase, {"record": lx.record, "every": True, "any": True})]
+    if v == "record" and acts:
+        # `An admitted register MUST record principal reference and credential type`, `... record revoked by reference,
+        # reason as revocation reason and now as revocation instant`, `... record no expiry instant` (Credential
+        # Operation 10, 43, 71): where the object does not resolve whole, a list of values, each into the field of the
+        # action's record that holds it, or a field left without a value
+        on = None
+        if "on" in o[1:] and (rl := role_of(o[len(o) - o[::-1].index("on"):], lx, acts)):
+            # `record a supplied expiry instant on the successor` (Credential Operation 61, 62, 72): into the record in
+            # the role
+            on, o = rl, o[:len(o) - 1 - o[::-1].index("on")]
+            out = effect_object("record", o, lx, acts)
+            return [Res(x.shape, x.text, {**x.detail, "on": on, **({"which": on["which"]} if x.shape == "field" else {})})
+                    for x in out]
+        if "carrying" in o and (rl := role_of(o[:o.index("carrying")], lx, acts)):
+            # `record a successor credential carrying the prior credential's pair` (Credential Operation 35)
+            k = o.index("carrying")
+            return [Res("lookup", " ".join(o[:k]), {"record": lx.record, "new": True, **rl}),
+                    resolve(o[k + 1:], lx, acts)]
+        if not (o[:1] == ["no"] and " ".join(o[1:]) in lx.fields):
+            try:
+                return [resolve(o, lx, acts)]
+            except Stop:
+                pass
+        items = [x.split() for x in re.split(r"\s+(?:,|and|AND)\s+", phrase)]
+        vals = []
+        for x in items:
+            if x[:1] == ["no"] and " ".join(x[1:]) in lx.fields:
+                vals.append(Res("field", " ".join(x), {"record": lx.record, "field": " ".join(x[1:]),
+                                                       "which": "addressed", "absent": True}))
+                continue
+            val = as_field(resolve(x, lx, acts), lx)
+            if held_field(val, lx) not in lx.fields:
+                raise Stop(" ".join(x), f"record: no field of {lx.record!r} holds it")
+            vals.append(val)
+        return vals
     if v == "take out":
         ws = [w for w in o if w != "out"]
         states = []
@@ -1040,6 +1256,19 @@ def subject_actions(ws: list[str], lx: Lexicon) -> list[Action]:
     # entry says a writing action answers (Storage Failure)
     if not names and strip_det(ws)[0] == ["writing", "action"] and lx.writing:
         return [a for a in lx.actions.values() if lx.writing in a.refuses]
+    # `An admitted register MUST record ...` (Credential Operation 9 to 16, 35 to 41, 58 to 62): the action named by its
+    # signature, an admitted call being a successful one (Execution Contract Read 4; the bracket marker is reader sugar,
+    # GRACE-lang Term locked forms)
+    if not names and len(ws) >= 3 and ws[0].lower() in ("a", "an") and ws[1] == "admitted":
+        sig = "_".join(ws[2:])
+        hit = [a for a in lx.actions.values() if a.sig == sig]
+        if len(hit) == 1:
+            return hit
+    # `A proceeding verify`, `a transitioning write` (Credential Operation 21, 27): a Term of the page that names the
+    # actions it covers (Term proceeding verify: `a [Verify] call whose pair ...`; Term transitioning write: `[Rotate] |
+    # [Revoke] — ...`)
+    if not names and (t := " ".join(strip_det(ws)[0])) in lx.terms and t not in ("records", "record verbs"):
+        names = [n for n in re.findall(r"\[([^\]]+)\]", lx.terms[t].split(" — ")[0]) if n in lx.actions]
     return [lx.actions[n] for n in names if n in lx.actions]
 
 
@@ -1048,11 +1277,16 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
     shapes: list[Res] = []
     acts: list[Action] = []
 
+    answering: list[str] = []
+
     def subj(n):
         nonlocal acts
         if n[0] == "SAtom":
             ws = words_of(n[1])
             acts = subject_actions(ws, lx)
+            # `A [Verify] answering verified` (Credential Operation 84): the answer the rule speaks of
+            if "answering" in ws and ws[ws.index("answering") + 1:] and ws[-1] in lx.members:
+                answering.append(ws[-1])
             if not acts:
                 shapes.append(Res("actor", " ".join(ws)))
         else:
@@ -1134,9 +1368,12 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
         v = decode(verb)
         # `... ONLY IF <condition>` (Permissions Operation 17): the tail's condition, which the answer needs
         tl = rest[0] if rest else None
+        before: list[list[str]] = []
         while isinstance(tl, list) and tl[0] == "ConsTail":
             if isinstance(tl[1], list) and tl[1][0] == "TOnlyIf":
                 only_if.append(cond(tl[1][1]))
+            if isinstance(tl[1], list) and tl[1][0] == "TBefore":
+                before.append(words_of(tl[1][1]))
             tl = tl[2]
         if isinstance(obj, list) and obj[0] in ("OAnd", "OOr") and v == "answer":
             shapes.append(Res("effect", v, {"modal": modal, "verb": v}))
@@ -1247,6 +1484,101 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
             shapes.append(Res("effect", v, {"modal": modal, "verb": v, "seam": True}))
             shapes.append(Res(obj.shape, obj.text, {**obj.detail, **extra}))
             return
+        own = v in lx.record_verbs and v not in lx.effect_verbs
+        if own and v == "retain" and modal == "MustNot" and o:
+            # `[Register] MUST NOT retain credential material beyond the verifier` (Credential Operation 17, 25, 64): the
+            # page's own verb in its sense (the note to Closed vocabulary 35), a frame: the input lands in no field,
+            # the value named after `beyond` (what the page derives from it) alone being kept
+            ws, extra = list(o), {}
+            if "beyond" in ws:
+                i = ws.index("beyond")
+                extra["beyond"] = as_field(resolve(ws[i + 1:], lx, acts), lx).__dict__
+                ws = ws[:i]
+            obj = resolve(ws, lx, acts)
+            if obj.shape != "input":
+                raise Stop(phrase_of(o), "retain: the frame's object is no input of the action")
+            shapes.append(Res("effect", v, {"modal": modal, "verb": v, "frame": True}))
+            shapes.append(Res(obj.shape, obj.text, {**obj.detail, **extra}))
+            return
+        per = []
+        tl2 = rest[0] if rest else None
+        while isinstance(tl2, list) and tl2[0] == "ConsTail":
+            if isinstance(tl2[1], list) and tl2[1][0] == "TPer":
+                per.append(words_of(tl2[1][1]))
+            tl2 = tl2[2]
+        if own and v == "check" and modal == "Must" and "against" in o:
+            # `A proceeding verify MUST check the presented material against the recorded verifier PER the credential
+            # type's check function` (Credential Operation 21), `... check against the credential carrying the latest
+            # ...` (Operation 70): the page's own verb, a call to the seam's function, what is checked, against what,
+            # and by which function
+            i = o.index("against")
+            shapes.append(Res("effect", v, {"modal": modal, "verb": v, "seam": True}))
+            if o[:i]:
+                shapes.append(resolve(o[:i], lx, acts))
+            target = resolve(o[i + 1:], lx, acts)
+            shapes.append(Res(target.shape, target.text, {**target.detail, "against": True}))
+            if per:
+                shapes.append(resolve(per[0], lx, acts))
+            return
+        if own and v == "distinguish" and modal == "MustNot" and o[:4] == ["the", "reasons", "for", "which"]:
+            # `[Verify] MUST NOT distinguish the reasons for which the pair has no effective-active credential`
+            # (Credential Operation 19): the page's own verb, a frame: one answer, whatever makes the clause hold
+            shapes.append(Res("effect", v, {"modal": modal, "verb": v, "frame": True}))
+            shapes.append(resolve_pred(o[4:], lx, acts))
+            return
+        if v == "carry" and answering and modal == "Must":
+            # `A [Verify] answering verified MUST carry the principal reference AND then the credential id of the
+            # credential Operation 70 checks against` (Credential Operation 84): the values the answer carries, in order
+            items = [x.split() for x in re.split(r"\s*,\s*", " ".join(o)) if x.strip()]
+            vals = []
+            for x in items:
+                x = x[1:] if x[:1] == ["then"] else x
+                # (the grammar keeps a cited rule's name, not its number: the page's own sentence gives the number)
+                if (m := re.fullmatch(rf"the ([a-z ]+?) of the {re.escape(lx.record)} ([A-Z][A-Za-z ]*?) checks against",
+                                      " ".join(x))) and m.group(1) in lx.fields \
+                        and (n := re.search(rf"of the {re.escape(lx.record)} ({re.escape(m.group(2))} \d+) checks against",
+                                            lx.text)):
+                    vals.append(Res("field", " ".join(x), {"record": lx.record, "field": m.group(1), "which": "checked",
+                                                           "by rule": n.group(1)}).__dict__)
+                else:
+                    vals.append(resolve(x, lx, acts).__dict__)
+            shapes.append(Res("effect", v, {"modal": modal, "verb": v}))
+            shapes.append(Res("member", answering[0], {"member": answering[0], "carries": vals}))
+            return
+        if own and v == "check" and modal == "MustNot" and o and before:
+            # `[Verify] MUST NOT check presented material BEFORE the window reading` (Credential Operation 20): the page's
+            # own verb, a frame on the order of the action's steps (GRACE-lang forbidden-before): the input goes to the
+            # seam's check only once the named reading is taken
+            obj = resolve(o, lx, acts)
+            shapes.append(Res("effect", v, {"modal": modal, "verb": v, "seam": True, "frame": True}))
+            shapes.append(Res(obj.shape, obj.text, {**obj.detail, "before": resolve(before[0], lx, acts).__dict__}))
+            return
+        if own and v == "order" and modal == "Must" and (m := re.fullmatch(
+                rf"the answer by ([a-z ]+?) , earliest first , and two {re.escape(lx.records)} sharing an? \1 by "
+                rf"([a-z ]+?) ascending", phrase_of(o))) and m.group(1) in lx.fields and m.group(2) in lx.fields:
+            # `[Read] MUST order the answer by registration instant, earliest first, and two credentials sharing a
+            # registration instant by credential id ascending` (Credential Operation 69): the page's own verb, the order
+            # of the records the action answers, as Session Operation 64's `in ... order` (Execution Contract Read 5)
+            shapes.append(Res("effect", v, {"modal": modal, "verb": v}))
+            shapes.append(Res("order", phrase_of(o), {"record": lx.record, "by": [m.group(1), m.group(2)],
+                                                      "ascending": True}))
+            return
+        if own and v == "assign" and modal == "Must" and o:
+            # `An admitted register MUST assign a fresh credential id` (Credential Operation 9): the page's own verb, the
+            # record's key given the value a Term of the page names (Term fresh credential id: the id material the
+            # seam supplies, Identity 2)
+            extra = {}
+            k = next((k for k in range(1, len(o)) if role_of(o[:k], lx, acts) and not role_of(o[:k + 1], lx, acts)), None)
+            if k:
+                # `assign the successor a fresh credential id` (Credential Operation 58): the record in the role first
+                extra, o = {"on": role_of(o[:k], lx, acts)}, o[k:]
+            obj = resolve(o, lx, acts)
+            obj = Res(obj.shape, obj.text, {**obj.detail, **extra})
+            if held_field(obj, lx) != lx.key and not (obj.detail.get("term") or "").endswith(lx.key):
+                raise Stop(phrase_of(o), f"assign: {obj.text!r} is not the record's key {lx.key!r}")
+            shapes.append(Res("effect", v, {"modal": modal, "verb": v}))
+            shapes.append(Res(obj.shape, obj.text, {**obj.detail, "as": lx.key}))
+            return
         if v == "erase" and v in lx.record_verbs and v not in lx.effect_verbs \
                 and o[:4] == ["EVERY", "version", "of", "the"] and o[4:] == [lx.record]:
             # `[Destroy] MUST erase EVERY version of the profile` (Profile 6): the page's own verb in its sense, the
@@ -1306,6 +1638,10 @@ def rule_kind(label: str, tree, lx: Lexicon) -> str:
     # `A revoked grant MUST carry revocation instant`, the effects that write it being the actions' own rules
     if subj and subj[0] == "SAtom" and label.rsplit(" ", 1)[0] == "State" \
             and strip_det([w for w in words_of(subj[1]) if w != "EVERY"])[0][:1] == [lx.record]:
+        return "contract"
+    # a rule addressed to the deployment or the host, an action named only in what follows (Credential External check
+    # 12, `A deployment needing [Read] confirmed to an authorized caller MUST read ...`): contract, as the docstring says
+    if subj and subj[0] == "SAtom" and strip_det(words_of(subj[1]))[0][:1] in (["deployment"], ["host"]):
         return "contract"
     if subj and subj[0] == "SAtom" and subject_actions(words_of(subj[1]), lx):
         return "code"

@@ -157,6 +157,8 @@ def predicate(lx: R.Lexicon, body: str, edit_action: str | None, run: dict | Non
         return pp
     if (sp := session_predicate(lx, body)) is not None:
         return sp
+    if (cp := credential_predicate(lx, body)) is not None:
+        return cp
     del cond, edit_action
     raise Stop(f"a Check in no form: {body!r}")
 
@@ -220,6 +222,117 @@ def session_predicate(lx: R.Lexicon, body: str) -> str | None:
                 f"new Set(vs.map((v) => JSON.stringify(v[f]))).size > 1))")
     if m := re.match(rf"^no {rec} with two committed versions whose {re.escape(lx.state_proj)} EQUALS (?P<m>{M})$", body):
         return f"firstBad(h.versionsByKey(), (vs) => vs.filter((v) => v.{sf}.tag === {json.dumps(m['m'])}).length > 1)"
+    return None
+
+
+def set_fields(lx: R.Lexicon, term: str) -> list[str]:
+    """A Term's value set whose members are the record's fields (Credential's `terminal field = rotation instant | ...`,
+    `property = principal reference | ...`), as JS field names."""
+    m = re.search(rf"(?:^|\. ){re.escape(term)} = ([^.]+)\.", lx.terms.get("value sets", ""))
+    fs = [x.strip() for x in m.group(1).split("|")] if m else []
+    if not fs or any(f not in lx.fields for f in fs):
+        raise Stop(f"Term {term}: no value set of the record's fields")
+    return [cf(lx, f) for f in fs]
+
+
+def credential_predicate(lx: R.Lexicon, body: str) -> str | None:
+    """Credential's Checks (unit `build: Credential lowers by form`, sitting 9), in the harness's idioms. A Check no
+    call sequence can break answers `LISTED: <why>`: a rule on how an auditor reads, or one the record's or the
+    answer's type holds (no field carries the thing)."""
+    rec, recs, F = re.escape(lx.record), re.escape(lx.records), alt(lx.fields)
+    M = alt(m for m, of in lx.members.items() if of == lx.state)
+    sf = T.lower_camel(lx.state_proj)
+    key = cf(lx, lx.key)
+    if re.match(rf"^An auditor MUST read [a-z-]+ from the [a-z ]+ rather than from the stored {re.escape(lx.state_proj)}$", body):
+        return "LISTED: a rule on how an auditor reads"   # Check 1.2: which value the auditor reads, no state of the store
+    if (m := re.match(rf"^An auditor MUST reconstruct EVERY {rec} of one (?P<t>[a-z]+) from the database$", body)) \
+            and m["t"] in lx.terms and re.search(rf"^Identity \d+: The atom MUST NOT identify an? {rec} by the "
+                                                 rf"{re.escape(m['t'])}\.$", lx.text, re.M):
+        # Check 9.1: each credential of a pair is its own record (the atom identifies none by the pair), so the database
+        # holds every one; no call sequence can merge two
+        return f"LISTED: held by the key, each {lx.record} its own record, none identified by the {m['t']}"
+    if (m := re.match(rf"^An auditor MUST reproduce an? \[(?P<a>[^\]]+)\] answer's (?P<f>[a-z ]+) from the {rec} and a "
+                      rf"clock the auditor supplies$", body)) and m["a"] in lx.actions \
+            and (tm := re.match(r"([a-z-]+) where the [a-z]+ reads ([a-z]+), and the stored ([a-z ]+) otherwise",
+                                lx.terms.get(m["f"], ""))) \
+            and (w := re.match(rf"the window reading of an? ([a-z-]+) {rec} whose ([a-z ]+?) DOES NOT EQUAL blank and now "
+                               rf"DOES NOT PRECEDE \2\b", lx.terms.get(tm.group(2), ""))):
+        # Check 2.3: Read's effective status against the Term's, from the stored record and the auditor's clock
+        fn, fld, ex = T.lower_camel(lx.actions[m["a"]].sig), cf(lx, m["f"]), cf(lx, w.group(2))
+        return (f"(async () => {{ const now = \"2026-12-25T12:00:00Z\"; const r: any = await FNS[{json.dumps(fn)}](rt, {{ now, "
+                f"{T.lower_camel(lx.records)}: h.records() }}, {{}}); if (r.tag !== \"right\") return \"the read refused\"; "
+                f"return firstBad(r.value.answer, (x: any) => {{ const t = h.store.get(x.{key}); "
+                f"const lapsed = t.{sf}.tag === {json.dumps(w.group(1))} && present(t.{ex}) && "
+                f"!(rt.instantKey(now) < rt.instantKey(val(t.{ex}))); "
+                f"return x.{fld} !== (lapsed ? {json.dumps(tm.group(1))} : t.{sf}.tag); }}); }})()")
+    if (m := re.match(rf"^no {rec} carrying an? (?P<f>[a-z ]+)$", body)) and m["f"] not in lx.fields:
+        return f"LISTED: held by the type, no field of the {lx.record} carries a {m['f']}"
+    if (m := re.match(rf"^no (?P<f>[a-z ]+?)(?: beyond the (?P<k>{F}))? in an? {rec}$", body)) and m["f"] not in lx.fields:
+        return f"LISTED: held by the type, no field of the {lx.record} carries {m['f']}"
+    if (m := re.match(r"^no (?P<f>[a-z ]+) in an? \[(?P<a>[^\]]+)\] answer$", body)) and m["a"] in lx.actions:
+        return f"LISTED: held by the type, [{m['a']}]'s answer type holds no {m['f']}"
+    if m := re.match(rf"^no {rec} storing (?P<x>[a-z-]+) as an? {re.escape(lx.state_proj)}$", body):
+        return f"firstBad(h.records(), (t) => t.{sf}.tag === {json.dumps(m['x'])})"
+    if m := re.match(rf"^an? (?P<f>{F}) that DOES NOT EQUAL blank on EVERY (?P<m>{M}) {rec}$", body):
+        f = cf(lx, m["f"])
+        return (f"firstBad(h.records(), (t) => t.{sf}.tag === {json.dumps(m['m'])} && "
+                f"!(present(t.{f}) && String(val(t.{f})).trim() !== \"\"))")
+    if m := re.match(rf"^an? (?P<f>{F}) naming an? {rec} on EVERY (?P<m>{M}) {rec}$", body):
+        f = cf(lx, m["f"])
+        return (f"firstBad(h.records(), (t) => t.{sf}.tag === {json.dumps(m['m'])} && "
+                f"!(present(t.{f}) && h.store.has(val(t.{f}))))")
+    if (m := re.match(rf"^EVERY (?P<m>{M}) {rec}'s successor carrying the (?P=m) {rec}'s (?P<t>[a-z ]+)$", body)) \
+            and (pm := re.match(r"([a-z ]+?) and ([a-z ]+?) together\b", lx.terms.get(m["t"], ""))):
+        succ = cf(lx, f"successor {lx.record} id")
+        fs = json.dumps([cf(lx, f) for f in pm.groups()])
+        return (f"firstBad(h.records(), (t) => {{ if (t.{sf}.tag !== {json.dumps(m['m'])}) return false; "
+                f"const n = present(t.{succ}) ? h.store.get(val(t.{succ})) : undefined; "
+                f"return !n || {fs}.some((f: string) => JSON.stringify(n[f]) !== JSON.stringify(t[f])); }})")
+    if m := re.match(rf"^no {rec} leaving an? (?P<t>[a-z ]+) across two committed versions of the {rec}$", body):
+        vs_ = [x.strip() for x in re.split(r"\|", (re.search(rf"(?:^|\. ){re.escape(m['t'])} = ([^.]+)\.",
+                                                           lx.terms.get("value sets", "")) or [None, ""])[1]) if x.strip()]
+        if not vs_ or any(lx.members.get(x) != lx.state for x in vs_):
+            raise Stop(f"Term {m['t']}: no set of the state's members")
+        return (f"firstBad(h.versionsByKey(), (vs) => {{ const i = vs.findIndex((v) => {json.dumps(vs_)}.includes(v.{sf}.tag)); "
+                f"return i >= 0 && vs.slice(i + 1).some((v) => v.{sf}.tag !== vs[i].{sf}.tag); }})")
+    if m := re.match(rf"^no (?P<t>[a-z ]+) on an? (?P<m>{M}) {rec}$", body):
+        fs = json.dumps(set_fields(lx, m["t"]))
+        return (f"firstBad(h.records(), (t) => t.{sf}.tag === {json.dumps(m['m'])} && "
+                f"{fs}.some((f: string) => present(t[f])))")
+    if m := re.match(rf"^EVERY {rec}'s (?P<t>[a-z]+?)(?P<pl>ies|s) unchanged across EVERY committed version of the {rec}$",
+                     body):
+        fs = json.dumps(set_fields(lx, m["t"] + ("y" if m["pl"] == "ies" else "")))
+        return (f"firstBad(h.versionsByKey(), (vs) => {fs}.some((f: string) => "
+                f"new Set(vs.map((v) => JSON.stringify(v[f]))).size > 1))")
+    if m := re.match(rf"^EVERY (?P<t>[a-z ]+) an? {rec} carries unchanged across EVERY committed version of the {rec} "
+                     rf"carrying the field$", body):
+        fs = json.dumps(set_fields(lx, m["t"]))
+        return (f"firstBad(h.versionsByKey(), (vs) => {fs}.some((f: string) => "
+                f"new Set(vs.filter((v) => present(v[f])).map((v) => JSON.stringify(v[f]))).size > 1))")
+    if m := re.match(rf"^EVERY (?P<m>{M}) {rec}'s fields beside (?P<fs>.+) unchanged across EVERY committed version of "
+                     rf"the {rec}$", body):
+        keep = [x.strip() for x in re.split(r",\s*|\s+and\s+|\s+AND\s+", m["fs"]) if x.strip()]
+        if any(f not in lx.fields for f in keep):
+            raise Stop(f"{keep}: not all fields of the page")
+        others = json.dumps([cf(lx, f) for f in lx.fields if f not in keep and f not in lx.field_of])
+        return (f"firstBad(h.versionsByKey(), (vs) => vs[vs.length - 1].{sf}.tag === {json.dumps(m['m'])} && "
+                f"{others}.some((f: string) => new Set(vs.map((v) => JSON.stringify(v[f]))).size > 1))")
+    if (m := re.match(rf"^a read with no filter answering EVERY {rec} with a committed version$", body)) \
+            and "Read" in lx.actions:
+        fn = T.lower_camel(lx.actions["Read"].sig)
+        return (f"(async () => {{ const r: any = await FNS[{json.dumps(fn)}](rt, {{ now: \"2026-11-30T12:00:00Z\", "
+                f"{T.lower_camel(lx.records)}: h.records() }}, {{}}); if (r.tag !== \"right\") return \"the read refused\"; "
+                f"return firstBad(h.records(), (t) => !r.value.answer.some((x: any) => x.{key} === t.{key})); }})()")
+    if (m := re.match(rf"^no two (?P<c>[a-z-]+ {rec})s sharing a (?P<t>[a-z]+), at a settled reading the auditor supplies$",
+                      body)) and (cm := GT.class_term(lx, m["c"])) \
+            and (pm := re.match(r"([a-z ]+?) and ([a-z ]+?) together\b", lx.terms.get(m["t"], ""))):
+        win = re.search(r"whose ([a-z ]+?) EQUALS blank, OR now PRECEDES \1\.?$", lx.terms.get(cm.group(3), ""))
+        ex = cf(lx, win.group(1))
+        fs = json.dumps([cf(lx, f) for f in pm.groups()])
+        return (f"firstBad(h.snaps, (s) => {{ const at = rt.instantKey(s.now); const live = s.records.filter((t: any) => "
+                f"t.{sf}.tag === {json.dumps(cm.group(2))} && (!present(t.{ex}) || at < rt.instantKey(val(t.{ex})))); "
+                f"const ks = live.map((t: any) => JSON.stringify({fs}.map((f: string) => t[f]))); "
+                f"return new Set(ks).size !== ks.length; }})")
     return None
 
 
@@ -409,6 +522,11 @@ def pools(lx: R.Lexicon, text: str, grp: dict, res: dict, run: dict | None = Non
                 k = next(iter(good))
                 per[i] = {"vals": [good, bad, {k: [1]}, {k: [2, 3]}], "kinds": []}
                 continue
+            if i in act.optional and any(f.endswith(" instant") and pj == i.replace(" ", "_") for f, pj in lx.fields.items()):
+                # an optional instant the call may supply (Credential's expiry): a later instant, none (the default
+                # takes its place), a past one (refused), and a malformed one
+                per[i] = {"vals": [GT.LATER, GT.LATER, "  ", GT.T0, GT.MALFORMED], "kinds": []}
+                continue
             for _, r in guards:
                 try:
                     for a in (a for conj in GT.disjuncts(r["cond"]) for a in conj):
@@ -463,7 +581,7 @@ def pools(lx: R.Lexicon, text: str, grp: dict, res: dict, run: dict | None = Non
 
 def harness(lx: R.Lexicon, ps: dict, edit_action: str | None, desc_field: str | None,
             creator: str | None = None, seam: dict | None = None, rows: list | None = None,
-            run: dict | None = None, calls: bool = False, snaps: bool = False) -> str:
+            run: dict | None = None, calls: bool = False, snaps: bool = False, awaits: bool = False) -> str:
     if run:
         return run_harness(lx, ps, run)
     key = cf(lx, lx.key)
@@ -492,8 +610,22 @@ def harness(lx: R.Lexicon, ps: dict, edit_action: str | None, desc_field: str | 
     # the store after each step, with the step's instant, where a Check reads past readings (h.snaps)
     snaps_field = " snaps: any[] = [];" if snaps else ""
     snaps_step = "\n    h.snaps.push({ now: inj.now, records: h.records() });" if snaps else ""
+    is_creator = f"{json.dumps(creator)}.includes(name)" if isinstance(creator, list) else f"name === {json.dumps(creator)}"
+    # where several actions create (Credential's Register and Rotate, whose write list also holds the prior credential),
+    # a create is a record written under the key the host allocated for the call
+    new_only = f" && w.value.{key} === inj.allocated{T.camel(lx.record)}Id" if isinstance(creator, list) else ""
+    # the deployment's functions the host runs at the seam (Credential's derivation and check functions): mostly the
+    # admitting answer, with each other answer drawn now and then, so the sequences reach both arms
+    fn_inj = ""
+    for t, (k, f) in sorted(GT.seam_fns(lx).items()):
+        if k == "derive":
+            fn_inj += (f", {T.lower_camel(t)}: {{ tag: pick([\"derived\", \"derived\", \"derived\", \"refused\", "
+                       f"\"noFunction\"]) }}, {T.lower_camel('derived ' + f)}: `v${{next}}`")
+        else:
+            fn_inj += (f", {T.lower_camel(t)}: (_v: unknown) => ({{ tag: pick([\"match\", \"match\", \"noMatch\", "
+                       f"\"refused\"]) }})")
     creates_step = (f"""
-    if (name === {json.dumps(creator)}) for (const w of r.value.writes) if (w.tag === "record") {{
+    if ({is_creator}) for (const w of r.value.writes) if (w.tag === "record"{new_only}) {{
       const k = w.value.{key}; h.creates.set(k, (h.creates.get(k) ?? 0) + 1 + (h.versions.has(k) || h.deleted.has(k) ? 1 : 0)); }}""" if creator else "")
     return f"""
 // -- the property harness: seeded call sequences over an applied store (gen_checks.py) --
@@ -524,7 +656,7 @@ async function run(seed: number, steps: number, checks: ((h: History) => string 
       return {x_arg};
     }});
     const inj = {{ now: new Date(t0 + s * 60000).toISOString().replace(".000Z", "Z"), allocated{T.camel(lx.record)}Id: `n${{next}}`,
-      {lx.records}: h.records(){x_inj} }};
+      {lx.records}: h.records(){x_inj}{fn_inj} }};
     const r: any = await FNS[a.fn](rt, inj, ...args);{x_call}
     if (r.tag !== "right") continue;{creates_step}
     if (r.value.writes.some((w: any) => w.tag === "record" && w.value.{key} === inj.allocated{T.camel(lx.record)}Id)) next++;
@@ -541,7 +673,7 @@ async function run(seed: number, steps: number, checks: ((h: History) => string 
     }}{snaps_step}
     for (const [i, check] of checks.entries()) {{
       if (bads[i] !== null) continue;
-      const bad = check(h);
+      const bad = {"await " if awaits else ""}check(h);
       if (bad) bads[i] = `seed ${{seed}} step ${{s}} ([${{name}}] ${{JSON.stringify(args).slice(0, 120)}}): ${{bad}}`;
     }}
     if (bads.every((b) => b !== null)) break;
@@ -666,6 +798,14 @@ def gen_checks(lx: R.Lexicon, text: str, res: dict, grp: dict) -> tuple[str, lis
     m = re.search(rf"allocate the {re.escape(lx.key)} for \[(?P<a>[^\]]+)\]", text) or \
         re.search(rf"MUST NOT supply an? {re.escape(lx.key)} to \[(?P<a>[^\]]+)\]", text)   # Permissions Identity 4
     creator = m["a"] if m else None
+    if creator is None:
+        # `An admitted register MUST assign a fresh credential id`, `... rotate MUST assign the successor a fresh
+        # credential id` (Credential Operation 9, 58): every action whose rules assign the key creates a record
+        made = [a for a in lx.actions if any(
+            sh and sh[0]["shape"] == "effect" and sh[0]["detail"].get("verb") == "assign"
+            and any((x.get("detail") or {}).get("as") == lx.key for x in sh[1:])
+            for e in grp[a]["effect"] for sh in [(res.get(e["label"]) or {}).get("shapes") or []])]
+        creator = made or None
     tests, stops = [], []
     # the harness calls with text inputs and injects no value the app supplies at the seam and no owner's rows: on an
     # atom that takes either (Event Log's supplied stream, its bytes), every call would refuse and a Check would hold
@@ -693,6 +833,9 @@ def gen_checks(lx: R.Lexicon, text: str, res: dict, grp: dict) -> tuple[str, lis
                 pred = seam_predicate(lx, b, sv, sf) or predicate(lx, body, edit_action)
             else:
                 pred = predicate(lx, body, edit_action, run)
+            if isinstance(pred, str) and pred.startswith("LISTED: "):
+                tests.append(f"// no test of its own: {label}, {pred[len('LISTED: '):]} ({body})\n")
+                continue
             if pred == "LISTED":
                 tests.append(f"// no test of its own: {label}, held by the key: the store keeps one record for each "
                              f"{run['gkey']} and {run['item']} (Identity of the {lx.record}), so a call sequence cannot "
@@ -708,5 +851,6 @@ def gen_checks(lx: R.Lexicon, text: str, res: dict, grp: dict) -> tuple[str, lis
     uses_creates = any("h.creates" in t for t in tests)
     return (harness(lx, ps, edit_action, desc_field, creator if uses_creates else None,
                     sup if sv else None, rows if sv else None, run, calls=any("h.calls" in t for t in tests),
-                    snaps=any("h.snaps" in t for t in tests)) + "\n" + "\n".join(tests),
+                    snaps=any("h.snaps" in t for t in tests),
+                    awaits=any("await FNS[" in t for t in tests)) + "\n" + "\n".join(tests),
             stops, len(tests))
