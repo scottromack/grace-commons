@@ -106,6 +106,20 @@ PIECES = [
      "own token digest is carried, so the runtime digests nothing"),
     ("invitationFilterMatches", "Invitation: Term filter; Operation 42, 44",
      "a lowering of Term filter's cases to a record type and a predicate on the invitation"),
+    ("inRecognizedKinds", "Erasure Tombstone: Term recognized kinds; Operation 7",
+     "a set read from the deployment's declarations, the page's two kinds and every kind the deployment declares"),
+    ("patternNameCap", "Erasure Tombstone: Term pattern name cap; Operation 8, 14, 19",
+     "a bound read from the deployment's declarations, at the page's default (128 code points)"),
+    ("referenceCap", "Erasure Tombstone: Term reference cap; Operation 9, 14; Term continuation key",
+     "a bound read from the deployment's declarations, at the page's default (256 code points)"),
+    ("pageSize", "Erasure Tombstone: Term page size; Operation 15",
+     "a bound read from the deployment's declarations, at the page's default (1,000 erasure tombstones)"),
+    ("isMalformedInstant", "Erasure Tombstone: Term window start, Term window end; Operation 27",
+     "a lowering of `malformed where it is not an instant` to the runtime layer's instant parse"),
+    ("isMalformedContinuationKey", "Erasure Tombstone: Term continuation key; Operation 26",
+     "a lowering of Term continuation key's malformed clause to a record type (instant, destroyed id) and a predicate on it"),
+    ("listingKeyAfter", "Erasure Tombstone: Term listing key; Term matching erasure tombstone; Operation 15, 16",
+     "a lowering of Term listing key's order (instant, then id by code point) to a comparison"),
 ]
 
 

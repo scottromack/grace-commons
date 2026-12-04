@@ -725,7 +725,7 @@ def clause_forms(c: Case):
         (rf"an? {rec} carries the {KEY}", lambda m: [carries_that]),
         (r"any call", lambda m: [lambda k: None]),
         (rf"(?P<m>{M})", lambda m: [state(m["m"].lower())]),
-    ] + notification_clause_forms(c) + assignment_clause_forms(c)
+    ] + notification_clause_forms(c) + assignment_clause_forms(c) + pair_clause_forms(c)
 
 
 def assignment_clause_forms(c: Case) -> list:
@@ -804,6 +804,185 @@ def assignment_clause_forms(c: Case) -> list:
         (rf"{rec} (?P<m>{alt(states)})", lambda m: [in_state(m["m"])]),
         (r"any task reference", lambda m: [any_value]),
         (r"in any status", lambda m: [in_state(x) for x in states]),
+    ]
+
+
+def pair_keyed(w) -> bool:
+    """A key of two parts, each an input, no run (Erasure Tombstone's destroyed pattern and destroyed id)."""
+    return not w.key and not w.run and len(w.keys) == 2 and all(
+        any(p in a.inputs for a in w.lx.actions.values()) for p in w.keys)
+
+
+def pair_instant(lx) -> str | None:
+    """The instant field a listing orders and windows by (Term listing key: `the destruction instant paired with ...`)."""
+    m = re.match(rf"(?:the|an? {re.escape(lx.record)}'s) ([a-z ]+? instant) paired with", lx.terms.get("listing key", ""))
+    return m.group(1) if m and m.group(1) in lx.fields else None
+
+
+def pair_clause_forms(c: Case) -> list:
+    """Erasure Tombstone's case cells (unit `build: Erasure Tombstone lowers by form`): the pair named together (`the
+    pair`, both key parts), a field list the guards refuse as alternatives, and a listing's pattern, window and optional
+    continuation key, each world with its expected page (k.listing)."""
+    lx, act, w = c.lx, c.act, c.w
+    if not pair_keyed(w):
+        return []
+    rec = re.escape(lx.record)
+    a_, b_ = w.keys
+    strs = [i for i in act.inputs if not GT.instant_term(lx, i) and not GT.paired_term(lx, i)]
+    kinds = {i: ks for i in act.inputs if (ks := GT.kinds_of(lx, w.text, i))}
+
+    def pair(want):
+        def mk(k):
+            if want:
+                k.w.inputs[a_], k.w.inputs[b_] = k.w.tasks[0][a_], k.w.tasks[0][b_]
+                k.that = k.w.tasks[0]
+            elif k.w.addressed() is not None:
+                # each part held by some record, never the two by one (p2 and e2): a lookup by either part alone errs
+                k.w.inputs[a_], k.w.inputs[b_] = k.w.tasks[2][a_], k.w.tasks[1][b_]
+            k.holds.append((f"{'a' if want else 'no'} {lx.record} names the pair", lambda: (k.w.addressed() is not None) == want))
+        return mk
+
+    def valid_all(k):
+        for i in act.inputs:
+            if i in strs:
+                k.set_form(i, "valid")
+
+    def recognized(k):
+        for i, ks in kinds.items():
+            k.holds.append((f"{i} recognized", lambda i=i, ks=ks: k.w.inputs[i] in ks))
+
+    def value(i, v, what):
+        def mk(k):
+            k.w.inputs[i] = v
+            k.holds.append((f"{i} {what}", lambda: k.w.inputs[i] == v))
+        return mk
+
+    def capped(i):
+        return any(GT.form(a) == "exceeds" for a in c.atoms_on(i))
+
+    def refused(ins, kinds_too):
+        out = [value(i, GT.BLANK, "blank") for i in ins]
+        out += [lambda k, i=i: k.set_form(i, "over the cap") for i in ins if capped(i)]
+        out += [value(i, GT.MALFORMED, "not a string") for i in ins]
+        if kinds_too:
+            out += [value(i, "not-a-kind", "not recognized") for i in kinds]
+        return out
+
+    inst = pair_instant(lx)
+    win = re.match(r"the half-open span from ([a-z ]+?) to ([a-z ]+?),", lx.terms.get("window", ""))
+    ck = next((i for i in act.inputs if GT.paired_term(lx, i)), None)
+    patt = next((i for i in act.inputs if i in strs), None)
+
+    def listing(how):
+        # the three records' instants apart, their order by instant unlike their order by id: (p1,e2) earlier than
+        # (p1,e1), so a listing sorted by id alone, or by instant with ties left unordered, answers wrong
+        def mk(k):
+            if not (inst and win and patt):
+                raise Stop("a listing with no listing key, window or pattern the generator reads")
+            k.w.tasks[0][inst], k.w.tasks[1][inst], k.w.tasks[2][inst] = GT.T1, GT.T0, GT.T0
+            s_, e_ = win.group(1), win.group(2)
+            k.w.inputs[patt] = "p1"
+            k.w.inputs[s_], k.w.inputs[e_] = "2026-11-01T00:00:00Z", GT.LATER
+            if ck:
+                k.w.inputs[ck] = None
+            if how == "start included":
+                k.w.inputs[s_] = GT.T1          # (p1,e1) stamped at the start: inside
+            elif how == "end excluded":
+                k.w.inputs[e_] = GT.T1          # (p1,e1) stamped at the end: outside
+            elif how == "after the continuation key":
+                k.w.inputs[ck] = {"destructionInstant": GT.T0, "destroyedId": "e2"}   # the first's key: the second only
+            elif how == "none match":
+                k.w.inputs[patt] = "p9"
+            k.listing = True
+            k.holds.append((f"a listing, {how}", lambda: True))
+        return mk
+
+    def bad_listing():
+        if not (win and patt):
+            return []
+        s_, e_ = win.group(1), win.group(2)
+        out = [lambda k: (k.w.inputs.__setitem__(s_, GT.T1), k.w.inputs.__setitem__(e_, GT.T0),
+                          k.holds.append(("the window ends before it starts", lambda: k.w.inputs[e_] < k.w.inputs[s_])))]
+        out += [value(i, v, f"{w_} {i}") for i in (s_, e_) for v, w_ in ((GT.BLANK, "blank"), ("not an instant", "malformed"))]
+        if ck:
+            out += [value(ck, dict(GT.PAIR_BAD), "malformed")]
+        out += [value(patt, GT.BLANK, "blank"), lambda k: k.set_form(patt, "over the cap"),
+                value(patt, GT.MALFORMED, "not a string")]
+        return out
+
+    return [
+        (r"a window that ends before the window starts, a blank or malformed window start or window end, a malformed "
+         r"continuation key, or a blank, over-long or non-string pattern", lambda m: bad_listing()),
+        (r"every field present", lambda m: [valid_all]),
+        (r"within its cap", lambda m: [lambda k: None]),
+        (r"a recognized kind", lambda m: [recognized] if kinds else []),
+        (rf"no {rec} for the pair", lambda m: [pair(False)]),
+        (rf"an? {rec} (?:already )?names the pair", lambda m: [pair(True)]),
+        (rf"(?:for a pair )?no {rec} names(?: the pair)?", lambda m: [pair(False)]),
+        (r"a blank field, a field over its cap, a string input that is not a string, or a kind not recognized",
+         lambda m: refused(strs, True)),
+        (r"a blank pattern or id, a pattern or id over its cap, or a pattern or id that is not a string",
+         lambda m: refused([a_, b_], False)),
+        (r"a pattern, a window, an optional continuation key",
+         lambda m: [listing(h) for h in ("the whole window", "start included", "end excluded",
+                                         "after the continuation key", "none match")]),
+    ]
+
+
+def pair_listing(k: Case) -> list[dict]:
+    """The page a listing world expects, by Term matching and Term listing key, as the page states them."""
+    lx, w = k.lx, k.w
+    inst = pair_instant(lx)
+    win = re.match(r"the half-open span from ([a-z ]+?) to ([a-z ]+?),", lx.terms.get("window", ""))
+    a_, b_ = w.keys
+    patt = next(i for i in k.act.inputs if i == a_)
+    ck = next((i for i in k.act.inputs if GT.paired_term(lx, i)), None)
+    s_, e_ = w.inputs[win.group(1)], w.inputs[win.group(2)]
+    c = w.inputs.get(ck) if ck else None
+    out = [t for t in w.tasks if t[a_] == w.inputs[patt] and s_ <= t[inst] < e_
+           and (c is None or (t[inst], t[b_]) > (c["destructionInstant"], c["destroyedId"]))]
+    return sorted(out, key=lambda t: (t[inst], t[b_]))
+
+
+def pair_answer(k: Case, s: str):
+    """Erasure Tombstone's answers: `the <record>` (the one the pair names, whole, under its tag) and the listing's page."""
+    lx, w = k.lx, k.w
+    if not pair_keyed(w):
+        return None
+    if s in k.act.answers and len(k.act.answers) == 1 and re.fullmatch(r"[a-z-]+", s) and s not in k.act.refuses:
+        # a bare word the action answers on success (Record Destruction's `answers recorded`)
+        return "right", [f"assert.equal(r.value.answer, {json.dumps(s)});"]
+    if s == f"the {lx.record}" and k.that is not None:
+        return "right", [f"assert.deepEqual(r.value.answer, {{ tag: {json.dumps(T.lower_camel(lx.record))}, "
+                         f"value: {w.ts_record(k.that)} }});"]
+    if s.startswith(f"the matching {lx.records} with the earliest listing keys") and getattr(k, "listing", False):
+        want = pair_listing(k)
+        return "right", [f"assert.deepEqual(r.value.answer, [{', '.join(w.ts_record(t) for t in want)}]);",
+                         f"assert.equal(r.value.answer.length, {len(want)});"]
+    return None
+
+
+def pair_effects(k: Case) -> list:
+    """Erasure Tombstone's Effect cells: one record lands carrying the call's inputs, its instant stamped from now."""
+    lx, w = k.lx, k.w
+    if not pair_keyed(w):
+        return []
+    rec = re.escape(lx.record)
+    inst = next((p for p in T.required_fields(w.text, lx.record) if p.endswith(" instant") and p not in k.act.inputs), None)
+
+    def lands(m):
+        out = ["assert.equal(recs.length, 1);"]
+        for i in k.act.inputs:
+            if i in lx.fields:
+                out.append(f"assert.deepEqual(recs[0].{T.lower_camel(lx.fields[i])}, {json.dumps(w.inputs[i])});")
+        return out
+    return [
+        (rf"one {rec} lands", lands),
+        (rf"(?P<f>[a-z ]+ instant) stamped from now",
+         lambda m: [f"assert.equal(recs[0].{T.lower_camel(lx.fields[m['f']])}, inj.now);"] if m["f"] == inst
+         else (_ for _ in ()).throw(Stop(f"{m['f']} stamped, not the record's own instant"))),
+        # a single call cannot show a field unchanged afterward; Invariant 1.1 holds by its Check over sequences
+        (r"no field of it changes afterward", lambda m: ["// no field of it changes afterward: Check 1.1, over seeded sequences"]),
     ]
 
 
@@ -1440,6 +1619,8 @@ def read_answer(k: Case, s: str, prev: str | None) -> tuple[str, list[str]]:
     s = strip_cites(s)
     if (ra := run_answer(k, s)) is not None:
         return ra
+    if (pa := pair_answer(k, s)) is not None:
+        return pa
     if (m := re.fullmatch(rf"every {re.escape(lx.record)} for the task, by (?P<f>[a-z ]+), earliest first, two sharing one by "
                           r"recording commit", s)) and m["f"] in lx.fields:
         # Assignment's History For: the records carrying the task, by the field rising, two sharing it in the read's
@@ -1819,6 +2000,7 @@ def read_effect(k: Case, s: str) -> list[str]:
             (r"(?P<n>[a-z]+) fields stamped", lambda m: stamped(int({"two": 2, "three": 3, "four": 4}[m["n"]]))),
             *per_noun_effects(k),
             *assignment_effects(k, me, rec_of_me),
+            *pair_effects(k),
             (rf"no {lx.record} events record", lambda m: ["assert.equal(appends.length, 0);"]),
             (rf"one {lx.record} events record (?:is )?appended for each",
              lambda m: ["assert.equal(appends.length, outs.length);"]),

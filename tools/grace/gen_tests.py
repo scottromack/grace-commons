@@ -210,6 +210,15 @@ class World:
         elif not self.run and len(self.keys) == 1:
             # one key part no host allocates, filled by an input (Profile's owner, from the actor id): three records
             self.tasks = [self.record(f"{self.p}{n}", "l1", f"d {n}") for n in (1, 2, 3)]
+        elif not self.run and len(self.keys) == 2 and all(any(k in a.inputs for a in lx.actions.values()) for k in self.keys):
+            # a key of two parts, each an input (Erasure Tombstone's destroyed pattern and destroyed id): three records,
+            # two sharing the first part and two the second, so a lookup by either part alone finds the wrong one
+            a_, b_ = self.keys
+            self.tasks = []
+            for n, (x, y) in enumerate((("p1", "e1"), ("p1", "e2"), ("p2", "e1")), 1):
+                r = self.record(f"{self.p}{n}", "l1", f"d {n}")
+                r[a_], r[b_] = x, y
+                self.tasks.append(r)
         else:
             # a run's records: two of one group at the first two places, one of another group at the first
             g, f, item = self.run["group"], self.run["field"], next(k for k in self.keys if k != self.run["group"])
@@ -250,7 +259,16 @@ class World:
                 self.inputs[i] = self.tasks[0][key_in[i]]  # the input that fills the key: the first record's
             elif i in self.example_fields:
                 self.inputs[i] = EXAMPLES[self.example_fields[i]][0](f"{self.p}4")  # a member no record holds
-            elif self.seam_key and i == self.digest_of():
+            elif instant_term(lx, i):
+                # an instant the call carries (Erasure Tombstone's window start and end, Term window: from the start to
+                # the end): the start at T0, the end after now, so the window holds every record of the world
+                w_ = re.match(r"the half-open span from ([a-z ]+?) to ([a-z ]+?),", lx.terms.get("window", ""))
+                self.inputs[i] = LATER if w_ and i == w_.group(2) else T0
+            elif paired_term(lx, i):
+                self.inputs[i] = None   # a structured pair the call may leave out (Term continuation key): none
+            elif (ks := kinds_of(lx, text, i)):
+                self.inputs[i] = ks[0]  # a value the page's Term lists (Term recognized kinds): its first
+            elif getattr(self, "seam_key", None) and i == self.digest_of():
                 self.inputs[i] = f"tok {self.digest}"   # the token whose digest the seam supplies (the first record's key)
             elif self.is_int(i) and (rg := next((range_default(t) for t, d in lx.terms.items()
                                                  if re.match(rf"the deployment's admitted range for an? {re.escape(i)}\b", d)),
@@ -267,6 +285,13 @@ class World:
                 self.inputs[i] = LATER   # an optional instant the call supplies (Credential's expiry), after now
             else:
                 self.inputs[i] = f"a {i}"
+        # an action refusing a pair a record already carries (Erasure Tombstone's Record Destruction, `IF an erasure
+        # tombstone EXISTS for the destroyed pattern and the destroyed id THEN ... MUST answer duplicate`): a pair no
+        # record carries, so the call is admitted unless a test makes it otherwise
+        if len(self.keys) > 1 and not self.run and re.search(
+                rf"^\w+ [\d.]+: IF an? {re.escape(lx.record)} EXISTS for the [a-z ]+ and the [a-z ]+ THEN "
+                rf"\[{re.escape(act.name)}\] MUST answer", text, re.M) and self.keys[-1] in act.inputs:
+            self.inputs[self.keys[-1]] = f"{self.tasks[0][self.keys[-1]]}9"
         # a value the app supplies at the seam (Term `the <field> the app supplies at the seam`), well-formed
         self.supplied = {t: m.group(1) for t, d in lx.terms.items()
                          if (m := re.match(r"the ([a-z ]+?) the app supplies at the seam\b", d)) and m.group(1) in lx.fields}
@@ -559,6 +584,35 @@ def seam_names(lx: R.Lexicon, text: str) -> dict[tuple[str, str], str]:
 
 # -- the atom forms: (make true, make false, truth) --
 
+def instant_term(lx, i: str) -> bool:
+    """An input whose Term says it is an instant (`malformed where it is not an instant.`)."""
+    return bool(re.search(r"\bmalformed where it is not an instant\.?$", lx.terms.get(i, "")))
+
+
+def paired_term(lx, i: str) -> bool:
+    """A structured input whose Term pairs an instant with an id (Term continuation key)."""
+    return bool(re.search(r"\bmalformed where it is not an instant paired with\b", lx.terms.get(i, "")))
+
+
+def is_instant(v) -> bool:
+    return isinstance(v, str) and bool(re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", v))
+
+
+PAIR_GOOD = {"destructionInstant": "2026-11-20T09:00:00Z", "destroyedId": "e1"}
+PAIR_BAD = {"destructionInstant": "not an instant", "destroyedId": "e1"}
+
+
+def kinds_of(lx, text: str, i: str) -> list[str] | None:
+    """The values a Term lists that a rule tests the input against (`Term recognized kinds: retention-purge,
+    erasure-request, and EVERY deployment kind the deployment declared`, `IF authority kind IS NOT IN the recognized
+    kinds`): the listed members, the deployment declaring none in the tests."""
+    for t, d in lx.terms.items():
+        m = re.match(r"((?:[a-z]+-[a-z-]+, )+)and EVERY ", d)
+        if m and re.search(rf"\bIF {re.escape(i)} IS NOT IN the {re.escape(t)}\b", text):
+            return [x.strip() for x in m.group(1).split(",") if x.strip()]
+    return None
+
+
 def side_input(side: dict) -> str | None:
     if side["shape"] == "input":
         return side["detail"]["input"]
@@ -575,7 +629,7 @@ def side_input(side: dict) -> str | None:
 
 
 def bound_value(side: dict) -> int:
-    m = re.search(r"(\d[\d,]*) ?code ?points", side["detail"].get("term", "")) or \
+    m = re.search(r"(\d[\d,]*) (?:Unicode )?code ?points", side["detail"].get("term", "")) or \
         re.search(r"(\d[\d,]*) bytes where a deployment declares none", side["detail"].get("term", "")) or \
         re.search(r"code ?points\b.*?(\d[\d,]*) where a deployment declares none", side["detail"].get("term", ""))
     if not m:
@@ -701,6 +755,17 @@ def form(a: dict) -> str:
         return "supplied-instant"   # `now DOES NOT PRECEDE a supplied expiry instant` (Credential Operation 5)
     if "exists" in a and field_exists(a):
         return "field-exists"   # `(no) active assignment EXISTS for the task reference` (Assignment Operation 6)
+    if "exists" in a and len(a["exists"]) == 2 and a["exists"][1].get("shape") == "key":
+        return "key-exists"     # `(no) erasure tombstone EXISTS for the destroyed pattern and the destroyed id` (Op 4, 13)
+    if "pred" in a and a["pred"]["detail"].get("predicate") == "malformed" \
+            and (a["pred"]["detail"].get("of") or {}).get("shape") == "inputs":
+        return "malformed-any"  # `a string input of the call is malformed` (Erasure Tombstone Operation 28)
+    if "cmp" in a and a["cmp"] == "Precedes" and a["left"]["shape"] == "input" and a["right"]["shape"] == "input" \
+            and _LX is not None and instant_term(_LX, a["left"]["detail"]["input"]):
+        return "instants-order"  # `window end PRECEDES window start` (Erasure Tombstone Operation 18)
+    if "cmp" in a and a["cmp"] == "NotIn" and side_input(a["left"]) and a["right"]["shape"] == "derived" and _LX is not None \
+            and kinds_of(_LX, _LX.text, side_input(a["left"])):
+        return "not-listed"     # `authority kind IS NOT IN the recognized kinds` (Erasure Tombstone Operation 7)
     if "exists" in a and _LX is not None and len(a["exists"]) == 2 and a["exists"][0]["text"] == f"no {_LX.record}" \
             and (a["exists"][1].get("detail") or {}).get("constant") == "supplied":
         return "seam-absent"    # `no invitation EXISTS for the token digest of the call` (Invitation Operation 15)
@@ -773,6 +838,8 @@ def truth(w: World, a: dict) -> bool:
     if f in ("blank", "given") and w.is_int(side_input(a["left"])):
         # GRACE-lang Term blank, of a whole number: the call carries none
         return (w.inputs[side_input(a["left"])] is None) == (f == "blank")
+    if f == "given" and paired_term(w.lx, side_input(a["left"]) or ""):
+        return w.inputs[side_input(a["left"])] is not None   # a structured pair: given where the call carries one
     if f == "given":
         v = value_of(w, a["left"])
         return v is not None and normalize(v) != ""
@@ -793,8 +860,18 @@ def truth(w: World, a: dict) -> bool:
         if w.addressed() is None:
             return False
         return normalize(w.inputs[side_input(a["left"])]) != value_of(w, a["right"])
+    if f == "malformed" and paired_term(w.lx, a["pred"]["detail"]["of"]["detail"].get("input", "")):
+        # Term continuation key: malformed where it is not an instant paired with a destroyed id (any pair whose instant
+        # reads as one and whose id is text is well-formed, not only PAIR_GOOD)
+        v = w.inputs[a["pred"]["detail"]["of"]["detail"]["input"]]
+        return v is not None and not (isinstance(v, dict) and all(isinstance(x, str) for x in v.values())
+                                      and any(is_instant(x) for x in v.values()))
     if f == "malformed":
         i = a["pred"]["detail"]["of"]["detail"]["input"]
+        if instant_term(w.lx, i):
+            # `malformed where it is not an instant`: any text that is not blank and reads as no instant
+            v = w.inputs[i]
+            return isinstance(v, str) and normalize(v) != "" and not is_instant(v)
         if w.is_bin(i):
             return w.inputs[i] is not None and not is_bytes(w.inputs[i])
         if i in w.structured:
@@ -876,6 +953,18 @@ def truth(w: World, a: dict) -> bool:
         return any(t.get(fld) == x and (st is None or t[w.state] == st) for t in w.tasks) != neg
     if f == "seam-absent":
         return w.addressed() is None
+    if f == "key-exists":
+        parts = a["exists"][1]["detail"]["parts"]
+        found = any(all(t[k] == w.inputs[v["detail"]["input"]] for k, v in parts.items()) for t in w.tasks)
+        return found != a["exists"][0]["text"].startswith("no ")
+    if f == "malformed-any":
+        return any(w.inputs.get(i) == MALFORMED for i in a["pred"]["detail"]["of"]["detail"]["inputs"] if i in w.act.inputs)
+    if f == "instants-order":
+        l, r = w.inputs[a["left"]["detail"]["input"]], w.inputs[a["right"]["detail"]["input"]]
+        return all(isinstance(x, str) and re.match(r"\d{4}-\d\d-\d\dT", x) for x in (l, r)) and l < r
+    if f == "not-listed":
+        v = value_of(w, a["left"])
+        return v not in kinds_of(w.lx, w.text, side_input(a["left"]))
     if f == "out-of-bounds":
         v = w.inputs[side_input(a["left"])]
         lo, hi = range_default(a["right"]["detail"]["bound"])
@@ -956,6 +1045,9 @@ def make(w: World, a: dict, want: bool):
         if truth(w, a) != want:
             raise Stop(f"the {f} atom could not be made {want}")
         return
+    if f == "given" and paired_term(w.lx, side_input(a["left"]) or ""):
+        w.inputs[side_input(a["left"])] = dict(PAIR_GOOD) if want else None
+        return
     if f == "given":
         w.inputs[side_input(a["left"])] = f"a {side_input(a['left'])}" if want else BLANK
         return
@@ -975,6 +1067,8 @@ def make(w: World, a: dict, want: bool):
     elif f == "seam-malformed":
         t = a["pred"]["detail"]["of"]["detail"]["term"]
         w.seam[t] = [] if want else list(LEDGER)  # empty, which Term supplied stream names malformed
+    elif f == "malformed" and paired_term(w.lx, a["pred"]["detail"]["of"]["detail"].get("input", "")):
+        w.inputs[a["pred"]["detail"]["of"]["detail"]["input"]] = dict(PAIR_BAD) if want else dict(PAIR_GOOD)
     elif f == "malformed" and a["pred"]["detail"]["of"]["detail"]["input"] in w.structured:
         i = a["pred"]["detail"]["of"]["detail"]["input"]
         w.inputs[i] = w.structured[i][1 if want else 0]
@@ -1122,6 +1216,27 @@ def make(w: World, a: dict, want: bool):
         i = a["right"]["detail"]["input"]
         holds_before = a["cmp"] == "Precedes"
         w.inputs[i] = (LATER if holds_before else T0) if want else (T0 if holds_before else LATER)
+    elif f == "key-exists":
+        pos = want != a["exists"][0]["text"].startswith("no ")
+        parts = a["exists"][1]["detail"]["parts"]
+        for k, v in parts.items():
+            w.inputs[v["detail"]["input"]] = w.tasks[0][k]
+        if not pos:
+            k0, v0 = next(iter(parts.items()))
+            w.inputs[v0["detail"]["input"]] = f"{w.tasks[0][k0]}9"   # a pair no record carries
+    elif f == "malformed-any":
+        ins = [i for i in a["pred"]["detail"]["of"]["detail"]["inputs"] if i in w.act.inputs]
+        for i in ins:
+            if w.inputs.get(i) == MALFORMED:
+                w.inputs[i] = f"a {i}"
+        if want:
+            w.inputs[ins[0]] = MALFORMED
+    elif f == "instants-order":
+        l, r = a["left"]["detail"]["input"], a["right"]["detail"]["input"]
+        w.inputs[l], w.inputs[r] = (T0, T1) if want else (T1, T1)
+    elif f == "not-listed":
+        i = side_input(a["left"])
+        w.inputs[i] = "cleanup" if want else kinds_of(w.lx, w.text, i)[0]
     elif f == "out-of-bounds":
         lo, hi = range_default(a["right"]["detail"]["bound"])
         w.inputs[side_input(a["left"])] = lo - 1 if want else lo   # just under the range, or its first value

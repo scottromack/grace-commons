@@ -1,0 +1,22 @@
+# Built from library/atoms/erasure-tombstone.idd at ccabad73 by tools/grace/emit_demo.py; never edited.
+
+Spec: Erasure tombstone (module)
+
+Purpose:
+  The Erasure tombstone atom (library/atoms/erasure-tombstone.idd), lowered by form.
+
+Structure:
+  ./erasure-tombstone.model.ts
+  ./erasure-tombstone.service.ts
+  ./erasure-tombstone.store.ts
+  ./erasure-tombstone.stored.ts
+  ./erasure-tombstone.test.ts
+  ./gen/
+
+Depends on:
+  ../runtime/
+  ../store/
+
+Must:
+  Be built from library/atoms/erasure-tombstone.idd at ccabad73 and never edited: change the pattern and build again.
+

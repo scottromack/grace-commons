@@ -1,0 +1,17 @@
+# Built from library/atoms/erasure-tombstone.idd at ccabad73 by tools/grace/emit_demo.py; never edited.
+
+Spec: Erasure tombstone actions (service)
+
+Owns:
+  ./erasure-tombstone.service.ts
+  ./gen/erasure_tombstone_service.ts
+  ./gen/erasure_tombstone_seam.ts
+
+Can modify:
+  ./erasure-tombstone.service.ts
+  ./gen/erasure_tombstone_service.ts
+  ./gen/erasure_tombstone_seam.ts
+
+Must:
+  Be built from library/atoms/erasure-tombstone.idd at ccabad73 and never edited: change the pattern and build again.
+

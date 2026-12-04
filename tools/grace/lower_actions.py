@@ -231,7 +231,8 @@ class Lowering:
         # type) and the runtime reads it
         self.structured = {i: m.group(1) for a in self.lx.actions.values() for i in a.inputs
                            if i not in self.lx.fields and (m := re.search(
-                               r"— an? \[([A-Z][A-Za-z ]*)\](?:: an? [a-z -]+ range\b| naming )", self.lx.terms.get(i, "")))}
+                               r"— an? \[([A-Z][A-Za-z ]*)\](?:: an? [a-z -]+ range\b| naming |, malformed where it is "
+                               r"not an instant paired with )", self.lx.terms.get(i, "")))}
         # an input whose Term says when a record matches it (Credential's `Term filter: ...; a credential matches a filter
         # when ...`), its entry a Parameter heading: structured as the bracket form is, its matcher named for the record
         # too, since the shared runtime already holds Session's `filterMatches` for Session's own filter
@@ -321,10 +322,18 @@ class Lowering:
             q = V(f"{self.seam}.{camel(nm)}")
             if "malformed" in self.lx.terms.get(inp, ""):
                 rt.append(("isMalformed" + camel(inp), fn(q, B), f"Term {inp}: what makes a {inp} malformed"))
+            if any((ls := self.listing_of(a)) and ls["after"] == inp for a in self.lx.actions.values()):
+                # (Erasure Tombstone's continuation key: Term listing key's pair, compared with a record's listing key)
+                rt.append(("listingKeyAfter", fn(q, fn(S, fn(S, B))),
+                           f"Term listing key: whether a record's listing key (its instant, then its id) comes after the {inp}"))
+                continue
             rt.append((self.matcher(inp), fn(q, fn(V(self.rec_t), B)),
                        f"Term {inp}: whether {'an' if self.lx.record[0] in 'aeiou' else 'a'} {self.lx.record} matches "
                        f"the {inp} (each range holds both its ends, "
                        "Execution Contract Query 2)"))
+        if any(self.instant_input(i) for a in self.lx.actions.values() for i in a.inputs):
+            rt.append(("isMalformedInstant", fn(S, B), "an input whose Term says it is malformed where it is not an "
+                                                       "instant: whether it is none (Execution Contract Input 1)"))
         # a value the app supplies at the seam whose Term says what makes it malformed (Term supplied stream)
         for t, f in sorted(self.supplied.items()):
             if "malformed" in self.lx.terms.get(t, ""):
@@ -464,6 +473,11 @@ class Lowering:
         accepted | declined | revoked.`): those members, else None."""
         vs = self.value_set(self.lx.terms.get(term or "", "")) or []
         return vs if vs and all(self.lx.members.get(v) == self.lx.state for v in vs) else None
+
+    def instant_input(self, inp: str) -> bool:
+        """An input whose Term says it is an instant (Erasure Tombstone's `Term window start: ... — a [Window Start],
+        malformed where it is not an instant`)."""
+        return bool(re.search(r"\bmalformed where it is not an instant\.?$", self.lx.terms.get(inp, "")))
 
     def range_bound(self, b: str) -> bool:
         """A bound whose Term is a range the deployment admits (Invitation's Term lifespan bounds)."""
@@ -824,6 +838,12 @@ class Lowering:
                                 self.value(rt, label, env))
                 return prim("ordering.gt", prim("strings.length", self.value(lt, label, env)),
                             self.value(rt, label, env))
+            if c["cmp"] == "Precedes" and lt["shape"] == "input" and rt["shape"] == "input" \
+                    and all(self.instant_input(x["detail"]["input"]) for x in (lt, rt)):
+                # `IF window end PRECEDES window start` (Erasure Tombstone Operation 18): two instants the call carries,
+                # compared as instants (Execution Contract Logic confinement 10)
+                key = project(self.rt_t, "instantKey", V("rt"))
+                return prim("ordering.lt", app(key, self.value(lt, label, env)), app(key, self.value(rt, label, env)))
             if c["cmp"] == "In" and rt["shape"] == "constant" and self.range_bound((rt.get("detail") or {}).get("bound", "")):
                 # `the lifespan IS NOT IN the lifespan bounds` (Invitation Operation 3): the deployment's range, the
                 # runtime's
@@ -876,6 +896,11 @@ class Lowering:
                 x = prim("optionals.isGiven", prim("lists.find", lam("r", V(self.rec_t), body),
                                                    project(self.read_t, lower_camel(self.lx.records), V("reads"))))
             return prim("logic.not", x) if neg else x
+        if "exists" in c and (ke := self.key_exists(c)) is not None:
+            # `IF an erasure tombstone EXISTS for the destroyed pattern and the destroyed id` (Erasure Tombstone
+            # Operation 4): the lookup by the key's parts finds a record
+            x = prim("optionals.isGiven", self.lookup_by_key())
+            return prim("logic.not", x) if ke else x
         if "exists" in c and (fe := self.field_exists(c)):
             # `IF an active assignment EXISTS for the task reference` (Assignment Operation 6, 49, 52): some record the
             # call read stands in the state and carries the value in the field
@@ -924,6 +949,18 @@ class Lowering:
             # addressed record
             t = self.window_cond(w, V(env["addressed"]))
             return prim("logic.not", t) if d.get("negated") else t
+        if d.get("predicate") == "malformed" and (d.get("of") or {}).get("shape") == "inputs" \
+                and (d["of"].get("detail") or {}).get("any"):
+            # `IF a string input of the call is malformed` (Erasure Tombstone Operation 14, 19, 28): any one of the
+            # action's string inputs malformed, each tested on its own, as a string input's cap is (Permissions String 6)
+            ins = [i for i in d["of"]["detail"]["inputs"] if i in env.get("inputs", []) and self.input_type(i) != I32]
+            if not ins:
+                raise NoForm(label, "a string input: the action takes none of the rule's inputs")
+            t = None
+            for i in ins:
+                x = self.pred({"detail": {**d, "of": {"shape": "input", "text": i, "detail": {"input": i}}}}, label, env)
+                t = x if t is None else prim("logic.or", t, x)
+            return prim("logic.not", t) if d.get("negated") else t
         if d.get("predicate") in ("malformed", "omitted"):
             of = d["of"]
             od = of.get("detail") or {}
@@ -931,6 +968,8 @@ class Lowering:
                 piece = "isMalformed" + camel(od["term"])
                 if "malformed" not in self.lx.terms.get(od["term"], ""):
                     raise NoForm(label, f"Term {od['term']} does not say what makes it malformed")
+            elif of["shape"] == "input" and self.instant_input(od.get("input", "")) and d["predicate"] == "malformed":
+                piece = "isMalformedInstant"   # (Erasure Tombstone Operation 27: `window start is malformed`)
             elif of["shape"] == "input" and od.get("input") in self.structured and d["predicate"] == "malformed":
                 piece = "isMalformed" + camel(od["input"])
                 if "malformed" not in self.lx.terms.get(od["input"], ""):
@@ -1200,6 +1239,18 @@ class Lowering:
         if verb == "record" and len(fobjs) == 1 and (fobjs[0].get("detail") or {}).get("any") and not g["effect"]:
             return f"{act.name} has no effect, so it writes nothing"
         od = (fobjs[0].get("detail") or {}) if len(fobjs) == 1 else {}
+        if verb == "read" and len(fobjs) == 1 and fobjs[0]["shape"] == "foreign":
+            # `[Record Destruction] MUST NOT read a record of the destroyed pattern` (Erasure Tombstone Operation 11):
+            # the Read carries this atom's records alone, so the function has no record of another pattern to read
+            return f"the Read carries only the {self.lx.records}; no record of the {od['record of']} reaches the call"
+        if verb == "accept" and len(fobjs) == 1 and fobjs[0]["shape"] == "field" and od.get("from") == "caller" \
+                and od.get("field") in self.lx.fields:
+            # `[Record Destruction] MUST NOT accept a caller-supplied destruction instant` (Erasure Tombstone Clock
+            # dependence 2): no input of the signature carries the field
+            f = od["field"]
+            if any(i == f or i.replace(" ", "_") == self.lx.fields[f] for i in act.inputs):
+                return None
+            return f"the signature takes no {f}"
         if verb == "answer" and len(fobjs) == 1 and fobjs[0]["shape"] == "member" \
                 and od.get("member") not in [m.split("(")[0] for m in act.refuses] and od.get("member") not in act.answers:
             # `[Initiate] MUST NOT answer not-known` (Invitation Operation 7): the refuses line names no such refusal,
@@ -1285,6 +1336,10 @@ class Lowering:
             return lower_camel(self.lx.record)  # `the item in the sequence`: one key part, the other the sequence's
         if self.field_exists(c):
             return None  # `an active assignment EXISTS for the task reference`: a condition, read by cond()
+        if (ke := self.key_exists(c)) is not None:
+            # `no erasure tombstone EXISTS for <the key's parts>` binds the lookup by key; the positive form is a
+            # condition, read by cond()
+            return lower_camel(self.lx.record) if ke and all(i in act.inputs for i in self.key_inputs.values()) else None
         if rec and key and rec["text"] == f"no {self.lx.record}" and len(self.keys) == 1 and kd.get("constant") == "supplied" \
                 and kd.get("field") == self.keys[0] and self.keys[0] in self.seam_keys:
             # `no invitation EXISTS for the token digest of the call` (Invitation Operation 15): the key is the digest
@@ -1295,6 +1350,23 @@ class Lowering:
                 and self.key in act.inputs):
             raise NoForm(label, f"an EXISTS clause in no absence form: {json.dumps(c)[:100]}")
         return lower_camel(self.lx.record)
+
+    def key_exists(self, c: dict) -> bool | None:
+        """`(no) erasure tombstone EXISTS for the destroyed pattern and the destroyed id` (Erasure Tombstone Operation 4,
+        13): the record, named by the page's record word or its Term, for the key's parts each the input of its name.
+        Answers whether it is negated, or None."""
+        ex = c.get("exists") or []
+        if len(ex) != 2 or ex[1].get("shape") != "key":
+            return None
+        rd = ex[0].get("detail") or {}
+        name = re.sub(r"^(?:no|an?|the) ", "", ex[0].get("text", ""))
+        if name != self.lx.record and rd.get("term") != self.lx.record and rd.get("record") != self.lx.record:
+            return None
+        parts = (ex[1].get("detail") or {}).get("parts") or {}
+        if sorted(parts) != sorted(self.keys) or any((v.get("detail") or {}).get("input") != self.key_inputs[k]
+                                                     for k, v in parts.items()):
+            return None
+        return ex[0].get("text", "").startswith("no ")
 
     def field_exists(self, c: dict) -> tuple[dict, str, dict, str | None, bool] | None:
         """`an active assignment EXISTS for the task reference`, `no active assignment EXISTS for ...` (Assignment
@@ -1369,6 +1441,9 @@ class Lowering:
 
     def answer_kind(self, act: R.Action) -> tuple[str, dict]:
         a = act.answers[0] if act.answers else None
+        if a == f"the {self.lx.record}":
+            # `answers the erasure tombstone | none` (Erasure Tombstone's Read Tombstone): the record, its article off
+            a = self.lx.record
         if a == self.key:
             return "key", S
         if a in self.unstored and a in self.allocated_more and a not in act.inputs:
@@ -3780,6 +3855,8 @@ class Lowering:
         so a record of another value answers the member carrying nothing as an absent one does."""
         act = self.lx.actions[name]
         g = self.groups[name]
+        if act.answers[0] == f"the {self.lx.record}" and len(act.answers) == 2 and not g["effect"]:
+            return self.lower_found_guarded(name)
         whole = act.answers[0] == self.lx.record
         if any(self.effect_verb(e["label"]) == "erase" for e in g["effect"]):
             return self.lower_erase(name)
@@ -3892,6 +3969,76 @@ class Lowering:
                                       f"What {act.name} answers: {act.answers[0]} or {none_m}"))]
         params = [("rt", V(self.rt_t)), ("reads", V(self.read_t))] + [(lower_camel(i), S) for i in act.inputs]
         result = {"either": {"left": "unit", "right": V(out_t)}}
+        doc = f"{act.name} ({act.sig}): " + "; ".join(labels)
+        fn_def = term_def(f"{self.svc}.{lower_camel(act.sig)}", params, result, body, doc)
+        return types + self.outcome_type(act) + [fn_def], labels, []
+
+    def lower_found_guarded(self, name: str) -> tuple[list[dict], list[str], list[dict]]:
+        """A read-only action answering the record its key names, or a member carrying nothing where none does, after
+        its guards (Erasure Tombstone's Read Tombstone: `answers the erasure tombstone | none`, refuses invalid-request;
+        Operation 12, 13, 14, the key's two parts each an input): the guards in refuses-line order, then the lookup by
+        key, matched both ways."""
+        act = self.lx.actions[name]
+        g = self.groups[name]
+        if g["stopped"] or g["bind"] or g["effect"] or not all(k in act.inputs for k in self.key_inputs.values()):
+            raise NoForm(name, "a found read with stopped rules, binds or effects, or a key the call does not carry")
+        none_m = act.answers[1]
+        if not self.own_none(act):
+            raise NoForm(name, f"{none_m!r} is no member of the action's answer")
+        rej_t = f"{self.seam}.{camel(act.name)}Rejection"
+        out_t = f"{self.seam}.{camel(act.name)}Outcome"
+        ans_t = f"{self.seam}.{camel(act.name)}Answer"
+        env: dict = {"lets": {}, "inputs": act.inputs}
+        labels: list[str] = []
+        steps, members = [], []
+        for gd in sorted(g["guard"], key=lambda x: x["order"]):
+            r = gd if gd.get("seam") else self.resolved[gd["label"]]
+            if not r.get("cond"):
+                raise NoForm(gd["label"], "a guard with no IF condition")
+            m = act.refuses[gd["order"]]
+            if m not in members:
+                members.append(m)
+            steps.append(("if", self.cond(r["cond"], gd["label"], env), m, gd["label"], gd["order"]))
+            labels.append(f"{gd['label']} (guard, {m})")
+        got_found = got_none = False
+        for a in g["answer"]:
+            r = self.resolved[a["label"]]
+            sh = r["shapes"]
+            objs = sh[[x["shape"] for x in sh].index("effect") + 1:]
+            od = (objs[0].get("detail") or {}) if len(objs) == 1 else {}
+            if not r.get("cond") and objs and objs[0]["shape"] == "lookup" and od.get("record") == self.lx.record \
+                    and sorted(od.get("key") or {}) == sorted(self.keys):
+                got_found = True
+                labels.append(f"{a['label']} (answer: the {self.lx.record} the lookup by the key finds)")
+            elif r.get("cond") and self.key_exists(r["cond"]) is True and objs and objs[-1]["shape"] == "member" \
+                    and objs[-1]["detail"].get("member") == none_m:
+                got_none = True
+                labels.append(f"{a['label']} (answer: {none_m}, where the lookup by the key finds none)")
+            else:
+                raise NoForm(a["label"], "an answer of a found read in no form the lowering builds")
+        if not (got_found and got_none):
+            raise NoForm(name, f"a found read that does not answer both the {self.lx.record} and {none_m}")
+        for f in g["frame"]:
+            r = self.resolved[f["label"]]
+            fsh = r["shapes"][[x["shape"] for x in r["shapes"]].index("effect")]["detail"]
+            if r.get("cond") or fsh.get("verb") != "write" or fsh.get("modal") != "MustNot":
+                raise NoForm(f["label"], "a frame of a found read other than MUST NOT write")
+            labels.append(f"{f['label']} (frame: the action writes nothing)")
+        addressed, lookup = lower_camel(self.lx.record), "lookup" + camel(self.lx.record)
+        none_out = right(record(out_t, [("answer", inject(ans_t, lower_camel(none_m))), ("writes", {"list": []})]))
+        found_out = right(record(out_t, [("answer", inject(ans_t, lower_camel(self.lx.record), V(addressed))),
+                                         ("writes", {"list": []})]))
+        final = let([(lookup, self.lookup_by_key())],
+                    prim("optionals.match", V(lookup), none_out, lam(addressed, V(self.rec_t), found_out)))
+        body = self.chain(steps, final, env["lets"], rej_t)
+        labels.append(f"answer: {act.answers[0]} | {none_m} ({act.name}'s signature block)")
+        types = [self.rejection_type(act, members)] if members else []
+        types.append(type_def(ans_t, annotated({"union": [{"name": lower_camel(self.lx.record), "type": V(self.rec_t)},
+                                                          {"name": lower_camel(none_m), "type": "unit"}]},
+                                               f"What {act.name} answers: {act.answers[0]} or {none_m}")))
+        params = [("rt", V(self.rt_t)), ("reads", V(self.read_t))] + [(lower_camel(i), self.input_type(i))
+                                                                     for i in act.inputs]
+        result = {"either": {"left": V(rej_t) if members else "unit", "right": V(out_t)}}
         doc = f"{act.name} ({act.sig}): " + "; ".join(labels)
         fn_def = term_def(f"{self.svc}.{lower_camel(act.sig)}", params, result, body, doc)
         return types + self.outcome_type(act) + [fn_def], labels, []
@@ -4220,6 +4367,122 @@ class Lowering:
         fn_def = term_def(f"{self.svc}.{lower_camel(act.sig)}", params, result, body, doc)
         return types + self.outcome_type(act) + [fn_def], labels, []
 
+    def listing_of(self, act: R.Action) -> dict | None:
+        """The paged listing a page's Terms define (Erasure Tombstone's List Destroyed: `Term matching erasure tombstone:
+        an erasure tombstone of the destroyed pattern whose destruction instant falls in the window, only where the
+        listing key EXCEEDS the continuation key in Term listing key's order where continuation key DOES NOT EQUAL
+        blank`, `Term window: the half-open span from window start to window end, window start included and window end
+        excluded`, `Term listing key: an erasure tombstone's destruction instant paired with its destroyed id, compared
+        first by instant, then by id ...`): its parts, or None."""
+        rec = re.escape(self.lx.record)
+        m = re.match(rf"an? {rec} of the ([a-z ]+?) whose ([a-z ]+?) falls in the window, only where the listing key "
+                     rf"EXCEEDS the ([a-z ]+?) in Term listing key's order where \3 DOES NOT EQUAL blank\.",
+                     self.lx.terms.get(f"matching {self.lx.record}", ""))
+        w = re.match(r"the half-open span from ([a-z ]+?) to ([a-z ]+?), \1 included and \2 excluded\b",
+                     self.lx.terms.get("window", ""))
+        k = re.match(rf"an? {rec}'s ([a-z ]+?) paired with its ([a-z ]+?), compared first by instant, then by id in code "
+                     r"point order\b", self.lx.terms.get("listing key", ""))
+        if not (m and w and k):
+            return None
+        out = {"by": m.group(1), "when": m.group(2), "after": m.group(3), "start": w.group(1), "end": w.group(2),
+               "key": [k.group(1), k.group(2)]}
+        if not (out["by"] in self.lx.fields and out["by"] in act.inputs and out["when"] in self.lx.fields
+                and out["start"] in act.inputs and out["end"] in act.inputs and out["after"] in act.inputs
+                and all(f in self.lx.fields for f in out["key"])):
+            return None
+        return out
+
+    def lower_listing(self, name: str, ls: dict) -> tuple[list[dict], list[str], list[dict]]:
+        """A paged listing (Erasure Tombstone's List Destroyed, Operation 15, 16, 21, 24): after the guards, the
+        records carrying the call's value whose instant falls in the half-open window and whose listing key comes after
+        the continuation key where the call gives one, ordered by the listing key, the first page size of them."""
+        act = self.lx.actions[name]
+        g = self.groups[name]
+        if g["stopped"] or g["bind"]:
+            raise NoForm(name, "a listing with stopped rules or binds")
+        rej_t = f"{self.seam}.{camel(act.name)}Rejection"
+        out_t = f"{self.seam}.{camel(act.name)}Outcome"
+        env: dict = {"lets": {}, "inputs": act.inputs}
+        labels: list[str] = []
+        steps, members = [], []
+        for gd in sorted(g["guard"], key=lambda x: x["order"]):
+            r = gd if gd.get("seam") else self.resolved[gd["label"]]
+            m = act.refuses[gd["order"]]
+            if m not in members:
+                members.append(m)
+            steps.append(("if", self.cond(r["cond"], gd["label"], env), m, gd["label"], gd["order"]))
+            labels.append(f"{gd['label']} (guard, {m})")
+        # within one refusal the order is not observable: a guard comparing instants goes after those that refuse a
+        # blank or malformed one, so no instant is read from a value a guard refuses
+        steps.sort(key=lambda st: (st[4], '"instantKey"' in json.dumps(st[1])))
+        admitted = None
+        for a in g["answer"]:
+            r = self.resolved[a["label"]]
+            sh = r["shapes"]
+            objs = sh[[x["shape"] for x in sh].index("effect") + 1:]
+            od = (objs[0].get("detail") or {}) if len(objs) == 1 else {}
+            if not r.get("cond") and od.get("term") == f"matching {self.lx.record}" and od.get("earliest by") == "listing key" \
+                    and od.get("up to") in self.bounds:
+                admitted = (a["label"], od["up to"])
+            else:
+                raise NoForm(a["label"], "an answer of a listing in no form the lowering builds")
+        if not admitted:
+            raise NoForm(name, "a listing with no rule answering its matching records")
+        order = None
+        for e in g["effect"]:
+            sh = self.resolved[e["label"]]["shapes"]
+            objs = sh[[x["shape"] for x in sh].index("effect") + 1:]
+            od = (objs[0].get("detail") or {}) if len(objs) == 1 else {}
+            if objs and objs[0]["shape"] == "order" and od.get("by") == ls["key"] and od.get("ascending"):
+                order = e["label"]
+            else:
+                raise NoForm(e["label"], "an effect of a listing other than its order by the listing key")
+        for f in g["frame"]:
+            r = self.resolved[f["label"]]
+            sh = r["shapes"]
+            eff = sh[[x["shape"] for x in sh].index("effect")]["detail"]
+            objs = sh[[x["shape"] for x in sh].index("effect") + 1:]
+            od = (objs[0].get("detail") or {}) if len(objs) == 1 else {}
+            if eff.get("verb") == "write" and eff.get("modal") == "MustNot" and not objs:
+                labels.append(f"{f['label']} (frame: the action writes nothing)")
+            elif eff.get("verb") == "answer" and eff.get("modal") == "MustNot" and od.get("not") == f"matching {self.lx.record}":
+                labels.append(f"{f['label']} (frame: the answer is the matching {self.lx.records} alone, by the filter)")
+            else:
+                raise NoForm(f["label"], "a frame of a listing the lowering does not place")
+        key = project(self.rt_t, "instantKey", V("rt"))
+        fld = lambda f, r: project(self.rec_t, lower_camel(self.lx.fields[f]), V(r))  # noqa: E731
+        inst, ident = ls["key"]
+        after = lower_camel(ls["after"])
+        body = prim("logic.and", prim("equality.equal", fld(ls["by"], "t"), V(lower_camel(ls["by"]))),
+                    prim("logic.and",
+                         prim("logic.not", prim("ordering.lt", app(key, fld(ls["when"], "t")),
+                                                app(key, V(lower_camel(ls["start"]))))),
+                         prim("ordering.lt", app(key, fld(ls["when"], "t")), app(key, V(lower_camel(ls["end"]))))))
+        # (ifElse, which reads only the arm it takes, so no listing key is compared with a key the call leaves out)
+        body = prim("logic.and", body, if_else(app(project(self.rt_t, "isBlank", V("rt")), V(after)),
+                                               {"literal": {"boolean": True}},
+                                               app(project(self.rt_t, "listingKeyAfter", V("rt")), V(after),
+                                                   fld(inst, "t"), fld(ident, "t"))))
+        answered = prim("lists.filter", lam("t", V(self.rec_t), body),
+                        project(self.read_t, lower_camel(self.lx.records), V("reads")))
+        answered = prim("lists.sortBy", lam("o", V(self.rec_t), app(key, fld(inst, "o"))),
+                        prim("lists.sortBy", lam("o", V(self.rec_t), fld(ident, "o")), answered))
+        answered = prim("lists.take", project(self.rt_t, lower_camel(admitted[1]), V("rt")), answered)
+        labels.insert(0, f"{admitted[0]} (answer: every matching {self.lx.record} by Term matching {self.lx.record}: of the "
+                         f"{ls['by']}, its {ls['when']} in the half-open window, after the {ls['after']} where one is given; "
+                         f"the first {admitted[1]} of them)")
+        if order:
+            labels.append(f"{order} (the order: {inst}, then {ident}, rising; instants as instants, ids by code point)")
+        final = right(record(out_t, [("answer", answered), ("writes", {"list": []})]))
+        body_t = self.chain(steps, final, env["lets"], rej_t)
+        labels.append(f"answer: {act.answers[0]} ({act.name}'s signature block)")
+        params = [("rt", V(self.rt_t)), ("reads", V(self.read_t))] + [(lower_camel(i), self.input_type(i))
+                                                                     for i in act.inputs]
+        result = {"either": {"left": V(rej_t) if members else "unit", "right": V(out_t)}}
+        doc = f"{act.name} ({act.sig}): " + "; ".join(labels)
+        fn_def = term_def(f"{self.svc}.{lower_camel(act.sig)}", params, result, body_t, doc)
+        return ([self.rejection_type(act, members)] if members else []) + self.outcome_type(act) + [fn_def], labels, []
+
     # ---- a query: an action whose answer is records (`answers <records>`) ------------------------------------
     def lower_query(self, name: str) -> tuple[list[dict], list[str], list[dict]]:
         """A read-only action answering records: the answer is the read's records each of whose admitting rules
@@ -4228,6 +4491,8 @@ class Lowering:
         records under a call-level condition splits the call."""
         act = self.lx.actions[name]
         g = self.groups[name]
+        if (ls := self.listing_of(act)):
+            return self.lower_listing(name, ls)
         if g["stopped"]:
             st = g["stopped"][0]
             raise NoForm(st["label"], f"resolve stopped: {st['phrase']!r}")
@@ -4835,6 +5100,10 @@ class Lowering:
                               {"field": f, "value": {"shape": val["shape"], "detail": val.get("detail")}}]}
             plk = {**lk, "text": re.sub(r"^no ", "a ", lk.get("text", "")), "detail": {**lk["detail"], "quant": None}}
             return [(self.key_of(pos), not neg, {"exists": [plk, val]})]
+        if "exists" in c and (ke := self.key_exists(c)) is not None:
+            # `(no) erasure tombstone EXISTS for <the key's parts>`: keyed by the key's parts, its polarity from the text
+            pos = {"exists": [{"shape": "record", "detail": {"record": self.lx.record}}, c["exists"][1]]}
+            return [(self.key_of(pos), not ke, pos)]
         raise NoForm(label, f"a condition the guard reasoning does not read: {list(c)}")
 
     def state_key(self, member: str) -> str:

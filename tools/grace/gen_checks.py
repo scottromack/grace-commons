@@ -175,6 +175,8 @@ def predicate(lx: R.Lexicon, body: str, edit_action: str | None, run: dict | Non
         return cp
     if (ip := invitation_predicate(lx, body)) is not None:
         return ip
+    if (tp := tombstone_predicate(lx, body)) is not None:
+        return tp
     del cond, edit_action
     raise Stop(f"a Check in no form: {body!r}")
 
@@ -232,6 +234,9 @@ def session_predicate(lx: R.Lexicon, body: str) -> str | None:
     if m := re.match(rf"^no two {recs} sharing an? (?P<f>{F})$", body):
         f = known([m["f"]])[0]
         return f"firstBad(h.records(), (t) => h.records().filter((o) => JSON.stringify(o.{f}) === JSON.stringify(t.{f})).length > 1)"
+    if re.match(rf"^one set of field values per {rec} across the {rec}'s whole life$", body):
+        # (Erasure Tombstone Check 1.2: every field, the record whole)
+        return "firstBad(h.versionsByKey(), (vs) => new Set(vs.map((v) => JSON.stringify(v))).size > 1)"
     if m := re.match(rf"^one (?P<fs>.+) per {rec} across the {rec}'s whole life$", body):
         fs = json.dumps(known(fields(m["fs"])))
         return (f"firstBad(h.versionsByKey(), (vs) => {fs}.some((f) => "
@@ -314,6 +319,58 @@ def invitation_predicate(lx: R.Lexicon, body: str) -> str | None:
     return None
 
 
+def tombstone_predicate(lx: R.Lexicon, body: str) -> str | None:
+    """Erasure Tombstone's Checks (unit `build: Erasure Tombstone lowers by form`, sitting 4), for a record keyed by
+    several parts, whose store the harness keys by KEY(v): fields on every record, one set of values across a record's
+    life, no two records under one key, no field beside State 1's, a value a Term lists, no blank field, and a listing
+    the same twice over one state."""
+    rec, recs = re.escape(lx.record), re.escape(lx.records)
+    fields = lambda x: [y.strip() for y in re.split(r",\s*|\s+and\s+|\s+OR\s+|\s+or\s+", x) if y.strip()]  # noqa: E731
+
+    def known(fs):
+        for f in fs:
+            if f not in lx.fields:
+                raise Stop(f"{f!r} is no field of the page")
+        return [cf(lx, f) for f in fs]
+    if m := re.match(rf"^(?P<fs>.+) on EVERY {rec}$", body):
+        fs = json.dumps(known(fields(m["fs"])))
+        return f"firstBad(h.records(), (t) => !{fs}.every((f: string) => present(t[f])))"
+    if re.match(rf"^one set of field values per {rec} across the {rec}'s whole life$", body):
+        return "firstBad(h.versionsByKey(), (vs) => new Set(vs.map((v) => JSON.stringify(v))).size > 1)"
+    if (m := re.match(rf"^no two {recs} sharing an? (?P<a>[a-z ]+) and an? (?P<b>[a-z ]+)$", body)) \
+            and sorted([m["a"], m["b"]]) == sorted(lx.keys):
+        # a second admitted write of one pair: a record under the key has two versions, where none ever changes
+        return "firstBad(h.versionsByKey(), (vs) => vs.length > 1)"
+    if (m := re.match(rf"^no field on any {rec} beside the (?P<n>[a-z]+) State (?P<s>\d+) names$", body)):
+        sm = re.search(rf"^State {m['s']}: EVERY {rec} MUST carry (.+)\.$", lx.text, re.M)
+        if not sm:
+            raise Stop(f"State {m['s']}: no rule naming the fields")
+        fs = json.dumps(known(fields(re.sub(r"\b(?:an?|the) ", "", sm.group(1)))))
+        return f"firstBad(h.records(), (t) => Object.keys(t).some((k) => !{fs}.includes(k)))"
+    if (m := re.match(rf"^no {rec} whose (?P<f>[a-z ]+) IS NOT IN the (?P<t>[a-z ]+)$", body)) and m["t"] in lx.terms:
+        return f"firstBad(h.records(), (t) => !rt.in{T.camel(m['t'])}(t.{known([m['f']])[0]}))"
+    if m := re.match(rf"^no {rec} whose (?P<fs>.+) EQUALS blank$", body):
+        fs = json.dumps(known(fields(m["fs"])))
+        return f"firstBad(h.records(), (t) => {fs}.some((f: string) => rt.isBlank(val(t[f]))))"
+    if (m := re.match(r"^two \[(?P<a>[A-Z][A-Za-z ]+)\] calls with one (?P<fs>.+) answering one sequence over one database "
+                      r"state$", body)) and m["a"] in lx.actions:
+        # the listing twice, for each pattern the store holds, over one state: one answer
+        act = lx.actions[m["a"]]
+        fn = T.lower_camel(act.sig)
+        by = next((i for i in act.inputs if i in lx.fields), None)
+        if by is None:
+            raise Stop(f"[{m['a']}] takes no field of the record")
+        args = ", ".join("v" if i == by else json.dumps(GT.T0) if GT.instant_term(lx, i) and i.endswith("start")
+                         else json.dumps(GT.LATER) if GT.instant_term(lx, i) else "null" for i in act.inputs)
+        return (f"(async () => {{ for (const v of new Set(h.records().map((t: any) => t.{cf(lx, by)}))) {{ "
+                f"const inj = {{ now: \"2026-11-30T12:00:00Z\", {T.lower_camel(lx.records)}: h.records() }}; "
+                f"const a: any = await FNS[{json.dumps(fn)}](rt, inj, {args}); "
+                f"const b: any = await FNS[{json.dumps(fn)}](rt, inj, {args}); "
+                f"if (JSON.stringify(a) !== JSON.stringify(b)) return `${{v}}`; "
+                f"if (a.tag !== \"right\") return `${{v}}: refused`; }} return null; }})()")
+    return None
+
+
 def set_fields(lx: R.Lexicon, term: str) -> list[str]:
     """A Term's value set whose members are the record's fields (Credential's `terminal field = rotation instant | ...`,
     `property = principal reference | ...`), as JS field names."""
@@ -331,7 +388,7 @@ def credential_predicate(lx: R.Lexicon, body: str) -> str | None:
     rec, recs, F = re.escape(lx.record), re.escape(lx.records), alt(lx.fields)
     M = alt(m for m, of in lx.members.items() if of == lx.state)
     sf = T.lower_camel(lx.state_proj)
-    key = cf(lx, lx.key)
+    key = cf(lx, lx.key) if lx.key in lx.fields else None
     if re.match(rf"^An auditor MUST read [a-z-]+ from the [a-z ]+ rather than from the stored {re.escape(lx.state_proj)}$", body):
         return "LISTED: a rule on how an auditor reads"   # Check 1.2: which value the auditor reads, no state of the store
     if (m := re.match(rf"^An auditor MUST reconstruct EVERY {rec} of one (?P<t>[a-z]+) from the database$", body)) \
@@ -805,6 +862,19 @@ def pools(lx: R.Lexicon, text: str, grp: dict, res: dict, run: dict | None = Non
                 per[i] = {"vals": ["tok t99", GT.BLANK, GT.MALFORMED] + ["x" * (caps[0] + 1)] * bool(caps),
                           "kinds": ["token"]}
                 continue
+            if (ks := GT.kinds_of(lx, text, i)):
+                # a value a Term lists (Term recognized kinds): each listed one, twice, and one it does not list
+                per[i] = {"vals": ks + ks + ["cleanup", GT.BLANK, GT.MALFORMED], "kinds": []}
+                continue
+            if GT.instant_term(lx, i):
+                # an instant the call carries (Term window start, window end): the sequences' span, now, and the edge cases
+                per[i] = {"vals": [GT.T0, GT.T0, "2026-11-20T12:00:00Z", GT.LATER, GT.LATER, GT.BLANK, "not an instant"],
+                          "kinds": []}
+                continue
+            if GT.paired_term(lx, i):
+                # a structured pair the call may leave out (Term continuation key): none, a well-formed one, a malformed one
+                per[i] = {"vals": [None, None, GT.PAIR_GOOD, GT.PAIR_BAD], "kinds": []}
+                continue
             rg = next((GT.range_default(t, lx) for t, d in lx.terms.items()
                        if re.match(rf"the deployment's admitted range for an? {re.escape(i)}\b", d)), None)
             if rg:
@@ -855,6 +925,11 @@ def pools(lx: R.Lexicon, text: str, grp: dict, res: dict, run: dict | None = Non
             elif i == lx.key:
                 kinds.append("key")
                 vals.append("t99")
+            elif lx.key not in lx.fields and i in lx.keys and not run:
+                # a part of a key of several parts (Erasure Tombstone's destroyed pattern, destroyed id): two values,
+                # and the parts the store's records carry
+                vals += [f"{i} one", f"{i} two"]
+                kinds.append("text-of-store")
             elif i.endswith(" id"):
                 vals += ["l1", "l2"]
             elif "a duration" in lx.terms.get(i, ""):
@@ -897,8 +972,16 @@ def harness(lx: R.Lexicon, ps: dict, edit_action: str | None, desc_field: str | 
             run: dict | None = None, calls: bool = False, snaps: bool = False, awaits: bool = False) -> str:
     if run:
         return run_harness(lx, ps, run)
-    key = cf(lx, lx.key)
+    # a key of several parts (Erasure Tombstone's destroyed pattern and destroyed id): the store keyed by their JSON
+    multi = lx.key not in lx.fields and len(lx.keys) > 1
+    key = cf(lx, lx.key) if not multi else None
+    kx = (lambda v: f"{v}.{key}") if not multi else (lambda v: f"KEY({v})")
+    key_fn = ("const KEY = (v: any) => JSON.stringify([" + ", ".join(f"v.{cf(lx, k)}" for k in lx.keys) + "]);\n"
+              if multi else "")
     sk = seam_key(lx)
+    # the store's value a text input draws: the description, the key, or for a key of several parts each input's own
+    store_of = f"t.{cf(lx, desc_field) if desc_field else key}" if not multi else \
+        "t[" + json.dumps({k: cf(lx, k) for k in lx.keys}) + "[i] ?? " + json.dumps(cf(lx, lx.keys[0])) + "]"
     alloc = f"allocated{T.camel(lx.record)}Id"
     tok_pool, tok_inj, step_ms = "", "", 60000
     if sk:
@@ -939,7 +1022,7 @@ def harness(lx: R.Lexicon, ps: dict, edit_action: str | None, desc_field: str | 
     is_creator = f"{json.dumps(creator)}.includes(name)" if isinstance(creator, list) else f"name === {json.dumps(creator)}"
     # where several actions create (Credential's Register and Rotate, whose write list also holds the prior credential),
     # a create is a record written under the key the host allocated for the call
-    new_only = f" && w.value.{key} === inj.{alloc}" if isinstance(creator, list) else ""
+    new_only = f" && {kx('w.value')} === inj.{alloc}" if isinstance(creator, list) else ""
     # the deployment's functions the host runs at the seam (Credential's derivation and check functions): mostly the
     # admitting answer, with each other answer drawn now and then, so the sequences reach both arms
     fn_inj = ""
@@ -952,7 +1035,7 @@ def harness(lx: R.Lexicon, ps: dict, edit_action: str | None, desc_field: str | 
                        f"\"refused\"]) }})")
     creates_step = (f"""
     if ({is_creator}) for (const w of r.value.writes) if (w.tag === "record"{new_only}) {{
-      const k = w.value.{key}; h.creates.set(k, (h.creates.get(k) ?? 0) + 1 + (h.versions.has(k) || h.deleted.has(k) ? 1 : 0)); }}""" if creator else "")
+      const k = {kx('w.value')}; h.creates.set(k, (h.creates.get(k) ?? 0) + 1 + (h.versions.has(k) || h.deleted.has(k) ? 1 : 0)); }}""" if creator else "")
     return f"""
 // -- the property harness: seeded call sequences over an applied store (gen_checks.py) --
 const present = (v: any) => v !== undefined && v !== null && !(typeof v === "object" && v.tag === "none");
@@ -960,7 +1043,7 @@ const val = (v: any) => (v && typeof v === "object" && "tag" in v ? v.value : v)
 const firstBad = (xs: any[], bad: (x: any) => boolean) => {{ const x = xs.find(bad); return x === undefined ? null : JSON.stringify(x).slice(0, 300); }};
 const mulberry32 = (a: number) => () => {{ a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }};
-{x_consts}const ACTIONS: any = {json.dumps(ps)};
+{x_consts}{key_fn}const ACTIONS: any = {json.dumps(ps)};
 const FNS: any = {{ {", ".join(f"{json.dumps(v['fn'])}: {v['fn']}" for v in ps.values())} }};
 class History {{
   store = new Map<string, any>(); versions = new Map<string, any[]>(); deleted = new Set<string>();
@@ -977,23 +1060,23 @@ async function run(seed: number, steps: number, checks: ((h: History) => string 
     const name = pick(Object.keys(ACTIONS)); const a = ACTIONS[name];{x_pick}
     const args = a.inputs.map((i: string) => {{
       const p = a.pools[i]; const keys = [...h.store.keys()];
-      const fromStore = p.kinds.includes("text-of-store") ? h.records().map((t: any) => t.{cf(lx, desc_field) if desc_field else key}) : [];
+      const fromStore = p.kinds.includes("text-of-store") ? h.records().map((t: any) => {store_of}) : [];
       const pool = [...p.vals, ...(p.kinds.includes("key") ? [...keys, ...keys, ...h.deleted] : []){tok_pool}, ...fromStore, ...fromStore];
       return {x_arg};
     }});
     const inj = {{ now: new Date(t0 + s * {step_ms}).toISOString().replace(".000Z", "Z"), {alloc}: `n${{next}}`,
-      {lx.records}: h.records(){x_inj}{fn_inj}{tok_inj} }};
+      {T.lower_camel(lx.records)}: h.records(){x_inj}{fn_inj}{tok_inj} }};
     const r: any = await FNS[a.fn](rt, inj, ...args);{x_call}
     if (r.tag !== "right") continue;{creates_step}
-    if (r.value.writes.some((w: any) => w.tag === "record" && w.value.{key} === inj.{alloc})) next++;
+    if (r.value.writes.some((w: any) => w.tag === "record" && {kx('w.value')} === inj.{alloc})) next++;
     if (name === {json.dumps(edit_action)}) {{
       const before = h.store.get(args[0]);
       const w = r.value.writes.find((w: any) => w.tag === "record");
       h.edits.push({{ before, after: w ? w.value : undefined, answer: r.value.answer, input: args[1] }});
     }}
     for (const w of r.value.writes) {{
-      if (w.tag === "record") {{ h.store.set(w.value.{key}, w.value);
-        h.versions.set(w.value.{key}, [...(h.versions.get(w.value.{key}) ?? []), w.value]);{x_rec} }}
+      if (w.tag === "record") {{ h.store.set({kx('w.value')}, w.value);
+        h.versions.set({kx('w.value')}, [...(h.versions.get({kx('w.value')}) ?? []), w.value]);{x_rec} }}
       else if (w.tag === "takeOut") {{ h.store.delete(w.value); h.deleted.add(w.value); }}{x_rows}
       else h.journal.push(w.value);
     }}{snaps_step}
