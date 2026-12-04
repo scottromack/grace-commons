@@ -849,7 +849,7 @@ Projection: already_accounted
 
 #### Act Landed
 
-[Open]'s refusal for a non-repeatable act whose outcome act closings holds; carries the outcome event id. The adopter's own re-entry arm answers the caller. Where act closings holds none for an act the adopter's database holds — its outcome's payload destroyed at the horizon, or an escalation standing — the commit's own refusal answers instead: the commit answers pre-commit for an act key the adopter's database holds (Contracts Commit 5).
+[Open]'s refusal for a non-repeatable act whose outcome act closings holds; carries the outcome event id. The adopter's own re-entry arm answers the caller. Where act closings holds none for an act the adopter's database holds — its outcome's payload destroyed at the horizon, or an escalation standing — the commit's own refusal answers instead: the commit answers pre-commit for a non-repeatable act's key the adopter's database holds (Contracts Commit 5).
 
 Kind:       Member
 Member of:  the open rejections
@@ -909,7 +909,7 @@ Term terms: (named expressions, each declared where it is used) examine edge, se
 
 ## Status
 
-`done — 2026-11-29` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -917,9 +917,10 @@ Term terms: (named expressions, each declared where it is used) examine edge, se
 </summary>
 
 ```
-status: done — 2026-11-29
+status: doing
 formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Lean replaces the model layer
-last gate: 2026-11-29 — Final Critique 23, a delta round, frozen at c25ec734 — foundational count 0, clean
+last gate: 2026-12-04 — Final Critique 24, a delta round, frozen at 96bbb164 — foundational count 1, not clean
+foundational: 2026-12-04 — Final Critique 24 — Contracts Commit 5 obliged the commit to answer pre-commit for any act key the database holds, so a repeatable kind, whose two invocations on one act key are two acts, could never make its second act; the cure, Commit 5 narrowed to the keys under which two invocations are one act, is held for the maintenance window
 retired labels: 4, listed in [the history](durable-intent.hist.md)
 open: none
 ```
