@@ -14,12 +14,12 @@ audience: common
 
 ## What it is
 
-Task keeps the tasks of a list: it records a task in one list, edits it while it is still open, marks it done and saves who did it, opens a done task again, removes it and gives a removed task back as it was, and deletes every task of a list when the list ends. Every task gets a permanent task id that never changes, so editing the wording of a task does not change which task it is. Each task is always in exactly one state — open (Pending) or finished (Done) — until its list ends; a removed task keeps its state, and its words stay in the store until its list is deleted. No two open tasks in one list can share the same wording (adding an open task's wording again answers the task already there, and a finished task's wording may be added anew), ignoring whitespace at either end but not a difference of capital letters (*Buy milk* and *buy milk* are two tasks), and the same text typed two different ways (an accented letter entered as one character, or as a plain letter followed by an accent mark) still counts as a match. Reading a list answers its open tasks and the tasks finished within a window back from now, a week where the call names none. The atom is given a list id and makes none, and it is given the completer and judges no one.
+Task keeps the tasks of a list: it records a task in one list, edits it while it is still open, marks it done and saves who did it, opens a done task again, removes it and gives a removed task back as it was, and deletes every task of a list when the list ends. Every task gets a permanent task id that never changes, so editing the wording of a task does not change which task it is. Each task is always in exactly one state — open (Pending) or finished (Done) — until its list ends; a removed task keeps its state and stays among the tasks, its words with it, until its list is deleted. No two open tasks in one list can share the same wording (adding an open task's wording again answers the task already there, and a finished task's wording may be added anew), ignoring whitespace at either end but not a difference of capital letters (*Buy milk* and *buy milk* are two tasks), and the same text typed two different ways (an accented letter entered as one character, or as a plain letter followed by an accent mark) still counts as a match. Reading a list answers its open tasks and the tasks finished within a window back from now, a week where the call names none. The atom is given a list id and makes none, and it is given the completer and judges no one.
 
 <details markdown="block">
 <summary>WHY</summary>
 
-A list of things to do, and nothing else. The atom exists because every larger system that tracks work contains this shape and buries it: a task is recorded, may be revised, is finished or abandoned, and leaves. Isolating it makes the additions visible as additions — an owner, a priority, a due date, a second actor are each another job rather than a field quietly added here. Three decisions carry the weight. A task's identity is an opaque task id, never its text, so revising the text does not make it a different task; the text is unique across the pending tasks of one list (Scott, 2026-11-29 10:55 AM Central, "the correction is tag matching not banning"), so a list cannot silently hold *buy milk* pending twice and adding it again answers the task already there; and a task belongs to one list, whose list id the task carries and the atom never makes, because a list is its author's and the atom keeps only the tasks in it (Scott, 2026-11-25 9:15 AM Central, from the to-do design). Everything else follows from those, including the thing the atom deliberately does not do: remember a task once its list has ended. A removed task is kept, so that a removal can be undone and the same task comes back (Scott, 2026-12-01 8:55 PM Central, relaying G's reply: "Yes — make the remove action undoable.").
+A list of things to do, and nothing else. The atom exists because every larger system that tracks work contains this shape and buries it: a task is recorded, may be revised, is finished or abandoned, and leaves. Isolating it makes the additions visible as additions — an owner, a priority, a due date, a second actor are each another job rather than a field quietly added here. Three decisions carry the weight. A task's identity is an opaque task id, never its text, so revising the text does not make it a different task; the text is unique across the pending tasks of one list (Scott, 2026-11-29 10:55 AM Central, "the correction is tag matching not banning"), so a list cannot silently hold *buy milk* pending twice and adding it again answers the task already there; and a task belongs to one list, whose list id the task carries and the atom never makes, because a list is its author's and the atom keeps only the tasks in it (Scott, 2026-11-25 9:15 AM Central, from the to-do design). Everything else follows from those, including the thing the atom deliberately does not do: keep a task among the tasks once its list has ended. A removed task is kept, so that a removal can be undone and the same task comes back (Scott, 2026-12-01 8:55 PM Central, relaying G's reply: "Yes — make the remove action undoable.").
 
 </details>
 
@@ -408,7 +408,7 @@ Projection: not-done
 
 ### Delete
 
-The behavior that removes a task, the undo of which is [Restore]. It stamps the [Removal Instant] on a [Pending] or a [Done] task and changes no other field: the task keeps its state, its task id, its words and, in an order another atom keeps, its place. A removed task is in no active set and [Read] does not answer it; to [Edit], [Complete], [Reopen] and [Delete] it is not-known, as a task the system does not hold. Its words stay in the store until [Delete List Tasks] takes out its list's tasks, and no action of this atom takes a removed task out sooner. It takes no actor.
+The behavior that removes a task, the undo of which is [Restore]. It stamps the [Removal Instant] on a [Pending] or a [Done] task and changes no other field: the task keeps its state, its task id, its words and, in an order another atom keeps, its place. A removed task is in no active set and [Read] does not answer it; to [Edit], [Complete], [Reopen] and [Delete] it is not-known, as a task the system does not hold. It stays among the tasks, its words with it, until [Delete List Tasks] takes out its list's tasks, and no action of this atom takes a removed task out sooner. It takes no actor.
 
 Kind: Operation
 
@@ -498,7 +498,7 @@ Operation 76: A task events record [Delete List Tasks] appends MUST carry the ac
 | [Delete List Tasks] | no task carries the list id | no task ids (Operation 51) | none, no write (Operation 52) |
 | [Delete List Tasks] | the list id is malformed | no task ids (Operation 59) | none, no write (Operation 52) |
 
-Each task the call takes out ends a task id, so the app calls the on end of every need on the task id that Task's offer serves for each task id the call answers (Bonds Key 3): the two-level case, which Bonds Key 7 leaves order-free. A removed task's words leave the store here and nowhere sooner.
+Each task the call takes out ends a task id, so the app calls the on end of every need on the task id that Task's offer serves for each task id the call answers (Bonds Key 3): the two-level case, which Bonds Key 7 leaves order-free. A removed task leaves the tasks here and nowhere sooner, and its earlier versions stay readable (Execution Contract Database 5).
 
 ### Read
 
@@ -708,7 +708,7 @@ Term offer key: key task id; carried by tasks; ends Delete List Tasks; calls Rea
 Non-goal 1: The atom MUST NOT judge who acts: the atom carries the completer the call gives and checks no one.
 Non-goal 2: The atom MUST NOT tell a second actor's standing in a list.
 Non-goal 3: The atom MUST NOT assign a task to an actor.
-Non-goal 4: The atom MUST NOT remember a description once [Delete List Tasks] took the description's task out.
+Non-goal 4: The atom MUST NOT match a description against a task [Delete List Tasks] took out.
 Non-goal 5: The atom MUST NOT keep a guard against a description seen a short time before.
 Non-goal 9: The atom MUST NOT regenerate a task on a schedule.
 Non-goal 10: The atom MUST NOT keep an order of tasks other than the answer order of Execution Contract Read 5.
@@ -877,7 +877,7 @@ Term cited: malformed, omitted, task id, list id, actor id, task events: Shared 
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-04` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -885,9 +885,9 @@ Term cited: malformed, omitted, task id, list id, actor id, task events: Shared 
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-04
 formal: verified — task.als + 18 twins (the static data model: State 1, 2 and 4 through 7, Identity 5, Invariant 6.1 and 7.1 through 7.3, Description 1, 2, 4 and 5 checked on every state a sequence of admitted calls leaves, Identity 4 and 6 caught by the Identity 5 check, Operation 9 and Description 7 by the Invariant 6.1 check, Operation 8 by the Invariant 7.3 check, Operation 32 and 33 by the Description 4 and 5 checks); task.tla + 11 twins (across steps, as the clock moves: Invariant 2.1, 3.1, 4.1, 5.2, 8.2 and 8.3, State 9, Operation 4 (Description 6, Re-adding 1), 12 and 30); the vote no of 2026-06-03 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; owed rows: Operation 28 and 29, Description 3, 2026-11-11; model redraw deferred to Lean: task.als, Invariant 6.1, State 11 and State 12; task.tla, Operation 4, Operation 9, Operation 17 and Operation 38 through 49 (the models check the one-list case, which the rules still hold), 2026-11-25; model redraw deferred to Lean: task.als, Invariant 6.1 and Operation 4 and Operation 60 (the active set is now the pending tasks alone, and an add that matches answers the task there and writes nothing; task-buggy-add-pending-only.als models what the rules now say); task.tla, Operation 4 and Operation 48, 2026-11-29; model redraw deferred to Lean: task.tla, Invariant 2.1, the deleted State 9 and Operation 61 through 67 (a done task opened again by [Reopen]; the model still checks a task that is never reopened), 2026-12-02; model redraw deferred to Lean: task.tla, State 10, Invariant 2.1, 3.1 and 4.1, Operation 18 through 20, 50, 51 and 68 through 74 (a deleted task is removed and kept, and [Restore] gives it back; the model still takes a deleted task out), 2026-12-03; model redraw deferred to Lean: task.als, State 14 and State 15 (a completion instant or a completer stands only on a done task), 2026-12-03
-last gate: 2026-12-03 — Final Critique 26, a delta round, frozen at ffbd423a — foundational count 0, clean
+last gate: 2026-12-04 — Final Critique 27, a delta round, frozen at e5dcf011 — foundational count 0, clean
 
 retired labels: 35, listed in [the history](task.hist.md)
 open: none
