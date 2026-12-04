@@ -737,7 +737,7 @@
    "verified-repair"
   ],
   "domain": null,
-  "done": false,
+  "done": true,
   "invariants": 4,
   "kind": "atom",
   "models": {
@@ -775,7 +775,7 @@
    "SOC 2",
    "SOX"
   ],
-  "status": "doing",
+  "status": "done \u2014 2026-12-04",
   "title": "Durable Intent"
  },
  "erasure-tombstone": {

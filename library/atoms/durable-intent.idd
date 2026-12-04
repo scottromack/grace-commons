@@ -48,7 +48,7 @@ Term constituent code: constituent_code — the refusal code a constituent retur
   open invocations 7: open invocations MUST NOT hold an intent past the horizon.
   ```
 - **act closings**
-  Term act closings: map from `(kind, act_key)` to the closing records of every invocation of the key, whoever wrote them. *Derived index*, same rebuild. Past the horizon it holds no closing whose payload the substrate destroyed (sequence high water 5), the rebuild keying each closing on the act key its payload carries (Primitive policy 2), and no reader needs one there: [Resolve] answers a purged intent invalid-request(purged), [Read Invocation] answers an act key with no readable intent not-known (read invocation 12), and the commit refuses a non-repeatable act's second attempt wherever the adopter's database holds the act.
+  Term act closings: map from `(kind, act_key)` to the closing records of every invocation of the key, whoever wrote them. *Derived index*, same rebuild. Past the horizon it holds no closing whose payload the substrate destroyed (sequence high water 5), the rebuild keying each closing on the kind and the act key its payload carries (Primitive policy 2, Primitive policy 11), and no reader needs one there: [Resolve] answers a purged intent invalid-request(purged), [Read Invocation] answers an act key with no readable intent not-known (read invocation 12), and the commit refuses a non-repeatable act's second attempt wherever the adopter's database holds the act.
 
   ```
   act closings 1: [Close], [Refuse], [Resolve] and the sweep MUST populate act closings.
@@ -131,7 +131,7 @@ Action wiring 10: A caller receiving outcome MUST NOT retry the action.
 | the unknown partition, after [Yield] | `recording-failure(outcome)` | the act may exist; its record is the sweep's; never re-run |
 | [Close] | `recording-failure(outcome)` | the same |
 
-*Never re-run* holds while the invocation is unclosed; once [Read Invocation] shows its closing, a new call is the caller's decision: a new act where the kind is repeatable, and where it is not, a second attempt that [Open] or the commit refuses wherever act closings or the adopter's database holds the act (open step 3.9, Contracts Commit 5). [Resolve]'s codes are the operator's; [Reconcile]'s journal-unavailable goes to the sweep's starter. [Read Invocation] is not in the table because it is not called around the commit; it answers journal-unavailable (the act's state unreadable for now) and not-known ([Not Known] — no readable intent), and Action wiring 3 keeps a re-entry arm from re-running an irreversible act whose record is sitting in the journal.
+*Never re-run* holds while the invocation is unclosed; once [Read Invocation] shows its closing, a new call is no retry (Action wiring 10) but a decision of the caller's own: a new act where the kind is repeatable, and where it is not, a second attempt that [Open] or the commit refuses wherever act closings or the adopter's database holds the act (open step 3.9, Contracts Commit 5). [Resolve]'s codes are the operator's; [Reconcile]'s journal-unavailable goes to the sweep's starter. [Read Invocation] is not in the table because it is not called around the commit; it answers journal-unavailable (the act's state unreadable for now) and not-known ([Not Known] — no readable intent), and Action wiring 3 keeps a re-entry arm from re-running an irreversible act whose record is sitting in the journal.
 
 ### Open
 
@@ -253,7 +253,7 @@ Writes the act's outcome record after the bound commit has returned, under the c
 close 1: The adopter MUST pass [Close] the actor reference and the credential [Open] was given for the invocation.
 close 2: The composition MUST NOT retain state between [Open] and [Close].
 close 3: [Close] and [Refuse] MUST take intent event id.
-close 4: The adopter's action MUST decide not-open from the invocation's own [Open] answering [Not Open].
+close 4: The adopter's action MUST decide [Not Open] from the pair the invocation's own [Open] returned.
 close 5: The adopter MUST pass [Close] outcome data carrying only what act probe answers for the act.
 close 6: IF the step-2 re-read finds no closing record naming the invocation id AND an outcome action reference IS NOT IN the kind's outcome refs THEN [Close] MUST land `recording-failure(outcome)` with a hard alert, the critical section released and nothing appended.
 ```
@@ -336,7 +336,7 @@ Steps:
 0. **Not open.**
 
    ```
-   refuse step 0.1: The adopter's action MUST decide not-open from the invocation's own [Open] answering [Not Open].
+   refuse step 0.1: The adopter's action MUST decide [Not Open] from the pair the invocation's own [Open] returned.
    refuse step 0.2: [Refuse] MUST write nothing for a pair no [Open] returned.
    refuse step 0.3: The adopter MUST pass [Refuse] the actor reference and the credential [Open] was given for the invocation.
    NOTE: watch rule inheritance — refuse step 0.1 and refuse step 2.1 restate [Close]'s close 4 and close step 2.1 for [Refuse] rather than inheriting; the grammar has no inheritance form.
@@ -355,7 +355,7 @@ Steps:
 2. **Re-read under the critical section.**
 
    ```
-   refuse step 2.1: [Refuse] MUST re-read the journal from sequence high water for the invocation id under the critical section.
+   refuse step 2.1: [Refuse] MUST re-read the journal from sequence high water for the invocation id, under the critical section where the grant has not ended.
    refuse step 2.2: IF a closing record naming the invocation id EXISTS THEN [Refuse] MUST land `already-accounted(closing event id)`.
    refuse step 2.3: IF a closing record naming the invocation id EXISTS THEN [Refuse] MUST append nothing.
    refuse step 2.4: [Refuse] MUST NOT report already-accounted as not-open.
@@ -526,6 +526,8 @@ NOTE: watch the fresh holder value (Term operator run id, Term run id).
 
 Term hard alert: an alert on the compliance surface naming the invocation id and the arm that raised it — beside the findings register and no part of it, and what a deployment's operators are paged by.
 
+Term instance finding: a record the register keeps of a condition standing over the instance and no one invocation, the condition one of findings (Term value sets).
+
 Term caller kind: EXACTLY ONE OF human, service — service where actor reference names the kind's service identity, which a comparison by byte-identity decides on the actor reference as the deployment canonicalizes it at the seam (Execution Contract Logic confinement 13) and on the kind's service identity's actor reference in that same canonical form; a comparison inspects nothing in the reference (Primitive policy 7a).
 
 Term examine edge: `((recorded_at + invocation_completion_bound) + clock_allowance)`.
@@ -600,7 +602,7 @@ Term delta range: the sequence-number range from `(sequence_high_water + 1)` wit
 
 Term open-upper-bound sequence-range read: the journal need's read over the delta range: it answers every record the range holds, as one sequence (Bonds journal 2).
 
-Term read path: [Open] step 1 and step 3, [Reconcile] step 1, [Read Invocation], and the re-reads at [Close], [Refuse], [Resolve] and [Reconcile] step 2. The reads at [Open], [Reconcile] step 1 and [Read Invocation] transcribe unavailable as journal-unavailable; the re-reads at [Close], [Refuse] and [Resolve] land it on the position's recording-failure arm, and so do the read-backs of Primitive policy 20, 27 and 35; the re-read at [Reconcile] step 2 leaves the act for the next run under the instance finding journal-unavailable. A read-back at the intent position that gives no answer lands the intent position although the intent may stand: nothing is committed, a retry is safe, and the stray intent is the sweep's to close; at any other position it lands that position's recording-failure arm, as the read-backs above do. A read fails where it answers unavailable or state-unavailable, the two read as one arm (Execution Contract Read 1). A read under the critical section that returns nothing within read bound lands where the read path lands unavailable (Capability requirement 15). A read outside it that returns nothing — [Open] step 1, [Reconcile] step 1 and [Read Invocation] — leaves the action no answer to give (Execution Contract Error model 1), as the journal's own such reads do, and a [Reconcile] run so stalled ends at run bound. An invalid-query is no outage of the journal but a fault of the build: it lands where unavailable lands, is surfaced, and opens no outage finding (Capability requirement 4, 13 and 14).
+Term read path: [Open] step 1 and step 3, [Reconcile] step 1, [Read Invocation], and the re-reads at [Close], [Refuse], [Resolve] and [Reconcile] step 2. The reads at [Open], [Reconcile] step 1 and [Read Invocation] transcribe unavailable as journal-unavailable; the re-reads at [Close], [Refuse] and [Resolve] land it on the position's recording-failure arm, and so do the read-backs of Primitive policy 20, 27 and 35; the re-read at [Reconcile] step 2 leaves the act for the next run under the instance finding journal-unavailable. A read-back at the intent position that gives no answer lands the intent position although the intent may stand: nothing is committed, a retry is safe, and the stray intent is the sweep's to close; at any other position it lands that position's recording-failure arm, as the read-backs above do. A read fails where it answers unavailable or state-unavailable, the two read as one arm (Execution Contract Read 1). A read under the critical section that returns nothing within read bound lands where the read path lands unavailable (Capability requirement 15). A read outside it that returns nothing — [Open] step 1, [Reconcile] step 1, [Read Invocation] and the re-read of a [Refuse] whose grant has ended — leaves the action no answer to give (Execution Contract Error model 1), as the journal's own such reads do, and a [Reconcile] run so stalled ends at run bound. An invalid-query is no outage of the journal but a fault of the build: it lands where unavailable lands, is surfaced, and opens no instance finding journal-unavailable (Capability requirement 4, 13 and 14).
 
 Term read-your-writes: Capability requirement 8 and Execution Contract Database 1 through 4, Database 7 and Refusal 1 together. The filtering of every range read on action reference, invocation id or a payload field is this composition's code; the substrate offers no such selector.
 
@@ -654,7 +656,7 @@ Term read-your-writes: Capability requirement 8 and Execution Contract Database 
   Term commit floor: `(commit_round_trip + (4 * pause_bound))` — the same for the bound commit, with one pause more for the hand from [Open]'s return to the adopter's call.
 
 - **read bound**
-  Term read bound: the disclosed bound on one journal read under the critical section ([Open] step 3, [Close] step 2, [Refuse], [Resolve], [Reconcile] step 2). Conditions 3 and 5. *Default:* 2 seconds.
+  Term read bound: the disclosed bound on one journal read under the critical section ([Open] step 3, [Close] step 2, [Refuse], [Resolve], [Reconcile] step 2). *Default:* 2 seconds.
 
 - **read cap**
   Term read cap: the most invocations [Read Invocation] returns for one act, and the most records per invocation beside the intent, at least one. *Default:* 100.
@@ -734,7 +736,7 @@ NOTE: the owners — a Transaction pattern *(forthcoming)* (Non-goal 1, Non-goal
 
 ### Rejection — a second invocation of the same act
 
-Two operators call `transfer_custody` for one chain within a second of each other, in an adopter whose act key is the chain. The first's [Open] takes the critical section and writes its intent. The second's [Open] reads the first's open intent ahead of the take and lands act-in-flight, or, where that intent is not yet visible to the read (Capability requirement 8), waits on the critical section and takes it after the first's [Close] releases. Called again, or at that take, its step-3 pre-check finds no open intent — the outcome read runs only for a `repeatable = no` kind, and a transfer is repeatable — so it writes its own intent and its own transfer. Had the kind been non-repeatable (a genesis), the second would have landed `act-landed(outcome_event_id)` and the adopter's `already-*` arm would have answered its caller.
+Two operators call `transfer_custody` for one chain within a second of each other, in an adopter whose act key is the chain. The first's [Open] takes the critical section and writes its intent. The second's [Open] reads the first's open intent ahead of the take and lands act-in-flight, or, where that intent's append has not yet landed when the read issues, waits on the critical section and takes it after the first's [Close] releases. Called again, or at that take, its step-3 pre-check finds no open intent — the outcome read runs only for a `repeatable = no` kind, and a transfer is repeatable — so it writes its own intent and its own transfer. Had the kind been non-repeatable (a genesis), the second would have landed `act-landed(outcome_event_id)` and the adopter's `already-*` arm would have answered its caller.
 
 ### Rejection — the caller's retry after outcome
 
@@ -819,7 +821,7 @@ Not Open 3: The composition MUST NOT decide not-open from a map or a range read.
 Not Open 4: [Close] MUST land `recording-failure(outcome)` at step 1 for a pair no [Open] returned.
 Not Open 5: [Refuse] MUST land `recording-failure(refusal, constituent code)` at step 1 for a pair no [Open] returned.
 ```
-Not Open 4 and Not Open 5 are decided where the grant answers none (close step 1.2, refuse step 1.2), an expired grant included: the composition cannot tell a pair no [Open] returned from a grant that ended, answers both alike and writes nothing. No rule checks that intent event id belongs to invocation id; the pair is the adopter's to hold whole (Not Open 2).
+Not Open 4 and Not Open 5 are decided where the grant answers none (close step 1.2, refuse step 1.2), an expired grant included: the composition cannot tell a pair no [Open] returned from a grant that ended, answers both alike and writes nothing, [Refuse] answering `already-accounted(closing event id)` ahead of `recording-failure(refusal, constituent code)` where a closing record names the invocation id (refuse step 2.2, Execution Contract Refusal 1). No rule checks that intent event id belongs to invocation id; the pair is the adopter's to hold whole (Not Open 2).
 
 #### Not Known
 
@@ -867,7 +869,7 @@ Term cited: take, try_take, remaining, expiry instant, call in flight, no answer
 
 Term value sets: landing actor = invocation | sweep | operator. state = open | closed | refused | abandoned | escalated | resolved. disposition = outcome | abandoned | escalated. act probe answers committed | not-committed | undecidable | unavailable. commit partition = pre-commit | committed | unknown. repeatable = yes | no. service identity = an actor | none. findings = journal-unavailable | store-unavailable | credential-refused | closure-at-risk | unbound-kind | escalated. [Resolve]'s invalid-request causes = purged | malformed | too-young | already-abandoned | candidates-over-cap.
 
-Term position: intent | outcome | refusal | resolution — the record a write lands: the intent at [Open], the outcome at [Close] or after [Yield], the refusal at [Refuse], the resolution at [Resolve].
+Term position: intent | outcome | refusal | resolution — the record a write lands: the intent at [Open], the outcome at [Close] or after [Yield], owed already at [Open] where open step 5.6 withholds the commit, the refusal at [Refuse], the resolution at [Resolve].
 
 Term intent payload: intent data with invocation id, kind and act key added.
 
@@ -889,7 +891,7 @@ Term cadences: sweep cadence.
 
 Term qualifiers: migrated — rewritten in GRACE-lang, the corpus's rule grammar, v0.35 (2026-09-11).
 
-Term terms: (named expressions, each declared where it is used) examine edge, settle bound, retention end, horizon, sweep lease, in-flight, aged, partition, examined, surfaced, standing closing, closing event id, terminus, caller kind, read path, read-your-writes, journal join, lost reply, `position's existing arm`, critical section key, critical section holder, critical section duration, reply, release, hard alert, unfenced write, write floor, commit floor, instance finding, kind, act key, invocation id, now, operator run id, open result, close result, invocation report, invocation entry, span, acting actor reference, resolving actor, recovery_intended, database candidates, readable intent.
+Term terms: (named expressions, each declared where it is used) examine edge, settle bound, retention end, horizon, sweep lease, in-flight, aged, partition, surfaced, standing closing, closing event id, terminus, caller kind, read path, read-your-writes, journal join, lost reply, `position's existing arm`, critical section key, critical section holder, critical section duration, reply, release, hard alert, unfenced write, write floor, commit floor, instance finding, kind, act key, invocation id, now, operator run id, open result, close result, invocation report, invocation entry, span, acting actor reference, resolving actor, recovery_intended, database candidates, readable intent.
 
 [Open]: #open
 [Close]: #close
@@ -910,7 +912,7 @@ Term terms: (named expressions, each declared where it is used) examine edge, se
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-04` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -918,10 +920,9 @@ Term terms: (named expressions, each declared where it is used) examine edge, se
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-04
 formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Lean replaces the model layer
-last gate: 2026-12-04 — Final Critique 26, a delta round, frozen at 6318d62b — foundational count 1, not clean
-foundational: 2026-12-04 — Final Critique 26 — Primitive policy 13b judged a start on a rebuild that could be read before an intent append issued before the restart had landed, so a kind newly given a service identity could start and then hold two open intents on one `(kind, act key)`; cured by Primitive policy 13c
+last gate: 2026-12-04 — Final Critique 27, a full round, frozen at 9df7d430 — foundational count 0, clean
 retired labels: 4, listed in [the history](durable-intent.hist.md)
 open: none
 ```
