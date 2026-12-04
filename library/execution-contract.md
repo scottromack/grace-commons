@@ -383,7 +383,7 @@ Rules:
 - Subscriptions, reactive bindings, and implicit update triggers are not permitted. When state changes (after a successful Step 3), Q is re-invoked and render is called with the new result. The mechanism that re-invokes Q is explicit and named — it is not a framework lifecycle.
 - A UI component that caches a result and displays stale state after a transition has violated the contract.
 - Every word the UI shows a person is the plainest wording that keeps the meaning: the render words each answer from what the specification names and each refusal as the app's copy of Contact Layer words its message, and a specification other than Contact Layer carries no wording for people.
-- Where a call is refused or fails, the UI tells the person what happened and what the person can do next, and says no more than the answer names.
+- Where a call is refused or fails, the UI tells the person what happened and what the person can do next, and says no more than the answer names, an answer that comes once the person has left the page the call was made from aside (Contact Layer Operation 41).
 
 ---
 
