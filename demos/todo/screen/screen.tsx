@@ -121,12 +121,13 @@ function Page({ title, scripts = true, children }: { title: string; scripts?: bo
 // Signed out: the gateway, the two request-link pages, the two pages an emailed link opens (sketch-todo-1.0.md, the
 // sign-in pages; the gateway on the kit's auth form 2 without its social buttons, Scott 2026-12-04 1:30 PM Central)
 
-/** One centred card, the kit's auth form 2: a title, one line under it, the fields, the button. */
+/** One centred card, the kit's auth form 2: a title, one line under it, the fields, the button; every heading and line
+ *  of text left-aligned in it (Scott, 2026-12-04 3:24 PM Central). */
 function AuthCard({ id, title, line, children, below }: { id: string; title: string; line: string; children: Child; below?: Child }) {
   return (
     <main class="grid min-h-dvh place-items-center p-4">
       <section id={id} class={`${ui.card} w-full max-w-sm`} aria-labelledby={`${id}-title`}>
-        <header class={`${ui.cardHeader} text-center`}>
+        <header class={ui.cardHeader}>
           <h1 id={`${id}-title`} class="text-2xl font-semibold tracking-tight">{title}</h1>
           <p class={ui.cardDescription}>{line}</p>
         </header>
