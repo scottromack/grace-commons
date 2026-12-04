@@ -116,7 +116,7 @@ NOTE: the mechanism of Layout 11 and Layout 20, in the release of `shadcn/ui` th
   Page map 4: The page map MUST give EVERY signed-out action, AND EVERY action whose reached records have no holding read, the header action and the reads aside, a page of the action's own, which holds the action's form AND no other action's form AND no read's answer (Page map 2).
   Page map 5: The page map MUST name, for EVERY job of the app, EVERY page whose answer shows the job's check.
   Page map 6: The page map MUST NOT hold a page that no read AND no action of the app gives.
-  Page map 7: IF an action placed on the page of a read answers the action's success AND the showing of the page the action was called from stands THEN the render MUST show the page of the read, with the read called again with the call's session and with the inputs of the read's last call on the page the action was called from, a left call aside (Page map 19).
+  Page map 7: IF an action placed on the page of a read answers the action's success AND the showing of the page the action was called from stands THEN the render MUST show the page of the read, with the read called again with the call's session and with the inputs of the read's last call made for the showing of the page the action was called from, a left call aside (Page map 19).
   Page map 8: IF an action with a page of the action's own, a signed-out action that starts no session aside, answers the action's success AND the success has an arrived record AND the showing of the page the action was called from stands THEN the render MUST show the page of the nearest read of the arrived records and the ids of the arrived records, the read called with EVERY input that takes one of those ids given, input by input, the first of the ids the input takes, in the order the success answers or names the ids, AND with EVERY input that takes none of those ids left blank, a left call aside (Page map 19).
   Page map 9: IF an action with a page of the action's own, a signed-out action that starts no session aside, answers the action's success AND the success has no arrived record AND the showing of the page the action was called from stands THEN the render MUST show the first page, with the first page's read, where the first page has a read, called with EVERY input of the read left blank, a left call aside (Page map 19).
   Page map 16: The page map MUST NOT give ONE page the answers of two reads.
@@ -320,7 +320,7 @@ Operation 58: IF the app does not pick Dropped Connection AND a call's answer wa
 Operation 59: IF a form stands on a row of a piece AND an input of the form's action names the record the row shows THEN the form MUST hold the record's id as the input's value (Operation 5, Operation 27, Operation 37).
 Operation 60: IF the render shows the outcome Operation 57 shows AND the call's answer comes in the showing of the page the action was called from THEN the render MUST take the outcome away (Operation 58).
 Operation 61: IF script runs on a page AND the render shows the outcome Operation 57 shows for a call made from the page THEN the render MUST show the outcome in the showing of the page the action was called from (Operation 41, Operation 58, Operation 60, Term showing).
-Operation 62: IF a control of a page calls the page's read THEN the render MUST call the page's read with the inputs of the read's last call on the page (Operation 51, Page map 7, Term control's call).
+Operation 62: IF a control of a page calls the page's read THEN the render MUST call the page's read with the call's session and with the inputs of the read's last call made for the showing of the page the control was tapped in (Operation 3, Operation 51, Page map 7, Term call's session, Term control's call, Term showing).
 ```
 
 ### Open Page
@@ -609,7 +609,7 @@ Check 55: The app's message table MUST NOT name ONE action in two rows of ONE re
 Check 56: IF the render shows the outcome Operation 57 shows THEN the outcome MUST stand beside the form that called the action where that form stands, AND at the top of the main region of the page the action was called from otherwise (Message 25, Message 26).
 Check 57: IF the render shows the outcome Operation 57 shows AND the call's answer comes in the showing of the page the action was called from THEN the render MUST take the outcome away (Operation 60).
 Check 58: IF script runs on a page AND the render shows the outcome Operation 57 shows for a call made from the page THEN the render MUST show the outcome in the showing of the page the action was called from (Operation 61).
-Check 59: IF a control of a page calls the page's read THEN the render MUST call the page's read with the inputs of the read's last call on the page (Operation 62).
+Check 59: IF a control of a page calls the page's read THEN the render MUST call the page's read with the call's session and with the inputs of the read's last call made for the showing of the page the control was tapped in (Operation 62).
 ```
 
 ### Vocabulary
@@ -653,8 +653,8 @@ Term terms: element, grid, digest, layout, layouts, default layout, page map, pa
 ```
 status: doing
 formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Lean replaces the model layer
-last gate: 2026-12-04 — Final Critique 37, a delta round, frozen at 49cccbfc — foundational count 1, not clean
-foundational: 2026-12-04 — Final Critique 37 — no rule gave the inputs a control's call of the page's read carries, so one build called the read again with the list the page shows and another called it with every input blank and showed the refusal
+last gate: 2026-12-04 — Final Critique 38, a delta round, frozen at f1678206 — foundational count 1, not clean
+foundational: 2026-12-04 — Final Critique 38 — no rule said which showing's call of the page's read gives the inputs of a later call, so with one page open in two windows one build called the read again with the other window's inputs and another with the inputs of the window's own showing
 retired labels: 24, listed in [the history](contact-layer.hist.md)
 open: none
 ```
