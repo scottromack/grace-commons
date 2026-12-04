@@ -95,6 +95,8 @@ Deleted: Non-goal 8. Dropped Connection Non-goal 3 owns it.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-04 — Final Critique 34, a delta round, frozen at 7103714e — foundational count 1, not clean
+  - foundational: 2026-12-04 — Final Critique 34 — only a read's answer was held back from taking a standing confirm step away, so a late answer or the declared no-answer outcome of a call made before the warned tap closed the warning as the person read it in one build and left it standing in another
 - 2026-12-04 — Final Critique 33, a delta round, frozen at ae061f73 — foundational count 2, not clean
   - foundational: 2026-12-04 — Final Critique 33 — in an app that picks no Dropped Connection no rule said what the declared no-answer outcome carries, where it stands or whether the typed words stay, so two builds of one app page showed it in different places or without a what to do
   - foundational: 2026-12-04 — Final Critique 33 — no rule took the declared no-answer outcome away when a late answer came, so one build left it standing beside the success or the refusal and another removed it
