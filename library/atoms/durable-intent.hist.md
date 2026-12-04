@@ -17,6 +17,8 @@ Deleted: Invariant 8.4. Action wiring 10 owns it: a caller's retry is the caller
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-04 — Final Critique 25, a delta round, frozen at 78ba56a0 — foundational count 1, not clean
+  - foundational: 2026-12-04 — Final Critique 25 — Contracts Commit 5 and Commit edge 4, unchanged at the frozen commit, still make the commit refuse a second act on a repeatable kind's act key; this is Final Critique 24's finding, its held cure not yet landed
 - 2026-12-04 — Final Critique 24, a delta round, frozen at 96bbb164 — foundational count 1, not clean
   - foundational: 2026-12-04 — Final Critique 24 — Contracts Commit 5 obliged the commit to answer pre-commit for any act key the database holds, so a repeatable kind, whose two invocations on one act key are two acts, could never make its second act; the cure, Commit 5 narrowed to the keys under which two invocations are one act, is held for the maintenance window
 - 2026-11-29 — Final Critique 23, a delta round, frozen at c25ec734 — foundational count 0, clean
