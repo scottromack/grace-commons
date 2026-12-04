@@ -61,12 +61,12 @@ jobs:
         # address (jekyll-relative-links). A link or an anchor that names nothing the build wrote fails the run before anything deploys.
         run: python3 tools/linter/site_links.py _site
 
-      - name: Check each fixed word's hover text against the key
-        # On a page _config.yml's fixed_words switches on, a fixed word in a rule carries its one line from GRACE lang as a
+      - name: Check each reserved word's hover text against the key
+        # On a page _config.yml's reserved_words switches on, a reserved word in a rule carries its one line from GRACE lang as a
         # title and takes its group's colour from the theme's grace-words.js, and the key "How to read a rule" carries the same
-        # line (_plugins/fixed_words.rb); a build where the two differ, where a colour is not the table's,
+        # line (_plugins/reserved_words.rb); a build where the two differ, where a colour is not the table's,
         # or a rule no longer copies as written, fails here before anything deploys.
-        run: python3 tools/linter/site_fixed_words.py _site
+        run: python3 tools/linter/site_reserved_words.py _site
 
       - uses: actions/upload-pages-artifact@v5
 

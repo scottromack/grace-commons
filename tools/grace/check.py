@@ -4,7 +4,7 @@
 Reads a spec's normative surface the way section 2 and section 17 of the grammar say a parser
 must — a bare fenced block classified by its first line, `Term`
 declarations — and reports what a form-reader can decide without semantics:
-fence classification (Surface 18, Surface 19) and signature blocks (Surface 20), unlabelled lines (Hard invariant 1, Sugar 3), label uniqueness
+fence classification (Force 18, Force 19) and signature blocks (Force 20), unlabelled lines (Hard invariant 1, Sugar 3), label uniqueness
 and tombstone reuse (Hard invariant 25, Hard invariant 27) — a tombstone read on the page and in the
 section titled *Deleted rules* of the history file beside it, where a pattern keeps it, whatever its status — the rule form and the statement shapes (Rule shape 1, Rule shape 2,
 Rule shape 6, Hard invariant 2, Hard invariant 3), WHEN blocks (WHEN block 3, Hard invariant 6), mixed AND/OR and OR outside a condition (Hard invariant 7,
@@ -84,7 +84,7 @@ VOCABULARY_CATEGORIES = vocabulary_categories()
 # 79). The reserved set is derived from the grammar's own declarations, like the
 # category set above, so the checker holds no copy of its own.
 _RESERVED_SOURCES = ("reserved token", "quantifier", "modal", "condition operator",
-                     "tail", "reserved grammar verbs", "surface", "value sets")
+                     "tail", "reserved grammar verbs", "force", "value sets")
 
 
 def reserved_capitals(grammar_path=None):
@@ -487,7 +487,7 @@ def signature_form(body: list[str]) -> list[tuple[int, str]]:
 
 def example_call(lines: list[str], k: int) -> bool:
     """A bare fence opening with a call whose arguments carry values — `name:
-    value` or a literal — is an example, the surface nothing (Surface 21)."""
+    value` or a literal — is an example, the force nothing (Force 21)."""
     text = "\n".join(lines[k:k + 8])
     depth, args = 0, ""
     for ch in text[text.index("("):]:
@@ -657,7 +657,7 @@ def declared_terms(text: str) -> dict[str, int]:
 
 
 # A code span quotes literal text and never marks a name (GRACE-lang v0.51,
-# Surface 30). The names a spec declares, read without the backticks that used
+# Force 30). The names a spec declares, read without the backticks that used
 # to mark them: its Term names, its signatures' names, the members either side
 # of a `|` in a declaration, and the entries of its vocabulary lines.
 _NAME_SHAPE = re.compile(r"[a-z][a-z0-9_]*(?:[ -][a-z0-9_]+)*|[A-Z]{2,}(?: [A-Z]{2,})*")
@@ -667,7 +667,7 @@ _LIST_CATEGORIES = {"actors", "records", "bounds", "cadences", "terms", "cited"}
 
 def declared_names(text: str) -> set[str]:
     names = set(declared_terms(text))
-    # a term entry's heading declares the name it names (Surface 25, Surface 26):
+    # a term entry's heading declares the name it names (Force 25, Force 26):
     # the gap flagged from council read 136 onward, where an English name whose
     # only home was a term entry was invisible to every reader here
     for m in re.finditer(r"^#### (.+)$", text, re.M):
@@ -919,7 +919,7 @@ def scan(path: Path) -> list[Finding]:
     def add(line: int, code: str, msg: str) -> None:
         findings.append(Finding(path, line, code, msg))
 
-    # D-code-token: a code span quotes literal text (Term code span, Surface 30),
+    # D-code-token: a code span quotes literal text (Term code span, Force 30),
     # so a span carrying a space beside an underscore is a token that broke —
     # `compensable workflow_id` is what a rename leaves when it reaches the wire
     # spelling it should have kept (council read 164)
@@ -934,7 +934,7 @@ def scan(path: Path) -> list[Finding]:
             if re.fullmatch(r"[a-z][a-z0-9]* [a-z][a-z0-9]*(?:[ _][a-z0-9]+)*", span) and "_" in span:
                 add(off, "D-code-token",
                     f"`{span[:48]}` is a code span carrying a space beside an underscore; a span "
-                    f"quotes one literal token (Term code span, Surface 30)")
+                    f"quotes one literal token (Term code span, Force 30)")
 
     # D-wire-spelling: a fenced block that is not rule text is a wire surface —
     # a signature, an event schema, a record shape — and carries the code
@@ -1029,7 +1029,7 @@ def scan(path: Path) -> list[Finding]:
             add(k, "D-decl-form", "a bold-bullet declaration; keep `- **name**` as the heading and "
                 f"declare with `Term name: definition.` beneath it: {ln.strip()[:60]}")
 
-    # D-code-span: a declared name is written bare (Surface 30)
+    # D-code-span: a declared name is written bare (Force 30)
     names_here = declared_names(text)
     in_fence = history = False
     for k, ln in enumerate(lines, start=1):
@@ -1043,7 +1043,7 @@ def scan(path: Path) -> list[Finding]:
         for sm in re.finditer(r"(?<!`)`([^`\n]+)`(?!`)", ln):
             if sm.group(1) in names_here:
                 add(k, "D-code-span", f"`{sm.group(1)}` is a name this spec declares; a code span "
-                    f"quotes literal text, so write the name bare (Surface 30)")
+                    f"quotes literal text, so write the name bare (Force 30)")
 
     ctx = {"h2": "", "h3": "", "h4": "", "bullet": "", "italic": "", "inv": None, "step": None}
     tree = tree_order(lines)
@@ -1094,31 +1094,31 @@ def scan(path: Path) -> list[Finding]:
             j += 1
         block = lines[start:j]
         if info not in ("", "text"):
-            i = j + 1  # another language's code is the surface nothing (Surface 21)
+            i = j + 1  # another language's code is the force nothing (Force 21)
             continue
         if info == "text":
             add(i + 1, "D-fence-form", "a fence marked `text`; a GRACE lang block opens with a bare "
-                "fence and its first line says what it is (Surface 28, GRACE-lang v0.49)")
-        # Surface 18: classify by the first non-blank line
+                "fence and its first line says what it is (Force 28, GRACE-lang v0.49)")
+        # Force 18: classify by the first non-blank line
         first = next((b.strip() for b in block if b.strip()), "")
         if not first:
             add(start, "F-fence-empty", "empty fence")
         elif not (PREFIX.match(first) or LABEL.match(first) or first.startswith("Deleted:")):
             h = start + next(o for o, b in enumerate(block) if b.strip())  # the first line's index
             if SIGNATURE.match(first) and not example_call(lines, h):
-                # Surface 20: a signature opens a signature block
+                # Force 20: a signature opens a signature block
                 for off, why in signature_form(lines[h:j]):
                     add(h + off + 1, "D-signature-form", f"{why}: {lines[h + off].strip()[:60]}")
                 for off, sig in enumerate(lines[h:j]):
                     if SIGNATURE.match(sig):
                         signatures.append((h + off, sig.split("(")[0]))
             elif any(LABEL.match(b.strip()) and not PREFIX.match(b.strip()) for b in block):
-                # Surface 19: labelled rules under a first line that opens nothing
+                # Force 19: labelled rules under a first line that opens nothing
                 add(start, "F-fence-first", "a fenced block carries a labelled rule under a first line "
-                    f"that opens no normative block and no surface (Surface 19): {first[:80]}")
-            # Surface 21: any other block is the surface nothing
+                    f"that opens no normative block and no force (Force 19): {first[:80]}")
+            # Force 21: any other block is the force nothing
         elif PREFIX.match(first):
-            # Surface 22: the prefix covers the whole block — not normative; labels inside are exemplars
+            # Force 22: the prefix covers the whole block — not normative; labels inside are exemplars
             labelled = 0
             for raw in block:
                 lm = LABEL.match(raw.strip())
@@ -1155,7 +1155,7 @@ def scan(path: Path) -> list[Finding]:
                         add(k, "D-tombstone-form",
                             "a tombstone in the retired `NOTE: … deleted` shape; write "
                             "`Deleted: Label. The owner, and why.` (GRACE-lang v0.46)")
-                    continue  # Surface 23: a later-line prefix covers that line alone
+                    continue  # Force 23: a later-line prefix covers that line alone
                 lm = LABEL.match(s)
                 if not lm:
                     add(k, "F-unlabelled", f"unprefixed line in a normative block is not a rule: {s[:80]}")
@@ -1235,21 +1235,21 @@ def scan(path: Path) -> list[Finding]:
     link_lines = set(LINK_LINE.findall(text))
     for r in rules:
         body = CODE_SPAN.sub("QUOTED", r.text)  # a code span quotes text; never the rule's own tokens
-        # a link names another specification, and a rule names one bare (Surface 29):
+        # a link names another specification, and a rule names one bare (Force 29):
         # inside a fence a link does not render, so it reads as a marker
         for lk in MD_LINK.finditer(r.text):
             add(r.line, "F-bracket", f"{r.label}: '[{lk.group(1)}]({lk.group(2)})' is a link in a rule; "
-                f"name the specification alone (Surface 29)")
+                f"name the specification alone (Force 29)")
         for lk in STRIPPED_LINK.finditer(CODE_SPAN.sub("", r.text)):
             add(r.line, "F-bracket", f"{r.label}: '{lk.group(0)}' is a link with its brackets stripped; "
-                f"name the specification alone (Surface 29)")
-        # a marker lands on the name's term entry through a link line (Surface 26)
+                f"name the specification alone (Force 29)")
+        # a marker lands on the name's term entry through a link line (Force 26)
         for mk in MARKER.findall(MD_LINK.sub("", body)):
             if re.match(r"^[A-Z][A-Za-z -]*[A-Za-z]$", mk) and mk not in link_lines:
                 add(r.line, "F-bracket", f"{r.label}: '[{mk}]' lands on no term entry — no `[{mk}]:` "
-                    f"link line in this spec (Surface 26)")
+                    f"link line in this spec (Force 26)")
         if body.startswith("PROVISIONAL:"):
-            continue  # Surface 14: no normative force; not shape-checked
+            continue  # Force 14: no normative force; not shape-checked
         caps_shaped, caps_other = unreserved_capitals(r.text)
         if caps_shaped:
             add(r.line, "R-caps",

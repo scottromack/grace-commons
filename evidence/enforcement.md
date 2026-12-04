@@ -15,7 +15,7 @@ Each row is one rule of the grammar, in its own words, the check that holds it, 
 
 | Rule | The grammar says | Held by | State |
 |---|---|---|---|
-| Surface 19 | The parser MUST reject a fenced block that carries a labelled rule under a first line that opens no normative block and no surface. | `check.py` F-fence-first | gates |
+| Force 19 | The parser MUST reject a fenced block that carries a labelled rule under a first line that opens no normative block and no force. | `check.py` F-fence-first | gates |
 | Hard invariant 1 | The parser MUST reject an unprefixed line in a normative block that does not parse. | `check.py` F-unlabelled, `check.py` F-fence-first | gates |
 | Hard invariant 2 | The parser MUST reject a normative rule with no explicit subject. | `normalize.py` N-unlowered | only counted |
 | Hard invariant 3 | The parser MUST reject a normative rule with no explicit modal where the statement shape requires one. | `check.py` R-no-modal | gates |

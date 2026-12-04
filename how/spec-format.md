@@ -228,7 +228,7 @@ A composition may name another composition as a substrate rather than re-listing
 
 ## The term entry
 
-Every term the registry declares has an entry under `## Terms`: a `####` heading, the reader's prose, then fields, one to a line, written `Name: value`. The `Term` declaration owns the definition and the entry is the reader's copy of it ([`GRACE-lang.md`](./GRACE-lang.md) Surface 25 through 27); an entry that states an obligation the declaration does not is a defect in the card. `Kind` says which of five things the entry is, and the other fields say what it belongs to and how it is spelled. Counted on 2026-11-14 over the 62 patterns: 1,305 entries, 1,304 of them with a `Kind`.
+Every term the registry declares has an entry under `## Terms`: a `####` heading, the reader's prose, then fields, one to a line, written `Name: value`. The `Term` declaration owns the definition and the entry is the reader's copy of it ([`GRACE-lang.md`](./GRACE-lang.md) Force 25 through 27); an entry that states an obligation the declaration does not is a defect in the card. `Kind` says which of five things the entry is, and the other fields say what it belongs to and how it is spelled. Counted on 2026-11-14 over the 62 patterns: 1,305 entries, 1,304 of them with a `Kind`.
 
 | Field | What it says | Required with | Also found with |
 |---|---|---|---|

@@ -2086,7 +2086,7 @@ def check_operand_type_synthetic(problems: list[str]) -> int:
 
 
 def check_entry_heading_declares_synthetic(problems: list[str]) -> int:
-    """A term entry's heading declares the name it names (Surface 25, Surface
+    """A term entry's heading declares the name it names (Force 25, Force
     26; council read 160). The gap was flagged from council read 136 onward —
     an English name whose only home was a term entry was invisible to every
     reader in check.py. Returns the fixture count."""
@@ -2592,7 +2592,7 @@ def check_nouns_synthetic(problems: list[str]) -> int | None:
 
 
 def check_fence_form_synthetic(problems: list[str]) -> int:
-    """D-fence-form and Surface 19 after the fence kinds merged (council read 90).
+    """D-fence-form and Force 19 after the fence kinds merged (council read 90).
     A bare fence of rules, a Ledger-shaped block, another language's code and a
     labelled rule quoted under a NOTE stay silent; a fence marked `text` fires
     D-fence-form, and a labelled rule under a first line that opens nothing fires

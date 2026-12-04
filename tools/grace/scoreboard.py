@@ -38,7 +38,7 @@ PAGE = "evidence/enforcement.md"
 # its tool by its place: N- is normalize.py's; the rest are check.py's, or
 # lint.py's where TOOL_OF_CODE says so.
 ROWS: dict[str, tuple[tuple[str, ...], str | None]] = {
-    "Surface 19": (("F-fence-first",), None),
+    "Force 19": (("F-fence-first",), None),
     "Hard invariant 1": (("F-unlabelled", "F-fence-first"), None),
     "Hard invariant 2": (("N-unlowered",), None),
     "Hard invariant 3": (("R-no-modal",), None),

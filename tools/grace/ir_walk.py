@@ -104,7 +104,7 @@ def outline(lines: list[str]) -> list[tuple[tuple[str, ...], str]]:
 
 def blocks(lines: list[str]):
     """Each bare fenced block, classified by its first non-blank line as
-    check.py's scan classifies it (GRACE-lang Surface 18 to 22): `rules` (a
+    check.py's scan classifies it (GRACE-lang Force 18 to 22): `rules` (a
     labelled rule or a tombstone opens it), `signatures` (`name(`, unless the
     call carries values and is an example), or `other`. Yields the kind, the
     fence's indent, and the index of each line inside."""

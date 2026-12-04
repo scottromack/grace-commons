@@ -206,7 +206,7 @@ def parse(path: Path) -> Spec:
             normative = False
             if in_fence and fm.group(1) == "":
                 # a bare fence is normative when its first line is a rule or a
-                # tombstone (GRACE-lang Surface 18)
+                # tombstone (GRACE-lang Force 18)
                 first = next((x.strip() for x in lines[i:] if x.strip()), "")
                 normative = bool(LABEL.match(first)) and not first.startswith(
                     ("NOTE:", "WHY:", "UX:", "PROVISIONAL:")) or first.startswith("Deleted:")

@@ -26,7 +26,7 @@ FENCE = "```"
 
 # label -> (a rule that breaks the sentence, the code that must fire)
 CAUGHT = {
-    "Surface 19": ("The opening line opens nothing\nProbe 1: The system MUST store the value.", "F-fence-first"),
+    "Force 19": ("The opening line opens nothing\nProbe 1: The system MUST store the value.", "F-fence-first"),
     "Hard invariant 1": ("Probe 1: The system MUST store the value.\nthis line is no rule at all", "F-unlabelled"),
     "Hard invariant 3": ("Probe 1: The system stores the value.", "R-no-modal"),
     "Hard invariant 4": ("Probe 1: The system MUST store its value.", "P-pronoun"),

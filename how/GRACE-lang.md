@@ -9,7 +9,7 @@ GRACE is a small domain-specific language for specifying software behaviour, wri
 
 Grace UX is abstracted microcopy and interaction behavior derived from verified logical state.
 
-NOTE: self-classification — this document obeys itself: fences classify by first line (Surface 18), everything outside fences and `Term` lines carries nothing (Surface 3), and this document's own vocabulary is Section 13's.
+NOTE: self-classification — this document obeys itself: fences classify by first line (Force 18), everything outside fences and `Term` lines carries nothing (Force 3), and this document's own vocabulary is Section 13's.
 
 ---
 
@@ -54,50 +54,50 @@ The test is the concept, not the token; recurrence alone admits noise (*Measure 
 
 ---
 
-### 2. Surfaces
+### 2. Force
 
 NOTE: Every line of a pattern is of one kind: a rule, or an explanation on a line that opens `WHY:`, `UX:`, `NOTE:` or `PROVISIONAL:`. This section says how a reader and the parser tell the kinds apart, and which kind binds a system. A rule stands in a code block, as in Approval Step: `State 8: A step MAY carry reason.`
 
-Term surface: normative | `WHY:` | `UX:` | `PROVISIONAL:` | `NOTE:` | nothing (a line outside every fenced block and outside a `Term` declaration).
+Term force: normative | `WHY:` | `UX:` | `PROVISIONAL:` | `NOTE:` | nothing (a line outside every fenced block and outside a `Term` declaration).
 
 ```
-Surface 1: EVERY line MUST belong to exactly one surface.
-Surface 2: The parser MUST read an unprefixed line in a normative block as normative.
-Surface 3: The parser MUST NOT read a line outside a normative block as normative.
-Surface 4: EVERY normative line MUST parse.
-Surface 5: A normative line MUST state `WHAT`.
-Surface 6: WHY: MUST NOT create, satisfy or alter an obligation, an enumeration or a reverse-diff result.
-Surface 7: A reader MUST NOT infer a normative line from WHY:.
-Surface 8: A human or a language model MAY generate WHY: from a normative line.
-Surface 9: A writer MAY regenerate or discard WHY: at any time.
-Surface 10: UX: MUST NOT create behavior absent from every normative line.
-Surface 11: UX: MUST NOT alter normative meaning.
-Surface 12: A reader MUST NOT infer a normative line from UX:.
-Surface 13: A writer MAY write UX: warm, explanatory or context-specific.
-Surface 14: A provisional form MUST NOT carry normative force.
-Surface 15: The parser MUST ignore WHY:, UX:, NOTE: and PROVISIONAL: lines.
-Surface 16: A system MUST obey EVERY normative line.
-Surface 17: A system MUST NOT obey WHY:, UX: or NOTE:.
-Surface 18: The parser MUST classify a bare fence by the block's first line: a labelled rule opens a normative block; a tombstone opens a normative block, in the spec and in the section titled Deleted rules of the spec's history file; a surface prefix opens that surface; a signature opens a signature block.
-Surface 19: The parser MUST reject a fenced block that carries a labelled rule under a first line that opens no normative block and no surface.
-Surface 20: The parser MUST read a signature block as a declaration.
-Surface 21: The parser MUST read EVERY other fenced block as the surface nothing.
-Surface 22: A surface prefix on a block's first line MUST cover every line of the block.
-Surface 23: A surface prefix on a later line of a normative block MUST cover that line alone.
-Surface 24: The parser MUST read a line outside every fenced block and outside every declaration as the surface nothing.
-Surface 25: The parser MUST read a term entry as the surface nothing.
-Surface 26: The parser MUST resolve a bracket marker to the declaration the marker names.
-Surface 27: A term entry MUST NOT carry an obligation.
-Surface 28: A writer MUST write EVERY block the parser classifies in a bare fence.
-Surface 29: A rule MUST name another specification by the specification's name alone.
-Surface 30: A writer MUST NOT write a name the specification declares in a code span.
+Force 1: EVERY line MUST belong to exactly one force.
+Force 2: The parser MUST read an unprefixed line in a normative block as normative.
+Force 3: The parser MUST NOT read a line outside a normative block as normative.
+Force 4: EVERY normative line MUST parse.
+Force 5: A normative line MUST state `WHAT`.
+Force 6: WHY: MUST NOT create, satisfy or alter an obligation, an enumeration or a reverse-diff result.
+Force 7: A reader MUST NOT infer a normative line from WHY:.
+Force 8: A human or a language model MAY generate WHY: from a normative line.
+Force 9: A writer MAY regenerate or discard WHY: at any time.
+Force 10: UX: MUST NOT create behavior absent from every normative line.
+Force 11: UX: MUST NOT alter normative meaning.
+Force 12: A reader MUST NOT infer a normative line from UX:.
+Force 13: A writer MAY write UX: warm, explanatory or context-specific.
+Force 14: A provisional form MUST NOT carry normative force.
+Force 15: The parser MUST ignore WHY:, UX:, NOTE: and PROVISIONAL: lines.
+Force 16: A system MUST obey EVERY normative line.
+Force 17: A system MUST NOT obey WHY:, UX: or NOTE:.
+Force 18: The parser MUST classify a bare fence by the block's first line: a labelled rule opens a normative block; a tombstone opens a normative block, in the spec and in the section titled Deleted rules of the spec's history file; a force prefix opens that force; a signature opens a signature block.
+Force 19: The parser MUST reject a fenced block that carries a labelled rule under a first line that opens no normative block and no force.
+Force 20: The parser MUST read a signature block as a declaration.
+Force 21: The parser MUST read EVERY other fenced block as the force nothing.
+Force 22: A force prefix on a block's first line MUST cover every line of the block.
+Force 23: A force prefix on a later line of a normative block MUST cover that line alone.
+Force 24: The parser MUST read a line outside every fenced block and outside every declaration as the force nothing.
+Force 25: The parser MUST read a term entry as the force nothing.
+Force 26: The parser MUST resolve a bracket marker to the declaration the marker names.
+Force 27: A term entry MUST NOT carry an obligation.
+Force 28: A writer MUST write EVERY block the parser classifies in a bare fence.
+Force 29: A rule MUST name another specification by the specification's name alone.
+Force 30: A writer MUST NOT write a name the specification declares in a code span.
 ```
 
 Term normative block: a fenced block of labelled rules, a `Term` declaration, or a signature block — a spec's whole normative surface (the entry *The normative surface* in `spec-format.md`).
 
 Term code span: text between backticks outside a fence; it quotes literal text — a code spelling, an expression, a file name, a wire token on a `Projection:` line, a form quoted as a form — and never marks a name, which a reader knows by its declaration rather than by its type.
 
-Term bare fence: a fenced block whose opening line carries no info string — the one fence kind a normative block, a surface block and a signature block take; a block's first line, not its fence, says which it is.
+Term bare fence: a fenced block whose opening line carries no info string — the one fence kind a normative block, a force block and a signature block take; a block's first line, not its fence, says which it is.
 
 Term term entry: a Terms registry entry — a heading, prose and a `Kind` line — the reader's copy of a declaration (the section titled *The term entry* in `spec-format.md`).
 
@@ -142,15 +142,15 @@ NOTE: hold_bound is the example's term; the arithmetic lives in the declaration,
 
 ---
 
-### 3. WHAT / WHY / HOW
+### 3. What / Why / How
 
 NOTE: The three things a pattern says: what the system does (its rules), why (WHY: lines) and how it reads to a person (UX: lines). A rule says the what, as in Recurrence: `Operation 30: [End] MUST answer ok.`
 
-NOTE: Normative = WHAT; WHY = WHY; UX = HOW. Only the normative line binds a system (Surface 16, Surface 17); WHY and UX are downstream and disposable.
+NOTE: Normative = WHAT; WHY = WHY; UX = HOW. Only the normative line binds a system (Force 16, Force 17); WHY and UX are downstream and disposable.
 
 ---
 
-### 4. Direction of Generation
+### 4. Direction of Writing
 
 NOTE: Which way writing may flow between a rule and the words that explain it, so the rules stay the one source of truth. A rule that stands alone, from Comment: `Operation 15: [Edit] MUST answer ok.`
 
@@ -168,7 +168,7 @@ Direction 7: A writer MUST NOT keep fuzzy intent as a source of truth.
 
 ### 5. Core Rule Shape
 
-NOTE: The shape of every rule: a label, then one sentence with a subject, a fixed word such as MUST, a verb and an object. Its subsections hold the label families, the casing, the standard sentences and the fixed words, whose key opens this page. From Favorite: `Operation 8: [Mark] MUST answer ok.`
+NOTE: The shape of every rule: a label, then one sentence with a subject, a reserved word such as MUST, a verb and an object. Its subsections hold the label families, the casing, the standard sentences and the reserved words, whose key opens this page. From Favorite: `Operation 8: [Mark] MUST answer ok.`
 
 Term statement shape: subject modal verb object | subject modal verb object tail | `IF condition THEN statement` | `WHEN condition:` followed by statements | quantifier subject modal verb object | `subject IS AUTHORITATIVE FOR proposition`.
 
@@ -243,7 +243,7 @@ Standard label 4 through 8 are the promotion path; the threshold is a count beca
 
 #### Casing tiers
 
-Term reserved token: a modal, a quantifier, a condition operator, a tail, IF, THEN, WHEN, IS AUTHORITATIVE FOR, one of the reserved grammar verbs, a surface prefix, or a diff result — each declared elsewhere in this document and cited here (Closed vocabulary 15); what each fixed word of a rule means is its one line under The fixed words, below.
+Term reserved token: a modal, a quantifier, a condition operator, a tail, IF, THEN, WHEN, IS AUTHORITATIVE FOR, one of the reserved grammar verbs, a force prefix, or a diff result — each declared elsewhere in this document and cited here (Closed vocabulary 15); what each reserved word of a rule means is its one line under Reserved words, below.
 
 Term casing tier: upper case | title case | sentence case | lower case.
 
@@ -261,9 +261,9 @@ Casing 6: The parser MUST read a token's tier from the token's case.
 WHY:
 The tiers were already in force and declared nowhere, which is why the cheap tier checks work at all: lower case is the tell. Casing 3 is the load-bearing one — a lower-case `and` is English and carries no operator, so prose stays legal and the drift becomes visible without a new prohibition. A family's casing is not this section's to set (Rule shape 7 owns it) but the tier set must contain sentence case, or Casing 6 has no tier for the corpus's commonest family casing; families named as compound identifiers are Casing 5 winning, not exceptions. Casing 6 is what the tiers buy: a parser classifies by shape before lookup. The census that admitted this and the drift numbers are `cites.py --drift`'s.
 
-#### The fixed words
+#### Reserved words
 
-What each fixed word of a rule means, one plain line each, written once here: every other sentence of this document that touches a word's meaning points here, and a tool finds a word's line as the `Term` line under this heading that names the word in upper case; the site builds the key that opens this page, `#the-fixed-words`, from these lines. Where a word may stand in a rule is the section that declares it.
+What each reserved word of a rule means, one plain line each, written once here: every other sentence of this document that touches a word's meaning points here, and a tool finds a word's line as the `Term` line under this heading that names the word in upper case; the site builds the key that opens this page, `#reserved-words`, from these lines. Where a word may stand in a rule is the section that declares it.
 
 Must and may:
 
@@ -367,11 +367,11 @@ One claim, one sentence: a reader, the IR and a generator of the data half read 
 
 NOTE: The words a condition may use, and the one way to say each thing: a missing value, a value in a set, two instants compared, and the nouns every pattern shares. From Approval Step: `Operation 4: IF scope EQUALS blank THEN [Submit] MUST answer invalid-request.`
 
-Term quantifier: EVERY | EXACTLY ONE | EXACTLY ONE OF — each word's meaning its line under The fixed words.
+Term quantifier: EVERY | EXACTLY ONE | EXACTLY ONE OF — each word's meaning its line under Reserved words.
 
-Term modal: MUST | MUST NOT | MAY — each word's meaning its line under The fixed words.
+Term modal: MUST | MUST NOT | MAY — each word's meaning its line under Reserved words.
 
-Term condition operator: EQUALS | DOES NOT EQUAL | EXISTS | IS IN | IS NOT IN | EXCEEDS | DOES NOT EXCEED | PRECEDES | DOES NOT PRECEDE | AND (flat) | OR (flat) — each word's meaning its line under The fixed words.
+Term condition operator: EQUALS | DOES NOT EQUAL | EXISTS | IS IN | IS NOT IN | EXCEEDS | DOES NOT EXCEED | PRECEDES | DOES NOT PRECEDE | AND (flat) | OR (flat) — each word's meaning its line under Reserved words.
 
 Term blank: a value that is absent, empty, or carries only whitespace, code points with the Unicode White_Space property as Unicode 6.3 and every later version define it (U+180E, the Mongolian vowel separator, has none since 6.3) — a caller's input, a stored field or a deployment setting that holds nothing.
 
@@ -451,7 +451,7 @@ Earned vocabulary 27 and 28 are v0.77's, the maintainer's ruling of 2026-11-28, 
 
 Earned vocabulary 23 through 26 are v0.76's, the maintainer's ruling of 2026-11-27, 8:02 to 8:06 AM Central. A predicate is the corpus's commonest condition, `IF the database refuses the write`, 382 rules when the grammar first read the corpus: a declared verb reads one way, and rephrasing each as a comparison buys nothing. A relative comparison names a thing by a test, `a value that DOES NOT EQUAL blank`; one to a subject, an object or a clause, because the phrase *a field whose value EQUALS blank* reads the same as the comparison of *a field whose value* with blank, and a second operator in one phrase has two readings. Could and cannot inside a phrase say what is possible, `every code that could land on more than one side of the commit`, and the three modals stay the only obligations. A proper name is the dictionary's, never minted: *European* in *the European Union*; a negative number stays a named term (Closed vocabulary 34).
 
-One operator, one sense, each sense its line under The fixed words (section 5): EXISTS for a thing, EQUALS blank for a missing value, IS IN for a set. The operators are English words so a rule read aloud says what it means. `=` and `|` stay only where a value set is declared. The rule nouns are the grammar's for the reason blank is: every spec's rules lean on them, so a declaration in each spec would redeclare a constituent's term (Closed vocabulary 17); words a spec declares for itself stay the spec's. Renamed second senses (*argument*, State Machine's *instance*, Party Identity's *identifier*, Audit Trail's *tail*, bare *section* beside *critical section*) are history, in the Changes section.
+One operator, one sense, each sense its line under Reserved words (section 5): EXISTS for a thing, EQUALS blank for a missing value, IS IN for a set. The operators are English words so a rule read aloud says what it means. `=` and `|` stay only where a value set is declared. The rule nouns are the grammar's for the reason blank is: every spec's rules lean on them, so a declaration in each spec would redeclare a constituent's term (Closed vocabulary 17); words a spec declares for itself stay the spec's. Renamed second senses (*argument*, State Machine's *instance*, Party Identity's *identifier*, Audit Trail's *tail*, bare *section* beside *critical section*) are history, in the Changes section.
 
 ---
 
@@ -459,7 +459,7 @@ One operator, one sense, each sense its line under The fixed words (section 5): 
 
 NOTE: The endings that narrow a rule: ONLY AFTER, ONLY IF, WITHIN, PER and BEFORE. From Audit Trail: `Invariant 1.2: [Record Action] MUST NOT append BEFORE attesting.`
 
-Term tail: `ONLY AFTER term` | `ONLY IF condition` | `WITHIN term` | `PER term` | `BEFORE term` (under MUST NOT only, Timing 5) — each word's meaning its line under The fixed words.
+Term tail: `ONLY AFTER term` | `ONLY IF condition` | `WITHIN term` | `PER term` | `BEFORE term` (under MUST NOT only, Timing 5) — each word's meaning its line under Reserved words.
 
 ```
 Tail 1: A reader MUST NOT infer beyond a tail's text.
@@ -708,7 +708,7 @@ record verb record_action: Audit Trail
 
 #### This document's own vocabulary
 
-Term actors: (every subject in this document, agent or not) the grammar; the lock list (Section 21); the parser; a specification (a spec); a rule; a statement; a sentence (a rule's text); a condition; a form; a sugar form; a term; a declaration; a WHEN block; a tail; a surface; a system; a reader; a writer; a drafter; a human; a language model; the reverse diff; the normalized form (the representation); fuzzy intent; a value set; a value; an enumeration; a synonym; a citing spec; an owner (the spec that declares a term); a registry (a spec's Terms section); `WHY:`; `UX:`; `NOTE:`; `PROVISIONAL:`; sugar; complexity; arithmetic; a label; an obligation; a proposition; an invariant; a tombstone; an ordinal; a pronoun; a line; a fenced block; a party; a run; a maintainer; a child; a category; an actor; an agent; the corpus; a code span.
+Term actors: (every subject in this document, agent or not) the grammar; the lock list (Section 21); the parser; a specification (a spec); a rule; a statement; a sentence (a rule's text); a condition; a form; a sugar form; a term; a declaration; a WHEN block; a tail; a force; a system; a reader; a writer; a drafter; a human; a language model; the reverse diff; the normalized form (the representation); fuzzy intent; a value set; a value; an enumeration; a synonym; a citing spec; an owner (the spec that declares a term); a registry (a spec's Terms section); `WHY:`; `UX:`; `NOTE:`; `PROVISIONAL:`; sugar; complexity; arithmetic; a label; an obligation; a proposition; an invariant; a tombstone; an ordinal; a pronoun; a line; a fenced block; a party; a run; a maintainer; a child; a category; an actor; an agent; the corpus; a code span.
 
 Term record verbs: decide, join, contain, admit, recur, satisfy, live, state, read, parse, create, alter, infer, generate, regenerate, discard, write, obey, ignore, carry, use, stand, pass, route, mix, nest, normalize, name, restate, resolve, cite, declare, acquire, redeclare, renumber, reuse, enumerate, reject, lower, report, treat, assume, keep, express, mark, shorten, add, accept, supply, earn, belong, cover, classify, claim, qualify, give, match, place, bind, reserve, compare, land, promote, rest, take, rank, omit, order, oblige.
 
@@ -722,7 +722,7 @@ Term cadences: empty.
 
 Term terms: contested, hold_bound, run_floor and the bounds the examples compute over — completion_bound, closure_latency, journal_write_bound, read_bound, borrowed from Recoverable Invocation and exemplars here, never citations (Hard invariant 28 does not reach an example) — and every other name declared in this document — a comprehension over the document's `Term` lines, determinate by construction.
 
-Term value sets: surface; quantifier, modal, condition operator; tail; diff result — ADDED | REMOVED | CHANGED; category (declared once, at `Term category`; cited here by Closed vocabulary 15).
+Term value sets: force; quantifier, modal, condition operator; tail; diff result — ADDED | REMOVED | CHANGED; category (declared once, at `Term category`; cited here by Closed vocabulary 15).
 
 NOTE: the words outside the grammar live in two places: a specification's own words in its Terms section ([spec-format.md](./spec-format.md)), and the few English words whose ambiguity leaks into specifications in [glossary.md](./glossary.md), which admits a word only when specifications force it, as Principle 1 admits a form.
 
@@ -868,7 +868,7 @@ Caveman 2: A writer MUST NOT express complex behavior as a more complicated sent
 
 NOTE: The whole list of forms the parser accepts, and how one more joins it. From Actor Identity: `State 8: EVERY actor MUST carry actor id.`
 
-Term locked forms: Strict Caveman normative prose; WHAT / WHY / HOW separation; `WHY:` and `UX:` with zero normative force; MUST / MUST NOT / MAY; EVERY / EXACTLY ONE / EXACTLY ONE OF; flat IF and flat WHEN; flat AND, flat OR, never both in one condition; OR only inside conditions and term declarations; EQUALS / DOES NOT EQUAL / EXISTS / the absence form with a preposition phrase / IS IN / IS NOT IN / EXCEEDS / DOES NOT EXCEED / PRECEDES / DOES NOT PRECEDE; blank; `=` and `|` only in a value set; ONLY AFTER / ONLY IF / WITHIN / PER; MUST NOT EXCEED for ≥, no AT LEAST, no STRICTLY; the strict lower bound as `MAY … ONLY IF … EXCEEDS …`; IS AUTHORITATIVE FOR (introduced, labelled); one site is one spec; forbidden-before (`MUST NOT … BEFORE`); deterministic AFTER sugar under MUST and MAY; positive `MUST … BEFORE` illegal; one obligation per sentence, one subject's predicates joined by AND and a tail's list of citations each one obligation; the predicate clause; one relative comparison to a subject, an object or a clause; could and cannot inside a phrase; a proper name the dictionary capitalises; a citation only at a rule's end, an arm's payload in a code span and no other parenthesis in a rule; lower-case and joining a list of subjects; labels named for their family, never abbreviated; the standard sentences of a key, a key within an owner, a link and a range, and every record a record type; the tombstone, in the spec or in the spec's history file; the range citation; closed vocabulary including record verbs; the `Term` declaration form; the signature block as a declaration form, one line per action; the standard label families; the casing tiers; the term entry and the bracket marker as reader sugar; a declaration may cite its owner; arithmetic only in term declarations, as declared arithmetic, every operator in the operator's own pair of parentheses and a division only there, naming the division's rounding, and never in a rule; nothing read by precedence; closed value sets; no pronouns, Section 13 rejects the passive; no inference; normalized representation; reverse diff over normalized rules; admission by Principle 2 — recurrence AND contested.
+Term locked forms: Strict Caveman normative prose; What / Why / How separation; `WHY:` and `UX:` with zero normative force; MUST / MUST NOT / MAY; EVERY / EXACTLY ONE / EXACTLY ONE OF; flat IF and flat WHEN; flat AND, flat OR, never both in one condition; OR only inside conditions and term declarations; EQUALS / DOES NOT EQUAL / EXISTS / the absence form with a preposition phrase / IS IN / IS NOT IN / EXCEEDS / DOES NOT EXCEED / PRECEDES / DOES NOT PRECEDE; blank; `=` and `|` only in a value set; ONLY AFTER / ONLY IF / WITHIN / PER; MUST NOT EXCEED for ≥, no AT LEAST, no STRICTLY; the strict lower bound as `MAY … ONLY IF … EXCEEDS …`; IS AUTHORITATIVE FOR (introduced, labelled); one site is one spec; forbidden-before (`MUST NOT … BEFORE`); deterministic AFTER sugar under MUST and MAY; positive `MUST … BEFORE` illegal; one obligation per sentence, one subject's predicates joined by AND and a tail's list of citations each one obligation; the predicate clause; one relative comparison to a subject, an object or a clause; could and cannot inside a phrase; a proper name the dictionary capitalises; a citation only at a rule's end, an arm's payload in a code span and no other parenthesis in a rule; lower-case and joining a list of subjects; labels named for their family, never abbreviated; the standard sentences of a key, a key within an owner, a link and a range, and every record a record type; the tombstone, in the spec or in the spec's history file; the range citation; closed vocabulary including record verbs; the `Term` declaration form; the signature block as a declaration form, one line per action; the standard label families; the casing tiers; the term entry and the bracket marker as reader sugar; a declaration may cite its owner; arithmetic only in term declarations, as declared arithmetic, every operator in the operator's own pair of parentheses and a division only there, naming the division's rounding, and never in a rule; nothing read by precedence; closed value sets; no pronouns, Section 13 rejects the passive; no inference; normalized representation; reverse diff over normalized rules; admission by Principle 2 — recurrence AND contested.
 
 ```
 Lock 1: The parser MUST accept only the locked forms and the locked forms' deterministic sugar.

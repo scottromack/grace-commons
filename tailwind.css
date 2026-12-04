@@ -14,8 +14,8 @@
 @source "./*.md";
 @source "./atoms/*.md";
 @source "./compositions/*.md";
-/* The fixed words key's classes, written by the build (_plugins/fixed_words.rb). */
-@source "./_plugins/fixed_words.rb";
+/* Reserved words key's classes, written by the build (_plugins/reserved_words.rb). */
+@source "./_plugins/reserved_words.rb";
 
 /* The table of contents' label: the summary of the <details> that holds kramdown's
    <ol id="markdown-toc"> */
@@ -25,7 +25,7 @@
   }
 }
 
-/* GRACE lang's folded sections (_plugins/fixed_words.rb): a section's summary is the plain account a newcomer reads, so
+/* GRACE lang's folded sections (_plugins/reserved_words.rb): a section's summary is the plain account a newcomer reads, so
    it reads as body text, and its example rule can be selected and copied, where the theme dims every summary and makes
    it unselectable. Written outside the layers to outrank the theme's [&_summary] utilities, and held to .grace-fold, so
    no other summary on any page changes. */

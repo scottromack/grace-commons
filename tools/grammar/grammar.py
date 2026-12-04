@@ -631,7 +631,7 @@ def swaps(toks: list[str], lex: dict[str, str]) -> list[tuple[str, list[str]]]:
 def pretest(page: Path, root: Path = ROOT, keep: Path | None = None) -> dict:
     t0 = time.monotonic()
     doc = ir.parse(page, root)
-    # a tombstone carries no obligation, and a PROVISIONAL: line has no normative force (GRACE-lang Surface 15)
+    # a tombstone carries no obligation, and a PROVISIONAL: line has no normative force (GRACE-lang Force 15)
     rules = [r for r in doc["rules"] if not r["text"].lstrip().startswith(("Deleted:", "PROVISIONAL:"))]
     forms = normalize.lower_doc(doc)["rules"]
     toks = {r["label"]: tokenize(r["text"]) for r in rules}

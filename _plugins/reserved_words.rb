@@ -1,8 +1,8 @@
-# A rule's fixed words explain themselves (unit `site: a rule's fixed words explain themselves, tried on Task`, Scott
+# A rule's reserved words explain themselves (unit `site: a rule's fixed words explain themselves, tried on Task`, Scott
 # 2026-12-01 12:13 PM Central: "Sure and perhaps a link in docs or a title tag?"), on every pattern, one colour for each
 # group (unit `site: the fixed words on every pattern, one colour for each group`, Scott 2026-12-03 12:20 to 12:32 PM
-# Central). What each fixed word means, and the group it stands in, is written once, in how/GRACE-lang.md under the
-# heading The fixed words (bf8e2cef): a group's line ("Must and may:"), then one `Term <WORD>: <line>` declaration for each
+# Central). What each reserved word means, and the group it stands in, is written once, in how/GRACE-lang.md under the
+# heading Reserved words (bf8e2cef): a group's line ("Must and may:"), then one `Term <WORD>: <line>` declaration for each
 # of its words. This file reads those lines at the build and writes no meaning of its own. The groups the key and the
 # colours follow, and their classes, are the theme's one table (jtd-inks tools/grace-words.mjs, written into its
 # assets/js/grace-words.js), read here as the theme's script reads it, so the two cannot differ: GRACE lang's groups, the
@@ -13,23 +13,24 @@
 #
 # The key is GRACE lang's own first section (unit `method: GRACE lang is its own overview, each section folded under a plain
 # summary`, Scott 2026-12-03 1:11 to 1:15 PM Central: "it would make the full version slightly longer but it would be SSOT.
-# We already have too many pages"): on how/GRACE-lang.html, under the anchor #the-fixed-words, each group in its colour and
+# We already have too many pages"): on how/GRACE-lang.html, under the anchor #reserved-words, each group in its colour and
 # each word with its one line, open; every numbered section after it folds its body under its plain summary, the NOTE: line
 # that opens the section. The page "How to read a rule" (how/how-to-read-a-rule.html) and each pattern's own key
 # (how/how-to-read-a-rule/<page>.html) are gone, each address a redirect to that anchor. The hook works on each page
-# `fixed_words` in _config.yml switches on, and on no other: in a rule's code block each fixed word carries its line as a
+# `reserved_words` in _config.yml switches on, and on no other: in a rule's code block each reserved word carries its line as a
 # title (the same text as the key's), each bracketed name that is a heading of the page links to that heading, and one link
 # at the top leads to the key. All of it is done here, at the build, and none of it runs in the browser: a link to an anchor
 # inside a folded section, and a browser's search for text inside one, open the section by the browser's own handling of
 # <details> (measured 2026-12-04 in Chrome 158 and WebKit 26, Safari's engine, with script off), so no script is added.
 require "json"
 
-module GraceFixedWords
+module GraceReservedWords
   GRAMMAR = "how/GRACE-lang.md"
-  HEADING = "The fixed words"
+  HEADING = "Reserved words"
   KEY_TITLE = "How to read a rule"     # the patterns' link to the key
-  KEY_ID = "the-fixed-words"           # the key's anchor on GRACE lang's page
-  LINES_ID = "the-fixed-words-lines"   # the heading the lines are written under, in section 5
+  KEY_ID = "reserved-words"           # the key's anchor on GRACE lang's page
+  LINES_ID = "reserved-words-lines"   # the heading the lines are written under, in section 5
+  OLD_ID = "the-fixed-words"          # the key's anchor before the rename, kept on the key
   OLD_KEY = "/how/how-to-read-a-rule"  # the key's old address, and its folder of each pattern's key; each now redirects
   # a rule line: its label (a family and a number: `Operation 35`, `Non-goal 4`, an indented `Invariant 2.1`,
   # `Sizing 5a`, `open invocations 3`), a colon, the rule
@@ -67,8 +68,8 @@ module GraceFixedWords
     end
   end
 
-  # one pattern for every fixed word, the longest first, so MUST NOT is read before MUST and ONLY IF before IF;
-  # a word stands alone (Casing 3: a lower-case or run-in token is no fixed word)
+  # one pattern for every reserved word, the longest first, so MUST NOT is read before MUST and ONLY IF before IF;
+  # a word stands alone (Casing 3: a lower-case or run-in token is no reserved word)
   def word_pattern(site)
     @word_pattern ||= {}
     @word_pattern[site.source] ||= begin
@@ -77,19 +78,19 @@ module GraceFixedWords
     end
   end
 
-  # the theme's script's token step: a bracketed name, or a fixed word
+  # the theme's script's token step: a bracketed name, or a reserved word
   def token_pattern(site)
     @token_pattern ||= {}
     @token_pattern[site.source] ||= /(\[[^\]\n]+\])|#{word_pattern(site)}/
   end
 
-  # a note line: WHY:, UX:, PROVISIONAL: or NOTE: (the theme's surface words)
+  # a note line: WHY:, UX:, PROVISIONAL: or NOTE: (the force prefixes, the theme's "surface" words)
   def surface_pattern(site)
     @surface_pattern ||= {}
     @surface_pattern[site.source] ||= /\A(\s*)((?:#{theme_words(site)["surface"].join("|")}):)(.*)\z/
   end
 
-  # each fixed word to its line
+  # each reserved word to its line
   def word_lines(site)
     @word_lines ||= {}
     @word_lines[site.source] ||= words(site).to_h { |w| [w[:word], w[:line]] }
@@ -103,7 +104,7 @@ module GraceFixedWords
       js = File.read(path, encoding: "utf-8")
       tw = JSON.parse(js[js.index("{")..js.rindex("}")])
       unless tw["groups"] && tw["classes"]
-        raise "#{path}: no groups or classes; the theme is older than one colour for each group of fixed words"
+        raise "#{path}: no groups or classes; the theme is older than one colour for each group of reserved words"
       end
       tw
     end
@@ -118,13 +119,13 @@ module GraceFixedWords
       tw = theme_words(site)["groups"]
       have = tw.flat_map { |g| g["words"] }
       if have.sort != by.keys.sort || have.uniq.size != have.size
-        raise "the theme's grace-words.js groups #{have.inspect}, not #{GRAMMAR}'s fixed words #{by.keys.inspect}; regenerate it"
+        raise "the theme's grace-words.js groups #{have.inspect}, not #{GRAMMAR}'s reserved words #{by.keys.inspect}; regenerate it"
       end
       tw.map { |g| { name: g["name"], class: g["class"], words: g["words"].map { |w| by.fetch(w) } } }
     end
   end
 
-  # each fixed word to its group's class; nil where the table gives the group no colour
+  # each reserved word to its group's class; nil where the table gives the group no colour
   def word_classes(site)
     @word_classes ||= {}
     @word_classes[site.source] ||= groups(site).flat_map { |g| g[:words].map { |w| [w[:word], g[:class]] } }.to_h
@@ -142,9 +143,9 @@ module GraceFixedWords
     @word_lines = nil
   end
 
-  # `fixed_words: pages:` and `except:` in _config.yml, each a list of paths or globs
+  # `reserved_words: pages:` and `except:` in _config.yml, each a list of paths or globs
   def switched?(site, rel)
-    conf = site.config["fixed_words"] || {}
+    conf = site.config["reserved_words"] || {}
     hit = ->(list) { Array(list).any? { |g| File.fnmatch?(g, rel, File::FNM_PATHNAME) } }
     hit.call(conf["pages"]) && !hit.call(conf["except"])
   end
@@ -171,15 +172,15 @@ module GraceFixedWords
     # each old key's address answers with a redirect to the key on GRACE lang's page: the page "How to read a rule", and
     # one for each switched page, as the pages had them
     def generate(site)
-      GraceFixedWords.groups(site) # the theme's groups; a word the theme and the grammar do not share stops the build
-      to = "/#{GRAMMAR_PATH}##{GraceFixedWords::KEY_ID}"
-      olds = ["#{GraceFixedWords::OLD_KEY}.html"]
+      GraceReservedWords.groups(site) # the theme's groups; a word the theme and the grammar do not share stops the build
+      to = "/#{GRAMMAR_PATH}##{GraceReservedWords::KEY_ID}"
+      olds = ["#{GraceReservedWords::OLD_KEY}.html"]
       seen = {}
-      site.pages.select { |p| GraceFixedWords.switched?(site, p.relative_path) }.sort_by(&:relative_path).each do |p|
-        slug = GraceFixedWords.slug(p)
-        raise "fixed words: #{p.relative_path} and #{seen[slug]} would share a key, #{slug}" if seen[slug]
+      site.pages.select { |p| GraceReservedWords.switched?(site, p.relative_path) }.sort_by(&:relative_path).each do |p|
+        slug = GraceReservedWords.slug(p)
+        raise "reserved words: #{p.relative_path} and #{seen[slug]} would share a key, #{slug}" if seen[slug]
         seen[slug] = p.relative_path
-        olds << "#{GraceFixedWords::OLD_KEY}/#{slug}.html"
+        olds << "#{GraceReservedWords::OLD_KEY}/#{slug}.html"
       end
       olds.each do |from|
         page = JekyllRedirectFrom::RedirectPage.from_paths(site, from, to)
@@ -189,7 +190,7 @@ module GraceFixedWords
       end
     end
 
-    GRAMMAR_PATH = GraceFixedWords::GRAMMAR.sub(/\.md\z/, ".html")
+    GRAMMAR_PATH = GraceReservedWords::GRAMMAR.sub(/\.md\z/, ".html")
   end
 
   # The key, as GRACE lang's first section: its heading, then each group of the theme's table under its heading in its
@@ -202,12 +203,12 @@ module GraceFixedWords
 
   def self.key(site)
     out = +""
-    out << %(<h3 id="#{KEY_ID}">The fixed words</h3>\n)
+    out << %(<h3 id="#{KEY_ID}"><span id="#{OLD_ID}"></span>0. Reserved words</h3>\n)
     out << %(<details class="grace-fold" open><summary>The words in capitals in a rule. Each means one thing, the same in ) +
            %(every rule of every pattern, and each group of them has its colour. Each line is written once, in ) +
            %(<a href="##{LINES_ID}">section 5</a>, and this key is built from it.</summary>\n)
     groups(site).each do |g|
-      id = "fixed-words-#{g[:name].downcase.gsub(/[^a-z0-9]+/, "-")}"
+      id = "reserved-words-#{g[:name].downcase.gsub(/[^a-z0-9]+/, "-")}"
       out << %(<h4 id="#{id}" class="#{[KEY_HEAD, g[:class]].compact.join(" ")}">#{escape(g[:name])}</h4>\n)
       out << %(<dl class="#{KEY_LIST}">\n)
       g[:words].each do |w|
@@ -260,7 +261,7 @@ module GraceFixedWords
     cls && !s.empty? ? %(<span class="#{cls}">#{s}</span>) : s
   end
 
-  # one line of a rule block: grace-highlight.js's line(), and on a rule line each fixed word inside a span that carries
+  # one line of a rule block: grace-highlight.js's line(), and on a rule line each reserved word inside a span that carries
   # its line as a title, and each bracketed name that is a heading of the page inside a link to it
   def self.line(text, site, heads)
     tw = theme_words(site)
@@ -289,7 +290,7 @@ module GraceFixedWords
         out << (id ? %(<a class="rule-name" href="##{id}">#{name}</a>) : name)
       else
         word = span(classes[m[2]] || plain, m[2])
-        out << (r ? %(<span class="fixed-word" title="#{escape(lines.fetch(m[2]))}">#{word}</span>) : word)
+        out << (r ? %(<span class="reserved-word" title="#{escape(lines.fetch(m[2]))}">#{word}</span>) : word)
       end
       at = m.end(0)
     end
@@ -306,18 +307,18 @@ module GraceFixedWords
       coloured = text.split("\n", -1).map { |l| line(l, site, heads) }.join("\n")
       %(<div class="grace-rules highlighter-rouge"><div class="highlight"><pre class="highlight"><code>#{coloured}</code></pre></div>#{gap}</div>)
     end
-    html.sub("</h1>", %(</h1>\n<p class="fixed-words-key"><a href="#{key_url(site)}">#{KEY_TITLE}</a></p>))
+    html.sub("</h1>", %(</h1>\n<p class="reserved-words-key"><a href="#{key_url(site)}">#{KEY_TITLE}</a></p>))
   end
 end
 
 Jekyll::Hooks.register :site, :after_reset do |_site|
-  GraceFixedWords.forget
+  GraceReservedWords.forget
 end
 
 Jekyll::Hooks.register :pages, :post_convert do |page|
-  if page.relative_path == GraceFixedWords::GRAMMAR
-    page.content = GraceFixedWords.fold(page, page.content)
-  elsif GraceFixedWords.switched?(page.site, page.relative_path)
-    page.content = GraceFixedWords.dress(page, page.content)
+  if page.relative_path == GraceReservedWords::GRAMMAR
+    page.content = GraceReservedWords.fold(page, page.content)
+  elsif GraceReservedWords.switched?(page.site, page.relative_path)
+    page.content = GraceReservedWords.dress(page, page.content)
   end
 end

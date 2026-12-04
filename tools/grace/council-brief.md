@@ -4,7 +4,7 @@ The read a council member gives `GRACE-lang.md` or a spec written in it. The mec
 
 ## Inputs
 
-The document under review; the checker's output for it; `GRACE-lang.md` at its current version; for a migrated spec, the prose version it replaced (`git show <commit>:<path>`). Nothing else — no prior reads, no findings context (the entry *Automated councils* in `pressure-testing.md`, the fresh-reader discipline). `WHY:` is not a source: it carries nothing (Surface 6, Surface 7), so a rule is never judged against it, only against the prose the rule replaced.
+The document under review; the checker's output for it; `GRACE-lang.md` at its current version; for a migrated spec, the prose version it replaced (`git show <commit>:<path>`). Nothing else — no prior reads, no findings context (the entry *Automated councils* in `pressure-testing.md`, the fresh-reader discipline). `WHY:` is not a source: it carries nothing (Force 6, Force 7), so a rule is never judged against it, only against the prose the rule replaced.
 
 ## Report
 
