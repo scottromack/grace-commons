@@ -179,7 +179,7 @@ Projection: mechanism-verification-unavailable
 
 #### Mechanism Verification Failure
 
-The [Failed Verification] reason returned when the mechanism's verification function cannot run to a result at the seam for a cause other than an unavailable anchor — the counterpart of [Mechanism Failure] at [Seal]. It is not a verdict on the records: it says the check could not be made, distinct from [Proof Invalid] and from [Mechanism Verification Unavailable].
+The [Failed Verification] reason returned when the mechanism's verification function cannot run to a result at the seam for a cause other than an unavailable anchor — the counterpart of [Mechanism Failure] at [Seal]. It is not a verdict on the records: it says the check could not be made, distinct from [Proof Invalid] and from [Mechanism Verification Unavailable]. An evidence whose proof the declared mechanism's verification function cannot run to a result over, as one sealed under a mechanism the deployment declared before the last start, answers it; re-sealing the record set under a sound mechanism is a mechanism-registry pattern's (Non-goal 17).
 
 Kind:       Member
 Member of:  the Failed Verification reason
@@ -451,7 +451,7 @@ Verification caching 5: An implementation MUST NOT answer a cached verification 
 ```
 Capability requirement 1: The deployment MUST supply now at the seam.
 Capability requirement 2: The deployment MUST supply the seal records PER Execution Contract Database 1, Execution Contract Database 3, Execution Contract Database 4, Execution Contract Database 5, Execution Contract Database 6, Execution Contract Database 7, Execution Contract Database 8, Execution Contract Read 1 through 6, Execution Contract Refusal 1 and Execution Contract Conformance 9.
-Capability requirement 3: The deployment MUST declare the deployment's mechanism.
+Capability requirement 3: The deployment MUST declare the deployment's mechanism PER Execution Contract Logic confinement 17.
 Capability requirement 4: The deployment MUST supply the cryptographic material at the seam (Execution Contract Logic confinement 8).
 Capability requirement 5: The deployment MUST supply record set match at the seam.
 Capability requirement 6: The deployment MAY declare the string cap ONLY IF the string cap EXCEEDS 0 PER Execution Contract Input 2.
@@ -487,6 +487,8 @@ Term seal check: held | failed | unavailable | faulted — the mechanism's verif
 Term original record set: the record set a verifier presents at [Verify] — an [Original Record Set]; the proof commits to content, so the verifier holds the content; two original record sets are equal where their content is.
 
 Term anchor change: a change in what the mechanism's own external anchor answers the mechanism's verification function for an evidence's proof, such as a revocation or a withdrawal of trust the anchoring authority records; a mechanism whose verification function consults no external anchor has none.
+
+Term external anchor: a party outside the deployment that a mechanism's verification function asks about a proof, whose answer a verifier without privileged access to the system obtains (Check 2.2), such as a time-stamp authority, a certificate revocation service or a public blockchain; a key service that answers the deployment alone is no external anchor.
 
 Term contract: the rules of this specification, which a composing pattern relies on.
 
@@ -534,7 +536,7 @@ The same atom, five regulated domains, identical mechanic.
 
 ### Financial — transaction-log anchoring under SOX
 
-A bank's settlement system seals each day's transaction journal: `seal(journal_2026-05-10, hsm_signing_key) → evidence_a91`. The mechanism is a SHA-256 (Secure Hash Algorithm, 256-bit — a standard cryptographic hash function) hash chain over the day's transactions, with the chain's tail signed by a key bound to a hardware security module (a dedicated tamper-resistant device for keys). At seal time, the chain tail is anchored to an RFC (Request for Comments — the Internet's numbered standards series) 3161 qualified timestamp authority, and the time on the authority's timestamp token is recorded as [Anchoring Instant] on the seal. Seven years later, during a SOX (Sarbanes-Oxley Act — US financial reporting law) section 404 audit, the external auditor presents the journal and `verify(evidence_a91, journal_2026-05-10) → verified` — confirming the day's transactions were not altered since the seal.
+A bank's settlement system seals each day's transaction journal: `seal(journal_2026-05-10, hsm_signing_key) → evidence_a91`. The mechanism is a SHA-256 (Secure Hash Algorithm, 256-bit — a standard cryptographic hash function) hash chain over the day's transactions, with the chain's tail signed by a key bound to a hardware security module (a dedicated tamper-resistant device for keys), the [Proof] carrying the signature and the public key that checks it. At seal time, the chain tail is anchored to an RFC (Request for Comments — the Internet's numbered standards series) 3161 qualified timestamp authority, and the time on the authority's timestamp token is recorded as [Anchoring Instant] on the seal. Seven years later, during a SOX (Sarbanes-Oxley Act — US financial reporting law) section 404 audit, the external auditor presents the journal and `verify(evidence_a91, journal_2026-05-10) → verified` — confirming the day's transactions were not altered since the seal.
 
 ### Healthcare — electronic health record change-log integrity under HIPAA and 21 CFR Part 11
 
@@ -685,7 +687,7 @@ Term cadences: empty — a seal cadence is the composing pattern's (Non-goal 14)
 
 Term qualifiers: migrated — rewritten in GRACE lang v0.35 (2026-09-11); sound — a mechanism with no known practical collision or forgery attack.
 
-Term terms: now, evidence, evidence id, record set reference, seam, transition, business caller, sealed, proof, sealing instant, anchoring instant, mechanism credential, unkeyed mechanism, evidence field, deletion surface, revocation surface, cryptographic material, record set match, seal check, sealed record set, original record set, verification set, anchor change, contract, mechanism failure reason, verification failure, string cap.
+Term terms: now, evidence, evidence id, record set reference, seam, transition, business caller, sealed, proof, sealing instant, anchoring instant, mechanism credential, unkeyed mechanism, evidence field, deletion surface, revocation surface, cryptographic material, record set match, seal check, sealed record set, original record set, verification set, anchor change, external anchor, contract, mechanism failure reason, verification failure, string cap.
 
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above (kramdown
@@ -720,7 +722,7 @@ Term terms: now, evidence, evidence id, record set reference, seam, transition, 
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-04` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -728,10 +730,9 @@ Term terms: now, evidence, evidence id, record set reference, seam, transition, 
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-04
 formal: verified — tamper-evidence.als + 15 twins (the static data model: State 1, 3, 4 and 5, Identity 5 and 8, Invariant 5.1 and 6.1, Operation 1, 3, 4, 6 through 9, 11 and 34, and Non-goal 13 checked on every evidence an admitted [Seal] records, with Identity 2 and 4, Operation 5 and 25 checked through them); tamper-evidence.tla + 16 twins (across steps, while the clock moves and anchor changes arrive: Invariant 1.1, 2.1, 3.1, 3.2, 4.3, 7.1 and 9.1, State 2, Operation 2, 14 through 20, 27, 28, 29 and 33, with Invariant 4.1 and 5.2, State 6 and 7, Identity 6 and 7, Operation 22b and Concurrency 1 checked through them); the vote no of 2026-06-03 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; Capability requirement 13 and 15 (the mechanism's soundness, read from the Mechanism Registry), Invariant 4.4 and 8.2, Capability requirement 7 through 12 (the deployment's seal check, record set presentation and evidence id, the models' input), Capability requirement 14 (the mechanism the deployment declares) and Operation 13 and 26 cannot be stated; model redraw deferred to Lean: tamper-evidence.tla, Operation 15; owed rows: Identity 1; Operation 10, 35 and 36; Concurrency 2; Verification caching 1, 2, 4 and 5, 2026-11-12
-last gate: 2026-12-04 — Final Critique 27, a delta round, frozen at edc9e71c — foundational count 1, not clean
-foundational: 2026-12-04 — Final Critique 27 — no rule bound the deployment to a mechanism whose verification consults nothing outside the verification set, so one deployment could seal with a shared-secret chain an auditor cannot check and another refuse it
+last gate: 2026-12-04 — Final Critique 28, a delta round, frozen at f740ebb1 — foundational count 0, clean
 
 retired labels: 35, listed in [the history](tamper-evidence.hist.md)
 open: none
