@@ -45,6 +45,8 @@ Deleted: App answer 11. Change password and sign in with Google are out of the a
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-04 — Final Critique 8, a delta round, frozen at 661dd953 — foundational count 1, not clean
+  - foundational: 2026-12-04 — Final Critique 8 — an edit task whose new note or new description is malformed or over its cap, on a done task inside its week, could answer Task's `not-editable`, the input's `invalid-note` or `invalid-description`, or `invalid-request`, since Task's rules for the input name a pending task and App answer 9 named no order against them
 - 2026-12-04 — Final Critique 7, a delta round, frozen at 3fa842bc — foundational count 0, clean
 - 2026-12-04 — Final Critique 6, a delta round, frozen at fd31b55c — foundational count 1, not clean
   - foundational: 2026-12-04 — Final Critique 6 — Credential and Permissions record a reference in the deployment's canonical form while Actor Identity, List, Task and Profile hold an id as supplied, and the page held no id to that form, so under one conforming deployment no sign-up commits and read my lists finds no list
