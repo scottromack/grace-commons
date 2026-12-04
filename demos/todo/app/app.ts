@@ -95,13 +95,14 @@ const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
                                  linkExpiry(c, SIGN_UP_LINK_LIFE)],
                                 [c.answers[1], "sign-up link"]][i],
   // finish sign up: Verify of the link; Issue; Revoke of the link's credential, `used`; Profile's Create; Register of
-  // the password, no expiry; Verify of the password; Issue (App answer 15: its issued is the answer)
+  // the password, Credential's no expiry as the expiry instant (Credential Operation 85); Verify of the password;
+  // Issue (App answer 15: its issued is the answer)
   "finish sign up": (c, i) => {
     const link = linkMaterial(String(c.input["link token"]), normal(c.input["email"]));
     const who = c.answers[0]?.value?.principalRef;
     return [[c.input["actor id"], "sign-up link", link], [who, c.answers[0]?.value?.credentialId, "shared todo", null],
             [c.answers[0]?.value?.credentialId, "shared todo", "used"], [who, c.input["email"], c.input["user name"] ?? ""],
-            [who, c.input["password"], "password", ""], [who, "password", c.input["password"]],
+            [who, c.input["password"], "password", rt.noExpiry], [who, "password", c.input["password"]],
             [who, c.answers[5]?.value?.credentialId, "shared todo", null]][i];
   },
   // request reset: Find By Email; where found, Read of the owner's reset links, Revoke of each effective-active one
@@ -113,14 +114,16 @@ const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
             [owner, "reset link"]][i];
   },
   // finish reset: Verify of the link; Issue; Revoke of the link's credential, `used`; Read of the principal's passwords;
-  // Rotate of the effective-active one with the new password, or, where none is, Register of it (SKIP); no expiry
+  // Rotate of the effective-active one with the new password, or, where none is, Register of it (SKIP); each with
+  // Credential's no expiry as the expiry instant (Credential Operation 85, 86); then ending the person's sessions (AFTER)
   "finish reset": (c, i) => {
     const who = c.answers[0]?.value?.principalRef;
     const live = activeOf(c.answers[3])[0];
     return [[c.input["actor id"], "reset link", linkMaterial(String(c.input["link token"]), normal(c.input["email"]))],
             [who, c.answers[0]?.value?.credentialId, "shared todo", null],
             [c.answers[0]?.value?.credentialId, "shared todo", "used"], [{ principalRef: who, credentialType: "password" }],
-            [live?.credentialId, c.input["new password"], ""], [who, c.input["new password"], "password", ""]][i];
+            [live?.credentialId, c.input["new password"], rt.noExpiry],
+            [who, c.input["new password"], "password", rt.noExpiry]][i];
   },
 };
 /** Credential's Read answer, its effective-active credentials (Credential Term effective-active credential). */
@@ -182,7 +185,17 @@ const AFTER: Record<string, (c: Ctx, i: number, call: (a: string, x: string, arg
   "request reset": async (c, i) => {
     if (i === 4) c.mail = { kind: "reset link", email: normal(c.input["email"]), actorId: c.answers[0].value.actorId, token: c.token! };
   },
-  "finish reset": async (c, i, call, refuse) => { if (i === 0) await afterVerify(c, i, call, refuse); },
+  "finish reset": async (c, i, call, refuse) => {
+    if (i === 0) await afterVerify(c, i, call, refuse);
+    // Term ending a person's sessions, after the Rotate or the Register (whichever the row makes): Credential's Read of
+    // the person's actor id alone, no type and no status filter, then Session's Revoke Sessions For Credential of each
+    // credential id it answers, in the action's one transaction; an app call, not an on end call (Bonds Key 3), so it
+    // reaches the sessions issued on the rotated password and on every link
+    if (i === 4 || i === 5) {
+      const all = await call("Credential", "Read", [{ principalRef: c.answers[0]?.value?.principalRef }]);
+      for (const x of Array.isArray(all) ? all : []) await call("Session", "Revoke Sessions For Credential", [x.credentialId]);
+    }
+  },
 };
 
 // AI-built: the on end calls that follow an ending (Bonds Key 3), as the page's Bonds prose names them for the slice.
@@ -191,10 +204,10 @@ const ON_END: Record<string, (id: string) => [string, string, unknown[]][]> = {
   // (no "Task Delete": since Restore, Task's Delete removes a task and keeps its place, and ends no task id; the
   // delete task row says no on end call follows)
   "List Delete List": (id) => [["Task", "Delete List Tasks", [id]], ["Ordering", "Remove List Sequence", [id]]],
-  // Credential's Revoke and Rotate end a credential; Session's Revoke Sessions For Credential follows in the same
-  // transaction (Bonds Key 3; App permission 10 names it for a Revoke outside an action's flow)
+  // Credential's Revoke ends a credential id (its offer: `ends Revoke`); Session's Revoke Sessions For Credential
+  // follows in the same transaction (Bonds Key 3; App permission 10 names it for a Revoke outside an action's flow).
+  // Rotate ends none: a reset ends the person's sessions by the app's own calls (Term ending a person's sessions)
   "Credential Revoke": (id) => [["Session", "Revoke Sessions For Credential", [id]]],
-  "Credential Rotate": (id) => [["Session", "Revoke Sessions For Credential", [id]]],
 };
 
 async function runCall(call: AppCall, atomName: string, action: string, args: unknown[], seam?: Record<string, unknown>) {

@@ -61,6 +61,10 @@ export interface Runtime {
    */
   readonly credentialFilterMatches: ((...args: any[]) => any);
   /**
+   * Term no expiry: the value a call carries as its expiry instant to ask for it
+   */
+  readonly noExpiry: string;
+  /**
    * an instant as a key whose text order is time order (Execution Contract Logic confinement 10; PRECEDES)
    */
   readonly instantKey: ((...args: any[]) => any);

@@ -321,6 +321,10 @@ class Lowering:
                    ("isMalformedBytes", fn(BIN, B), "Execution Contract Input 1, by the input's declared type: not a "
                                                     "sequence of bytes"),
                    ("byteLength", fn(BIN, I32), "the number of bytes a sequence holds (a bound on bytes counts them)")]
+        # a Term naming the value a call carries as an input to ask for something (Credential's Term no expiry): the
+        # runtime's spelling of it, which the call carries and the rules compare with
+        rt += [(lower_camel(t), S, f"Term {t}: the value a call carries as its {m.group(1)} to ask for it")
+               for t, d in sorted(self.lx.terms.items()) if (m := R.ASKED.match(d)) and m.group(1) in self.lx.fields]
         if any(self.input_type(i) == I32 for a in self.lx.actions.values() for i in a.inputs):
             # a whole-number input (Ordering's place): Execution Contract Input 1 by its declared type
             rt.append(("isMalformedInt", fn(I32, B), "Execution Contract Input 1, by the input's declared type: not a "
@@ -678,7 +682,13 @@ class Lowering:
                 if c["cmp"] == "NotPrecedes":
                     cmp = prim("logic.not", cmp)
                 given = prim("logic.not", app(project(self.rt_t, "isBlank", V("rt")), self.value(sup[0], label, env)))
+                for term in self.asked_terms(sup[0]["detail"].get("field")):
+                    # Term supplied expiry instant: DOES NOT EQUAL blank AND DOES NOT EQUAL no expiry
+                    given = prim("logic.and", given, prim("logic.not", self.asked_eq(self.value(sup[0], label, env), term)))
                 return prim("logic.and", given, cmp)
+            if c["cmp"] == "Equals" and (rt.get("detail") or {}).get("constant") == "asked value":
+                # `expiry instant EQUALS no expiry` (Credential Operation 85, 86): the input carries the Term's value
+                return self.asked_eq(self.value(lt, label, env), rt["detail"]["term"])
             if c["cmp"].startswith("Not"):
                 return prim("logic.not", self.cond({**c, "cmp": c["cmp"][3:]}, label, env))
             if lt["shape"] == "inputs" and (lt.get("detail") or {}).get("any"):
@@ -1765,6 +1775,13 @@ class Lowering:
                     (e["label"], bnd) if arm == "default" else e["label"]
                 creates = creates or self.role_target(objs) != "succ"
                 continue
+            elif r.get("cond") and verb == "record" and (ak := self.asked_arm(r["cond"], objs)):
+                # `IF expiry instant EQUALS no expiry THEN an admitted register MUST record no expiry instant` (Credential
+                # Operation 85, 86): the call asks for none, whatever the default; the field's fourth arm, joined below
+                f, term = ak
+                defaulted.setdefault((self.role_target(objs) or "main", f), {})["asked"] = (e["label"], term)
+                creates = creates or self.role_target(objs) != "succ"
+                continue
             elif r.get("cond") and not per_set and not (split and self.is_negation_of(r["cond"], split, env, e["label"])):
                 fa = self.field_arms(verb, objs, e["label"], env)
                 if fa is None:
@@ -2011,15 +2028,20 @@ class Lowering:
             # the supplied value where the call carries one, else the default expiry where the bound is declared,
             # else none (Credential Operation 12, 13, 71; on the successor, 61, 62, 72): each call meets one arm
             into = succ if tgt == "succ" else fields
-            if set(arms) != {"supplied", "default", "none"} or f in into:
+            if set(arms) - {"asked"} != {"supplied", "default", "none"} or f in into:
                 raise NoForm(name, f"the {f}: arms {sorted(arms)}, not supplied, default and none")
             x, slab = arms["supplied"]
             bnd = arms["default"][1]
             now = project(self.read_t, "now", V("reads"))
             dflt = prim("optionals.match", project(self.rt_t, lower_camel(bnd), V("rt")), BLANK,
                         lam("d", I32, {"optional": app(project(self.rt_t, "instantPlusSeconds", V("rt")), now, V("d"))}))
-            into[f] = (if_else(prim("logic.not", app(project(self.rt_t, "isBlank", V("rt")), V(lower_camel(x)))),
-                               {"optional": V(lower_camel(x))}, dflt), slab)
+            v = if_else(prim("logic.not", app(project(self.rt_t, "isBlank", V("rt")), V(lower_camel(x)))),
+                        {"optional": V(lower_camel(x))}, dflt)
+            if "asked" in arms:
+                # the call asking for none comes first: no supplied value (Term supplied expiry instant excludes it)
+                v = if_else(self.asked_eq(V(lower_camel(x)), arms["asked"][1]), BLANK, v)
+                labels.append(f"{arms['asked'][0]} (effect, no {f} where the call carries {arms['asked'][1]})")
+            into[f] = (v, slab)
             if tgt == "main":
                 opt_ready.add(f)
             labels += [f"{slab} (effect, the {f} as the call supplies it)",
@@ -4420,6 +4442,28 @@ class Lowering:
         if unb[0]["cmp"] == "Equals" and o["shape"] == "field" and od.get("absent") and od.get("field") == f:
             return f, "none", None
         return None
+
+    def asked_arm(self, c: dict, objs: list[dict]) -> tuple | None:
+        """`IF <field> EQUALS <Term> THEN ... record no <field>` (Credential Operation 85, 86), the Term the value a call
+        carries as the input to ask for none: (field, Term) where the effect records the field absent, else None."""
+        if c.get("cmp") != "Equals" or (c["right"].get("detail") or {}).get("constant") != "asked value" \
+                or c["left"]["shape"] != "input" or len(objs) != 1:
+            return None
+        f, od = c["right"]["detail"]["field"], objs[0].get("detail") or {}
+        if (c["left"].get("detail") or {}).get("field") == f and objs[0]["shape"] == "field" and od.get("absent") \
+                and od.get("field") == f:
+            return f, c["right"]["detail"]["term"]
+        return None
+
+    def asked_terms(self, f: str | None) -> list[str]:
+        """The Terms of the page naming a value a call carries as the input of field f to ask for something, which a
+        supplied value of f excludes (Credential's Term supplied expiry instant: not blank and not no expiry)."""
+        return [t for t, d in self.lx.terms.items() if f and (m := R.ASKED.match(d)) and m.group(1) == f
+                and re.search(rf"\bDOES NOT EQUAL {re.escape(t)}\b", self.lx.terms.get(f"supplied {f}", ""))]
+
+    def asked_eq(self, x: dict, term: str) -> dict:
+        """The input x carries the Term's value: the runtime's spelling of it (rt.<term>, a runtime piece)."""
+        return prim("equality.equal", x, project(self.rt_t, lower_camel(term), V("rt")))
 
     def field_arms(self, verb: str, objs: list[dict], label: str, env: dict) -> list[tuple] | None:
         """The optional fields an effect under a condition sets, each with its value (BLANK for none): `give the

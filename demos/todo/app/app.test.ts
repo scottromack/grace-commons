@@ -256,11 +256,31 @@ test("Job 6, sign up, sign in and reset: a new person signs up from the mailed l
     { "actor id": link.actorId, "link token": link.token, email: "cy@example.com", password: "first pass", "user name": "Cy" }));
   assert.equal(signedUp.tag, "issued");                                   // App answer 15
   ok(await act(s, deps(), "read my lists", signedUp.value.sessionTokenDigest, {}));
+  // the password carries no expiry instant (Credential's no expiry, Operation 85; Scott 2026-12-03, a password does not
+  // expire), and the person comes out of sign up with one live session, the one App answer 15 answers: the session
+  // the link's Verify is followed by (Bonds Follow-up 1) ends with the link's Revoke in the same transaction
+  const passwords = async () => ((await runApp(s, deps(), async (call) =>
+    call(ATOMS.Credential, "read", [{ principalRef: link.actorId, credentialType: "password" }]), [])) as any).value.answer as any[];
+  assert.deepEqual((await passwords()).map((c: any) => c.expiresAt), [{ tag: "none" }]);
+  const sessionsOf = async () => (((await runApp(s, deps(), async (call) => call(ATOMS.Session, "read", [{}]), [])) as any)
+    .value?.answer ?? []).filter((x: any) => x.principalRef === link.actorId);
+  assert.deepEqual((await sessionsOf()).filter((x: any) => x.effectiveStatus === "active").map((x: any) => x.sessionId),
+                   [signedUp.value.sessionId]);
+  clock += 31 * DAY;                                                      // past the test deployment's 30-day default
+  const later = ok(await act(s, deps(), "sign in", null, { email: "cy@example.com", password: "first pass" }));
+  assert.equal(later.tag, "issued");
   // the link is used: a second finish answers failed-verification and makes no second profile (App answer 7, 20)
   const again: any = await act(s, deps(), "finish sign up", null,
     { "actor id": link.actorId, "link token": link.token, email: "cy@example.com", password: "other", "user name": "" });
   assert.deepEqual([again.tag, again.value.tag], ["left", "failedVerification"]);
   const signedIn = ok(await act(s, deps(), "sign in", null, { email: "cy@example.com", password: "first pass" }));
+  // a session issued on the sign-up link's credential, in the test's own setup, still active: the reset must reach it
+  // too (Term ending a person's sessions; Credential's Rotate ends no credential id and no session)
+  const linkCred = ((await runApp(s, deps(), async (call) =>
+    call(ATOMS.Credential, "read", [{ principalRef: link.actorId, credentialType: "sign-up link" }]), [])) as any).value.answer[0];
+  const onLink: any = await runApp(s, deps(), async (call) =>
+    call(ATOMS.Session, "issue", [link.actorId, linkCred.credentialId, "shared todo", null]), []);
+  ok(await act(s, deps(), "read my lists", onLink.value.answer.value.sessionTokenDigest, {}));
   // reset: a mailed reset link, then the new password; the old sessions end with the old password (App answer 4)
   ok(await act(s, deps(), "request reset", null, { email: "CY@example.com" }, (m) => sent.push(m)));
   const reset = sent.pop();
@@ -271,10 +291,13 @@ test("Job 6, sign up, sign in and reset: a new person signs up from the mailed l
   // a reset ends every session of the person, the one sign up answered and those issued from a link included (Jobs
   // 6's check; Term ending a person's sessions)
   assert.equal(refused(await act(s, deps(), "read my lists", signedUp.value.sessionTokenDigest, {})), "invalid");
-  const left: any = await runApp(s, deps(), async (call) => call(ATOMS.Session, "read", [{}]), []);
-  const mine = (left.value?.answer ?? []).filter((x: any) => x.principalRef === link.actorId);
-  assert.equal(mine.length, 4, "sign up's two (the link's, the password's), sign in's and the reset link's");
+  assert.equal(refused(await act(s, deps(), "read my lists", onLink.value.answer.value.sessionTokenDigest, {})), "invalid");
+  const mine = await sessionsOf();
+  assert.equal(mine.length, 6, "sign up's two (the link's, the password's), the two sign ins, the setup's on the link, the reset link's");
   assert.deepEqual(mine.filter((x: any) => x.effectiveStatus !== "revoked").map((x: any) => x.sessionId), []);
+  // the new password carries no expiry instant either (Operation 86 on the Rotate); the old one is rotated
+  assert.deepEqual((await passwords()).map((c: any) => [c.status.tag ?? c.status, c.expiresAt]).sort(),
+                   [["active", { tag: "none" }], ["rotated", { tag: "none" }]]);
   assert.equal(refused(await act(s, deps(), "sign in", null, { email: "cy@example.com", password: "first pass" })), "failedVerification");
   ok(await act(s, deps(), "sign in", null, { email: "cy@example.com", password: "second pass" }));
 });

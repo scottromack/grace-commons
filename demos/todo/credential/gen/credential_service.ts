@@ -66,7 +66,7 @@ export function read (rt: any, reads: any, filter: any) : any {
 }
 
 /**
- * Register (register): Operation 1 (guard, invalid-request); Operation 2 (guard, invalid-request); Operation 3 (guard, invalid-request); Operation 4 (guard, invalid-request); Operation 5 (guard, invalid-request); Operation 66 (guard, invalid-request); Operation 80 (guard, invalid-request); String 7 (guard, invalid-request); Execution Contract Input 3 (guard, invalid-request); Operation 6 (guard, duplicate-active-credential); Operation 17 (frame: no field of the credential carries the credential material and no effect of Register writes it; the verifier is what is kept); Operation 16 (answer: the credential id of the record the call leaves); Operation 9 (effect, assign: the credential id the host allocates at the seam); Operation 10 (effect, record: principal reference, credential type); Operation 11 (effect, record: verifier); Operation 14 (effect, record: registration instant); Operation 15 (effect, stand); Operation 12 (effect, the expiry instant as the call supplies it); Operation 13 (effect, the expiry instant where none is supplied: now plus the default validity); Operation 71 (effect, no expiry instant where none is supplied and the default validity is unbounded); answer: credential id (Register's signature block)
+ * Register (register): Operation 1 (guard, invalid-request); Operation 2 (guard, invalid-request); Operation 3 (guard, invalid-request); Operation 4 (guard, invalid-request); Operation 5 (guard, invalid-request); Operation 66 (guard, invalid-request); Operation 80 (guard, invalid-request); String 7 (guard, invalid-request); Execution Contract Input 3 (guard, invalid-request); Operation 6 (guard, duplicate-active-credential); Operation 17 (frame: no field of the credential carries the credential material and no effect of Register writes it; the verifier is what is kept); Operation 16 (answer: the credential id of the record the call leaves); Operation 9 (effect, assign: the credential id the host allocates at the seam); Operation 10 (effect, record: principal reference, credential type); Operation 11 (effect, record: verifier); Operation 14 (effect, record: registration instant); Operation 15 (effect, stand); Operation 85 (effect, no expiry instant where the call carries no expiry); Operation 12 (effect, the expiry instant as the call supplies it); Operation 13 (effect, the expiry instant where none is supplied: now plus the default validity); Operation 71 (effect, no expiry instant where none is supplied and the default validity is unbounded); answer: credential id (Register's signature block)
  */
 export function register (rt: any, reads: any, principalRef: string, credentialMaterial: string, credentialType: string, expiresAt: string) : any {
   return $mod_core_lib_logic.ifElse (
@@ -96,7 +96,9 @@ export function register (rt: any, reads: any, principalRef: string, credentialM
               tag : "invalidRequest"} as any)} as any),
           () => $mod_core_lib_logic.ifElse (
             $mod_core_lib_logic.and (
-              $mod_core_lib_logic.not (rt.isBlank (expiresAt)),
+              $mod_core_lib_logic.and (
+                $mod_core_lib_logic.not (rt.isBlank (expiresAt)),
+                $mod_core_lib_logic.not ($mod_core_lib_equality.equal (expiresAt, rt.noExpiry))),
               $mod_core_lib_logic.not ($mod_core_lib_ordering.lt (rt.instantKey (reads.now), rt.instantKey (expiresAt)))),
             () => ({
               tag : "left",
@@ -156,17 +158,21 @@ export function register (rt: any, reads: any, principalRef: string, credentialM
                             tag : "active"} as any),
                           registeredAt : reads.now,
                           expiresAt : $mod_core_lib_logic.ifElse (
-                            $mod_core_lib_logic.not (rt.isBlank (expiresAt)),
+                            $mod_core_lib_equality.equal (expiresAt, rt.noExpiry),
                             () => ({
-                              tag : "given",
-                              value : expiresAt} as any),
-                            () => $mod_core_lib_optionals.match (
-                              rt.defaultValidity,
+                              tag : "none"} as any),
+                            () => $mod_core_lib_logic.ifElse (
+                              $mod_core_lib_logic.not (rt.isBlank (expiresAt)),
                               () => ({
-                                tag : "none"} as any),
-                              (d: any) => ({
                                 tag : "given",
-                                value : rt.instantPlusSeconds (reads.now, d)} as any))),
+                                value : expiresAt} as any),
+                              () => $mod_core_lib_optionals.match (
+                                rt.defaultValidity,
+                                () => ({
+                                  tag : "none"} as any),
+                                (d: any) => ({
+                                  tag : "given",
+                                  value : rt.instantPlusSeconds (reads.now, d)} as any)))),
                           rotatedAt : ({
                             tag : "none"} as any),
                           successorCredentialId : ({
@@ -273,7 +279,7 @@ export function revoke (rt: any, reads: any, credentialId: string, revokedByRef:
 }
 
 /**
- * Rotate (rotate): Operation 27 (guard, not-known: the lookup by key); Operation 28 (guard, not-active); Operation 65 (guard, not-active); Operation 31 (guard, invalid-request); Operation 63 (guard, invalid-request); Operation 67 (guard, invalid-request); Operation 81 (guard, invalid-request); Execution Contract Input 3 (guard, invalid-request); Operation 64 (frame: no field of the credential carries the new credential material and no effect of Rotate writes it; the verifier is what is kept); Operation 41 (answer: the credential id of the successor the call records); Operation 35 (effect, record: a successor carrying the credential's principal reference, credential type); Operation 36 (effect, stand: the successor in active); Operation 37 (effect, stand); Operation 38 (effect, record: rotation instant); Operation 39 (effect, record: successor credential id); Operation 58 (effect, assign: the successor's credential id, the host's allocation); Operation 59 (effect, record: the successor's verifier); Operation 60 (effect, record: the successor's registration instant); Operation 61 (effect, the expiry instant as the call supplies it); Operation 62 (effect, the expiry instant where none is supplied: now plus the default validity); Operation 72 (effect, no expiry instant where none is supplied and the default validity is unbounded); answer: new credential id (Rotate's signature block)
+ * Rotate (rotate): Operation 27 (guard, not-known: the lookup by key); Operation 28 (guard, not-active); Operation 65 (guard, not-active); Operation 31 (guard, invalid-request); Operation 63 (guard, invalid-request); Operation 67 (guard, invalid-request); Operation 81 (guard, invalid-request); Execution Contract Input 3 (guard, invalid-request); Operation 64 (frame: no field of the credential carries the new credential material and no effect of Rotate writes it; the verifier is what is kept); Operation 41 (answer: the credential id of the successor the call records); Operation 35 (effect, record: a successor carrying the credential's principal reference, credential type); Operation 36 (effect, stand: the successor in active); Operation 37 (effect, stand); Operation 38 (effect, record: rotation instant); Operation 39 (effect, record: successor credential id); Operation 58 (effect, assign: the successor's credential id, the host's allocation); Operation 59 (effect, record: the successor's verifier); Operation 60 (effect, record: the successor's registration instant); Operation 86 (effect, no expiry instant where the call carries no expiry); Operation 61 (effect, the expiry instant as the call supplies it); Operation 62 (effect, the expiry instant where none is supplied: now plus the default validity); Operation 72 (effect, no expiry instant where none is supplied and the default validity is unbounded); answer: new credential id (Rotate's signature block)
  */
 export function rotate (rt: any, reads: any, credentialId: string, newCredentialMaterial: string, expiresAt: string) : any {
   const lookupCredential = $mod_core_lib_lists.find ((r: any) => $mod_core_lib_equality.equal (r.credentialId, credentialId), reads.credentials);
@@ -320,7 +326,9 @@ export function rotate (rt: any, reads: any, credentialId: string, newCredential
               tag : "invalidRequest"} as any)} as any),
           () => $mod_core_lib_logic.ifElse (
             $mod_core_lib_logic.and (
-              $mod_core_lib_logic.not (rt.isBlank (expiresAt)),
+              $mod_core_lib_logic.and (
+                $mod_core_lib_logic.not (rt.isBlank (expiresAt)),
+                $mod_core_lib_logic.not ($mod_core_lib_equality.equal (expiresAt, rt.noExpiry))),
               $mod_core_lib_logic.not ($mod_core_lib_ordering.lt (rt.instantKey (reads.now), rt.instantKey (expiresAt)))),
             () => ({
               tag : "left",
@@ -374,17 +382,21 @@ export function rotate (rt: any, reads: any, credentialId: string, newCredential
                         tag : "active"} as any),
                       registeredAt : reads.now,
                       expiresAt : $mod_core_lib_logic.ifElse (
-                        $mod_core_lib_logic.not (rt.isBlank (expiresAt)),
+                        $mod_core_lib_equality.equal (expiresAt, rt.noExpiry),
                         () => ({
-                          tag : "given",
-                          value : expiresAt} as any),
-                        () => $mod_core_lib_optionals.match (
-                          rt.defaultValidity,
+                          tag : "none"} as any),
+                        () => $mod_core_lib_logic.ifElse (
+                          $mod_core_lib_logic.not (rt.isBlank (expiresAt)),
                           () => ({
-                            tag : "none"} as any),
-                          (d: any) => ({
                             tag : "given",
-                            value : rt.instantPlusSeconds (reads.now, d)} as any))),
+                            value : expiresAt} as any),
+                          () => $mod_core_lib_optionals.match (
+                            rt.defaultValidity,
+                            () => ({
+                              tag : "none"} as any),
+                            (d: any) => ({
+                              tag : "given",
+                              value : rt.instantPlusSeconds (reads.now, d)} as any)))),
                       rotatedAt : ({
                         tag : "none"} as any),
                       successorCredentialId : ({

@@ -557,6 +557,13 @@ def main() -> int:
           and c84["carries"][1]["detail"].get("by rule") == "Operation 70", c84)
     check("distinguish, a frame over a clause", after(cres["Operation 19"], "distinguish").get("for") == "pair",
           cres["Operation 19"])
+    # `IF expiry instant EQUALS no expiry` (Operation 85): the Term naming the value a call carries to ask for none,
+    # read before the determiners strip `no`, never a member of Term property
+    nx = cres["Operation 85"]["cond"]["right"]
+    check("a Term naming the value an input carries to ask", nx["shape"] == "constant"
+          and nx["detail"] == {"constant": "asked value", "term": "no expiry", "field": "expiry instant"}, nx)
+    check("a phrase opening with no that names no such Term is not one", R.asked_value("no expiry instant".split(), clx)
+          is None, R.asked_value("no expiry instant".split(), clx))
     ccode = [r for r in cres.values() if r["kind"] == "code"]
     check("a rule addressed to the deployment is contract", cres["External check 12"]["kind"] == "contract",
           cres["External check 12"])

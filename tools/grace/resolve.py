@@ -336,6 +336,18 @@ class Stop(Exception):
         self.phrase, self.why = phrase, why
 
 
+ASKED = re.compile(r"the value an? .*? call carries as its ([a-z ]+?) to ask\b")
+
+
+def asked_value(ws: list[str], lx: "Lexicon") -> tuple[str, str] | None:
+    """(Term, field) where the phrase, with a leading `the` dropped, names a Term of the page defined as the value a
+    call carries as an input to ask for something (Credential's Term no expiry), else None."""
+    w = ws[1:] if ws[:1] == ["the"] else ws
+    t = " ".join(w)
+    m = ASKED.match(lx.terms.get(t, ""))
+    return (t, m.group(1)) if m and m.group(1) in lx.fields else None
+
+
 def strip_det(ws: list[str]) -> tuple[list[str], str | None]:
     q = None
     while ws and (ws[0].lower() in DETERMINERS or ws[0] in QUANTIFIERS):
@@ -411,6 +423,11 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     """One phrase, as a word list, to one shape. Raises Stop where nothing on the page resolves it."""
     phrase = " ".join(ws)
     inputs = {i for a in acts for i in a.inputs}
+    # `expiry instant EQUALS no expiry` (Credential Operation 85, 86): a Term naming the value a call carries as an
+    # input to ask for something (Term no expiry: `the value a [Register] or [Rotate] call carries as its expiry instant
+    # to ask that ...`), read before the determiners, since its name may open with one
+    if (t := asked_value(ws, lx)):
+        return Res("constant", phrase, {"constant": "asked value", "term": t[0], "field": t[1]})
     core, quant = strip_det(list(ws))
     s = " ".join(core)
     if not core:

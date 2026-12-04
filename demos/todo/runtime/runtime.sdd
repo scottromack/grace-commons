@@ -43,6 +43,7 @@ Exposes:
   rt.credentialFilterMatches: Credential: Term filter; Operation 51, 73, 83
   rt.lengthBound: Credential: Term length bound; String 7, 9, 11
   rt.defaultValidity: Credential: Term default validity; Capability requirement 7; Operation 13, 62, 71, 72
+  rt.noExpiry: Credential: Term no expiry; Operation 85, 86
 
 Must:
   Each piece holds the rule it names, and nothing else; a piece whose lowering exists is replaced by it.

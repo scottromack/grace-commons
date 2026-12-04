@@ -574,6 +574,21 @@ def sv_phrase(lx: R.Lexicon, sv: str) -> str:
     return next((t for t in lx.terms if T.lower_camel(t) == sv), sv)
 
 
+def asked_vals(lx: R.Lexicon, inp: str) -> list:
+    """The values a call carries as the input to ask for something, each a Term of the page (Credential's Term no
+    expiry, Operation 85, 86), spelled as the test runtime spells them (testdata/test-runtime.ts.txt, rt.<term>)."""
+    shared = (GT.HERE / "testdata" / "test-runtime.ts.txt").read_text(encoding="utf-8")
+    out = []
+    for t, d in sorted(lx.terms.items()):
+        m = R.ASKED.match(d)
+        if m and lx.fields.get(m.group(1)) == inp.replace(" ", "_"):
+            v = re.search(rf"^\s*{T.lower_camel(t)}: (\"[^\"]*\"),", shared, re.M)
+            if not v:
+                raise SystemExit(f"gen_checks: Term {t}: the test runtime spells no rt.{T.lower_camel(t)}")
+            out.append(json.loads(v.group(1)))
+    return out
+
+
 def pools(lx: R.Lexicon, text: str, grp: dict, res: dict, run: dict | None = None) -> dict:
     """Per action, per input: the witness values (JSON) and the runtime kinds ('key', 'text-of-store')."""
     out = {}
@@ -601,7 +616,7 @@ def pools(lx: R.Lexicon, text: str, grp: dict, res: dict, run: dict | None = Non
             if i in act.optional and any(f.endswith(" instant") and pj == i.replace(" ", "_") for f, pj in lx.fields.items()):
                 # an optional instant the call may supply (Credential's expiry): a later instant, none (the default
                 # takes its place), a past one (refused), and a malformed one
-                per[i] = {"vals": [GT.LATER, GT.LATER, "  ", GT.T0, GT.MALFORMED], "kinds": []}
+                per[i] = {"vals": [GT.LATER, GT.LATER, "  ", GT.T0, GT.MALFORMED] + asked_vals(lx, i), "kinds": []}
                 continue
             for _, r in guards:
                 try:

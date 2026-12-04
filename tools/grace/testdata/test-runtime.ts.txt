@@ -119,4 +119,8 @@ export const rt = {
   // Credential's Term default validity: the test deployment declares 30 days, in whole seconds (Capability requirement
   // 7: the deployment declares it; the page gives no default); none would be unbounded
   defaultValidity: { tag: "given", value: 2592000 } as { tag: "given"; value: number } | { tag: "none" },
+  // Credential's Term no expiry: the value a Register or Rotate carries as its expiry instant to ask for none, whatever
+  // the default validity (Operation 85, 86); not blank and no instant, so no supplied expiry instant (Term supplied
+  // expiry instant)
+  noExpiry: "no expiry",
 };
