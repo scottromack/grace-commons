@@ -21,6 +21,8 @@ Theorem operation_1_holds : task_effect_statements.operation_1. Proof. call_form
 Theorem operation_2_holds : task_effect_statements.operation_2. Proof. call_form. Qed.
 Theorem operation_38_holds : task_effect_statements.operation_38. Proof. call_form. Qed.
 Theorem operation_13_holds : task_effect_statements.operation_13. Proof. call_form. Qed.
+Theorem operation_77_holds : task_effect_statements.operation_77. Proof. call_form. Qed.
+Theorem operation_80_holds : task_effect_statements.operation_80. Proof. call_form. Qed.
 Theorem operation_14_holds : task_effect_statements.operation_14. Proof. call_form. Qed.
 Theorem operation_17_holds : task_effect_statements.operation_17. Proof. call_form. Qed.
 Theorem operation_41_holds : task_effect_statements.operation_41. Proof. call_form. Qed.
@@ -82,6 +84,7 @@ Theorem operation_48_reopen_holds : task_effect_statements.operation_48_reopen. 
 Theorem operation_65_holds : task_effect_statements.operation_65. Proof. call_form. Qed.
 Theorem operation_66_holds : task_effect_statements.operation_66. Proof. call_form. Qed.
 Theorem operation_67_holds : task_effect_statements.operation_67. Proof. call_form. Qed.
+Theorem operation_83_holds : task_effect_statements.operation_83. Proof. call_form. Qed.
 
 Print Assumptions state_5_holds.
 Print Assumptions state_6_holds.
@@ -108,3 +111,6 @@ Print Assumptions operation_67_holds.
 Print Assumptions operation_48_restore_holds.
 Print Assumptions operation_73_holds.
 Print Assumptions operation_74_holds.
+Print Assumptions operation_77_holds.
+Print Assumptions operation_80_holds.
+Print Assumptions operation_83_holds.

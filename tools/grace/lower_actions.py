@@ -2254,6 +2254,19 @@ class Lowering:
                 if fld not in self.lx.fields:
                     raise NoForm(lab, f"no field of Term {objs[0]['detail']['field']} is {act.name}'s to stamp")
                 fields[fld] = (self.value(objs[1], lab, env), lab)
+            elif verb == "replace" and len(objs) == 2 and objs[0]["shape"] == "field" \
+                    and objs[0]["detail"].get("field") in self.lx.fields \
+                    and not self.is_required(objs[0]["detail"]["field"]) \
+                    and objs[1]["shape"] in ("input", "derived") and not r.get("cond"):
+                # `[Edit] MUST replace the task's note with the normalized new note` (Task Operation 80): an optional
+                # field takes a value from the call, and a blank value leaves the field with none (GRACE-lang Term
+                # blank: a value that is absent; Task Term note, `blank is no note`)
+                fld = objs[0]["detail"]["field"]
+                v = self.value(objs[1], lab, env)
+                fields[fld] = (if_else(app(project(self.rt_t, "isBlank", V("rt")), v), BLANK, {"optional": v}), lab)
+                opt_ready.add(fld)
+                labels.append(f"{lab} (effect, replace: the {fld}, none where the value is blank)")
+                continue
             elif verb in ("stamp", "give", "replace") and objs and objs[0]["shape"] == "field" and len(objs) == 2:
                 if objs[0]["detail"]["field"] not in self.lx.fields:
                     raise NoForm(lab, f"a {verb} of {objs[0]['detail']['field']!r}, no field of the record")
@@ -2646,17 +2659,42 @@ class Lowering:
         if split:
             c, sans, slabel, form = split
             bw = []
+            # a field effect no condition holds back stands in the split's branch too (Task Operation 80, the note an
+            # edit replaces whether or not the description changes): the branch writes the addressed record with
+            # those fields, every other field as it stands, beside its journal append
+            kept = {f: v for f, v in fields.items() if v[1] in self.resolved and not self.resolved[v[1]].get("cond")
+                    and f not in self.unstored}
+            branch_lets: list[tuple[str, dict]] = []
+            if kept and form == "if" and bound and not creates and rec_name and rec_name.startswith("changed"):
+                kname = "kept" + camel(self.lx.record)
+                kf = []
+                for phrase, proj in self.lx.fields.items():
+                    if phrase in self.unstored or phrase in self.lx.field_of:
+                        continue
+                    if phrase in kept:
+                        t = kept[phrase][0]
+                        kf.append((lower_camel(proj), BLANK if t is BLANK else t if self.is_required(phrase)
+                                   or phrase in opt_ready else {"optional": t}))
+                    else:
+                        kf.append((lower_camel(proj), project(self.rec_t, lower_camel(proj), V(addressed))))
+                branch_lets.append((kname, record(self.rec_t, kf)))
+                bw.append(inject(self.write_t, "record", V(kname)))
+                labels.append(f"{slabel} (its branch writes the {self.lx.record} with its {', '.join(sorted(kept))} too: "
+                              f"{', '.join(sorted({v[1] for v in kept.values()}))} hold whatever the condition)")
             if journal and journal_all:
                 if not bound:
                     raise NoForm(journal, "a journal append in a split's branch with no addressed record")
                 bw.append(inject(self.write_t, "append", record(f"{self.seam}.Event", [
-                    ("action", {"literal": {"string": act.name}}), (addressed, V(addressed))])))
+                    ("action", {"literal": {"string": act.name}}),
+                    (addressed, V(branch_lets[0][0]) if branch_lets else V(addressed))])))
             for fl, verb in branch_frames:
                 if verb == "write" and bw:
                     raise NoForm(fl, f"the frame says {slabel}'s branch writes nothing, and {journal} appends in it")
                 labels.append(f"{fl} (frame: {slabel}'s branch writes " +
                               ("nothing)" if not bw else f"no record, only {journal}'s journal record)"))
             matched = right(record(out_t, [("answer", sans), ("writes", {"list": bw})]))
+            if branch_lets:
+                matched = let(branch_lets, matched)
             if form == "that":
                 final = prim("optionals.match", V(env["that_of"]), admitted, lam(env["that"], V(self.rec_t), matched))
             elif form == "present":

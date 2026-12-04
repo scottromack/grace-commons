@@ -2384,9 +2384,11 @@ def atom_call(ws: list[str], lx: AppLexicon) -> tuple[Call, list[str]] | None:
     return None
 
 
-def call_args(call: Call, ws: list[str], lx: AppLexicon) -> dict:
+def call_args(call: Call, ws: list[str], lx: AppLexicon, rec: str | None = None) -> dict:
     """`of the list id the call carries with a window of one week`: each part bound to an input of the atom's action.
-    `the <input> the call carries` is the app call's own value; `a <input> of <Term>` is the page's Term."""
+    `the <input> the call carries` is the app call's own value; `a <input> of <Term>` is the page's Term; and, in a
+    carry over the records an action answers (rec), `the <rec>'s <input>` is that record's own field of the input's
+    name (App check 19: `Task's Read of the list's list id`)."""
     act = lx.atoms[call.atom].actions[call.action]
     if ws[:1] != ["of"]:
         raise Stop(" ".join(ws), f"{possessive(call.atom)} {call.action}: no `of` before its inputs")
@@ -2403,6 +2405,8 @@ def call_args(call: Call, ws: list[str], lx: AppLexicon) -> dict:
         s = " ".join(core)
         if s.endswith(" the call carries") and s[:-len(" the call carries")] in act.inputs:
             args[s[:-len(" the call carries")]] = {"from": "the call"}
+        elif rec and core[:2] == [rec, "'s"] and " ".join(core[2:]) in act.inputs:
+            args[" ".join(core[2:])] = {"from": "the record", "record": rec, "field": " ".join(core[2:])}
         elif "of" in core and " ".join(core[:core.index("of")]) in act.inputs \
                 and (t := " ".join(core[core.index("of") + 1:]).removeprefix("the ").removeprefix("a ")) in lx.terms:
             args[" ".join(core[:core.index("of")])] = {"term": t, "definition": lx.terms[t]}
@@ -2447,7 +2451,7 @@ def app_record(lx: AppLexicon, word: str) -> tuple[str, Lexicon] | None:
     return next(((a, alx) for a, alx in lx.atoms.items() if word in (alx.record, alx.records)), None)
 
 
-def call_of(ws: list[str], lx: AppLexicon) -> dict | None:
+def call_of(ws: list[str], lx: AppLexicon, rec: str | None = None) -> dict | None:
     """`Ordering 's Read Order of the list id the call carries`: the call and its inputs, or None where the words open
     no call of the app's atoms. A call that takes no input carries no `of`."""
     c = atom_call(ws, lx)
@@ -2456,7 +2460,7 @@ def call_of(ws: list[str], lx: AppLexicon) -> dict | None:
     call, rest = c
     out = {"call": {"atom": call.atom, "action": call.action}}
     if rest:
-        out["inputs"] = call_args(call, rest, lx)
+        out["inputs"] = call_args(call, rest, lx, rec)
     elif [i for i in lx.atoms[call.atom].actions[call.action].inputs if i not in lx.atoms[call.atom].actions[call.action].optional]:
         raise Stop(" ".join(ws), f"{possessive(call.atom)} {call.action} takes inputs the words do not give")
     return out
@@ -2613,6 +2617,22 @@ def resolve_app_read(acts: list[str], modal: str, ow: list[str], lx: AppLexicon,
                 if not k:
                     raise Stop(s_, "carry: a <field> in a call that no `whose <field> <the same call> answers` matches")
                 carry.append({"field of the call": mm.group(1), "in": c, "by": k["key"], "projection": k["projection"]})
+            elif (mm := re.fullmatch(r"the count of the (.+?) that (.+) answers", s_)):
+                # a count of the records an atom call answers, read for each record the action answers, in one state
+                # of the call's record where the words name one (App check 19: `the count of the pending tasks that
+                # Task's Read of the list's list id with a window of one week answers`)
+                c = call_of(mm.group(2).split(), lx, rec)
+                if not c:
+                    raise Stop(s_, "carry a count: no `<Atom>'s <Action> ... answers` after `that`")
+                alx = lx.atoms[c["call"]["atom"]]
+                ws_ = mm.group(1).split()
+                if ws_[-1:] != [alx.records]:
+                    raise Stop(s_, f"carry a count: {possessive(c['call']['atom'])} {c['call']['action']} answers {alx.records}, not {ws_[-1]}")
+                state = " ".join(ws_[:-1])
+                if state and alx.members.get(state) != alx.state:
+                    raise Stop(s_, f"carry a count: {state!r} is no member of the {alx.state}")
+                carry.append({"count of": alx.record, **({"state": state, "state field": alx.state_proj} if state else {}),
+                              "in": c, "projection": "_".join([*state.split(), alx.record, "count"])})
             else:
                 raise Stop(s_, f"carry: neither a field of the {rec}, a Term of the page of one, nor its <field> in an atom call")
         return {"form": "carry", "actions": acts, "record": rec, "carries": carry}

@@ -26,6 +26,10 @@ Theorem operation_8_holds : task_statements.operation_8. Proof. refusal_form. Qe
 Theorem operation_32_holds : task_statements.operation_32. Proof. refusal_form. Qed.
 Theorem operation_33_holds : task_statements.operation_33. Proof. refusal_form. Qed.
 Theorem operation_34_holds : task_statements.operation_34. Proof. refusal_form. Qed.
+Theorem operation_78_holds : task_statements.operation_78. Proof. refusal_form. Qed.
+Theorem operation_79_holds : task_statements.operation_79. Proof. refusal_form. Qed.
+Theorem operation_81_holds : task_statements.operation_81. Proof. refusal_form. Qed.
+Theorem operation_82_holds : task_statements.operation_82. Proof. refusal_form. Qed.
 Theorem operation_15_holds : task_statements.operation_15. Proof. refusal_form. Qed.
 Theorem operation_16_holds : task_statements.operation_16. Proof. refusal_form. Qed.
 Theorem operation_42_holds : task_statements.operation_42. Proof. refusal_form. Qed.
@@ -143,3 +147,7 @@ Print Assumptions operation_69_holds.
 Print Assumptions operation_70_holds.
 Print Assumptions operation_71_holds.
 Print Assumptions operation_72_holds.
+Print Assumptions operation_78_holds.
+Print Assumptions operation_79_holds.
+Print Assumptions operation_81_holds.
+Print Assumptions operation_82_holds.

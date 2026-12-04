@@ -969,8 +969,16 @@ class Printer:
             else:
                 v = self.value(src, env)
             acc = self.fld(f0["field"], w)
-            concl = [some, every(f"{acc} = {self.wrap(acc, v)}")]
-            what = f"every {self.lx.record} the call writes carries the {f0['field']} it is given, and it writes one at least"
+            if verb == "replace" and self.optional(f0["field"]) and src["shape"] in ("input", "derived"):
+                # `[Edit] MUST replace the task's note with the normalized new note` (Task Operation 80): an optional
+                # field takes the value from the call, none where the value is blank (GRACE-lang Term blank; Task Term
+                # note), as lower_actions builds it
+                concl = [some, every(f"{acc} = (if {self.rt('isBlank')} rt ({v}) then None else Some ({v}))")]
+                what = (f"every {self.lx.record} the call writes carries the {f0['field']} it is given, none where "
+                        "that is blank, and it writes one at least")
+            else:
+                concl = [some, every(f"{acc} = {self.wrap(acc, v)}")]
+                what = f"every {self.lx.record} the call writes carries the {f0['field']} it is given, and it writes one at least"
         elif verb == "record":
             src = objs[-1]
             sd = src.get("detail") or {}
@@ -1256,7 +1264,13 @@ class Printer:
         hypothesis owed by the atom's invariants. Where the page has no such rule, the two readings stand and the rule
         is not stated."""
         cs = self.conjuncts(er["cond"]) if er["cond"] else []
-        d = ((cs[0].get("pred") or {}).get("detail") or {}) if len(cs) == 1 else {}
+        # the `matches` conjunct binds that record; any other conjunct (Task Operation 4's `AND the note is not
+        # malformed AND the note the call carries DOES NOT EXCEED the note cap`, since the note) is a hypothesis of
+        # its own, as the clause reads it
+        mi = next((i for i, c in enumerate(cs) if (((c.get("pred") or {}).get("detail") or {}).get("predicate")
+                                                   == "matches")), None)
+        d = ((cs[mi].get("pred") or {}).get("detail") or {}) if mi is not None else {}
+        rest = [c for i, c in enumerate(cs) if i != mi]
         if d.get("predicate") != "matches" or d.get("negated") or len(objs) != 1 or objs[0]["shape"] != "field":
             raise Unstated("two readings, true of different code: `that task` is a task the condition finds, or every "
                            "such task; the printed lookup answers the first it finds, so the two differ where the read "
@@ -1268,6 +1282,7 @@ class Printer:
         env.setdefault("binders", []).append(f"({v} : {self.rec_t})")
         own = [(f"{er['label']}: {self.cond_text(er)}; that {self.lx.record}: any {self.lx.record} the read holds that "
                 "the condition finds" if i == 0 else "", p) for i, p in enumerate(parts)]
+        own += [("", self.clause(c, env)[0]) for c in rest]
         f = objs[0]["detail"]["field"]
         accf = self.fld(f, v)
         if self.pr.field_type.get(acc) != self.pr.field_type.get(accf.split(" ")[0]):

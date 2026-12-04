@@ -47,6 +47,8 @@ PIECES = [
     ("normalize", "Term description; Description 1, 2, 3, 8 (the description policy)",
      "a lowering of the description policy: trim by Term blank, then normal form C (Term normal form C, Unicode 16.0)"),
     ("descriptionCap", "Term description cap; Capability requirement 5", "a bound read from the deployment's declarations"),
+    ("noteCap", "Task: Term note cap; Capability requirement 6",
+     "a bound read from the deployment's declarations, at the page's default (4096 code points)"),
     ("stringCap", "List: Term string cap; Capability requirement 3", "a bound read from the deployment's declarations"),
     ("defaultWindow", "Term default window", "a duration constant lowered from the Term's text"),
     ("isMalformedWindow", "Term window", "a lowering of Term window's malformed clause (not blank and not a duration, or below zero)"),

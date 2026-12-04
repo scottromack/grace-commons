@@ -42,7 +42,7 @@ test("two calls racing for one record: one commits, the other is decided again o
 
 test("two adds of one description racing on one list: one task stands, both answer its id", async () => {
   const s = await seeded();
-  const [a, b] = await Promise.all([run(s, atom, deps(), "add", ["l1", "milk"]), run(s, atom, deps(), "add", ["l1", "milk"])]);
+  const [a, b] = await Promise.all([run(s, atom, deps(), "add", ["l1", "milk", ""]), run(s, atom, deps(), "add", ["l1", "milk", ""])]);
   assert.equal(a.tag, "right"); assert.equal(b.tag, "right");
   assert.equal((a as any).value.answer, (b as any).value.answer);
   const all = await s.readSet(await s.snapshot(), table, [{ field: "listId", value: "l1" }]);
@@ -93,7 +93,7 @@ test("the time one action takes", async () => {
   const times: Record<string, number[]> = { add: [], complete: [], read: [] };
   for (let i = 0; i < 40; i++) {
     let t = performance.now();
-    const a: any = await run(s, atom, deps(), "add", ["l1", `item ${i}`]);
+    const a: any = await run(s, atom, deps(), "add", ["l1", `item ${i}`, ""]);
     times.add.push(performance.now() - t);
     t = performance.now();
     assert.equal((await run(s, atom, deps(), "complete", [a.value.answer, "abe"])).tag, "right");

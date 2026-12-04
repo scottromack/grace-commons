@@ -332,6 +332,14 @@ def main() -> int:
     check("a confirm reads one record's field in a call that answers one record",
           c17.get("form") == "confirm" and c17["call"] == {"atom": "Task", "action": "Read Task"}
           and c17["answers"] == {"record carrying": "list id", "value": "the call's", "of": "task"}, c17)
+    # unit `build: the open count and the note`: a count of the records an atom call answers, per record carried
+    c19 = ares["App check 19"]
+    k19 = (c19.get("carries") or [{}])[0]
+    check("carry a count: the pending tasks Task's Read of the carried list's list id answers",
+          c19.get("form") == "carry" and k19.get("count of") == "task" and k19.get("state") == "pending"
+          and k19["in"]["call"] == {"atom": "Task", "action": "Read"}
+          and k19["in"]["inputs"]["list id"] == {"from": "the record", "record": "list", "field": "list id"}
+          and k19["in"]["inputs"]["window"]["term"] == "one week" and k19["projection"] == "pending_task_count", c19)
     check("delete list answers its first writing call's answer, List's Delete List",
           a3["per action"]["delete list"] == {"answer of": ["List", "Delete List"]}, a3["per action"]["delete list"])
     # unit `app: Todo names each action's inputs and answers`: the Inputs column, two calls of one action, the joins

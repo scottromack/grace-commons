@@ -44,6 +44,8 @@ export const rt = {
   // the description policy (Term description): trim, then normal form C
   normalize: (s: string) => s.trim().normalize("NFC"),
   descriptionCap: 1024,
+  // Task Term note cap: 4096 code points where the deployment declares none (Capability requirement 6)
+  noteCap: 4096,
   // List's Term string cap: 1,024 code points where a deployment declares none
   stringCap: 1024,
   defaultWindow: "P7D",

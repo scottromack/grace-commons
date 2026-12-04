@@ -27,10 +27,7 @@ import rocq_statements as RS  # noqa: E402
 
 import built_page  # noqa: E402
 PAGE = built_page.page("task")  # Task as its demo was built from it, the pin task.sdd names
-# the page the proof folder was printed from: the page as it stands, which rocq-check.sh prints from, while the page and
-# its build agree; a unit that moves the page ahead of its build (`app: a list shows its open count, a task carries a
-# note`, 2026-12-04) leaves the proof folder to the build that follows, so the page as built until then
-LIVE = built_page.page("task")
+LIVE = ROOT / "library" / "atoms" / "task.idd"   # the page as it stands, which rocq-check.sh prints the proof folder from
 PROOF = ROOT / "demos" / "todo" / "task" / "proof"
 PRINTED = PROOF / "printed"
 
@@ -82,8 +79,10 @@ def main() -> int:
             "Description 4", "Description 5", "Description 9",
             # Restore's, and the second arm of each `no task EXISTS ... OR the task is removed` guard, stated apart
             "Operation 69", "Operation 70", "Operation 71", "Operation 72",
-            "Operation 7 (found)", "Operation 15 (found)", "Operation 18 (found)", "Operation 61 (found)"}
-    check("the form takes Task's 29 refusal rules as 33 statements", set(by) == want and not unstated,
+            "Operation 7 (found)", "Operation 15 (found)", "Operation 18 (found)", "Operation 61 (found)",
+            # the note's (unit `build: the open count and the note`)
+            "Operation 78", "Operation 79", "Operation 81", "Operation 82"}
+    check("the form takes Task's 33 refusal rules as 37 statements", set(by) == want and not unstated,
           (sorted(by), unstated))
     others = {o["label"]: o["form"] for o in pr.others}
     check("what no form takes yet: a rule of several obligations and one the resolver stops at",
@@ -108,8 +107,8 @@ def main() -> int:
           h15[-1] == "Forall (fun r : grace.task.Task => grace.task.task_taskId r <> taskId) "
                      "(grace.task_seam.read_tasks reads)" and len(h15) == 3, h15)
     h9 = by["Operation 9"].hyps
-    check("Operation 9 assumes no invalid-description rule holds, each negated whole",
-          sum(h.startswith("~ (grace.task.task_state task = (grace.task.TaskState_Pending tt) /\\") for h in h9) == 3
+    check("Operation 9 assumes no invalid-description or invalid-note rule holds, each negated whole",
+          sum(h.startswith("~ (grace.task.task_state task = (grace.task.TaskState_Pending tt) /\\") for h in h9) == 5
           and h9[-1].startswith("(exists o : grace.task.Task, In o (grace.task_seam.read_tasks reads)"), h9)
     h5 = by["Description 5"].hyps
     check("EXCEEDS reads a length against the runtime's bound",
@@ -140,8 +139,8 @@ def main() -> int:
     # two fields with blank) and 67 (every field but three left as it was), stated since `proof: what the host owes is
     # stated; Read's rules; Task with Reopen`
     eff, eff_un = pr.run_effects()
-    check("the effect form states its 20 rules as 25 statements, none stopped",
-          len(pr.effects) == 20 and len(eff) == 25 and not eff_un, ([s.label for s in eff], eff_un))
+    check("the effect form states its 23 rules as 28 statements, none stopped",
+          len(pr.effects) == 23 and len(eff) == 28 and not eff_un, ([s.label for s in eff], eff_un))
     s66 = next(s for s in eff if s.label == "Operation 66")
     check("a replace of two optional fields with blank: every task written carries None in each, one written at least",
           "grace.task.task_completedAt w = None)" in s66.text and "grace.task.task_completedBy w = None)" in s66.text

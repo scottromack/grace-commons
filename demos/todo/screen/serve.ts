@@ -16,7 +16,8 @@ await store.declare(task.table); await store.declare(list.table);
 const made = await run(store, list, deps(), "makeList", ["Groceries", PERSON]);
 if (made.tag !== "right") throw new Error("the seed list was refused");
 const listId: string = made.value.answer;
-for (const d of ["Milk", "Bread", "Coffee beans"]) await run(store, task, deps(), "add", [listId, d]);
+for (const [d, note] of [["Milk", ""], ["Bread", ""], ["Coffee beans", "whole beans, not ground"]])
+  await run(store, task, deps(), "add", [listId, d, note]);
 
 const app = screen({ store, deps });
 app.get("/", (c) => c.redirect(`/lists/${listId}`, 303));

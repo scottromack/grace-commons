@@ -27,6 +27,10 @@ export interface Runtime {
    */
   readonly descriptionCap: number;
   /**
+   * Term note cap
+   */
+  readonly noteCap: number;
+  /**
    * Term default window
    */
   readonly defaultWindow: string;
@@ -88,7 +92,7 @@ export type Write = { readonly tag: "record"; readonly value: $type_task.Task } 
 /**
  * The refusals Add's guards answer, in its refuses line's order
  */
-export type AddRejection = { readonly tag: "invalidListId" } | { readonly tag: "invalidDescription" };
+export type AddRejection = { readonly tag: "invalidListId" } | { readonly tag: "invalidDescription" } | { readonly tag: "invalidNote" };
 
 
 /**
@@ -103,7 +107,7 @@ export interface AddOutcome {
 /**
  * The refusals Edit's guards answer, in its refuses line's order
  */
-export type EditRejection = { readonly tag: "notKnown" } | { readonly tag: "notEditable" } | { readonly tag: "invalidDescription" } | { readonly tag: "duplicateActive" };
+export type EditRejection = { readonly tag: "notKnown" } | { readonly tag: "notEditable" } | { readonly tag: "invalidDescription" } | { readonly tag: "invalidNote" } | { readonly tag: "duplicateActive" };
 
 
 /**

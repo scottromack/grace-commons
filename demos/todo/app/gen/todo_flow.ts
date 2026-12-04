@@ -93,6 +93,10 @@ export const flows = {
    {
     "name": "description",
     "optional": false
+   },
+   {
+    "name": "note",
+    "optional": true
    }
   ],
   "gate": {
@@ -163,6 +167,10 @@ export const flows = {
    {
     "name": "new description",
     "optional": false
+   },
+   {
+    "name": "new note",
+    "optional": true
    }
   ],
   "gate": {
@@ -840,6 +848,10 @@ export const flows = {
    {
     "atom": "Profile",
     "action": "Read Profile"
+   },
+   {
+    "atom": "Task",
+    "action": "Read"
    }
   ],
   "answer": null,
@@ -898,7 +910,7 @@ export const flows = {
     "direction": "ascending"
    },
    "carries": {
-    "rule": "App check 12",
+    "rule": "App check 12, App check 19",
     "items": [
      {
       "field": "list id",
@@ -922,6 +934,29 @@ export const flows = {
         "action": "Read Profile"
        }
       ]
+     },
+     {
+      "count of": "task",
+      "state": "pending",
+      "state field": "state",
+      "in": {
+       "call": {
+        "atom": "Task",
+        "action": "Read"
+       },
+       "inputs": {
+        "list id": {
+         "from": "the record",
+         "record": "list",
+         "field": "list id"
+        },
+        "window": {
+         "term": "one week",
+         "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone); a done task lies inside it where its completion instant does not precede now by more than that, the instant exactly one week back included (Task's Read; Execution Contract Query 2)."
+        }
+       }
+      },
+      "projection": "pending_task_count"
      }
     ]
    }

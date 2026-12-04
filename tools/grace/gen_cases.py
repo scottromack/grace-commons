@@ -198,7 +198,8 @@ class Case:
             raise Stop(f"a value form {f!r}")
 
 
-ITEMS = r"(?:is )?(?:blank and different|blank|malformed|over the cap|names nothing)"
+# `over the note cap` (Task Operation 78, 81): the input's own cap, named
+ITEMS = r"(?:is )?(?:blank and different|blank|malformed|over the (?:[a-z]+ )?cap|names nothing)"
 
 
 def clause_forms(c: Case):
@@ -208,7 +209,7 @@ def clause_forms(c: Case):
     rec = re.escape(lx.record)
 
     def items(i, s):
-        fs = [re.sub(r"^is ", "", x) for x in re.findall(ITEMS, s)]
+        fs = [re.sub(r"^over the [a-z ]*cap$", "over the cap", re.sub(r"^is ", "", x)) for x in re.findall(ITEMS, s)]
         return [lambda k, i=i, f=f: k.set_form(i, f) for f in fs]
 
     def state(m):
@@ -668,6 +669,12 @@ def clause_forms(c: Case):
         (rf"an? (?P<i>{I}) and an? (?P<j>{I})", lambda m: [lambda k: (k.set_form(m["i"], "valid"),
                                                                     k.set_form(m["j"], "valid"))]),
         (r"the call is admitted", lambda m: [admitted]),
+        # `the note given and not blank once normalized` (Task's Add row, Operation 77): the optional input carries a
+        # valid value that is not blank
+        (rf"(?:the )?(?P<i>{I}) given and not blank once normalized", lambda m: [lambda k: (
+            k.set_form(m["i"], "valid"),
+            k.holds.append((f"the {m['i']} given, not blank", lambda: bool(k.w.inputs.get(m["i"]))
+                            and GT.normalize(k.w.inputs[m["i"]]) != "")))]),
         (rf"the (?P<i>{I}) differs", lambda m: [own(m["i"], False)]),
         (rf"the (?P<i>{I}) is its own", lambda m: [own(m["i"], True)]),
         (rf"no {rec} exists for the (?P<i>{I}), (?P<s>{V}(?:(?:, | or ){V})*) one included",
@@ -2054,6 +2061,25 @@ def read_effect(k: Case, s: str) -> list[str]:
                                            f"{json.dumps(sorted(cf(x) for x in named))});"]),
             (rf"not the (?P<f>{F})", lambda m: [f"assert.deepEqual({rec_of_me}.{cf(m['f'])}, me.{cf(m['f'])});"]),
             (r"no field changes", lambda m: [f"assert.ok(!{rec_of_me} || changed(me, {rec_of_me}).length === 0);"]),
+            # `the new task carries the normalized note` (Task's Add row, Operation 77): the new record holds the input,
+            # normalized, in the field of its name
+            (rf"the new {re.escape(lx.record)} carries the normalized (?P<i>{alt(i for i in k.act.inputs if i in lx.fields)})",
+             lambda m: ["assert.equal(recs.length, 1);",
+                        f"assert.deepEqual(recs[0].{cf(m['i'])}, "
+                        + json.dumps({"tag": "given", "value": GT.normalize(w.inputs[m["i"]])}) + ");"]),
+            # `no field changes but the note, which takes the normalized new note` (Task's Edit row, Operation 80):
+            # the one field the call may change, holding the input normalized, none where that is blank
+            (rf"no field changes but the (?P<f>{F}), which takes the normalized (?P<i>{alt(k.act.inputs)})",
+             lambda m: [f"assert.ok({rec_of_me});",
+                        f"assert.ok(changed(me, {rec_of_me}).every((x: string) => x === {json.dumps(cf(m['f']))}));",
+                        f"assert.deepEqual({rec_of_me}.{cf(m['f'])}, "
+                        + json.dumps({"tag": "none"} if GT.normalize(w.inputs.get(m["i"]) or "") == ""
+                                     else {"tag": "given", "value": GT.normalize(w.inputs[m["i"]])}) + ");"]),
+            (rf"(?P<fs>(?:{F})(?:, (?:{F}))+,? and (?:{F})) change",
+             # `description, note and last edit instant change` (Task's Edit row): each named field changes
+             lambda m: named.extend(re.split(r",? and |, ", m["fs"])) or [f"assert.ok({rec_of_me});"]
+             + [f"assert.ok(changed(me, {rec_of_me}).includes({json.dumps(cf(x))}));"
+                for x in re.split(r",? and |, ", m["fs"])]),
             (rf"\[(?P<a>{M})\] → \[(?P<b>{M})\]",
              lambda m: [f'assert.deepEqual(me.{sf}, {{ tag: {json.dumps(m["a"].lower())} }});',
                         f'assert.deepEqual({rec_of_me}.{sf}, {{ tag: {json.dumps(m["b"].lower())} }});']),

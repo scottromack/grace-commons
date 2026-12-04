@@ -8,6 +8,7 @@ Inductive TaskState : Type :=
 
 Record Task : Type := Build_Task {
 task_description : string ;
+task_note : (option) (string) ;
 task_addedAt : string ;
 task_lastEditedAt : (option) (string) ;
 task_completedAt : (option) (string) ;

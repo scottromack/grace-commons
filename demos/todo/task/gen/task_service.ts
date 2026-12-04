@@ -14,9 +14,9 @@ import * as $mod_core_lib_ordering from "./core/overlay/typescript/lib/ordering.
 import * as $mod_core_lib_strings from "./core/overlay/typescript/lib/strings.js";
 
 /**
- * Add (add): Identity 4 (seam: the signature takes no task id); Operation 39 (guard, invalid-list-id); Operation 40 (guard, invalid-list-id); Description 4 (guard, invalid-description); Description 5 (guard, invalid-description); Description 9 (guard, invalid-description); Operation 4 (answer where it holds); State 5 (effect, stamp); Operation 48 (effect, append); Operation 75 (effect, carry: the journal record holds the action's name and the task as the call leaves it); Operation 1 (effect, record); Operation 2 (effect, stand); Operation 38 (effect, give); answer: task id (Add's signature block); Operation 60 (frame: Operation 4's branch writes nothing)
+ * Add (add): Identity 4 (seam: the signature takes no task id); Operation 39 (guard, invalid-list-id); Operation 40 (guard, invalid-list-id); Description 4 (guard, invalid-description); Description 5 (guard, invalid-description); Description 9 (guard, invalid-description); Operation 78 (guard, invalid-note); Operation 79 (guard, invalid-note); Operation 4 (answer where it holds; Operation 79, Operation 78 decide its other conjuncts); State 5 (effect, stamp); Operation 48 (effect, append); Operation 75 (effect, carry: the journal record holds the action's name and the task as the call leaves it); Operation 1 (effect, record); Operation 2 (effect, stand); Operation 38 (effect, give); Operation 77 (effect, the note where its condition holds; none where it does not); answer: task id (Add's signature block); Operation 60 (frame: Operation 4's branch writes nothing)
  */
-export function add (rt: any, reads: any, listId: string, description: string) : any {
+export function add (rt: any, reads: any, listId: string, description: string, note: string) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isBlank (listId),
     () => ({
@@ -49,58 +49,80 @@ export function add (rt: any, reads: any, listId: string, description: string) :
                 tag : "left",
                 value : ({
                   tag : "invalidDescription"} as any)} as any),
-              () => (() => {
-                const matchedTask = $mod_core_lib_lists.find (
-                  (t: any) => $mod_core_lib_equality.equal (rt.normalize (normalizedDescription), rt.normalize (t.description)),
-                  $mod_core_lib_lists.filter (
-                    (r: any) => $mod_core_lib_logic.and (
-                      $mod_core_lib_logic.and (
-                        $mod_core_lib_equality.equal (r.listId, listId),
-                        $mod_core_lib_equality.equal (r.state, ({
-                          tag : "pending"} as any))),
-                      $mod_core_lib_logic.not ($mod_core_lib_optionals.isGiven (r.removedAt))),
-                    reads.tasks));
-                return $mod_core_lib_optionals.match (
-                  matchedTask,
+              () => $mod_core_lib_logic.ifElse (
+                $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (note), rt.noteCap),
+                () => ({
+                  tag : "left",
+                  value : ({
+                    tag : "invalidNote"} as any)} as any),
+                () => $mod_core_lib_logic.ifElse (
+                  rt.isMalformed (note),
+                  () => ({
+                    tag : "left",
+                    value : ({
+                      tag : "invalidNote"} as any)} as any),
                   () => (() => {
-                    const newTask = {
-                      description : normalizedDescription,
-                      addedAt : reads.now,
-                      lastEditedAt : ({
-                        tag : "none"} as any),
-                      completedAt : ({
-                        tag : "none"} as any),
-                      completedBy : ({
-                        tag : "none"} as any),
-                      removedAt : ({
-                        tag : "none"} as any),
-                      taskId : reads.allocatedTaskId,
-                      listId : listId,
-                      state : ({
-                        tag : "pending"} as any)};
-                    return ({
-                      tag : "right",
-                      value : {
-                        answer : newTask.taskId,
-                        writes : [({
-                          tag : "record",
-                          value : newTask} as any), ({
-                          tag : "append",
+                    const matchedTask = $mod_core_lib_lists.find (
+                      (t: any) => $mod_core_lib_equality.equal (rt.normalize (normalizedDescription), rt.normalize (t.description)),
+                      $mod_core_lib_lists.filter (
+                        (r: any) => $mod_core_lib_logic.and (
+                          $mod_core_lib_logic.and (
+                            $mod_core_lib_equality.equal (r.listId, listId),
+                            $mod_core_lib_equality.equal (r.state, ({
+                              tag : "pending"} as any))),
+                          $mod_core_lib_logic.not ($mod_core_lib_optionals.isGiven (r.removedAt))),
+                        reads.tasks));
+                    const normalizedNote = rt.normalize (note);
+                    return $mod_core_lib_optionals.match (
+                      matchedTask,
+                      () => (() => {
+                        const newTask = {
+                          description : normalizedDescription,
+                          note : $mod_core_lib_logic.ifElse (
+                            $mod_core_lib_logic.and (
+                              $mod_core_lib_logic.not ($mod_core_lib_optionals.isGiven (matchedTask)),
+                              $mod_core_lib_logic.not (rt.isBlank (normalizedNote))),
+                            () => ({
+                              tag : "given",
+                              value : normalizedNote} as any),
+                            () => ({
+                              tag : "none"} as any)),
+                          addedAt : reads.now,
+                          lastEditedAt : ({
+                            tag : "none"} as any),
+                          completedAt : ({
+                            tag : "none"} as any),
+                          completedBy : ({
+                            tag : "none"} as any),
+                          removedAt : ({
+                            tag : "none"} as any),
+                          taskId : reads.allocatedTaskId,
+                          listId : listId,
+                          state : ({
+                            tag : "pending"} as any)};
+                        return ({
+                          tag : "right",
                           value : {
-                            action : "Add",
-                            task : newTask}} as any)]}} as any);
-                  }) (),
-                  (thatTask: any) => ({
-                    tag : "right",
-                    value : {
-                      answer : thatTask.taskId,
-                      writes : ([] as any)}} as any));
-              }) ());
+                            answer : newTask.taskId,
+                            writes : [({
+                              tag : "record",
+                              value : newTask} as any), ({
+                              tag : "append",
+                              value : {
+                                action : "Add",
+                                task : newTask}} as any)]}} as any);
+                      }) (),
+                      (thatTask: any) => ({
+                        tag : "right",
+                        value : {
+                          answer : thatTask.taskId,
+                          writes : ([] as any)}} as any));
+                  }) ())));
           }) ()))));
 }
 
 /**
- * Complete (complete): Operation 42 (guard, invalid-completer); Operation 43 (guard, invalid-completer); Operation 36 (guard, not-known); Operation 15 (guard, not-known: the lookup by key); Operation 15 (guard, not-known: where the lookup finds the task); Operation 16 (guard, not-pending); State 7 (effect, stamp); Operation 48 (effect, append); Operation 75 (effect, carry: the journal record holds the action's name and the task as the call leaves it); Operation 17 (effect, stand); Operation 41 (effect, give); answer: ok (Complete's signature block)
+ * Complete (complete): Operation 42 (guard, invalid-completer); Operation 43 (guard, invalid-completer); Operation 36 (guard, not-known); Operation 15 (guard, not-known: the lookup by key); Operation 15 (guard, not-known: where the lookup finds the task); Operation 16 (guard, not-pending); State 7 (effect, stamp); Operation 48 (effect, append); Operation 75 (effect, carry: the journal record holds the action's name and the task as the call leaves it); Operation 17 (effect, stand); Operation 41 (effect, give); Operation 83 (frame: the call sets no field of the task but task state and completion instant and completer); answer: ok (Complete's signature block)
  */
 export function complete (rt: any, reads: any, taskId: string, completer: string) : any {
   return $mod_core_lib_logic.ifElse (
@@ -145,6 +167,7 @@ export function complete (rt: any, reads: any, taskId: string, completer: string
                 () => (() => {
                   const changedTask = {
                     description : task.description,
+                    note : task.note,
                     addedAt : task.addedAt,
                     lastEditedAt : task.lastEditedAt,
                     completedAt : ({
@@ -200,6 +223,7 @@ export function delete_ (rt: any, reads: any, taskId: string) : any {
           () => (() => {
             const changedTask = {
               description : task.description,
+              note : task.note,
               addedAt : task.addedAt,
               lastEditedAt : task.lastEditedAt,
               completedAt : task.completedAt,
@@ -255,9 +279,9 @@ export function deleteListTasks (rt: any, reads: any, listId: string) : any {
 }
 
 /**
- * Edit (edit): Operation 35 (guard, not-known); Operation 7 (guard, not-known: the lookup by key); Operation 7 (guard, not-known: where the lookup finds the task); Operation 8 (guard, not-editable); Operation 32 (guard, invalid-description); Operation 33 (guard, invalid-description); Operation 34 (guard, invalid-description); Operation 9 (guard, duplicate-active); Operation 10 (answer where it holds; Operation 8, Operation 33, Operation 34 decide its other conjuncts); Operation 14 (frame: the state is carried over, and Operation 8 leaves it pending); State 6 (effect, stamp); Operation 48 (effect, append); Operation 75 (effect, carry: the journal record holds the action's name and the task as the call leaves it); Operation 13 (effect, replace); answer: ok (Edit's signature block); Operation 12 (frame: Operation 10's branch writes no record, only Operation 48's journal record)
+ * Edit (edit): Operation 35 (guard, not-known); Operation 7 (guard, not-known: the lookup by key); Operation 7 (guard, not-known: where the lookup finds the task); Operation 8 (guard, not-editable); Operation 32 (guard, invalid-description); Operation 33 (guard, invalid-description); Operation 34 (guard, invalid-description); Operation 81 (guard, invalid-note); Operation 82 (guard, invalid-note); Operation 9 (guard, duplicate-active); Operation 10 (answer where it holds; Operation 8, Operation 33, Operation 34, Operation 81, Operation 82 decide its other conjuncts); Operation 14 (frame: the state is carried over, and Operation 8 leaves it pending); State 6 (effect, stamp); Operation 48 (effect, append); Operation 75 (effect, carry: the journal record holds the action's name and the task as the call leaves it); Operation 13 (effect, replace); Operation 80 (effect, replace: the note, none where the value is blank); answer: ok (Edit's signature block); Operation 10 (its branch writes the task with its note too: Operation 80 hold whatever the condition); Operation 12 (frame: Operation 10's branch writes no record, only Operation 48's journal record)
  */
-export function edit (rt: any, reads: any, taskId: string, newDescription: string) : any {
+export function edit (rt: any, reads: any, taskId: string, newDescription: string, newNote: string) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isMalformed (taskId),
     () => ({
@@ -314,65 +338,112 @@ export function edit (rt: any, reads: any, taskId: string, newDescription: strin
                       tag : "left",
                       value : ({
                         tag : "invalidDescription"} as any)} as any),
-                    () => (() => {
-                      const matchedTask = $mod_core_lib_lists.find (
-                        (t: any) => $mod_core_lib_equality.equal (rt.normalize (normalizedNewDescription), rt.normalize (t.description)),
-                        $mod_core_lib_lists.filter (
-                          (o: any) => $mod_core_lib_logic.not ($mod_core_lib_equality.equal (o.taskId, task.taskId)),
-                          $mod_core_lib_lists.filter (
-                            (r: any) => $mod_core_lib_logic.and (
-                              $mod_core_lib_logic.and (
-                                $mod_core_lib_equality.equal (r.listId, task.listId),
-                                $mod_core_lib_equality.equal (r.state, ({
-                                  tag : "pending"} as any))),
-                              $mod_core_lib_logic.not ($mod_core_lib_optionals.isGiven (r.removedAt))),
-                            reads.tasks)));
-                      return $mod_core_lib_logic.ifElse (
-                        $mod_core_lib_logic.and (
-                          $mod_core_lib_equality.equal (task.state, ({
-                            tag : "pending"} as any)),
-                          $mod_core_lib_optionals.isGiven (matchedTask)),
+                    () => $mod_core_lib_logic.ifElse (
+                      $mod_core_lib_logic.and (
+                        $mod_core_lib_equality.equal (task.state, ({
+                          tag : "pending"} as any)),
+                        $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (newNote), rt.noteCap)),
+                      () => ({
+                        tag : "left",
+                        value : ({
+                          tag : "invalidNote"} as any)} as any),
+                      () => $mod_core_lib_logic.ifElse (
+                        $mod_core_lib_logic.and ($mod_core_lib_equality.equal (task.state, ({
+                          tag : "pending"} as any)), rt.isMalformed (newNote)),
                         () => ({
                           tag : "left",
                           value : ({
-                            tag : "duplicateActive"} as any)} as any),
-                        () => $mod_core_lib_logic.ifElse (
-                          $mod_core_lib_equality.equal (normalizedNewDescription, task.description),
-                          () => ({
-                            tag : "right",
-                            value : {
-                              answer : "ok",
-                              writes : [({
-                                tag : "append",
-                                value : {
-                                  action : "Edit",
-                                  task : task}} as any)]}} as any),
-                          () => (() => {
-                            const changedTask = {
-                              description : normalizedNewDescription,
-                              addedAt : task.addedAt,
-                              lastEditedAt : ({
-                                tag : "given",
-                                value : reads.now} as any),
-                              completedAt : task.completedAt,
-                              completedBy : task.completedBy,
-                              removedAt : task.removedAt,
-                              taskId : task.taskId,
-                              listId : task.listId,
-                              state : task.state};
-                            return ({
-                              tag : "right",
-                              value : {
-                                answer : "ok",
-                                writes : [({
-                                  tag : "record",
-                                  value : changedTask} as any), ({
-                                  tag : "append",
-                                  value : {
-                                    action : "Edit",
-                                    task : changedTask}} as any)]}} as any);
-                          }) ()));
-                    }) ());
+                            tag : "invalidNote"} as any)} as any),
+                        () => (() => {
+                          const matchedTask = $mod_core_lib_lists.find (
+                            (t: any) => $mod_core_lib_equality.equal (rt.normalize (normalizedNewDescription), rt.normalize (t.description)),
+                            $mod_core_lib_lists.filter (
+                              (o: any) => $mod_core_lib_logic.not ($mod_core_lib_equality.equal (o.taskId, task.taskId)),
+                              $mod_core_lib_lists.filter (
+                                (r: any) => $mod_core_lib_logic.and (
+                                  $mod_core_lib_logic.and (
+                                    $mod_core_lib_equality.equal (r.listId, task.listId),
+                                    $mod_core_lib_equality.equal (r.state, ({
+                                      tag : "pending"} as any))),
+                                  $mod_core_lib_logic.not ($mod_core_lib_optionals.isGiven (r.removedAt))),
+                                reads.tasks)));
+                          return $mod_core_lib_logic.ifElse (
+                            $mod_core_lib_logic.and (
+                              $mod_core_lib_equality.equal (task.state, ({
+                                tag : "pending"} as any)),
+                              $mod_core_lib_optionals.isGiven (matchedTask)),
+                            () => ({
+                              tag : "left",
+                              value : ({
+                                tag : "duplicateActive"} as any)} as any),
+                            () => (() => {
+                              const normalizedNewNote = rt.normalize (newNote);
+                              return $mod_core_lib_logic.ifElse (
+                                $mod_core_lib_equality.equal (normalizedNewDescription, task.description),
+                                () => (() => {
+                                  const keptTask = {
+                                    description : task.description,
+                                    note : $mod_core_lib_logic.ifElse (
+                                      rt.isBlank (normalizedNewNote),
+                                      () => ({
+                                        tag : "none"} as any),
+                                      () => ({
+                                        tag : "given",
+                                        value : normalizedNewNote} as any)),
+                                    addedAt : task.addedAt,
+                                    lastEditedAt : task.lastEditedAt,
+                                    completedAt : task.completedAt,
+                                    completedBy : task.completedBy,
+                                    removedAt : task.removedAt,
+                                    taskId : task.taskId,
+                                    listId : task.listId,
+                                    state : task.state};
+                                  return ({
+                                    tag : "right",
+                                    value : {
+                                      answer : "ok",
+                                      writes : [({
+                                        tag : "record",
+                                        value : keptTask} as any), ({
+                                        tag : "append",
+                                        value : {
+                                          action : "Edit",
+                                          task : keptTask}} as any)]}} as any);
+                                }) (),
+                                () => (() => {
+                                  const changedTask = {
+                                    description : normalizedNewDescription,
+                                    note : $mod_core_lib_logic.ifElse (
+                                      rt.isBlank (normalizedNewNote),
+                                      () => ({
+                                        tag : "none"} as any),
+                                      () => ({
+                                        tag : "given",
+                                        value : normalizedNewNote} as any)),
+                                    addedAt : task.addedAt,
+                                    lastEditedAt : ({
+                                      tag : "given",
+                                      value : reads.now} as any),
+                                    completedAt : task.completedAt,
+                                    completedBy : task.completedBy,
+                                    removedAt : task.removedAt,
+                                    taskId : task.taskId,
+                                    listId : task.listId,
+                                    state : task.state};
+                                  return ({
+                                    tag : "right",
+                                    value : {
+                                      answer : "ok",
+                                      writes : [({
+                                        tag : "record",
+                                        value : changedTask} as any), ({
+                                        tag : "append",
+                                        value : {
+                                          action : "Edit",
+                                          task : changedTask}} as any)]}} as any);
+                                }) ());
+                            }) ());
+                        }) ())));
                 }) ())))));
     }) ());
 }
@@ -502,6 +573,7 @@ export function reopen (rt: any, reads: any, taskId: string) : any {
                 () => (() => {
                   const changedTask = {
                     description : task.description,
+                    note : task.note,
                     addedAt : task.addedAt,
                     lastEditedAt : task.lastEditedAt,
                     completedAt : ({
@@ -578,6 +650,7 @@ export function restore (rt: any, reads: any, taskId: string) : any {
               () => (() => {
                 const changedTask = {
                   description : task.description,
+                  note : task.note,
                   addedAt : task.addedAt,
                   lastEditedAt : task.lastEditedAt,
                   completedAt : task.completedAt,

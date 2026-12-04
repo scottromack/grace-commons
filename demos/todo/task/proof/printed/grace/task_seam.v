@@ -22,7 +22,8 @@ addOutcome_writes : (list) (grace.task_seam.Write) ;
 
 Inductive AddRejection : Type :=
 | AddRejection_InvalidListId : forall (_ : unit) , AddRejection
-| AddRejection_InvalidDescription : forall (_ : unit) , AddRejection.
+| AddRejection_InvalidDescription : forall (_ : unit) , AddRejection
+| AddRejection_InvalidNote : forall (_ : unit) , AddRejection.
 
 Record CompleteOutcome : Type := Build_CompleteOutcome {
 completeOutcome_answer : string ;
@@ -56,6 +57,7 @@ Inductive EditRejection : Type :=
 | EditRejection_NotKnown : forall (_ : unit) , EditRejection
 | EditRejection_NotEditable : forall (_ : unit) , EditRejection
 | EditRejection_InvalidDescription : forall (_ : unit) , EditRejection
+| EditRejection_InvalidNote : forall (_ : unit) , EditRejection
 | EditRejection_DuplicateActive : forall (_ : unit) , EditRejection.
 
 Record Read : Type := Build_Read {
@@ -102,6 +104,7 @@ runtime_isBlank : forall (_ : string) , bool ;
 runtime_isMalformed : forall (_ : string) , bool ;
 runtime_normalize : forall (_ : string) , string ;
 runtime_descriptionCap : Z ;
+runtime_noteCap : Z ;
 runtime_defaultWindow : string ;
 runtime_isMalformedWindow : forall (_ : string) , bool ;
 runtime_instantKey : forall (_ : string) , string ;

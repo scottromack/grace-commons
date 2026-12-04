@@ -47,12 +47,12 @@ def main() -> int:
         src = out.read_text()
         table = json.loads(re.search(r"^export const table: .*? = (\{.*\});$", src, re.M)[1])
         fields = [c["field"] for c in table["columns"]]
-        want_fields = ["description", "addedAt", "lastEditedAt", "completedAt", "completedBy", "removedAt", "taskId", "listId", "state"]
+        want_fields = ["description", "note", "addedAt", "lastEditedAt", "completedAt", "completedBy", "removedAt", "taskId", "listId", "state"]
         if sorted(fields) != sorted(want_fields) or table["key"] != "taskId" or \
                 next(c for c in table["columns"] if c["field"] == "taskId")["column"] != "_id":
             fails.append(f"table: {table}")
         kinds = {c["field"]: c["kind"] for c in table["columns"]}
-        if kinds != {"description": "text", "addedAt": "text", "lastEditedAt": "optional", "completedAt": "optional",
+        if kinds != {"description": "text", "note": "optional", "addedAt": "text", "lastEditedAt": "optional", "completedAt": "optional",
                      "completedBy": "optional", "removedAt": "optional", "taskId": "text", "listId": "text", "state": "member"}:
             fails.append(f"column kinds: {kinds}")
     # Event Log's Append (build: Event Log): the stream's row read by its key from the seam, in a table of its own

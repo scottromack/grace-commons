@@ -95,6 +95,11 @@ def main(argv: list[str]) -> int:
                     read["none outside"] = {"rule": lab, "of": r["of"]}
                 elif f == "order":
                     read["order"] = {"rule": lab, **r["by"]}
+                elif f == "carry" and "carries" in read:
+                    # a second carry rule over the same records (App check 19's count beside App check 12's fields):
+                    # its items join the first's, in page order
+                    read["carries"] = {"rule": f"{read['carries']['rule']}, {lab}",
+                                       "items": read["carries"]["items"] + r["carries"]}
                 elif f == "carry":
                     read["carries"] = {"rule": lab, "items": r["carries"]}
         if a.get("inputs") is None:

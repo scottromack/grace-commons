@@ -15,7 +15,7 @@ async function seeded(store: Store = new MemoryStore()) {
   await store.declare(task.table); await store.declare(list.table);
   const made: any = await run(store, list, deps(), "makeList", ["Groceries", PERSON]);
   const L: string = made.value.answer;
-  const add = async (d: string) => ((await run(store, task, deps(), "add", [L, d])) as any).value.answer as string;
+  const add = async (d: string, note = "") => ((await run(store, task, deps(), "add", [L, d, note])) as any).value.answer as string;
   return { store, L, milk: await add("Milk"), bread: await add("Bread"), app: screen({ store, deps }) };
 }
 const FX = { "FX-Request": "true" };
@@ -39,6 +39,20 @@ test("the whole page: the list's name, its tasks in the read's order, installabl
   assert.doesNotMatch(html, /react/i);
   assert.doesNotMatch(html, /<div/);
   assert.match(html, new RegExp(`<section id="tasks-${L}" data-list="${L}"`));
+});
+
+test("a task's note shows under its words, in the same part of the row; a done task's note is not struck through", async () => {
+  const { app, L, store, milk } = await seeded();
+  const coffee = ((await run(store, task, deps(), "add", [L, "Coffee beans", "whole beans, not ground"])) as any).value.answer as string;
+  const html = await (await app.request(`/lists/${L}`)).text();
+  const r = row(html, coffee);
+  assert.match(r, new RegExp(`</form><span class="flex-1 min-w-0 break-words"><span class="">Coffee beans</span>` +
+    `<span id="note-${coffee}" class="block text-sm text-muted-foreground">whole beans, not ground</span></span><form`));
+  assert.doesNotMatch(row(html, milk), /note-/);   // a task with no note shows none, its row as before
+  await post(app, `/tasks/${coffee}/complete`);
+  const done = row(await (await app.request(`/lists/${L}`)).text(), coffee);
+  assert.match(done, new RegExp(`<span class="line-through text-muted-foreground">Coffee beans</span>` +
+    `<span id="note-${coffee}" class="block text-sm text-muted-foreground">whole beans, not ground</span>`));
 });
 
 test("the piece answers alone at its own address, and the whole page otherwise", async () => {

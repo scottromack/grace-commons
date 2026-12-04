@@ -41,7 +41,7 @@ const makeList = async (call: any, [name, caller]: any[]) => {
 };
 // add task: Task's Add; Ordering's Place Item of the task Add answers; the action answers that task id
 const addTask = async (call: any, [listId, description]: any[]) => {
-  const taskId = await call(Task, "add", [listId, description]);
+  const taskId = await call(Task, "add", [listId, description, ""]);
   await call(Ordering, "placeItem", [listId, taskId]);
   return taskId;
 };

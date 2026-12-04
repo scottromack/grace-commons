@@ -14,6 +14,7 @@ Exposes:
   rt.isMalformed: Execution Contract Input 1
   rt.normalize: Term description; Description 1, 2, 3, 8 (the description policy)
   rt.descriptionCap: Term description cap; Capability requirement 5
+  rt.noteCap: Task: Term note cap; Capability requirement 6
   rt.stringCap: List: Term string cap; Capability requirement 3
   rt.defaultWindow: Term default window
   rt.isMalformedWindow: Term window

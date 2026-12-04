@@ -38,19 +38,19 @@ Definition invariant_7_3 (rt : grace.task_seam.Runtime) (reads : grace.task_seam
 
 (* Identity 5, kept by [Add]: The atom MUST NOT reuse a task id. *)
 Definition identity_5_kept_by_add : Prop :=
-  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string) (description : string) (out : grace.task_seam.AddOutcome),
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string) (description : string) (note : string) (out : grace.task_seam.AddOutcome),
     (* the invariant holds of the read *)
     identity_5 rt reads ->
-    grace.task_service.add rt reads listId description = inr out ->
+    grace.task_service.add rt reads listId description note = inr out ->
     (* it holds of the read after the call's writes *)
     identity_5 rt (after reads (grace.task_seam.addOutcome_writes out)).
 
 (* Identity 5, kept by [Edit]: The atom MUST NOT reuse a task id. *)
 Definition identity_5_kept_by_edit : Prop :=
-  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (newDescription : string) (out : grace.task_seam.EditOutcome),
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (newDescription : string) (newNote : string) (out : grace.task_seam.EditOutcome),
     (* the invariant holds of the read *)
     identity_5 rt reads ->
-    grace.task_service.edit rt reads taskId newDescription = inr out ->
+    grace.task_service.edit rt reads taskId newDescription newNote = inr out ->
     (* it holds of the read after the call's writes *)
     identity_5 rt (after reads (grace.task_seam.editOutcome_writes out)).
 
@@ -101,19 +101,19 @@ Definition identity_5_kept_by_delete_list_tasks : Prop :=
 
 (* Invariant 6.1, kept by [Add]: Two tasks in one list's active set MUST NOT share a normalized description. *)
 Definition invariant_6_1_kept_by_add : Prop :=
-  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string) (description : string) (out : grace.task_seam.AddOutcome),
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string) (description : string) (note : string) (out : grace.task_seam.AddOutcome),
     (* the invariant holds of the read *)
     invariant_6_1 rt reads ->
-    grace.task_service.add rt reads listId description = inr out ->
+    grace.task_service.add rt reads listId description note = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_6_1 rt (after reads (grace.task_seam.addOutcome_writes out)).
 
 (* Invariant 6.1, kept by [Edit]: Two tasks in one list's active set MUST NOT share a normalized description. *)
 Definition invariant_6_1_kept_by_edit : Prop :=
-  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (newDescription : string) (out : grace.task_seam.EditOutcome),
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (newDescription : string) (newNote : string) (out : grace.task_seam.EditOutcome),
     (* the invariant holds of the read *)
     invariant_6_1 rt reads ->
-    grace.task_service.edit rt reads taskId newDescription = inr out ->
+    grace.task_service.edit rt reads taskId newDescription newNote = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_6_1 rt (after reads (grace.task_seam.editOutcome_writes out)).
 
@@ -164,19 +164,19 @@ Definition invariant_6_1_kept_by_delete_list_tasks : Prop :=
 
 (* Invariant 7.1, kept by [Add]: IF last edit instant DOES NOT EQUAL blank THEN last edit instant MUST NOT PRECEDE addition instant. *)
 Definition invariant_7_1_kept_by_add : Prop :=
-  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string) (description : string) (out : grace.task_seam.AddOutcome),
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string) (description : string) (note : string) (out : grace.task_seam.AddOutcome),
     (* the invariant holds of the read *)
     invariant_7_1 rt reads ->
-    grace.task_service.add rt reads listId description = inr out ->
+    grace.task_service.add rt reads listId description note = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_7_1 rt (after reads (grace.task_seam.addOutcome_writes out)).
 
 (* Invariant 7.1, kept by [Edit]: IF last edit instant DOES NOT EQUAL blank THEN last edit instant MUST NOT PRECEDE addition instant. *)
 Definition invariant_7_1_kept_by_edit : Prop :=
-  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (newDescription : string) (out : grace.task_seam.EditOutcome),
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (newDescription : string) (newNote : string) (out : grace.task_seam.EditOutcome),
     (* the invariant holds of the read *)
     invariant_7_1 rt reads ->
-    grace.task_service.edit rt reads taskId newDescription = inr out ->
+    grace.task_service.edit rt reads taskId newDescription newNote = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_7_1 rt (after reads (grace.task_seam.editOutcome_writes out)).
 
@@ -227,19 +227,19 @@ Definition invariant_7_1_kept_by_delete_list_tasks : Prop :=
 
 (* Invariant 7.2, kept by [Add]: IF completion instant DOES NOT EQUAL blank THEN completion instant MUST NOT PRECEDE addition instant. *)
 Definition invariant_7_2_kept_by_add : Prop :=
-  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string) (description : string) (out : grace.task_seam.AddOutcome),
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string) (description : string) (note : string) (out : grace.task_seam.AddOutcome),
     (* the invariant holds of the read *)
     invariant_7_2 rt reads ->
-    grace.task_service.add rt reads listId description = inr out ->
+    grace.task_service.add rt reads listId description note = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_7_2 rt (after reads (grace.task_seam.addOutcome_writes out)).
 
 (* Invariant 7.2, kept by [Edit]: IF completion instant DOES NOT EQUAL blank THEN completion instant MUST NOT PRECEDE addition instant. *)
 Definition invariant_7_2_kept_by_edit : Prop :=
-  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (newDescription : string) (out : grace.task_seam.EditOutcome),
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (newDescription : string) (newNote : string) (out : grace.task_seam.EditOutcome),
     (* the invariant holds of the read *)
     invariant_7_2 rt reads ->
-    grace.task_service.edit rt reads taskId newDescription = inr out ->
+    grace.task_service.edit rt reads taskId newDescription newNote = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_7_2 rt (after reads (grace.task_seam.editOutcome_writes out)).
 
@@ -290,19 +290,19 @@ Definition invariant_7_2_kept_by_delete_list_tasks : Prop :=
 
 (* Invariant 7.3, kept by [Add]: IF last edit instant DOES NOT EQUAL blank AND completion instant DOES NOT EQUAL blank THEN completion instant MUST NOT PRECEDE last edit instant. *)
 Definition invariant_7_3_kept_by_add : Prop :=
-  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string) (description : string) (out : grace.task_seam.AddOutcome),
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string) (description : string) (note : string) (out : grace.task_seam.AddOutcome),
     (* the invariant holds of the read *)
     invariant_7_3 rt reads ->
-    grace.task_service.add rt reads listId description = inr out ->
+    grace.task_service.add rt reads listId description note = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_7_3 rt (after reads (grace.task_seam.addOutcome_writes out)).
 
 (* Invariant 7.3, kept by [Edit]: IF last edit instant DOES NOT EQUAL blank AND completion instant DOES NOT EQUAL blank THEN completion instant MUST NOT PRECEDE last edit instant. *)
 Definition invariant_7_3_kept_by_edit : Prop :=
-  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (newDescription : string) (out : grace.task_seam.EditOutcome),
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (newDescription : string) (newNote : string) (out : grace.task_seam.EditOutcome),
     (* the invariant holds of the read *)
     invariant_7_3 rt reads ->
-    grace.task_service.edit rt reads taskId newDescription = inr out ->
+    grace.task_service.edit rt reads taskId newDescription newNote = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_7_3 rt (after reads (grace.task_seam.editOutcome_writes out)).
 

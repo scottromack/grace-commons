@@ -75,8 +75,10 @@ const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
   "make list": (c, i) => [[c.input["name"], c.caller], [c.caller, `${c.answers[0]}:author`],
                           [c.caller, `${c.answers[0]}:member`]][i],
   "rename list": (c) => [c.input["list id"], c.input["name"]],
-  "add task": (c, i) => i === 0 ? [c.input["list id"], c.input["description"]] : [c.input["list id"], c.answers[0]],
-  "edit task": (c) => [c.input["task id"], c.input["new description"]],
+  // add task and edit task carry the note, optional: an omitted one is blank, which Task holds as no note
+  "add task": (c, i) => i === 0 ? [c.input["list id"], c.input["description"], c.input["note"] ?? ""]
+                                : [c.input["list id"], c.answers[0]],
+  "edit task": (c) => [c.input["task id"], c.input["new description"], c.input["new note"] ?? ""],
   "move task": (c) => [c.input["list id"], c.input["task id"], c.input["place"]],
   "delete task": (c) => [c.input["task id"]],
   "complete": (c) => [c.input["task id"], c.caller],
@@ -343,6 +345,13 @@ async function readJoin(c: ReturnType<typeof callOf>, ctx: Ctx, spec: any, read:
       } else if (it.term === "shown name") {
         const sn = await shownName(c, given(r[camel(it.projection)]));
         if (sn !== undefined) row[`${camel(it.projection)}ShownName`] = sn;
+      } else if (it["count of"]) {   // App check 19: how many records the call answers for this record, in one state
+        const args = Object.entries(it.in.inputs).map(([n, v]: any) =>
+          v.from === "the record" ? r[camel(v.field.replace(/ /g, "_"))] : v.from === "the call" ? ctx.input[n]
+            : v.term === "one week" ? ONE_WEEK : undefined);
+        const ans = await c(it.in.call.atom, it.in.call.action, args);
+        row[camel(it.projection)] = (Array.isArray(ans) ? ans : [])
+          .filter((t: any) => !it.state || t[camel(it["state field"])]?.tag === it.state).length;
       }
     }
     out.push(row);

@@ -154,8 +154,9 @@ def predicate(lx: R.Lexicon, body: str, edit_action: str | None, run: dict | Non
         absent = f" && !present(t.{cf(lx, na.group(1))})" if na and na.group(1) in lx.fields else ""
         return (f"firstBad([h.records().filter((t) => t.state.tag === {json.dumps(first)}{absent})], (act) => "
                 f"new Set(act.map((t) => t.{cf(lx, g)} + '\\u0000' + rt.normalize(t.{cf(lx, m['f'])}))).size !== act.length)")
-    if m := re.match(rf"^an edit changing no field beside (?P<a>{F}) AND (?P<b>{F})$", body):
-        ok = json.dumps(sorted([cf(lx, m["a"]), cf(lx, m["b"])]))
+    if m := re.match(rf"^an edit changing no field beside (?P<fs>(?:{F})(?:, (?:{F}))*) AND (?P<b>{F})$", body):
+        # Check 3.3, two fields or a list (`description, note AND last edit instant`, since Task's note)
+        ok = json.dumps(sorted([cf(lx, x) for x in m["fs"].split(", ")] + [cf(lx, m["b"])]))
         return f"firstBad(h.edits, (e) => e.after && changed(e.before, e.after).some((f) => !{ok}.includes(f)))"
     if m := re.match(rf"^no (?P<f>{F}) stamped for an edit answering ok on an unchanged (?P<d>{F})$", body):
         f, d = cf(lx, m["f"]), cf(lx, m["d"])

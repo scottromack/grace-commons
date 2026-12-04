@@ -29,7 +29,7 @@ async function page() {
   const store = new MemoryStore();
   await store.declare(task.table); await store.declare(list.table);
   const L: string = ((await run(store, list, deps(), "makeList", ["Groceries", PERSON])) as any).value.answer;
-  const add = async (d: string) => ((await run(store, task, deps(), "add", [L, d])) as any).value.answer as string;
+  const add = async (d: string, note = "") => ((await run(store, task, deps(), "add", [L, d, note])) as any).value.answer as string;
   const t = { milk: await add("Milk"), bread: await add("Bread"), coffee: await add("Coffee beans") };
   const srv = await serve(screen({ store, deps }), FILES);
   await b.go(`${srv.url}/lists/${L}`);

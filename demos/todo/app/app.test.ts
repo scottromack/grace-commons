@@ -166,6 +166,42 @@ test("Job 5, see my lists: a person sees every list they may read, by its name a
   assert.deepEqual(theirs.map((x: any) => [x.listId, x.name, x.author, x.authorShownName]), [[lb, "work", "bo", "a former member"]]);
 });
 
+test("Job 5, the open count: read my lists answers each list with its pending tasks counted, a done or a removed one not (App check 19)", async () => {
+  const s = await store(); const a = await signIn(s, "ana");
+  const l = ok(await act(s, deps(), "make list", a, { name: "home" }));
+  const empty = ok(await act(s, deps(), "make list", a, { name: "work" }));
+  ok(await act(s, deps(), "add task", a, { "list id": l, description: "milk" }));
+  ok(await act(s, deps(), "add task", a, { "list id": l, description: "eggs" }));
+  const done = ok(await act(s, deps(), "add task", a, { "list id": l, description: "bread" }));
+  const gone = ok(await act(s, deps(), "add task", a, { "list id": l, description: "jam" }));
+  ok(await act(s, deps(), "complete", a, { "list id": l, "task id": done }));
+  ok(await act(s, deps(), "delete task", a, { "list id": l, "task id": gone }));
+  const mine = ok(await act(s, deps(), "read my lists", a, {}));
+  const count = Object.fromEntries(mine.map((x: any) => [x.listId, x.pendingTaskCount]));
+  assert.deepEqual(count, { [l]: 2, [empty]: 0 });
+  ok(await act(s, deps(), "reopen task", a, { "list id": l, "task id": done }));
+  const again = ok(await act(s, deps(), "read my lists", a, {}));
+  assert.equal(again.find((x: any) => x.listId === l).pendingTaskCount, 3);
+});
+
+test("a task carries a note: add task gives it, edit task replaces it, a blank new note leaves none (Task Operation 77, 80)", async () => {
+  const s = await store(); const a = await signIn(s, "ana");
+  const l = ok(await act(s, deps(), "make list", a, { name: "home" }));
+  const t = ok(await act(s, deps(), "add task", a, { "list id": l, description: "milk", note: "  the oat kind " }));
+  const plain = ok(await act(s, deps(), "add task", a, { "list id": l, description: "eggs" }));
+  const note = async (id: string) =>
+    ok(await act(s, deps(), "read list", a, { "list id": l })).find((x: any) => x.taskId === id).note;
+  assert.deepEqual(await note(t), { tag: "given", value: "the oat kind" });
+  assert.deepEqual(await note(plain), { tag: "none" });
+  // the same words, a new note: the note alone changes
+  ok(await act(s, deps(), "edit task", a, { "list id": l, "task id": t, "new description": "milk", "new note": "two litres" }));
+  assert.deepEqual(await note(t), { tag: "given", value: "two litres" });
+  ok(await act(s, deps(), "edit task", a, { "list id": l, "task id": t, "new description": "milk", "new note": "  " }));
+  assert.deepEqual(await note(t), { tag: "none" });
+  const long = "x".repeat(4097);
+  assert.equal(refused(await act(s, deps(), "add task", a, { "list id": l, description: "jam", note: long })), "invalidNote");
+});
+
 test("make list grants the author both scopes, as two calls (its row); read list carries no shown name for a pending task", async () => {
   const s = await store(); const a = await signIn(s, "ana");
   const l = ok(await act(s, deps(), "make list", a, { name: "home" }));

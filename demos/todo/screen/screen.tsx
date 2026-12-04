@@ -135,7 +135,15 @@ function TaskItem({ t, listId, piece, refocus }: { t: any; listId: string; piece
           </span>
         </button>
       </form>
-      <span class={`flex-1 min-w-0 break-words${done ? " line-through text-muted-foreground" : ""}`}>{t.description}</span>
+      {t.note?.tag === "given" ? (
+        // the note under the words, in the same part of the row; a done task's words struck through, its note not
+        <span class="flex-1 min-w-0 break-words">
+          <span class={done ? "line-through text-muted-foreground" : ""}>{t.description}</span>
+          <span id={`note-${t.taskId}`} class="block text-sm text-muted-foreground">{t.note.value}</span>
+        </span>
+      ) : (
+        <span class={`flex-1 min-w-0 break-words${done ? " line-through text-muted-foreground" : ""}`}>{t.description}</span>
+      )}
       <form method="post" action={`/tasks/${t.taskId}/delete?list=${listId}`}
             fx-action={`/tasks/${t.taskId}/delete?list=${listId}`} fx-method="post" fx-target={`#${piece}`} fx-swap="morph">
         <button id={`delete-${t.taskId}`} class={`${ui.button} ${ui.ghostIcon} ${ui.hoverShown}`} aria-label={`Delete: ${t.description}`}>
@@ -216,7 +224,7 @@ export function screen(s: Screen) {
       const query = tag ? `?said=${tag}` : shows && show[shows] ? `?${shows}=${show[shows]}` : "";
       return c.redirect(`/lists/${listId}${query}`, 303);
     });
-  change("/lists/:listId/tasks", "add", (c, f) => [c.req.param("listId"), String(f.get("description") ?? "")], (c) => c.req.param("listId"));
+  change("/lists/:listId/tasks", "add", (c, f) => [c.req.param("listId"), String(f.get("description") ?? ""), ""], (c) => c.req.param("listId"));
   change("/tasks/:taskId/complete", "complete", (c) => [c.req.param("taskId"), PERSON], (c) => c.req.query("list") ?? "");
   change("/tasks/:taskId/reopen", "reopen", (c) => [c.req.param("taskId")], (c) => c.req.query("list") ?? "");
   change("/tasks/:taskId/delete", "delete", (c) => [c.req.param("taskId")], (c) => c.req.query("list") ?? "", "removed");
