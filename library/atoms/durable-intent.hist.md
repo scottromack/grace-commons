@@ -1,5 +1,18 @@
 # Durable Intent: history
 
+## Deleted rules
+
+The spec's tombstones: each `Deleted:` line byte for byte and in the page's order, under the heading it stood under there (GRACE-lang Hard invariant 25 and Hard invariant 27). A tombstone carries no obligation, and each still reserves its label: no rule of [Durable Intent](./durable-intent.idd) may carry it again.
+
+### Structure › Invariants › Invariant 8 — Positioned codes
+
+```
+Deleted: Invariant 8.1. Action wiring 7 owns it: the codes an adopter's action exports are no record the atom keeps (GRACE-lang Standard label 15 and 16), and the obligation is the adopter's.
+Deleted: Invariant 8.2. Action wiring 8 owns it: the adopter's signature is the adopter's (GRACE-lang Standard label 15 and 16).
+Deleted: Invariant 8.3. Action wiring 9 owns it: a caller's retry is the caller's, beside the table of what the caller does with each code (GRACE-lang Standard label 15 and 16).
+Deleted: Invariant 8.4. Action wiring 10 owns it: a caller's retry is the caller's, beside the table of what the caller does with each code (GRACE-lang Standard label 15 and 16).
+```
+
 ## Gate history
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).

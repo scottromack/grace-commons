@@ -110,6 +110,10 @@ Action wiring 2: An adopter MUST export no code for the protocol's sake beyond t
 Action wiring 3: An adopter's re-entry arm MUST NOT collapse [Read Invocation]'s journal-unavailable into not-known.
 Action wiring 4: An adopter's action MUST run: validate the adopter's own inputs; [Open]; the bound commit; [Refuse] for a pre-commit arm, [Close] for a committed arm and [Yield] for the unknown partition; return.
 Action wiring 6: An adopter's action MUST NOT write to the journal for the act other than through [Open], [Close] and [Refuse].
+Action wiring 7: EVERY code an adopter's action exports that could land before the commit and after the commit, `recording-failure(intent)` and `recording-failure(outcome)` included, MUST carry the position.
+Action wiring 8: The adopter's signature MUST declare the payload.
+Action wiring 9: A caller receiving intent MAY retry the action.
+Action wiring 10: A caller receiving outcome MUST NOT retry the action.
 ```
 | Source | Code the adopter exports | What the caller does with it |
 |---|---|---|
@@ -475,14 +479,6 @@ read invocation 19: The app's key check of a written invocation id MUST call [Re
   ```
   *Rests on:* [Open] step 1; Primitive policy 13a, which holds every closing written after any start to the settings of that start (Execution Contract Logic confinement 17), so an intent opened earlier still fits; the adopter's caps under reference length cap. outcome envelope's truth is an externally-clearable check.
 
-- **Invariant 8 — Positioned codes.**
-  ```
-  Invariant 8.1: EVERY code an adopter's action exports that could land before the commit and after the commit, `recording-failure(intent)` and `recording-failure(outcome)` included, MUST carry the position.
-  Invariant 8.2: The adopter's signature MUST declare the payload.
-  Invariant 8.3: A caller receiving intent MAY retry the action.
-  Invariant 8.4: A caller receiving outcome MUST NOT retry the action.
-  ```
-  *Rests on:* [Open], [Close] and [Refuse]'s signatures; the position rule (Primitive policies).
 
 ## When something happens
 
@@ -924,7 +920,7 @@ Term terms: (named expressions, each declared where it is used) examine edge, se
 status: done — 2026-11-29
 formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Lean replaces the model layer
 last gate: 2026-11-29 — Final Critique 23, a delta round, frozen at c25ec734 — foundational count 0, clean
-retired labels: 0
+retired labels: 4, listed in [the history](durable-intent.hist.md)
 open: none
 ```
 

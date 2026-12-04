@@ -738,7 +738,7 @@
   ],
   "domain": null,
   "done": true,
-  "invariants": 5,
+  "invariants": 4,
   "kind": "atom",
   "models": {
    "als": false,
@@ -1090,7 +1090,7 @@
   ],
   "domain": null,
   "done": true,
-  "invariants": 6,
+  "invariants": 5,
   "kind": "atom",
   "models": {
    "als": true,

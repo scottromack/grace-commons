@@ -79,6 +79,12 @@ Deleted: Operation 32. Execution Contract Refusal 1 owns it.
   Deleted: Invariant 4.2. Invariant 4.3 owns it.
 ```
 
+### Structure › Invariants › Invariant 8 — Mechanism opacity
+
+```
+Deleted: Invariant 8.1. Capability requirement 13 owns it: the sound mechanisms are the deployment's and no record the atom keeps (GRACE-lang Standard label 15 and 16).
+```
+
 ### Structure › Invariants › Invariant 9 — Seal record durability
 
 ```

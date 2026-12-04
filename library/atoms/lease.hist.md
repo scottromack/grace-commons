@@ -48,6 +48,13 @@ Deleted: Identity 5. Identity 6 owns it.
 Deleted: Fence 7. Fence 6 owns it.
 ```
 
+### Structure › Invariants › Invariant 6 — A fence instant carries its clock allowance
+
+```
+Deleted: Invariant 6.1. Fence 11 owns it: an instant the holder hands to a party on another clock is no record the atom keeps (GRACE-lang Standard label 15 and 16), and the obligation is the holder's.
+Deleted: Invariant 6.2. Fence 12 owns it: an act the holder owes, over instants the atom does not keep (GRACE-lang Standard label 15 and 16).
+```
+
 ### Non-goals
 
 ```
