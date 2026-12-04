@@ -95,6 +95,8 @@ Deleted: Non-goal 8. Dropped Connection Non-goal 3 owns it.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-04 — Final Critique 36, a full round, frozen at b9d06f2e — foundational count 1, not clean
+  - foundational: 2026-12-04 — Final Critique 36 — no rule said whether showing a confirm step ends the showing of the page, so one build showed the page again for the step and let go of the page-wide hold while the warned call was out, and another drew the step in the same showing and held it
 - 2026-12-04 — Final Critique 35, a delta round, frozen at b2d19486 — foundational count 1, not clean
   - foundational: 2026-12-04 — Final Critique 35 — where script runs, no rule kept the declared no-answer outcome in the showing it came up in, so one build loaded the page again to show it and lost the call's late answer or refusal, and another showed it in place and then showed the answer
 - 2026-12-04 — Final Critique 34, a delta round, frozen at 7103714e — foundational count 1, not clean

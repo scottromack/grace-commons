@@ -320,6 +320,7 @@ Operation 58: IF the app does not pick Dropped Connection AND a call's answer wa
 Operation 59: IF a form stands on a row of a piece AND an input of the form's action names the record the row shows THEN the form MUST hold the record's id as the input's value (Operation 5, Operation 27, Operation 37).
 Operation 60: IF the render shows the outcome Operation 57 shows AND the call's answer comes in the showing of the page the action was called from THEN the render MUST take the outcome away (Operation 58).
 Operation 61: IF script runs on a page AND the render shows the outcome Operation 57 shows for a call made from the page THEN the render MUST show the outcome in the showing of the page the action was called from (Operation 41, Operation 58, Operation 60, Term showing).
+Operation 62: IF a control of a page calls the page's read THEN the render MUST call the page's read with the inputs of the read's last call on the page (Operation 51, Page map 7, Term control's call).
 ```
 
 ### Open Page
@@ -608,6 +609,7 @@ Check 55: The app's message table MUST NOT name ONE action in two rows of ONE re
 Check 56: IF the render shows the outcome Operation 57 shows THEN the outcome MUST stand beside the form that called the action where that form stands, AND at the top of the main region of the page the action was called from otherwise (Message 25, Message 26).
 Check 57: IF the render shows the outcome Operation 57 shows AND the call's answer comes in the showing of the page the action was called from THEN the render MUST take the outcome away (Operation 60).
 Check 58: IF script runs on a page AND the render shows the outcome Operation 57 shows for a call made from the page THEN the render MUST show the outcome in the showing of the page the action was called from (Operation 61).
+Check 59: IF a control of a page calls the page's read THEN the render MUST call the page's read with the inputs of the read's last call on the page (Operation 62).
 ```
 
 ### Vocabulary
@@ -651,8 +653,8 @@ Term terms: element, grid, digest, layout, layouts, default layout, page map, pa
 ```
 status: doing
 formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Lean replaces the model layer
-last gate: 2026-12-04 — Final Critique 36, a full round, frozen at b9d06f2e — foundational count 1, not clean
-foundational: 2026-12-04 — Final Critique 36 — no rule said whether showing a confirm step ends the showing of the page, so one build showed the page again for the step and let go of the page-wide hold while the warned call was out, and another drew the step in the same showing and held it
+last gate: 2026-12-04 — Final Critique 37, a delta round, frozen at 49cccbfc — foundational count 1, not clean
+foundational: 2026-12-04 — Final Critique 37 — no rule gave the inputs a control's call of the page's read carries, so one build called the read again with the list the page shows and another called it with every input blank and showed the refusal
 retired labels: 24, listed in [the history](contact-layer.hist.md)
 open: none
 ```
