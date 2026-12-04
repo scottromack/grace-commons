@@ -95,7 +95,11 @@ Deleted: Non-goal 8. Dropped Connection Non-goal 3 owns it.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-04 — Final Critique 39, a delta round, frozen at d9ccb4a7 — foundational count 2, not clean
+  - foundational: 2026-12-04 — Final Critique 39 — no rule said whether what an earlier call of the page's read answered stays on screen when a later call in the same showing answers a refusal or state-unavailable, so with a check again that read nothing one build kept the earlier list under the message and another showed the message alone
+  - foundational: 2026-12-04 — Final Critique 39 — no rule gave the inputs the page's read takes when the page is shown again for a tap that came to no success, so with no script, after a refused rename, one build showed the list with the refusal and another read with every input blank and showed the read's refusal in place of the list
 - 2026-12-04 — Final Critique 38, a delta round, frozen at f1678206 — foundational count 1, not clean
+  - foundational: 2026-12-04 — Final Critique 38 — no rule said which showing's call of the page's read gives the inputs of a later call, so with one page open in two windows one build called the read again with the other window's inputs and another with the inputs of the window's own showing
 - 2026-12-04 — Final Critique 37, a delta round, frozen at 49cccbfc — foundational count 1, not clean
   - foundational: 2026-12-04 — Final Critique 37 — no rule gave the inputs a control's call of the page's read carries, so one build called the read again with the list the page shows and another called it with every input blank and showed the refusal
 - 2026-12-04 — Final Critique 36, a full round, frozen at b9d06f2e — foundational count 1, not clean
