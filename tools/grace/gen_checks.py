@@ -80,6 +80,8 @@ def predicate(lx: R.Lexicon, body: str, edit_action: str | None, run: dict | Non
     # (ahead of the shared forms: `EVERY <record> carrying ...` below reads no committed versions)
     if (np_ := notification_predicate(lx, body)) is not None:
         return np_
+    if (ap := assignment_predicate(lx, body)) is not None:
+        return ap
     if m := re.match(rf"^IF a committed version's {rec} state EQUALS (?P<a>{M}) THEN an auditor MUST find no later "
                      rf"committed version of the {rec} whose {rec} state EQUALS (?P<b>{M})$", body):
         return (f'firstBad(h.versionsByKey(), (vs) => {{ const i = vs.findIndex((v) => v.state.tag === {json.dumps(m["a"])}); '
@@ -409,6 +411,125 @@ def notification_predicate(lx: R.Lexicon, body: str) -> str | None:
     if re.match(rf"^EVERY {rec} carrying one {re.escape(lx.key)} across the {rec}'s committed versions$", body):
         return (f"LISTED: held by the key, the store keeping each {lx.record}'s versions under its {lx.key} "
                 "(Identity 1), so no call sequence can give one record two")
+    return None
+
+
+def assignment_predicate(lx: R.Lexicon, body: str) -> str | None:
+    """Assignment's Checks (build: Assignment lowers by form). `The task` is the field an invariant keeps two records in
+    a state from sharing (Invariant 1.1, the task reference). The history's records are in recording-commit order (the
+    store Map keeps each key where it was first written), so the chain an auditor reconstructs, by assignment instant and
+    then by recording commit, is a stable sort of them; each admitted call is kept with the records before it (h.calls),
+    so a Check can name the holders the calls gave a task, a recall's task and a transfer's two records."""
+    text = lx.text
+    m0 = re.search(rf"^\s*Invariant [\d.]+: Two ([a-z-]+) {re.escape(lx.records)} MUST NOT share an? ([a-z ]+)\.$", text, re.M)
+    if not (m0 and m0[2] in lx.fields and lx.key in lx.fields and lx.members.get(m0[1]) == lx.state):
+        return None
+    st, fld = m0[1], m0[2]
+    rec, F = re.escape(lx.record), alt(lx.fields)
+    key, tf, sf = cf(lx, lx.key), cf(lx, fld), T.lower_camel(lx.state_proj)
+    task_word = "task"   # the page's own noun for the thing the field names (`a task's chain`, `no task reference`)
+    inst = next((f for f in lx.fields if f.endswith(" instant") and re.search(
+        rf"^State \d+: \[[^\]]+\] MUST stamp {re.escape(f)} from the injected now\.$", text, re.M)
+        and re.search(rf"^State \d+: EVERY {rec} MUST carry .*\b{re.escape(f)}\b", text, re.M)), None)
+    if inst is None:
+        return None
+    ia = cf(lx, inst)
+    others = [f for f in lx.fields if f.endswith(" instant") and f != inst]
+    terminal = [x.strip() for x in re.split(r"\s+or\s+|,\s*", lx.terms.get("terminal status", "").split(" — ")[0])
+                if x.strip() in lx.members]
+    # the actions by what they do: those recording a new record (Assign, Reassign), the one answering `new <key>`
+    # (Reassign), those standing a record in a terminal member with no successor (Recall, Recall For Task)
+    acts = lx.actions
+    by_key = [a for a in acts.values() if lx.key in a.inputs]
+    task_in = {a.name: a.inputs.index(i) for a in acts.values() for i in a.inputs if i.replace(" ", "_") == lx.fields[fld]}
+    moves = [a for a in acts.values() if f"new {lx.key}" in a.answers and lx.key in a.inputs]
+    creates = [a for a in acts.values() if a.name in task_in and lx.key not in a.inputs
+               and any(x == lx.key for x in a.answers)]
+    # the input naming the holder: the one beside the key and the task (assign's assignee ref, reassign's new one)
+    holder = {a.name: next((j for j, i in enumerate(a.inputs) if i != lx.key
+                            and (a.name not in task_in or j != task_in[a.name])), None) for a in creates + moves}
+    if len(moves) != 1 or not creates or any(v is None for v in holder.values()):
+        return None
+    mv = moves[0]
+    ki = mv.inputs.index(lx.key)
+
+    def task_of(a) -> str:
+        # the task a call names: its input, or the task of the record its key addresses, as it stood before the call
+        if a.name in task_in:
+            return f"c.args[{task_in[a.name]}]"
+        return f"c.before.find((b: any) => b.{key} === c.args[{a.inputs.index(lx.key)}])?.{tf}"
+    ok = "c.out.tag === \"right\""
+    if re.match(rf"^no {re.escape(fld)} carrying two {re.escape(st)} {re.escape(lx.records)}$", body):
+        return (f"firstBad([...new Set(h.records().map((t: any) => t.{tf}))], (v) => h.records().filter((t: any) => "
+                f"t.{tf} === v && t.{sf}.tag === {json.dumps(st)}).length > 1)")
+    if re.match(rf"^An auditor MUST reconstruct an? {task_word}'s chain of responsibility from the {re.escape(lx.records)} "
+                rf"carrying the {re.escape(fld)}, ordered by {re.escape(inst)}, earliest first, and then by recording "
+                rf"commit$", body):
+        # every holder the admitted calls gave the task, in order, is the chain's assignees (Invariant 9.1, 9.2); only
+        # the last link stands in the state, each earlier one ended; each ended link carries its instant (State 3, 4)
+        calls = " || ".join(f"(c.name === {json.dumps(a.name)} && {task_of(a)} === v)" for a in creates + moves)
+        hj = "{ " + ", ".join(f"{json.dumps(n)}: {j}" for n, j in holder.items()) + " }"
+        af = cf(lx, next(f for f, p in lx.fields.items() if p.replace("_", " ") in
+                         [x for a in creates for x in [a.inputs[holder[a.name]]]]))
+        carries = {m: cf(lx, f) for m in terminal for f in others
+                   if re.search(rf"^State \d+: An? {re.escape(m)} {rec} MUST carry {re.escape(f)}\.$", text, re.M)}
+        return (f"firstBad([...new Set(h.records().map((t: any) => t.{tf}))], (v) => {{ "
+                f"const chain = h.records().filter((t: any) => t.{tf} === v).sort((a: any, b: any) => "
+                f"rt.instantKey(a.{ia}) < rt.instantKey(b.{ia}) ? -1 : rt.instantKey(a.{ia}) > rt.instantKey(b.{ia}) ? 1 : 0); "
+                f"const held = h.calls.filter((c: any) => {ok} && ({calls})).map((c: any) => c.args[({hj} as any)[c.name]]); "
+                f"return JSON.stringify(held) !== JSON.stringify(chain.map((t: any) => t.{af})) "
+                f"|| chain.slice(0, -1).some((t: any) => t.{sf}.tag === {json.dumps(st)}) "
+                f"|| chain.some((t: any) => !present(t.{ia}) || (({json.dumps(carries)} as any)[t.{sf}.tag] && "
+                f"!present(t[({json.dumps(carries)} as any)[t.{sf}.tag]]))); }})")
+    if m := re.match(rf"^An auditor MUST read an? (?P<m>{alt(terminal)}) {rec} as the (?P<v>[a-z]+) call leaving the "
+                     rf"{re.escape(fld)} with no (?P<s>[a-z-]+) {rec}$", body):
+        # each admitted call that stands a record in the member with no successor: once it lands, no record in the state
+        # carries its task (Operation 12)
+        def stands_in(a) -> bool:
+            return bool(re.search(rf"^Operation \d+: (?:IF .* THEN )?\[{re.escape(a.name)}\] MUST stand the {rec} in "
+                                  rf"{re.escape(m['m'])}\b", text, re.M))
+        rs = [a for a in acts.values() if stands_in(a) and a not in moves]
+        if not rs or m["s"] != st:
+            return None
+        calls = " || ".join(f"c.name === {json.dumps(a.name)}" for a in rs)
+        task = " : ".join(f"c.name === {json.dumps(a.name)} ? {task_of(a)}" for a in rs[:-1]) + \
+            (" : " if len(rs) > 1 else "") + task_of(rs[-1])
+        return (f"firstBad(h.calls.slice(-1).filter((c: any) => {ok} && ({calls})), (c: any) => {{ const v = {task}; "
+                f"return h.records().some((t: any) => t.{tf} === v && t.{sf}.tag === {json.dumps(st)}); }})")
+    if m := re.match(rf"^An auditor MUST read an? (?P<m>{alt(terminal)}) {rec} as handed on to the {rec} the transferring "
+                     rf"call recorded for the same {re.escape(fld)}$", body):
+        # each admitted transfer: the addressed record in the member, and one other record in its writes, in the state,
+        # for the same task, recorded at the call's one reading, the call's answer naming it (Operation 18, 19, Inv 7.2)
+        tr = next((cf(lx, f) for f in others if re.search(
+            rf"^State \d+: An? {re.escape(m['m'])} {rec} MUST carry {re.escape(f)}\.$", text, re.M)), None)
+        if tr is None:
+            return None
+        return (f"firstBad(h.calls.filter((c: any) => c.name === {json.dumps(mv.name)} && {ok}), (c: any) => {{ "
+                f"const ws = c.out.value.writes.filter((w: any) => w.tag === \"record\").map((w: any) => w.value); "
+                f"const old = ws.find((x: any) => x.{key} === c.args[{ki}]); "
+                f"const nw = ws.filter((x: any) => x.{key} !== c.args[{ki}]); "
+                f"return !old || old.{sf}.tag !== {json.dumps(m['m'])} || nw.length !== 1 || nw[0].{tf} !== old.{tf} "
+                f"|| nw[0].{sf}.tag !== {json.dumps(st)} || JSON.stringify(val(old.{tr})) !== JSON.stringify(nw[0].{ia}) "
+                f"|| c.out.value.answer !== nw[0].{key}; }})")
+    if re.match(rf"^no {rec} whose {re.escape(lx.state_proj)} moved out of a terminal {re.escape(lx.state_proj)}$", body) \
+            and terminal:
+        return (f"firstBad(h.versionsByKey(), (vs) => vs.some((v: any, i: number) => i > 0 && "
+                f"{json.dumps(terminal)}.includes(vs[i - 1].{sf}.tag) && v.{sf}.tag !== vs[i - 1].{sf}.tag))")
+    if re.match(rf"^no {rec} carrying an instant that PRECEDES the {rec}'s {re.escape(inst)}$", body):
+        oj = json.dumps([cf(lx, f) for f in others])
+        return (f"firstBad(h.records(), (t: any) => {oj}.some((f: string) => present(t[f]) && "
+                f"rt.instantKey(val(t[f])) < rt.instantKey(val(t.{ia}))))")
+    if re.match(rf"^no {re.escape(lx.key)} carried by two {re.escape(lx.records)}$", body):
+        # each admitted call that records a new record (Assign; Reassign beside the record its key addresses): no record
+        # it writes as new carries a key a record carried before the call (the host's allocation alone is always fresh,
+        # so the calls' own writes are what can break it)
+        names = json.dumps([a.name for a in creates + moves])
+        addressed = " : ".join([f"c.name === {json.dumps(a.name)} ? c.args[{a.inputs.index(lx.key)}]" for a in moves] +
+                               ["undefined"])
+        return (f"firstBad(h.calls.filter((c: any) => {ok} && {names}.includes(c.name)), (c: any) => {{ "
+                f"const a = {addressed}; "
+                f"return c.out.value.writes.some((w: any) => w.tag === \"record\" && w.value.{key} !== a && "
+                f"c.before.some((b: any) => b.{key} === w.value.{key})); }})")
     return None
 
 

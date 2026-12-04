@@ -327,6 +327,11 @@ class World:
         for p in matched_fields(self.lx):
             if p not in (self.key, self.group_field, self.desc) and isinstance(r.get(p), str):
                 r[p] = f"{r[p]} {key}"
+        # a field an invariant keeps two records in a state from sharing (Assignment Invariant 1.1, `Two active
+        # assignments MUST NOT share a task reference`): each record its own, so the world starts inside it
+        for p in unique_in_state(self.lx, self.text):
+            if p not in (self.key, self.group_field, self.desc) and isinstance(r.get(p), str):
+                r[p] = f"{r[p]} {key}"
         return r
 
     def first_member(self) -> str:
@@ -346,6 +351,17 @@ class World:
             v = self.inputs.get(ex[0])
             v = page_normalize(self.lx, ex[0], v) if isinstance(v, str) else v
             return next((t for t in self.tasks if t[ex[0]] == v), None)
+        if not any(k in self.act.inputs for k in self.keys):
+            # no key the call carries, but an input filling a field an invariant keeps two records in a state from
+            # sharing (Assignment's Recall For Task and Active For, by the task reference; Invariant 1.1): the record
+            # in that state carrying it
+            for m in re.finditer(rf"^\s*Invariant [\d.]+: Two ([a-z-]+) {re.escape(self.lx.records)} MUST NOT share "
+                                 rf"an? ([a-z ]+)\.$", self.text, re.M):
+                st, f = m.groups()
+                i = next((i for i in self.act.inputs if f in self.lx.fields and i.replace(" ", "_") == self.lx.fields[f]),
+                         None)
+                if i and self.lx.members.get(st) == self.lx.state:
+                    return next((t for t in self.tasks if t[f] == self.inputs.get(i) and t[self.state] == st), None)
         ks = self.keys if all(k in self.act.inputs for k in self.keys) else \
             [i for i in self.act.inputs if i in self.lx.fields and re.search(
                 rf"^\s*Invariant [\d.]+: Two {re.escape(self.lx.records)} MUST NOT share an? {re.escape(i)}\.$",
@@ -404,6 +420,28 @@ class World:
             else:
                 parts.append(f"{name}: " + ('{ tag: "none" }' if v is None else f'{{ tag: "given", value: {json.dumps(v)} }}'))
         return "{ " + ", ".join(parts) + " }"
+
+
+def unique_in_state(lx: R.Lexicon, text: str) -> list[str]:
+    """The fields an invariant of the page keeps two records in a state from sharing (`Two active assignments MUST NOT
+    share a task reference`)."""
+    return [m.group(2) for m in re.finditer(rf"^\s*Invariant [\d.]+: Two ([a-z-]+) {re.escape(lx.records)} MUST NOT share "
+                                            rf"an? ([a-z ]+)\.$", text, re.M)
+            if lx.members.get(m.group(1)) == lx.state and m.group(2) in lx.fields]
+
+
+def field_exists(a: dict) -> tuple[str, str | None, dict, bool] | None:
+    """`(no) active assignment EXISTS for the task reference` (Assignment Operation 6, 49, 52), as
+    lower_actions.field_exists reads it: (field, state, value, negated)."""
+    ex = a.get("exists") or []
+    if len(ex) != 2 or ex[0].get("shape") != "lookup" or ex[1].get("shape") != "input":
+        return None
+    rd, vd = ex[0].get("detail") or {}, ex[1].get("detail") or {}
+    filt = rd.get("filter") or {}
+    f = vd.get("field") or (vd.get("input") if vd.get("input") in _LX.fields else None)
+    if rd.get("record") != _LX.record or set(filt) - {"state"} or f not in _LX.fields:
+        return None
+    return f, filt.get("state"), ex[1], ex[0]["text"].startswith("no ") or rd.get("quant") == "none"
 
 
 def seam_value_sets(lx: R.Lexicon, text: str) -> dict[str, list[str]]:
@@ -605,6 +643,8 @@ def form(a: dict) -> str:
     if "cmp" in a and a["cmp"] in ("Precedes", "NotPrecedes") and a["right"]["shape"] == "input" \
             and a["right"]["detail"].get("supplied") and a["left"]["detail"].get("constant") in ("now", "injected now"):
         return "supplied-instant"   # `now DOES NOT PRECEDE a supplied expiry instant` (Credential Operation 5)
+    if "exists" in a and field_exists(a):
+        return "field-exists"   # `(no) active assignment EXISTS for the task reference` (Assignment Operation 6)
     if "exists" in a:
         m, k = a["exists"]
         if m["shape"] in ("member", "derived") and m["text"].startswith("no ") and k["shape"] == "input":
@@ -735,6 +775,10 @@ def truth(w: World, a: dict) -> bool:
         if not re.match(r"[a-z ]+ that is absent OR of size zero\b", w.lx.terms.get(a["right"]["detail"]["term"], "")):
             raise Stop(f"Term {a['right']['detail']['term']}: a set in no form the generator reads")
         return v is None or len(v) == 0
+    if f == "field-exists":
+        fld, st, val, neg = field_exists(a)
+        x = value_of(w, val)
+        return any(t.get(fld) == x and (st is None or t[w.state] == st) for t in w.tasks) != neg
     if f == "supplied-instant":
         v = value_of(w, a["right"])
         if v is None or normalize(v) == "" or v == MALFORMED:
@@ -968,6 +1012,16 @@ def make(w: World, a: dict, want: bool):
         i = a["right"]["detail"]["input"]
         holds_before = a["cmp"] == "Precedes"
         w.inputs[i] = (LATER if holds_before else T0) if want else (T0 if holds_before else LATER)
+    elif f == "field-exists":
+        fld, st, val, neg = field_exists(a)
+        i = side_input(val)
+        if want != neg:
+            t = next((t for t in w.tasks if st is None or t[w.state] == st), None)
+            if t is None:
+                raise Stop(f"no {st} record in the world to carry the {i}")
+            w.inputs[i] = t[fld]   # a record in the state carries it
+        else:
+            w.inputs[i] = f"a {fld} {w.p}9"   # one no record carries
     elif f == "carries-where":
         d = a["pred"]["detail"]
         fld, v = next(iter(d["where"].items()))

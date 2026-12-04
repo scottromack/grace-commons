@@ -1,0 +1,17 @@
+# Built from library/atoms/assignment.idd at ffe6c964 by tools/grace/emit_demo.py; never edited.
+
+Spec: Assignment actions (service)
+
+Owns:
+  ./assignment.service.ts
+  ./gen/assignment_service.ts
+  ./gen/assignment_seam.ts
+
+Can modify:
+  ./assignment.service.ts
+  ./gen/assignment_service.ts
+  ./gen/assignment_seam.ts
+
+Must:
+  Be built from library/atoms/assignment.idd at ffe6c964 and never edited: change the pattern and build again.
+

@@ -689,7 +689,86 @@ def clause_forms(c: Case):
         (rf"an? {rec} carries the {KEY}", lambda m: [carries_that]),
         (r"any call", lambda m: [lambda k: None]),
         (rf"(?P<m>{M})", lambda m: [state(m["m"].lower())]),
-    ] + notification_clause_forms(c)
+    ] + notification_clause_forms(c) + assignment_clause_forms(c)
+
+
+def assignment_clause_forms(c: Case) -> list:
+    """Assignment's case cells (unit `build: Assignment lowers by form`): `the task` is the input filling the field an
+    invariant keeps two records in a state from sharing (Invariant 1.1, the task reference); a field named for its
+    input (`blank task reference`, `new assignee reference present`); a record of the call in any state."""
+    lx, act, w = c.lx, c.act, c.w
+    rec = re.escape(lx.record)
+    uniq = GT.unique_in_state(lx, w.text)
+    st = next((m[1] for m in re.finditer(rf"^\s*Invariant [\d.]+: Two ([a-z-]+) {re.escape(lx.records)} MUST NOT share ",
+                                         w.text, re.M)), None)
+    fld = uniq[0] if uniq else None
+    inp = next((i for i in act.inputs if fld and i.replace(" ", "_") == lx.fields[fld]), None)
+    states = [m for m, of in lx.members.items() if of == lx.state]
+    # an input named by its field (`task reference` for task_ref) or by its own Term (`new assignee reference`)
+    named = {f: i for i in act.inputs for f in [next((f for f, p in lx.fields.items() if p == i.replace(" ", "_")), None),
+                                                 next((t for t in lx.terms if re.search(
+                                                     rf"^#### {re.escape(t)}\n\n(?:(?!#).*\n)*?Projection:\s+"
+                                                     rf"{re.escape(i.replace(' ', '_'))}\b", w.text, re.M | re.I)), None)]
+             if f}
+    N = alt(named) if named else r"(?!)"
+
+    def has(want):
+        # a record in the state carries the input (`the task has an active assignment`), or none does, a record in a
+        # terminal state carrying it beside (a near miss: a read that skipped the state would find it)
+        def mk(k):
+            if not inp:
+                raise Stop(f"[{act.name}] takes no input filling the {fld}")
+            t = k.w.tasks[0]
+            k.w.inputs[inp] = t[fld]
+            if want:
+                t[k.w.state] = st
+            else:
+                other = next(x for x in states if x != st)
+                t[k.w.state] = other
+                for p in GT.member_required(k.w.text, lx.record, other):
+                    t[p] = GT.T1 if "instant" in p else f"a {p}"
+            k.that = t if want else None
+            k.holds.append((f"{'a' if want else 'no'} {st} {lx.record} carries the {inp}", lambda: any(
+                x[fld] == k.w.inputs[inp] and x[k.w.state] == st for x in k.w.tasks) == want))
+        return mk
+
+    def any_value(k):
+        # `any task reference`: one task's chain of records, in the world's (the read's) order: the first in the state
+        # stamped later, the second handed on earlier, the third sharing the first's instant, so the order by the field
+        # and its tie by the read's own order (the store's, by recording commit) each show
+        if not inp:
+            raise Stop(f"[{act.name}] takes no input filling the {fld}")
+        a, b, c3 = k.w.tasks
+        inst = next((f for f in lx.fields if f in T.required_fields(k.w.text, lx.record) and f.endswith(" instant")), None)
+        if inst is None:
+            raise Stop(f"no required instant field of the {lx.record} to order by")
+        other = [x for x in states if x != st]
+        b[fld] = c3[fld] = a[fld]
+        a[inst], b[inst], c3[inst] = GT.T1, GT.T0, GT.T1
+        for t, m in ((b, other[-1]), (c3, other[0])):
+            t[k.w.state] = m
+            for p in GT.member_required(k.w.text, lx.record, m):
+                t[p] = GT.T1 if "instant" in p else f"a {p}"
+        k.w.inputs[inp] = a[fld]
+
+    def in_state(m):
+        def mk(k):
+            k.w.set_state(m)
+            k.holds.append((f"the {lx.record} is {m}", lambda: (k.w.addressed() or {}).get(k.w.state) == m))
+        return mk
+
+    if not (fld and st):
+        return []
+    return [
+        (r"(?:the )?task (?:already )?has an? " + re.escape(st) + rf" {rec}", lambda m: [has(True)]),
+        (rf"(?:the )?task has no {re.escape(st)} {rec}|(?:the )?task (?:is )?unassigned", lambda m: [has(False)]),
+        (rf"blank (?P<f>{N})(?: or (?P<g>{N}))?",
+         lambda m: [lambda k, i=named[x]: k.set_form(i, "blank") for x in (m["f"], m["g"]) if x]),
+        (rf"(?:the )?(?P<f>{N}) present", lambda m: [lambda k: k.set_form(named[m["f"]], "valid")]),
+        (rf"{rec} (?P<m>{alt(states)})", lambda m: [in_state(m["m"])]),
+        (r"any task reference", lambda m: [any_value]),
+        (r"in any status", lambda m: [in_state(x) for x in states]),
+    ]
 
 
 def notification_clause_forms(c: Case) -> list:
@@ -1325,6 +1404,16 @@ def read_answer(k: Case, s: str, prev: str | None) -> tuple[str, list[str]]:
     s = strip_cites(s)
     if (ra := run_answer(k, s)) is not None:
         return ra
+    if (m := re.fullmatch(rf"every {re.escape(lx.record)} for the task, by (?P<f>[a-z ]+), earliest first, two sharing one by "
+                          r"recording commit", s)) and m["f"] in lx.fields:
+        # Assignment's History For: the records carrying the task, by the field rising, two sharing it in the read's
+        # own order (the store's, by recording commit), which a stable sort keeps
+        uniq = GT.unique_in_state(lx, w.text)
+        inp = next((i for i in k.act.inputs if uniq and i.replace(" ", "_") == lx.fields[uniq[0]]), None)
+        if not inp:
+            raise Stop("History For's task: no input filling the field")
+        idx = sorted((j for j, t in enumerate(w.tasks) if t[uniq[0]] == w.inputs[inp]), key=lambda j: w.tasks[j][m["f"]])
+        return "right", [f"assert.deepEqual(r.value.answer, [{', '.join(f'inj.{T.lower_camel(lx.records)}[{j}]' for j in idx)}]);"]
     if (sa := session_answer(k, s)) is not None:
         return sa
     if m := re.fullmatch(r"\[([^\]]+)\]", s):
@@ -1678,6 +1767,7 @@ def read_effect(k: Case, s: str) -> list[str]:
             (r"nothing written", lambda m: ["assert.deepEqual(ws, []);"]),
             (r"(?P<n>[a-z]+) fields stamped", lambda m: stamped(int({"two": 2, "three": 3, "four": 4}[m["n"]]))),
             *per_noun_effects(k),
+            *assignment_effects(k, me, rec_of_me),
             (rf"no {lx.record} events record", lambda m: ["assert.equal(appends.length, 0);"]),
             (rf"one {lx.record} events record (?:is )?appended for each",
              lambda m: ["assert.equal(appends.length, outs.length);"]),
@@ -1768,6 +1858,57 @@ def read_effect(k: Case, s: str) -> list[str]:
     return out
 
 
+def assignment_effects(k: Case, me: dict | None, rec_of_me: str | None) -> list:
+    """Assignment's effect cells (unit `build: Assignment lowers by form`): the addressed record named `old`, the named
+    fields standing, a field stamped, `the task is nobody's` (no record in the invariant's state carries the task once the
+    call's writes land), and the new record a Reassign records."""
+    lx, w = k.lx, k.w
+    uniq = GT.unique_in_state(lx, w.text)
+    m0 = re.search(rf"^\s*Invariant [\d.]+: Two ([a-z-]+) {re.escape(lx.records)} MUST NOT share ", w.text, re.M)
+    if not (uniq and m0 and w.key and w.state):
+        return []
+    st, fld = m0[1], uniq[0]
+    F = alt(lx.fields)
+    M = alt(m for m, of in lx.members.items() if of == lx.state)
+    cf = lambda p: T.lower_camel(lx.fields[p])  # noqa: E731
+    kf, sf = cf(w.key), cf(w.state)
+    inp = next((i for i in k.act.inputs if i.replace(" ", "_") == lx.fields[fld]), None)
+    named = {t: i for i in k.act.inputs for t in lx.terms if re.search(
+        rf"^#### {re.escape(t)}\n\n(?:(?!#).*\n)*?Projection:\s+{re.escape(i.replace(' ', '_'))}\b", w.text, re.M | re.I)}
+
+    def nobodys(m):
+        v = json.dumps(w.inputs[inp]) if inp else f"me.{cf(fld)}"
+        return ["{ const after = [...inj." + T.lower_camel(lx.records) + ".filter((x: any) => !recs.some((y: any) => "
+                f"y.{kf} === x.{kf})), ...recs];",
+                f"  assert.ok(!after.some((x: any) => x.{cf(fld)} === {v} && x.{sf}.tag === {json.dumps(st)})); }}"]
+
+    def new_one(m):
+        f, n, g = m["f"], m["n"], m["g"]
+        if n not in named or f not in lx.fields or g not in lx.fields:
+            raise Stop(f"a new {lx.record} carrying {f!r}, {n!r}, {g!r}: no field or input of the call")
+        held = next((x for x, p in lx.fields.items() if named[n].replace(" ", "_").endswith(p)), None)
+        if held is None:
+            raise Stop(f"the {n} fills no field of the {lx.record}")
+        return ["{ const nw = recs.find((x: any) => x." + kf + f" === inj.allocated{T.camel(lx.record)}Id);",
+                "  assert.ok(nw);",
+                f"  assert.deepEqual(nw.{sf}, {{ tag: {json.dumps(m['m'].lower())} }});",
+                f"  assert.equal(nw.{cf(f)}, me.{cf(f)});",
+                f"  assert.equal(nw.{cf(held)}, {json.dumps(w.inputs[named[n]])});",
+                f"  assert.equal(nw.{cf(g)}, inj.now); }}"]
+    return [
+        (rf"old → \[(?P<b>{M})\]",
+         lambda m: [f"assert.ok({rec_of_me});", f'assert.deepEqual(me.{sf}, {{ tag: {json.dumps(st)} }});',
+                    f'assert.deepEqual({rec_of_me}.{sf}, {{ tag: {json.dumps(m["b"].lower())} }});']),
+        (rf"its (?P<fs>(?:{F})(?:, (?:{F}))*,? and (?:{F})) stand(?:ing)?",
+         lambda m: [f"assert.deepEqual({rec_of_me}.{cf(x)}, me.{cf(x)});" for x in re.split(r",? and |, ", m["fs"])]),
+        (rf"its (?P<f>{F}) stamped(?: from the injected now)?",
+         lambda m: [f'assert.deepEqual({rec_of_me}.{cf(m["f"])}, {{ tag: "given", value: inj.now }});']),
+        (r"the task is nobody's", nobodys),
+        (rf"(?:and )?a new \[(?P<m>{M})\] one carrying the same (?P<f>{F}), the (?P<n>[a-z ]+?) and an? (?P<g>{F}) "
+         r"stamped from the injected now", new_one),
+    ]
+
+
 def call_actions(lx: R.Lexicon, call: str) -> tuple[list[str], bool, bool]:
     """(the actions, admitted only, a matched add excepted)."""
     names = re.findall(r"\[([^\]]+)\]", call)
@@ -1788,7 +1929,10 @@ def gen_cases(page, lx: R.Lexicon, text: str, res: dict, grp: dict) -> tuple[lis
         call, case, answer, effect = row
         if (re.match(r"any\b", call) or re.fullmatch(r"\[[^\]]+\]", call)) and (re.fullmatch(r"(?:the )?database (?:refuses|read fails)", case) or
                                           re.fullmatch(r"(?:the )?database refuses the write|its read of the database fails", case) or
-                                          re.search(r", the database refuses the write$", case)):
+                                          re.search(r", the database refuses the write$", case)) or \
+                re.fullmatch(r"the journal refuses the append of .+|either write refused", case):
+            # (Assignment's rows: the journal's refusal of the append, Execution Contract Constituent failure 1, over the
+            # actions that append, and Reassign's two writes refused: each the runner's arm, whatever the Call cell names)
             runtime.append(f"line {line}: {case} answers {strip_cites(answer)}, the runtime's arm "
                            f"({re.search(r'[(]([^)]*)[)]', effect)[1] if '(' in effect else 'Execution Contract'})")
             continue

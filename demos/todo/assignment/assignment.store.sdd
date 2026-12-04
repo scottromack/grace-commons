@@ -1,0 +1,17 @@
+# Built from library/atoms/assignment.idd at ffe6c964 by tools/grace/emit_demo.py; never edited.
+
+Spec: Assignment table and read plans (schema)
+
+Owns:
+  ./assignment.store.ts
+  ./gen/assignment_store.ts
+  ./assignment.stored.ts
+
+Can modify:
+  ./assignment.store.ts
+  ./gen/assignment_store.ts
+  ./assignment.stored.ts
+
+Must:
+  Be built from library/atoms/assignment.idd at ffe6c964 and never edited: change the pattern and build again.
+

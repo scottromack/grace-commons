@@ -602,7 +602,53 @@ def main() -> int:
     ncode = [r for r in nres.values() if r["kind"] == "code"]
     check("Notification resolves every code-bearing rule", [r["label"] for r in ncode if r["verdict"] != "resolved"] == [],
           [(r["label"], r.get("phrase")) for r in ncode if r["verdict"] != "resolved"])
-    n_tests = 167
+    # Assignment (build: Assignment lowers by form), the page its demo was built from
+    apage = built_page.page("assignment")
+    ares = {r["label"]: r for r in R.run(apage, json.loads(subprocess.run(
+        [sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(apage)],
+        capture_output=True, text=True, check=True).stdout))}
+
+    def obj(label, i=-1):
+        return ares[label]["shapes"][i]["detail"]
+    check("the old <record>, the addressed one in an action answering new <key>",
+          obj("Operation 18", 1) == {"record": "assignment", "which": "addressed", "role": "old"}, ares["Operation 18"])
+    o19 = ares["Operation 19"]["shapes"]
+    check("record EXACTLY ONE <state> <record> for <value>, the new one",
+          o19[1]["detail"].get("role") == "new" and o19[2]["detail"] == {"member": "active", "sets": "status"}
+          and o19[3]["detail"].get("role") == "old" and o19[3]["detail"]["field"] == "task reference", o19)
+    check("stamp the new <record>'s field", obj("Operation 30b", 1).get("role") == "new"
+          and obj("Operation 30b", 1)["field"] == "assignment instant", ares["Operation 30b"])
+    check("own verb set <field> to <value>, a Parameter entry read as the input",
+          obj("Operation 38", 1)["field"] == "assignee reference" and obj("Operation 38")["input"] == "new assignee ref",
+          ares["Operation 38"])
+    check("a Parameter entry's Projection is the input", ares["Operation 17"]["cond"]["left"]["detail"].get("input")
+          == "new assignee ref", ares["Operation 17"])
+    check("the database refuses either write", ares["Operation 22"]["cond"]["pred"]["detail"]
+          == {"predicate": "commit refused"}, ares["Operation 22"])
+    check("leave <field> with no <state> <record>", obj("Operation 12") == {
+        "record": "assignment", "filter": {"state": "active"}, "quant": "none", "carrying field": "task reference"},
+          ares["Operation 12"])
+    check("IF [A] stands a <record> in <member>", ares["Operation 50"]["cond"]["pred"]["detail"] == {
+        "predicate": "stands", "action": "Recall For Task", "record": "assignment", "member": "recalled"},
+          ares["Operation 50"])
+    o25 = obj("Operation 25")
+    check("<state> <record> for <value>", o25["filter"]["state"] == "active"
+          and o25["filter"]["carrying"]["detail"]["input"] == "task ref", o25)
+    o26 = obj("Operation 26")
+    check("<member> for a <input> with no <lookup>", o26["member"] == "none" and o26["where"]["none"]["filter"]["state"]
+          == "active" and o26.get("included") == ["a blank one"], o26)
+    o27 = obj("Operation 27")
+    check(", none for a blank one, a case the lookup covers", o27.get("included") == ["a blank one"]
+          and o27["quant"] == "every", o27)
+    check("order the answer by <field>, earliest first", obj("Operation 28") == {
+        "record": "assignment", "by": ["assignment instant"], "ascending": True}, ares["Operation 28"])
+    check("order two <records> sharing a <field> by recording commit", obj("Operation 28a") == {
+        "record": "assignment", "tie of": "assignment instant", "by commit": "recording commit", "ascending": True},
+          ares["Operation 28a"])
+    acode = [r for r in ares.values() if r["kind"] == "code"]
+    check("Assignment resolves every code-bearing rule", [r["label"] for r in acode if r["verdict"] != "resolved"] == [],
+          [(r["label"], r.get("phrase")) for r in acode if r["verdict"] != "resolved"])
+    n_tests = 181
     print(f"test_resolve: {n_tests - len(problems)} of {n_tests} pass")
     for p in problems:
         print("  " + p)

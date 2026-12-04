@@ -1,0 +1,15 @@
+# Built from library/atoms/assignment.idd at ffe6c964 by tools/grace/emit_demo.py; never edited.
+
+Spec: Assignment record (model)
+
+Owns:
+  ./assignment.model.ts
+  ./gen/assignment.ts
+
+Can modify:
+  ./assignment.model.ts
+  ./gen/assignment.ts
+
+Must:
+  Be built from library/atoms/assignment.idd at ffe6c964 and never edited: change the pattern and build again.
+

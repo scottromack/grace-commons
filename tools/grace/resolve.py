@@ -391,6 +391,11 @@ def role_of(ws: list[str], lx: Lexicon, acts: list[Action]) -> dict | None:
     if not core or core[1:] not in ([], [lx.record]):
         return None
     r = core[0]
+    # `the old assignment`, `the new assignment` (Assignment Operation 18, 19, 30b, 38): in an action that addresses a
+    # record by its key and answers `new <key>` (Reassign: `answers new_assignment_id`), the new record is the one the
+    # action records, the old the one its key addresses
+    if r in ("new", "old") and lx.key and acts and all(f"new {lx.key}" in a.answers and lx.key in a.inputs for a in acts):
+        return {"which": "new", "role": r} if r == "new" else {"which": "addressed", "role": r}
     # (a field set's member is only its first word, `successor` of `successor credential id`: no state)
     if (r in lx.members and lx.members[r] not in lx.field_sets) or r == lx.record or f"{r} {lx.record}" in lx.terms \
             or not re.search(rf"\ban? {re.escape(r)} {re.escape(lx.record)}\b", lx.terms.get("actors", "")):
@@ -529,6 +534,22 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
         if ins:
             return Res("inputs", phrase, {"inputs": list(dict.fromkeys(ins)), "any": True})
         raise Stop(phrase, "a string input: the action takes none")
+    # `none for a task reference with no active assignment` (Assignment Operation 26): an answer member, given where no
+    # record the lookup after `with no` names carries the input
+    if len(core) > 5 and core[0] in lx.members and core[1] == "for" and "with" in core and "," not in core \
+            and core[core.index("with") + 1:core.index("with") + 2] == ["no"]:
+        k = core.index("with")
+        x = resolve(core[2:k], lx, acts)
+        if x.shape == "input":
+            rec = resolve(["an", *core[k + 2:], "for", *core[2:k]], lx, acts)
+            if rec.shape == "lookup":
+                return Res("member", phrase, {"member": core[0], "of": lx.members[core[0]], "where": {"none": rec.detail}})
+        raise Stop(phrase, f"no reading of {phrase!r} as an answer where no record carries the input")
+    # `EVERY assignment carrying the task reference, none for a blank one` (Assignment Operation 27): the answer, and a
+    # case its condition already covers (a blank input matches no record), kept for the tests as `, ... included` is
+    if core[-6:] == [",", "none", "for", "a", "blank", "one"] and len(core) > 6:
+        head = resolve(ws[:len(ws) - 6], lx, acts)
+        return Res(head.shape, phrase, {**head.detail, "included": ["a blank one"]})
     # `<answer>, <cases> included` (Event Log Operation 29, "answer none, a blank or malformed event id and a
     # malformed supplied stream included"): the answer is the head; the tail names cases the rule's condition already
     # covers, kept for the tests and adding no branch to the code
@@ -795,6 +816,12 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
             lk = resolve(core[i + 1:], lx, acts)
             if lk.shape == "lookup" and lk.detail.get("record") == lx.record:
                 return Res("lookup", phrase, {**lk.detail, "every": True, "project": " ".join(core[:i])})
+    # `new assignee reference` (Assignment Operation 17, 38): a Term whose entry is a Parameter of the action, its
+    # Projection the signature's name (`Projection: new_assignee_ref`), is the value the call carries
+    if s in lx.terms and (m := re.search(rf"^#### {re.escape(s)}\n\n(?:(?!#).*\n)*?Kind:\s+Parameter\n(?:.*\n)*?"
+                                         rf"Projection:\s+(\S+)", lx.text, re.M | re.I)) \
+            and (x := m.group(1).replace("_", " ")) in inputs:
+        return Res("input", phrase, {"input": x, "parameter": s})
     if s in lx.terms and s not in ("records", "record verbs", "value sets", "bounds", "terms", "actors",
                                    "cadences", "qualifiers", "cited"):
         d = lx.terms[s]
@@ -886,6 +913,11 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
             if k < len(rest):
                 filt["of"] = resolve(rest[k + 1:], lx, acts).__dict__
             return Res("lookup", phrase, {"record": lx.record, "filter": filt, "quant": quant})
+        # `the active assignment for the task reference`, `EXACTLY ONE active assignment for the old assignment's task
+        # reference` (Assignment Operation 25, 19): the record carrying the value, as `carrying` reads
+        if rest[0] == "for" and len(rest) > 1:
+            filt["carrying"] = resolve(rest[1:], lx, acts).__dict__
+            return Res("lookup", phrase, {"record": lx.record, "filter": filt, "quant": quant, "for": True})
         if rest[0] == "carrying" or rest[:2] == ["that", "carries"]:
             rest = rest[1:] if rest[0] == "carrying" else rest[2:]
             filt["carrying"] = resolve(rest, lx, acts).__dict__
@@ -962,6 +994,15 @@ def resolve_pred(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     if ws[0] in ("a", "an", "no") and len(ws) > 3 and ws[2] == lx.record and ws[3] == "carries" \
             and lx.members.get(ws[1]) == lx.state:
         st, ws = ws[1], [ws[0]] + ws[2:]
+    # `[Recall For Task] stands an assignment in recalled` (Assignment Operation 50, 53): whether the action's own effect
+    # holds, the branch where the rule of the action that stands a record in the member applies
+    if len(ws) == 6 and re.fullmatch(r"\[[^\]]+\]", ws[0]) and ws[1] == "stands" and ws[2] in ("a", "an") \
+            and ws[3] == lx.record and ws[4] == "in" and lx.members.get(ws[5]) == lx.state:
+        a = lx.actions.get(ws[0][1:-1])
+        if a and a in acts:
+            return Res("predicate", phrase, {"predicate": "stands", "action": a.name, "record": lx.record,
+                                             "member": ws[5]})
+        raise Stop(phrase, "stands: the condition names another action than the rule's subject")
     # `[A] answers a <record>`: a predicate on the action's own answer, which answers records
     if len(ws) == 4 and re.fullmatch(r"\[[^\]]+\]", ws[0]) and ws[1] == "answers" and ws[2] in ("a", "an") \
             and ws[3] == lx.record:
@@ -1097,7 +1138,8 @@ def resolve_pred(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     # `the database refuses the write` (Notification Operation 7, 15): the commit failure of Execution Contract Read 4
     # (the section titled Step 3 failure), which the runner answers where an action's refuses line names storage-failure;
     # the action's function decides nothing of it
-    if ws == ["the", "database", "refuses", "the", "write"] and acts \
+    # (`refuses either write`, Assignment Operation 22: Reassign's two writes commit as one, Execution Contract Database 1)
+    if ws in (["the", "database", "refuses", "the", "write"], ["the", "database", "refuses", "either", "write"]) and acts \
             and all("storage-failure" in a.refuses for a in acts):
         return Res("predicate", phrase, {"predicate": "commit refused"})
     raise Stop(phrase, "a predicate no declared word reads")
@@ -1117,6 +1159,11 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
         # `stamp the profile's creation instant from the injected now` (Profile 2): the record's own field
         if core[1:2] == ["'s"] and core[0] == lx.record and " ".join(core[2:]) in lx.fields:
             core = core[2:]
+        # `stamp the new assignment's assignment instant from the injected now` (Assignment Operation 30b): the field
+        # of the record in a role (role_of)
+        if "'s" in core and (rl := role_of(core[:core.index("'s")], lx, acts)) \
+                and (f := " ".join(core[core.index("'s") + 1:])) in lx.fields:
+            return [Res("field", " ".join(p[0]), {"record": lx.record, "field": f, **rl}), resolve(p[1], lx, acts)]
         # `stamp the transition's terminal stamp from the injected now` (Notification State 8): a Term of the page
         # naming fields (Term terminal stamp: `delivery instant | failure instant | lapse instant`), the one each action
         # of the subject stamps being the field whose entry says it is stamped at that action (`stamped at [Deliver]`)
@@ -1149,6 +1196,16 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
         ws = [w for w in o if w != "standing"]
         if (p := split_at(ws, "in")) and len(p[1]) == 1 and p[1][0] in lx.members:
             return [resolve(p[0], lx, acts), Res("member", p[1][0], {"member": p[1][0], "sets": lx.state})]
+    if v == "leave" and (p := split_at(o, "with")) and p[1][:1] == ["no"]:
+        # `leave the assignment's task reference with no active assignment` (Assignment Operation 12): what holds once the
+        # call lands, no record of the lookup carrying the field's value
+        f = resolve(p[0], lx, acts)
+        if f.shape == "field" and f.detail.get("field") in lx.fields:
+            rec = resolve(["an", *p[1][1:]], lx, acts)
+            if rec.shape == "lookup":
+                return [f, Res("lookup", " ".join(p[1]), {**rec.detail, "quant": "none",
+                                                          "carrying field": f.detail["field"]})]
+        raise Stop(phrase, "leave ... with no: no field and no record lookup")
     if v == "replace" and (p := split_at(o, "with")):
         if "," in p[0]:
             # `replace the completion instant AND the completer with blank` (Task Operation 66): several fields of the
@@ -1216,6 +1273,17 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
             f = " ".join(core[3:])
             return [Res("lookup", parts[0], {"record": lx.record, "new": True, "quant": q}),
                     Res("field", f, {"record": lx.record, "field": f, "which": "addressed", "absent": True})]
+        # `record EXACTLY ONE active assignment for the old assignment's task reference` (Assignment Operation 19): a new
+        # record standing in the member, carrying the value in the field it is; in the role `new` where the action has
+        # one (role_of)
+        if len(core) > 3 and lx.members.get(core[0]) == lx.state and core[1] == lx.record and core[2] == "for" \
+                and len(parts) == 1:
+            val = resolve(core[3:], lx, acts)
+            if held_field(val, lx) not in lx.fields:
+                raise Stop(phrase, f"record ... for: {val.text!r} goes into no field of {lx.record!r}")
+            rl = role_of(["new", lx.record], lx, acts) or {}
+            return [Res("lookup", " ".join(head), {"record": lx.record, "new": True, "quant": q, **rl}),
+                    Res("member", core[0], {"member": core[0], "sets": lx.state}), val]
         admitted = [["per", "admitted", "call"]] + [["per", "admitted"] + a.name.lower().split() for a in acts]
         if core and core[0] in lx.identities and core[0] != lx.record and core[1:] in ([], *admitted):
             return [Res("lookup", parts[0], {"record": core[0], "new": True, "quant": q})]
@@ -1750,6 +1818,32 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
             shapes.append(Res("effect", v, {"modal": modal, "verb": v}))
             shapes.append(Res("order", phrase_of(o), {"record": lx.record, "by": [m.group(1), m.group(2)],
                                                       "ascending": True}))
+            return
+        if own and v == "set" and modal == "Must" and (p := split_at(o, "to")):
+            # `[Reassign] MUST set the new assignment's assignee reference to the new assignee reference` (Assignment
+            # Operation 38): the page's own verb, a field of a record given a value
+            f = resolve(p[0], lx, acts)
+            if f.shape != "field" or f.detail.get("field") not in lx.fields:
+                raise Stop(phrase_of(o), "set: no field of the record before `to`")
+            shapes.append(Res("effect", v, {"modal": modal, "verb": v}))
+            shapes.extend([f, resolve(p[1], lx, acts)])
+            return
+        if own and v == "order" and modal == "Must" and (m := re.fullmatch(
+                r"the answer by ([a-z ]+?) , (earliest|latest) first", phrase_of(o))) and m.group(1) in lx.fields:
+            # `[History For] MUST order the answer by assignment instant, earliest first` (Assignment Operation 28)
+            shapes.append(Res("effect", v, {"modal": modal, "verb": v}))
+            shapes.append(Res("order", phrase_of(o), {"record": lx.record, "by": [m.group(1)],
+                                                      "ascending": m.group(2) == "earliest"}))
+            return
+        if own and v == "order" and modal == "Must" and (m := re.fullmatch(
+                rf"two {re.escape(lx.records)} sharing an? ([a-z ]+?) by ([a-z ]+?) , earliest first", phrase_of(o))) \
+                and m.group(1) in lx.fields and "Order 1" in lx.terms.get(m.group(2), ""):
+            # `[History For] MUST order two assignments sharing an assignment instant by recording commit, earliest
+            # first` (Assignment Operation 28a): the tie, by a Term naming the commit's position in Execution Contract
+            # Order 1's single order (Term recording commit)
+            shapes.append(Res("effect", v, {"modal": modal, "verb": v}))
+            shapes.append(Res("order", phrase_of(o), {"record": lx.record, "tie of": m.group(1),
+                                                      "by commit": m.group(2), "ascending": True}))
             return
         if own and v == "assign" and modal == "Must" and o:
             # `An admitted register MUST assign a fresh credential id` (Credential Operation 9): the page's own verb, the

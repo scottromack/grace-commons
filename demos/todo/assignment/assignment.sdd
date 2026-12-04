@@ -1,0 +1,22 @@
+# Built from library/atoms/assignment.idd at ffe6c964 by tools/grace/emit_demo.py; never edited.
+
+Spec: Assignment (module)
+
+Purpose:
+  The Assignment atom (library/atoms/assignment.idd), lowered by form.
+
+Structure:
+  ./assignment.model.ts
+  ./assignment.service.ts
+  ./assignment.store.ts
+  ./assignment.stored.ts
+  ./assignment.test.ts
+  ./gen/
+
+Depends on:
+  ../runtime/
+  ../store/
+
+Must:
+  Be built from library/atoms/assignment.idd at ffe6c964 and never edited: change the pattern and build again.
+
