@@ -88,8 +88,7 @@ def page(rule: str = None, key_link: str = KEY_LINK) -> str:
             'add(id)\n  answers ok\n</code></pre></div></div></body></html>')
 
 
-def key(lines: dict[str, str] | None = None, heads: dict[str, str] | None = None, regroup: bool = True,
-        open_: bool = True) -> str:
+def key(lines: dict[str, str] | None = None, heads: dict[str, str] | None = None, open_: bool = True) -> str:
     """GRACE lang's page as the build writes it: the key first, open, then a folded section"""
     lines = lines or {"MUST": "it has to happen. Anything else is a defect.", "MUST NOT": "it is never allowed.",
                       "IF": "starts the condition a rule depends on.", "PRECEDES": "comes earlier in time."}
@@ -101,12 +100,10 @@ def key(lines: dict[str, str] | None = None, heads: dict[str, str] | None = None
             if at is not None:
                 body += "</dl>\n"
             at = group[w]
-            body += f'<h4 class="{heads[at]}">{at}</h4>\n'
-            if at == "Timing" and regroup:
-                body += '<p class="fixed-words-regrouped">GRACE lang lists PRECEDES under Conditions; this key groups them as Timing.</p>\n'
-            body += '<dl class="fixed-words-list">\n'
-        body += (f'<dt id="{w.lower().replace(" ", "-")}"><span class="fixed-word-name">{w}</span></dt>'
-                 f'<dd class="fixed-word-line">{l}</dd>\n')
+            body += f'<h4 class="mt-4 text-sm font-semibold {heads[at]}">{at}</h4>\n'
+            body += '<dl class="grid text-sm leading-snug">\n'
+        body += (f'<dt id="{w.lower().replace(" ", "-")}" class="font-mono"><span class="{heads[at]}">{w}</span></dt>'
+                 f'<dd class="m-0">{l}</dd>\n')
     body += "</dl>\n"
     opened = " open" if open_ else ""
     return (f'<html><body><h1>GRACE lang</h1><h3 id="the-fixed-words">The fixed words</h3>\n'
@@ -203,10 +200,6 @@ class FixedWords(unittest.TestCase):
         drift = json.loads(json.dumps(THEME))
         drift["groups"][1]["words"] = ["IF", "THEN"]  # a word the grammar does not have
         self.assertTrue(any("regenerate it" in e for e in run(page(), key(), theme=drift)))
-
-    def test_a_group_the_key_moved_without_its_line_fails(self) -> None:
-        errs = run(page(), key(regroup=False))
-        self.assertTrue(any("'Timing' is not GRACE lang's, and no line under it says so" in e for e in errs))
 
     def test_a_word_left_out_of_the_theme_fails(self) -> None:
         less = json.loads(json.dumps(THEME))

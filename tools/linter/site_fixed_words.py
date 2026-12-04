@@ -17,8 +17,7 @@ site, nothing else, and holds:
 - the theme's table places every fixed word of the grammar, each once, and no other, so the theme's script and the build
   colour the same words alike (its groups are the grammar's, but for the time words together as Timing);
 - the key: open, one entry for each word, its anchor the word in lower case with hyphens, and with it the word's line,
-  word for word; each group of the table has its heading, in its group's class, and where its words stand under another
-  group in the grammar one line under the heading says so;
+  word for word; each group of the table has its heading, in its group's colour and no other;
 - each old address of a key redirects to the key;
 - each switched page: every fixed word on a rule line carries a title, and the title is its word's line, so the hover
   text and the key's text are equal for every word, and its colour is its group's class (a group the table gives no
@@ -135,12 +134,6 @@ def colours(table: dict, gr: list[tuple[str, str, str]]) -> dict[str, str]:
     return {w: g["class"] or plain for g in table.get("groups", []) for w in g["words"]}
 
 
-def regrouped(table: dict, gr: list[tuple[str, str, str]]) -> list[str]:
-    """the table's groups whose words stand under another group, or more than one, in the grammar"""
-    home = {w: g for w, _, g in gr}
-    return [g["name"] for g in table.get("groups", []) if {home.get(w) for w in g["words"]} != {g["name"]}]
-
-
 def tokens(ws: dict[str, str]) -> re.Pattern[str]:
     alts = "|".join(re.escape(w) for w in sorted(ws, key=len, reverse=True))
     return re.compile(r"(?<![A-Za-z0-9_])(%s)(?![A-Za-z0-9_])" % alts)
@@ -194,7 +187,7 @@ def check_key(site: Path, ws: dict[str, str], table: dict | None = None,
         errs.append(f"{KEY}#{KEY_ID}: the key is not open")
     for w, line in ws.items():
         anchor = w.lower().replace(" ", "-")
-        m = re.search(r'<dt id="%s">(.*?)</dt>\s*<dd class="fixed-word-line">(.*?)</dd>' % re.escape(anchor), doc, re.S)
+        m = re.search(r'<dt id="%s"[^>]*>(.*?)</dt>\s*<dd[^>]*>(.*?)</dd>' % re.escape(anchor), doc, re.S)
         if not m:
             errs.append(f"{KEY}#{KEY_ID}: no entry #{anchor} with its line for {w}")
             continue
@@ -206,14 +199,11 @@ def check_key(site: Path, ws: dict[str, str], table: dict | None = None,
         for g in table.get("groups", []):
             m = next((h for h in re.finditer(r"<h4([^>]*)>(.*?)</h4>", doc, re.S) if text(h.group(2)).strip() == g["name"]), None)
             got = re.search(r'class="([^"]*)"', m.group(1)) if m else None
+            tint = [c for c in got.group(1).split() if re.fullmatch(r"text-[a-z]+-\d{2,3}", c)] if got else []  # its colour
             if not m:
                 errs.append(f"{KEY}#{KEY_ID}: no heading for the group {g['name']!r}")
-            elif (got.group(1) if got else None) != g["class"]:
-                errs.append(f"{KEY}#{KEY_ID}: the group {g['name']!r} is headed in {got.group(1) if got else None!r}, not {g['class']!r}")
-            if m and g["name"] in regrouped(table, gr):
-                after = doc[m.end():].split("<dt", 1)[0]
-                if 'class="fixed-words-regrouped"' not in after:
-                    errs.append(f"{KEY}#{KEY_ID}: the group {g['name']!r} is not GRACE lang's, and no line under it says so")
+            elif tint != ([g["class"]] if g["class"] else []):
+                errs.append(f"{KEY}#{KEY_ID}: the group {g['name']!r} is headed in {' '.join(tint) or None!r}, not {g['class']!r}")
     return errs
 
 

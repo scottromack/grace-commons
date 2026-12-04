@@ -6,7 +6,10 @@
 # of its words. This file reads those lines at the build and writes no meaning of its own. The groups the key and the
 # colours follow, and their classes, are the theme's one table (jtd-inks tools/grace-words.mjs, written into its
 # assets/js/grace-words.js), read here as the theme's script reads it, so the two cannot differ: GRACE lang's groups, the
-# time words together as Timing (Scott, 2026-12-03 12:51 PM Central), which the key says in one line.
+# time words together as Timing (Scott, 2026-12-03 12:51 PM Central). The key is a definition list in straight Tailwind
+# classes, small and tight, each group's heading in its colour (unit `site: the fixed words key, smaller, straight Tailwind,
+# magenta for Authority`, Scott 2026-12-04 11:11 and 11:12 AM Central: "the h4s are huge", "pretty sure definition list
+# would be better"); the site's stylesheet reads this file as a source for them.
 #
 # The key is GRACE lang's own first section (unit `method: GRACE lang is its own overview, each section folded under a plain
 # summary`, Scott 2026-12-03 1:11 to 1:15 PM Central: "it would make the full version slightly longer but it would be SSOT.
@@ -127,18 +130,6 @@ module GraceFixedWords
     @word_classes[site.source] ||= groups(site).flat_map { |g| g[:words].map { |w| [w[:word], g[:class]] } }.to_h
   end
 
-  # where a group of the key is not GRACE lang's, the one line that says so: GRACE lang's groups of its words
-  def regrouped(group)
-    from = group[:words].group_by { |w| w[:group] }
-    return nil if from.keys == [group[:name]]
-    parts = from.map do |g, ws|
-      names = ws.map { |w| w[:word] }
-      list = names.size > 1 ? "#{names[0..-2].join(", ")} and #{names[-1]}" : names[0]
-      "#{list} under #{g}"
-    end
-    "GRACE lang lists #{parts.join(", and ")}; this key groups them as #{group[:name]}."
-  end
-
   # read again at each build, so `npm run dev` picks up an edited line
   def forget
     @words = nil
@@ -202,7 +193,13 @@ module GraceFixedWords
   end
 
   # The key, as GRACE lang's first section: its heading, then each group of the theme's table under its heading in its
-  # group's class (and the one line where the group is not GRACE lang's), each word with its line, open
+  # group's class, each word with its line, open; straight Tailwind classes, the stylesheet adds none of its own. The list
+  # is not-prose, so the typography plugin's margins on dt and dd, which outrank a class on the element, do not apply
+  KEY_HEAD = "mt-4 mb-1 text-sm font-semibold"
+  KEY_LIST = "not-prose mb-3 grid grid-cols-1 gap-x-6 text-sm leading-snug sm:grid-cols-[11rem_1fr] sm:gap-y-1"
+  KEY_WORD = "font-mono font-semibold"
+  KEY_LINE = "mb-1.5 sm:mb-0"
+
   def self.key(site)
     out = +""
     out << %(<h3 id="#{KEY_ID}">The fixed words</h3>\n)
@@ -210,17 +207,13 @@ module GraceFixedWords
            %(every rule of every pattern, and each group of them has its colour. Each line is written once, in ) +
            %(<a href="##{LINES_ID}">section 5</a>, and this key is built from it.</summary>\n)
     groups(site).each do |g|
-      cls = g[:class] ? %( class="#{g[:class]}") : ""
       id = "fixed-words-#{g[:name].downcase.gsub(/[^a-z0-9]+/, "-")}"
-      out << %(<h4 id="#{id}"#{cls}>#{escape(g[:name])}</h4>\n)
-      if (line = regrouped(g))
-        out << %(<p class="fixed-words-regrouped">#{escape(line)}</p>\n)
-      end
-      out << %(<dl class="fixed-words-list">\n)
+      out << %(<h4 id="#{id}" class="#{[KEY_HEAD, g[:class]].compact.join(" ")}">#{escape(g[:name])}</h4>\n)
+      out << %(<dl class="#{KEY_LIST}">\n)
       g[:words].each do |w|
         word = g[:class] ? %(<span class="#{g[:class]}">#{escape(w[:word])}</span>) : escape(w[:word])
-        out << %(<dt id="#{w[:anchor]}"><span class="fixed-word-name">#{word}</span></dt>)
-        out << %(<dd class="fixed-word-line">#{escape(w[:line])}</dd>\n)
+        out << %(<dt id="#{w[:anchor]}" class="#{KEY_WORD}">#{word}</dt>)
+        out << %(<dd class="#{KEY_LINE}">#{escape(w[:line])}</dd>\n)
       end
       out << "</dl>\n"
     end

@@ -14,6 +14,8 @@
 @source "./*.md";
 @source "./atoms/*.md";
 @source "./compositions/*.md";
+/* The fixed words key's classes, written by the build (_plugins/fixed_words.rb). */
+@source "./_plugins/fixed_words.rb";
 
 /* The table of contents' label: the summary of the <details> that holds kramdown's
    <ol id="markdown-toc"> */
@@ -35,29 +37,4 @@ details.grace-fold > summary {
 }
 details.grace-fold > summary:hover {
   opacity: 1;
-}
-details.grace-fold .fixed-words-list {
-  display: grid;
-  grid-template-columns: 11rem 1fr;
-  column-gap: 1.5rem;
-  row-gap: 0.375rem;
-  margin: 0.5rem 0 1rem;
-}
-details.grace-fold .fixed-words-list dt,
-details.grace-fold .fixed-words-list dd {
-  margin: 0;
-  padding: 0;
-}
-details.grace-fold .fixed-words-list dt {
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-weight: 600;
-}
-@media (max-width: 40rem) {
-  details.grace-fold .fixed-words-list {
-    grid-template-columns: 1fr;
-    row-gap: 0;
-  }
-  details.grace-fold .fixed-words-list dd {
-    margin-bottom: 0.5rem;
-  }
 }
