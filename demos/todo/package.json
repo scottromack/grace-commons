@@ -9,7 +9,7 @@
     "test:memory": "GRACE_STORE=memory tsx --import ./store/swap.mjs --test --test-concurrency=1 task/task.test.ts list/list.test.ts event-log/event-log.test.ts ordering/ordering.test.ts permissions/permissions.test.ts session/session.test.ts actor-identity/actor-identity.test.ts profile/profile.test.ts credential/credential.test.ts notification/notification.test.ts assignment/assignment.test.ts invitation/invitation.test.ts erasure-tombstone/erasure-tombstone.test.ts store/store.test.ts store/runner.test.ts store/app-runner.test.ts app/app.test.ts store/proof/prove.test.ts",
     "test:xtdb": "GRACE_STORE=xtdb tsx --import ./store/swap.mjs --test --test-concurrency=1 task/task.test.ts list/list.test.ts event-log/event-log.test.ts ordering/ordering.test.ts permissions/permissions.test.ts session/session.test.ts actor-identity/actor-identity.test.ts profile/profile.test.ts credential/credential.test.ts notification/notification.test.ts assignment/assignment.test.ts invitation/invitation.test.ts erasure-tombstone/erasure-tombstone.test.ts store/store.test.ts store/runner.test.ts store/app-runner.test.ts app/app.test.ts store/proof/prove.test.ts",
     "screen:css": "tailwindcss -i screen/screen.css -o screen/screen.built.css --minify",
-    "screen": "npm run screen:css && bun screen/serve.ts"
+    "screen": "npm run screen:css && GRACE_DEMO=1 bun screen/serve.ts"
   },
   "dependencies": {
     "@bigskysoftware/paxi-js": "0.0.1",

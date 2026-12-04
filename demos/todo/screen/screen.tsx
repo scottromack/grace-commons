@@ -1,47 +1,52 @@
-// ai-built: the list page rendered thin (screen.sdd): plain HTML from Hono's own JSX on the backend, Task and List
-// read through the runner, a change shown only in the reply that follows its commit. No React anywhere.
+// ai-built: the to-do app's 1.0 pages rendered thin (screen.sdd): plain HTML from Hono's own JSX on the backend, every
+// page calling the app's actions (../app/app.ts, `act`) and nothing else, each change shown only in the reply that follows
+// its commit. Built to assets/design/design.md and sketch-todo-1.0.md (Scott, 2026-12-03 to 2026-12-04). No React.
 import { Hono } from "hono";
 import type { Context } from "hono";
 import type { Child } from "hono/jsx";
-import * as taskService from "../task/gen/task_service.js";
-import * as taskStore from "../task/gen/task_store.js";
-import * as listService from "../list/gen/list_service.js";
-import * as listStore from "../list/gen/list_store.js";
-import { rt } from "../runtime/runtime.js";
-import { run, type Atom, type Deps, type Outcome } from "../store/runner.js";
+import { deleteCookie, getCookie, setCookie } from "hono/cookie";
+import { act } from "../app/app.js";
+import type { Mail } from "../app/host.js";
+import type { Deps, Outcome } from "../store/runner.js";
 import type { Store } from "../store/store.js";
 
-export const task: Atom = { service: taskService as any, ...taskStore, rt, journal: "tasks_journal" };
-export const list: Atom = { service: listService as any, ...listStore, rt, journal: "lists_journal" };
+/** The store, the seam's clock and ids, and the mail transport: what the app hands it once an action commits (App
+ *  answer 19), with the address the link opens. The deployment's transport sends it; a test's keeps it. */
+export type Screen = { store: Store; deps: () => Deps; mail?: (m: Mail, link: string) => void; secure?: boolean };
 
-/** The person the screen acts for. Sign-in is the app's own action (unit `build: the to-do app's actions, a first
- *  slice`), so this trial names one person and calls the atoms' actions directly. */
-export const PERSON = "you";
+/** The cookie that carries the session the app's actions are called with (App answer 1): what Session's Validate takes,
+ *  as the slices' tests hand it. HttpOnly, SameSite Lax, so no other site's page can post with it. */
+export const COOKIE = "todo_session";
 
-// shadcn/ui's class recipes (new-york, Tailwind v4), copied down for the static pieces this page needs.
+// shadcn/ui's class recipes (new-york, Tailwind v4), copied down for the static pieces these pages need.
 const ui = {
-  button: "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] touch-manipulation",
+  button: "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] touch-manipulation cursor-pointer",
   primary: "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 h-9 px-4 py-2",
   destructive: "bg-destructive text-white shadow-xs hover:bg-destructive/90 h-9 px-4 py-2",
   outline: "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 h-9 px-4 py-2",
+  ghost: "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 h-9 px-3",
   ghostIcon: "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 size-11",
+  link: "underline-offset-4 hover:underline text-foreground font-medium rounded-sm outline-none focus-visible:ring-ring/50 focus-visible:ring-[3px]",
   // Checkbox's box, drawn inside a 44px button (the touch target): its focus and off variants read the button
   // (group-), and data-state sits on the box as Radix puts it on the Indicator.
-  checkTarget: "group inline-flex size-11 shrink-0 items-center justify-center rounded-md outline-none touch-manipulation disabled:cursor-not-allowed",
+  checkTarget: "group inline-flex size-11 shrink-0 items-center justify-center rounded-md outline-none touch-manipulation disabled:cursor-not-allowed cursor-pointer",
   checkbox: "border-input dark:bg-input/30 data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground dark:data-[state=checked]:bg-primary data-[state=checked]:border-primary group-focus-visible:border-ring group-focus-visible:ring-ring/50 group-focus-visible:ring-[3px] flex items-center justify-center size-4 shrink-0 rounded-[4px] border shadow-xs transition-shadow group-disabled:opacity-50",
   input: "placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground dark:bg-input/30 border-input h-9 w-full min-w-0 rounded-md border bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 md:text-sm focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive touch-manipulation",
+  label: "flex items-center gap-2 text-sm leading-none font-medium select-none",
   card: "bg-card text-card-foreground flex flex-col gap-6 rounded-xl border py-6 shadow-sm",
   cardHeader: "grid auto-rows-min items-start gap-1.5 px-6",
   cardTitle: "leading-none font-semibold",
+  cardDescription: "text-muted-foreground text-sm",
   cardContent: "px-6",
-  item: "flex items-center gap-1 rounded-md border border-border p-1 text-sm transition-colors",
+  // a menu's panel, from a details' summary (DropdownMenu's look, opened with no script)
+  menu: "absolute right-0 top-full z-10 mt-1 grid min-w-40 gap-0.5 rounded-md border bg-card p-1 text-card-foreground shadow-md",
+  menuItem: "flex w-full items-center rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent focus-visible:bg-accent cursor-pointer text-left",
   // the X where the device hovers: shown while its row is hovered or holds focus (Tailwind's group-hover is itself
   // under @media (hover: hover)); always shown where the device does not hover
   hoverShown: "[@media(hover:hover)]:opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100",
 };
 
-/** What a refusal says (Execution Contract: a failure says what happened and what to do next). The first is the one
- *  Scott named (2026-11-30 3:28 PM Central). */
+/** What a refusal says (Execution Contract: a failure says what happened and what to do next). */
 const SAID: Record<string, string> = {
   notPending: "Task already completed",
   notDone: "Task already open",
@@ -49,112 +54,49 @@ const SAID: Record<string, string> = {
   notKnown: "That task is gone. The list shows what is there now.",
   notRemoved: "That task is already back.",
   invalidDescription: "A task needs a few words, and no more than the cap. Write it again.",
+  invalidNote: "That note is longer than the cap. Shorten it.",
+  invalidName: "That name is longer than the cap. Shorten it.",
   invalidListId: "That list is not there. Go back to your lists.",
   notEditable: "That task can no longer change.",
-  stateUnavailable: "The list could not be read just now. Try again in a moment.",
+  denied: "That list is not yours. Your lists are below.",
+  invalidRequest: "That was not done. Try again.",
+  stateUnavailable: "That could not be read just now. Try again in a moment.",
   storageFailure: "That was not saved. Try again in a moment.",
   noAnswer: "No connection. That was not saved.",
 };
 const said = (tag: string | undefined) => (tag ? SAID[tag] ?? "That was not done. Try again." : undefined);
+const refusalOf = (o: Outcome) => (o.tag === "left" ? o.value.tag : o.tag === "noAnswer" ? "noAnswer" : undefined);
+const answerOf = (o: Outcome): any => (o.tag === "right" ? o.value.answer : undefined);
+const fx = (c: Context) => c.req.header("FX-Request") === "true";
 
-export type Screen = { store: Store; deps: () => Deps };
+/** The wrapper-div rule (Scott, 2026-11-30 11:01 AM Central): a div in a template carries `why="..."`, its reason,
+ *  in the source; the reason is left out of what the browser is sent. */
+export const stripWhy = (html: string) => html.replace(/(<div\b[^>]*?)\s+why="[^"]*"/g, "$1");
 
-/** What a reply shows besides the read (screen.sdd): the task a delete just removed, whose "Task removed" and Undo
- *  this reply alone renders, and the task Undo just brought back, whose checkbox takes focus. The request says it
- *  (with no script, the redirect after the post); the server keeps nothing between requests, and no clock. */
-type Shown = { removed?: string; restored?: string };
-const shown = (c: Context): Shown => ({ removed: c.req.query("removed") || undefined, restored: c.req.query("restored") || undefined });
-
-/** The tasks piece: the one handler that renders a read of the list's tasks, alone or inside the whole page. It
- *  carries the list it shows (data-list), so a later push need only name a list for the page to ask again. A removed
- *  task's notice shows only where the reply names the task and the task is the list's and removed (Read Task answers
- *  a removed task too), so a stale or foreign name shows nothing. */
-async function tasksPiece(s: Screen, listId: string, message?: string, show: Shown = {}) {
-  const out = await run(s.store, task, s.deps(), "read", [listId, ""]);
-  const message2 = out.tag === "right" ? message : said(refusalOf(out));
-  const tasks: any[] = out.tag === "right" ? out.value.answer : [];
-  const id = `tasks-${listId}`;
-  let removed: any;
-  if (show.removed) {
-    const r = await run(s.store, task, s.deps(), "readTask", [show.removed]);
-    const t = r.tag === "right" ? r.value.answer : undefined;
-    if (t && t.listId === listId && t.removedAt?.tag === "given") removed = t;
+/** A blank list name takes the next free letter: List A, then List B (design.md; Scott, 2026-12-03 4:16 PM Central). */
+export function nextFreeName(names: string[]): string {
+  const taken = new Set(names);
+  for (let n = 1; ; n++) {
+    let s = "", k = n;
+    while (k > 0) { s = String.fromCharCode(65 + ((k - 1) % 26)) + s; k = Math.floor((k - 1) / 26); }
+    if (!taken.has(`List ${s}`)) return `List ${s}`;
   }
-  return (
-    <section id={id} data-list={listId} aria-label="Tasks" class={ui.card}>
-      <form class={`${ui.cardHeader} grid-cols-[1fr_auto] gap-2`} method="post" action={`/lists/${listId}/tasks`}
-            fx-action={`/lists/${listId}/tasks`} fx-method="post" fx-target={`#${id}`}>
-        <label class="sr-only" for={`add-${listId}`}>New task</label>
-        <input id={`add-${listId}`} name="description" class={ui.input} placeholder="Add a task" autocomplete="off" required />
-        <button class={`${ui.button} ${ui.primary}`}>Add</button>
-      </form>
-      <p role="status" class={`${ui.cardContent} text-sm ${message2 ? "text-destructive" : "sr-only"}`}>{message2 ?? (removed ? "Task removed" : "")}</p>
-      {removed ? <Removed t={removed} listId={listId} piece={id} /> : ""}
-      {tasks.length === 0 ? <p class={`${ui.cardContent} text-muted-foreground text-sm`}>Nothing to do yet.</p> : (
-        <ol class={`${ui.cardContent} grid gap-2`}>
-          {tasks.map((t) => <TaskItem t={t} listId={listId} piece={id} refocus={t.taskId === show.restored} />)}
-        </ol>
-      )}
-    </section>
-  );
 }
 
-/** A removed task's notice: "Task removed" and an Undo that posts Restore (a form, so it works with no script). Undo
- *  takes focus, since the X that had it went with its row. The words are said once to a screen reader, by the status
- *  line above; here they are for the eye. */
-function Removed({ t, listId, piece }: { t: any; listId: string; piece: string }) {
-  return (
-    <form id={`removed-${t.taskId}`} class={`${ui.cardContent} flex items-center justify-between gap-2 text-sm`}
-          method="post" action={`/tasks/${t.taskId}/restore?list=${listId}`}
-          fx-action={`/tasks/${t.taskId}/restore?list=${listId}`} fx-method="post" fx-target={`#${piece}`} fx-swap="morph">
-      <span aria-hidden="true">Task removed</span>
-      <button id={`undo-${t.taskId}`} class={`${ui.button} ${ui.outline}`} aria-label={`Undo remove: ${t.description}`} autofocus>Undo</button>
-    </form>
-  );
-}
+// ---------------------------------------------------------------------------------------------------------------------
+// The frame
 
-/** A task's row (its id, and its checkbox's and X's, built from its task id: screen.sdd, the island rule; a row's
- *  change morphs the piece in, so the person keeps their place): a checkbox, the task's words, an X, and nothing else
- *  (Scott, 2026-12-01 8:17 PM Central: "Usually a checkbox and X"). The checkbox is its form's own button, so it works
- *  with no script: Complete for a pending task, Reopen for a done one (Scott, 2026-12-01 8:26 PM Central: "of course,
- *  all ui stuff is undoable"). The X posts Delete at once, since Undo brings the task back (Scott, 2026-12-01 8:55 PM
- *  Central: "Yes — make the remove action undoable"); where the device hovers it shows while its row is hovered or holds
- *  focus. `refocus` marks the checkbox of the task Undo just brought back: focus goes to it. */
-function TaskItem({ t, listId, piece, refocus }: { t: any; listId: string; piece: string; refocus: boolean }) {
-  const done = t.state.tag === "done";
-  const state = done ? "checked" : "unchecked";
-  const verb = done ? "reopen" : "complete";
-  return (
-    <li id={`task-${t.taskId}`} class={`${ui.item} group/row`} data-task={t.taskId}>
-      <form method="post" action={`/tasks/${t.taskId}/${verb}?list=${listId}`}
-            fx-action={`/tasks/${t.taskId}/${verb}?list=${listId}`} fx-method="post" fx-target={`#${piece}`} fx-swap="morph">
-        <button id={`check-${t.taskId}`} role="checkbox" aria-checked={done ? "true" : "false"} aria-label={`${done ? "Reopen" : "Complete"}: ${t.description}`}
-                class={ui.checkTarget} autofocus={refocus}>
-          <span data-state={state} class={ui.checkbox} aria-hidden="true">
-            {done ? <svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg> : ""}
-          </span>
-        </button>
-      </form>
-      {t.note?.tag === "given" ? (
-        // the note under the words, in the same part of the row; a done task's words struck through, its note not
-        <span class="flex-1 min-w-0 break-words">
-          <span class={done ? "line-through text-muted-foreground" : ""}>{t.description}</span>
-          <span id={`note-${t.taskId}`} class="block text-sm text-muted-foreground">{t.note.value}</span>
-        </span>
-      ) : (
-        <span class={`flex-1 min-w-0 break-words${done ? " line-through text-muted-foreground" : ""}`}>{t.description}</span>
-      )}
-      <form method="post" action={`/tasks/${t.taskId}/delete?list=${listId}`}
-            fx-action={`/tasks/${t.taskId}/delete?list=${listId}`} fx-method="post" fx-target={`#${piece}`} fx-swap="morph">
-        <button id={`delete-${t.taskId}`} class={`${ui.button} ${ui.ghostIcon} ${ui.hoverShown}`} aria-label={`Delete: ${t.description}`}>
-          <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
-        </button>
-      </form>
-    </li>
-  );
-}
+const Icon = {
+  x: () => <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>,
+  check: () => <svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>,
+  plus: () => <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>,
+  dots: () => <svg viewBox="0 0 24 24" class="size-4" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.75" /><circle cx="12" cy="12" r="1.75" /><circle cx="19" cy="12" r="1.75" /></svg>,
+  chevron: () => <svg viewBox="0 0 24 24" class="size-4 transition-transform -rotate-90 group-open/list:rotate-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>,
+  down: () => <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>,
+  eye: () => <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>,
+};
 
-function Page({ title, children }: { title: string; children: Child }) {
+function Page({ title, scripts = true, children }: { title: string; scripts?: boolean; children: Child }) {
   return (
     <html lang="en">
       <head>
@@ -166,68 +108,577 @@ function Page({ title, children }: { title: string; children: Child }) {
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/icon-192.png" />
         <link rel="stylesheet" href="/screen.css" />
-        <script src="/fixi.js" defer></script>
-        <script src="/paxi.js" defer></script>
+        {scripts ? <script src="/fixi.js" defer></script> : ""}
+        {scripts ? <script src="/paxi.js" defer></script> : ""}
         <script src="/guard.js" defer></script>
       </head>
-      <body class="min-h-dvh bg-background text-foreground antialiased">
-        <main class="mx-auto grid max-w-xl gap-6 p-6">{children}</main>
-      </body>
+      <body class="min-h-dvh bg-background text-foreground antialiased">{children}</body>
     </html>
   );
 }
 
-const refusalOf = (o: Outcome) => (o.tag === "left" ? o.value.tag : o.tag === "noAnswer" ? "noAnswer" : undefined);
-const fx = (c: Context) => c.req.header("FX-Request") === "true";
+// ---------------------------------------------------------------------------------------------------------------------
+// Signed out: the gateway, the two request-link pages, the two pages an emailed link opens (sketch-todo-1.0.md, the
+// sign-in pages; the gateway on the kit's auth form 2 without its social buttons, Scott 2026-12-04 1:30 PM Central)
 
-/** The wrapper-div rule (Scott, 2026-11-30 11:01 AM Central): a div in a template carries `why="..."`, its reason,
- *  in the source; the reason is left out of what the browser is sent. */
-export const stripWhy = (html: string) => html.replace(/(<div\b[^>]*?)\s+why="[^"]*"/g, "$1");
+/** One centred card, the kit's auth form 2: a title, one line under it, the fields, the button. */
+function AuthCard({ id, title, line, children, below }: { id: string; title: string; line: string; children: Child; below?: Child }) {
+  return (
+    <main class="grid min-h-dvh place-items-center p-4">
+      <section id={id} class={`${ui.card} w-full max-w-sm`} aria-labelledby={`${id}-title`}>
+        <header class={`${ui.cardHeader} text-center`}>
+          <h1 id={`${id}-title`} class="text-2xl font-semibold tracking-tight">{title}</h1>
+          <p class={ui.cardDescription}>{line}</p>
+        </header>
+        <section class={`${ui.cardContent} grid gap-4`} aria-label={title}>{children}</section>
+        {below ? <footer class={`${ui.cardContent} flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground`}>{below}</footer> : ""}
+      </section>
+    </main>
+  );
+}
+
+/** A password field with its show/hide eye (G's review, Scott 2026-12-04 12:53 PM Central: the eye replaces a confirm
+ *  field). The eye is the page script's: with no script it stays hidden and the field works as any password field. */
+function PasswordField({ id, name, autocomplete, autofocus, label = "Password" }:
+  { id: string; name: string; autocomplete: string; autofocus?: boolean; label?: string }) {
+  return (
+    <p class="grid gap-2">
+      <label class={ui.label} for={id}>{label}</label>
+      <span class="relative block">
+        <input id={id} name={name} type="password" class={`${ui.input} pr-11`} autocomplete={autocomplete} autofocus={autofocus} value="" />
+        <button type="button" id={`${id}-eye`} data-eye={id} hidden aria-pressed="false" aria-label="Show password"
+                class={`${ui.button} ${ui.ghost} absolute inset-y-0 right-0 h-9 px-3 text-muted-foreground`}>{Icon.eye()}</button>
+      </span>
+    </p>
+  );
+}
+
+const EmailField = ({ value, autofocus }: { value: string; autofocus?: boolean }) => (
+  <p class="grid gap-2">
+    <label class={ui.label} for="email">Email</label>
+    <input id="email" name="email" type="email" class={ui.input} autocomplete="username" value={value} autofocus={autofocus} />
+  </p>
+);
+
+/** A message beside the control that caused it (design.md), announced. */
+const Said = ({ id, text, good }: { id: string; text?: string; good?: boolean }) => (
+  <p id={id} role="status" class={`text-sm ${text ? (good ? "text-muted-foreground" : "text-destructive") : "sr-only"}`}>{text ?? ""}</p>
+);
+
+/** The form of a signed-out page: plain post with no script; with script, fixi swaps the card's answer in, and a
+ *  success the page leaves says where to go (FX-Location, which the guard follows). */
+const authForm = (action: string, card: string) =>
+  ({ method: "post", action, "fx-action": action, "fx-method": "post", "fx-target": `#${card}`, "fx-swap": "outerHTML", novalidate: true, class: "grid gap-4" });
+
+function Gateway({ email = "", message, next = "/lists" }: { email?: string; message?: string; next?: string }) {
+  return (
+    <AuthCard id="signin" title="Todo" line="Sign in with your email and password." below={<>
+      <a class={ui.link} href="/reset">Forgot password?</a>
+      <span>New here? <a class={ui.link} href="/signup">Sign up</a></span>
+    </>}>
+      <form {...authForm("/signin", "signin")}>
+        <input type="hidden" name="next" value={next} />
+        <EmailField value={email} autofocus={!email} />
+        <PasswordField id="password" name="password" autocomplete="current-password" autofocus={!!email} />
+        <button id="signin-go" class={`${ui.button} ${ui.primary} w-full`}>Sign in</button>
+        <Said id="signin-said" text={message} />
+      </form>
+    </AuthCard>
+  );
+}
+
+/** Sign up and Forgot password: one page, one field, one button; the same words whether or not the address has an
+ *  account (App answer 5). */
+function RequestLink({ kind, email = "", message, sent }: { kind: "signup" | "reset"; email?: string; message?: string; sent?: boolean }) {
+  const title = kind === "signup" ? "Create your account" : "Reset your password";
+  const line = kind === "signup" ? "Enter your email and we will send you a link to set your password."
+    : "Enter your email and we will send you a link to choose a new password.";
+  return (
+    <AuthCard id={kind} title={title} line={line} below={<a class={ui.link} href="/signin">← Back to sign in</a>}>
+      <form {...authForm(`/${kind}`, kind)}>
+        <EmailField value={email} autofocus />
+        <button id={`${kind}-go`} class={`${ui.button} ${ui.primary} w-full`}>Email me a link</button>
+        <Said id={`${kind}-said`} text={sent ? "Check your email for a link." : message} good={sent} />
+      </form>
+    </AuthCard>
+  );
+}
+
+/** The page an emailed link opens: it stands alone, no menu (design.md). The link's actor id, token and email ride in
+ *  the form as the link gave them. */
+function SetPassword({ kind, link, message, expired }: { kind: "signup" | "reset"; link: Link; message?: string; expired?: boolean }) {
+  const id = `${kind}-finish`;
+  return (
+    <AuthCard id={id} title={kind === "signup" ? "Set your password" : "Choose a new password"}
+              line={kind === "signup" ? `For ${link.email}.` : `For ${link.email}. Every other session of yours ends.`}>
+      <form {...authForm(`/${kind}/finish`, id)}>
+        <input type="hidden" name="a" value={link.actorId} />
+        <input type="hidden" name="t" value={link.token} />
+        <input type="hidden" name="e" value={link.email} />
+        <PasswordField id="password" name="password" autocomplete="new-password" autofocus label={kind === "signup" ? "Password" : "New password"} />
+        <button id={`${id}-go`} class={`${ui.button} ${ui.primary} w-full`}>Save and sign in</button>
+        {expired
+          ? <p id={`${id}-said`} role="status" class="text-sm text-destructive">This link has expired. <a class={ui.link} href={`/${kind}`}>Get a new one.</a></p>
+          : <Said id={`${id}-said`} text={message} />}
+      </form>
+    </AuthCard>
+  );
+}
+type Link = { actorId: string; token: string; email: string };
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Signed in: the main page, every list on it, each one collapsible (sketch-todo-1.0.md, the main page)
+
+/** What a reply shows besides the reads (screen.sdd): which list's name is being changed, which task is being
+ *  edited, which list's delete asks first, the task a delete just removed (its "Task removed." and Undo), the control
+ *  that takes focus, and a refusal's words on the list that met it. The request says it (with no script, the redirect
+ *  after the post); the server keeps nothing between requests, and no clock. */
+type Shown = { rename?: string; edit?: string; confirm?: string; removed?: string; focus?: string; said?: string; on?: string };
+const shown = (c: Context): Shown => {
+  const q = (k: string) => c.req.query(k) || undefined;
+  return { rename: q("rename"), edit: q("edit"), confirm: q("confirm"), removed: q("removed"), focus: q("focus"), said: q("said"), on: q("on") };
+};
+/** The fragment a page loaded with no script opens at: none where the page marks a control autofocus, since a browser
+ *  skips autofocus on a page whose address names a fragment (HTML, the autofocus candidates' flush). */
+const at = (s: Shown, hash: string) => (s.focus || s.removed || s.rename || s.edit || s.confirm ? "" : hash);
+const query = (s: Shown) => {
+  const p = new URLSearchParams(Object.entries(s).filter(([, v]) => v) as [string, string][]).toString();
+  return p ? `?${p}` : "";
+};
+
+type ListMeta = { listId: string; name: string; pendingTaskCount: number };
+
+/** The lists piece: every list read my lists answers, in its order, each list's card from its own handler. */
+async function listsPiece(s: Screen, session: string, show: Shown) {
+  const out = await act(s.store, s.deps(), "read my lists", session, {});
+  if (refusalOf(out) === "invalid") return null;
+  const lists: ListMeta[] = answerOf(out) ?? [];
+  const message = out.tag === "right" ? (show.on === "lists" ? said(show.said) : undefined) : said(refusalOf(out));
+  const confirming = lists.find((l) => l.listId === show.confirm);
+  const cards = [];
+  for (const l of lists) cards.push(await listCard(s, session, l, show, !!confirming));
+  return (
+    <section id="lists" aria-label="Your lists" class="grid gap-4">
+      <Said id="lists-said" text={message} />
+      {lists.length === 0 ? <p class="text-muted-foreground text-sm">No lists yet. Make one with New list.</p> : ""}
+      {cards}
+      {confirming ? <ConfirmDelete l={confirming} /> : ""}
+    </section>
+  );
+}
+
+/** One list's card, an island of its own (`list-<list id>`): read list's tasks under the list's name, its open count
+ *  and progress ring, its menu and its add field. */
+async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, inert = false) {
+  const out = await act(s.store, s.deps(), "read list", session, { "list id": l.listId });
+  const tasks: any[] = answerOf(out) ?? [];
+  const mine = show.on === l.listId;
+  const message = out.tag === "right" ? (mine ? said(show.said) : undefined) : said(refusalOf(out));
+  const id = `list-${l.listId}`;
+  // the task a delete just removed: the one the reply names that read list no longer shows (read list answers no
+  // removed task); Restore answers what it is (App check 17), so a stale name's Undo says so
+  const removed = show.removed && out.tag === "right" && !tasks.some((t) => t.taskId === show.removed) ? { taskId: show.removed } : undefined;
+  const done = tasks.filter((t) => t.state.tag === "done").length;
+  const renaming = show.rename === l.listId;
+  const rows = (
+    <ol id={`tasks-${l.listId}`} class="grid gap-1 px-2">
+      {tasks.map((t) => show.edit === t.taskId
+        ? <EditRow t={t} listId={l.listId} />
+        : <TaskRow t={t} listId={l.listId} focus={show.focus === `check-${t.taskId}`} />)}
+    </ol>
+  );
+  return (
+    <section id={id} data-list={l.listId} aria-labelledby={`name-${l.listId}`} inert={inert}
+             class="relative rounded-xl border bg-card text-card-foreground shadow-sm">
+      {renaming ? (
+        <>
+          <form id={`rename-${l.listId}`} method="post" action={`/lists/${l.listId}/rename`} class="flex items-center gap-2 p-2 pl-4"
+                fx-action={`/lists/${l.listId}/rename`} fx-method="post" fx-target={`#${id}`} fx-swap="morph">
+            <label class="sr-only" for={`name-input-${l.listId}`}>List name</label>
+            <input id={`name-input-${l.listId}`} name="name" class={ui.input} value={l.name} autofocus autocomplete="off" />
+            <button id={`rename-go-${l.listId}`} class={`${ui.button} ${ui.primary}`}>Save</button>
+            <a id={`rename-cancel-${l.listId}`} class={`${ui.button} ${ui.ghost}`} href={`/lists#${id}`}
+               fx-action={`/lists/${l.listId}/card`} fx-method="get" fx-target={`#${id}`} fx-swap="morph">Cancel</a>
+          </form>
+          <h2 id={`name-${l.listId}`} class="sr-only">{l.name}</h2>
+          <Said id={`said-${l.listId}`} text={message} />
+          <section class="pb-2" aria-label="Tasks">{rows}</section>
+        </>
+      ) : (
+        <details id={`open-${l.listId}`} open class="group/list">
+          <summary class="flex cursor-pointer list-none items-center gap-3 rounded-xl py-3 pl-4 pr-28 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+            <Ring done={done} total={tasks.length} />
+            <h2 id={`name-${l.listId}`} class="min-w-0 truncate font-semibold">{l.name}</h2>
+            <span id={`count-${l.listId}`} class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-medium text-primary-foreground tabular-nums"
+                  aria-label={`${l.pendingTaskCount} open`} title={`${l.pendingTaskCount} open`}>{l.pendingTaskCount}</span>
+            {Icon.chevron()}
+          </summary>
+          <Said id={`said-${l.listId}`} text={message} />
+          {rows}
+          <form id={`add-form-${l.listId}`} class="px-4 pt-2 pb-4" method="post" action={`/lists/${l.listId}/tasks`}
+                fx-action={`/lists/${l.listId}/tasks`} fx-method="post" fx-target={`#${id}`} fx-swap="outerHTML">
+            <input id={`add-${l.listId}`} name="description" class={ui.input} placeholder="Add a task…" autocomplete="off"
+                   aria-label={`Add a task to ${l.name}`} autofocus={show.focus === `add-${l.listId}`} />
+          </form>
+        </details>
+      )}
+      {renaming ? "" : (
+        <div why="the list's menu and its add jump sit over the summary's row, outside the summary, so a tap on them never opens or closes the list"
+             class="absolute right-2 top-1.5 flex items-center">
+          <details id={`menu-${l.listId}`} class="relative">
+            <summary class={`${ui.button} ${ui.ghostIcon} list-none [&::-webkit-details-marker]:hidden`} aria-label={`List actions: ${l.name}`}>{Icon.dots()}</summary>
+            <menu class={ui.menu}>
+              <li><a id={`rename-${l.listId}-go`} class={ui.menuItem} href={`/lists?rename=${l.listId}`}
+                     fx-action={`/lists/${l.listId}/card?rename=${l.listId}`} fx-method="get" fx-target={`#${id}`} fx-swap="morph">Rename</a></li>
+              <li><a id={`delete-${l.listId}`} class={`${ui.menuItem} text-destructive`} href={`/lists?confirm=${l.listId}`}
+                     fx-action={`/lists/piece?confirm=${l.listId}`} fx-method="get" fx-target="#lists" fx-swap="morph">Delete</a></li>
+            </menu>
+          </details>
+          <label for={`add-${l.listId}`} id={`jump-${l.listId}`} class={`${ui.button} ${ui.ghostIcon}`} title="Add a task" aria-hidden="true">{Icon.plus()}</label>
+        </div>
+      )}
+      {removed ? <Removed t={removed} listId={l.listId} /> : ""}
+    </section>
+  );
+}
+
+/** The list's progress ring: it fills as its tasks are done (sketch-todo-1.0.md: ○, "his session's reading of his ○"),
+ *  of the tasks read list shows. For the eye only: the count beside it says the open number. */
+function Ring({ done, total }: { done: number; total: number }) {
+  const c = 2 * Math.PI * 8, part = total ? (done / total) * c : 0;
+  return (
+    <svg viewBox="0 0 20 20" class="size-5 shrink-0 -rotate-90" aria-hidden="true">
+      <circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2" class="text-border" />
+      {done ? <circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                      class="text-primary" stroke-dasharray={`${part.toFixed(2)} ${c.toFixed(2)}`} /> : ""}
+    </svg>
+  );
+}
+
+/** A task's row (its id, and its checkbox's and X's, built from its task id: the island rule): a checkbox, the task's
+ *  words and its note, an X. The words are the way to edit the task (sketch-todo-1.0.md: "clicking the text edits it and
+ *  its note"): a link with no script, a redraw of the card with it. */
+function TaskRow({ t, listId, focus }: { t: any; listId: string; focus: boolean }) {
+  const done = t.state.tag === "done";
+  const verb = done ? "reopen" : "complete";
+  const card = `#list-${listId}`;
+  return (
+    <li id={`task-${t.taskId}`} class="group/row flex items-center gap-1 rounded-md text-sm" data-task={t.taskId}>
+      <form method="post" action={`/tasks/${t.taskId}/${verb}?list=${listId}`}
+            fx-action={`/tasks/${t.taskId}/${verb}?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
+        <button id={`check-${t.taskId}`} role="checkbox" aria-checked={done ? "true" : "false"} aria-label={`${done ? "Reopen" : "Complete"}: ${t.description}`}
+                class={ui.checkTarget} autofocus={focus}>
+          <span data-state={done ? "checked" : "unchecked"} class={ui.checkbox} aria-hidden="true">{done ? Icon.check() : ""}</span>
+        </button>
+      </form>
+      <a id={`words-${t.taskId}`} href={`/lists?edit=${t.taskId}`} aria-label={`Edit: ${t.description}`}
+         fx-action={`/lists/${listId}/card?edit=${t.taskId}`} fx-method="get" fx-target={card} fx-swap="morph"
+         class="min-w-0 flex-1 break-words rounded-sm py-2 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 cursor-text">
+        <span class={done ? "line-through text-muted-foreground" : ""}>{t.description}</span>
+        {t.note?.tag === "given" ? <span id={`note-${t.taskId}`} class="block text-sm text-muted-foreground">{t.note.value}</span> : ""}
+      </a>
+      <form method="post" action={`/tasks/${t.taskId}/delete?list=${listId}`}
+            fx-action={`/tasks/${t.taskId}/delete?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
+        <button id={`delete-${t.taskId}`} class={`${ui.button} ${ui.ghostIcon} ${ui.hoverShown}`} aria-label={`Delete: ${t.description}`}>{Icon.x()}</button>
+      </form>
+    </li>
+  );
+}
+
+/** A task's row while it is edited: its words and its note, Save and Cancel (edit task). */
+function EditRow({ t, listId }: { t: any; listId: string }) {
+  const card = `#list-${listId}`;
+  return (
+    <li id={`task-${t.taskId}`} class="rounded-md border p-2 text-sm" data-task={t.taskId}>
+      <form id={`edit-${t.taskId}`} method="post" action={`/tasks/${t.taskId}/edit?list=${listId}`} class="grid gap-2"
+            fx-action={`/tasks/${t.taskId}/edit?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
+        <label class="sr-only" for={`edit-words-${t.taskId}`}>Task</label>
+        <input id={`edit-words-${t.taskId}`} name="description" class={ui.input} value={t.description} autofocus autocomplete="off" />
+        <label class="sr-only" for={`edit-note-${t.taskId}`}>Note</label>
+        <input id={`edit-note-${t.taskId}`} name="note" class={ui.input} value={t.note?.tag === "given" ? t.note.value : ""} placeholder="Note" autocomplete="off" />
+        <p class="flex justify-end gap-2">
+          <a id={`edit-cancel-${t.taskId}`} class={`${ui.button} ${ui.ghost}`} href={`/lists#task-${t.taskId}`}
+             fx-action={`/lists/${listId}/card?focus=check-${t.taskId}`} fx-method="get" fx-target={card} fx-swap="morph">Cancel</a>
+          <button id={`edit-go-${t.taskId}`} class={`${ui.button} ${ui.primary}`}>Save</button>
+        </p>
+      </form>
+    </li>
+  );
+}
+
+/** "Task removed." with its Undo, a small toast (design.md: undo in a toast, not a confirm), posting Restore. Undo
+ *  takes focus, since the X that had it went with its row. */
+function Removed({ t, listId }: { t: { taskId: string }; listId: string }) {
+  return (
+    <form id={`removed-${t.taskId}`} method="post" action={`/tasks/${t.taskId}/restore?list=${listId}`}
+          fx-action={`/tasks/${t.taskId}/restore?list=${listId}`} fx-method="post" fx-target={`#list-${listId}`} fx-swap="morph"
+          class="fixed inset-x-0 bottom-6 z-20 mx-auto flex w-fit items-center gap-3 rounded-md border bg-card py-2 pl-4 pr-2 text-sm text-card-foreground shadow-lg">
+      <span role="status">Task removed.</span>
+      <button id={`undo-${t.taskId}`} class={`${ui.button} ${ui.ghost} h-8 font-semibold`} autofocus>Undo</button>
+    </form>
+  );
+}
+
+/** Delete list asks first: no action of the app brings a deleted list back, so it is the one confirm (design.md: a
+ *  confirm only where undo cannot exist). The server renders it open (eda06640's polarity): not modal, the lists
+ *  behind it inert, Cancel taking focus. */
+function ConfirmDelete({ l }: { l: ListMeta }) {
+  return (
+    <dialog id={`confirm-${l.listId}`} open aria-labelledby={`confirm-title-${l.listId}`}
+            class="fixed inset-0 z-30 m-auto grid h-fit w-[min(28rem,calc(100%-2rem))] gap-4 rounded-lg border bg-card p-6 text-card-foreground shadow-[0_0_0_100vmax_rgb(0_0_0/0.5)]">
+      <h2 id={`confirm-title-${l.listId}`} class="text-lg font-semibold">Delete {l.name}?</h2>
+      <p class="text-sm text-muted-foreground">The list and its tasks go for good. This cannot be undone.</p>
+      <footer class="flex justify-end gap-2">
+        <a id={`confirm-cancel-${l.listId}`} class={`${ui.button} ${ui.outline}`} href={`/lists#list-${l.listId}`} autofocus
+           fx-action="/lists/piece" fx-method="get" fx-target="#lists" fx-swap="morph">Cancel</a>
+        <form method="post" action={`/lists/${l.listId}/delete`}
+              fx-action={`/lists/${l.listId}/delete`} fx-method="post" fx-target="#lists" fx-swap="morph">
+          <button id={`confirm-go-${l.listId}`} class={`${ui.button} ${ui.destructive}`}>Delete list</button>
+        </form>
+      </footer>
+    </dialog>
+  );
+}
+
+/** The you menu (sketch: "your email, Change password, Sign out"). Change password reuses the reset flow (G's review):
+ *  its page asks for the email. No action of the app answers the caller's own email, so the menu does not show it. */
+const YouMenu = () => (
+  <details id="you" class="relative">
+    <summary class={`${ui.button} ${ui.ghost} list-none [&::-webkit-details-marker]:hidden`} aria-label="You">you {Icon.down()}</summary>
+    <menu class={ui.menu}>
+      <li><a id="you-password" class={ui.menuItem} href="/reset">Change password</a></li>
+      <li><form method="post" action="/signout"><button id="you-signout" class={ui.menuItem}>Sign out</button></form></li>
+    </menu>
+  </details>
+);
+
+function MainPage({ lists }: { lists: Child }) {
+  return (
+    <Page title="Todo">
+      <header class="mx-auto flex max-w-2xl items-center gap-2 px-4 pt-6 pb-4">
+        <h1 class="mr-auto text-xl font-semibold tracking-tight">Todo</h1>
+        <form method="post" action="/lists" fx-action="/lists" fx-method="post" fx-target="#lists" fx-swap="morph">
+          <button id="new-list" class={`${ui.button} ${ui.outline}`}>{Icon.plus()} New list</button>
+        </form>
+        <YouMenu />
+      </header>
+      <main class="mx-auto max-w-2xl px-4 pb-24">{lists}</main>
+    </Page>
+  );
+}
+
+function NotFound() {
+  return (
+    <Page title="Not here · Todo">
+      <AuthCard id="lost" title="That page is not here" line="The address may be old, or mistyped.">
+        <a id="lost-back" class={`${ui.button} ${ui.primary} w-full`} href="/lists" autofocus>Back to your lists</a>
+      </AuthCard>
+    </Page>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The handlers
 
 export function screen(s: Screen) {
   const app = new Hono();
   const html = async (c: Context, node: any, status = 200) =>
     c.html(stripWhy("<!doctype html>" + (await node).toString()), status as any);
   const piece = async (c: Context, node: any) => c.html(stripWhy((await node).toString()));
+  /** Where a success sends a page: a redirect with no script; with script, FX-Location, which the guard follows. */
+  const go = (c: Context, to: string) => (fx(c) ? c.body(null, 204, { "FX-Location": to }) : c.redirect(to, 303));
+  const sessionOf = (c: Context) => getCookie(c, COOKIE) ?? null;
+  const signIn = (c: Context, issued: any) =>
+    setCookie(c, COOKIE, issued.value.sessionTokenDigest, { httpOnly: true, sameSite: "Lax", path: "/", secure: !!s.secure });
+  const signedOut = (c: Context, next = "/lists") => {
+    deleteCookie(c, COOKIE, { path: "/" });
+    return fx(c) ? go(c, "/signin") : html(c, <Page title="Sign in · Todo"><Gateway next={next} /></Page>);
+  };
+  const safeNext = (n: unknown) => (typeof n === "string" && /^\/(?!\/)/.test(n) ? n : "/lists");
+  const formOf = async (c: Context) =>
+    /form/.test(c.req.header("content-type") ?? "") ? await c.req.formData() : new FormData();
+  const str = (f: FormData, k: string) => String(f.get(k) ?? "");
 
-  // the whole page: the list's name, and the tasks piece from its own handler
-  app.get("/lists/:listId", async (c) => {
-    const listId = c.req.param("listId");
-    const found = await run(s.store, list, s.deps(), "readList", [listId]);
-    const named = found.tag === "right" && found.value.answer.tag === "found" ? found.value.answer.value.name : null;
-    if (!named) return html(c, <Page title="Not found"><h1 class="text-xl font-semibold">That list is not there.</h1></Page>, 404);
-    return html(c, (
-      <Page title={named}>
-        <h1 class="text-2xl font-semibold tracking-tight">{named}</h1>
-        {await tasksPiece(s, listId, said(c.req.query("said")), shown(c))}
-      </Page>
-    ));
+  // `/` goes to the lists for a signed-in person and to sign in for anyone else
+  app.get("/", (c) => c.redirect(sessionOf(c) ? "/lists" : "/signin", 303));
+
+  // ---- signed out
+  app.get("/signin", (c) => html(c, <Page title="Sign in · Todo"><Gateway next={safeNext(c.req.query("next"))} /></Page>));
+  app.post("/signin", async (c) => {
+    const f = await formOf(c);
+    const email = str(f, "email").trim(), password = str(f, "password"), next = safeNext(f.get("next"));
+    const missing = !email && !password ? "Enter your email and password." : !email ? "Enter your email." : !password ? "Enter your password." : undefined;
+    let message = missing;
+    if (!missing) {
+      const out = await act(s.store, s.deps(), "sign in", null, { email, password });
+      if (out.tag === "right") { signIn(c, answerOf(out)); return go(c, next); }
+      message = refusalOf(out) === "failedVerification" ? "Wrong email or password." : said(refusalOf(out));
+    }
+    // after a refusal the email stays and the password blanks (Scott, 2026-12-04)
+    const card = <Gateway email={email} message={message} next={next} />;
+    return fx(c) ? piece(c, card) : html(c, <Page title="Sign in · Todo">{card}</Page>);
   });
 
-  // the tasks piece at its own address: alone for the page's own requests, inside the whole page otherwise
-  app.get("/lists/:listId/tasks", async (c) => {
-    const listId = c.req.param("listId");
-    return fx(c) ? piece(c, tasksPiece(s, listId)) : c.redirect(`/lists/${listId}`, 303);
-  });
-
-  // a change, then the piece read again: the reply shows only what the commit made (pessimistic). A delete's reply
-  // names the task it removed, for its Undo; Undo's names the task it brought back, for its checkbox's focus.
-  const change = (path: string, action: string, args: (c: Context, form: FormData) => unknown[], listOf: (c: Context) => string,
-                  shows?: "removed" | "restored") =>
-    app.post(path, async (c) => {
-      const form = /form/.test(c.req.header("content-type") ?? "") ? await c.req.formData() : new FormData();
-      const out = await run(s.store, task, s.deps(), action, args(c, form));
-      const listId = listOf(c);
-      const tag = refusalOf(out);
-      const show: Shown = !tag && shows ? { [shows]: c.req.param("taskId") } : {};
-      if (fx(c)) return piece(c, tasksPiece(s, listId, said(tag), show));
-      const query = tag ? `?said=${tag}` : shows && show[shows] ? `?${shows}=${show[shows]}` : "";
-      return c.redirect(`/lists/${listId}${query}`, 303);
+  for (const kind of ["signup", "reset"] as const) {
+    const title = kind === "signup" ? "Sign up · Todo" : "Reset password · Todo";
+    app.get(`/${kind}`, (c) => html(c, <Page title={title}><RequestLink kind={kind} /></Page>));
+    app.post(`/${kind}`, async (c) => {
+      const email = str(await formOf(c), "email").trim();
+      let card;
+      if (!email) card = <RequestLink kind={kind} message="Enter your email." />;
+      else {
+        let mail: Mail | undefined;
+        const out = await act(s.store, s.deps(), kind === "signup" ? "request sign up" : "request reset", null, { email }, (m) => { mail = m; });
+        if (out.tag === "right") {
+          if (mail) s.mail?.(mail, linkOf(c, mail));
+          card = <RequestLink kind={kind} email={email} sent />;
+        } else card = <RequestLink kind={kind} email={email}
+                                   message={refusalOf(out) === "invalidEmail" ? "Enter an email address, like name@example.com." : said(refusalOf(out))} />;
+      }
+      return fx(c) ? piece(c, card) : html(c, <Page title={title}>{card}</Page>);
     });
-  change("/lists/:listId/tasks", "add", (c, f) => [c.req.param("listId"), String(f.get("description") ?? ""), ""], (c) => c.req.param("listId"));
-  change("/tasks/:taskId/complete", "complete", (c) => [c.req.param("taskId"), PERSON], (c) => c.req.query("list") ?? "");
-  change("/tasks/:taskId/reopen", "reopen", (c) => [c.req.param("taskId")], (c) => c.req.query("list") ?? "");
-  change("/tasks/:taskId/delete", "delete", (c) => [c.req.param("taskId")], (c) => c.req.query("list") ?? "", "removed");
-  change("/tasks/:taskId/restore", "restore", (c) => [c.req.param("taskId")], (c) => c.req.query("list") ?? "", "restored");
+    const finishTitle = kind === "signup" ? "Set your password · Todo" : "Choose a new password · Todo";
+    app.get(`/${kind}/finish`, (c) => {
+      const link = { actorId: c.req.query("a") ?? "", token: c.req.query("t") ?? "", email: c.req.query("e") ?? "" };
+      return html(c, <Page title={finishTitle}><SetPassword kind={kind} link={link} /></Page>);
+    });
+    app.post(`/${kind}/finish`, async (c) => {
+      const f = await formOf(c);
+      const link = { actorId: str(f, "a"), token: str(f, "t"), email: str(f, "e") };
+      const password = str(f, "password");
+      let card;
+      if (!password) card = <SetPassword kind={kind} link={link} message="Enter a password." />;
+      else {
+        const base = { "actor id": link.actorId, "link token": link.token, email: link.email };
+        const out = kind === "signup"
+          ? await act(s.store, s.deps(), "finish sign up", null, { ...base, password })
+          : await act(s.store, s.deps(), "finish reset", null, { ...base, "new password": password });
+        if (out.tag === "right") {
+          // after setting a password you land signed in on the main page (G's review): finish sign up answers the
+          // session it issued (App answer 15); finish reset answers ok and ends every session, so sign in follows
+          const issued = kind === "signup" ? answerOf(out)
+            : answerOf(await act(s.store, s.deps(), "sign in", null, { email: link.email, password }));
+          if (issued?.tag === "issued") { signIn(c, issued); return go(c, "/lists"); }
+          return go(c, "/signin");
+        }
+        card = refusalOf(out) === "failedVerification" || refusalOf(out) === "notKnown"
+          ? <SetPassword kind={kind} link={link} expired /> : <SetPassword kind={kind} link={link} message={said(refusalOf(out))} />;
+      }
+      return fx(c) ? piece(c, card) : html(c, <Page title={finishTitle}>{card}</Page>);
+    });
+  }
+
+  app.post("/signout", async (c) => {
+    const session = sessionOf(c);
+    if (session) await act(s.store, s.deps(), "sign out", session, {});
+    deleteCookie(c, COOKIE, { path: "/" });
+    return go(c, "/signin");
+  });
+
+  // ---- signed in: the main page, its lists piece, a list's card
+  app.get("/lists", async (c) => {
+    const session = sessionOf(c);
+    if (!session) return signedOut(c);
+    const lists = await listsPiece(s, session, shown(c));
+    if (!lists) return signedOut(c);
+    return html(c, <MainPage lists={lists} />);
+  });
+  app.get("/lists/piece", async (c) => {
+    const session = sessionOf(c);
+    const lists = session ? await listsPiece(s, session, shown(c)) : null;
+    if (!lists) return signedOut(c);
+    return fx(c) ? piece(c, lists) : c.redirect(`/lists${query(shown(c))}`, 303);
+  });
+  // a list's own address opens the main page at that list
+  app.get("/lists/:listId", (c) => c.redirect(`/lists#list-${c.req.param("listId")}`, 303));
+
+  /** One list's card at its own address: the reads for it (read my lists for its name and open count, read list for
+   *  its tasks), alone for the page's own requests, the whole page otherwise. */
+  const card = async (c: Context, session: string, listId: string, show: Shown) => {
+    const out = await act(s.store, s.deps(), "read my lists", session, {});
+    if (refusalOf(out) === "invalid") return signedOut(c);
+    const l = (answerOf(out) ?? []).find((x: ListMeta) => x.listId === listId);
+    // a list gone or not the caller's: the lists piece, which says so
+    if (!l) return fx(c) ? piece(c, listsPiece(s, session, { said: "invalidListId", on: "lists" }))
+                         : c.redirect(`/lists?said=invalidListId&on=lists`, 303);
+    return fx(c) ? piece(c, listCard(s, session, l, show)) : c.redirect(`/lists${query(show)}${at(show, `#list-${listId}`)}`, 303);
+  };
+  app.get("/lists/:listId/card", async (c) => {
+    const session = sessionOf(c);
+    if (!session) return signedOut(c);
+    return card(c, session, c.req.param("listId"), shown(c));
+  });
+
+  // make list: a blank name takes the next free letter; the new list's add field takes focus
+  app.post("/lists", async (c) => {
+    const session = sessionOf(c);
+    if (!session) return signedOut(c);
+    let name = str(await formOf(c), "name").trim();
+    if (!name) name = nextFreeName((answerOf(await act(s.store, s.deps(), "read my lists", session, {})) ?? []).map((l: ListMeta) => l.name));
+    const out = await act(s.store, s.deps(), "make list", session, { name });
+    if (refusalOf(out) === "invalid") return signedOut(c);
+    const show: Shown = out.tag === "right" ? { focus: `add-${answerOf(out)}` } : { said: refusalOf(out), on: "lists" };
+    if (fx(c)) return piece(c, listsPiece(s, session, show));
+    return c.redirect(`/lists${query(show)}`, 303);
+  });
+
+  // rename list: a blank name takes the next free letter, as a new list's does
+  app.post("/lists/:listId/rename", async (c) => {
+    const session = sessionOf(c);
+    if (!session) return signedOut(c);
+    const listId = c.req.param("listId");
+    let name = str(await formOf(c), "name").trim();
+    const mine: ListMeta[] = answerOf(await act(s.store, s.deps(), "read my lists", session, {})) ?? [];
+    if (!name) name = nextFreeName(mine.filter((l) => l.listId !== listId).map((l) => l.name));
+    const out = await act(s.store, s.deps(), "rename list", session, { "list id": listId, name });
+    if (refusalOf(out) === "invalid") return signedOut(c);
+    return card(c, session, listId, out.tag === "right" ? {} : { rename: listId, said: refusalOf(out), on: listId });
+  });
+
+  // delete list, from its confirm: the lists piece read again
+  app.post("/lists/:listId/delete", async (c) => {
+    const session = sessionOf(c);
+    if (!session) return signedOut(c);
+    const out = await act(s.store, s.deps(), "delete list", session, { "list id": c.req.param("listId") });
+    if (refusalOf(out) === "invalid") return signedOut(c);
+    const show: Shown = out.tag === "right" ? {} : { said: refusalOf(out), on: "lists" };
+    return fx(c) ? piece(c, listsPiece(s, session, show)) : c.redirect(`/lists${query(show)}`, 303);
+  });
+
+  // a task's change, then the list's card read again: the reply shows only what the commit made (pessimistic). A
+  // delete's reply names the task it removed, for its Undo; Undo's and an edit's name the task's checkbox, for focus.
+  const change = (path: string, action: string, input: (c: Context, f: FormData) => Record<string, unknown>,
+                  listOf: (c: Context) => string, after?: (c: Context) => Shown) =>
+    app.post(path, async (c) => {
+      const session = sessionOf(c);
+      if (!session) return signedOut(c);
+      const f = await formOf(c);
+      const listId = listOf(c);
+      const out = await act(s.store, s.deps(), action, session, { "list id": listId, ...input(c, f) });
+      const tag = refusalOf(out);
+      if (tag === "invalid") return signedOut(c);
+      const show: Shown = tag ? { said: tag, on: listId, ...(action === "edit task" ? { edit: c.req.param("taskId") } : {}) }
+        : after?.(c) ?? (action === "add task" ? { focus: `add-${listId}` } : {});
+      return card(c, session, listId, show);
+    });
+  const task = (c: Context) => ({ "task id": c.req.param("taskId") });
+  change("/lists/:listId/tasks", "add task", (_c, f) => ({ description: str(f, "description") }), (c) => c.req.param("listId"));
+  change("/tasks/:taskId/complete", "complete", task, (c) => c.req.query("list") ?? "");
+  change("/tasks/:taskId/reopen", "reopen task", task, (c) => c.req.query("list") ?? "");
+  change("/tasks/:taskId/delete", "delete task", task, (c) => c.req.query("list") ?? "", (c) => ({ removed: c.req.param("taskId") }));
+  change("/tasks/:taskId/restore", "restore task", task, (c) => c.req.query("list") ?? "", (c) => ({ focus: `check-${c.req.param("taskId")}` }));
+  change("/tasks/:taskId/edit", "edit task", (c, f) => ({ ...task(c), "new description": str(f, "description"), "new note": str(f, "note") }),
+         (c) => c.req.query("list") ?? "", (c) => ({ focus: `check-${c.req.param("taskId")}` }));
+
+  // an address the app does not know answers a page in the app's look, with a way back to the lists
+  app.notFound((c) => html(c, <NotFound />, 404));
   return app;
 }
+
+/** The address an emailed link opens: the link's actor id, token and email (Term link material), on the page's own
+ *  origin. */
+export const linkOf = (c: Context, m: Mail) => {
+  const origin = new URL(c.req.url).origin;
+  const kind = m.kind === "sign-up link" ? "signup" : "reset";
+  return `${origin}/${kind}/finish?${new URLSearchParams({ a: m.actorId, t: m.token, e: m.email })}`;
+};
