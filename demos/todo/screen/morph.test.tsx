@@ -8,7 +8,8 @@
 // always where it does not; (g) a list the person closed stays closed through a redraw, and its + opens it at its add
 // field; (h) New list's add field takes focus; (i) editing a task from its words; (j) delete list asks first, Cancel
 // keeps it; (k) the gateway with script: a refusal redraws its card alone, the eye shows the password, a sign-in goes
-// to the lists; (l) with script off, sign in and sign out. With SCREEN_SHOTS naming a folder, states are pictured in
+// to the lists; (l) with script off, sign in and sign out; (m) set password, script on and off: a password under 15
+// characters is said beside its field, then 15 sign you in and the you menu shows your email. With SCREEN_SHOTS naming a folder, states are pictured in
 // dark mode (Scott, 2026-12-04 1:50 PM Central: "darkmode SS only please").
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -41,7 +42,7 @@ async function page({ signedIn = true } = {}) {
   let link: Mail | undefined;
   answer(await act(store, deps(), "request sign up", null, { email: "ana@example.com" }, (m) => { link = m; }));
   const issued = answer(await act(store, deps(), "finish sign up", null,
-    { "actor id": link!.actorId, "link token": link!.token, email: "ana@example.com", password: "correct horse", "user name": "Ana" }));
+    { "actor id": link!.actorId, "link token": link!.token, email: "ana@example.com", password: "correct horse staple", "user name": "Ana" }));
   const session: string = issued.value.sessionTokenDigest;
   const L: string = answer(await act(store, deps(), "make list", session, { name: "Groceries" }));
   const W: string = answer(await act(store, deps(), "make list", session, { name: "Work" }));
@@ -51,7 +52,7 @@ async function page({ signedIn = true } = {}) {
   await b.send("Network.clearBrowserCookies");
   if (signedIn) await b.send("Network.setCookie", { name: COOKIE, value: session, url: srv.url, httpOnly: true, sameSite: "Lax" });
   await b.go(`${srv.url}/${signedIn ? "lists" : "signin"}`);
-  return { L, W, t, srv, session };
+  return { L, W, t, srv, session, store };
 }
 
 let b: Browser;
@@ -340,7 +341,7 @@ test("(k) the gateway with script: a refusal redraws its card, the eye shows the
     assert.equal(await b.eval(`document.getElementById('email').value`), "ana@example.com", "the email stays");
     assert.equal(await b.eval(`document.getElementById('password').value`), "", "the password blanks");
     assert.equal(await focused(), "password");
-    await b.type("correct horse");
+    await b.type("correct horse staple");
     await b.eval(`document.getElementById('password-eye').click()`);
     assert.equal(await b.eval(`document.getElementById('password').type`), "text");
     assert.equal(await b.eval(`document.getElementById('password-eye').getAttribute('aria-pressed')`), "true");
@@ -358,12 +359,41 @@ test("(l) with script off: the eye stays hidden, sign in by a full page load, si
     await b.go(`${srv.url}/lists`);                       // signed out, an address of the app shows the gateway
     assert.equal(await b.eval(`document.getElementById('password-eye').hidden`), true);
     await focusOn("email"); await b.type("ana@example.com");
-    await focusOn("password"); await b.type("correct horse");
+    await focusOn("password"); await b.type("correct horse staple");
     await b.loadOf(() => b.key("Enter"));
     assert.equal(await b.eval("location.pathname"), "/lists");
     await b.eval(`document.getElementById('you').open = true`);
     await focusOn("you-signout");
     await b.loadOf(() => b.key(" "));
     assert.equal(await b.eval("location.pathname"), "/signin");
+  } finally { await b.scriptOff(false); await srv.close(); }
+});
+
+test("(m) set password, script on and off: under 15 characters is said beside the field; 15 land you signed in, your email in the you menu", { skip }, async () => {
+  const { srv, store } = await page({ signedIn: false });
+  try {
+    for (const off of [false, true]) {
+      const email = off ? "gus@example.com" : "eve@example.com";
+      let link: Mail | undefined;
+      answer(await act(store, deps(), "request sign up", null, { email }, (m) => { link = m; }));
+      await b.scriptOff(off);
+      await b.go(`${srv.url}/signup/finish?${new URLSearchParams({ a: link!.actorId, t: link!.token, e: email })}`);
+      await focusOn("password");   // autofocus on load is (k)'s to test; here the field is focused by hand
+      await b.type("fourteen chars");
+      if (off) await b.loadOf(() => b.key("Enter"));
+      else await b.eval(`document.getElementById('signup-finish-go').click()`);
+      await b.until(`document.getElementById('password-said')?.textContent === 'At least 15 characters.'`);
+      await settled();
+      assert.equal(await b.eval(`document.getElementById('password').value`), "", "the password blanks");
+      assert.equal(await b.eval(`document.getElementById('password').getAttribute('aria-describedby')`), "password-said");
+      if (!off) await pictures("m-set-password-short");
+      await focusOn("password"); await b.type("fifteen chars!!");
+      await b.loadOf(() => off ? b.key("Enter") : b.eval(`document.getElementById('signup-finish-go').click()`));
+      assert.equal(await b.eval("location.pathname"), "/lists");
+      await b.eval(`document.getElementById('you').open = true`);
+      assert.equal(await b.eval(`document.getElementById('you-email').textContent`), email);
+      if (!off) await pictures("m-you-menu");
+      await b.send("Network.clearBrowserCookies");
+    }
   } finally { await b.scriptOff(false); await srv.close(); }
 });

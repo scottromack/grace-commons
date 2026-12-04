@@ -10,7 +10,8 @@ a session (the Actions section's sentence `Every action but <actions> is called 
 (App permission: the standing its scope names and the input the list id comes from, or ungated), its confirm and
 refuse-where checks, the call whose answer is the action's (App answer 3), its inputs (the Actions table's Inputs
 column, in the order the call carries them) and, for a read, its join (which records, none outside them, their order and
-what each carries: the forms `answer every`, `none outside`, `order` and `carry`). Nothing of Todo is written here.
+what each carries: the forms `answer every`, `none outside`, `order` and `carry`; or one field of the record a
+call answers and none where it answers none: the forms `answer a field` and `answer none where`). Nothing of Todo is written here.
 
 It prints data, as lower_store.py does: the flow interpreter (demos/todo/app/app.ts) runs it through store/runner.ts's
 runApp. What a row says only in prose, a call's arguments, is not here: the interpreter holds it, AI-built, each piece
@@ -102,6 +103,13 @@ def main(argv: list[str]) -> int:
                                        "items": read["carries"]["items"] + r["carries"]}
                 elif f == "carry":
                     read["carries"] = {"rule": lab, "items": r["carries"]}
+                elif f == "answer a field":
+                    # one field of the record a call answers in its found arm (App check 20)
+                    read["field"] = {"rule": lab, "call": r["call"], "inputs": r["inputs"], "arm": r["arm"],
+                                     "record": r["record"], "field": r["field"], "projection": r["projection"]}
+                elif f == "answer none where":
+                    # the call's none arm answered as none (App check 21)
+                    read["none where"] = {"rule": lab, "call": r["call"], "inputs": r["inputs"], "answers": r["answers"]}
         if a.get("inputs") is None:
             raise SystemExit(f"stop: {name}: the Actions table has no Inputs column")
         flows[name] = {"session": name not in sessionless, "inputs": a["inputs"], "gate": gate, "checks": checks,

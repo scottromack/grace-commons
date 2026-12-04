@@ -20,7 +20,7 @@ for (const t of TABLES) await store.declare(t);
 const port = Number(process.env.PORT ?? 3000);
 
 if (process.env.GRACE_DEMO) {
-  const email = "demo@example.com", password = "demo password";
+  const email = "demo@example.com", password = "the demo password";   // at least 15 code points (App answer 22)
   let link: Mail | undefined;
   await act(store, deps(), "request sign up", null, { email }, (m) => { link = m; });
   const made: any = link && await act(store, deps(), "finish sign up", null,

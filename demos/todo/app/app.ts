@@ -2,7 +2,8 @@
 // library/apps/todo/index.md by tools/grace/lower_app.py) through store/runner.ts's runApp, in the order the page's
 // Actions section gives: Session's Validate of the session (App answer 1), the gate (App permission 1, 2), the refusal
 // a malformed input answers (App answer 9), the checks (App check 1, 3, 5, 7, 8), the row's calls, the answer
-// (App answer 3), the inputs (the Actions table's Inputs column) and each read's join (App check 6, 10 to 16). What
+// (App answer 3), the inputs (the Actions table's Inputs column), each read's join (App check 6, 10 to 16) and a read
+// of one field (App check 20, 21). What
 // the page says only in prose, and the evaluation of what the flow chooses, is the AI-built part, each piece counted in
 // ../CORNERS.md: ARGS, ON_END, SEAM, BEFORE and AFTER, EACH and SKIP, Term shown name and the join's evaluation.
 import { flows } from "./gen/todo_flow.js";
@@ -55,9 +56,11 @@ const callOf = (call: AppCall) => (atomName: string, action: string, args: unkno
 
 // Term one week (604800 seconds) as Task's Read takes a window: a duration
 const ONE_WEEK = "P7D";
-/** A call's inputs as the flow gives them: the value the app action's call carries, or a Term of the page. */
-const argsOf = (inputs: Record<string, any>, input: Record<string, any>) =>
-  Object.entries(inputs).map(([n, v]: any) => v.from === "the call" ? input[n] : v.term === "one week" ? ONE_WEEK : undefined);
+/** A call's inputs as the flow gives them: the value the app action's call carries, the caller (the actor id Session's
+ *  Validate answers), or a Term of the page. */
+const argsOf = (inputs: Record<string, any>, input: Record<string, any>, caller?: string) =>
+  Object.entries(inputs).map(([n, v]: any) => v.from === "the call" ? input[n] : v.from === "the caller" ? caller
+    : v.term === "one week" ? ONE_WEEK : undefined);
 const camel = (p: string) => p.replace(/_(.)/g, (_, x) => x.toUpperCase());
 
 type Ctx = { input: Record<string, any>; caller: string; session: string; answers: any[]; now: string;
@@ -65,6 +68,11 @@ type Ctx = { input: Record<string, any>; caller: string; session: string; answer
 // Term sign-up link life and Term reset link life, in seconds (the deployment may declare others, App permission 18)
 const SIGN_UP_LINK_LIFE = 604800;
 const RESET_LINK_LIFE = 3600;
+// Term password minimum, in Unicode code points (the deployment may declare another, not under 15, App permission 26)
+const PASSWORD_MINIMUM = 15;
+/** App answer 22, 23: the password minimum EXCEEDS the password's length, counted in code points as Execution
+ *  Contract Input 2 counts a string's (a blank password's length is zero). */
+const tooShort = (password: unknown) => [...String(password)].length < PASSWORD_MINIMUM;
 /** Term link expiry: now at the seam plus the link's life, as Credential's Register's expiry instant. */
 const linkExpiry = (c: Ctx, life: number) => rt.instantPlusSeconds(c.now, life);
 const normal = (e: unknown) => rt.normalizeEmail(String(e));
@@ -151,7 +159,7 @@ const SEAM: Record<string, (c: Ctx, i: number) => Record<string, unknown> | unde
   "finish reset": (c, i) => (i === 0 ? verifySeam(linkMaterial(String(c.input["link token"]), normal(c.input["email"])))
     : i === 4 || i === 5 ? registerSeam(String(c.input["new password"])) : undefined),
 };
-// AI-built: the action's own checks before its calls (App answer 8) and after a call (App answer 2, 7, 13, 14;
+// AI-built: the action's own checks before its calls (App answer 8, 22, 23) and after a call (App answer 2, 7, 13, 14;
 // App check 4, 9). Form that replaces them: a refuse-where on the call's input, and on a call's answer (the resolver
 // stops on both: "no form for an action's rule with this verb and object yet").
 const BEFORE: Record<string, (c: Ctx, refuse: AppRefuse) => void> = {
@@ -161,6 +169,10 @@ const BEFORE: Record<string, (c: Ctx, refuse: AppRefuse) => void> = {
     c.token = drawLinkToken();           // drawn at the seam once per attempt; the committed attempt's is mailed
   },
   "request reset": (c) => { c.token = drawLinkToken(); },
+  // App answer 22, 23: password-too-short ahead of every call the row names, decided on the call's inputs alone, after
+  // the refusal a malformed input answers (the Actions section's order), so a short password uses no link
+  "finish sign up": (c, refuse) => { if (tooShort(c.input["password"])) refuse("passwordTooShort"); },
+  "finish reset": (c, refuse) => { if (tooShort(c.input["new password"])) refuse("passwordTooShort"); },
 };
 /** App answer 7, 20 and App check 4, 9 after a Verify of a finish: the failure unchanged, nothing committed. */
 const afterVerify = async (c: Ctx, i: number, call: (a: string, x: string, args: unknown[]) => Promise<any>, refuse: AppRefuse) => {
@@ -265,6 +277,7 @@ export async function act(store: Store, deps: Deps, action: string, session: str
         if (read[w["read of"]]?.state?.tag === w.state) refuse(k.refusal.replace(/-(.)/g, (_: string, x: string) => x.toUpperCase()));
       }
     }
+    if (flow.read?.field) return readField(c, ctx, flow.read);
     if (flow.read) return readJoin(c, ctx, flow.read, read);
     BEFORE[action]?.(ctx, refuse);
     for (const [i, k] of flow.calls.entries()) {
@@ -301,6 +314,16 @@ async function shownName(c: ReturnType<typeof callOf>, actor: string | undefined
   if (actor === undefined) return undefined;
   const p = await c("Profile", "Read Profile", [actor]);
   return p?.tag === "found" ? p.value.displayName : "a former member";
+}
+
+// AI-built: a read of one field evaluated from the flow (flow.read, from App check 20 and 21): the call, of the caller,
+// answers its found arm with the record's field alone, or none where the call answers none. Form that replaces it: the
+// read's lowering.
+async function readField(c: ReturnType<typeof callOf>, ctx: Ctx, spec: any) {
+  const f = spec.field;
+  const ans = await c(f.call.atom, f.call.action, argsOf(f.inputs, ctx.input, ctx.caller));
+  if (ans?.tag === f.arm) return ans.value[camel(f.projection)];
+  return { tag: spec["none where"]?.answers.arm ?? "none" };
 }
 
 // AI-built: a read's join evaluated from the flow (flow.read, from App check 6 and 10 to 16): which records, the

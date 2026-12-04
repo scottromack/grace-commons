@@ -962,6 +962,52 @@ export const flows = {
    }
   }
  },
+ "read my email": {
+  "session": true,
+  "inputs": [],
+  "gate": null,
+  "checks": [],
+  "calls": [
+   {
+    "atom": "Profile",
+    "action": "Read Profile"
+   }
+  ],
+  "answer": null,
+  "read": {
+   "field": {
+    "rule": "App check 20",
+    "call": {
+     "atom": "Profile",
+     "action": "Read Profile"
+    },
+    "inputs": {
+     "actor id": {
+      "from": "the caller"
+     }
+    },
+    "arm": "found",
+    "record": "profile",
+    "field": "email",
+    "projection": "email"
+   },
+   "none where": {
+    "rule": "App check 21",
+    "call": {
+     "atom": "Profile",
+     "action": "Read Profile"
+    },
+    "inputs": {
+     "actor id": {
+      "from": "the caller"
+     }
+    },
+    "answers": {
+     "arm": "none"
+    }
+   }
+  }
+ },
  "read list": {
   "session": true,
   "inputs": [

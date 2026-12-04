@@ -57,6 +57,7 @@ const SAID: Record<string, string> = {
   invalidNote: "That note is longer than the cap. Shorten it.",
   invalidName: "That name is longer than the cap. Shorten it.",
   invalidListId: "That list is not there. Go back to your lists.",
+  passwordTooShort: "At least 15 characters.",
   notEditable: "That task can no longer change.",
   denied: "That list is not yours. Your lists are below.",
   invalidRequest: "That was not done. Try again.",
@@ -139,17 +140,21 @@ function AuthCard({ id, title, line, children, below }: { id: string; title: str
 }
 
 /** A password field with its show/hide eye (G's review, Scott 2026-12-04 12:53 PM Central: the eye replaces a confirm
- *  field). The eye is the page script's: with no script it stays hidden and the field works as any password field. */
-function PasswordField({ id, name, autocomplete, autofocus, label = "Password" }:
-  { id: string; name: string; autocomplete: string; autofocus?: boolean; label?: string }) {
+ *  field). The eye is the page script's: with no script it stays hidden and the field works as any password field. A
+ *  refusal of the password itself (password-too-short, App answer 22, 23) is said beside the field, under it, and the
+ *  field names it as its description. */
+function PasswordField({ id, name, autocomplete, autofocus, label = "Password", message }:
+  { id: string; name: string; autocomplete: string; autofocus?: boolean; label?: string; message?: string }) {
   return (
     <p class="grid gap-2">
       <label class={ui.label} for={id}>{label}</label>
       <span class="relative block">
-        <input id={id} name={name} type="password" class={`${ui.input} pr-11`} autocomplete={autocomplete} autofocus={autofocus} value="" />
+        <input id={id} name={name} type="password" class={`${ui.input} pr-11`} autocomplete={autocomplete} autofocus={autofocus} value=""
+               aria-invalid={message ? "true" : undefined} aria-describedby={message ? `${id}-said` : undefined} />
         <button type="button" id={`${id}-eye`} data-eye={id} hidden aria-pressed="false" aria-label="Show password"
                 class={`${ui.button} ${ui.ghost} absolute inset-y-0 right-0 h-9 px-3 text-muted-foreground`}>{Icon.eye()}</button>
       </span>
+      {message ? <span id={`${id}-said`} role="status" class="text-sm text-destructive">{message}</span> : ""}
     </p>
   );
 }
@@ -207,7 +212,7 @@ function RequestLink({ kind, email = "", message, sent }: { kind: "signup" | "re
 
 /** The page an emailed link opens: it stands alone, no menu (design.md). The link's actor id, token and email ride in
  *  the form as the link gave them. */
-function SetPassword({ kind, link, message, expired }: { kind: "signup" | "reset"; link: Link; message?: string; expired?: boolean }) {
+function SetPassword({ kind, link, message, expired, short }: { kind: "signup" | "reset"; link: Link; message?: string; expired?: boolean; short?: boolean }) {
   const id = `${kind}-finish`;
   return (
     <AuthCard id={id} title={kind === "signup" ? "Set your password" : "Choose a new password"}
@@ -216,7 +221,8 @@ function SetPassword({ kind, link, message, expired }: { kind: "signup" | "reset
         <input type="hidden" name="a" value={link.actorId} />
         <input type="hidden" name="t" value={link.token} />
         <input type="hidden" name="e" value={link.email} />
-        <PasswordField id="password" name="password" autocomplete="new-password" autofocus label={kind === "signup" ? "Password" : "New password"} />
+        <PasswordField id="password" name="password" autocomplete="new-password" autofocus label={kind === "signup" ? "Password" : "New password"}
+                       message={short ? SAID.passwordTooShort : undefined} />
         <button id={`${id}-go`} class={`${ui.button} ${ui.primary} w-full`}>Save and sign in</button>
         {expired
           ? <p id={`${id}-said`} role="status" class="text-sm text-destructive">This link has expired. <a class={ui.link} href={`/${kind}`}>Get a new one.</a></p>
@@ -441,19 +447,22 @@ function ConfirmDelete({ l }: { l: ListMeta }) {
   );
 }
 
-/** The you menu (sketch: "your email, Change password, Sign out"). Change password reuses the reset flow (G's review):
- *  its page asks for the email. No action of the app answers the caller's own email, so the menu does not show it. */
-const YouMenu = () => (
+/** The you menu (sketch: "your email, Change password, Sign out"). The email is read my email's answer (App check 20),
+ *  a line of text above the two controls, none where the read answers none; the menu takes the email's width, up to
+ *  the line's 16rem, past which the email is cut short with an ellipsis and whole in its title. Change password reuses the reset flow (G's
+ *  review): its page asks for the email. */
+const YouMenu = ({ email }: { email?: string }) => (
   <details id="you" class="relative">
     <summary class={`${ui.button} ${ui.ghost} list-none [&::-webkit-details-marker]:hidden`} aria-label="You">you {Icon.down()}</summary>
-    <menu class={ui.menu}>
+    <menu class={`${ui.menu} w-max`}>
+      {email ? <li id="you-email" class="mb-0.5 max-w-64 truncate border-b px-2 pt-1.5 pb-2 text-sm text-muted-foreground" title={email}>{email}</li> : ""}
       <li><a id="you-password" class={ui.menuItem} href="/reset">Change password</a></li>
       <li><form method="post" action="/signout"><button id="you-signout" class={ui.menuItem}>Sign out</button></form></li>
     </menu>
   </details>
 );
 
-function MainPage({ lists }: { lists: Child }) {
+function MainPage({ lists, email }: { lists: Child; email?: string }) {
   return (
     <Page title="Todo">
       <header class="mx-auto flex max-w-2xl items-center gap-2 px-4 pt-6 pb-4">
@@ -461,7 +470,7 @@ function MainPage({ lists }: { lists: Child }) {
         <form method="post" action="/lists" fx-action="/lists" fx-method="post" fx-target="#lists" fx-swap="morph">
           <button id="new-list" class={`${ui.button} ${ui.outline}`}>{Icon.plus()} New list</button>
         </form>
-        <YouMenu />
+        <YouMenu email={email} />
       </header>
       <main class="mx-auto max-w-2xl px-4 pb-24">{lists}</main>
     </Page>
@@ -562,7 +571,9 @@ export function screen(s: Screen) {
           if (issued?.tag === "issued") { signIn(c, issued); return go(c, "/lists"); }
           return go(c, "/signin");
         }
-        card = refusalOf(out) === "failedVerification" || refusalOf(out) === "notKnown"
+        // a password under the minimum is said beside its field (App answer 22, 23), ahead of the link's own answer
+        card = refusalOf(out) === "passwordTooShort" ? <SetPassword kind={kind} link={link} short />
+          : refusalOf(out) === "failedVerification" || refusalOf(out) === "notKnown"
           ? <SetPassword kind={kind} link={link} expired /> : <SetPassword kind={kind} link={link} message={said(refusalOf(out))} />;
       }
       return fx(c) ? piece(c, card) : html(c, <Page title={finishTitle}>{card}</Page>);
@@ -582,7 +593,9 @@ export function screen(s: Screen) {
     if (!session) return signedOut(c);
     const lists = await listsPiece(s, session, shown(c));
     if (!lists) return signedOut(c);
-    return html(c, <MainPage lists={lists} />);
+    // the you menu's email: read my email's answer, a string where Profile's Read Profile found the caller's profile
+    const email = answerOf(await act(s.store, s.deps(), "read my email", session, {}));
+    return html(c, <MainPage lists={lists} email={typeof email === "string" ? email : undefined} />);
   });
   app.get("/lists/piece", async (c) => {
     const session = sessionOf(c);

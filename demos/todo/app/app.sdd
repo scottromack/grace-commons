@@ -34,5 +34,5 @@ Exposes:
 Must:
   Run every call of one action in one transaction: a refusal commits nothing, every write commits or none does (Execution Contract Database 1, The pipeline applies to app actions).
   Call no atom's action beyond Session's Validate where Validate does not answer valid (App answer 12).
-  Take the flow (calls, session, inputs, gate, checks, answer, and each read's join: its records, order and what each carries) from gen/todo_flow.ts only; what it holds of the page's prose (call arguments, on end calls, delete list's iteration) and the evaluation of a join and of Term shown name are each listed in ../CORNERS.md with the form that replaces it.
+  Take the flow (calls, session, inputs, gate, checks, answer, each read's join: its records, order and what each carries, and a read of one field: the call of the caller, its arm and the field) from gen/todo_flow.ts only; what it holds of the page's prose (call arguments, on end calls, delete list's iteration, the refusals decided before the calls) and the evaluation of a join, of a read of one field and of Term shown name are each listed in ../CORNERS.md with the form that replaces it.
   Get a test's caller from Session's Issue in the test's own setup; make up no person, account or password inside the app.

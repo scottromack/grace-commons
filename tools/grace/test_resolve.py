@@ -285,7 +285,7 @@ def main() -> int:
     dl = [(c.atom, c.action) for c in alx.actions["delete list"].calls]
     ad = [(c.atom, c.action) for c in alx.actions["add task"].calls]
     check("an app's actions are its table's rows, each with its atom calls in the row's order",
-          len(names) == 18 and names[0] == "make list" and dl == [("List", "Delete List")]
+          len(names) == 19 and names[0] == "make list" and dl == [("List", "Delete List")]
           and ad == [("Task", "Add"), ("Ordering", "Place Item")], (names, dl, ad))
     rc, _ = R.row_calls("Ordering's Move Item (App check 1), counted in the sequence Ordering's Read Order gives", alx.atoms)
     check("a call named in a noun's relative clause is no call of the row", [(c.atom, c.action) for c in rc]
@@ -323,6 +323,12 @@ def main() -> int:
     check("a check's refusal: where the call answers none, or where another check's read answers a state",
           c8.get("refusal") == "not-known" and c8["where"]["answers"] == {"arm": "none"}
           and c5["where"] == {"read of": "App check 1", "record": "task", "state": "done"}, (c8, c5))
+    e20, e21 = ares["App check 20"], ares["App check 21"]
+    check("a read answers one field of the record a call of the caller answers found, and none where it answers none",
+          e20.get("form") == "answer a field" and e20["field"] == "email" and e20["arm"] == "found"
+          and e20["call"] == {"atom": "Profile", "action": "Read Profile"} and e20["inputs"] == {"actor id": {"from": "the caller"}}
+          and e21.get("form") == "answer none where" and e21["answers"] == {"arm": "none"} and e21["call"] == e20["call"],
+          (e20, e21))
     a3 = ares["App answer 3"]
     check("an action that writes answers its first writing call's answer, the rules' exceptions out",
           a3.get("form") == "answer of a call" and a3["per action"]["make list"]["answer of"] == ["List", "Make List"]
@@ -657,7 +663,7 @@ def main() -> int:
     acode = [r for r in ares.values() if r["kind"] == "code"]
     check("Assignment resolves every code-bearing rule", [r["label"] for r in acode if r["verdict"] != "resolved"] == [],
           [(r["label"], r.get("phrase")) for r in acode if r["verdict"] != "resolved"])
-    n_tests = 181
+    n_tests = 182
     print(f"test_resolve: {n_tests - len(problems)} of {n_tests} pass")
     for p in problems:
         print("  " + p)

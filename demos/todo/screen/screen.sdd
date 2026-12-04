@@ -66,9 +66,11 @@ Must:
   Give every password field a show/hide eye, a button the page script shows, so with no script the field works as any other.
   Answer a request for a link "Check your email for a link." whether or not the email has an account (App answer 5); hand the link to the mail transport only once the action commits (App answer 19), never into the page.
   Open from the emailed link a page that stands alone, with no menu: "Set your password" or "Choose a new password", one password field, Save and sign in; a used, replaced or expired link answers "This link has expired. Get a new one." with the way to ask again.
+  Say "At least 15 characters." beside the password field, under it, where finish sign up or finish reset answers password-too-short (App answer 22, App answer 23; Term password minimum), the field marked invalid and naming the words as its description, the password blanked and the link unused.
   Land a person who sets a password signed in on the main page: finish sign up's issued session (App answer 15), or, after finish reset, which ends every session of the person, the session sign in issues with the new password.
   Send `/` to /lists for a signed-in person and to sign in for anyone else.
   Show on the main page, under one header (Todo, New list, the you menu) in one centred column with a max width, every list read my lists answers, in its order, each as a card of its own: its progress ring, its name, its open count (read my lists' count of its pending tasks), a chevron, its ⋯ menu and its +, then its tasks in read list's order, then its add field "Add a task…".
+  Show in the you menu, above Change password and Sign out, the email read my email answers for the person signed in (App check 20), as a line of text and no control; none where the read answers none (App check 21).
   Make each list's card open and close by a details element, with no script; render each one open, and keep a list the person closed closed when a reply redraws it (the page script).
   Make the + of each list a label of its add field, so a tap puts the cursor there, opening a closed list first (the page script); keep the add field the keyboard's way in.
   Fill the progress ring by the share of the tasks read list shows that are done; draw no arc where none is.

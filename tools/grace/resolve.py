@@ -2405,6 +2405,10 @@ def call_args(call: Call, ws: list[str], lx: AppLexicon, rec: str | None = None)
         s = " ".join(core)
         if s.endswith(" the call carries") and s[:-len(" the call carries")] in act.inputs:
             args[s[:-len(" the call carries")]] = {"from": "the call"}
+        elif s == "caller" and "actor id" in act.inputs:
+            # `of the caller`: the actor id Session's Validate answers for the call's session (the page's own sentence:
+            # the subject of every check is the caller, that actor id), never a value the call carries
+            args["actor id"] = {"from": "the caller"}
         elif rec and core[:2] == [rec, "'s"] and " ".join(core[2:]) in act.inputs:
             args[" ".join(core[2:])] = {"from": "the record", "record": rec, "field": " ".join(core[2:])}
         elif "of" in core and " ".join(core[:core.index("of")]) in act.inputs \
@@ -2549,6 +2553,22 @@ def resolve_app_read(acts: list[str], modal: str, ow: list[str], lx: AppLexicon,
     (`EVERY <record> whose ... AND whose ...`, and none outside them), in what order, and what each carries. None
     where the words are none of these."""
     o = " ".join(ow)
+    # one field of the one record a call answers in its found arm (App check 20: `the email that Profile's Read Profile
+    # of the caller answers`), and the call's none arm answered as none (App check 21: `none where <the same call>
+    # answers none`); unit `app: the you menu shows your email, and a password is at least 15 characters`
+    if modal == "Must" and (m := re.fullmatch(r"the ([a-z ]+?) that (.+) answers", o)) and (c := call_of(m.group(2).split(), lx)):
+        alx = lx.atoms[c["call"]["atom"]]
+        arms = alx.actions[c["call"]["action"]].answers
+        found = [a for a in arms if a.split("(")[0] != "none" and m.group(1).replace(" ", "_") in a]
+        if m.group(1) not in alx.fields or len(found) != 1:
+            raise Stop(m.group(1), f"answer a field: {possessive(c['call']['atom'])} {c['call']['action']} answers {arms}, "
+                                   f"no one arm carrying the {alx.record}'s {m.group(1)!r}")
+        return {"form": "answer a field", "actions": acts, "record": alx.record, "field": m.group(1),
+                "projection": alx.fields[m.group(1)], "arm": found[0].split("(")[0], **c}
+    if modal == "Must" and (m := re.fullmatch(r"none where (.+) answers none", o)) and (c := call_of(m.group(1).split(), lx)):
+        if "none" not in lx.atoms[c["call"]["atom"]].actions[c["call"]["action"]].answers:
+            raise Stop(m.group(1), "answer none where: the call answers no none")
+        return {"form": "answer none where", "actions": acts, "answers": {"arm": "none"}, **c}
     if modal == "MustNot":
         m = re.fullmatch(r"an? ([a-z]+) outside the ([a-z]+) (App check \d+) names", o)
         if not m:

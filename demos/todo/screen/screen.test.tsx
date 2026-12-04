@@ -32,7 +32,7 @@ const req = (a: App, path: string, { body, session, fx, method }: { body?: Recor
   });
 const text = async (r: Response | Promise<Response>) => (await r).text();
 /** A person, signed up through the pages from the link the app mails: their session. */
-async function person(a: App, email = "ana@example.com", password = "correct horse") {
+async function person(a: App, email = "ana@example.com", password = "correct horse staple") {
   await req(a, "/signup", { body: { email } });
   const { link } = a.sent.pop()!;
   const u = new URL(link);
@@ -90,7 +90,7 @@ test("signed out, an address of the app shows the gateway, and signing in goes b
 
 test("Job 6: sign in by email and password; a wrong password and an unknown email say the same; the email stays, the password blanks", async () => {
   const a = await fresh(); await person(a);
-  const ok = await req(a, "/signin", { body: { email: "Ana@Example.com", password: "correct horse", next: "/lists" } });
+  const ok = await req(a, "/signin", { body: { email: "Ana@Example.com", password: "correct horse staple", next: "/lists" } });
   assert.deepEqual([ok.status, ok.headers.get("location")], [303, "/lists"]);
   assert.ok(cookieOf(ok));
   assert.match(ok.headers.get("set-cookie")!, /HttpOnly/);
@@ -109,10 +109,10 @@ test("Job 6: sign in by email and password; a wrong password and an unknown emai
   // with script: the card alone on a refusal; on success no body, FX-Location saying where to go
   const piece = await text(req(a, "/signin", { body: { email: "ana@example.com", password: "x" }, fx: true }));
   assert.ok(piece.startsWith('<main'));
-  const fxOk = await req(a, "/signin", { body: { email: "ana@example.com", password: "correct horse" }, fx: true });
+  const fxOk = await req(a, "/signin", { body: { email: "ana@example.com", password: "correct horse staple" }, fx: true });
   assert.deepEqual([fxOk.status, fxOk.headers.get("FX-Location")], [204, "/lists"]);
   // next is a path of this site only
-  const away = await req(a, "/signin", { body: { email: "ana@example.com", password: "correct horse", next: "//evil.example" } });
+  const away = await req(a, "/signin", { body: { email: "ana@example.com", password: "correct horse staple", next: "//evil.example" } });
   assert.equal(away.headers.get("location"), "/lists");
 });
 
@@ -127,7 +127,7 @@ test("Job 6: sign up by an email and the link mailed to it; the same words wheth
   assert.match(page, />Set your password</);
   assert.doesNotMatch(page, /id="you"/);   // a page an email link opens stands alone, no menu
   const u = new URL(a.sent[0].link);
-  const done = await req(a, "/signup/finish", { body: { a: u.searchParams.get("a")!, t: u.searchParams.get("t")!, e: "cy@example.com", password: "first pass" } });
+  const done = await req(a, "/signup/finish", { body: { a: u.searchParams.get("a")!, t: u.searchParams.get("t")!, e: "cy@example.com", password: "first pass phrase" } });
   assert.deepEqual([done.status, done.headers.get("location")], [303, "/lists"]);   // you land signed in on the main page
   const lists = await text(req(a, "/lists", { session: cookieOf(done) }));
   assert.match(lists, /No lists yet/);
@@ -135,25 +135,61 @@ test("Job 6: sign up by an email and the link mailed to it; the same words wheth
   assert.equal(said(await text(req(a, "/signup", { body: { email: "cy@example.com" } })), "signup-said"), "Check your email for a link.");
   assert.equal(a.sent.length, 1);
   // the link is used: it has expired, and says where to get a new one
-  const again = await text(req(a, "/signup/finish", { body: { a: u.searchParams.get("a")!, t: u.searchParams.get("t")!, e: "cy@example.com", password: "other" } }));
+  const again = await text(req(a, "/signup/finish", { body: { a: u.searchParams.get("a")!, t: u.searchParams.get("t")!, e: "cy@example.com", password: "another pass phrase" } }));
   assert.match(again, /This link has expired\. <a[^>]*href="\/signup">Get a new one\.<\/a>/);
   assert.equal(said(await text(req(a, "/signup", { body: { email: "not an email" } })), "signup-said"), "Enter an email address, like name@example.com.");
 });
 
 test("Job 6: a forgotten password is set again from a mailed link, which signs you in and ends every other session", async () => {
-  const a = await fresh(); const old = await person(a, "dee@example.com", "first pass");
+  const a = await fresh(); const old = await person(a, "dee@example.com", "first pass phrase");
   assert.equal(said(await text(req(a, "/reset", { body: { email: "dee@example.com" } })), "reset-said"), "Check your email for a link.");
   assert.equal(said(await text(req(a, "/reset", { body: { email: "nobody@example.com" } })), "reset-said"), "Check your email for a link.");
   assert.equal(a.sent.length, 1);
   const u = new URL(a.sent[0].link);
   assert.equal(u.pathname, "/reset/finish");
   assert.match(await text(req(a, u.pathname + u.search)), />Choose a new password</);
-  const r = await req(a, "/reset/finish", { body: { a: u.searchParams.get("a")!, t: u.searchParams.get("t")!, e: "dee@example.com", password: "second pass" } });
+  const r = await req(a, "/reset/finish", { body: { a: u.searchParams.get("a")!, t: u.searchParams.get("t")!, e: "dee@example.com", password: "second pass phrase" } });
   assert.deepEqual([r.status, r.headers.get("location")], [303, "/lists"]);
   assert.match(await text(req(a, "/lists", { session: cookieOf(r) })), /id="lists"/);
   assert.match(await text(req(a, "/lists", { session: old })), /id="signin-title"/);   // the old session ended
-  const wrong = await text(req(a, "/signin", { body: { email: "dee@example.com", password: "first pass" } }));
+  const wrong = await text(req(a, "/signin", { body: { email: "dee@example.com", password: "first pass phrase" } }));
   assert.equal(said(wrong, "signin-said"), "Wrong email or password.");
+});
+
+test("Job 6: set password refuses a password under 15 characters beside its field, the link unused; 15 are enough", async () => {
+  const a = await fresh();
+  await req(a, "/signup", { body: { email: "eve@example.com" } });
+  const u = new URL(a.sent.pop()!.link);
+  const form = { a: u.searchParams.get("a")!, t: u.searchParams.get("t")!, e: "eve@example.com" };
+  for (const fx of [false, true]) {
+    const r = await req(a, "/signup/finish", { body: { ...form, password: "fourteen chars" }, fx });
+    assert.equal(r.status, 200);
+    const html = await r.text();
+    assert.equal(said(html, "password-said"), "At least 15 characters.");     // beside its field (App answer 22)
+    assert.match(html, /<input id="password"[^>]*value=""[^>]*aria-invalid="true" aria-describedby="password-said"/);
+    assert.equal(said(html, "signup-finish-said"), "");                       // nothing beside the button
+    assert.doesNotMatch(html, /This link has expired/);
+  }
+  const done = await req(a, "/signup/finish", { body: { ...form, password: "fifteen chars!!" } });
+  assert.deepEqual([done.status, done.headers.get("location")], [303, "/lists"]);   // the link was not used by the refusals
+  // a reset's new password the same (App answer 23)
+  await req(a, "/reset", { body: { email: "eve@example.com" } });
+  const v = new URL(a.sent.pop()!.link);
+  const short = await text(req(a, "/reset/finish", { body: { a: v.searchParams.get("a")!, t: v.searchParams.get("t")!, e: "eve@example.com", password: "short" } }));
+  assert.equal(said(short, "password-said"), "At least 15 characters.");
+  assert.match(short, />Choose a new password</);
+});
+
+test("the you menu shows the signed-in email, then Change password and Sign out (App check 20)", async () => {
+  const a = await fresh(); const s = await person(a, "Fay@Example.com");
+  const html = await text(req(a, "/lists", { session: s }));
+  const menu = /<details id="you"[^>]*>(.*?)<\/details>/s.exec(html)?.[1] ?? "";
+  assert.match(menu, /<li id="you-email"[^>]*title="fay@example.com"[^>]*>fay@example.com<\/li>/);
+  assert.deepEqual([...menu.matchAll(/id="(you-[a-z]+)"/g)].map((m) => m[1]), ["you-email", "you-password", "you-signout"]);
+  // another person's page shows their own email, never this one's
+  const other = await text(req(a, "/lists", { session: await person(a, "gus@example.com") }));
+  assert.match(other, />gus@example.com<\/li>/);
+  assert.doesNotMatch(other, /fay@example.com/);
 });
 
 test("sign out ends the session: the cookie is cleared and the session's next page is the gateway", async () => {
