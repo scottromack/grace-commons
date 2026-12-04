@@ -94,6 +94,11 @@ Deleted: Non-goal 8. Dropped Connection Non-goal 3 owns it.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-04 — Final Critique 25, a delta round, frozen at 9aabdcd2 — foundational count 4, not clean
+  - foundational: 2026-12-04 — Final Critique 25 — no rule said which of two answers of a page's read stands, so where an earlier call answered after a later one a build showed the old records over the new and another dropped them
+  - foundational: 2026-12-04 — Final Critique 25 — the not-found screen had no showing and opening a path with no page left no call, so after a success one build brought the left page back or showed the first page and another stayed
+  - foundational: 2026-12-04 — Final Critique 25 — nothing said whether a read's page shown after a success is redrawn or loaded whole, so a refused form's kept values and the words not sent survived in one build and were lost in another
+  - foundational: 2026-12-04 — Final Critique 25 — an undo offer was owed where the page does not hold the undoing action, as make list on My lists, so one build broke the one-page placement with a delete list control and another broke the offer
 - 2026-12-03 — Final Critique 24, a full round, frozen at 727a847c — foundational count 1, not clean
   - foundational: 2026-12-03 — Final Critique 24 — a confirm step that stood when the page's read met no answer owed a call on the confirm tap while Dropped Connection forbids any call from an unconfirmed page, and took every tap while check again had to take one, so one build sent the call and another did not
 - 2026-12-03 — Final Critique 23, a delta round, frozen at 67da5841 — foundational count 1, not clean
