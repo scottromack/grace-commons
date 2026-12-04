@@ -95,6 +95,9 @@ Deleted: Non-goal 8. Dropped Connection Non-goal 3 owns it.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-04 — Final Critique 31, a delta round, frozen at 6318d62b — foundational count 2, not clean
+  - foundational: 2026-12-04 — Final Critique 31 — a check required a late answer to be shown to a person who had opened another page, which the rules for a left call forbid for a success, so one build brought the old page back and another stayed where the person went
+  - foundational: 2026-12-04 — Final Critique 31 — a person who left a page after the declared outcome had shown was not counted as having left the call, so a late success brought the old page back in one build and not in another
 - 2026-12-04 — Final Critique 30, a delta round, frozen at 14abc5b9 — foundational count 1, not clean
   - foundational: 2026-12-04 — Final Critique 30 — in an app that picks no Dropped Connection no rule said whether an answer that comes after the declared wait is shown, so one build dropped the call and never showed a late refusal and another showed it
 - 2026-12-04 — Final Critique 29, a delta round, frozen at 1df03041 — foundational count 2, not clean
