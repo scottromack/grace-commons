@@ -107,7 +107,7 @@ NOTE: the mechanism of Layout 11 and Layout 20, in the release of `shadcn/ui` th
 
   Term nearest read: of some records and some ids, the first holding read of any of the records, in page-map order, that takes one of the ids as the read's input; where no holding read of any of the records takes one of the ids, the first holding read of any of the records in page-map order.
 
-  Term arrived records: of an action's success, the records whose ids the success answers or names that the deciding read's answer holds after the success and did not hold before the success, the deciding read being the nearest read of those records and the ids the success answers or names, called with the call's session and with EVERY input that takes one of those ids given, input by input, the first of the ids the input takes, in the order the success answers or names the ids, and with EVERY input that takes none of those ids left blank, and the answer before the success being the answer the page the action was called from showed when the action was called, no answer where that page showed none; the arrived records are none where no read holds one of those records, and are those records the answer before the success did not hold where the deciding read answers a refusal or state-unavailable, which Page map 12 and Page map 13 show; the deciding read decides what has arrived only, and the page the render shows is the page of the nearest read of the arrived records (Page map 8), which may be another read.
+  Term arrived records: of an action's success, the records whose ids the success answers or names that the deciding read's answer holds after the success and did not hold before the success, the deciding read being the nearest read of those records and the ids the success answers or names, called with the call's session and with EVERY input that takes one of those ids given, input by input, the first of the ids the input takes, in the order the success answers or names the ids, and with EVERY input that takes none of those ids left blank, and the answer before the success being the answer the page the action was called from showed when the action was called, no answer where that page showed none; the arrived records are none where no read holds one of those records, and are those records the answer before the success did not hold where the deciding read answers a refusal or state-unavailable, which Page map 12 and Page map 13 show; the deciding read decides what has arrived only, and the page the render shows is the page of the nearest read of the arrived records (Page map 8), which may be another read; where it is the deciding read called with the same inputs, the render may show the deciding read's answer or call the read again.
 
   ```
   Page map 1: The generator MUST derive the page map from the app's Jobs, the app's Actions table AND the app's copy.
@@ -180,7 +180,7 @@ NOTE: the mechanism of Layout 11 and Layout 20, in the release of `shadcn/ui` th
 
   Term done notice: of a signed-out action that starts no session, the words the render shows a person for the action's success, such as the to-do app's request sign up: what happened, then what to do. *Default:* "Done." for what happened and "Follow the next step you were sent." for what to do; the app's copy words it for each action.
 
-  Term warning: of an action, the words its form shows above the form's control, where a form holds the action, and its confirm step shows, which the app's copy words for the action: what the action ends that no action undoes; an action the copy words no warning for shows none.
+  Term warning: of an action, the words its form shows above the form's control, where a form holds the action, and its confirm step shows, which the app's copy words for the action: what cannot be undone, as Execution Contract Undo 3 asks; an action the copy words no warning for shows none.
 
 
 ### The app's copy
@@ -218,7 +218,7 @@ NOTE: the mechanism of Layout 11 and Layout 20, in the release of `shadcn/ui` th
 
 Two actions are the person's: opening a page and calling an action from its form. Every other act of the render is one of these two.
 
-One page, one action at a time: from the person's tap of one of a page's action controls until the render shows what the call came to or the person leaves the page, every action control of the page is off, the header's sign out among them, since a sign out from the page during a save is a second action from the same page, and so is every input of the page's forms, since a value edited while a call is out is a value the call may or may not carry (Operation 35). A link that only opens another page is no action control, so a person can always leave a slow page. Where the app's copy words a warning for the action, the hold begins at the first tap, which makes no call of the action and shows the action's confirm step: the warning, a confirm control and a cancel control, the step's own and, apart from a control that calls a read, the only controls of the page that act while it stands. Confirm makes the one call and the hold runs on to its outcome; cancel takes the step away and lets the page go with no call. A second tap of the action's own control confirms nothing, since the control is off. A control that calls a read, such as Dropped Connection's check again control, is off only from its own call to its own outcome or until the person leaves the page.
+One page, one action at a time: from the person's tap of one of a page's action controls until the render shows what the call came to or the person leaves the page, every action control of the page is off, the header's sign out among them, since a sign out from the page during a save is a second action from the same page, and so is every input of the page's forms, since a value edited while a call is out is a value the call may or may not carry (Operation 35). A link that only opens another page is no action control, so a person can always leave a slow page. Where the app's copy words a warning for the action, the hold begins at the first tap, which makes no call of the action and shows the action's confirm step: the warning, a confirm control and a cancel control, the step's own and the only controls of the page that act while it stands. Confirm makes the one call and the hold runs on to its outcome; cancel takes the step away and lets the page go with no call. Where a rule of an atom the app picks holds the action controls off while the step stands, the render takes the step away itself, with no call. A second tap of the action's own control confirms nothing, since the control is off. A control that calls a read, such as Dropped Connection's check again control, is off only from its own call to its own outcome or until the person leaves the page.
 
 <details markdown="block">
 <summary>WHY</summary>
@@ -227,7 +227,7 @@ Scott ruled on 2026-11-30 at 5:25 in the afternoon Central, "Any button on click
 
 </details>
 
-  Term control's call: of a control, the call the render makes for the person's tap of the control: a call of the form's action for a form's control, and a call of the control's own action or read for a control outside a form; where the app's copy words a warning for the action, the render makes the call at a tap of the confirm step's confirm control (Operation 22, Operation 28, Operation 31), and a warned tap the person cancels makes no call of the action (Operation 32).
+  Term control's call: of a control, the call the render makes for the person's tap of the control: a call of the form's action for a form's control, and a call of the control's own action or read for a control outside a form; where the app's copy words a warning for the action, the render makes the call at a tap of the confirm step's confirm control (Operation 22, Operation 28, Operation 31), and a warned tap the person cancels, or whose step the render takes away, makes no call of the action (Operation 32, Operation 48).
 
   Term call outcome: of a control's call, what the render shows the call came to: the page the call's answer shows, the message the call's answer shows, or what the render shows for a call that gets no answer, which Dropped Connection owns in an app that picks it (Dropped Connection No answer 3, No answer 5, No answer 9) and the app's page declares in an app that picks none (Composition note 3, Execution Contract Error model 1).
 
@@ -235,9 +235,9 @@ Scott ruled on 2026-11-30 at 5:25 in the afternoon Central, "Any button on click
 
   Term action controls: of a page or of the screen Operation 2 shows, the controls that call an action of the app: the control of each form, each control outside a form that calls an action, and the control of the header action; a control that calls a read, such as Dropped Connection's check again control, a link that only opens another page, and the confirm control and cancel control of a confirm step, which are the step's own, are no action controls.
 
-  Term warned tap: of an action control whose action the app's copy words a warning for, the person's tap of the control, which makes no call of the action and stands, with the confirm step it shows, until a tap of the step's confirm control makes the call (Operation 31) or a tap of the step's cancel control ends it with no call (Operation 32).
+  Term warned tap: of an action control whose action the app's copy words a warning for, the person's tap of the control, which makes no call of the action and stands, with the confirm step it shows, until a tap of the step's confirm control makes the call (Operation 31) or a tap of the step's cancel control ends it with no call (Operation 32), or the render takes the step away with no call where a rule of an atom the app picks holds the page's action controls off (Operation 48).
 
-  Term confirm step: of an action the app's copy words a warning for, what the render shows for a warned tap: the action's warning, a confirm control and a cancel control, both the step's own. The render shows the step over the page in a dialog element of its own, drawn open for the request that names it (Operation 38), the rest of the page taking no tap and no key while it stands; the cancel control asks for the page again with the step closed, naming the action control the step was opened from.
+  Term confirm step: of an action the app's copy words a warning for, what the render shows for a warned tap: the action's warning, a confirm control and a cancel control, both the step's own. The render shows the step over the page in a dialog element of its own, drawn open for the request that names it (Operation 38), the rest of the page taking no tap and no key while it stands; the cancel control asks for the page again with the step closed, naming the action control the step was opened from. Where a rule of an atom the app picks holds the page's action controls off while the step stands, the render takes the step away on the device, with no call and no request (Operation 48).
 
   Term confirm control: of a confirm step, the control whose tap makes the action's call. *Default:* it reads the action's own name, as the form's control does ("Delete account"); the app's copy changes it.
 
@@ -273,13 +273,13 @@ Operation 24: IF the render makes a control's call THEN the render MUST show the
 Operation 25: IF a control is off THEN the render MUST NOT make a call for a tap of the control.
 Operation 26: IF the render shows the call outcome of a control's call OR a warned tap of a page ends with no call THEN the render MUST NOT show as off a control of the page or an input of a form of the page that no other rule holds off (Dropped Connection Unconfirmed 1, in an app that picks Dropped Connection).
 Operation 29: IF a page is busy THEN the render MUST show EVERY one of the page's action controls as off.
-Operation 31: IF a confirm step stands on a page AND a tap of the step's confirm control comes THEN the render MUST make the control's call of the warned tap once AND take the confirm step away.
+Operation 31: IF a confirm step stands on a page AND a tap of the step's confirm control comes AND no rule of an atom the app picks holds the page's action controls off THEN the render MUST make the control's call of the warned tap once AND take the confirm step away.
 Operation 32: IF a confirm step stands on a page AND a tap of the step's cancel control comes THEN the render MUST make no call AND take the confirm step away.
 Operation 33: A page MUST NOT show more than one confirm step at a time.
 Operation 35: IF a page is busy THEN the render MUST show EVERY input of a form of the page as off.
 Operation 36: EVERY piece MUST carry an id the render builds from the record the piece names.
 Operation 37: EVERY row of a piece and EVERY control of the row MUST carry an id the render builds from the record the row shows.
-Operation 38: The render MUST take what a page shows open, shown or chosen from the request for the page or for the page's piece.
+Operation 38: The render MUST take what a page shows open, shown or chosen from the request for the page or for the page's piece, a confirm step Operation 48 takes away aside.
 Operation 39: The render MUST NOT keep on the device what a person's tap opens, shows or chooses on a page.
 Operation 40: IF the render draws a piece again THEN the render MUST keep the words a person typed into an input of the piece AND did not send.
 Operation 41: IF an action of the app answers at or after the instant the showing of the page the action was called from ends THEN the render MUST NOT show what the action answered.
@@ -289,6 +289,8 @@ Operation 44: IF the render shows the call outcome of a control's call AND the f
 Operation 45: IF the render shows a confirm step THEN the render MUST put the focus on the step's marked control.
 Operation 46: IF a tap of a confirm step's cancel control takes the step away THEN the render MUST put the focus on the action control the step was opened from.
 Operation 47: IF the render shows the call outcome of a control's call AND the control that held the focus at the tap takes no tap AND no marked control of the call outcome takes a tap THEN the render MUST NOT move the focus.
+Operation 48: IF a confirm step stands on a page AND a rule of an atom the app picks holds the page's action controls off THEN the render MUST take the confirm step away AND make no call of the step's action.
+Operation 49: IF the render takes a confirm step away under Operation 48 THEN the render MUST NOT move the focus.
 ```
 
 ### Open Page
@@ -527,7 +529,7 @@ Check 9: The render MUST NOT make a call of an action but a read from a showing 
 Check 10: The no answer row of the app's message table, in an app that picks Dropped Connection, MUST carry the words of Dropped Connection's check again control (Message 22, Term no answer row).
 Check 11: IF a page is busy THEN the render MUST show EVERY one of the page's action controls as off (Operation 29).
 Check 12: IF a page is not busy AND no rule of an atom the app picks holds the page's action controls off THEN the render MUST NOT show an action control of the page, or an input of a form of the page, as off (Operation 26).
-Check 13: IF the app's copy words a warning for an action THEN the render MUST make the action's call for a tap of the confirm step's confirm control AND make no call of the action for a tap of the action's control (Operation 28, Operation 31, Operation 32).
+Check 13: IF the app's copy words a warning for an action THEN the render MUST make the action's call for a tap of the confirm step's confirm control that comes while no rule of an atom the app picks holds the page's action controls off AND make no call of the action for a tap of the action's control (Operation 28, Operation 31, Operation 32, Operation 48).
 Check 14: EVERY done notice of the app's copy MUST carry no id AND no value the person did not enter (Message 7, Message 8).
 Check 15: The render MUST mark up the layout's regions AND the pages' parts as the elements Layout 2 and Layout 3 name (Layout 2, Layout 3, Layout 4).
 Check 16: The layout MUST place the header, the nav, the main region AND the footer on one grid (Layout 5).
@@ -555,6 +557,8 @@ Check 37: IF a tap of a confirm step's cancel control takes the step away THEN t
 Check 38: IF the render shows the call outcome of a control's call AND the control that held the focus at the tap takes no tap AND no marked control of the call outcome takes a tap THEN the render MUST NOT move the focus (Operation 47).
 Check 39: IF a left call's action answers the action's success THEN the render MUST NOT show a page for the success (Page map 19).
 Check 40: The render MUST NOT call a read for a left call's success at or after the instant of the left call's leaving (Page map 20).
+Check 41: IF a confirm step stands on a page AND a rule of an atom the app picks holds the page's action controls off THEN the render MUST take the confirm step away AND make no call of the step's action (Operation 48).
+Check 42: IF the render takes a confirm step away under Operation 48 THEN the render MUST NOT move the focus (Operation 49).
 ```
 
 ### Vocabulary
@@ -598,8 +602,8 @@ Term terms: element, grid, digest, layout, layouts, default layout, page map, pa
 ```
 status: doing
 formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Lean replaces the model layer
-last gate: 2026-12-03 — Final Critique 23, a delta round, frozen at 67da5841 — foundational count 1, not clean
-foundational: 2026-12-03 — Final Critique 23 — a success obliged its page though the person had opened another before it showed, so one build brought the left page back and another stayed where the person went
+last gate: 2026-12-03 — Final Critique 24, a full round, frozen at 727a847c — foundational count 1, not clean
+foundational: 2026-12-03 — Final Critique 24 — a confirm step that stood when the page's read met no answer owed a call on the confirm tap while Dropped Connection forbids any call from an unconfirmed page, and took every tap while check again had to take one, so one build sent the call and another did not
 retired labels: 24, listed in [the history](contact-layer.hist.md)
 open: none
 ```
