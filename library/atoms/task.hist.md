@@ -157,6 +157,7 @@ Deleted: Composition note 4. Execution Contract Database 5 owns it.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-04 — Final Critique 27, a delta round, frozen at e5dcf011 — foundational count 0, clean
 - 2026-12-03 — Final Critique 26, a delta round, frozen at ffbd423a — foundational count 0, clean
 - 2026-12-03 — Final Critique 25, a delta round, frozen at bf8e2cef — foundational count 3, not clean
   - foundational: 2026-12-03 — Final Critique 25 — Invariant 2.1 and 3.1 read every call of Complete and Reopen, so the refused calls the page's own examples make broke them

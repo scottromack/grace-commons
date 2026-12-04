@@ -267,6 +267,8 @@ Operation 79: IF the note is malformed THEN [Add] MUST answer invalid-note (Exec
 | [Add] | list id and description valid, the note given and not blank once normalized, no task of the list's active set matches | a new task id | the new task carries the normalized note (Operation 77) |
 | [Add] | list id and description valid, description matches a [Pending] task of the list | that task's task id | none, no write and no task events record (Operation 4, Operation 60, Operation 48) |
 
+A row above that gives a new task, or answers the task already there, takes a note within the note cap and not malformed: [Add] answers [Invalid Note] otherwise, whether or not the description matches (Operation 78, Operation 79).
+
 - `add("l1", "buy milk")` — answers a task id, say `t1`: the task stands in [Pending] in list `l1`.
 - `add("l1", "buy milk")` again while `t1` is [Pending] — answers `t1`, and nothing is written (Operation 4, Operation 60).
 - `add("l1", "bread", "the seeded loaf")` — answers a new task id: the task carries the note *the seeded loaf*.
@@ -294,7 +296,7 @@ Wire:       pinned
 
 ### Edit
 
-The behavior that revises a [Pending] task's [Description]. Where the normalized [New Description] differs from the description, it replaces the value and stamps [Last Edit Instant]; where it does not and the call is within the cap, the edit answers ok and changes no field but the note. It replaces the [Note] with the normalized [New Note], so an edit whose new note is blank leaves the task with no note. The task's state, task id and list id are unchanged.
+The behavior that revises a [Pending] task's [Description] and [Note]. Where the normalized [New Description] differs from the description, it replaces the value and stamps [Last Edit Instant]; where it does not and the call is within the cap, the edit answers ok and changes no field but the note. It replaces the [Note] with the normalized [New Note], so an edit whose new note is blank leaves the task with no note. The task's state, task id and list id are unchanged.
 
 Kind: Operation
 
@@ -377,11 +379,12 @@ Operation 17: [Complete] MUST stand the task in done.
 Operation 41: [Complete] MUST give the task the completer the call carries.
 Operation 42: IF the completer EQUALS blank THEN [Complete] MUST answer invalid-completer.
 Operation 43: IF the completer is malformed THEN [Complete] MUST answer invalid-completer (Execution Contract Input 1).
+Operation 83: [Complete] MUST leave EVERY field of the task other than task state, completion instant AND completer.
 ```
 
 | Call | Case | Answer | Effect on the tasks |
 |---|---|---|---|
-| [Complete] | task is pending, completer valid | ok | [Pending] → [Done], completion instant stamped, completer saved; the task id stands (Operation 17, State 7, Operation 41, Invariant 8.2) |
+| [Complete] | task is pending, completer valid | ok | [Pending] → [Done], completion instant stamped, completer saved; the task id stands (Operation 17, State 7, Operation 41, Operation 83, Invariant 8.2) |
 | [Complete] | task is done | [Not Pending] | none, the first completer stands (Operation 16) |
 | [Complete] | completer blank or malformed | [Invalid Completer] | none (Operation 42, Operation 43) |
 
@@ -429,7 +432,7 @@ Operation 67: [Reopen] MUST leave EVERY field of the task other than task state,
 
 | Call | Case | Answer | Effect on the tasks |
 |---|---|---|---|
-| [Reopen] | task is done, no task of its list's active set matches its description | ok | [Done] → [Pending], completion instant and completer gone; the task id, list id, description, addition instant and last edit instant stand (Operation 65, Operation 66, Operation 67, Invariant 8.2) |
+| [Reopen] | task is done, no task of its list's active set matches its description | ok | [Done] → [Pending], completion instant and completer gone; the task id, list id, description, note, addition instant and last edit instant stand (Operation 65, Operation 66, Operation 67, Invariant 8.2) |
 | [Reopen] | task is pending | [Not Done] | none (Operation 63) |
 | [Reopen] | task is done, its description matches a task in its list's active set | [Duplicate Active] | none (Operation 64) |
 
@@ -474,7 +477,7 @@ Operation 20: [Delete] MUST leave EVERY field of the task other than removal ins
 
 ### Restore
 
-The behavior that gives a removed task back as it was: the undo of [Delete]. It takes the [Removal Instant] off and changes no other field, so the task comes back with the same task id, list id, description, state, instants and completer, and, in an order another atom keeps, at the same place. Where the task is [Pending] and a pending task of the same list now carries the same normalized description, the restore is refused as [Duplicate Active] and nothing changes, as [Reopen] refuses. It takes no actor.
+The behavior that gives a removed task back as it was: the undo of [Delete]. It takes the [Removal Instant] off and changes no other field, so the task comes back with the same task id, list id, description, note, state, instants and completer, and, in an order another atom keeps, at the same place. Where the task is [Pending] and a pending task of the same list now carries the same normalized description, the restore is refused as [Duplicate Active] and nothing changes, as [Reopen] refuses. It takes no actor.
 
 Kind: Operation
 
@@ -665,7 +668,7 @@ A [Delete] and a [Restore] of one task are serialized the same way. On a task th
 
 ### What undoes a write
 
-A [Complete] is undone by a [Reopen] (Operation 65 through 67), which Operation 64 refuses while a task of its list's active set matches its description. A [Reopen] is undone by a [Complete], which stamps a new completion instant and saves the completer of the new call: the earlier completion instant and completer are not restored to the task, and the task's earlier versions hold them (Execution Contract Database 5, Execution Contract Undo 4). An [Add] is undone by a [Delete] of the task it recorded, which removes it (Operation 19, Operation 20). An [Edit] is undone by an [Edit] back to the earlier wording, which the task's earlier versions hold (Execution Contract Database 5). A [Delete] is undone by a [Restore] of the task (Operation 73, Operation 74), which Operation 72 refuses while the task is pending and a task of its list's active set matches its description. A [Restore] is undone by a [Delete] of the task, which stamps a new removal instant. A [Delete List Tasks] is final: the task ids it took out stand in the tasks no more and are never reused (State 10, Invariant 4.1, Identity 5), so no action restores them (Execution Contract Undo 4).
+A [Complete] is undone by a [Reopen] (Operation 65 through 67), which Operation 64 refuses while a task of its list's active set matches its description. A [Reopen] is undone by a [Complete], which stamps a new completion instant and saves the completer of the new call: the earlier completion instant and completer are not restored to the task, and the task's earlier versions hold them (Execution Contract Database 5, Execution Contract Undo 4). An [Add] is undone by a [Delete] of the task it recorded, which removes it (Operation 19, Operation 20). An [Edit] is undone by an [Edit] back to the earlier wording and the earlier note, which the task's earlier versions hold (Execution Contract Database 5). A [Delete] is undone by a [Restore] of the task (Operation 73, Operation 74), which Operation 72 refuses while the task is pending and a task of its list's active set matches its description. A [Restore] is undone by a [Delete] of the task, which stamps a new removal instant. A [Delete List Tasks] is final: the task ids it took out stand in the tasks no more and are never reused (State 10, Invariant 4.1, Identity 5), so no action restores them (Execution Contract Undo 4).
 
 ### Re-adding a deleted description
 
@@ -931,7 +934,7 @@ Term cited: malformed, omitted, task id, list id, actor id, task events: Shared 
 
 ## Status
 
-`done — 2026-12-04` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -939,9 +942,10 @@ Term cited: malformed, omitted, task id, list id, actor id, task events: Shared 
 </summary>
 
 ```
-status: done — 2026-12-04
+status: doing
 formal: verified — task.als + 18 twins (the static data model: State 1, 2 and 4 through 7, Identity 5, Invariant 6.1 and 7.1 through 7.3, Description 1, 2, 4 and 5 checked on every state a sequence of admitted calls leaves, Identity 4 and 6 caught by the Identity 5 check, Operation 9 and Description 7 by the Invariant 6.1 check, Operation 8 by the Invariant 7.3 check, Operation 32 and 33 by the Description 4 and 5 checks); task.tla + 11 twins (across steps, as the clock moves: Invariant 2.1, 3.1, 4.1, 5.2, 8.2 and 8.3, State 9, Operation 4 (Description 6, Re-adding 1), 12 and 30); the vote no of 2026-06-03 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; owed rows: Operation 28 and 29, Description 3, 2026-11-11; model redraw deferred to Lean: task.als, Invariant 6.1, State 11 and State 12; task.tla, Operation 4, Operation 9, Operation 17 and Operation 38 through 49 (the models check the one-list case, which the rules still hold), 2026-11-25; model redraw deferred to Lean: task.als, Invariant 6.1 and Operation 4 and Operation 60 (the active set is now the pending tasks alone, and an add that matches answers the task there and writes nothing; task-buggy-add-pending-only.als models what the rules now say); task.tla, Operation 4 and Operation 48, 2026-11-29; model redraw deferred to Lean: task.tla, Invariant 2.1, the deleted State 9 and Operation 61 through 67 (a done task opened again by [Reopen]; the model still checks a task that is never reopened), 2026-12-02; model redraw deferred to Lean: task.tla, State 10, Invariant 2.1, 3.1 and 4.1, Operation 18 through 20, 50, 51 and 68 through 74 (a deleted task is removed and kept, and [Restore] gives it back; the model still takes a deleted task out), 2026-12-03; model redraw deferred to Lean: task.als, State 14 and State 15 (a completion instant or a completer stands only on a done task), 2026-12-03; model redraw deferred to Lean: task.als and task.tla, State 16, Operation 77 through 82, Note 1, Invariant 5.2 and Operation 4 and Operation 10 (a task's optional note, given by [Add] and replaced by [Edit]; the models carry no note), 2026-12-04
-last gate: 2026-12-04 — Final Critique 27, a delta round, frozen at e5dcf011 — foundational count 0, clean
+last gate: 2026-12-04 — Final Critique 28, a delta round, frozen at 40aeb90d — foundational count 1, not clean
+foundational: 2026-12-04 — Final Critique 28 — no rule kept a completion from changing the task's other fields, as Reopen, Delete and Restore are kept, so one build's [Complete] left the task's note and another's blanked the note
 
 retired labels: 35, listed in [the history](task.hist.md)
 open: none

@@ -223,7 +223,7 @@ def main() -> int:
     check("Operation 28: a second relative clause, a field held none of", len(o28) == 1
           and o28[0]["detail"]["filter"].get("absent") == "removal instant", o28)
     tcode = [r for r in res if r.get("kind") == "code"]
-    check("Task resolves every code-bearing rule but the seam rule", len(tcode) == 77
+    check("Task resolves every code-bearing rule but the seam rule", len(tcode) == 78
           and [r["label"] for r in tcode if r["verdict"] != "resolved"] == ["Identity 4"],
           [(r["label"], r.get("phrase")) for r in tcode if r["verdict"] != "resolved"])
     # Permissions (unit `build: Permissions lowers by form`): the record named `grant record` in Term records is the
