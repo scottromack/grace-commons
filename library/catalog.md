@@ -222,7 +222,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs key opaque.
 
-**[Tamper Evidence](./atoms/tamper-evidence.idd)** (750 lines). Tamper Evidence answers one question: has this set of records changed since it was sealed?
+**[Tamper Evidence](./atoms/tamper-evidence.idd)** (752 lines). Tamper Evidence answers one question: has this set of records changed since it was sealed?
 
 - Mints evidence id. Offers key evidence id.
 

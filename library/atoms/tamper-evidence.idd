@@ -374,7 +374,6 @@ The case space, and the rule that owns each case:
 - **Invariant 2 — Detectability of tampering.**
   ```
   Invariant 2.1: IF evidence EXISTS for the evidence id AND record set match EQUALS yes AND seal check DOES NOT EQUAL unavailable AND seal check DOES NOT EQUAL faulted AND the original record set differs from the sealed record set THEN [Verify] MUST answer failed-verification carrying proof-invalid.
-  Invariant 2.2: A deployment MUST NOT rest the detection of a change on a mechanism that is not sound.
   ```
 - **Invariant 3 — Record-set binding.**
   ```
@@ -463,6 +462,8 @@ Capability requirement 10: The deployment MUST present the record set a record s
 Capability requirement 11: The deployment MUST supply at the seam, for each [Seal] call, an evidence id no evidence has carried PER Execution Contract Logic confinement 3 and Execution Contract Logic confinement 16.
 Capability requirement 12: The deployment MUST supply, at the seam, a seal check that answers faulted ONLY IF the mechanism's verification function cannot run to a result at the seam for a cause other than an unavailable anchor.
 Capability requirement 13: The atom's contract MUST hold for EVERY sound mechanism whose verification function consults no source outside the verification set.
+Capability requirement 14: The deployment MUST NOT declare a mechanism whose verification function consults a source outside the verification set.
+Capability requirement 15: A deployment MUST NOT rest the detection of a change on a mechanism that is not sound.
 ```
 
 Term cryptographic material: what the deployment's mechanism computes at the seam — at [Seal], either the proof, computed from the mechanism credential over the record set the record set reference names, with the anchoring instant where the mechanism anchors at seal time, or, where the mechanism cannot compute the proof, the mechanism failure reason; at [Verify], the seal check.
@@ -549,7 +550,7 @@ A law firm timestamps an executed contract via a qualified time-stamp authority 
 
 ### Payments — card-number audit under PCI DSS
 
-A payment processor seals each day's cardholder-data access log: `seal(pan_access_log_2026-05-10, processor_key) → evidence_p41`. The mechanism is a SHA-256 hash chain — each entry's hash includes the previous entry's hash and the entry's content — whose tail is signed each day under the processor's key, the [Proof] carrying the signature and the public key that checks it. A chain keyed by a shared secret, such as an HMAC (Hash-based Message Authentication Code) chain, is outside the contract: checking it needs the secret, which the verification set does not carry (Invariant 8.1). PCI DSS (Payment Card Industry Data Security Standard — the card networks' mandatory security rules for cardholder data; here applied to the primary account number, which is the card number) Requirement 10.5 mandates audit-log integrity; the seal is the structural form. A qualified security assessor's (a PCI-certified auditor's) annual assessment runs verify over the prior year's daily logs; any tampering — whether to hide a cardholder-data exfiltration or to forge access for a fraudulent dispute — is detected from the logs themselves.
+A payment processor seals each day's cardholder-data access log: `seal(pan_access_log_2026-05-10, processor_key) → evidence_p41`. The mechanism is a SHA-256 hash chain — each entry's hash includes the previous entry's hash and the entry's content — whose tail is signed each day under the processor's key, the [Proof] carrying the signature and the public key that checks it. A chain keyed by a shared secret, such as an HMAC (Hash-based Message Authentication Code) chain, is outside the contract: checking it needs the secret, which the verification set does not carry (Capability requirement 13, Capability requirement 14). PCI DSS (Payment Card Industry Data Security Standard — the card networks' mandatory security rules for cardholder data; here applied to the primary account number, which is the card number) Requirement 10.5 mandates audit-log integrity; the seal is the structural form. A qualified security assessor's (a PCI-certified auditor's) annual assessment runs verify over the prior year's daily logs; any tampering — whether to hide a cardholder-data exfiltration or to forge access for a fraudulent dispute — is detected from the logs themselves.
 
 The mechanic is identical across all five. What differs: the mechanism family (hash chain, Merkle tree, qualified timestamp), the frequency of sealing (per-commit, per-amendment, per-document, per-day), the anchoring story (none, an RFC 3161 time-stamp authority, blockchain), and the composing patterns active around it (an attestation pattern for authored evidence, Trusted Timestamping for qualified anchors, External Anchoring for tamper-proof reach, Forensic Attribution for when and by whom a record set changed).
 
@@ -644,7 +645,7 @@ This atom's acceptance is provable: an external auditor clears the conformance c
 
 ```
 Check 1.1: An auditor MUST reconstruct EVERY evidence from the evidence's stored fields (Invariant 1.1, State 3).
-Check 1.2: An auditor MUST NOT need state beyond those fields, the originating record set and, where the mechanism's verification function consults one, the mechanism's own external anchor (Invariant 4.1, Invariant 4.3).
+Check 1.2: An auditor MUST NOT need state beyond those fields, the originating record set and, where the mechanism's verification function consults one, the mechanism's own external anchor (Invariant 4.1, Invariant 4.3, Capability requirement 14).
 Check 1.3: An auditor MUST confirm that EVERY evidence field of an evidence EQUALS the evidence field in EVERY committed version of the evidence (Invariant 1.1, Execution Contract Generation acceptance 1, Execution Contract Database 5).
 Check 2.1: An auditor MUST verify an evidence with the auditor's own implementation of the mechanism's verification function (Invariant 4.1, Operation 13).
 Check 2.2: An auditor MUST NOT need privileged access to the system to verify (Invariant 4.3).
@@ -657,7 +658,7 @@ Check 4.2: An auditor MUST read record-set-mismatch, proof-invalid, mechanism-ve
 #### External checks
 
 ```
-External check 1: An auditor MUST read whether the mechanism is sound from the Mechanism Registry's evidence (Invariant 2.2).
+External check 1: An auditor MUST read whether the mechanism is sound from the Mechanism Registry's evidence (Capability requirement 15).
 External check 2: An auditor MUST read the anchor's trust from the anchoring authority's own records (Non-goal 1, Non-goal 2).
 External check 4: An auditor MUST read the deployment's mechanism from the deployment's own declaration (Operation 26, Capability requirement 3).
 ```
@@ -719,7 +720,7 @@ Term terms: now, evidence, evidence id, record set reference, seam, transition, 
 
 ## Status
 
-`done — 2026-11-27` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -727,11 +728,12 @@ Term terms: now, evidence, evidence id, record set reference, seam, transition, 
 </summary>
 
 ```
-status: done — 2026-11-27
-formal: verified — tamper-evidence.als + 15 twins (the static data model: State 1, 3, 4 and 5, Identity 5 and 8, Invariant 5.1 and 6.1, Operation 1, 3, 4, 6 through 9, 11 and 34, and Non-goal 13 checked on every evidence an admitted [Seal] records, with Identity 2 and 4, Operation 5 and 25 checked through them); tamper-evidence.tla + 16 twins (across steps, while the clock moves and anchor changes arrive: Invariant 1.1, 2.1, 3.1, 3.2, 4.3, 7.1 and 9.1, State 2, Operation 2, 14 through 20, 27, 28, 29 and 33, with Invariant 4.1 and 5.2, State 6 and 7, Identity 6 and 7, Operation 22b and Concurrency 1 checked through them); the vote no of 2026-06-03 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; Invariant 2.2 and 8.1 (the mechanism's soundness, read from the Mechanism Registry), Invariant 4.4 and 8.2, Capability requirement 7 through 12 (the deployment's seal check, record set presentation and evidence id, the models' input) and Operation 13 and 26 cannot be stated; model redraw deferred to Lean: tamper-evidence.tla, Operation 15; owed rows: Identity 1; Operation 10, 35 and 36; Concurrency 2; Verification caching 1, 2, 4 and 5, 2026-11-12
-last gate: 2026-11-28 — Final Critique 26, a delta round, frozen at 71adf950 — foundational count 0, clean
+status: doing
+formal: verified — tamper-evidence.als + 15 twins (the static data model: State 1, 3, 4 and 5, Identity 5 and 8, Invariant 5.1 and 6.1, Operation 1, 3, 4, 6 through 9, 11 and 34, and Non-goal 13 checked on every evidence an admitted [Seal] records, with Identity 2 and 4, Operation 5 and 25 checked through them); tamper-evidence.tla + 16 twins (across steps, while the clock moves and anchor changes arrive: Invariant 1.1, 2.1, 3.1, 3.2, 4.3, 7.1 and 9.1, State 2, Operation 2, 14 through 20, 27, 28, 29 and 33, with Invariant 4.1 and 5.2, State 6 and 7, Identity 6 and 7, Operation 22b and Concurrency 1 checked through them); the vote no of 2026-06-03 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; Capability requirement 13 and 15 (the mechanism's soundness, read from the Mechanism Registry), Invariant 4.4 and 8.2, Capability requirement 7 through 12 (the deployment's seal check, record set presentation and evidence id, the models' input), Capability requirement 14 (the mechanism the deployment declares) and Operation 13 and 26 cannot be stated; model redraw deferred to Lean: tamper-evidence.tla, Operation 15; owed rows: Identity 1; Operation 10, 35 and 36; Concurrency 2; Verification caching 1, 2, 4 and 5, 2026-11-12
+last gate: 2026-12-04 — Final Critique 27, a delta round, frozen at edc9e71c — foundational count 1, not clean
+foundational: 2026-12-04 — Final Critique 27 — no rule bound the deployment to a mechanism whose verification consults nothing outside the verification set, so one deployment could seal with a shared-secret chain an auditor cannot check and another refuse it
 
-retired labels: 34, listed in [the history](tamper-evidence.hist.md)
+retired labels: 35, listed in [the history](tamper-evidence.hist.md)
 open: none
 ```
 
