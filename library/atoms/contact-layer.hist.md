@@ -95,6 +95,9 @@ Deleted: Non-goal 8. Dropped Connection Non-goal 3 owns it.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-04 — Final Critique 29, a delta round, frozen at 1df03041 — foundational count 2, not clean
+  - foundational: 2026-12-04 — Final Critique 29 — a success on a read's page could redraw one piece or load the whole page with script running, so the words typed in another input survived in one build and were lost in another
+  - foundational: 2026-12-04 — Final Critique 29 — an app that picks no Dropped Connection declared what a call with no answer shows and no wait before it, so one build released the page after a few seconds and another held it for ever
 - 2026-12-04 — Final Critique 28, a full round, frozen at 78ba56a0 — foundational count 4, not clean
   - foundational: 2026-12-04 — Final Critique 28 — "the call's session" on a read called after a success could be read as the action's own call, so one build passed a blank session after a sign up and showed "You are signed out" and another did not
   - foundational: 2026-12-04 — Final Critique 28 — the gate ran only when the copy was taken or changed, so an irreversible action added to the app's page afterwards was built with no warning in one build and refused in another
