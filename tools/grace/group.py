@@ -49,8 +49,10 @@ def role(shapes: list[dict], act: R.Action) -> tuple[str, int]:
         return "frame", 0
     if verb == "answer":
         m = after[0] if after else None
-        if m and m["shape"] == "member" and m["detail"]["member"] in act.refuses:
-            return "guard", act.refuses.index(m["detail"]["member"])
+        # a refusal that carries a value is matched by its name (Invitation's `already-resolved(stored terminal)`)
+        stems = [x.split("(")[0] for x in act.refuses]
+        if m and m["shape"] == "member" and m["detail"]["member"] in stems:
+            return "guard", stems.index(m["detail"]["member"])
         return "answer", 0
     return "effect", 0
 

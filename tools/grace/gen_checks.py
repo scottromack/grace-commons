@@ -173,6 +173,8 @@ def predicate(lx: R.Lexicon, body: str, edit_action: str | None, run: dict | Non
         return sp
     if (cp := credential_predicate(lx, body)) is not None:
         return cp
+    if (ip := invitation_predicate(lx, body)) is not None:
+        return ip
     del cond, edit_action
     raise Stop(f"a Check in no form: {body!r}")
 
@@ -236,6 +238,79 @@ def session_predicate(lx: R.Lexicon, body: str) -> str | None:
                 f"new Set(vs.map((v) => JSON.stringify(v[f]))).size > 1))")
     if m := re.match(rf"^no {rec} with two committed versions whose {re.escape(lx.state_proj)} EQUALS (?P<m>{M})$", body):
         return f"firstBad(h.versionsByKey(), (vs) => vs.filter((v) => v.{sf}.tag === {json.dumps(m['m'])}).length > 1)"
+    return None
+
+
+def term_fields(lx: R.Lexicon, term: str) -> list[str]:
+    """A Term whose definition is a value set of the record's fields (Invitation's `Term resolution instant: acceptance
+    instant | declination instant | revocation instant.`), as JS field names."""
+    d = re.split(r" — |\.$", lx.terms.get(term, ""))[0].strip().rstrip(".")
+    fs = [x.strip() for x in d.split("|")] if "|" in d else []
+    if not fs or any(f not in lx.fields for f in fs):
+        raise Stop(f"Term {term}: no value set of the record's fields")
+    return [cf(lx, f) for f in fs]
+
+
+def invitation_predicate(lx: R.Lexicon, body: str) -> str | None:
+    """Invitation's Checks (unit `build: Invitation lowers by form`, sitting 2), in the harness's idioms: fields a Term
+    names (resolution instants, resolution fields) counted on a record, by its state or across states; a field that
+    DOES NOT EQUAL blank on every record of a state carrying another; a field unchanged across versions; a key no
+    creating call writes twice (h.creates); Read's derived field against its Term at a clock the auditor supplies;
+    every record of one field's value reconstructed by Read's filter on it."""
+    rec, F = re.escape(lx.record), alt(lx.fields)
+    M = alt(m for m, of in lx.members.items() if of == lx.state)
+    sf = T.lower_camel(lx.state_proj)
+    terms = alt(t for t in lx.terms)
+    count = lambda fs: f"{json.dumps(fs)}.filter((f: string) => present(t[f])).length"  # noqa: E731
+    if (m := re.match(rf"^no {rec} carrying two (?P<t>{terms})s$", body)):
+        return f"firstBad(h.records(), (t) => {count(term_fields(lx, m['t']))} > 1)"
+    if (m := re.match(rf"^EXACTLY ONE (?P<t>{terms}) on EVERY {rec} whose {re.escape(lx.state_proj)} IS IN the "
+                      rf"(?P<s>{terms})s$", body)) and (ms := GT.state_set(m["s"], lx)):
+        return (f"firstBad(h.records(), (t) => {json.dumps(ms)}.includes(t.{sf}.tag) && "
+                f"{count(term_fields(lx, m['t']))} !== 1)")
+    if (m := re.match(rf"^no two (?P<s>{terms})s carrying one (?P<t>{terms}) pattern$", body)) and (ms := GT.state_set(m["s"], lx)):
+        fs = json.dumps(term_fields(lx, m["t"]))
+        return (f"firstBad([h.records()], (rs) => {{ const by = new Map<string, Set<string>>(); for (const t of rs) {{ "
+                f"if (!{json.dumps(ms)}.includes(t.{sf}.tag)) continue; "
+                f"const pat = {fs}.filter((f: string) => present(t[f])).join(\",\"); "
+                f"by.set(pat, (by.get(pat) ?? new Set()).add(t.{sf}.tag)); }} "
+                f"return [...by.values()].some((ss) => ss.size > 1); }})")
+    if m := re.match(rf"^an? (?P<f>{F}) that DOES NOT EQUAL blank on EVERY (?P<m>{M}) {rec} carrying an? (?P<g>{F})$", body):
+        f, g = cf(lx, m["f"]), cf(lx, m["g"])
+        return (f"firstBad(h.records(), (t) => t.{sf}.tag === {json.dumps(m['m'])} && present(t.{g}) && "
+                f"!(present(t.{f}) && String(val(t.{f})).trim() !== \"\"))")
+    if m := re.match(rf"^EVERY {rec}'s (?P<f>{F}) unchanged across EVERY committed version of the {rec}$", body):
+        return f"firstBad(h.versionsByKey(), (vs) => new Set(vs.map((v) => JSON.stringify(v.{cf(lx, m['f'])}))).size > 1)"
+    if m := re.match(rf"^no (?P<k>{F}) on two {rec}s$", body):
+        if m["k"] != lx.key:
+            raise Stop(f"{m['k']!r} is not the record's key")
+        return "firstBad([...h.creates.entries()], ([, n]) => n > 1)"
+    if (m := re.match(rf"^An auditor MUST reproduce an admitted read's (?P<f>{F}) from the {rec}'s {re.escape(lx.state_proj)}, "
+                      rf"the {rec}'s (?P<x>{F}) and a clock reading the auditor supplies as that read's now$", body)) \
+            and "Read" in lx.actions \
+            and (tm := re.match(r"([a-z-]+) where an? (?:[a-z-]+ )?[a-z]+ reads ([a-z]+), and the stored ([a-z ]+) otherwise",
+                                lx.terms.get(m["f"], ""))) \
+            and (w := re.match(rf"the window reading of an? ([a-z-]+) {rec} where now DOES NOT PRECEDE the {rec}'s "
+                               rf"{re.escape(m['x'])}\b", lx.terms.get(tm.group(2), ""))):
+        # Check 2.3: Read's effective status against the Term's, from the stored record and the auditor's clock (one
+        # inside the sequences' span, so some windows read lapsed and some live)
+        fn, fld, ex, key = T.lower_camel(lx.actions["Read"].sig), cf(lx, m["f"]), cf(lx, m["x"]), cf(lx, lx.key)
+        return (f"(async () => {{ const now = \"2026-11-20T15:00:00Z\"; const r: any = await FNS[{json.dumps(fn)}](rt, {{ now, "
+                f"{T.lower_camel(lx.records)}: h.records() }}, {{}}); if (r.tag !== \"right\") return \"the read refused\"; "
+                f"return firstBad(r.value.answer, (x: any) => {{ const t = h.store.get(x.{key}); "
+                f"const lapsed = t.{sf}.tag === {json.dumps(w.group(1))} && !(rt.instantKey(now) < rt.instantKey(t.{ex})); "
+                f"return x.{fld} !== (lapsed ? {json.dumps(tm.group(1))} : t.{sf}.tag); }}); }})()")
+    if (m := re.match(rf"^An auditor MUST reconstruct EVERY {rec} of one (?P<f>{F}) from the database$", body)) \
+            and "Read" in lx.actions and re.search(rf"\bnaming [^—;]*\b{re.escape(m['f'])}\b", lx.terms.get("filter", "")):
+        # Check 9.1: for each value of the field the store holds, Read's filter on it answers exactly the records
+        # carrying it
+        fn, f, key = T.lower_camel(lx.actions["Read"].sig), cf(lx, m["f"]), cf(lx, lx.key)
+        return (f"(async () => {{ for (const v of new Set(h.records().map((t: any) => t.{f}))) {{ "
+                f"const r: any = await FNS[{json.dumps(fn)}](rt, {{ now: \"2026-11-30T12:00:00Z\", "
+                f"{T.lower_camel(lx.records)}: h.records() }}, {{ {f}: v }}); if (r.tag !== \"right\") return \"the read refused\"; "
+                f"const want = h.records().filter((t: any) => t.{f} === v).map((t: any) => t.{key}).sort(); "
+                f"const got = r.value.answer.map((x: any) => x.{key}).sort(); "
+                f"if (JSON.stringify(want) !== JSON.stringify(got)) return `${{v}}: ${{JSON.stringify(got)}}`; }} return null; }})()")
     return None
 
 
@@ -713,6 +788,7 @@ def asked_vals(lx: R.Lexicon, inp: str) -> list:
 def pools(lx: R.Lexicon, text: str, grp: dict, res: dict, run: dict | None = None) -> dict:
     """Per action, per input: the witness values (JSON) and the runtime kinds ('key', 'text-of-store')."""
     out = {}
+    sk = seam_key(lx)
     for name, act in lx.actions.items():
         guards = [(g, g if g.get("seam") else res[g["label"]]) for g in grp[name]["guard"]]
         per = {}
@@ -720,6 +796,22 @@ def pools(lx: R.Lexicon, text: str, grp: dict, res: dict, run: dict | None = Non
         for i in act.inputs:
             vals, kinds = [], []
             fs = set()
+            if sk and i == sk[1]:
+                # the token whose digest the seam supplies (Invitation's resolving writes): the tokens of the records
+                # the calls made (kind token: `tok <key>`, built in the run), one no record carries, blank, malformed
+                # and one over the cap
+                caps = [GT.bound_value(a["right"]) for _, r in guards for conj in GT.disjuncts(r["cond"]) for a in conj
+                        if "cmp" in a and GT.form(a) == "exceeds" and GT.side_input(a["left"]) == i]
+                per[i] = {"vals": ["tok t99", GT.BLANK, GT.MALFORMED] + ["x" * (caps[0] + 1)] * bool(caps),
+                          "kinds": ["token"]}
+                continue
+            rg = next((GT.range_default(t, lx) for t, d in lx.terms.items()
+                       if re.match(rf"the deployment's admitted range for an? {re.escape(i)}\b", d)), None)
+            if rg:
+                # a whole number in a range the deployment admits (Invitation's lifespan): none (the default takes
+                # its place), each end, a value inside, one past each end, zero
+                per[i] = {"vals": [None, None, rg[0], rg[0], rg[0] * 3, rg[1], rg[0] - 1, rg[1] + 1, 0], "kinds": []}
+                continue
             if i in lx.fields and T.field_type(lx, i) == {"literal": "binary"}:
                 # bytes: a few, none, omitted, no bytes at all, and one over the cap (built in the test: {$bytes: n})
                 cap = next((GT.bound_value({"text": b, "detail": {"term": lx.terms.get(b, "")}})
@@ -791,12 +883,34 @@ def pools(lx: R.Lexicon, text: str, grp: dict, res: dict, run: dict | None = Non
     return out
 
 
+def seam_key(lx: R.Lexicon) -> tuple[str, str] | None:
+    """(the key, the input it is the digest of) where the key is computed at the seam from an input no record stores
+    (Invitation's `Term token digest: the digest of an invitation token, computed at the seam`), else None."""
+    if len(lx.keys) != 1 or any(lx.keys[0] in a.inputs for a in lx.actions.values()):
+        return None
+    m = re.match(r"the digest of an? ([a-z ]+?), computed at the seam\b", lx.terms.get(lx.keys[0], ""))
+    return (lx.keys[0], m.group(1)) if m and any(m.group(1) in a.inputs for a in lx.actions.values()) else None
+
+
 def harness(lx: R.Lexicon, ps: dict, edit_action: str | None, desc_field: str | None,
             creator: str | None = None, seam: dict | None = None, rows: list | None = None,
             run: dict | None = None, calls: bool = False, snaps: bool = False, awaits: bool = False) -> str:
     if run:
         return run_harness(lx, ps, run)
     key = cf(lx, lx.key)
+    sk = seam_key(lx)
+    alloc = f"allocated{T.camel(lx.record)}Id"
+    tok_pool, tok_inj, step_ms = "", "", 60000
+    if sk:
+        # the seam's digest of the call's token (the token `tok <key>` digests to <key>; any other to `d <token>`), and
+        # on a call that records one, the token and its digest the seam allocates; the store keyed by the digest
+        alloc = f"allocated{T.camel(sk[0])}"
+        tok = T.lower_camel(sk[1])
+        tok_pool = ', ...(p.kinds.includes("token") ? [...keys, ...keys].map((k) => `tok ${k}`) : [])'
+        tok_inj = (f', {T.lower_camel(sk[0])}: ((t: any) => typeof t === "string" && t.startsWith("tok ") ? t.slice(4) : '
+                   f'`d ${{t}}`)(args[a.inputs.indexOf({json.dumps(sk[1])})]), allocated{T.camel(sk[1])}: `tok n${{next}}`')
+        if any(re.match(r"the window reading of ", d) for d in lx.terms.values()):
+            step_ms = 1800000   # half an hour a step, so a window of an hour or more opens and lapses within a sequence
     # an atom with a value the app supplies at the seam, or an owner's rows (Event Log): each call picks a supplied
     # value from SEAM, the rows the calls wrote are injected and kept, and every call is recorded with the store as
     # it stood (h.calls) so the Checks that read a read's answer can; none of this is written for an atom without
@@ -825,7 +939,7 @@ def harness(lx: R.Lexicon, ps: dict, edit_action: str | None, desc_field: str | 
     is_creator = f"{json.dumps(creator)}.includes(name)" if isinstance(creator, list) else f"name === {json.dumps(creator)}"
     # where several actions create (Credential's Register and Rotate, whose write list also holds the prior credential),
     # a create is a record written under the key the host allocated for the call
-    new_only = f" && w.value.{key} === inj.allocated{T.camel(lx.record)}Id" if isinstance(creator, list) else ""
+    new_only = f" && w.value.{key} === inj.{alloc}" if isinstance(creator, list) else ""
     # the deployment's functions the host runs at the seam (Credential's derivation and check functions): mostly the
     # admitting answer, with each other answer drawn now and then, so the sequences reach both arms
     fn_inj = ""
@@ -864,14 +978,14 @@ async function run(seed: number, steps: number, checks: ((h: History) => string 
     const args = a.inputs.map((i: string) => {{
       const p = a.pools[i]; const keys = [...h.store.keys()];
       const fromStore = p.kinds.includes("text-of-store") ? h.records().map((t: any) => t.{cf(lx, desc_field) if desc_field else key}) : [];
-      const pool = [...p.vals, ...(p.kinds.includes("key") ? [...keys, ...keys, ...h.deleted] : []), ...fromStore, ...fromStore];
+      const pool = [...p.vals, ...(p.kinds.includes("key") ? [...keys, ...keys, ...h.deleted] : []){tok_pool}, ...fromStore, ...fromStore];
       return {x_arg};
     }});
-    const inj = {{ now: new Date(t0 + s * 60000).toISOString().replace(".000Z", "Z"), allocated{T.camel(lx.record)}Id: `n${{next}}`,
-      {lx.records}: h.records(){x_inj}{fn_inj} }};
+    const inj = {{ now: new Date(t0 + s * {step_ms}).toISOString().replace(".000Z", "Z"), {alloc}: `n${{next}}`,
+      {lx.records}: h.records(){x_inj}{fn_inj}{tok_inj} }};
     const r: any = await FNS[a.fn](rt, inj, ...args);{x_call}
     if (r.tag !== "right") continue;{creates_step}
-    if (r.value.writes.some((w: any) => w.tag === "record" && w.value.{key} === inj.allocated{T.camel(lx.record)}Id)) next++;
+    if (r.value.writes.some((w: any) => w.tag === "record" && w.value.{key} === inj.{alloc})) next++;
     if (name === {json.dumps(edit_action)}) {{
       const before = h.store.get(args[0]);
       const w = r.value.writes.find((w: any) => w.tag === "record");

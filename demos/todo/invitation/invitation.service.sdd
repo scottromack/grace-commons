@@ -1,0 +1,17 @@
+# Built from library/atoms/invitation.idd at ccabad73 by tools/grace/emit_demo.py; never edited.
+
+Spec: Invitation actions (service)
+
+Owns:
+  ./invitation.service.ts
+  ./gen/invitation_service.ts
+  ./gen/invitation_seam.ts
+
+Can modify:
+  ./invitation.service.ts
+  ./gen/invitation_service.ts
+  ./gen/invitation_seam.ts
+
+Must:
+  Be built from library/atoms/invitation.idd at ccabad73 and never edited: change the pattern and build again.
+

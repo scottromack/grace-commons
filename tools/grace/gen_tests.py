@@ -217,6 +217,25 @@ class World:
             # three in one group, so a move to the middle tells every insertion point apart
             self.tasks = [self.parts({g: "l1", item: "a", f: first}), self.parts({g: "l1", item: "b", f: first + 1}),
                           self.parts({g: "l1", item: "c", f: first + 2}), self.parts({g: "l2", item: "d", f: first})]
+        # a key part no action carries, the digest of an input computed at the seam (Invitation's token digest,
+        # lower_actions.seam_keys): the Read carries it for the call, a digest of the token the call carries; the world
+        # holds it as the first record's key, and the token as `tok <key>`
+        self.unstored = T.unstored(text, lx)
+        self.seam_key = None
+        if not self.key and len(self.keys) == 1 and not any(self.keys[0] in a.inputs for a in lx.actions.values()) \
+                and re.search(r"\bcomputed at the seam\b", lx.terms.get(self.keys[0], "")):
+            self.seam_key = self.keys[0]
+            self.digest = self.tasks[0][self.seam_key]
+        # an instant field a window Term compares with now (Invitation's Term live and lapsed, by the expiry instant):
+        # each record's window open, so a world reads live unless a guard's test closes it
+        self.window_fields = {}
+        for t, d in lx.terms.items():
+            m = re.match(rf"the window reading of an? ([a-z-]+) {re.escape(lx.record)} where now (DOES NOT PRECEDE|PRECEDES) "
+                         rf"the {re.escape(lx.record)}'s ([a-z ]+?)(?:;|$|\.)", d)
+            if m and m.group(3) in lx.fields:
+                self.window_fields[t] = (m.group(1), m.group(2) == "PRECEDES", m.group(3))
+                for r in self.tasks:
+                    r[m.group(3)] = LATER
         self.inputs: dict = {}
         self.structured = structured_examples(lx, text, act)
         key_in = {v: k for k, v in self.key_inputs.items() if v != k}
@@ -231,6 +250,12 @@ class World:
                 self.inputs[i] = self.tasks[0][key_in[i]]  # the input that fills the key: the first record's
             elif i in self.example_fields:
                 self.inputs[i] = EXAMPLES[self.example_fields[i]][0](f"{self.p}4")  # a member no record holds
+            elif self.seam_key and i == self.digest_of():
+                self.inputs[i] = f"tok {self.digest}"   # the token whose digest the seam supplies (the first record's key)
+            elif self.is_int(i) and (rg := next((range_default(t) for t, d in lx.terms.items()
+                                                 if re.match(rf"the deployment's admitted range for an? {re.escape(i)}\b", d)),
+                                                None)):
+                self.inputs[i] = rg[0]   # a whole number inside the range the deployment admits (Term lifespan bounds)
             elif self.is_int(i):
                 self.inputs[i] = self.run["first"] if self.run else 1  # a whole number in range (Term destination)
             elif self.is_bin(i):
@@ -270,6 +295,11 @@ class World:
                 if i == k:
                     self.inputs[i] = self.others[o.lower()][0][k]
 
+    def digest_of(self) -> str | None:
+        """The input the seam key is the digest of (`Term token digest: the digest of an invitation token`)."""
+        m = re.match(r"the digest of an? ([a-z ]+?),", self.lx.terms.get(self.seam_key or "", ""))
+        return m.group(1) if m else None
+
     def is_int(self, phrase: str) -> bool:
         """A whole-number input: a field so typed, or an input whose Term names a field's entry (`— a [Place]`)."""
         f = phrase
@@ -281,7 +311,13 @@ class World:
         # an input whose Term names the Term that says what it carries (Session's `Term session duration: ..., a
         # window length — ...` and `Term window length: a whole number of seconds`), as the lowering types it
         m = re.search(r", an? ([a-z][a-z ]*)$", self.lx.terms.get(phrase, "").split(" — ")[0])
-        return bool(m and re.search(r"\bwhole number\b", self.lx.terms.get(m.group(1), "")))
+        if m and re.search(r"\bwhole number\b", self.lx.terms.get(m.group(1), "")):
+            return True
+        # a Term that says it types the input (Invitation's `Term window length: a whole number of seconds — what a
+        # lifespan ... carry`), as lower_actions.input_type reads it
+        return phrase not in self.lx.fields and any(
+            re.match(r"an? whole number\b", d) and re.search(rf"— what an? {re.escape(phrase)}\b[^.]*\bcarry\b", d)
+            for d in self.lx.terms.values())
 
     def parts(self, values: dict) -> dict:
         r = {p: None for p in self.lx.fields}
@@ -362,6 +398,11 @@ class World:
                          None)
                 if i and self.lx.members.get(st) == self.lx.state:
                     return next((t for t in self.tasks if t[f] == self.inputs.get(i) and t[self.state] == st), None)
+        if getattr(self, "seam_key", None):
+            # the record the seam's digest of the call's token names (Invitation's resolving writes)
+            if self.digest_of() not in self.act.inputs:
+                return None
+            return next((t for t in self.tasks if t[self.seam_key] == self.digest), None)
         ks = self.keys if all(k in self.act.inputs for k in self.keys) else \
             [i for i in self.act.inputs if i in self.lx.fields and re.search(
                 rf"^\s*Invariant [\d.]+: Two {re.escape(self.lx.records)} MUST NOT share an? {re.escape(i)}\.$",
@@ -396,6 +437,12 @@ class World:
                 "{ " + ", ".join(f"{T.lower_camel(self.lx.fields[f])}: {json.dumps(r.get(f))}" for f in fs) + " }"
                 for r in self.others[o.lower()]) + "]"
             extra += f', allocated{kc[0].upper() + kc[1:]}: "{o.lower()[0]}5"'
+        if getattr(self, "seam_key", None):
+            # the seam's digest of the call's token, and on a call that records one, the token and its digest the seam
+            # allocates (lower_actions: reads.<key>, allocated<Key>, allocated<Token>)
+            k, tok = T.lower_camel(self.seam_key), T.lower_camel(self.digest_of())
+            extra += (f', {k}: {json.dumps(self.digest)}, allocated{k[0].upper() + k[1:]}: "{self.p}4"'
+                      f', allocated{tok[0].upper() + tok[1:]}: "tok {self.p}4"')
         if not self.key:  # a key of several parts, each an input: no allocated key in the Read
             return f'{{ now: {json.dumps(NOW)}, {T.lower_camel(self.lx.records)}: [\n      {recs}]{extra} }}'
         key = T.lower_camel(self.lx.fields[self.key])
@@ -409,8 +456,8 @@ class World:
         parts = []
         req = T.required_fields(self.text, self.lx.record)
         for p, f in self.lx.fields.items():
-            if p in self.lx.field_of:
-                continue  # a field of another owner's row (lower_types.per_rows), no field of the record
+            if p in self.lx.field_of or p in getattr(self, "unstored", ()):
+                continue  # a field of another owner's row (lower_types.per_rows), or one never stored
             name = T.lower_camel(f)
             v = r.get(p)
             if f == self.lx.state_proj:
@@ -515,6 +562,11 @@ def seam_names(lx: R.Lexicon, text: str) -> dict[tuple[str, str], str]:
 def side_input(side: dict) -> str | None:
     if side["shape"] == "input":
         return side["detail"]["input"]
+    if side["shape"] == "member" and side["detail"].get("of") and _LX is not None \
+            and side["detail"]["member"] in _LX.fields and _LX.members.get(side["detail"]["member"]) != _LX.state:
+        # `IF context EQUALS blank` (Invitation Operation 2): a member of a Term's value set of fields that is the
+        # action's input of that name (lower_actions.value reads it so)
+        return side["detail"]["member"]
     if side["shape"] == "derived" and side["detail"].get("by") == "normalize":
         return side_input(side["detail"]["of"])
     m = re.match(r"an? ([a-z ]+?) as the call carries it, with its leading and trailing whitespace taken off",
@@ -543,6 +595,8 @@ def value_of(w: World, side: dict):
     if s == "field" and side["detail"].get("which") == "addressed":
         a = w.addressed()
         return None if a is None else a[side["detail"]["field"]]
+    if s == "member" and side_input(side) in w.inputs:
+        return w.inputs[side_input(side)]
     if s == "member":
         return side["detail"]["member"]
     if s == "constant" and side["detail"].get("constant") == "supplied":
@@ -594,6 +648,8 @@ def form(a: dict) -> str:
             return "state-not"   # `the notification's status DOES NOT EQUAL pending` (Notification Operation 9)
         if a["cmp"] == "NotEquals" and side_input(l) and r["shape"] == "field":
             return "differs"
+        if a["cmp"] == "NotIn" and side_input(l) and r["shape"] == "constant" and range_default(r["detail"].get("bound")):
+            return "out-of-bounds"   # `the lifespan IS NOT IN the lifespan bounds` (Invitation Operation 3)
         if a["cmp"] == "NotIn" and side_input(l) and r["shape"] == "derived" and r["detail"].get("range"):
             return "out-of-range"
         if a["cmp"] == "NotIn" and side_input(l) and r["shape"] == "derived" and r["detail"].get("term") in EXAMPLES:
@@ -645,11 +701,50 @@ def form(a: dict) -> str:
         return "supplied-instant"   # `now DOES NOT PRECEDE a supplied expiry instant` (Credential Operation 5)
     if "exists" in a and field_exists(a):
         return "field-exists"   # `(no) active assignment EXISTS for the task reference` (Assignment Operation 6)
+    if "exists" in a and _LX is not None and len(a["exists"]) == 2 and a["exists"][0]["text"] == f"no {_LX.record}" \
+            and (a["exists"][1].get("detail") or {}).get("constant") == "supplied":
+        return "seam-absent"    # `no invitation EXISTS for the token digest of the call` (Invitation Operation 15)
+    if "cmp" in a and _LX is not None and a["cmp"] == "IsIn" and a["left"]["shape"] == "field" \
+            and a["left"]["detail"].get("which") == "addressed" and _LX.fields.get(a["left"]["detail"].get("field")) == _LX.state_proj \
+            and a["right"]["shape"] == "derived" and state_set(a["right"]["detail"].get("term")):
+        return "state-in"       # `the invitation's status IS IN the stored terminals` (Invitation Operation 16)
+    if "pred" in a and a["pred"]["detail"].get("predicate") == "window" and a["pred"]["detail"].get("which") == "addressed":
+        return "window"         # `the invitation reads lapsed` (Invitation Operation 20)
     if "exists" in a:
         m, k = a["exists"]
         if m["shape"] in ("member", "derived") and m["text"].startswith("no ") and k["shape"] == "input":
             return "absent"
     raise Stop(f"a condition in no form the generator reads: {json.dumps(a)[:200]}")
+
+
+UNITS = {"second": 1, "minute": 60, "hour": 3600, "day": 86400, "week": 604800}
+
+
+def seconds(n: str, unit: str) -> int:
+    return int(n) * UNITS[unit.rstrip("s")]
+
+
+def range_default(bound: str | None, lx=None) -> tuple[int, int] | None:
+    """A range the deployment admits, at the page's default (Invitation's `Term lifespan bounds: the deployment's
+    admitted range for a lifespan ... *Default:* 1 hour through 90 days.`), in whole seconds; the runtime holds the same."""
+    lx = lx or _LX
+    d = lx.terms.get(bound or "", "") if lx else ""
+    m = re.match(r"the deployment's admitted range for an? .*\*Default:\* (\d+) ([a-z]+) through (\d+) ([a-z]+)\.?$", d)
+    return (seconds(m.group(1), m.group(2)), seconds(m.group(3), m.group(4))) if m else None
+
+
+def state_set(term: str | None, lx=None) -> list[str] | None:
+    """A Term whose value set is members of the status (Invitation's Term stored terminal)."""
+    lx = lx or _LX
+    m = re.match(r"([a-z-]+(?: \| [a-z-]+)+)\.?$", (lx.terms.get(term or "", "") if lx else "").split(" — ")[0].strip())
+    vs = [x.strip() for x in m.group(1).split("|")] if m else []
+    return vs if vs and all(lx.members.get(v) == lx.state for v in vs) else None
+
+
+def reads_window(w: World, t: dict, term: str) -> bool:
+    """The window reading a Term defines holds of the record (its state, and now against its instant field)."""
+    st, precedes, f = w.window_fields[term]
+    return t[w.state] == st and t[f] is not None and (NOW < t[f]) == precedes
 
 
 def active(w: World, t: dict) -> bool:
@@ -779,6 +874,21 @@ def truth(w: World, a: dict) -> bool:
         fld, st, val, neg = field_exists(a)
         x = value_of(w, val)
         return any(t.get(fld) == x and (st is None or t[w.state] == st) for t in w.tasks) != neg
+    if f == "seam-absent":
+        return w.addressed() is None
+    if f == "out-of-bounds":
+        v = w.inputs[side_input(a["left"])]
+        lo, hi = range_default(a["right"]["detail"]["bound"])
+        return isinstance(v, int) and not (lo <= v <= hi)
+    if f == "state-in":
+        me = w.addressed()
+        return me is not None and me[w.state] in state_set(a["right"]["detail"]["term"])
+    if f == "window":
+        me = w.addressed()
+        t = a["pred"]["detail"]["term"]
+        if t not in w.window_fields:
+            raise Stop(f"Term {t}: no window reading the generator reads")
+        return me is not None and reads_window(w, me, t) != bool(a["pred"]["detail"].get("negated"))
     if f == "supplied-instant":
         v = value_of(w, a["right"])
         if v is None or normalize(v) == "" or v == MALFORMED:
@@ -1012,6 +1122,27 @@ def make(w: World, a: dict, want: bool):
         i = a["right"]["detail"]["input"]
         holds_before = a["cmp"] == "Precedes"
         w.inputs[i] = (LATER if holds_before else T0) if want else (T0 if holds_before else LATER)
+    elif f == "out-of-bounds":
+        lo, hi = range_default(a["right"]["detail"]["bound"])
+        w.inputs[side_input(a["left"])] = lo - 1 if want else lo   # just under the range, or its first value
+    elif f == "seam-absent":
+        w.digest = f"{w.p}9" if want else w.tasks[0][w.seam_key]   # a digest no record carries, or the first's
+    elif f == "state-in":
+        ms = state_set(a["right"]["detail"]["term"])
+        if want:
+            w.set_state(ms[0])
+        elif truth(w, a):
+            w.set_state(next(m for m, of in w.lx.members.items() if of == w.lx.state and m not in ms))
+    elif f == "window":
+        me = w.addressed()
+        if me is None:
+            raise Stop("a window reading of the addressed record, where no record is addressed")
+        t = a["pred"]["detail"]["term"]
+        st, precedes, fld = w.window_fields[t]
+        pos = want != bool(a["pred"]["detail"].get("negated"))
+        if pos:
+            w.set_state(st)
+        me[fld] = (LATER if precedes else T0) if pos else (T0 if precedes else LATER)
     elif f == "field-exists":
         fld, st, val, neg = field_exists(a)
         i = side_input(val)
@@ -1047,7 +1178,7 @@ def other_of(w: World, a: dict) -> tuple[str, str] | None:
 def expected(w: World, guards: list[tuple[dict, dict]]) -> str:
     for g, res in guards:
         if holds(w, res["cond"]):
-            return "left:" + T.lower_camel(w.act.refuses[g["order"]])
+            return "left:" + T.lower_camel(w.act.refuses[g["order"]].split("(")[0])
     return "right"
 
 
@@ -1093,7 +1224,7 @@ def gen(page: Path, pretest: dict, names: list[str] | None = None) -> tuple[str,
         fn = fn_name(act.sig)
         used.add(fn)
         for g, r in guards:
-            want = T.lower_camel(act.refuses[g["order"]])
+            want = T.lower_camel(act.refuses[g["order"]].split("(")[0])
             try:
                 ds = [c for c in disjuncts(r["cond"]) if all(
                     side_input(x["left"]) in act.inputs for x in c if "cmp" in x and side_input(x["left"]))]
@@ -1107,6 +1238,16 @@ def gen(page: Path, pretest: dict, names: list[str] | None = None) -> tuple[str,
                     worlds.append((fire, "fires" if len(ds) == 1 else f"fires ({j + 1} of {len(ds)})"))
                     # a range has two ends: the world above it fires, and so does one below its first value
                     for a in conj:
+                        if form(a) == "state-in":
+                            # each member of the set fires, so a refusal naming the status names each (Operation 17)
+                            for mem in state_set(a["right"]["detail"]["term"])[1:]:
+                                other = deepcopy(fire)
+                                other.set_state(mem)
+                                worlds.append((other, worlds[-1][1].split(" (")[0] + f" ({mem})"))
+                        if form(a) == "out-of-bounds":
+                            above = deepcopy(fire)
+                            above.inputs[side_input(a["left"])] = range_default(a["right"]["detail"]["bound"])[1] + 1
+                            worlds.append((above, worlds[-1][1] + " (above the last)"))
                         if form(a) == "out-of-range":
                             below = deepcopy(fire)
                             below.inputs[side_input(a["left"])] = below.run["first"] - 1
@@ -1142,10 +1283,19 @@ def gen(page: Path, pretest: dict, names: list[str] | None = None) -> tuple[str,
                     args = ", ".join(ts_value(w.inputs[i]) for i in act.inputs)
                     tasks = ",\n      ".join(w.ts_record(t) for t in w.tasks)
                     title = json.dumps("%s %s: [%s] answers %s" % (g["label"], how, name, exp.replace("left:", "")))
+                    carried = ""
+                    ref = act.refuses[g["order"]]
+                    if "(" in ref and exp == f"left:{want}" and w.addressed() is not None \
+                            and state_set(re.search(r"\(([a-z ]+)\)", ref).group(1)):
+                        # a refusal naming the record's status (Invitation's `already-resolved(stored terminal)`,
+                        # Operation 17): the value it carries is the addressed record's own
+                        carried = f'  assert.deepEqual(r.value.value, {{ tag: {json.dumps(w.addressed()[w.state])} }});\n'
                     tests.append(
                         f'test({title}, async () => {{\n'
                         f'  const inj = {w.ts_inj(tasks)};\n'
-                        f'  assert.equal(outcome(await {fn}(rt, inj, {args})), {json.dumps(exp)});\n'
+                        + (f'  const r: any = await {fn}(rt, inj, {args});\n'
+                           f'  assert.equal(outcome(r), {json.dumps(exp)});\n{carried}' if carried else
+                           f'  assert.equal(outcome(await {fn}(rt, inj, {args})), {json.dumps(exp)});\n') +
                         f'}});\n')
             except Stop as e:
                 stops.append(f"{g['label']} ([{name}]): {e}")

@@ -1,0 +1,17 @@
+# Built from library/atoms/invitation.idd at ccabad73 by tools/grace/emit_demo.py; never edited.
+
+Spec: Invitation table and read plans (schema)
+
+Owns:
+  ./invitation.store.ts
+  ./gen/invitation_store.ts
+  ./invitation.stored.ts
+
+Can modify:
+  ./invitation.store.ts
+  ./gen/invitation_store.ts
+  ./invitation.stored.ts
+
+Must:
+  Be built from library/atoms/invitation.idd at ccabad73 and never edited: change the pattern and build again.
+

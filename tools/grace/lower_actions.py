@@ -141,7 +141,8 @@ class Lowering:
                                    for c in self.cmps(r.get("cond") or {})
                                    if c["cmp"] in ("In", "NotIn", "IsIn") and c["right"].get("shape") == "derived"
                                    and not (c["right"].get("detail") or {}).get("range")
-                                   and (c["right"].get("detail") or {}).get("term") in self.lx.terms})
+                                   and (c["right"].get("detail") or {}).get("term") in self.lx.terms
+                                   and not self.state_subset((c["right"].get("detail") or {}).get("term"))})
         self.bounds = [b.strip() for b in re.split(r"[,;]", re.sub(r"\(.*?\)", "", self.lx.terms.get("bounds", "")))
                        if b.strip() and b.strip() != "empty."]
         self.bounds = [b.rstrip(".").strip() for b in self.bounds]
@@ -172,7 +173,14 @@ class Lowering:
                 xd = x.get("detail") or {}
                 if x["shape"] == "constant" and xd.get("constant") == "supplied" and xd.get("field") in self.lx.fields:
                     self.supplied.setdefault(xd["term"], xd["field"])
+        # a key part the call never carries, its value the digest of an input computed at the seam (Invitation's `Term
+        # token digest: the digest of an invitation token, computed at the seam`, Execution Contract Logic confinement
+        # 8): every lookup by key reads the value the seam supplies for the call, by the Term's name
+        self.seam_keys = {k: t for t, k in self.supplied.items() if k in self.keys and k not in self.key_inputs.values()
+                          or k in self.keys and not any(k in a.inputs for a in self.lx.actions.values())}
         self.pretest = pretest
+        self.unstored = LT.unstored(self.text, self.lx)  # fields the atom never stores (Invitation State 14)
+        self.carry_values: dict[str, dict[str, tuple[str, str]]] = {}  # action -> carried field -> (input|field, name)
         # a value read at the seam: a Term defined as a value set (`Term registry answer: material | unknown-actor |
         # unreachable — what the actor registry gives ...`), no field of the record, that a rule compares with one of
         # its own members (Actor Identity's Operation 9, 33, 40): the host reads it for the call and injects it, a Read
@@ -230,8 +238,11 @@ class Lowering:
         self.matcher_names: dict[str, str] = {}
         for a in self.lx.actions.values():
             for i in a.inputs:
-                if i in self.structured or i in self.lx.fields \
-                        or f"a {self.lx.record} matches a {i} when" not in self.lx.terms.get(i, ""):
+                # (an input already structured by its `— a [Filter] naming` Term keeps the shared `filterMatches` where
+                # its read carries named fields, Session's; Invitation's Read, which carries none, takes its own)
+                if i in self.matcher_names or i in self.lx.fields or i in self.structured and self.carries_of(a) \
+                        or not re.search(rf"\ban? {re.escape(self.lx.record)} matches an? {re.escape(i)} when\b",
+                                         self.lx.terms.get(i, "")):
                     continue
                 m = re.search(rf"^#### ([A-Z][A-Za-z ]*)\n\n(?:(?!#).*\n)*?Kind:\s+Parameter\n(?:.*\n){{0,2}}?Projection:\s+"
                               rf"{re.escape(i.replace(' ', '_'))}\s*$", self.lx.text, re.M)
@@ -284,7 +295,11 @@ class Lowering:
                                      "(Term description): trim, then normal form C")]
         rt += [(lower_camel(b), {"optional": I32} if self.unbounded_bound(b) else I32,
                 f"Term {b}" + (": none where the deployment declares it unbounded" if self.unbounded_bound(b) else ""))
-               for b in self.bounds]
+               for b in self.bounds if not self.range_bound(b) and not self.computed_bound(b)]
+        # a bound that is a range the deployment admits (Invitation's Term lifespan bounds: `the deployment's admitted
+        # range for a lifespan`): whether a value lies in it, the runtime's, at the page's default or the deployment's
+        rt += [("in" + camel(b), fn(I32, B), f"Term {b}: whether the value lies in the range") for b in self.bounds
+               if self.range_bound(b)]
         # a value the call carries with its leading and trailing whitespace taken off (Profile's Term trimmed user
         # name), the page's own normalization of an input (Term normalized email), and a set a Term defines by an
         # outside standard, read as membership (Term valid emails): the runtime's, each named by its Term
@@ -343,7 +358,8 @@ class Lowering:
                                                                 "declared arithmetic (`(issued_at + session_duration)`)"))
         read = [("now", S, "Term now: the deployment's clock reading at the call, injected (Logic confinement 11)")]
         read += [("allocated" + camel(self.key), S, f"Identity 2: the {self.key} the host allocates at the seam")] \
-            if self.key else []
+            if self.key else [("allocated" + camel(k), S, f"Term {t}: the {k} of the value the seam allocates, computed "
+                                                         "at the seam") for k, t in self.seam_keys.items()]
         read += [("allocated" + camel(f), S, f"the {f} the host allocates at the seam") for f in self.allocated_more]
         read += [(lower_camel(self.lx.records), {"list": V(self.rec_t)},
                  "the records the call addresses, read inside the transaction (Database 1, 2; Read 1)")]
@@ -411,6 +427,12 @@ class Lowering:
             # an input whose Term names the Term that says what it carries (Session's `Term session duration: ..., a
             # window length — ...`, and `Term window length: a whole number of seconds`): that Term's type
             t = I32
+        if t not in (BIN, I32) and inp not in self.lx.fields and any(
+                re.match(r"an? whole number\b", d) and re.search(rf"— what an? {re.escape(inp)}\b[^.]*\bcarry\b", d)
+                for d in self.lx.terms.values()):
+            # an input a Term says it types (Invitation's `Term window length: a whole number of seconds — what a
+            # lifespan, the default lifespan and the lifespan bounds carry`)
+            t = I32
         return t if t in (BIN, I32) else S
 
     def zero(self, d: dict) -> bool:
@@ -437,6 +459,21 @@ class Lowering:
     def matcher(self, inp: str) -> str:
         return self.matcher_names.get(inp) or lower_camel(inp) + "Matches"
 
+    def state_subset(self, term: str | None) -> list[str] | None:
+        """A Term whose definition is a value set of the status's own members (Invitation's `Term stored terminal:
+        accepted | declined | revoked.`): those members, else None."""
+        vs = self.value_set(self.lx.terms.get(term or "", "")) or []
+        return vs if vs and all(self.lx.members.get(v) == self.lx.state for v in vs) else None
+
+    def range_bound(self, b: str) -> bool:
+        """A bound whose Term is a range the deployment admits (Invitation's Term lifespan bounds)."""
+        return bool(re.match(r"the deployment's admitted range for an? ", self.lx.terms.get(b, "")))
+
+    def computed_bound(self, b: str) -> bool:
+        """A bound whose Term is a value computed from fields and inputs (Invitation's `Term expiry bound: (initiation
+        instant + lifespan)`), no value the deployment declares."""
+        return bool(re.match(r"`?\([a-z_ ]+ \+ [a-z_ ]+\)`?(?: —|$)", self.lx.terms.get(b, "")))
+
     def unbounded_bound(self, b: str) -> bool:
         """A bound whose Term lets it be unbounded (Credential's `Term default validity: ... which EXCEEDS zero OR EQUALS
         unbounded`): lowered as an optional whole number of seconds, none being unbounded."""
@@ -451,6 +488,13 @@ class Lowering:
         """A Term defined by the declared sum of an instant field and a whole number of seconds, in the page's code
         names (Session's `Term expiry deadline: \`(issued_at + session_duration)\``): the field and the input."""
         m = re.match(r"`\(([a-z_]+) \+ ([a-z_]+)\)`", d or "")
+        # (Invitation's `Term expiry bound: (initiation instant + lifespan)`: the same sum in the page's own words)
+        mp = re.match(r"\(([a-z ]+ instant) \+ ([a-z ]+)\)(?: —|$)", d or "")
+        if mp and mp.group(1) in self.lx.fields:
+            fld, inp = mp.group(1), mp.group(2)
+            if not any(inp in a.inputs and self.input_type(inp) == I32 for a in self.lx.actions.values()):
+                return None
+            return fld, inp
         if not m:
             return None
         fld = next((f for f, c in self.lx.fields.items() if c == m.group(1) and "instant" in f), None)
@@ -508,9 +552,29 @@ class Lowering:
             {"name": "answer", "type": self.answer_kind(act)[1]}, {"name": "writes", "type": {"list": V(self.write_t)}}]},
             f"What {act.name} answers when admitted ({ans}), and the writes it asks of the transaction"))]
 
+    def carried_state(self, m: str) -> str | None:
+        """A refusal carrying a value of the status (Invitation's `already-resolved(stored terminal)`, Term stored
+        terminal: accepted | declined | revoked, each a member of the status): the Term that names the value, else None."""
+        mm = re.fullmatch(r"[a-z-]+\(([a-z ]+)\)", m)
+        if not mm:
+            return None
+        vs = self.value_set(self.lx.terms.get(mm.group(1), "")) or []
+        return mm.group(1) if vs and all(self.lx.members.get(v) == self.lx.state for v in vs) else None
+
+    def rejection(self, rej_t: str, m: str, env: dict | None = None) -> dict:
+        """One refusal: its member, carrying the addressed record's status where the refusal names a value of it
+        (Invitation Operation 17: `A resolving write answering already-resolved MUST name the invitation's status`)."""
+        if "(" not in m:
+            return inject(rej_t, lower_camel(m))
+        if not self.carried_state(m) or not (env or {}).get("addressed"):
+            raise NoForm(m, f"a refusal carrying a value the lowering does not read: {m}")
+        return inject(rej_t, lower_camel(m.split("(")[0]),
+                      project(self.rec_t, lower_camel(self.lx.state_proj), V(env["addressed"])))
+
     def rejection_type(self, act: R.Action, members: list[str]) -> dict:
         return type_def(f"{self.seam}.{camel(act.name)}Rejection", annotated(
-            {"union": [{"name": lower_camel(m), "type": "unit"} for m in members]},
+            {"union": [{"name": lower_camel(m.split("(")[0]), "type": V(self.state_t) if self.carried_state(m) else "unit"}
+                       for m in members]},
             f"The refusals {act.name}'s guards answer, in its refuses line's order"))
 
     # ---- the run: a field whose values run from the first to the last with none missing -------------------------
@@ -590,6 +654,11 @@ class Lowering:
         k, d = sh["shape"], sh.get("detail") or {}
         if k == "input":
             return V(lower_camel(d["input"]))
+        if k == "member" and d.get("member") in env.get("inputs", []) and d.get("member") in self.lx.fields \
+                and self.lx.members.get(d["member"]) != self.lx.state:
+            # `IF context EQUALS blank` (Invitation Operation 2): a member of a Term's value set of fields (Term
+            # property: ... | context | ...) that the action takes as an input is that input (resolve.as_input)
+            return V(lower_camel(d["member"]))
         if k == "derived" and d.get("by") == "normalize":
             inner = self.value(d["of"], label, env)
             inp = d["of"]["detail"]["input"]
@@ -618,6 +687,12 @@ class Lowering:
             return self.row_value(d, label, env)
         if k == "constant" and self.zero(d):
             return int_lit(0)
+        if k == "constant" and d.get("bound") in self.bounds and self.computed_bound(d["bound"]) \
+                and (ps := self.plus_seconds(self.lx.terms.get(d["bound"], ""))) and ps[1] in env.get("inputs", []):
+            # `record the expiry bound as expiry instant` (Invitation Operation 12, Term expiry bound: (initiation
+            # instant + lifespan)): the sum, as the derived form below reads it
+            return self.value({"shape": "derived", "detail": {"term": d["bound"],
+                                                              "definition": self.lx.terms[d["bound"]]}}, label, env)
         if k == "constant" and d.get("bound") in self.bounds:
             return project(self.rt_t, lower_camel(d["bound"]), V("rt"))
         if k == "derived" and (ps := self.plus_seconds(d.get("definition", ""))) and ps[1] in env.get("inputs", []):
@@ -627,6 +702,12 @@ class Lowering:
             src = [x for r in self.resolved.values() if r["label"] in env.get("effects", [])
                    for sh in [r["shapes"]] if sh and sh[0]["shape"] == "effect" and sh[0]["detail"].get("verb") == "stamp"
                    and len(sh) == 3 and (sh[1].get("detail") or {}).get("field") == fld for x in [sh[2]]]
+            # (Invitation Operation 11: `record now as initiation instant`, the record verb's form of a stamp)
+            src += [{"shape": "constant", "text": "now", "detail": {"constant": "now"}}
+                    for r in self.resolved.values() if r["label"] in env.get("effects", []) and not r.get("cond")
+                    for sh in [r["shapes"]] if sh and sh[0]["shape"] == "effect" and sh[0]["detail"].get("verb") == "record"
+                    and any((x.get("detail") or {}).get("constant") == "now" and (x.get("detail") or {}).get("as") == fld
+                            for x in sh[1:])]
             if len(src) != 1:
                 raise NoForm(label, f"Term {d['term']}: no one stamp of {fld} in the action")
             x = lower_camel(inp)
@@ -643,6 +724,13 @@ class Lowering:
             return project(self.read_t, "allocated" + camel(self.key), V("reads"))
         if k == "field" and d.get("which") == "addressed" and env.get("addressed"):
             return project(self.rec_t, lower_camel(self.lx.fields[d["field"]]), V(env["addressed"]))
+        if k == "field" and d.get("which") == "addressed" and not env.get("addressed") and d.get("field") in self.lx.fields \
+                and (x := next((i for i in env.get("inputs", []) if i == d["field"]
+                                or i.replace(" ", "_") == self.lx.fields[d["field"]]), None)):
+            # `An admitted initiate MUST record inviter reference, context and offered scope` (Invitation Operation 9):
+            # a call that looks up no record records each field from the input of its name or its Projection
+            # (Execution Contract Input 4)
+            return V(lower_camel(x))
         if k == "field" and d.get("which") == "that" and "that" in env:
             return project(self.rec_t, lower_camel(self.lx.fields[d["field"]]), V(env["that"]))
         raise NoForm(label, f"no value form for the {k} shape {json.dumps(d)[:80]}")
@@ -736,6 +824,19 @@ class Lowering:
                                 self.value(rt, label, env))
                 return prim("ordering.gt", prim("strings.length", self.value(lt, label, env)),
                             self.value(rt, label, env))
+            if c["cmp"] == "In" and rt["shape"] == "constant" and self.range_bound((rt.get("detail") or {}).get("bound", "")):
+                # `the lifespan IS NOT IN the lifespan bounds` (Invitation Operation 3): the deployment's range, the
+                # runtime's
+                return app(project(self.rt_t, "in" + camel(rt["detail"]["bound"]), V("rt")), self.value(lt, label, env))
+            if c["cmp"] == "In" and rt["shape"] == "derived" and (ms := self.state_subset((rt.get("detail") or {}).get("term"))):
+                # `the invitation's status IS IN the stored terminals` (Invitation Operation 16; Term stored terminal:
+                # accepted | declined | revoked, each a member of the status): the status equals one of them
+                lv = self.value(lt, label, env)
+                t = None
+                for mem in ms:
+                    e = prim("equality.equal", lv, inject(self.state_t, mem))
+                    t = e if t is None else prim("logic.or", t, e)
+                return t
             if c["cmp"] == "In" and rt["shape"] == "derived" and (rt.get("detail") or {}).get("term") in self.member_sets:
                 # `the normalized email IS NOT IN the valid emails` (Profile Operation 2): the Term's set, the runtime's
                 return app(project(self.rt_t, "in" + camel(rt["detail"]["term"]), V("rt")), self.value(lt, label, env))
@@ -817,6 +918,12 @@ class Lowering:
             raise NoForm(label, f"Term {t}: no reading of {d['predicate']} {mem!r} here")
         if d.get("predicate") == "term" and d.get("record") == self.lx.record and d.get("which") == "addressed":
             return self.term_cond(d["term"], label, env)
+        if d.get("predicate") == "window" and d.get("record") == self.lx.record and d.get("which") == "addressed" \
+                and (w := self.window_term(d["term"])) and env.get("addressed"):
+            # `the invitation reads lapsed` (Invitation Operation 20): the window reading its Term defines, of the
+            # addressed record
+            t = self.window_cond(w, V(env["addressed"]))
+            return prim("logic.not", t) if d.get("negated") else t
         if d.get("predicate") in ("malformed", "omitted"):
             of = d["of"]
             od = of.get("detail") or {}
@@ -1092,6 +1199,27 @@ class Lowering:
                 f"; the {kept} is what is kept" if kept else "")
         if verb == "record" and len(fobjs) == 1 and (fobjs[0].get("detail") or {}).get("any") and not g["effect"]:
             return f"{act.name} has no effect, so it writes nothing"
+        od = (fobjs[0].get("detail") or {}) if len(fobjs) == 1 else {}
+        if verb == "answer" and len(fobjs) == 1 and fobjs[0]["shape"] == "member" \
+                and od.get("member") not in [m.split("(")[0] for m in act.refuses] and od.get("member") not in act.answers:
+            # `[Initiate] MUST NOT answer not-known` (Invitation Operation 7): the refuses line names no such refusal,
+            # so the rejection type has no arm for it
+            return f"the refuses line names no {od['member']}, so the rejection type has no arm for it"
+        if verb == "name" and fobjs and fobjs[0]["shape"] == "member" and od.get("not in") \
+                and self.lx.members.get(od["member"]) != self.lx.state:
+            # `A resolving write MUST NOT name expired as a stored terminal` (Invitation Operation 18): the refusal
+            # naming a stored terminal carries a value of the status, and the member is no value of it
+            carriers = [m for m in act.refuses if self.carried_state(m) == od["not in"]]
+            if carriers:
+                return (f"{carriers[0].split('(')[0]} carries a value of the {self.lx.state}, and {od['member']} is "
+                        f"none (a member of the {od.get('of') or 'other set'})")
+        if verb == "accept" and len(fobjs) == 1 and fobjs[0]["shape"] == "fields" and od.get("as inputs") \
+                and (vs := od.get("fields")) and all(v in self.lx.fields for v in vs):
+            # `[Decline] MUST NOT accept an acting reference` (Invitation Operation 27, Term acting reference: accepting
+            # identity reference OR revoked by reference): the signature takes none of the fields the Term names
+            taken = [v for v in vs if v in act.inputs or self.lx.fields[v].replace("_", " ") in act.inputs]
+            if not taken:
+                return f"the signature takes no {' and no '.join(vs)} (Term {od['term']})"
         return None
 
     def class_term(self, t: str | None) -> bool:
@@ -1157,6 +1285,12 @@ class Lowering:
             return lower_camel(self.lx.record)  # `the item in the sequence`: one key part, the other the sequence's
         if self.field_exists(c):
             return None  # `an active assignment EXISTS for the task reference`: a condition, read by cond()
+        if rec and key and rec["text"] == f"no {self.lx.record}" and len(self.keys) == 1 and kd.get("constant") == "supplied" \
+                and kd.get("field") == self.keys[0] and self.keys[0] in self.seam_keys:
+            # `no invitation EXISTS for the token digest of the call` (Invitation Operation 15): the key is the digest
+            # of the call's token, computed at the seam (Execution Contract Logic confinement 8), so the lookup by key
+            # reads the value the seam supplies (lookup_by_key)
+            return lower_camel(self.lx.record)
         if not (rec and key and rec["text"].startswith("no ") and (key.get("detail") or {}).get("input") == self.key
                 and self.key in act.inputs):
             raise NoForm(label, f"an EXISTS clause in no absence form: {json.dumps(c)[:100]}")
@@ -1207,7 +1341,8 @@ class Lowering:
     def lookup_by_key(self) -> dict:
         t = "r"
         eqs = [prim("equality.equal", project(self.rec_t, lower_camel(self.lx.fields[k]), V(t)),
-                    V(lower_camel(self.key_inputs[k]))) for k in self.keys]
+                    project(self.read_t, lower_camel(self.seam_keys[k]), V("reads")) if k in self.seam_keys
+                    else V(lower_camel(self.key_inputs[k]))) for k in self.keys]
         c = eqs[0]
         for e in eqs[1:]:
             c = prim("logic.and", c, e)
@@ -1236,6 +1371,10 @@ class Lowering:
         a = act.answers[0] if act.answers else None
         if a == self.key:
             return "key", S
+        if a in self.unstored and a in self.allocated_more and a not in act.inputs:
+            # `answers invitation_token` (Invitation's Initiate, Operation 14, Identity 2, State 14): the token material
+            # the seam supplies for the call, answered unchanged and never stored; the record carries its digest
+            return "allocated", LT.field_type(self.lx, a)
         if self.key and a == f"new {self.key}" and self.has_successor(act):
             # `answers new credential id` (Credential's Rotate): the key of the record the action records in a role
             return "successor key", S
@@ -1292,7 +1431,10 @@ class Lowering:
             ph = next(f for f, p in self.lx.fields.items() if p == m.group(2))
             return "field list", {"list": LT.field_type(self.lx, ph)}
         if m and len(act.answers) == 1 and (self.lx.members.get(m.group(1)) == f"the {act.name} answer"
-                                            or (self.lx.members.get(m.group(1)) or "").lower() == f"the {act.name.lower()} outcome"):
+                                            or (self.lx.members.get(m.group(1)) or "").lower() == f"the {act.name.lower()} outcome"
+                                            or self.lx.members.get(m.group(1)) == self.lx.state and not self.run):
+            # (Invitation's Accept: `answers accepted(accepting_identity_ref, offered_scope)`, a member of the status,
+            # the state the call leaves the record in, carrying fields of it)
             # (`the issue outcome`, Session's Issue: the action's outcome, named in lower case, is its answer set)
             # `answers appended(event_id, sequence_number)`: one member carrying fields of the record the call leaves
             return "carrying", V(f"{self.seam}.{camel(act.name)}Answer")
@@ -1359,7 +1501,10 @@ class Lowering:
         mem, flds = self.carried(act)
         ans_t = f"{self.seam}.{camel(act.name)}Answer"
         car_t = f"{self.seam}.{camel(act.name)}{camel(mem)}"
-        return [type_def(car_t, annotated({"record": [{"name": lower_camel(self.lx.fields[f]), "type": LT.field_type(self.lx, f)}
+        cv = self.carry_values.get(act.name, {})
+        return [type_def(car_t, annotated({"record": [{"name": lower_camel(self.lx.fields[f]),
+                                                       "type": self.input_type(cv[f][1]) if cv.get(f, ("",))[0] == "input"
+                                                       else LT.field_type(self.lx, f)}
                                                        for f in flds]}, f"Term {mem}")),
                 type_def(ans_t, annotated({"union": [{"name": lower_camel(mem), "type": V(car_t)}]},
                                           f"What {act.name} answers: {act.answers[0]}"))]
@@ -1777,12 +1922,37 @@ class Lowering:
                 labels.append(f"{a['label']} (answer: the {self.key} of every {self.lx.record} taken out"
                               + (f", by {ks}; instants as instants)" if ks else ")"))
                 continue
+            if kind == "carrying" and len(objs) == 1 and objs[0]["shape"] == "member" \
+                    and objs[0]["detail"].get("member") == self.carried(act)[0] and objs[0]["detail"].get("carries"):
+                # `[Accept] MUST answer accepted carrying the accepting identity reference the accept records AND the
+                # invitation's offered scope` (Invitation Operation 61): each carried field, the input the call records
+                # in it or the field of the record the call leaves
+                cv = {}
+                for o in objs[0]["detail"]["carries"]:
+                    od_ = o.get("detail") or {}
+                    if o["shape"] == "input" and od_.get("field") in self.carried(act)[1] and od_.get("input") in act.inputs:
+                        cv[od_["field"]] = ("input", od_["input"])
+                    elif o["shape"] == "field" and od_.get("field") in self.carried(act)[1] and od_.get("which") == "addressed":
+                        cv[od_["field"]] = ("field", od_["field"])
+                    else:
+                        raise NoForm(a["label"], f"a carried value in no form the lowering reads: {o.get('text')!r}")
+                self.carry_values[act.name] = cv
+                answered.update(cv)
+                labels.append(f"{a['label']} (answer: {objs[0]['detail']['member']} carrying "
+                              + ", ".join(f"the {f} {'the call carries' if k == 'input' else 'of the record the call leaves'}"
+                                          for f, (k, _) in cv.items()) + ")")
+                continue
             if kind == "carrying" and objs and all(o["shape"] == "field" and o["detail"]["field"] in self.carried(act)[1]
                                                    for o in objs):
                 # one field, or several joined by AND (Session Operation 3: the session token digest AND the session id)
                 fs = [o["detail"]["field"] for o in objs]
                 answered.update(fs)
                 labels.append(f"{a['label']} (answer: the {' and the '.join(fs)} of the record the call leaves)")
+                continue
+            if kind == "allocated" and len(objs) == 1 and objs[0]["shape"] == "field" \
+                    and objs[0]["detail"]["field"] == act.answers[0]:
+                labels.append(f"{a['label']} (answer: the {act.answers[0]} the seam supplies for the call, unchanged; "
+                              f"the record carries its {self.keys[0]})")
                 continue
             if kind == "key" and len(objs) == 1 and objs[0]["shape"] == "field" \
                     and objs[0]["detail"]["field"] == self.key:
@@ -1933,6 +2103,18 @@ class Lowering:
                 creates = True
                 fields[self.key] = (project(self.read_t, "allocated" + camel(self.key), V("reads")), lab)
                 labels.append(f"{lab} (effect, assign: the {self.key} the host allocates at the seam)")
+                continue
+            od0 = (objs[0].get("detail") or {}) if len(objs) == 1 else {}
+            if verb == "assign" and od0.get("constant") == "allocated" and od0.get("field") in self.unstored \
+                    and od0.get("digest") in self.seam_keys and len(self.keys) == 1 and od0["digest"] == self.keys[0]:
+                # `An admitted initiate MUST assign a fresh invitation token, one whose token digest no invitation of
+                # the database instance holds` (Invitation Operation 8, Identity 2, 5): the token material the seam
+                # allocates for the call, never stored (State 14); the new record's key is its digest, computed at the
+                # seam beside it, and a digest the database holds is the database's refusal, the runner's (Identity 6)
+                creates = True
+                fields[self.keys[0]] = (project(self.read_t, "allocated" + camel(self.keys[0]), V("reads")), lab)
+                labels.append(f"{lab} (effect, assign: the {od0['field']} the seam allocates, answered and never stored; "
+                              f"the record keyed by its {self.keys[0]}, the seam's)")
                 continue
             if verb == "record" and objs and objs[0]["shape"] != "lookup" and not any(
                     ((o.get("detail") or {}).get("on") or {}).get("which") == "new" for o in objs) \
@@ -2143,7 +2325,12 @@ class Lowering:
             if self.is_required(f) or f in fields:
                 raise NoForm(arms[0][2], f"a field {f!r} given under a condition and also required or given outright")
             wrap = [BLANK if v is BLANK else {"optional": v} for _, v, _, _ in arms]
-            if creates:
+            if creates and len(arms) == 1 and arms[0][1] is not BLANK:
+                # one arm on a new record (Invitation Operation 10): the value where its condition holds, and none
+                # where it does not, since no rule records the optional field then
+                fields[f] = (if_else(arms[0][0], wrap[0], BLANK), arms[0][2])
+                labels.append(f"{arms[0][2]} (effect, the {f} where its condition holds; none where it does not)")
+            elif creates:
                 if len(arms) != 2 or not (self.same_term(arms[1][0], prim("logic.not", arms[0][0]))
                                           or self.same_term(arms[0][0], prim("logic.not", arms[1][0]))):
                     raise NoForm(arms[0][2], f"the {f} given under conditions that are not one condition and its negation")
@@ -2184,9 +2371,15 @@ class Lowering:
                 raise NoForm(name, "effects on a record no rule records and no guard looks up")
             if self.key:
                 fields.setdefault(self.key, (project(self.read_t, "allocated" + camel(self.key), V("reads")), "Identity 2"))
+            elif len(self.keys) == 1 and self.keys[0] in self.seam_keys:
+                # the digest of the token the seam allocates (Invitation Identity 1, 2): computed at the seam beside it
+                fields.setdefault(self.keys[0], (project(self.read_t, "allocated" + camel(self.keys[0]), V("reads")),
+                                                 "Identity 1"))
             rec_name = "new" + camel(self.lx.record)
             rec_fields = []
             for phrase, proj in self.lx.fields.items():
+                if phrase in self.unstored:
+                    continue  # a field the atom never stores (Invitation State 14): no field of the record
                 if phrase in fields:
                     t = fields[phrase][0]
                     rec_fields.append((lower_camel(proj), t if self.is_required(phrase) or phrase in opt_ready
@@ -2211,6 +2404,8 @@ class Lowering:
             rec_name = "changed" + camel(self.lx.record)
             rec_fields = []
             for phrase, proj in self.lx.fields.items():
+                if phrase in self.unstored:
+                    continue
                 if phrase in fields:
                     t = fields[phrase][0]
                     rec_fields.append((lower_camel(proj), BLANK if t is BLANK
@@ -2323,17 +2518,23 @@ class Lowering:
             if not succ_name:
                 raise NoForm(name, "an answer of the successor's key with no successor")
             ans = project(self.rec_t, lower_camel(self.lx.fields[self.key]), V(succ_name))
+        elif kind == "allocated":
+            if not creates:
+                raise NoForm(name, "an answer of the seam's allocation for no recorded record")
+            ans = project(self.read_t, "allocated" + camel(act.answers[0]), V("reads"))
         elif kind == "key":
             if not creates:
                 raise NoForm(name, "an answer of the key for no recorded record")
             ans = project(self.rec_t, lower_camel(self.lx.fields[self.key]), V(rec_name))
         elif kind == "carrying":
-            if not creates:
+            cv = self.carry_values.get(act.name, {})
+            if not (creates or cv and rec_name):
                 raise NoForm(name, "an answer carrying fields of no recorded record")
             mem, flds = self.carried(act)
             ans = inject(f"{self.seam}.{camel(act.name)}Answer", lower_camel(mem), record(
                 f"{self.seam}.{camel(act.name)}{camel(mem)}",
-                [(lower_camel(self.lx.fields[f]), project(self.rec_t, lower_camel(self.lx.fields[f]), V(rec_name)))
+                [(lower_camel(self.lx.fields[f]), V(lower_camel(cv[f][1])) if cv.get(f, ("",))[0] == "input"
+                  else project(self.rec_t, lower_camel(self.lx.fields[f]), V(rec_name)))
                  for f in flds]))
         elif kind == "taken keys":
             if not every or "taken_order" not in env:
@@ -2473,6 +2674,24 @@ class Lowering:
         fn_def = term_def(f"{self.svc}.{lower_camel(act.sig)}", params, result, body, doc)
         return self.outcome_type(act) + [fn_def], labels, []
 
+    def creation_instant(self) -> str | None:
+        """The instant field the action that assigns a new record's allocated key records now as (Invitation's Initiate:
+        `record now as initiation instant`, Operation 11, beside Operation 8's assign): Execution Contract Read 5's
+        creation instant, where no stamp rule gives one."""
+        out = set()
+        for an, g in self.groups.items():
+            effs = [self.resolved[e["label"]] for e in g["effect"] if e["label"] in self.resolved]
+            if not any(x["shape"] == "constant" and (x.get("detail") or {}).get("constant") == "allocated"
+                       for r in effs for x in r["shapes"]):
+                continue
+            for r in effs:
+                for x in r["shapes"]:
+                    xd = x.get("detail") or {}
+                    if x["shape"] == "constant" and xd.get("constant") == "now" and (xd.get("as") or "").endswith(" instant") \
+                            and xd["as"] in self.lx.fields and not r.get("cond"):
+                        out.add(xd["as"])
+        return out.pop() if len(out) == 1 else None
+
     def creation_field(self) -> str | None:
         """The field the action that records a new record stamps (Permissions State 4, `[Grant] MUST stamp grant
         instant from the injected now`): the record's creation instant, Execution Contract Read 5's first key."""
@@ -2572,6 +2791,11 @@ class Lowering:
                 labels.append(f"{lab} (answer: the {od['field']} of each answered {self.lx.record}, from its Term)")
             elif eff["verb"] == "record" and eff["modal"] == "MustNot" and (od.get("any")) and not r.get("cond"):
                 labels.append(f"{lab} (frame: the read writes nothing)")
+            elif eff["verb"] == "refuse" and eff["modal"] == "MustNot" and len(objs) == 1 and od.get("input") == inp \
+                    and not act.refuses and not r.get("cond"):
+                # `[Read] MUST NOT refuse a filter` (Invitation Operation 44): the refuses line is empty, so the outcome
+                # has no refusal; a malformed filter is answered by the match
+                labels.append(f"{lab} (frame: the signature refuses nothing; every {inp} is answered by the match)")
             elif eff["verb"] == "answer" and len(objs) == 1 and od.get("constant") == "empty" and r.get("cond") \
                     and inp in json.dumps(r["cond"]) and f'"record": "{self.lx.record}"' not in json.dumps(r["cond"]) \
                     and (re.search(rf"\({re.escape(lab)}\)", tdef) or re.search(rf"[(, ]{re.escape(lab)}[,)]", cites)):
@@ -2580,13 +2804,23 @@ class Lowering:
                               f"of no {self.lx.record})")
             else:
                 raise NoForm(lab, "a rule of a filter read in no form the lowering reads")
+        if not admitted and act.answers == [f"the matching {self.lx.records}"] \
+                and re.match(rf"an? {re.escape(self.lx.record)} the read's {re.escape(inp)} matches\b",
+                             self.lx.terms.get(f"matching {self.lx.record}", "")):
+            # `answers the matching invitations` with no rule but the signature naming them (Invitation's Read; Term
+            # matching invitation: an invitation the read's filter matches)
+            admitted = f"Term matching {self.lx.record}"
+        if not order and (cf := self.creation_field() or self.creation_instant()) and len(self.keys) == 1:
+            # no order named (Execution Contract Read 5): by creation instant, earliest first, then by id ascending
+            order = ([cf, self.keys[0]], "Execution Contract Read 5")
         if not (admitted and order):
             raise NoForm(name, "a filter read with no rule admitting the matched records or no order")
         if whole:
             # `[Read] MUST answer EVERY matching credential` with no carry rule (Credential Operation 51): each answered
             # record whole, its own fields but those a frame withholds, ahead of the never-stored ones the rules add
             own = [f for f in self.lx.fields if f not in self.lx.field_of and f not in withheld_here
-                   and not re.search(r"\bnever stored\b", self.lx.terms.get(f, "")) and f not in carried]
+                   and not re.search(r"\bnever stored\b", self.lx.terms.get(f, "")) and f not in carried
+                   and f not in self.unstored]
             carried[:0] = own
         labels.insert(0, f"{admitted} (answer: every {self.lx.record} the {inp} matches, by Term {inp})")
         matches = app(app(project(self.rt_t, self.matcher(inp), V("rt")), V(lower_camel(inp))), V(t))
@@ -2647,7 +2881,8 @@ class Lowering:
         """A field never stored, read from its Term (`Term effective status: expired where the session is lapsed, and
         the stored status otherwise`): the member's name where the Term's condition holds, else the state's member's
         name, by the state's value set."""
-        m = re.match(r"([a-z-]+) where the [a-z]+ (?:is|reads) ([a-z]+), and the stored ([a-z ]+) otherwise",
+        # (Invitation's `expired where a pending invitation reads lapsed, ...`: the Term lapsed holds of a pending one)
+        m = re.match(r"([a-z-]+) where (?:the|an?) (?:[a-z-]+ )?[a-z]+ (?:is|reads) ([a-z]+), and the stored ([a-z ]+) otherwise",
                      self.lx.terms.get(fld, ""))
         if not (m and m.group(3) == self.lx.state and m.group(2) in self.lx.terms):
             raise NoForm(label, f"the field {fld!r}, never stored, in no form the lowering reads")
@@ -2795,8 +3030,22 @@ class Lowering:
         lab68, st, fld, mem, inp = self.sweep_of(g)
         if g["guard"] or g["stopped"] or g["bind"] or inp not in act.inputs or self.answer_kind(act)[0] != "member":
             raise NoForm(name, "a change over a set with guards, binds, stopped rules, or no member answer")
-        labels = [f"{lab68} (effect: every {st} {self.lx.record} carrying the {fld} stands in {mem})"]
+        # `EVERY pending invitation that carries the context , reads live` (Invitation Operation 53): the set read in a
+        # window its Term defines too
+        sd = next((x.get("detail") or {} for x in self.resolved[lab68]["shapes"] if x["shape"] == "lookup"), {})
+        window = (sd.get("filter") or {}).get("window")
+        wt = self.window_term(window) if window else None
+        if window and not wt:
+            raise NoForm(lab68, f"a set read in a window no Term defines: {window}")
+        labels = [f"{lab68} (effect: every {st} {self.lx.record} carrying the {fld}"
+                  + (f" that reads {window}" if window else "") + f" stands in {mem})"]
         env: dict = {"lets": {}, "inputs": act.inputs}
+
+        def the_set_cond(pd: dict, negated: bool) -> bool:
+            # `a pending invitation that carries the context reads live` (Invitation Operation 54, 58, 59): the set
+            # is non-empty (or, negated, empty)
+            return pd.get("predicate") == "exists" and bool(pd.get("negated")) == negated and pd.get("state") == st \
+                and list(pd.get("where") or {}) == [fld] and pd.get("window") == window
         stamps: dict[str, tuple[dict, str]] = {}
         journal = None
 
@@ -2830,6 +3079,23 @@ class Lowering:
                 stamps[objs[0]["detail"]["field"]] = (project(self.read_t, "now", V("reads")), e["label"])
                 labels.append(f"{e['label']} (effect: each {self.lx.record} the call stands in {mem} stamps "
                               f"{objs[0]['detail']['field']} from the call's reading of now)")
+            elif eff.get("verb") == "record" and len(objs) == 1 and (objs[0].get("detail") or {}).get("constant") == "now" \
+                    and objs[0]["detail"].get("on stood") == mem and objs[0]["detail"].get("as") in self.lx.fields \
+                    and the_set_cond(pd, False):
+                # `IF a pending invitation that carries the context reads live THEN ... MUST record now as revocation
+                # instant on EVERY invitation the call stands in revoked` (Invitation Operation 54)
+                f_ = objs[0]["detail"]["as"]
+                stamps[f_] = (project(self.read_t, "now", V("reads")), e["label"])
+                labels.append(f"{e['label']} (effect: each {self.lx.record} of the set records the call's reading of now "
+                              f"as {f_})")
+            elif eff.get("verb") == "append" and len(objs) == 1 and (objs[0].get("detail") or {}).get("journal") \
+                    and objs[0]["detail"].get("per") == f"every {self.lx.record} the call stands in {mem}" \
+                    and the_set_cond(pd, False) and not journal:
+                # `IF ... reads live THEN ... MUST append one invitation events record ... for EVERY invitation the call
+                # stands in revoked` (Invitation Operation 59)
+                journal = e["label"]
+                labels.append(f"{e['label']} (effect: one journal record for each {self.lx.record} the call stands in "
+                              f"{mem}, holding the record as the call leaves it)")
             elif eff.get("verb") == "append" and len(objs) == 1 and (objs[0].get("detail") or {}).get("journal") \
                     and own_branch(pd) and not journal:
                 journal = e["label"]
@@ -2850,9 +3116,16 @@ class Lowering:
             elif eff.get("verb") == "write" and eff.get("modal") == "MustNot" and len(objs) == 1 and od.get("every") \
                     and (od.get("except") or {}).get("stood in") == mem:
                 labels.append(f"{f['label']} (frame: the writes are the set's records alone)")
+            elif eff.get("verb") == "record" and eff.get("modal") == "MustNot" and len(objs) == 1 \
+                    and objs[0]["shape"] == "fields" and od.get("except") \
+                    and set(od["except"]) == set(stamps) and not set(od.get("fields") or []) & set(stamps) \
+                    and state_fld not in (od.get("fields") or []):
+                # `[Revoke List Invitations] MUST NOT record a resolution field but revocation instant` (Invitation
+                # Operation 55): no effect sets any of the Term's fields but the one stamped; each record keeps its own
+                labels.append(f"{f['label']} (frame: no effect sets {', '.join(od['fields'])}; each record keeps its own)")
             elif eff.get("verb") == "write" and eff.get("modal") == "MustNot" and not objs \
                     and pd.get("predicate") == "exists" and pd.get("negated") and pd.get("state") == st \
-                    and list(pd.get("where") or {}) == [fld]:
+                    and list(pd.get("where") or {}) == [fld] and pd.get("window") == window:
                 labels.append(f"{f['label']} (frame: an empty set gives no write)")
             elif eff.get("verb") == "write" and eff.get("modal") == "MustNot" and not objs \
                     and (fe := self.field_exists(r.get("cond") or {})) and fe[4] and fe[3] == st and fe[1] == fld:
@@ -2871,8 +3144,12 @@ class Lowering:
         the_set = prim("lists.filter", lam(t, V(self.rec_t), prim(
             "equality.equal", project(self.rec_t, lower_camel(self.lx.state_proj), V(t)), inject(self.state_t, st))),
             by_field)
+        if wt:
+            the_set = prim("lists.filter", lam(t, V(self.rec_t), self.window_cond(wt, V(t))), the_set)
         rec_fields = []
         for phrase, proj in self.lx.fields.items():
+            if phrase in self.unstored:
+                continue
             if phrase == state_fld:
                 rec_fields.append((lower_camel(proj), inject(self.state_t, mem)))
             elif phrase in stamps:
@@ -3090,6 +3367,8 @@ class Lowering:
         the session's status EQUALS active and now is no earlier than the session's expiry instant`): a state
         comparison, and the call's one reading of now against an instant field, compared as instants (Execution
         Contract Logic confinement 10)."""
+        if (w := self.window_term(term)) and "addressed" in env:
+            return self.window_cond(w, V(env["addressed"]))
         d = self.lx.terms.get(term, "").split(" — ")[0]
         rec = re.escape(self.lx.record)
         m = re.fullmatch(rf"the {rec}'s ([a-z ]+) EQUALS ([a-z-]+) and now is no earlier than the {rec}'s ([a-z ]+)", d)
@@ -3103,6 +3382,28 @@ class Lowering:
         late = prim("logic.not", prim("ordering.lt", app(key, project(self.read_t, "now", V("reads"))),
                                       app(key, project(self.rec_t, lower_camel(self.lx.fields[m.group(3)]), a))))
         return prim("logic.and", st, late)
+
+    def window_term(self, term: str) -> tuple[str, bool, str] | None:
+        """A window reading a Term defines (Invitation's `Term lapsed: the window reading of a pending invitation where
+        now DOES NOT PRECEDE the invitation's expiry instant`, `Term live: ... where now PRECEDES ...`): the state the
+        record stands in, whether now precedes the instant field, and that field. None where the Term is no such
+        reading."""
+        d = re.split(r";| — ", self.lx.terms.get(term, ""))[0].strip().rstrip(".")
+        rec = re.escape(self.lx.record)
+        m = re.fullmatch(rf"the window reading of an? ([a-z-]+) {rec} where now (DOES NOT PRECEDE|PRECEDES) the {rec}'s ([a-z ]+)", d)
+        if not (m and self.lx.members.get(m.group(1)) == self.lx.state and m.group(3) in self.lx.fields):
+            return None
+        return m.group(1), m.group(2) == "PRECEDES", m.group(3)
+
+    def window_cond(self, w: tuple[str, bool, str], rec: dict) -> dict:
+        """The record stands in the window's state and now precedes (or does not precede) its instant field, compared
+        as instants from the call's one reading of now (Execution Contract Logic confinement 10)."""
+        state, precedes, f = w
+        st = prim("equality.equal", project(self.rec_t, lower_camel(self.lx.state_proj), rec), inject(self.state_t, state))
+        key = project(self.rt_t, "instantKey", V("rt"))
+        before = prim("ordering.lt", app(key, project(self.read_t, "now", V("reads"))),
+                      app(key, project(self.rec_t, lower_camel(self.lx.fields[f]), rec)))
+        return prim("logic.and", st, before if precedes else prim("logic.not", before))
 
     def lower_union(self, name: str) -> tuple[list[dict], list[str], list[dict]]:
         """A read-only action by key answering one arm carrying fields of the record or one carrying a member of a
@@ -4666,7 +4967,8 @@ class Lowering:
             if st[0] == "if":
                 _, c, m, _, _ = st
                 pre = needs(c)
-                return let(pre, if_else(c, left(inject(rej_t, lower_camel(m))), build(i + 1)))
+                return let(pre, if_else(c, left(self.rejection(rej_t, m, {"addressed": lower_camel(self.lx.record)}
+                                                               if self.carried_state(m) else None)), build(i + 1)))
             _, var, m, _, _ = st
             pre = needs(V(var))
             return let(pre, prim("optionals.match", V(var), left(inject(rej_t, lower_camel(m))),
@@ -4736,6 +5038,11 @@ class Lowering:
         if verb == "clear" and len(objs) == 1 and objs[0]["shape"] == "field" \
                 and not self.is_required(objs[0]["detail"]["field"]):
             return [(objs[0]["detail"]["field"], BLANK)]
+        if verb == "record" and len(objs) == 1 and objs[0]["shape"] in ("field", "input") and not env.get("addressed") \
+                and objs[0]["detail"].get("field") in self.lx.fields and not self.is_required(objs[0]["detail"]["field"]):
+            # `IF invitee reference DOES NOT EQUAL blank THEN an admitted initiate MUST record invitee reference`
+            # (Invitation Operation 10): the optional field of the new record, from the input of its name
+            return [(objs[0]["detail"]["field"], self.value(objs[0], label, env))]
         return None
 
     def excludes(self, a: dict, b: dict, label: str) -> bool:

@@ -123,4 +123,28 @@ export const rt = {
   // the default validity (Operation 85, 86); not blank and no instant, so no supplied expiry instant (Term supplied
   // expiry instant)
   noExpiry: "no expiry",
+  // Invitation's bounds at the page's own defaults: Term default lifespan (*Default:* 7 days) and Term lifespan bounds
+  // (*Default:* 1 hour through 90 days), in whole seconds
+  defaultLifespan: 604800,
+  inLifespanBounds: (n: unknown) => Number.isInteger(n) && (n as number) >= 3600 && (n as number) <= 7776000,
+  // the token digest the test deployment computes at the seam (Invitation's Term token digest): a token `tok <d>`
+  // digests to <d>, any other to `d <token>`, as the generated tests' seam supplies it
+  tokenDigest: (t: string) => (typeof t === "string" && t.startsWith("tok ") ? t.slice(4) : `d ${t}`),
+  // Invitation's Term filter: invitation token (matched by its token digest), context, status, accepting identity
+  // reference, any combination or none; an invitation matches where it carries every value the filter names, a status
+  // against the stored status; a blank value, a status outside the four, or any other field matches none
+  invitationFilterMatches: (f: any, i: any) => {
+    if (f == null || typeof f !== "object" || Array.isArray(f)) return false;
+    for (const [k, v] of Object.entries(f)) {
+      if (typeof v !== "string" || blank(v)) return false;
+      if (k === "invitationToken") { if (i.tokenDigest !== rt.tokenDigest(v)) return false; }
+      else if (k === "context") { if (i.context !== v) return false; }
+      else if (k === "status") { if (i.status?.tag !== v) return false; }
+      else if (k === "acceptingIdentityRef") {
+        if (!(i.acceptingIdentityRef?.tag === "given" && i.acceptingIdentityRef.value === v)) return false;
+      }
+      else return false;
+    }
+    return true;
+  },
 };

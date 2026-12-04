@@ -54,6 +54,13 @@ def required_fields(text: str, record: str) -> set[str]:
     return out
 
 
+def unstored(text: str, lx) -> set[str]:
+    """The fields a rule says the atom never stores (Invitation's `State 14: The atom MUST NOT store the invitation
+    token.`): no column of the record. The call may still carry or answer one (Invitation's Initiate answers it)."""
+    return {m.group(1) for m in re.finditer(r"^State [\d.]+: The atom MUST NOT store the ([a-z ]+)\.$", text, re.M)
+            if m.group(1) in lx.fields}
+
+
 def field_type(lx, phrase: str) -> dict:
     d = lx.terms.get(phrase, "")
     # an owner's field kept one per <noun> takes the type of the record field its Term names (`of a stream, the
@@ -118,8 +125,9 @@ def lower(page: Path) -> dict:
             {"union": [{"name": m, "type": "unit"} for m in members]},
             f"The {lx.state} (Term {lx.state}): {' | '.join(members)}")))
     fields = []
+    never = unstored(text, lx)
     for phrase, proj in lx.fields.items():
-        if phrase in lx.field_of:
+        if phrase in lx.field_of or phrase in never:
             continue
         if proj == lx.state_proj:
             t = {"variable": state_name}

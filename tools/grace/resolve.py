@@ -424,6 +424,18 @@ def as_field(r: Res, lx: Lexicon) -> Res:
     return r
 
 
+def as_input(r: Res, lx: Lexicon, acts: list[Action]) -> Res:
+    """A member of a value set whose members are the record's fields (Invitation's `property = ... | context | ...`),
+    where the action takes an input of that field (its name, or the field's Projection): the value the call carries
+    (Invitation Operation 53, `carries the context`)."""
+    m = r.detail.get("member")
+    if r.shape == "member" and m in lx.fields and lx.members.get(m) in lx.field_sets:
+        x = next((i for i in sorted(inputs_of(acts)) if i == m or i.replace(" ", "_") == lx.fields[m]), None)
+        if x:
+            return Res("input", r.text, {"input": x, "field": m})
+    return r
+
+
 def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     """One phrase, as a word list, to one shape. Raises Stop where nothing on the page resolves it."""
     phrase = " ".join(ws)
@@ -643,6 +655,16 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     if (m := re.fullmatch(rf"{re.escape(lx.records)} in ([a-z ]+?) order , earliest first , then by ([a-z ]+?) ascending", s)) \
             and m.group(1) in lx.fields and m.group(2) in lx.fields:
         return Res("order", phrase, {"record": lx.record, "by": [m.group(1), m.group(2)], "ascending": True})
+    # `the token digest of the call` (Invitation Operation 15): a Term the page says is computed at the seam (Term token
+    # digest: `the digest of an invitation token, computed at the seam`), of the token the call carries: a value the
+    # seam supplies for the call (Execution Contract Logic confinement 8)
+    if (m := re.fullmatch(r"(.+?) of the call", s)) and m.group(1) in lx.terms and m.group(1) in lx.fields \
+            and (d := re.match(r"the digest of an? ([a-z ]+?), computed at the seam\b", lx.terms[m.group(1)])):
+        of = next((i for i in sorted(inputs) if lx.fields.get(d.group(1)) == i.replace(" ", "_")), None)
+        if of is None:
+            raise Stop(phrase, f"the {m.group(1)} of the call: the action takes no {d.group(1)}")
+        return Res("constant", phrase, {"constant": "supplied", "term": m.group(1), "field": m.group(1),
+                                        "digest of": of})
     # constants the grammar and the Execution Contract name
     if s in ("blank", "now", "injected now", "zero duration"):
         return Res("constant", phrase, {"constant": s})
@@ -918,6 +940,16 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
         if rest[0] == "for" and len(rest) > 1:
             filt["carrying"] = resolve(rest[1:], lx, acts).__dict__
             return Res("lookup", phrase, {"record": lx.record, "filter": filt, "quant": quant, "for": True})
+        # `EVERY pending invitation that carries the context AND reads live` (Invitation Operation 53): a window Term of the
+        # page (Term live: `the window reading of a pending invitation where ...`) beside the carried value
+        if (rest[0] == "carrying" or rest[:2] == ["that", "carries"]) and len(rest) > 3 \
+                and rest[-3:-1] in (["AND", "reads"], [",", "reads"]) \
+                and lx.terms.get(rest[-1], "").startswith("the window reading of"):
+            filt["window"] = rest[-1]
+            rest = rest[:-3]
+            rest = rest[1:] if rest[0] == "carrying" else rest[2:]
+            filt["carrying"] = as_input(resolve(rest, lx, acts), lx, acts).__dict__
+            return Res("lookup", phrase, {"record": lx.record, "filter": filt, "quant": quant})
         if rest[0] == "carrying" or rest[:2] == ["that", "carries"]:
             rest = rest[1:] if rest[0] == "carrying" else rest[2:]
             filt["carrying"] = resolve(rest, lx, acts).__dict__
@@ -994,6 +1026,21 @@ def resolve_pred(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     if ws[0] in ("a", "an", "no") and len(ws) > 3 and ws[2] == lx.record and ws[3] == "carries" \
             and lx.members.get(ws[1]) == lx.state:
         st, ws = ws[1], [ws[0]] + ws[2:]
+    # `the invitation reads lapsed` (Invitation Operation 20): a window Term of the page on the addressed record
+    if len(ws) == 4 and ws[:2] == ["the", lx.record] and ws[2] == "reads" \
+            and lx.terms.get(ws[3], "").startswith("the window reading of"):
+        return Res("predicate", phrase, {"predicate": "window", "term": ws[3], "record": lx.record, "which": "addressed",
+                                         "definition": lx.terms[ws[3]]})
+    # `a pending invitation that carries the context reads live`, `no pending ...` (Invitation Operation 54, 58, 59): a
+    # record in a state carrying the value whose window reads so
+    if len(ws) > 7 and ws[0] in ("a", "an", "no") and lx.members.get(ws[1]) == lx.state and ws[2] == lx.record \
+            and ws[3:5] == ["that", "carries"] and ws[-2] == "reads" and lx.terms.get(ws[-1], "").startswith("the window reading of"):
+        val = as_input(resolve(ws[5:-2], lx, acts), lx, acts)
+        name = held_field(val, lx)
+        if name not in lx.fields:
+            raise Stop(phrase, f"carries: {name!r} is no field of {lx.record!r}")
+        return Res("predicate", phrase, {"predicate": "exists", "negated": ws[0] == "no", "record": lx.record,
+                                         "where": {name: val.__dict__}, "state": ws[1], "window": ws[-1]})
     # `[Recall For Task] stands an assignment in recalled` (Assignment Operation 50, 53): whether the action's own effect
     # holds, the branch where the rule of the action that stands a record in the member applies
     if len(ws) == 6 and re.fullmatch(r"\[[^\]]+\]", ws[0]) and ws[1] == "stands" and ws[2] in ("a", "an") \
@@ -1142,6 +1189,13 @@ def resolve_pred(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     if ws in (["the", "database", "refuses", "the", "write"], ["the", "database", "refuses", "either", "write"]) and acts \
             and all("storage-failure" in a.refuses for a in acts):
         return Res("predicate", phrase, {"predicate": "commit refused"})
+    # `the database refuses an [Initiate] write for a token digest the database holds` (Invitation Identity 6): the
+    # commit failure of a write whose key collides with a stored one (the store's unique key), the runner's arm too
+    if len(ws) > 6 and ws[:4] in (["the", "database", "refuses", "an"], ["the", "database", "refuses", "a"]) \
+            and re.fullmatch(r"\[[^\]]+\]", ws[4]) and ws[5] == "write" and ws[6] == "for" and acts \
+            and all("storage-failure" in a.refuses for a in acts) \
+            and " ".join(ws[7:]) in (f"a {lx.key} the database holds", f"an {lx.key} the database holds"):
+        return Res("predicate", phrase, {"predicate": "commit refused", "collision": lx.key})
     raise Stop(phrase, "a predicate no declared word reads")
 
 
@@ -1305,6 +1359,21 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
         # `[Verify] MUST NOT record a field` (Credential Operation 26, 54): a frame over every field of every record, so
         # the action writes nothing
         return [Res("fields", phrase, {"record": lx.record, "every": True, "any": True})]
+    if v == "record" and acts and (m := re.fullmatch(rf"(.+) on EVERY {re.escape(lx.record)} the call stands in ([a-z-]+)",
+                                                        phrase)) and lx.members.get(m.group(2)) == lx.state:
+        # `record now as revocation instant on EVERY invitation the call stands in revoked` (Invitation Operation 54):
+        # the values, into each record the action's own stand puts in the member
+        out = effect_object("record", m.group(1).split(), lx, acts)
+        return [Res(x.shape, x.text, {**x.detail, "on stood": m.group(2)}) for x in out]
+    if v == "record" and (m := re.fullmatch(r"an? ([a-z ]+?) but ([a-z ]+)", phrase)) and m.group(1) in lx.terms \
+            and m.group(2) in lx.fields:
+        # `MUST NOT record a resolution field but revocation instant` (Invitation Operation 55): every field a Term of the
+        # page names (Term resolution field: `accepting identity reference | ... | revocation reason`) but one
+        fs = [x.strip() for x in lx.terms[m.group(1)].split(" — ")[0].split("|")]
+        if not all(x in lx.fields for x in fs) or m.group(2) not in fs:
+            raise Stop(phrase, f"record ... but: Term {m.group(1)} names no fields, or not {m.group(2)!r}")
+        return [Res("fields", phrase, {"record": lx.record, "fields": [x for x in fs if x != m.group(2)],
+                                       "term": m.group(1), "except": [m.group(2)]})]
     if v == "record" and acts:
         # `An admitted register MUST record principal reference and credential type`, `... record revoked by reference,
         # reason as revocation reason and now as revocation instant`, `... record no expiry instant` (Credential
@@ -1374,6 +1443,12 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
         return out
     if v == "append":
         # "one task events record through the atom's journal need [for EVERY admitted call that is no <term>]"
+        m3 = re.match(rf"(?:one |an? )?(.+?) record through the atom 's journal need for EVERY {re.escape(lx.record)} the call "
+                      rf"stands in ([a-z-]+)$", phrase)
+        if m3 and m3.group(1) in lx.declared and lx.members.get(m3.group(2)) == lx.state:
+            # (Invitation Operation 59: one for each record the action's own stand puts in the member)
+            return [Res("constant", m3.group(1), {"record type": m3.group(1), "journal": "the atom's journal need",
+                                                  "per": f"every {lx.record} the call stands in {m3.group(2)}"})]
         m2 = re.match(rf"(?:one |an? )?(.+?) record through the atom 's journal need for EVERY {re.escape(lx.record)} the call takes out$", phrase)
         if m2 and m2.group(1) in lx.declared:
             return [Res("constant", m2.group(1), {"record type": m2.group(1), "journal": "the atom's journal need",
@@ -1584,6 +1659,19 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
                         cur = []
                     else:
                         cur.append(w)
+            if len(items) > 1 and len(items[0]) > 2 and items[0][0] in lx.members and items[0][1] == "carrying":
+                # `answer accepted carrying the accepting identity reference the accept records AND the invitation's
+                # offered scope` (Invitation Operation 61): one member and the values it carries, the first after
+                # `carrying`, the rest the items the AND joins; `<field> the <action> records` is the field as the call
+                # records it
+                vals = [items[0][2:]] + items[1:]
+                out = []
+                for x in vals:
+                    if len(x) > 3 and x[-1] == "records" and x[-3] == "the" and any(a.sig == x[-2] for a in acts):
+                        x = x[:-3]
+                    out.append(resolve(x, lx, acts).__dict__)
+                shapes.append(Res("member", items[0][0], {"member": items[0][0], "carries": out}))
+                return
             if len(items) > 1 and items[0] and len(items[0]) == 1 and items[0][0] in lx.members \
                     and items[1][:1] == ["carrying"]:
                 # `answer found, carrying the profile's email, user name, display name AND creation instant`
@@ -1625,6 +1713,40 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
             # the page's default for the input, a binding as `take the X as the Y` is (Term bounds names it)
             shapes.append(Res("binding", v, {"verb": v, "input": x, "default": t}))
             shapes.append(resolve(o, lx, acts))
+            return
+        if v == "read" and modal == "Must" and (p := split_at(o, "as")) and (t := " ".join(strip_det(p[0])[0])) in lx.bounds \
+                and t.startswith("default ") and " ".join(strip_det(p[1])[0]) == t[len("default "):] \
+                and t[len("default "):] in inputs_of(acts):
+            # `IF lifespan EQUALS blank THEN [Initiate] MUST read the default lifespan as the lifespan` (Invitation
+            # Operation 4): the page's default for the input, a binding as Session's `apply the default ...` is
+            shapes.append(Res("binding", v, {"verb": v, "input": t[len("default "):], "default": t}))
+            shapes.append(resolve(p[0], lx, acts))
+            return
+        if v == "accept" and modal == "MustNot" and v in lx.record_verbs and o \
+                and (t := " ".join(strip_det(o)[0])) in lx.terms \
+                and (fs := [x.strip() for x in re.split(r",\s*|\s+OR\s+", lx.terms[t].split(" — ")[0])]) \
+                and all(x in lx.fields for x in fs):
+            # `[Decline] MUST NOT accept an acting reference` (Invitation Operation 27): the page's own verb, a frame: the
+            # signature takes none of the fields the Term names (Term acting reference: `accepting identity reference OR
+            # revoked by reference`)
+            shapes.append(Res("effect", v, {"modal": modal, "verb": v, "frame": True}))
+            shapes.append(Res("fields", phrase_of(o), {"record": lx.record, "fields": fs, "term": t, "as inputs": True}))
+            return
+        if v == "name" and modal == "MustNot" and v in lx.record_verbs and (p := split_at(o, "as")) \
+                and len(strip_det(p[0])[0]) == 1 and (t := " ".join(strip_det(p[1])[0])) in lx.terms:
+            # `A resolving write MUST NOT name expired as a stored terminal` (Invitation Operation 18): the page's own
+            # verb, a frame: the member is none of the set a Term of the page lists (Term stored terminal)
+            mem = strip_det(p[0])[0][0]
+            shapes.append(Res("effect", v, {"modal": modal, "verb": v, "frame": True}))
+            shapes.append(Res("member", mem, {"member": mem, "of": lx.members.get(mem), "not in": t,
+                                              "set": [x.strip() for x in lx.terms[t].split(" — ")[0].rstrip(".").split("|")]}))
+            return
+        if v == "refuse" and modal == "MustNot" and v in lx.record_verbs and o \
+                and " ".join(strip_det(o)[0]) in inputs_of(acts):
+            # `[Read] MUST NOT refuse a filter` (Invitation Operation 44): the page's own verb, a frame: no guard of the
+            # action refuses on the input (its signature names no refusal)
+            shapes.append(Res("effect", v, {"modal": modal, "verb": v, "frame": True}))
+            shapes.append(Res("input", phrase_of(o), {"input": " ".join(strip_det(o)[0])}))
             return
         if v == "accept" and modal == "Must" and o:
             # accept keeps the sense the page gives it (the note to Closed vocabulary 35): the action admits the case,
@@ -1844,6 +1966,18 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
             shapes.append(Res("effect", v, {"modal": modal, "verb": v}))
             shapes.append(Res("order", phrase_of(o), {"record": lx.record, "tie of": m.group(1),
                                                       "by commit": m.group(2), "ascending": True}))
+            return
+        if own and v == "assign" and modal == "Must" and o and (m := re.fullmatch(
+                rf"an? fresh ([a-z ]+?) , one whose {re.escape(lx.key)} no {re.escape(lx.record)} of the database instance holds",
+                phrase_of(o))) and m.group(1) in lx.fields \
+                and re.match(rf"the digest of an? {re.escape(m.group(1))}\b", lx.terms.get(lx.key, "")):
+            # `An admitted initiate MUST assign a fresh invitation token, one whose token digest no invitation of the
+            # database instance holds` (Invitation Operation 8): the value the seam supplies (Identity 2, the token
+            # material), whose digest the seam computes as the record's key (Term token digest), unique by the
+            # database's refusal of a colliding write (Identity 5, 6)
+            shapes.append(Res("effect", v, {"modal": modal, "verb": v}))
+            shapes.append(Res("constant", phrase_of(o), {"constant": "allocated", "field": m.group(1), "as": lx.key,
+                                                         "digest": lx.key, "fresh": True}))
             return
         if own and v == "assign" and modal == "Must" and o:
             # `An admitted register MUST assign a fresh credential id` (Credential Operation 9): the page's own verb, the

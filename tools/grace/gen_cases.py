@@ -462,6 +462,38 @@ def clause_forms(c: Case):
                 t[i] == k.w.inputs[i] and t[k.w.state] == m for t in k.w.tasks) == want))
         return mk
 
+    def carrying_window(i, m, window, want):
+        # `a pending invitation carrying the context reads live` (Invitation's Revoke List Invitations): the call's value
+        # of the field on a record in the state whose window reads so, or on none; either way the world also holds two
+        # near misses carrying the value, one in the state whose window reads otherwise and one in another state
+        st_, precedes, fld = k_window(window)
+
+        def mk(k):
+            ts = k.w.tasks
+            v = ts[0][i]
+            k.w.inputs[i] = v
+            other = next(x for x, of in lx.members.items() if of == lx.state and x != m)
+            for n, t in enumerate(ts[:3]):
+                t[i] = v
+                t[k.w.state] = m if n < 2 else other
+                for p in GT.member_required(k.w.text, lx.record, t[k.w.state]):
+                    if t.get(p) is None:
+                        t[p] = GT.T1 if "instant" in p else f"a {p}"
+            reads = GT.LATER if precedes else GT.T0
+            ts[0][fld] = reads if want else (GT.T0 if precedes else GT.LATER)
+            ts[1][fld] = GT.T0 if precedes else GT.LATER
+            k.holds.append((f"{'a' if want else 'no'} {lx.record} carrying the {i} in {m} reading {window}", lambda: any(
+                t[i] == k.w.inputs[i] and t[k.w.state] == m and (GT.NOW < t[fld]) == precedes for t in k.w.tasks) == want))
+        return mk
+
+    def k_window(window):
+        d = lx.terms.get(window, "")
+        mm = re.match(rf"the window reading of an? ([a-z-]+) {re.escape(lx.record)} where now (DOES NOT PRECEDE|PRECEDES) "
+                      rf"the {re.escape(lx.record)}'s ([a-z ]+?)(?:;|$|\.)", d)
+        if not mm or mm.group(3) not in lx.fields:
+            raise Stop(f"Term {window}: no window reading the generator reads")
+        return mm.group(1), mm.group(2) == "PRECEDES", mm.group(3)
+
     def filter_value(k, i, how):
         # Session's Term filter: a filter the matcher holds of (principal reference, one value), or one of the cases
         # it names, where it holds of no record
@@ -607,6 +639,10 @@ def clause_forms(c: Case):
          lambda m: [lambda k, i=i, f=f: k.set_form(i, f) for i in string_ins_of(act) for f in ("blank", "over the cap")]),
         (r"an? duration that is no window length or is not positive",
          lambda m: [lambda k, v=v: int_value(k, v) for v in (GT.MALFORMED, 0)]),
+        (rf"an? (?P<m>{M}) {rec} carrying the (?P<i>{I}) reads (?P<w>[a-z]+)",
+         lambda m: [carrying_window(m["i"], m["m"], m["w"], True)]),
+        (rf"no (?P<m>{M}) {rec} carrying the (?P<i>{I}) reads (?P<w>[a-z]+)",
+         lambda m: [carrying_window(m["i"], m["m"], m["w"], False)]),
         (rf"an? {rec} carrying the (?P<i>{I}) stands in \[(?P<m>{M})\]", lambda m: [carrying_in(m["i"], m["m"].lower(), True)]),
         (rf"no {rec} carrying the (?P<i>{I}) stands in \[(?P<m>{M})\]", lambda m: [carrying_in(m["i"], m["m"].lower(), False)]),
         (r"(?:the )?database accepts the write", lambda m: [lambda k: None]),
@@ -1692,17 +1728,32 @@ def session_effect(k, s: str) -> list[str] | None:
                 f"assert.equal(recs[0].{cf(m['s2'])}, {json.dumps(end)});"]
         return out
     if m := re.fullmatch(rf"each such {re.escape(lx.record)} stands in \[(?P<m>{M})\], carrying now as its "
-                         r"(?P<f>[a-z ]+) and no (?P<g>[a-z ]+) or (?P<h>[a-z ]+); every other "
-                         rf"{re.escape(lx.record)} is left as it is", s, re.I):
+                         r"(?P<f>[a-z ]+) and no (?P<g>[a-z ]+) or (?P<h>[a-z ]+)(?P<j>, and one [a-z ]+ record is "
+                         rf"appended for each)?; every other {re.escape(lx.record)} is left as it is", s, re.I):
         i = next((x for x in act.inputs if x in lx.fields), None)
         frm = next((x for x, of in lx.members.items() if of == lx.state and x != m["m"].lower()), None)
         hit = [t for t in w.tasks if t[i] == w.inputs[i] and t[w.state] == frm]
-        keys = sorted(t[w.key] for t in hit)
-        kf = cf(w.key)
-        return [f"assert.deepEqual(recs.map((x: any) => x.{kf}).sort(), {json.dumps(keys)});",
-                f'assert.ok(recs.every((x: any) => x.{cf(w.state)}.tag === {json.dumps(m["m"].lower())}));',
-                f'assert.ok(recs.every((x: any) => JSON.stringify(x.{cf(m["f"])}) === JSON.stringify({{ tag: "given", value: inj.now }})));',
-                f'assert.ok(recs.every((x: any) => x.{cf(m["g"])}.tag === "none" && x.{cf(m["h"])}.tag === "none"));']
+        # (Invitation's `stand in revoked EVERY pending invitation that carries the context AND reads live`: the set
+        # read in a window, by its Term)
+        wm = re.search(rf"^Operation [\d.]+: \[{re.escape(act.name)}\] MUST stand in {re.escape(m['m'].lower())} EVERY "
+                       rf"{re.escape(frm)} {re.escape(lx.record)} that carries the {re.escape(i)} AND reads ([a-z]+)\.$",
+                       w.text, re.M)
+        if wm:
+            if wm.group(1) not in w.window_fields:
+                raise Stop(f"Term {wm.group(1)}: no window reading the generator reads")
+            hit = [t for t in hit if GT.reads_window(w, t, wm.group(1))]
+        kp = w.key or w.keys[0]
+        keys = sorted(t[kp] for t in hit)
+        kf = cf(kp)
+        out = [f"assert.deepEqual(recs.map((x: any) => x.{kf}).sort(), {json.dumps(keys)});",
+               f'assert.ok(recs.every((x: any) => x.{cf(w.state)}.tag === {json.dumps(m["m"].lower())}));',
+               f'assert.ok(recs.every((x: any) => JSON.stringify(x.{cf(m["f"])}) === JSON.stringify({{ tag: "given", value: inj.now }})));',
+               f'assert.ok(recs.every((x: any) => x.{cf(m["g"])}.tag === "none" && x.{cf(m["h"])}.tag === "none"));']
+        if m["j"]:
+            # one journal record for each record stood, holding it as the call leaves it
+            ev = T.lower_camel(lx.record)
+            out.append(f"assert.deepEqual(appends.map((e: any) => e.value.{ev}.{kf}).sort(), {json.dumps(keys)});")
+        return out
     return None
 
 
@@ -1929,7 +1980,7 @@ def gen_cases(page, lx: R.Lexicon, text: str, res: dict, grp: dict) -> tuple[lis
         call, case, answer, effect = row
         if (re.match(r"any\b", call) or re.fullmatch(r"\[[^\]]+\]", call)) and (re.fullmatch(r"(?:the )?database (?:refuses|read fails)", case) or
                                           re.fullmatch(r"(?:the )?database refuses the write|its read of the database fails", case) or
-                                          re.search(r", the database refuses the write$", case)) or \
+                                          re.search(r", the database (?:or the journal )?refuses the write$", case)) or \
                 re.fullmatch(r"the journal refuses the append of .+|either write refused", case):
             # (Assignment's rows: the journal's refusal of the append, Execution Contract Constituent failure 1, over the
             # actions that append, and Reassign's two writes refused: each the runner's arm, whatever the Call cell names)

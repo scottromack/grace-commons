@@ -94,6 +94,10 @@ def table(page: Path, lw: Lowering) -> dict:
     records = LT.lower_camel(lw.lx.records)
     # the fields of the generated Read (lower_actions.py, runtime_types): what the runner hands each call
     read = {"now": "now", **({"allocated": "allocated" + LT.camel(lw.key)} if lw.key else {}), "records": records}
+    if not lw.key and len(lw.keys) == 1 and lw.keys[0] in lw.seam_keys:
+        # a key the seam computes (Invitation's token digest of the token it allocates): the runner hands the call the
+        # digest beside the token (allocatedMore), both the host's for the call
+        read = {"now": "now", "allocated": "allocated" + LT.camel(lw.keys[0]), "records": records}
     if lw.allocated_more:
         # a field the host allocates beside the key (Session's session id, Operation 62): each its own fresh value
         read["allocatedMore"] = ["allocated" + LT.camel(f) for f in lw.allocated_more]

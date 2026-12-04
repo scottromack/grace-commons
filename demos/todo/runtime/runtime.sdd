@@ -44,6 +44,10 @@ Exposes:
   rt.lengthBound: Credential: Term length bound; String 7, 9, 11
   rt.defaultValidity: Credential: Term default validity; Capability requirement 7; Operation 13, 62, 71, 72
   rt.noExpiry: Credential: Term no expiry; Operation 85, 86
+  rt.defaultLifespan: Invitation: Term default lifespan; Capability requirement 4; Operation 4
+  rt.inLifespanBounds: Invitation: Term lifespan bounds; Capability requirement 5; Operation 3
+  rt.tokenDigest: Invitation: Term token digest; Term filter; Operation 42
+  rt.invitationFilterMatches: Invitation: Term filter; Operation 42, 44
 
 Must:
   Each piece holds the rule it names, and nothing else; a piece whose lowering exists is replaced by it.

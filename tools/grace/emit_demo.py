@@ -97,6 +97,15 @@ PIECES = [
      "a bound the deployment declares, none for unbounded; the test deployment's 30 days"),
     ("noExpiry", "Credential: Term no expiry; Operation 85, 86",
      "a spelling the Execution Contract gives a Term's value on the wire (none yet), in place of the runtime's"),
+    ("defaultLifespan", "Invitation: Term default lifespan; Capability requirement 4; Operation 4",
+     "a bound read from the deployment's declarations, at the page's default (7 days)"),
+    ("inLifespanBounds", "Invitation: Term lifespan bounds; Capability requirement 5; Operation 3",
+     "a range read from the deployment's declarations, at the page's default (1 hour through 90 days)"),
+    ("tokenDigest", "Invitation: Term token digest; Term filter; Operation 42",
+     "the deployment's digest function at the seam: the Read carrying the digest of a filter's token, as the call's "
+     "own token digest is carried, so the runtime digests nothing"),
+    ("invitationFilterMatches", "Invitation: Term filter; Operation 42, 44",
+     "a lowering of Term filter's cases to a record type and a predicate on the invitation"),
 ]
 
 
