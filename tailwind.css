@@ -22,3 +22,42 @@
     @apply text-xs font-medium uppercase tracking-wide opacity-50;
   }
 }
+
+/* GRACE lang's folded sections (_plugins/fixed_words.rb): a section's summary is the plain account a newcomer reads, so
+   it reads as body text, and its example rule can be selected and copied, where the theme dims every summary and makes
+   it unselectable. Written outside the layers to outrank the theme's [&_summary] utilities, and held to .grace-fold, so
+   no other summary on any page changes. */
+details.grace-fold > summary {
+  font-size: inherit;
+  font-weight: inherit;
+  opacity: 1;
+  user-select: text;
+}
+details.grace-fold > summary:hover {
+  opacity: 1;
+}
+details.grace-fold .fixed-words-list {
+  display: grid;
+  grid-template-columns: 11rem 1fr;
+  column-gap: 1.5rem;
+  row-gap: 0.375rem;
+  margin: 0.5rem 0 1rem;
+}
+details.grace-fold .fixed-words-list dt,
+details.grace-fold .fixed-words-list dd {
+  margin: 0;
+  padding: 0;
+}
+details.grace-fold .fixed-words-list dt {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-weight: 600;
+}
+@media (max-width: 40rem) {
+  details.grace-fold .fixed-words-list {
+    grid-template-columns: 1fr;
+    row-gap: 0;
+  }
+  details.grace-fold .fixed-words-list dd {
+    margin-bottom: 0.5rem;
+  }
+}

@@ -51,8 +51,8 @@ markdown: kramdown
 # A rule's fixed words explain themselves (_plugins/fixed_words.rb, units `site: a rule's fixed words explain themselves,
 # tried on Task` and `site: the fixed words on every pattern, one colour for each group`): on each page `pages` names and
 # `except` does not (paths or globs), each fixed word in a rule's code block takes its group's colour and carries its one
-# line from GRACE lang as a title, a bracketed name links to its heading, and one link at the top leads to the page's key,
-# "How to read a rule". Every atom and every composition.
+# line from GRACE lang as a title, a bracketed name links to its heading, and one link at the top, "How to read a rule",
+# leads to the key, GRACE lang's own first section (how/GRACE-lang.html#the-fixed-words). Every atom and every composition.
 fixed_words:
   pages:
     - library/atoms/*.idd

@@ -13,7 +13,7 @@ This script builds one lexicon per page, each word from the first source that ha
 
   1. the page's own Term lines (with its term-entry headings and signature blocks);
   2. library/shared-vocabulary.md;
-  3. GRACE-lang.md sections 13 and 14;
+  3. GRACE-lang.md sections 13 and 14, less each section's opening summary (a NOTE: line);
   4. GF's resource-library English dictionary, DictEng.gf, for any plain English word left.
 
 A word a higher source supplies never takes the dictionary's. Words of sources 1 to 3 carry their
@@ -300,7 +300,11 @@ def page_sources(page: Path, root: Path) -> dict[str, list[str]]:
     dc = [ln[5:] for ln in decl.splitlines() if ln.startswith("Term ")]
     gl = (root / "how" / "GRACE-lang.md").read_text(encoding="utf-8")
     m = re.search(r"^### 13\. .*?(?=^### 15\. )", gl, re.M | re.S)
-    return {"page": pg, "shared-vocabulary.md": dc, "GRACE-lang sections 13-14": [m.group(0)] if m else []}
+    # each section's opening NOTE: line is the site's plain summary of it, folded open above the section (unit
+    # `method: GRACE lang is its own overview, each section folded under a plain summary`); it carries nothing (Surface
+    # 15) and is no source of words, so the sections read as they did before the summaries
+    gs = re.sub(r"(^### \d+\. [^\n]*\n\n)NOTE: [^\n]*\n\n", r"\1", m.group(0), flags=re.M) if m else None
+    return {"page": pg, "shared-vocabulary.md": dc, "GRACE-lang sections 13-14": [gs] if gs else []}
 
 
 def lexicon(page: Path, root: Path, need: set[str] | None = None) -> tuple[dict[str, str], list[str]]:

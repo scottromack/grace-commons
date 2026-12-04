@@ -15,6 +15,8 @@ NOTE: self-classification — this document obeys itself: fences classify by fir
 
 ### 1. Core Principles
 
+NOTE: What the grammar admits, who decides, and why it stays small: a form joins only when real patterns keep needing it, so hard behaviour is built from many short rules. The shortest rule in the library, from Recoverable Invocation: `yield 1: [Yield] MUST NOT write.`
+
 ```
 Principle 1: The grammar MUST contain only forms earned by repeated use in real specifications.
 Principle 2: The lock list MAY admit a form ONLY IF the form's concept recurs across specifications AND the concept satisfies contested.
@@ -53,6 +55,8 @@ The test is the concept, not the token; recurrence alone admits noise (*Measure 
 ---
 
 ### 2. Surfaces
+
+NOTE: Every line of a pattern is of one kind: a rule, or an explanation on a line that opens `WHY:`, `UX:`, `NOTE:` or `PROVISIONAL:`. This section says how a reader and the parser tell the kinds apart, and which kind binds a system. A rule stands in a code block, as in Approval Step: `State 8: A step MAY carry reason.`
 
 Term surface: normative | `WHY:` | `UX:` | `PROVISIONAL:` | `NOTE:` | nothing (a line outside every fenced block and outside a `Term` declaration).
 
@@ -140,11 +144,15 @@ NOTE: hold_bound is the example's term; the arithmetic lives in the declaration,
 
 ### 3. WHAT / WHY / HOW
 
+NOTE: The three things a pattern says: what the system does (its rules), why (WHY: lines) and how it reads to a person (UX: lines). A rule says the what, as in Recurrence: `Operation 30: [End] MUST answer ok.`
+
 NOTE: Normative = WHAT; WHY = WHY; UX = HOW. Only the normative line binds a system (Surface 16, Surface 17); WHY and UX are downstream and disposable.
 
 ---
 
 ### 4. Direction of Generation
+
+NOTE: Which way writing may flow between a rule and the words that explain it, so the rules stay the one source of truth. A rule that stands alone, from Comment: `Operation 15: [Edit] MUST answer ok.`
 
 ```
 Direction 1: A writer MAY generate WHY: from a normative line.
@@ -159,6 +167,8 @@ Direction 7: A writer MUST NOT keep fuzzy intent as a source of truth.
 ---
 
 ### 5. Core Rule Shape
+
+NOTE: The shape of every rule: a label, then one sentence with a subject, a fixed word such as MUST, a verb and an object. Its subsections hold the label families, the casing, the standard sentences and the fixed words, whose key opens this page. From Favorite: `Operation 8: [Mark] MUST answer ok.`
 
 Term statement shape: subject modal verb object | subject modal verb object tail | `IF condition THEN statement` | `WHEN condition:` followed by statements | quantifier subject modal verb object | `subject IS AUTHORITATIVE FOR proposition`.
 
@@ -253,7 +263,7 @@ The tiers were already in force and declared nowhere, which is why the cheap tie
 
 #### The fixed words
 
-What each fixed word of a rule means, one plain line each, written once here: every other sentence of this document that touches a word's meaning points here, and a tool finds a word's line as the `Term` line under this heading that names the word in upper case (the heading's anchor is `#the-fixed-words`). Where a word may stand in a rule is the section that declares it.
+What each fixed word of a rule means, one plain line each, written once here: every other sentence of this document that touches a word's meaning points here, and a tool finds a word's line as the `Term` line under this heading that names the word in upper case; the site builds the key that opens this page, `#the-fixed-words`, from these lines. Where a word may stand in a rule is the section that declares it.
 
 Must and may:
 
@@ -355,6 +365,8 @@ One claim, one sentence: a reader, the IR and a generator of the data half read 
 
 ### 6. Earned Vocabulary
 
+NOTE: The words a condition may use, and the one way to say each thing: a missing value, a value in a set, two instants compared, and the nouns every pattern shares. From Approval Step: `Operation 4: IF scope EQUALS blank THEN [Submit] MUST answer invalid-request.`
+
 Term quantifier: EVERY | EXACTLY ONE | EXACTLY ONE OF — each word's meaning its line under The fixed words.
 
 Term modal: MUST | MUST NOT | MAY — each word's meaning its line under The fixed words.
@@ -445,6 +457,8 @@ One operator, one sense, each sense its line under The fixed words (section 5): 
 
 ### 7. Earned Tails
 
+NOTE: The endings that narrow a rule: ONLY AFTER, ONLY IF, WITHIN, PER and BEFORE. From Audit Trail: `Invariant 1.2: [Record Action] MUST NOT append BEFORE attesting.`
+
 Term tail: `ONLY AFTER term` | `ONLY IF condition` | `WITHIN term` | `PER term` | `BEFORE term` (under MUST NOT only, Timing 5) — each word's meaning its line under The fixed words.
 
 ```
@@ -462,6 +476,8 @@ NOTE:
 ---
 
 ### 8. Timing and Bounds
+
+NOTE: How a rule says when, and how much: an order between two acts, a deadline, a window to finish in, and a bound that must hold, each in one form. From Money: `Invariant 4.1: The leftover MUST NOT EXCEED the short count.`
 
 ```
 Timing 1: A writer MUST write a positive lower-bound ordering as `actor MUST action ONLY AFTER term`.
@@ -486,6 +502,8 @@ WHY:
 
 ### 9. WHEN Blocks
 
+NOTE: One condition over several rules: a WHEN line, then the rules it governs, indented under it. From Recoverable Invocation, a block's first line: `resolve 14: WHEN no closing stands:`
+
 ```
 WHEN block 1: The parser MUST read EVERY child of a WHEN block as an independent rule.
 WHEN block 2: A reader MUST NOT infer ordering among the children of a WHEN block.
@@ -504,6 +522,8 @@ WHEN condition:
 
 ### 10. Authority
 
+NOTE: How a pattern names the one source that settles a fact, and how another pattern cites it. From Event Log: `Invariant 7.2: sequence number IS AUTHORITATIVE FOR the stream's order.`
+
 ```
 Authority 1: A writer MUST write authority as `subject IS AUTHORITATIVE FOR proposition`.
 Authority 2: A synonym MUST NOT carry authority semantics.
@@ -519,6 +539,8 @@ No synonym carries authority semantics. Authority 3 reads *two rules*, covering 
 ---
 
 ### 11. Hard Invariants (parser-enforced)
+
+NOTE: The checks the parser makes on its own, and refuses a pattern for: a rule with no subject, a pronoun, two duties in one sentence, a nested WHEN and the rest. An absence written the one way the parser reads it, from Favorite: `Operation 11: IF no favorite EXISTS for the pair THEN [Unmark] MUST NOT write.`
 
 ```
 Hard invariant 1: The parser MUST reject an unprefixed line in a normative block that does not parse.
@@ -575,6 +597,8 @@ Section 11 is the parser's contract; the writer-facing rules that mirror it obli
 
 ### 12. Sugar Rule
 
+NOTE: The shorter spellings the parser rewrites into the full form, and why a rule names a computed value instead of doing arithmetic. The full form of an order, from Attributed Permissions Admin: `Atomic writes 1: An invocation MUST attest ONLY AFTER the boundary predicate.`
+
 ```
 Sugar 1: Sugar MAY shorten a rule.
 Sugar 2: Sugar MUST NOT add information.
@@ -609,6 +633,8 @@ NOTE: sweep MUST examine PER reconciliation_cadence.
 ---
 
 ### 13. Closed Vocabulary
+
+NOTE: How a pattern declares every name its rules use, once: its records, its verbs, its actions and what each action answers. From Approval Step, with record, a verb the grammar gives one sense: `Operation 7: An admitted submit MUST record EXACTLY ONE step.`
 
 ```
 Closed vocabulary 1: EVERY specification MUST declare the specification's own closed vocabulary.
@@ -704,6 +730,8 @@ NOTE: the words outside the grammar live in two places: a specification's own wo
 
 ### 14. Closed Value Sets
 
+NOTE: What a set of named values, such as the answers an action may give, must hold. From Duplicate Prevention: `Operation 5: [Check] MUST answer EXACTLY ONE OF seen, not-seen.`
+
 ```
 Value set 1: A value set MUST enumerate every admitted value.
 Value set 2: The parser MUST reject an undeclared value.
@@ -713,6 +741,8 @@ Value set 3: A value set MUST NOT carry an implicit other.
 ---
 
 ### 15. Canonical Examples
+
+NOTE: Six model rules, one for each common shape, in one pattern's words. The same shape in the library, from Recoverable Invocation: `open step 4.5: IF step 4 lands a refusal THEN [Open] MUST release.`
 
 ```
 NOTE: exemplars in Recoverable Invocation's vocabulary, not citations; the labels are illustrative.
@@ -744,6 +774,8 @@ Term run_floor: `(max(completion_bound, (closure_latency + journal_write_bound))
 
 ### 16. Normalized Form
 
+NOTE: What the parser turns each rule into: a plain structure that carries only what the rule says. From Moderation: `Operation 29: IF the item stands hidden THEN [Flag] MUST NOT write.`
+
 ```
 Normalized form 1: The parser MUST lower EVERY parsed rule to an explicit structural representation.
 Normalized form 2: The representation MUST carry only information present in the normative source or added by a ratified deterministic sugar rewrite.
@@ -753,6 +785,8 @@ Normalized form 3: The representation MUST NOT carry information from WHY:, UX:,
 ---
 
 ### 17. Reverse Diff
+
+NOTE: How two versions of a pattern are compared, rule against rule, reporting what was added, removed or changed. From Tag: `Invariant 1.2: Two tags MUST NOT share a tag id.`
 
 ```
 Reverse diff 1: The reverse diff MUST compare normalized normative obligations.
@@ -765,6 +799,8 @@ Reverse diff 5: The reverse diff MUST NOT report a change to WHY: or UX:.
 ---
 
 ### 18. Candidate Forms
+
+NOTE: Forms on trial, which carry no force until the grammar admits them, and the Watch list of cures the rounds keep making. From Recoverable Invocation: `service identity 2: PROVISIONAL: Invariant 4's liveness arm DEGRADES TO surfaced under service identity EQUALS none.`
 
 ```
 Candidate form 1: The parser MUST treat a form as provisional until the lock list admits the form.
@@ -797,6 +833,8 @@ NOTE: at five specifications the cure is stated once, in the Execution Contract 
 
 ### 19. Language Growth
 
+NOTE: The path a new form takes, from a real need through repeated use to the parser and the gate. A form at the end of it, admitted in v0.77, from Task: `Operation 38: [Add] MUST give the task the list id the call carries.`
+
 ```
 NOTE:
 real need
@@ -815,6 +853,8 @@ real need
 
 ### 20. Strict Caveman
 
+NOTE: The plain style every rule is written in: short sentences, one duty each, nothing implied. From Task: `State 11: EVERY task MUST carry list id.`
+
 Term Strict Caveman: short sentences; one obligation per sentence; explicit subject, modal, action and object; explicit condition when needed; one canonical term for one meaning; no pronouns; no rhetorical dependency; no hidden implication.
 
 ```
@@ -825,6 +865,8 @@ Caveman 2: A writer MUST NOT express complex behavior as a more complicated sent
 ---
 
 ### 21. What the grammar locks
+
+NOTE: The whole list of forms the parser accepts, and how one more joins it. From Actor Identity: `State 8: EVERY actor MUST carry actor id.`
 
 Term locked forms: Strict Caveman normative prose; WHAT / WHY / HOW separation; `WHY:` and `UX:` with zero normative force; MUST / MUST NOT / MAY; EVERY / EXACTLY ONE / EXACTLY ONE OF; flat IF and flat WHEN; flat AND, flat OR, never both in one condition; OR only inside conditions and term declarations; EQUALS / DOES NOT EQUAL / EXISTS / the absence form with a preposition phrase / IS IN / IS NOT IN / EXCEEDS / DOES NOT EXCEED / PRECEDES / DOES NOT PRECEDE; blank; `=` and `|` only in a value set; ONLY AFTER / ONLY IF / WITHIN / PER; MUST NOT EXCEED for ≥, no AT LEAST, no STRICTLY; the strict lower bound as `MAY … ONLY IF … EXCEEDS …`; IS AUTHORITATIVE FOR (introduced, labelled); one site is one spec; forbidden-before (`MUST NOT … BEFORE`); deterministic AFTER sugar under MUST and MAY; positive `MUST … BEFORE` illegal; one obligation per sentence, one subject's predicates joined by AND and a tail's list of citations each one obligation; the predicate clause; one relative comparison to a subject, an object or a clause; could and cannot inside a phrase; a proper name the dictionary capitalises; a citation only at a rule's end, an arm's payload in a code span and no other parenthesis in a rule; lower-case and joining a list of subjects; labels named for their family, never abbreviated; the standard sentences of a key, a key within an owner, a link and a range, and every record a record type; the tombstone, in the spec or in the spec's history file; the range citation; closed vocabulary including record verbs; the `Term` declaration form; the signature block as a declaration form, one line per action; the standard label families; the casing tiers; the term entry and the bracket marker as reader sugar; a declaration may cite its owner; arithmetic only in term declarations, as declared arithmetic, every operator in the operator's own pair of parentheses and a division only there, naming the division's rounding, and never in a rule; nothing read by precedence; closed value sets; no pronouns, Section 13 rejects the passive; no inference; normalized representation; reverse diff over normalized rules; admission by Principle 2 — recurrence AND contested.
 
@@ -837,11 +879,15 @@ Lock 2: The lock list MUST NOT admit a form outside the locked forms except by P
 
 ### 22. Core Rules
 
+NOTE: A recap: every claim it makes is a rule in a section above. From Durable Intent: `yield 1: [Yield] MUST NOT write.`
+
 NOTE: recap only — every claim here is owned by a rule elsewhere; read the sections above. Strict Caveman grows slowly. Grace itself can grow enormously.
 
 ---
 
 ### 23. Changes
+
+NOTE: Where the grammar's history is kept: its history file and git. A rule in the newest version's forms, from Task: `Operation 41: [Complete] MUST give the task the completer the call carries.`
 
 NOTE: the version history is archived — [the grammar's history](./GRACE-lang.hist.md) and git history (`git log -- GRACE-lang.md`, last commit before the relabel `e80fd21`); open retirements are recorded per Term retirement.
 

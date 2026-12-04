@@ -6,24 +6,26 @@ words on every pattern, one colour for each group`).
     python3 tools/linter/site_fixed_words.py [_site]     # exit 1 on any mismatch; prints each, and the counts
 
 _plugins/fixed_words.rb reads each fixed word's line from how/GRACE-lang.md (the `Term <WORD>: <line>` declarations under
-the heading The fixed words, each under its group's line) and writes it at the build: in the key,
-how/how-to-read-a-rule.html, in each switched page's own key, how/how-to-read-a-rule/<page>.html, and as the title of the
-word in a rule's code block on each page _config.yml's `fixed_words:` switches on (`pages:` less `except:`, paths or
-globs). The colours are the theme's one table of classes, its assets/js/grace-words.js, which the build copies into the
-site. This check reads the grammar, the switch and the built site, nothing else, and holds:
+the heading The fixed words, each under its group's line) and writes it at the build: in the key, GRACE lang's own first
+section, how/GRACE-lang.html#the-fixed-words (unit `method: GRACE lang is its own overview, each section folded under a
+plain summary`), and as the title of the word in a rule's code block on each page _config.yml's `fixed_words:` switches on
+(`pages:` less `except:`, paths or globs). The key's old addresses, how/how-to-read-a-rule.html and each switched page's
+how/how-to-read-a-rule/<page>.html, redirect to that anchor. The colours are the theme's one table of classes, its
+assets/js/grace-words.js, which the build copies into the site. This check reads the grammar, the switch and the built
+site, nothing else, and holds:
 
 - the theme's table places every fixed word of the grammar, each once, and no other, so the theme's script and the build
   colour the same words alike (its groups are the grammar's, but for the time words together as Timing);
-- each key: one heading for each word, its anchor the word in lower case with hyphens, and under it the word's line, word
-  for word; each group of the table has its heading, in its group's class, and where its words stand under another group
-  in the grammar one line under the heading says so; a page's own key takes each word's example from that page wherever
-  the page has a rule that holds the word;
+- the key: open, one entry for each word, its anchor the word in lower case with hyphens, and with it the word's line,
+  word for word; each group of the table has its heading, in its group's class, and where its words stand under another
+  group in the grammar one line under the heading says so;
+- each old address of a key redirects to the key;
 - each switched page: every fixed word on a rule line carries a title, and the title is its word's line, so the hover
   text and the key's text are equal for every word, and its colour is its group's class (a group the table gives no
   colour reads as a plain word); a dressed block is not one the theme's script redraws;
 - the words still copy as plain text: each rule's code block's text, the markup taken off, is the source's fenced block as
   written, and a block of no rule is not dressed;
-- each bracketed name that links leads to a heading of the page with that name, and the page carries one link, to its key.
+- each bracketed name that links leads to a heading of the page with that name, and the page carries one link, to the key.
 
 It runs in the site's workflow after the build and before the deploy, beside site_links.py.
 """
@@ -38,8 +40,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 GRAMMAR = "how/GRACE-lang.md"
 HEADING = "The fixed words"
-KEY = "how/how-to-read-a-rule.html"
-KEYS = "how/how-to-read-a-rule"                 # each switched page's own key: KEYS/<page's name>.html
+KEY = "how/GRACE-lang.html"                      # the key is GRACE lang's first section, under KEY_ID
+KEY_ID = "the-fixed-words"
+OLD_KEY = "how/how-to-read-a-rule.html"         # the key's old page, now a redirect to it
+OLD_KEYS = "how/how-to-read-a-rule"             # each switched page's old key, OLD_KEYS/<page's name>.html, a redirect too
 THEME = "assets/js/grace-words.js"
 RULE = re.compile(r"^\s*[A-Za-z][A-Za-z' -]*? \d+[a-z]?(?:\.\d+[a-z]?)*: \S")
 TAG = re.compile(r"<[^>]+>")
@@ -164,82 +168,69 @@ def fenced(source: str) -> list[str]:
     return blocks
 
 
-def key_examples(doc: str) -> dict[str, str]:
-    """each word of a built key to the page its example is from (the From link's address), or "" where it has none"""
-    out: dict[str, str] = {}
-    for anchor, rest in re.findall(r'<h3 id="([^"]+)">.*?</h3>(.*?)(?=<h[1-3][ >]|$)', doc, re.S):
-        m = re.search(r'<p>From <a href="([^"]+)">', rest)
-        out[anchor] = m.group(1) if m else ""
-    return out
-
-
 def relinked(block: str) -> str:
     """a block with each Markdown link's address taken out: jekyll-relative-links turns `](../atoms/x.idd)` into
     `](/library/atoms/x.html)` even inside a code block, at every build, and so did the site before any block was dressed"""
     return re.sub(r"\]\((?:[^)\s]+\.(?:md|idd)|/[^)\s]*\.html)(#[^)\s]*)?\)", r"](\1)", block)
 
 
-def check_key(site: Path, ws: dict[str, str], rel: str = KEY, table: dict | None = None,
-              gr: list[tuple[str, str, str]] | None = None, own: tuple[str, set[str]] | None = None) -> list[str]:
-    """a key: each word's heading and line; with the table, each group's heading in its class; with own (the page's
-    address and the words its rules hold), each of those words' example is from that page"""
+def key_section(doc: str) -> str | None:
+    """the key on GRACE lang's page: its heading through the end of its fold"""
+    m = re.search(r'<h3 id="%s">.*?</details>' % re.escape(KEY_ID), doc, re.S)
+    return m.group(0) if m else None
+
+
+def check_key(site: Path, ws: dict[str, str], table: dict | None = None,
+              gr: list[tuple[str, str, str]] | None = None) -> list[str]:
+    """the key: open, each word's entry and line; with the table, each group's heading in its class"""
     errs: list[str] = []
-    page = site / rel
+    page = site / KEY
     if not page.exists():
-        return [f"{rel}: the key was not built"]
-    doc = page.read_text(encoding="utf-8")
+        return [f"{KEY}: not built"]
+    doc = key_section(page.read_text(encoding="utf-8"))
+    if doc is None:
+        return [f"{KEY}: no key under #{KEY_ID}"]
+    if not re.search(r'</h3>\s*<details class="grace-fold" open>', doc):
+        errs.append(f"{KEY}#{KEY_ID}: the key is not open")
     for w, line in ws.items():
         anchor = w.lower().replace(" ", "-")
-        m = re.search(r'<h3 id="%s">(.*?)</h3>\s*<p class="fixed-word-line">(.*?)</p>' % re.escape(anchor), doc, re.S)
+        m = re.search(r'<dt id="%s">(.*?)</dt>\s*<dd class="fixed-word-line">(.*?)</dd>' % re.escape(anchor), doc, re.S)
         if not m:
-            errs.append(f"{rel}: no heading #{anchor} with its line for {w}")
+            errs.append(f"{KEY}#{KEY_ID}: no entry #{anchor} with its line for {w}")
             continue
         if text(m.group(1)).strip() != w:
-            errs.append(f"{rel}#{anchor}: the heading reads {text(m.group(1)).strip()!r}, not {w!r}")
+            errs.append(f"{KEY}#{anchor}: the entry reads {text(m.group(1)).strip()!r}, not {w!r}")
         if text(m.group(2)) != line:
-            errs.append(f"{rel}#{anchor}: the key reads {text(m.group(2))!r}; GRACE lang reads {line!r}")
+            errs.append(f"{KEY}#{anchor}: the key reads {text(m.group(2))!r}; GRACE lang reads {line!r}")
     if table is not None and gr is not None:
         for g in table.get("groups", []):
-            m = next((h for h in re.finditer(r"<h2([^>]*)>(.*?)</h2>", doc, re.S) if text(h.group(2)).strip() == g["name"]), None)
+            m = next((h for h in re.finditer(r"<h4([^>]*)>(.*?)</h4>", doc, re.S) if text(h.group(2)).strip() == g["name"]), None)
             got = re.search(r'class="([^"]*)"', m.group(1)) if m else None
             if not m:
-                errs.append(f"{rel}: no heading for the group {g['name']!r}")
+                errs.append(f"{KEY}#{KEY_ID}: no heading for the group {g['name']!r}")
             elif (got.group(1) if got else None) != g["class"]:
-                errs.append(f"{rel}: the group {g['name']!r} is headed in {got.group(1) if got else None!r}, not {g['class']!r}")
+                errs.append(f"{KEY}#{KEY_ID}: the group {g['name']!r} is headed in {got.group(1) if got else None!r}, not {g['class']!r}")
             if m and g["name"] in regrouped(table, gr):
-                after = doc[m.end():].split("<h3", 1)[0]
+                after = doc[m.end():].split("<dt", 1)[0]
                 if 'class="fixed-words-regrouped"' not in after:
-                    errs.append(f"{rel}: the group {g['name']!r} is not GRACE lang's, and no line under it says so")
-    if own is not None:
-        url, held = own
-        ex = key_examples(doc)
-        for w in held:
-            anchor = w.lower().replace(" ", "-")
-            if not ex.get(anchor, "").endswith(url):
-                errs.append(f"{rel}#{anchor}: the example is from {ex.get(anchor) or 'nowhere'!r}, not from the page, which has one")
+                    errs.append(f"{KEY}#{KEY_ID}: the group {g['name']!r} is not GRACE lang's, and no line under it says so")
     return errs
 
 
-def held(source: str, tok: re.Pattern[str]) -> set[str]:
-    """the fixed words a page's rules hold, in a rule line the key may take as an example (no code span in it)"""
-    out: set[str] = set()
-    fence = False
-    for line in source.splitlines():
-        if re.match(r"^\s*```", line):
-            fence = not fence
-            continue
-        if fence and RULE.match(line) and "`" not in line:
-            out.update(tok.findall(line))
-    return out
+def check_redirect(site: Path, rel: str) -> list[str]:
+    """an old address of a key redirects to the key"""
+    page = site / rel
+    if not page.exists():
+        return [f"{rel}: the key's old address answers nothing"]
+    m = re.search(r'<meta http-equiv="refresh" content="0; url=([^"]+)">', page.read_text(encoding="utf-8"))
+    if not m or not m.group(1).endswith(f"/{KEY}#{KEY_ID}"):
+        return [f"{rel}: does not redirect to {KEY}#{KEY_ID}"]
+    return []
 
 
-def built_url(rel: str) -> str:
-    return "/" + re.sub(r"\.(md|idd)$", ".html", rel)
-
-
-def own_key(rel: str) -> str:
+def old_key(rel: str) -> str:
     name = re.sub(r"\.(md|idd)$", "", rel.rsplit("/", 1)[-1])
-    return f"{KEYS}/{name}.html"
+    return f"{OLD_KEYS}/{name}.html"
 
 
 def check_page(root: Path, site: Path, rel: str, ws: dict[str, str], tok: re.Pattern[str],
@@ -293,8 +284,8 @@ def check_page(root: Path, site: Path, rel: str, ws: dict[str, str], tok: re.Pat
             if href not in ids or heads.get(name[1:-1]) != href:
                 errs.append(f"{rel}: code block {n}: {name} links to #{href}, not to its heading")
     key_links = re.findall(r'<a href="([^"]*)">How to read a rule</a>', doc)
-    if len(key_links) != 1 or not key_links[0].endswith("/" + own_key(rel)):
-        errs.append(f"{rel}: {len(key_links)} links to the key, not one to {own_key(rel)}")
+    if len(key_links) != 1 or not key_links[0].endswith(f"/{KEY}#{KEY_ID}"):
+        errs.append(f"{rel}: {len(key_links)} links to the key, not one to {KEY}#{KEY_ID}")
     return errs, titled, links
 
 
@@ -312,7 +303,8 @@ def main(argv: list[str]) -> int:
         return 1
     col = colours(table, gr)
     errs = check_theme(table, gr)
-    errs += check_key(site, ws, KEY, table, gr)
+    errs += check_key(site, ws, table, gr)
+    errs += check_redirect(site, OLD_KEY)
     pages = switched(ROOT)
     titled = links = 0
     for rel in pages:
@@ -320,11 +312,10 @@ def main(argv: list[str]) -> int:
         errs += e
         titled += t
         links += l
-        source = (ROOT / rel).read_text(encoding="utf-8")
-        errs += check_key(site, ws, own_key(rel), table, gr, (built_url(rel), held(source, tok)))
+        errs += check_redirect(site, old_key(rel))
     for e in errs:
         print(e)
-    print(f"{len(ws)} fixed words in {len({g for _, _, g in gr})} groups; {len(pages)} page(s) switched on, each with its key: "
+    print(f"{len(ws)} fixed words in {len({g for _, _, g in gr})} groups; {len(pages)} page(s) switched on, each old key a redirect: "
           f"{titled} words titled and coloured, {links} names linked; {len(errs)} mismatch(es)")
     return 1 if errs else 0
 
