@@ -90,7 +90,7 @@ Fence 8: A holder fencing two parties MUST mint EVERY fence separately.
 Fence 9: A holder MUST NOT derive a second fence bare from a minted fence.
 Fence 10: A work item MUST NOT carry an effect instant.
 Fence 11: EVERY instant handed to a party judging on another clock MUST carry the clock allowance subtracted.
-Fence 12: The holder MUST mint EVERY such instant independently.
+Fence 12: The holder MUST mint EVERY instant handed to a party judging on another clock independently.
 ```
 
 Term fence ceiling: `(expires_at - clock_allowance)`, the clock allowance being the one at the seam of the fenced party the fence is handed to (Term clock allowance).
@@ -313,7 +313,7 @@ Capability requirement 3: The deployment MAY set the clock allowance of EVERY fe
 Capability requirement 4: The deployment MUST supply a host that answers EVERY question on one key from one clock (Execution Contract Logic confinement 7).
 Capability requirement 5: The deployment MUST supply a host that holds EVERY grant across a host restart.
 Capability requirement 6: The deployment MUST supply fenced parties bound by Fence 3, Fence 4, Fence 4a, Fence 6 and Fence 10.
-Capability requirement 7: The deployment MUST hold EVERY lease call and EVERY unfenced write a holder issues outside a unit of work, a blocking [Take] excepted, inside the call pause bound the composing pattern declares, a pause of the holder's own process included.
+Capability requirement 7: The deployment MUST hold EVERY unfenced write a holder issues outside a unit of work and EVERY lease call, a blocking [Take] excepted, inside the call pause bound the composing pattern declares, a pause of the holder's own process included.
 Capability requirement 8: The deployment MUST supply parties that answer a holder's write ONLY AFTER the write has taken effect.
 Capability requirement 9: The deployment MUST NOT supply a party that applies a holder's write the party refused.
 Capability requirement 10: The deployment MUST NOT supply a party that applies one write of a holder a second time.
@@ -415,7 +415,7 @@ Composition note 5c: IF a call in flight EXISTS under a grant THEN the holder MU
 Composition note 5d: A composing pattern MUST declare the longest duration a take on a key asks for.
 Composition note 5e: A caller MAY take ONLY IF the duration asked for EXCEEDS zero.
 Composition note 5f: IF a holder has issued [Release] for a grant THEN the holder MUST NOT issue a write under the grant.
-Composition note 6: A pattern fencing a downstream system MUST carry a fence per Fence 1 through 10.
+Composition note 6: A pattern fencing a downstream system MUST carry a fence per Fence 1 through 12.
 Composition note 7: A pattern MUST NOT invent a second deadline concept for a fence.
 Composition note 8: A pattern that issues an unfenced write under a lease MUST state Sizing 1 through 9 as the pattern's own obligations.
 Composition note 8a: A pattern that issues an unfenced write under a lease MUST name which declared bound is each unit's bound.
@@ -431,7 +431,7 @@ The examples share one composing pattern's numbers: a call pause bound of 2 s, s
 
 **A critical section around a write.** A process takes key `act-17` with holder value `h-91c2` for 30 s at host reading 1000 and receives expires_at 1030. Its writes carry no fence, so it asks the host what remains: at 1001 the answer is 29 s, above the start floor, and it starts a unit within 2 s of asking, whose writes land by 1013. At 1013 the answer is 17 s, and a second unit runs. At 1025 the answer is 5 s: below the start floor, so no unit starts, but above the write margin, so the lease reads live and one lone write issued by 1027 lands by 1029, before the instant. It releases and is answered released. A second process arriving at 1010 waits at most the first's remaining term, 20 s, and then either takes the key or is told unavailable because an earlier waiter took it first — and it writes only under a grant of its own.
 
-**A fence carried to a database.** The same process passes expires_at less the database's clock allowance of 1 s, 1029, into the database call as a deadline. The process pauses for longer than anyone budgeted; its term passes at 1030; the key goes to the next holder. The paused process wakes at 1041 and issues its write anyway, a write Sizing 3a already forbade, since no live reading stands within a call pause of it; the fence is the backstop against a holder whose discipline failed — and the database refuses it, because 1029 has passed on the database's own clock. The next holder's read is therefore complete: nothing of the previous holder's can still land.
+**A fence carried to a database.** The same process passes expires_at less the database's clock allowance of 1 s, 1029, into the database call as a deadline. The process pauses for longer than anyone budgeted; its term passes at 1030; the key goes to the next holder. The paused process wakes at 1041 and issues its write anyway. The write carries the fence, so no Sizing rule binds the write (Term unfenced write); the fence is the backstop against a holder that slept through its term — and the database refuses it, because 1029 has passed on the database's own clock. The next holder's read is therefore complete: nothing of the previous holder's can still land.
 
 **A holder that dies.** A process takes the key at 1000 for 30 s and is killed at 1005. Nothing is notified. The key stays held until 1030, and the next take waits exactly that long. This is the case that motivates Invariant 3: a host that released the key on the death would hand it over while the dead process's last write was still in flight.
 
@@ -470,7 +470,7 @@ Check 5.1: An auditor MUST confirm that [Remaining] answers none and [Release] a
 Check 5.2: An auditor MUST confirm that neither answer changes the lease state (Operation 13, State 3).
 Check 5.3: An auditor MUST confirm that a release carrying the holder value of an ended grant answers not-held and leaves a later grant on the key standing (Identity 6, Operation 12).
 Check 6.1: An auditor MUST confirm that the clock allowance does not exceed the fence margin of any handed instant (Fence 5, Fence 11).
-Check 6.2: An auditor MUST confirm that an instant derived from another is minted with the clock allowance rather than inheriting the clock allowance (Fence 8, Fence 9, Fence 12).
+Check 6.2: An auditor MUST confirm that EVERY instant handed to a party judging on another clock is minted with the clock allowance of the party's seam AND is derived from no other instant handed to such a party (Fence 8, Fence 9, Fence 11, Fence 12).
 Check 6.3: An auditor MUST confirm that a fenced party admits no work item whose effect instant falls at the fence or later, and judges in the step that applies the work item (Fence 3, Fence 4a).
 Check 7.1: An auditor MUST confirm that a holder issues no unfenced write outside a started unit of work without a live reading taken for that write and followed inside one call pause bound, and no write of a unit whose elapsed time EXCEEDS the unit's issue limit (Sizing 2, Sizing 2a, Sizing 2b, Sizing 3, Sizing 3a, Sizing 5a).
 Check 7.2: An auditor MUST confirm that every lease term set for unfenced work exceeds the work's bound and that the bound includes twice the call pause bound (Sizing 4, Sizing 4a).
@@ -530,7 +530,7 @@ Term terms: fresh holder value, call in flight, unfenced write, key, holder, tak
 
 ## Status
 
-`done — 2026-11-29` — see the Ledger.
+`done — 2026-12-04` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -538,9 +538,9 @@ Term terms: fresh holder value, call in flight, unfenced write, key, holder, tak
 </summary>
 
 ```
-status: done — 2026-11-29
+status: done — 2026-12-04
 formal: verified — lease.tla + 6 twins + 1 probe (vote yes: one holder, the terminus, the fence and the write margin are temporal claims; 14,480 states, holding at clock bounds 8, 10 and 12; 2026-10-04, four twins and the probe; -buggy-waiter 2026-11-11, 83b9f8b8; -buggy-drift 2026-11-21, bdc46e4a); lease.als + 9 twins (the static data model, 2026-11-12: Invariant 1.1, 2.1, 2.2, 3.1, 3.2, 5.1, 6.1 and 6.2 checked on every lease state a successful take or a release answered released leaves, on what the host derives from it at one reading (State 2) and answers there whatever is believed about a holder's death, and on every instant a holder mints and hands a fenced party; Invariant 1, 2, 3.2 and 6.1 a cross-check with the TLA+ model; nothing testable in Alloy for Invariant 1.2, 2.1's release arm, 4.1 and 4.2: 1.2 orders two takes and a release is a step that stores free, and 4.1 and 4.2 compare a waiter's bound with the one its arrival set, which the host does not keep beside the bound (State 4), so one state cannot show them and they are the TLA+ model's); coverage 2026-11-10 (unit formal: more coverage for the yes votes): owes a TLA+ check of Invariant 4.2 (a second waiter, across steps), still owed 2026-11-26: lease.tla's header lists a second waiter and arrival order as not modelled; owed rows: Invariant 4.2; Sizing 3a's row (2a) owes nothing: held as an invariant, the model clock and Pause bound it (Inv_NoLateWrite, twin lease-buggy-margin), 2026-11-12; Capability requirement 12 (a holder clock measures no span short) — the model's one clock holds it, twin lease-buggy-drift breaks Inv_NoLateWrite, 2026-11-21; model redraw deferred to Lean: lease.tla and its twins, State 4, State 4a and Operation 2 (the line of waiters across a host restart), 2026-11-27; model redraw deferred to Lean: lease.als, Fence 11 and Fence 12 (its checks A_Invariant_6_1 and A_Invariant_6_2 read the rules moved from Invariant 6.1 and 6.2), 2026-12-04
-last gate: 2026-11-29 — Final Critique 17, a delta round, frozen at 76b62ed0 — foundational count 0, clean
+last gate: 2026-12-04 — Final Critique 18, a delta round, frozen at 96bbb164 — foundational count 0, clean
 
 retired labels: 11, listed in [the history](lease.hist.md)
 open: none
