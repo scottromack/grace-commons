@@ -157,6 +157,8 @@ Deleted: Composition note 4. Execution Contract Database 5 owns it.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-04 — Final Critique 28, a delta round, frozen at 40aeb90d — foundational count 1, not clean
+  - foundational: 2026-12-04 — Final Critique 28 — no rule kept a completion from changing the task's other fields, as Reopen, Delete and Restore are kept, so one build's [Complete] left the task's note and another's blanked the note
 - 2026-12-04 — Final Critique 27, a delta round, frozen at e5dcf011 — foundational count 0, clean
 - 2026-12-03 — Final Critique 26, a delta round, frozen at ffbd423a — foundational count 0, clean
 - 2026-12-03 — Final Critique 25, a delta round, frozen at bf8e2cef — foundational count 3, not clean

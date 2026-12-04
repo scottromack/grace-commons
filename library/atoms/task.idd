@@ -384,7 +384,7 @@ Operation 83: [Complete] MUST leave EVERY field of the task other than task stat
 
 | Call | Case | Answer | Effect on the tasks |
 |---|---|---|---|
-| [Complete] | task is pending, completer valid | ok | [Pending] → [Done], completion instant stamped, completer saved; the task id stands (Operation 17, State 7, Operation 41, Operation 83, Invariant 8.2) |
+| [Complete] | task is pending, completer valid | ok | [Pending] → [Done], completion instant stamped, completer saved; the task id, list id, description, note, addition instant and last edit instant stand (Operation 17, State 7, Operation 41, Operation 83, Invariant 8.2) |
 | [Complete] | task is done | [Not Pending] | none, the first completer stands (Operation 16) |
 | [Complete] | completer blank or malformed | [Invalid Completer] | none (Operation 42, Operation 43) |
 
@@ -545,7 +545,7 @@ Each task the call takes out ends a task id, so the app calls the on end of ever
 
 ### Read
 
-The read-only query answering one list's tasks: every pending task of the list, and every done task of it whose completion instant lies inside the window back from now, a removed task neither, each with its stored fields, in the order Execution Contract Read 5 gives (addition instant, then task id ascending), since the atom orders no tasks (Non-goal 10); a note, last edit instant, completion instant or completer a task does not carry is answered blank. It changes nothing and refuses no call; where the database read fails it answers state-unavailable (Execution Contract Read 1). A list id that no task carries answers no tasks, a blank one, one over its cap or one that is no string included, the pattern's own answer standing in place of Query 5's (Execution Contract Query 5).
+The read-only query answering one list's tasks: every pending task of the list, and every done task of it whose completion instant lies inside the window back from now, a removed task neither, each with its stored fields, in the order Execution Contract Read 5 gives (addition instant, then task id ascending), since the atom orders no tasks (Non-goal 10); a note, last edit instant, completion instant or completer a task does not carry is answered blank. It changes nothing and refuses no call; where the database read fails it answers state-unavailable (Execution Contract Read 1). A list id that no task carries answers no tasks, a blank one or a malformed one included, the pattern's own answer standing in place of Query 5's (Operation 47, Execution Contract Query 5).
 
 Kind: Operation
 
@@ -616,8 +616,6 @@ Operation 58: IF the task id is malformed THEN [Read Task] MUST answer not-known
 
 ## What is and what should never be (Invariants)
 
-- **Invariant 1 — Membership exclusivity.**
-  Deleted: Invariant 1.1. State 1 owns it.
 - **Invariant 2 — Add-then-Pending persistence.**
   ```
   Invariant 2.1: A recorded task MUST stand in pending ONLY IF EVERY admitted [Complete] for the task PRECEDES an admitted [Reopen] for the task (Execution Contract Order 1).
@@ -934,7 +932,7 @@ Term cited: malformed, omitted, task id, list id, actor id, task events: Shared 
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-04` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -942,12 +940,11 @@ Term cited: malformed, omitted, task id, list id, actor id, task events: Shared 
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-04
 formal: verified — task.als + 18 twins (the static data model: State 1, 2 and 4 through 7, Identity 5, Invariant 6.1 and 7.1 through 7.3, Description 1, 2, 4 and 5 checked on every state a sequence of admitted calls leaves, Identity 4 and 6 caught by the Identity 5 check, Operation 9 and Description 7 by the Invariant 6.1 check, Operation 8 by the Invariant 7.3 check, Operation 32 and 33 by the Description 4 and 5 checks); task.tla + 11 twins (across steps, as the clock moves: Invariant 2.1, 3.1, 4.1, 5.2, 8.2 and 8.3, State 9, Operation 4 (Description 6, Re-adding 1), 12 and 30); the vote no of 2026-06-03 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; owed rows: Operation 28 and 29, Description 3, 2026-11-11; model redraw deferred to Lean: task.als, Invariant 6.1, State 11 and State 12; task.tla, Operation 4, Operation 9, Operation 17 and Operation 38 through 49 (the models check the one-list case, which the rules still hold), 2026-11-25; model redraw deferred to Lean: task.als, Invariant 6.1 and Operation 4 and Operation 60 (the active set is now the pending tasks alone, and an add that matches answers the task there and writes nothing; task-buggy-add-pending-only.als models what the rules now say); task.tla, Operation 4 and Operation 48, 2026-11-29; model redraw deferred to Lean: task.tla, Invariant 2.1, the deleted State 9 and Operation 61 through 67 (a done task opened again by [Reopen]; the model still checks a task that is never reopened), 2026-12-02; model redraw deferred to Lean: task.tla, State 10, Invariant 2.1, 3.1 and 4.1, Operation 18 through 20, 50, 51 and 68 through 74 (a deleted task is removed and kept, and [Restore] gives it back; the model still takes a deleted task out), 2026-12-03; model redraw deferred to Lean: task.als, State 14 and State 15 (a completion instant or a completer stands only on a done task), 2026-12-03; model redraw deferred to Lean: task.als and task.tla, State 16, Operation 77 through 82, Note 1, Invariant 5.2 and Operation 4 and Operation 10 (a task's optional note, given by [Add] and replaced by [Edit]; the models carry no note), 2026-12-04
-last gate: 2026-12-04 — Final Critique 28, a delta round, frozen at 40aeb90d — foundational count 1, not clean
-foundational: 2026-12-04 — Final Critique 28 — no rule kept a completion from changing the task's other fields, as Reopen, Delete and Restore are kept, so one build's [Complete] left the task's note and another's blanked the note
+last gate: 2026-12-04 — Final Critique 29, a delta round, frozen at 78f83b86 — foundational count 0, clean
 
-retired labels: 35, listed in [the history](task.hist.md)
+retired labels: 37, listed in [the history](task.hist.md)
 open: none
 ```
 
