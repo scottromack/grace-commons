@@ -234,11 +234,10 @@ Task appends its events to the one Event Log, as its journal need says, in the s
 
 ## Status
 
-`doing` — see the Ledger. Cut from [Shared Todo as an app](../shared-todo/index.md) at e43a14a5 by the unit `app: Todo for one person, cut from Shared Todo` (2026-12-02; ruled by Scott 2026-12-01 3:24 PM Central, "1.0 is the to-do app for one person", one person's lists and tasks with real email sign-in for 1.0.0, and sharing, Google sign-in, delete account, set user name and change password for 1.1). Every kept rule is Shared Todo's word for word, changed only where it named an atom or an action that is out; the labels are Shared Todo's, and the four retired with what went out are listed in [the history](index.hist.md). The render's project is demos/todo: its root spec is the target, and CORNERS.md is there.
+`done — 2026-12-04` — see the Ledger. Cut from [Shared Todo as an app](../shared-todo/index.md) at e43a14a5 by the unit `app: Todo for one person, cut from Shared Todo` (2026-12-02; ruled by Scott 2026-12-01 3:24 PM Central, "1.0 is the to-do app for one person", one person's lists and tasks with real email sign-in for 1.0.0, and sharing, Google sign-in, delete account, set user name and change password for 1.1). Every kept rule is Shared Todo's word for word, changed only where it named an atom or an action that is out; the labels are Shared Todo's, and the four retired with what went out are listed in [the history](index.hist.md). The render's project is demos/todo: its root spec is the target, and CORNERS.md is there.
 
-status: doing
-last gate: 2026-12-04 — Final Critique 6, a delta round, frozen at fd31b55c — foundational count 1, not clean
-foundational: 2026-12-04 — Final Critique 6 — Credential and Permissions record a reference in the deployment's canonical form while Actor Identity, List, Task and Profile hold an id as supplied, and the page held no id to that form, so under one conforming deployment no sign-up commits and read my lists finds no list
+status: done — 2026-12-04
+last gate: 2026-12-04 — Final Critique 7, a delta round, frozen at 3fa842bc — foundational count 0, clean
 retired labels: 4, listed in [the history](index.hist.md)
 
 NOTE: End of Todo as an app.

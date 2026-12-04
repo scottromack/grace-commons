@@ -42,6 +42,8 @@ Deleted: App answer 11. Change password and sign in with Google are out of the a
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-04 — Final Critique 6, a delta round, frozen at fd31b55c — foundational count 1, not clean
+  - foundational: 2026-12-04 — Final Critique 6 — Credential and Permissions record a reference in the deployment's canonical form while Actor Identity, List, Task and Profile hold an id as supplied, and the page held no id to that form, so under one conforming deployment no sign-up commits and read my lists finds no list
 - 2026-12-04 — Final Critique 5, a full round, frozen at f740ebb1 — foundational count 1, not clean
   - foundational: 2026-12-04 — Final Critique 5 — Task's journal need names no stream and the page named none, while Event Log takes the stream from the app at the seam and records it on every event, so one build writes the task events in one stream and another in another, and a rebuilt app splits a task's history
 - 2026-12-03 — Final Critique 4, a delta round, frozen at 727a847c — foundational count 2, not clean
