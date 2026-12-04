@@ -94,6 +94,11 @@ Deleted: Non-goal 8. Dropped Connection Non-goal 3 owns it.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-04 — Final Critique 27, a delta round, frozen at 1089c2be — foundational count 4, not clean
+  - foundational: 2026-12-04 — Final Critique 27 — a confirm step stood while a read called before it was still out, and the read's answer closed the step with no end the warned tap names, so one build left the page busy for ever, another released it and another kept the step
+  - foundational: 2026-12-04 — Final Critique 27 — no rule said whether a read control's answer is drawn in the same showing, so a read tapped while an action was out hid that action's refusal and lost the typed words in one build and not in another
+  - foundational: 2026-12-04 — Final Critique 27 — nothing kept the second click of a double-click off the step's confirm control, so one build made an irreversible call from a double-click and another did not
+  - foundational: 2026-12-04 — Final Critique 27 — nothing said whether a done notice stands again after a later call is refused or fails, so one build showed it beside the refusal and another did not
 - 2026-12-04 — Final Critique 26, a delta round, frozen at d1a06dc4 — foundational count 1, not clean
   - foundational: 2026-12-04 — Final Critique 26 — the busy span ran from any tap of an action control, so a tap of an off control, which makes no call, started a span that ended only with the showing, and one build locked the page where another released it
 - 2026-12-04 — Final Critique 25, a delta round, frozen at 9aabdcd2 — foundational count 4, not clean
