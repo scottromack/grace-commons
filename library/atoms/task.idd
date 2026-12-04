@@ -27,11 +27,9 @@ A list of things to do, and nothing else. The atom exists because every larger s
 
 ### The tasks
 
-Term task: one thing to do in one list — the record this atom holds; recorded, revised, finished or removed, until its list's tasks are deleted — a [Task Record]; one for each task id.
+Term task: one thing to do in one list, the record this atom holds — a [Task Record].
 
 #### Task Record
-
-Holds the task id, the list id, the description, the note, the addition instant, the last edit instant, the completion instant, the completer and the removal instant. A task id that no record carries names no task. A removed task's record stands, its words with it, until [Delete List Tasks] takes out its list's tasks; then the record has ended.
 
 Kind: Type
 Projection: task
@@ -47,21 +45,17 @@ Identity 7: The implementation MUST own the task id's scheme.
 
 NOTE: watch the allocation ban (Execution Contract Logic confinement 3).
 
-Term description: the text the person gives a task — a [Description]; normalized before it enters a list and before any comparison.
+Term description: the text the person gives a task — a [Description].
 
 #### Description
-
-The user-supplied text of a task, normalized (trim + Normalization Form C) before it enters state. It is mutable via [Edit] while [Pending], unique across the active set of its list (its [Pending] tasks), and a property of the task rather than its identity.
 
 Kind:       Field
 Field of:   Task Record
 Projection: description
 
-Term note: the text the person gives a task beside its description — a [Note]; normalized as a description is, and blank is no note.
+Term note: the text the person gives a task beside its description, as a brand, an address or a reason — a [Note].
 
 #### Note
-
-The person's own words about a task, beside its [Description]: the brand, the address, the reason. Given by [Add] and replaced by [Edit], normalized as a description is (trim + Normalization Form C) before it enters state, and never compared, so two tasks may carry one note. A task whose note is blank carries none.
 
 Kind:       Field
 Field of:   Task Record
@@ -71,17 +65,13 @@ Term addition instant: the instant the task was recorded — an [Addition Instan
 
 #### Addition Instant
 
-The wall-time a task was created, stamped from the injected [Now] on [Add]. Immutable thereafter.
-
 Kind:       Field
 Field of:   Task Record
 Projection: added_at
 
-Term last edit instant: the instant the task's description last changed — a [Last Edit Instant]; absent until a change of description lands.
+Term last edit instant: the instant the task's description last changed — a [Last Edit Instant].
 
 #### Last Edit Instant
-
-The wall-time of the most recent [Edit] that changed a task's description, stamped from the injected [Now]. Absent on a task whose description has never changed.
 
 Kind:       Field
 Field of:   Task Record
@@ -91,39 +81,31 @@ Term completion instant: the instant the task was finished — a [Completion Ins
 
 #### Completion Instant
 
-The wall-time a task was marked done, stamped from the injected [Now] on [Complete]. Present only while the task is [Done].
-
 Kind:       Field
 Field of:   Task Record
 Projection: completed_at
 
-Term completer: the actor id of the party who finished the task — a [Completer]; the atom reads nothing in it.
+Term completer: the actor id of the party who finished the task — a [Completer].
 
 #### Completer
-
-Set by [Complete] from its input (Execution Contract Input 4) and held as supplied: this atom declares no reference, so Execution Contract Logic confinement 13 canonicalizes nothing in it; keeping the same actor id for one party across every other record that names that party is the app's. Present only while the task is [Done].
 
 Kind:       Field
 Field of:   Task Record
 Projection: completed_by
 
-Term removal instant: the instant the task was removed — a [Removal Instant]; absent unless the task is removed.
+Term removal instant: the instant the task was removed — a [Removal Instant].
 
 #### Removal Instant
-
-The wall-time a task was removed, stamped from the injected [Now] on [Delete] and taken off by [Restore]. Present only while the task is removed; a removed task is still [Pending] or [Done] underneath, and keeps every other field.
 
 Kind:       Field
 Field of:   Task Record
 Projection: removed_at
 
-Term removed: of a task, carrying a removal instant; a removed task is in no active set, [Read] answers it to no one, and [Restore] gives it back as it was.
+Term removed: of a task, carrying a removal instant.
 
-Term task state: pending | done — recorded and unfinished, or finished; a removed task stands in one of the two still.
+Term task state: pending | done — recorded and unfinished, or finished.
 
 #### Pending
-
-The state of a recorded task that is not yet completed — the one editable live state. A task enters [Pending] on [Add] or [Reopen] and leaves it on [Complete] (to [Done]) or when [Delete List Tasks] takes it out. [Delete] removes a pending task and leaves it pending, and [Restore] gives it back pending.
 
 Kind:       Member
 Member of:  the task state
@@ -131,17 +113,15 @@ Projection: pending
 
 #### Done
 
-The state of a completed task. A task enters [Done] on [Complete] and leaves it on [Reopen] (to [Pending]) or when [Delete List Tasks] takes it out. [Delete] removes a done task and leaves it done, and [Restore] gives it back done.
-
 Kind:       Member
 Member of:  the task state
 Projection: done
 
-Term active set: of one list, the tasks that carry the list's list id, whose task state EQUALS pending and that carry no removal instant — what uniqueness ranges over; a done task and a removed task are in no active set.
+Term active set: of one list, the tasks that carry the list's list id, whose task state EQUALS pending and that carry no removal instant.
 
 Term matches: of two descriptions, the normalized form of the one EQUALS the normalized form of the other, letter case kept (Description 6, Description 7).
 
-Term matched add: an [Add] call whose normalized description matches a task in the active set of the list id the call carries; it answers that task's task id and writes nothing (Operation 4, Operation 60).
+Term matched add: an [Add] call whose normalized description matches a task in the active set of the list id the call carries.
 
 ```
 State 1: EVERY known task MUST stand in EXACTLY ONE OF pending, done.
@@ -190,16 +170,12 @@ The case space, and the rule that owns each case:
 
 #### Not Known
 
-The refusal [Edit], [Complete], [Reopen], [Delete], [Restore] or [Read Task] returns when the supplied task id references no task the system holds or is malformed, and [Edit], [Complete], [Reopen] or [Delete] returns when it references a removed task, which is to them as a task the system does not hold.
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Rejection
 Projection: not-known
 
 #### Invalid Description
-
-The refusal [Add] returns when the [Description] is malformed, exceeds the length cap as the call carries it, or is blank once normalized, and [Edit], on a [Pending] task, when the [New Description] is malformed or exceeds the length cap as the call carries it, or, its normalized form differing from the task's own [Description], is blank once normalized. No task is created or changed.
 
 Kind:       Member
 Member of:  the action rejection
@@ -208,16 +184,12 @@ Projection: invalid-description
 
 #### Invalid Note
 
-The refusal [Add] returns when the [Note] is malformed or exceeds the note cap as the call carries it, and [Edit], on a [Pending] task, when the [New Note] is. No task is created or changed.
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Rejection
 Projection: invalid-note
 
 #### Duplicate Active
-
-The refusal [Edit] returns when the normalized [New Description] of a [Pending] task already belongs to another task in the active set of the task's list, its [Pending] tasks. No task is changed. [Reopen] returns it too when a [Done] task's [Description] matches a task in the active set of its list, and [Restore] when a removed [Pending] task's does, since an active set holds a description once (Invariant 6.1). [Add] never answers it: an add that matches answers the task already there (Operation 4).
 
 Kind:       Member
 Member of:  the action rejection
@@ -226,16 +198,12 @@ Projection: duplicate-active
 
 #### Storage Failure
 
-The refusal any writing action returns when the underlying database write fails after all preconditions pass. The task is left in its prior state, and the call may be retried; a retry of a call whose answer was lost meets what that call left (Execution Contract Error model 1).
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Rejection
 Projection: storage-failure
 
 ### Add
-
-The behavior that records a new task of work in one list. It allocates a fresh task id, carries the list id the call gives, normalizes the supplied [Description] and the [Note] where the call gives one, stamps [Addition Instant], and places the task in [Pending], returning the task id. Where the normalized description matches a [Pending] task of the list, it answers that task's task id and writes nothing, the note the call gives with it included: the person meant the task already there.
 
 Kind: Operation
 
@@ -256,11 +224,12 @@ Operation 40: IF the list id is malformed THEN [Add] MUST answer invalid-list-id
 Operation 77: IF the normalized description matches no task in the active set of the list id the call carries AND the normalized note DOES NOT EQUAL blank THEN [Add] MUST give the task the normalized note.
 Operation 78: IF the note the call carries EXCEEDS the note cap THEN [Add] MUST answer invalid-note (Execution Contract Input 2).
 Operation 79: IF the note is malformed THEN [Add] MUST answer invalid-note (Execution Contract Input 1).
+Operation 84: [Add] MUST NOT stamp last edit instant.
 ```
 
 | Call | Case | Answer | Effect on the tasks |
 |---|---|---|---|
-| [Add] | list id and description valid, no task of the list's active set matches, database accepts | a new task id | one task lands in [Pending], carrying the list id (Operation 1, Operation 2, Operation 38) |
+| [Add] | list id and description valid, no task of the list's active set matches, database accepts | a new task id | one task lands in [Pending], carrying the list id and no last edit instant (Operation 1, Operation 2, Operation 38, Operation 84) |
 | [Add] | list id blank or malformed | [Invalid List Id] | none (Operation 39, Operation 40) |
 | [Add] | description blank, over the cap or malformed | [Invalid Description] | none (Description 4, Description 5, Description 9) |
 | [Add] | note over the note cap or malformed, the description valid | [Invalid Note] | none (Operation 78, Operation 79) |
@@ -278,8 +247,6 @@ A row above that gives a new task, or answers the task already there, takes a no
 
 #### Invalid List Id
 
-The refusal [Add] returns when the list id is blank or malformed (Operation 39, Operation 40). No task is created.
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Rejection
@@ -287,16 +254,14 @@ Projection: invalid-list-id
 
 #### Duplicate Recent
 
-The refusal a **composing pattern** returns when its recency guard reports the [Description] as recently seen — the *"buy milk twice in the same morning"* rejection. It is the composing pattern's outcome and the composing pattern's to pin: this atom's [Add] never raises it, and its signature block does not carry it (Closed vocabulary 21). The term entry is here because a reader of this atom meets the string in a composed deployment, not because this atom owns it.
-
 Kind:       Member
 Member of:  the composing pattern's add rejection
 Projection: duplicate-recent
 Wire:       pinned
 
-### Edit
+NOTE: duplicate-recent is a composing pattern's refusal, answered where its recency guard reports a description as recently seen; this atom's [Add] never answers it (Closed vocabulary 21, Non-goal 5), and its entry stands here because a reader of this atom meets the string in a composed deployment.
 
-The behavior that revises a [Pending] task's [Description] and [Note]. Where the normalized [New Description] differs from the description, it replaces the value and stamps [Last Edit Instant]; where it does not and the call is within the cap, the edit answers ok and changes no field but the note. It replaces the [Note] with the normalized [New Note], so an edit whose new note is blank leaves the task with no note. The task's state, task id and list id are unchanged.
+### Edit
 
 Kind: Operation
 
@@ -322,21 +287,17 @@ Operation 81: IF the task state EQUALS pending AND the new note the call carries
 Operation 82: IF the task state EQUALS pending AND the new note is malformed THEN [Edit] MUST answer invalid-note (Execution Contract Input 1).
 ```
 
-Term new description: the text an edit offers for a task — a [New Description]; normalized under the description policy.
+Term new description: the text an edit offers for a task — a [New Description].
 
 #### New Description
-
-The replacement text [Edit] needs — supplied per call, normalized, and (unless it equals the current [Description], a no-op) written into the task's [Description]. It is consumed by [Edit], not stored under this name.
 
 Kind:         Parameter
 Parameter of: Edit
 Projection:   new_description
 
-Term new note: the text an edit gives a task's note — a [New Note]; normalized as a note is, and a blank one leaves the task with no note.
+Term new note: the text an edit gives a task's note — a [New Note].
 
 #### New Note
-
-The note [Edit] takes in place of the task's [Note]: supplied per call, normalized, and written into the task's [Note], blank leaving the task with none. It is consumed by [Edit], not stored under this name.
 
 Kind:         Parameter
 Parameter of: Edit
@@ -353,16 +314,12 @@ Projection:   new_note
 
 #### Not Editable
 
-The refusal [Edit] returns when the referenced task is not in [Pending] — necessarily [Done], since those are the only two live states.
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Rejection
 Projection: not-editable
 
 ### Complete
-
-The behavior that marks a [Pending] task done, moving it [Pending] → [Done], stamping [Completion Instant] and saving the [Completer]. The first check-off wins: a task already [Done] answers not-pending and keeps the completer it has.
 
 Kind: Operation
 
@@ -393,8 +350,6 @@ Operation 83: [Complete] MUST leave EVERY field of the task other than task stat
 
 #### Invalid Completer
 
-The refusal [Complete] returns when the completer is blank or malformed (Operation 42, Operation 43). No task is changed.
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Rejection
@@ -402,16 +357,12 @@ Projection: invalid-completer
 
 #### Not Pending
 
-The refusal [Complete] returns when the referenced task is not in [Pending] (it is already [Done]).
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Rejection
 Projection: not-pending
 
 ### Reopen
-
-The behavior that opens a [Done] task again, moving it [Done] → [Pending]: the undo of [Complete]. The reopened task is the task it was, with the same task id, list id, description, note, addition instant and last edit instant; its [Completion Instant] and its [Completer] leave it, since a pending task carries neither (Operation 66), and the [Complete] that set them stays in the journal. It takes no actor, as [Add], [Edit], [Delete] and [Restore] take none: the task events record an admitted reopen appends carries the action and the task as the call leaves it (Operation 75). Where a pending task of the same list now carries the same normalized description, however the pending task came to hold it, the reopen is refused as [Duplicate Active] and nothing changes.
 
 Kind: Operation
 
@@ -442,16 +393,12 @@ Operation 67: [Reopen] MUST leave EVERY field of the task other than task state,
 
 #### Not Done
 
-The refusal [Reopen] returns when the referenced task is not in [Done] (it is [Pending]).
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Rejection
 Projection: not-done
 
 ### Delete
-
-The behavior that removes a task, the undo of which is [Restore]. It stamps the [Removal Instant] on a [Pending] or a [Done] task and changes no other field: the task keeps its state, its task id, its words and, in an order another atom keeps, its place. A removed task is in no active set and [Read] does not answer it; to [Edit], [Complete], [Reopen] and [Delete] it is not-known, as a task the system does not hold. It stays among the tasks, its words with it, until [Delete List Tasks] takes out its list's tasks, and no action of this atom takes a removed task out sooner. It takes no actor.
 
 Kind: Operation
 
@@ -476,8 +423,6 @@ Operation 20: [Delete] MUST leave EVERY field of the task other than removal ins
 - `delete("t1")` again — rejected as [Not Known]: `t1` is removed.
 
 ### Restore
-
-The behavior that gives a removed task back as it was: the undo of [Delete]. It takes the [Removal Instant] off and changes no other field, so the task comes back with the same task id, list id, description, note, state, instants and completer, and, in an order another atom keeps, at the same place. Where the task is [Pending] and a pending task of the same list now carries the same normalized description, the restore is refused as [Duplicate Active] and nothing changes, as [Reopen] refuses. It takes no actor.
 
 Kind: Operation
 
@@ -507,16 +452,12 @@ Operation 74: [Restore] MUST leave EVERY field of the task other than removal in
 
 #### Not Removed
 
-The refusal [Restore] returns when the referenced task is not removed.
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Rejection
 Projection: not-removed
 
 ### Delete List Tasks
-
-The behavior that takes every task of one list out of the tasks, pending and done, removed or not: the one action that ends a task id, and the action the list id need's on end names, which the app calls when an action the meeting offer's ends names ends the list (Needs). It answers the task ids it took out, so that the app can make the on end call of each (Bonds Key 3), which it may not read the tasks to find (Bonds Key 6). A list id no task carries is left as it is and answers no task ids.
 
 Kind: Operation
 
@@ -545,8 +486,6 @@ Each task the call takes out ends a task id, so the app calls the on end of ever
 
 ### Read
 
-The read-only query answering one list's tasks: every pending task of the list, and every done task of it whose completion instant lies inside the window back from now, a removed task neither, each with its stored fields, in the order Execution Contract Read 5 gives (addition instant, then task id ascending), since the atom orders no tasks (Non-goal 10); a note, last edit instant, completion instant or completer a task does not carry is answered blank. It changes nothing and refuses no call; where the database read fails it answers state-unavailable (Execution Contract Read 1). A list id that no task carries answers no tasks, a blank one or a malformed one included, the pattern's own answer standing in place of Query 5's (Operation 47, Execution Contract Query 5).
-
 Kind: Operation
 
 ```
@@ -564,23 +503,22 @@ Operation 46: IF the window the call carries or takes is not malformed AND a don
 Operation 47: IF no task carries the list id the call carries THEN [Read] MUST answer no tasks (Execution Contract Query 5).
 Operation 68: IF the task is removed THEN [Read] MUST NOT answer the task.
 Operation 49: IF the window the call carries is malformed THEN [Read] MUST answer no tasks.
+Operation 85: [Read] MUST order the answer by addition instant, earliest first, and two tasks sharing an addition instant by task id ascending (Execution Contract Read 5, Execution Contract Logic confinement 10).
 ```
 
-Term window: the length of time back from now within which a done task is answered, a duration, a length of time that is never below zero, so a window that is not blank and is not a duration, and a window below zero, are malformed, and a blank window is omitted (GRACE-lang Earned vocabulary 22) and takes the default window (Operation 44) — a [Window]; the call may carry one.
+Term window: the length of time back from now within which a done task is answered, a duration, a length of time that is never below zero, so a window that is not blank and is not a duration, and a window below zero, are malformed — a [Window].
 
 #### Window
-
-The optional input of [Read]: how far back from now a done task's completion instant may lie for the task to be answered.
 
 Kind:         Parameter
 Parameter of: Read
 Projection:   window
 
-Term window start: (now - the window) — the instant that lies the window before now, where now is the call's one clock reading (Execution Contract Logic confinement 11), taken before the database read (Execution Contract Logic confinement 20); the same for every task of one call.
+Term window start: (now - the window) — the instant that lies the window before now, where now is the call's one clock reading (Execution Contract Logic confinement 11).
 
 | Call | Case | Answer | Effect on the tasks |
 |---|---|---|---|
-| [Read] | the database answers the read and the window is not malformed | the list's pending tasks and its done tasks inside the window, with their stored fields | none (Operation 28 through 30, Operation 45, Operation 46) |
+| [Read] | the database answers the read and the window is not malformed | the list's pending tasks and its done tasks inside the window, with their stored fields, earliest added first | none (Operation 28 through 30, Operation 45, Operation 46, Operation 85) |
 | [Read] | the call omits the window | as above, the window the default window | none (Operation 44) |
 | [Read] | a done task's completion instant lies before the window start | the task is left out | none (Operation 46) |
 | [Read] | a task is removed | the task is left out | none (Operation 68) |
@@ -590,8 +528,6 @@ Term window start: (now - the window) — the instant that lies the window befor
 - `read("l1", 1 day)` — the same with the window narrowed to one day: a task finished two days ago is left out.
 
 ### Read Task
-
-The read that answers one task by its task id, pending or done, removed or not, with its stored fields, a removed task marked by its removal instant: the existence read Task's key offer names (Offers; Bonds Key 26), since a removed task's task id has not ended. It writes nothing; a task id no task carries answers not-known, and so does a malformed one, the pattern's own answer standing in place of Query 5's (Execution Contract Query 5).
 
 Kind: Operation
 
@@ -718,15 +654,13 @@ Term seam: the atom's I/O (input and output) boundary; the host injects the cloc
 
 Term transition: the atom's evaluation of one call against the tasks.
 
-Term business caller: the party whose action the call carries; never the source of an injected value.
+Term business caller: the party whose action the call carries.
 
 NOTE: watch the seam citation (Term seam, Term transition, Term business caller).
 
-Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance, since [Read] (Operation 45, Operation 46) compares the window start taken from a call's reading only with a completion instant an earlier [Complete] call stamped from the deployment's one clock, and Invariant 7.1 through 7.3 compare only instants that calls stamped from that clock, which the deployment never lets go back for one instance, an app action's one reading among them (Execution Contract Logic confinement 24 and Execution Contract Logic confinement 25); where the readings of two instances meet, their agreement is the deployment's (Execution Contract Logic confinement 7 and Execution Contract Logic confinement 18).
+Term now: the deployment's clock reading at the call — a [Now], as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance, since [Read] (Operation 45, Operation 46) compares the window start taken from a call's reading only with a completion instant an earlier [Complete] call stamped from the deployment's one clock, and Invariant 7.1 through 7.3 compare only instants that calls stamped from that clock, which the deployment never lets go back for one instance, an app action's one reading among them (Execution Contract Logic confinement 24 and Execution Contract Logic confinement 25); where the readings of two instances meet, their agreement is the deployment's (Execution Contract Logic confinement 7 and Execution Contract Logic confinement 18).
 
 #### Now
-
-The current wall-time reading the transitions stamp timestamps from and [Read] measures its window from, supplied to the pure transition by the host at the I/O seam (never read inside the transition, never supplied by the business caller).
 
 Kind:         Parameter
 Parameter of: Add, Edit, Complete, Delete and Read
@@ -738,7 +672,7 @@ Term note cap: the bound on a note's length as the call carries it, before it is
 
 NOTE: watch the cap's measure (Term description cap, Term note cap, Term bounds).
 
-Term default window: the window [Read] takes where the call omits one, seven days of twenty-four hours each; a call may carry another window (Scott, 2026-11-25 9:11 AM Central, "Make the default a week").
+Term default window: the window [Read] takes where the call omits one, seven days of twenty-four hours each (Scott, 2026-11-25 9:11 AM Central, "Make the default a week").
 
 ## Needs
 

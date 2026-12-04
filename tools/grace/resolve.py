@@ -168,7 +168,8 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
     lx = Lexicon()
     lx.text = text
     for m in re.finditer(r"^Term ([^:]+): (.*)$", text, re.M):
-        lx.terms[m.group(1).strip()] = m.group(2).strip()
+        # a definition's closing period is the declaration form's (GRACE-lang Term declaration form), no word of it
+        lx.terms[m.group(1).strip()] = m.group(2).strip().removesuffix(".")
     rec = lx.terms.get("records", "")
     # `grant record — ...` (Permissions): the rules say `grant`, as the entries' `Field of: X record` reads X
     lx.record = rec.split("—")[0].split(";")[0].strip().split(",")[0].strip().removesuffix(" record")
