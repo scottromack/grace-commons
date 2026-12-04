@@ -42,6 +42,9 @@ Deleted: App answer 11. Change password and sign in with Google are out of the a
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-03 — Final Critique 4, a delta round, frozen at 727a847c — foundational count 2, not clean
+  - foundational: 2026-12-03 — Final Critique 4 — request sign up and request reset hand a link out of the deployment and are irreversible (Execution Contract Undo 1), while the page named no action irreversible and gave them an undo sentence, so one render warns and takes a confirmation before the two calls and another does not
+  - foundational: 2026-12-03 — Final Critique 4 — finish sign up and finish reset record a password `with no expiry`, while Credential gives a blank expiry the deployment's default expiry (Credential Operation 13, Operation 62), so a password lapses on one deployment and not on another; the cure is the queued unit `atom: Credential's no expiry, and the app's sign-in rows as ruled` (Scott, 2026-12-03 3:22 PM Central)
 - 2026-12-03 — Final Critique 3, a delta round, frozen at 67da5841 — foundational count 1, not clean
   - foundational: 2026-12-03 — Final Critique 3 — Jobs 3's check said a checked task can be unchecked by reopen task while it stays crossed out, while reopen task answers `duplicate-active` where another pending task of the list carries its description (Task Operation 64), so two conforming builds could lower acceptance tests that disagree
 - 2026-12-03 — Final Critique 2, a delta round, frozen at 120c16d4 — foundational count 2, not clean
