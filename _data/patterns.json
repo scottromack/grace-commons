@@ -1450,7 +1450,7 @@
    "shared-todo"
   ],
   "domain": null,
-  "done": false,
+  "done": true,
   "invariants": 11,
   "kind": "atom",
   "models": {
@@ -1484,7 +1484,7 @@
    "SOC 2",
    "SOX"
   ],
-  "status": "doing",
+  "status": "done \u2014 2026-12-04",
   "title": "Permissions"
  },
  "post": {
