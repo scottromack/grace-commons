@@ -12,7 +12,7 @@
     "@mus/inks": "git+https://github.com/scottromack/inks.git#41ae94138be74bd01908a9e6f274d9ae224443f4",
     "@tailwindcss/cli": "^4.3.2",
     "@tailwindcss/typography": "^0.5.16",
-    "jtd-inks": "github:scottromack/jtd-inks#7af9091c79f6b2ad44a294e5b6154718377a09a7",
+    "jtd-inks": "github:scottromack/jtd-inks#4548fdf5469c5dc5e64cdc4443efa037db5549a2",
     "tailwindcss": "^4.3.2"
   }
 }
