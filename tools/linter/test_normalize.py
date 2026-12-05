@@ -5,7 +5,7 @@
     python3 tools/linter/test_normalize.py [repo_root]
 
 Each case pins one parser property of GRACE-lang section 11 or one rule of
-section 16 and 17 on a small spec written for it, and the round-trip property
+section 15 and 16 on a small spec written for it, and the round-trip property
 on every rule of the corpus: a rule normalizes to the same form whatever order
 the rules come in (Hard invariant 15), two outcomes stay non-exclusive unless
 `EXACTLY ONE OF` states it (17), normalizing twice gives the same form and each
@@ -285,7 +285,7 @@ class Hard14ValueSet(unittest.TestCase):
 
 
 class ReverseDiff(unittest.TestCase):
-    """GRACE-lang section 17."""
+    """GRACE-lang section 16."""
 
     BASE = ("Operation 1: [Add] MUST answer added.", "Operation 2: [Sweep] MUST run AFTER the edge.",
             "Operation 3: IF the unit price EXCEEDS the line cap THEN [Add] MUST answer too-dear.")

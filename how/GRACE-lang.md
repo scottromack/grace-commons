@@ -5,6 +5,9 @@ nav_order: 2
 
 # GRACE lang v0.77 — Minimal Earned Grammar
 
+NOTE: how the grammar got here is in [its history](./GRACE-lang.hist.md) and git.
+{: #changes}
+
 GRACE is a small domain-specific language for specifying software behaviour, written as a controlled subset of English: a person reads it as plain English, and a machine parses it.
 
 Grace UX is abstracted microcopy and interaction behavior derived from verified logical state.
@@ -105,7 +108,7 @@ Term bracket marker: `[Name]` in prose or in a rule, naming an action or a term 
 
 Term signature block: a bare fence whose first line is a signature, in the signature form, one signature per action and one or more per block; each signature is the declaration of that action's outcomes, read as the value set the action's rules land on.
 
-Term normative: unprefixed Strict Caveman (Section 20) inside a normative block, other than a tombstone.
+Term normative: unprefixed Strict Caveman (Section 19) inside a normative block, other than a tombstone.
 
 Term run: one execution of a system.
 
@@ -466,7 +469,7 @@ Tail 1: A reader MUST NOT infer beyond a tail's text.
 ```
 
 WHY:
-ONLY IF is admitted by Principle 2: the concept recurs, and the repair finding is the contested half. `ONLY UNDER` is provisional (Section 18): no controlled use, no finding.
+ONLY IF is admitted by Principle 2: the concept recurs, and the repair finding is the contested half. `ONLY UNDER` is provisional (Section 17): no controlled use, no finding.
 
 ```
 NOTE:
@@ -497,6 +500,8 @@ Timing 13: A reader MUST NOT infer timing from rule order.
 
 WHY:
 `run_floor MUST NOT EXCEED run_bound` means `run_bound ≥ run_floor`. Timing 12 is no new form — a permission gated on a condition. A bound whose two readings, at or past, make different rules real is written by Timing 9 or Timing 12, so equality falls on a named side and no specification restates it. Positive `MUST … BEFORE` smuggles a liveness claim into an ordering claim; liveness goes through WITHIN.
+
+Term run_floor: `(max(completion_bound, (closure_latency + journal_write_bound)) + closure_latency)` — Recoverable Invocation's declaration, borrowed with the name.
 
 ---
 
@@ -603,15 +608,6 @@ NOTE: The shorter spellings the parser rewrites into the full form, and why a ru
 Sugar 1: Sugar MAY shorten a rule.
 Sugar 2: Sugar MUST NOT add information.
 Sugar 3: A writer MUST NOT place a sentence that matches no admitted form and no deterministic sugar in a normative block.
-Deleted: Sugar 4. Closed vocabulary 31 through 34 and Hard invariant 35 through 37 own it: arithmetic lives only in a declaration, and a rule names the term (Closed vocabulary 9).
-Deleted: Sugar 5. Closed vocabulary 31 through 34 and Hard invariant 35 through 37 own it: arithmetic lives only in a declaration, and a rule names the term (Closed vocabulary 9).
-Deleted: Sugar 6. Closed vocabulary 31 through 34 and Hard invariant 35 through 37 own it: arithmetic lives only in a declaration, and a rule names the term (Closed vocabulary 9).
-Deleted: Sugar 7. Closed vocabulary 31 through 34 and Hard invariant 35 through 37 own it: arithmetic lives only in a declaration, and a rule names the term (Closed vocabulary 9).
-Deleted: Sugar 8. Closed vocabulary 31 through 34 and Hard invariant 35 through 37 own it: arithmetic lives only in a declaration, and a rule names the term (Closed vocabulary 9).
-Deleted: Sugar 9. Closed vocabulary 31 through 34 and Hard invariant 35 through 37 own it: arithmetic lives only in a declaration, and a rule names the term (Closed vocabulary 9).
-Deleted: Sugar 10. Closed vocabulary 31 through 34 and Hard invariant 35 through 37 own it: arithmetic lives only in a declaration, and a rule names the term (Closed vocabulary 9).
-Deleted: Sugar 11. Closed vocabulary 31 through 34 and Hard invariant 35 through 37 own it: arithmetic lives only in a declaration, and a rule names the term (Closed vocabulary 9).
-Deleted: Sugar 12. Closed vocabulary 31 through 34 and Hard invariant 35 through 37 own it: arithmetic lives only in a declaration, where Term arithmetic operator reads `×` as `*`.
 ```
 
 NOTE: a rule carries no arithmetic: a value a rule computes is a declared term, its arithmetic declared arithmetic, and the rule names the term, as Session's rules name the expiry deadline, `(issued_at + session_duration)` (Closed vocabulary 9, Closed vocabulary 31).
@@ -708,11 +704,11 @@ record verb record_action: Audit Trail
 
 #### This document's own vocabulary
 
-Term actors: (every subject in this document, agent or not) the grammar; the lock list (Section 21); the parser; a specification (a spec); a rule; a statement; a sentence (a rule's text); a condition; a form; a sugar form; a term; a declaration; a WHEN block; a tail; a force; a system; a reader; a writer; a drafter; a human; a language model; the reverse diff; the normalized form (the representation); fuzzy intent; a value set; a value; an enumeration; a synonym; a citing spec; an owner (the spec that declares a term); a registry (a spec's Terms section); `WHY:`; `UX:`; `NOTE:`; `PROVISIONAL:`; sugar; complexity; arithmetic; a label; an obligation; a proposition; an invariant; a tombstone; an ordinal; a pronoun; a line; a fenced block; a party; a run; a maintainer; a child; a category; an actor; an agent; the corpus; a code span.
+Term actors: (every subject in this document, agent or not) the grammar; the lock list (Section 20); the parser; a specification (a spec); a rule; a statement; a sentence (a rule's text); a condition; a form; a sugar form; a term; a declaration; a WHEN block; a tail; a force; a system; a reader; a writer; a drafter; a human; a language model; the reverse diff; the normalized form (the representation); fuzzy intent; a value set; a value; an enumeration; a synonym; a citing spec; an owner (the spec that declares a term); a registry (a spec's Terms section); `WHY:`; `UX:`; `NOTE:`; `PROVISIONAL:`; sugar; complexity; arithmetic; a label; an obligation; a proposition; an invariant; a tombstone; an ordinal; a pronoun; a line; a fenced block; a party; a run; a maintainer; a child; a category; an actor; an agent; the corpus; a code span.
 
 Term record verbs: decide, join, contain, admit, recur, satisfy, live, state, read, parse, create, alter, infer, generate, regenerate, discard, write, obey, ignore, carry, use, stand, pass, route, mix, nest, normalize, name, restate, resolve, cite, declare, acquire, redeclare, renumber, reuse, enumerate, reject, lower, report, treat, assume, keep, express, mark, shorten, add, accept, supply, earn, belong, cover, classify, claim, qualify, give, match, place, bind, reserve, compare, land, promote, rest, take, rank, omit, order, oblige.
 
-Term qualifiers: ratified — accepted into Section 21 by Principle 2; migrated — rewritten in this language, declared by the spec's own qualifiers line as `migrated — rewritten in GRACE lang vN (date)`, which is how a tool tells a migrated spec from an unmigrated one without guessing from a fence.
+Term qualifiers: ratified — accepted into Section 20 by Principle 2; migrated — rewritten in this language, declared by the spec's own qualifiers line as `migrated — rewritten in GRACE lang vN (date)`, which is how a tool tells a migrated spec from an unmigrated one without guessing from a fence.
 
 Term records: empty.
 
@@ -740,39 +736,7 @@ Value set 3: A value set MUST NOT carry an implicit other.
 
 ---
 
-### 15. Canonical Examples
-
-NOTE: Six model rules, one for each common shape, in one pattern's words. The same shape in the library, from Recoverable Invocation: `open step 4.5: IF step 4 lands a refusal THEN [Open] MUST release.`
-
-```
-NOTE: exemplars in Recoverable Invocation's vocabulary, not citations; the labels are illustrative.
-Canonical example 1:
-IF commit EQUALS unknown THEN invocation MUST yield.
-
-Canonical example 2:
-EVERY writer MAY write outcome ONLY IF section_lease EXISTS.
-
-Canonical example 3:
-operator MUST NOT resolve BEFORE acquiring section.
-
-Canonical example 4:
-sweep MUST reconcile AFTER examine_edge.
-```
-
-```
-NOTE: Canonical example 4 normalizes to `ONLY AFTER`.
-Canonical example 5:
-IF intent_age EXCEEDS retention_edge THEN sweep MUST NOT examine intent.
-
-Canonical example 6:
-run_floor MUST NOT EXCEED run_bound.
-```
-
-Term run_floor: `(max(completion_bound, (closure_latency + journal_write_bound)) + closure_latency)` — Recoverable Invocation's declaration, borrowed with the name.
-
----
-
-### 16. Normalized Form
+### 15. Normalized Form
 
 NOTE: What the parser turns each rule into: a plain structure that carries only what the rule says. From Moderation: `Operation 29: IF the item stands hidden THEN [Flag] MUST NOT write.`
 
@@ -784,7 +748,7 @@ Normalized form 3: The representation MUST NOT carry information from WHY:, UX:,
 
 ---
 
-### 17. Reverse Diff
+### 16. Reverse Diff
 
 NOTE: How two versions of a pattern are compared, rule against rule, reporting what was added, removed or changed. From Tag: `Invariant 1.2: Two tags MUST NOT share a tag id.`
 
@@ -798,9 +762,9 @@ Reverse diff 5: The reverse diff MUST NOT report a change to WHY: or UX:.
 
 ---
 
-### 18. Candidate Forms
+### 17. Candidate Forms
 
-NOTE: Forms on trial, which carry no force until the grammar admits them, and the Watch list of cures the rounds keep making. From Recoverable Invocation: `service identity 2: PROVISIONAL: Invariant 4's liveness arm DEGRADES TO surfaced under service identity EQUALS none.`
+NOTE: Forms on trial, which carry no force until the grammar admits them; the Watch list of cures the rounds keep making is in [governance](governance.md#watch-list). From Recoverable Invocation: `service identity 2: PROVISIONAL: Invariant 4's liveness arm DEGRADES TO surfaced under service identity EQUALS none.`
 
 ```
 Candidate form 1: The parser MUST treat a form as provisional until the lock list admits the form.
@@ -823,15 +787,9 @@ WHY:
 
 `WHILE condition THEN statement` is admitted as provisional (Scott, 2026-11-15, "Y Y"), beside `IF condition THEN statement`: the rule holds for as long as the condition stands. It is a scope word standing where IF stands and brings no new shape of obligation, so a rule written with it still carries one modal and one obligation. The rules that wanted it are those that say *for the rest of the run*, *through the outage*, *for as long as* and *until the scan closes it*: Audit Trail's Per-act critical section 5 and Composition-level invariant 1b, Defensible Retention's purge event 3c and its purge event 4b, Capacity Constraint Enforcement's Invariant 8.3, and Recoverable Invocation's family scoped by `IF position = …` (Primitive policy 19 through 23 and 27 through 43): five rules in three specifications, a sixth family in a fourth, under the five specifications at which the Watch list's Repeats rule states a cure once (the Watch list's *persistent state* entry stands at one). `UNTIL` is not added: `WHILE the scan EQUALS open` says it. The lowercase *while* stays a watch word. No controlled use yet: no rule in any specification is changed and nothing is swept; the next rule that needs the form is its first controlled use, in that rule's own unit. What makes the form permanent is Candidate form 1 with Principle 2, and no other criterion is written here.
 
-#### Watch list
-
-NOTE: a repeated cure is flagged beside the strained rule, `NOTE: watch <name>`.
-NOTE: each flag is counted per specification on [the Watch list](../essays/watch-list.md) until the cure is stated once.
-NOTE: at five specifications the cure is stated once, in the Execution Contract or this document, by the mayor under settle.md *Repeats*.
-
 ---
 
-### 19. Language Growth
+### 18. Language Growth
 
 NOTE: The path a new form takes, from a real need through repeated use to the parser and the gate. A form at the end of it, admitted in v0.77, from Task: `Operation 38: [Add] MUST give the task the list id the call carries.`
 
@@ -851,7 +809,7 @@ real need
 
 ---
 
-### 20. Strict Caveman
+### 19. Strict Caveman
 
 NOTE: The plain style every rule is written in: short sentences, one duty each, nothing implied. From Task: `State 11: EVERY task MUST carry list id.`
 
@@ -864,31 +822,15 @@ Caveman 2: A writer MUST NOT express complex behavior as a more complicated sent
 
 ---
 
-### 21. What the grammar locks
+### 20. What the grammar locks
 
-NOTE: The whole list of forms the parser accepts, and how one more joins it. From Actor Identity: `State 8: EVERY actor MUST carry actor id.`
+NOTE: The forms the parser accepts, and how one more joins it. From Actor Identity: `State 8: EVERY actor MUST carry actor id.`
 
-Term locked forms: Strict Caveman normative prose; What / Why / How separation; `WHY:` and `UX:` with zero normative force; MUST / MUST NOT / MAY; EVERY / EXACTLY ONE / EXACTLY ONE OF; flat IF and flat WHEN; flat AND, flat OR, never both in one condition; OR only inside conditions and term declarations; EQUALS / DOES NOT EQUAL / EXISTS / the absence form with a preposition phrase / IS IN / IS NOT IN / EXCEEDS / DOES NOT EXCEED / PRECEDES / DOES NOT PRECEDE; blank; `=` and `|` only in a value set; ONLY AFTER / ONLY IF / WITHIN / PER; MUST NOT EXCEED for ≥, no AT LEAST, no STRICTLY; the strict lower bound as `MAY … ONLY IF … EXCEEDS …`; IS AUTHORITATIVE FOR (introduced, labelled); one site is one spec; forbidden-before (`MUST NOT … BEFORE`); deterministic AFTER sugar under MUST and MAY; positive `MUST … BEFORE` illegal; one obligation per sentence, one subject's predicates joined by AND and a tail's list of citations each one obligation; the predicate clause; one relative comparison to a subject, an object or a clause; could and cannot inside a phrase; a proper name the dictionary capitalises; a citation only at a rule's end, an arm's payload in a code span and no other parenthesis in a rule; lower-case and joining a list of subjects; labels named for their family, never abbreviated; the standard sentences of a key, a key within an owner, a link and a range, and every record a record type; the tombstone, in the spec or in the spec's history file; the range citation; closed vocabulary including record verbs; the `Term` declaration form; the signature block as a declaration form, one line per action; the standard label families; the casing tiers; the term entry and the bracket marker as reader sugar; a declaration may cite its owner; arithmetic only in term declarations, as declared arithmetic, every operator in the operator's own pair of parentheses and a division only there, naming the division's rounding, and never in a rule; nothing read by precedence; closed value sets; no pronouns, Section 13 rejects the passive; no inference; normalized representation; reverse diff over normalized rules; admission by Principle 2 — recurrence AND contested.
+Term locked forms: the forms sections 2 through 16 and 19 admit.
 
 ```
 Lock 1: The parser MUST accept only the locked forms and the locked forms' deterministic sugar.
 Lock 2: The lock list MUST NOT admit a form outside the locked forms except by Principle 2.
 ```
-
----
-
-### 22. Core Rules
-
-NOTE: A recap: every claim it makes is a rule in a section above. From Durable Intent: `yield 1: [Yield] MUST NOT write.`
-
-NOTE: recap only — every claim here is owned by a rule elsewhere; read the sections above. Strict Caveman grows slowly. Grace itself can grow enormously.
-
----
-
-### 23. Changes
-
-NOTE: Where the grammar's history is kept: its history file and git. A rule in the newest version's forms, from Task: `Operation 41: [Complete] MUST give the task the completer the call carries.`
-
-NOTE: the version history is archived — [the grammar's history](./GRACE-lang.hist.md) and git history (`git log -- GRACE-lang.md`, last commit before the relabel `e80fd21`); open retirements are recorded per Term retirement.
 
 NOTE: End of GRACE-lang. We love you. 🖤

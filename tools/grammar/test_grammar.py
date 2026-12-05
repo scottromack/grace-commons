@@ -186,7 +186,7 @@ class Parse(unittest.TestCase):
         self.assertTrue(self.norm(self.TEXTS[7]).startswith("when="))
 
     def test_the_tails(self):
-        # section 7, Term tail: ONLY AFTER, ONLY IF, WITHIN, PER, BEFORE; ONLY UNDER provisional (section 18)
+        # section 7, Term tail: ONLY AFTER, ONLY IF, WITHIN, PER, BEFORE; ONLY UNDER provisional (section 17)
         for t in self.TEXTS[8:13]:
             self.assertEqual(len(self.trees(t)), 1, t)
         # AFTER is sugar for ONLY AFTER (Timing 2): two trees of the text, one normalized form

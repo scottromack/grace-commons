@@ -76,9 +76,15 @@ The reviewers a GRACE lang draft is run past. An internal process of the corpus,
 - **Advisory, never admitting.** The council advises; the maintainer decides every admission to the grammar (`GRACE-lang.md` Principle 8, under Principle 2's test — recurrence and contested).
 - **A read has two hands, and both are named.** A council member finds; the maintainer decides; the chair applies. A register line therefore carries the finder (the member and the read's id), the decision where one was needed, and the pass that landed it — and a fix that changed a rule says so in the commit that made it, under the finder's id. The council's value is that the finding and the repair are not the same hand: a reader who also writes the fix grades their own work, which is the failure the corpus's own review discipline exists to prevent (the section titled *Defending each claim in-line* in `pressure-testing.md`). Adopted 2026-09-12, at the council's third asking.
 - **Reads are cited like commits.** Every read gets a number and is cited by it in the grammar's changelog — *council read 17*, spelled out, because the library's oldest rule is that it never mints an acronym (the entry *Never mint an acronym* in [`spec-format.md`](./spec-format.md)), and a register that abbreviated its own readings would be the first place to break it. The readings themselves are listed in the section titled *The register* in [`governance.hist.md`](./governance.hist.md).
-- **What a read produces:** findings against the draft, each applied, declined with a reason, or routed to the watch list (Section 18 of `GRACE-lang.md`). A member's recusal on a finding about itself is recorded with the read.
+- **What a read produces:** findings against the draft, each applied, declined with a reason, or routed to the [Watch list](#watch-list). A member's recusal on a finding about itself is recorded with the read.
 
 The council's register of its reads, one entry per council read from 2026-09-10 until it closed on 2026-09-30, is record and is kept in [Governance — history](./governance.hist.md).
+
+---
+
+## Watch list
+
+A repeated cure is flagged beside the strained rule, `NOTE: watch <name>`. Each flag is counted per specification on [the Watch list](../essays/watch-list.md) until the cure is stated once. At five specifications the cure is stated once, in the Execution Contract or [the grammar](./GRACE-lang.md), by the mayor under settle.md *Repeats*.
 
 ---
 

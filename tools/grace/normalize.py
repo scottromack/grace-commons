@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The normalizer: every labelled rule lowered to its normalized form.
 
-GRACE-lang section 16 obliges the parser to lower every parsed rule to an
+GRACE-lang section 15 obliges the parser to lower every parsed rule to an
 explicit structural representation, carrying only what the normative source
 states or a ratified deterministic sugar rewrite adds (Normalized form 1 and
 2), and nothing from WHY:, UX:, NOTE: or PROVISIONAL: (Normalized form 3).

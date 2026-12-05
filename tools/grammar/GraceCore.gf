@@ -42,7 +42,7 @@ abstract GraceCore = {
     -- "a consent id that DOES NOT EQUAL blank AND DOES NOT EXCEED the string cap"
     OCmpAnd : Atom -> [Pred] -> Obj ;
     MkPred  : Op -> Atom -> Pred ;
-    -- the tails (section 7, Term tail; ONLY UNDER provisional, section 18) and the closing citation
+    -- the tails (section 7, Term tail; ONLY UNDER provisional, section 17) and the closing citation
     TPer       : Atom -> Tail ;
     TPerAnd    : [Atom] -> Tail ;         -- a list of citations, one obligation (GRACE-lang v0.76, Rule shape 3)
     TOnlyIf    : Cond -> Tail ;
