@@ -286,6 +286,10 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
                   text, re.M)
     if m:
         lx.writing = m.group(1)
+    elif re.search(r"^Projection:\s+storage-failure\s*$", text, re.M):
+        # a page whose entries carry no prose (the term-entry cut, 2026-12-05): the member projected as
+        # `storage-failure`, which Execution Contract Read 4 says a call whose write fails answers
+        lx.writing = "storage-failure"
     # carried fields: "State N: EVERY task MUST carry task id, description and addition instant."
     for m in re.finditer(rf"^State \d+: (?:EVERY|A|An) (?:[a-z]+ )?{re.escape(lx.record)} MU?S?T? ?(?:MAY )?(?:MUST )?carry (.+)\.$", text, re.M):
         for f in re.split(r",\s*|\s+(?:and|AND)\s+", m.group(1)):   # Profile's State 1 joins with AND

@@ -27,11 +27,9 @@ A list people arrange by hand needs one answer, the same for every reader and ev
 
 ### The sequence
 
-Term sequence: the entries of one list, in order — a [Sequence]; one sequence for each list.
+Term sequence: the entries of one list, in order — a [Sequence].
 
 #### Sequence
-
-Holds one entry for each item the list orders, the places running from the first place to the last with none missing. A list id no entry carries holds an empty sequence, and a list whose entries are all taken out holds the same one: the atom keeps no record of an emptied list.
 
 Kind: Type
 
@@ -39,11 +37,9 @@ Kind: Type
 Identity 1: The atom MUST identify a sequence by the sequence's list id.
 ```
 
-Term entry: one item's position in one sequence — an [Entry]; it carries the list id, the item id and the place.
+Term entry: one item's position in one sequence — an [Entry].
 
 #### Entry
-
-Written by [Place Item], carried to another place by [Move Item] and taken out by [Remove Item], [Remove Item Everywhere] and [Remove List Sequence].
 
 Kind: Type
 
@@ -51,11 +47,9 @@ Kind: Type
 Identity 2: The atom MUST identify an entry by the entry's list id and item id.
 ```
 
-Term item id: the value naming an item an entry orders, minted by another atom and compared by byte identity — an [Item Id]; the atom reads nothing in it.
+Term item id: the value naming an item an entry orders, minted by another atom — an [Item Id].
 
 #### Item Id
-
-Stored as supplied and compared by byte identity; whether it names a real item is another atom's.
 
 Kind:       Field
 Field of:   Entry
@@ -65,8 +59,6 @@ Term place: a whole number, the position of an entry in its sequence, counted fr
 
 #### Place
 
-Held by each entry, running from the first place to the last.
-
 Kind:       Field
 Field of:   Entry
 Projection: place
@@ -75,7 +67,7 @@ Term first place: the place 1, where the first entry of a sequence stands.
 
 Term last place: the place equal to the number of entries a sequence holds, and 0 where it holds none.
 
-Term bottom: the place one after the last place, where a new entry enters.
+Term bottom: the place one after the last place.
 
 ```
 State 1: EVERY entry MUST carry list id, item id and place.
@@ -116,8 +108,6 @@ The case space, and the rule that owns each case:
 
 #### Invalid Id
 
-The refusal of a blank list id or a blank item id (Operation 1).
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
@@ -125,16 +115,12 @@ Projection: invalid-id
 
 #### Storage Failure
 
-The refusal a writing action answers when the database refuses its write after every precondition passes: the Execution Contract's Step 3 failure.
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: storage-failure
 
 ### Place Item
-
-Puts an item that holds no entry in the sequence at the bottom of its list's sequence: records the [Entry] at the bottom. An item that already holds an entry in the sequence is left as it is, and the call answers its place as it stands, so the answer tells a caller nothing of whether an entry landed now. Answers the item's place.
 
 Kind: Operation
 
@@ -157,8 +143,6 @@ Operation 9: IF the item holds an entry in the sequence THEN [Place Item] MUST N
 - `place_item("l1", "a")`, then `place_item("l1", "b")` — answers 1, then 2: each item enters at the bottom.
 
 ### Move Item
-
-Carries one item's entry to the destination, another place in its sequence; every other entry keeps its relative order. Answers the item's new place.
 
 Kind: Operation
 
@@ -189,8 +173,6 @@ Operation 12: IF the destination EQUALS the entry's place THEN [Move Item] MUST 
 
 #### Unknown Item
 
-The refusal of a move for an item for which no entry exists in the sequence (Operation 3).
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
@@ -198,16 +180,12 @@ Projection: unknown-item
 
 #### Invalid Place
 
-The refusal of a move whose destination is not a whole number from the first place to the last (Operation 4).
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: invalid-place
 
 ### Remove Item
-
-Takes an item's entry out of its sequence; the sequence closes so its places stay in a run. An item that holds no entry in the sequence is left as it is: the caller is the deletion path, where an earlier call may already have removed it. Answers ok.
 
 Kind: Operation
 
@@ -222,7 +200,9 @@ Operation 5: [Remove Item] MUST answer ok.
 Operation 11: IF the item holds no entry in the sequence THEN [Remove Item] MUST NOT write.
 ```
 
-Term ok: the answer [Remove Item], [Remove Item Everywhere] and [Remove List Sequence] give once the call is admitted; it carries nothing.
+NOTE: why Operation 11 — the caller is the deletion path, where an earlier call may already have removed the item.
+
+Term ok: an answer that carries nothing.
 
 | Call | Case | Answer | Effect on the sequences |
 |---|---|---|---|
@@ -230,8 +210,6 @@ Term ok: the answer [Remove Item], [Remove Item Everywhere] and [Remove List Seq
 | [Remove Item] | the item holds no entry in the sequence | ok | none, no write (Operation 11, Operation 5) |
 
 ### Remove Item Everywhere
-
-Takes an item's entry out of every sequence that holds one; each sequence closes so its places stay in a run. An item that holds no entry in any sequence is left as it is. It takes the item id alone, so it is the action the item key need's on end names: the app calls it when an action the meeting offer's ends names ends the item (Needs). Answers ok.
 
 Kind: Operation
 
@@ -254,8 +232,6 @@ Operation 16: IF no entry carries the item id THEN [Remove Item Everywhere] MUST
 
 ### Remove List Sequence
 
-Takes every entry of one list's sequence out, so the list's sequence holds no entry, as a list id no entry carries does. A list id whose sequence holds no entry is left as it is. It takes the list id alone, so it is the action the list id need's on end names: the app calls it when an action the meeting offer's ends names ends the list (Needs). Answers ok.
-
 Kind: Operation
 
 ```
@@ -277,8 +253,6 @@ Operation 19: IF no entry carries the list id THEN [Remove List Sequence] MUST N
 
 ### Read Order
 
-Answers a list's [Items] in order, first place to last, and changes nothing; an empty list where the sequence holds no entry, a blank list id included, since a writing action answers a blank list id with [Invalid Id] (Operation 1) and no entry carries one.
-
 Kind: Operation
 
 ```
@@ -286,7 +260,7 @@ read_order(list_id)
   answers items(item_id)
 ```
 
-Term items: the item ids of one sequence, one for each entry, in place order from the first place to the last; an empty list where the sequence holds no entry.
+Term items: the item ids of one sequence, one for each entry, in place order from the first place to the last — [Items].
 
 ```
 Operation 6: [Read Order] MUST answer EVERY entry's item id, first place to last.
@@ -300,8 +274,6 @@ Operation 8: [Read Order] MUST NOT write.
 | [Read Order] | no entry, a blank list id among the cases | an empty list | none (Operation 7) |
 
 #### Items
-
-The item ids of one sequence a [Read Order] answers, one for each entry, in place order from the first place to the last; an empty list where the sequence holds no entry.
 
 Kind: Type
 
