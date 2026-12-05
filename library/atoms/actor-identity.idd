@@ -31,8 +31,6 @@ Term attestation: one recorded binding of an actor to an action — an [Attestat
 
 #### Attestation
 
-The record this atom defines: an immutable, verifiable binding of one action to the actor who authorized it. It carries its attestation id, [Action Reference], [Actor Reference], [Proof], and [Attestation Instant]; nothing about it changes once recorded, and the atom offers no surface to revoke or modify it. An attestation id, and an actor's actor id, are stored and compared as Execution Contract Logic confinement 22 states.
-
 Kind: Type
 
 ```
@@ -49,43 +47,35 @@ Deleted: Identity 9. Invariant 5.1 owns it.
 
 NOTE: watch the allocation ban (Identity 3).
 
-Term action reference: the opaque reference naming what was attested — an [Action Reference]; the host owns what an action is.
+Term action reference: the opaque reference naming what was attested — an [Action Reference].
 
-Term action content: what the action an action reference names says or carries; the host owns it.
+Term action content: what the action an action reference names says or carries.
 
 #### Action Reference
-
-The opaque reference to *what* is being attested — the action the [Attestation] binds. The atom does not interpret it; the composing pattern defines what an action is and how to reference it. Set on [Attest], immutable thereafter.
 
 Kind:       Field
 Field of:   Attestation
 Projection: action_ref
 
-Term actor reference: the actor id naming who attested — an [Actor Reference]; the actor registry is a separate concept.
+Term actor reference: the actor id naming who attested — an [Actor Reference].
 
 #### Actor Reference
-
-The opaque reference to *who* is attesting — the actor the [Attestation] binds. The actor registry that holds the actor's public material is a separate concept. Set on [Attest], immutable thereafter.
 
 Kind:       Field
 Field of:   Attestation
 Projection: actor_ref
 
-Term proof: the cryptographic artifact binding the actor reference to the action reference, checked under the public material and never under the credential — a [Proof]; a signature, a card-bound proof, a qualified electronic signature.
+Term proof: the cryptographic artifact binding the actor reference to the action reference — a [Proof]; a signature, a card-bound proof, a qualified electronic signature.
 
 #### Proof
-
-The cryptographic artifact that binds the [Actor Reference] to the [Action Reference] — a signature, a smart-card-bound attestation, a qualified electronic signature — checked under the actor registry's public material and never under the [Credential]. Computed from the [Credential] at the seam by the deployment's credential mechanism, recorded by [Attest] on the [Attestation], and re-checked by the proof check at [Verify]. Set on [Attest], immutable thereafter.
 
 Kind:       Field
 Field of:   Attestation
 Projection: proof
 
-Term attestation instant: the wall-time instant the attestation was recorded, stamped from the injected now — an [Attestation Instant].
+Term attestation instant: the wall-time instant the attestation was recorded — an [Attestation Instant].
 
 #### Attestation Instant
-
-The wall-time the [Attestation] was recorded, stamped from the host-injected clock on [Attest]. Immutable thereafter. The non-repudiation contract binds the actor to the action *at* this time, as the host's clock stamped it, a clock the atom does not vouch for (Non-goal 12).
 
 Kind:       Field
 Field of:   Attestation
@@ -94,8 +84,6 @@ Projection: attested_at
 Term attested: the atom's one state — recorded, and nothing further to become.
 
 #### Attested
-
-The atom's single stable state: an [Attestation] that has been recorded. Nothing moves an [Attestation] out of it — the atom has no surface to revoke, invalidate, or modify an [Attestation] once recorded.
 
 Kind:      Member
 Member of: the attestation state
@@ -119,23 +107,19 @@ Term era: the span of instants on the deployment's clock over which one public m
 
 Term current material at attestation instant: the public material whose era holds attestation instant — the current material for an attestation recorded since the actor's last rotation, historical material otherwise, and none where the registry keeps no historical material (Registry view 2).
 
-Term current material: the public material whose era holds now for an actor reference — what the credential check runs a credential against.
+Term current material: the public material whose era holds now for an actor reference.
 
 Term revocation status: what the credential mechanism reads about the credential's revocation — carried inside the proof (Revocation status 1) or read from a live revocation service (Revocation status 3) — saying whether the credential is revoked as of an instant and, where it is, the revocation's effective instant, which the credential mechanism supplies (Revocation status 5); a revocation status names the credential revoked as of an instant where the revocation's effective instant is no later than that instant, and [Attest] reads it as of now (Operation 36) while [Verify] reads it as of attestation instant (Operation 42).
 
 ### The actors
 
-Term actor: one party who acts, as the atom knows the party: the actor id the atom minted for the party — an [Actor]; one for each actor id.
+Term actor: one party who acts, as the atom knows the party: the actor id the atom minted for the party — an [Actor].
 
 #### Actor
-
-Holds the [Actor Id] and nothing else. An actor id no actor carries names no actor the atom minted.
 
 Kind: Type
 
 #### Actor Id
-
-The actor id the atom minted, the value [Mint Actor Id] answers; the one value naming a party who acts, as the shared vocabulary declares it.
 
 Kind:       Field
 Field of:   Actor
@@ -172,8 +156,6 @@ The case space, and the rule that owns each case:
 
 #### Registry Unavailable
 
-The [Failed Verification] reason returned when the actor registry is unreachable at verify time, and the refusal [Attest] returns when the registry is unreachable at attest time — a transient, retryable condition, distinct from [Actor Unknown In Registry], and from [Mechanism Unavailable], which the credential mechanism's failure answers.
-
 Kind:       Member
 Member of:  the Failed Verification reason and the Attest rejection
 Role:       Outcome
@@ -181,16 +163,14 @@ Projection: registry-unavailable
 
 #### Mechanism Unavailable
 
-The [Failed Verification] reason returned when the deployment's credential mechanism supplies no proof check at the seam at verify time, and the refusal [Attest] returns when the mechanism supplies no credential check or no [Proof] at the seam at attest time while an era the registry answer carries holds now — a hardware security module that does not answer, a card pulled mid-read, a live revocation service the mechanism rests on that is down. A transient, retryable condition that says nothing about the [Credential] or the [Proof]; distinct from [Registry Unavailable], [Invalid Credential] and [Proof Invalid]. No [Attestation] is recorded. It is also the answer, at either call, where a revocation status says the [Credential] is revoked and the mechanism supplies no effective instant for the revocation, unless the check fails (Term credential check, Term proof check).
-
 Kind:       Member
 Member of:  the Failed Verification reason and the Attest rejection
 Role:       Outcome
 Projection: mechanism-unavailable
 
-#### Storage Failure
+NOTE: registry-unavailable and mechanism-unavailable are transient and retryable, and say nothing about the [Credential] or the [Proof].
 
-The refusal [Attest] or [Mint Actor Id] returns when the database write fails, for [Attest] after the [Credential] validates; the caller may call again.
+#### Storage Failure
 
 Kind:       Member
 Member of:  the Attest rejection and the Mint Actor Id rejection
@@ -198,8 +178,6 @@ Role:       Outcome
 Projection: storage-failure
 
 ### Attest
-
-The behavior a composing pattern invokes at action time to record a new [Attestation]. It consumes the supplied [Credential], records the [Proof] the deployment's credential mechanism computed from it at the seam, which binds the [Actor Reference] to the [Action Reference] (Term proof), stamps [Attestation Instant], and returns the attestation id. It always creates a new record — it never modifies an existing one — and never persists the [Credential].
 
 Kind: Operation
 
@@ -246,11 +224,9 @@ Term string input: action reference, actor reference OR credential — every cal
 
 NOTE: watch the untyped input (Term string input).
 
-Term credential: the private material the actor uses to produce the proof — a [Credential]; consumed at [Attest] — used to compute the proof and then discarded — and never stored.
+Term credential: the private material the actor uses to produce the proof — a [Credential].
 
 #### Credential
-
-The private material the actor supplies to [Attest] to produce the [Proof]. It is *consumed* per call — used to compute the [Proof] and then discarded — and never stored under this name (or any name) by the atom. It is the only caller-supplied secret.
 
 Kind:         Parameter
 Parameter of: Attest
@@ -275,16 +251,12 @@ Where two [Attest] cases hold at once, the refusal listed first on [Attest]'s re
 
 #### Invalid Request
 
-The refusal [Attest] returns when [Action Reference], [Actor Reference], or [Credential] is blank, or a string input exceeds the string cap (Execution Contract Input 2). A guard rejection that fails before any database write; no [Attestation] is recorded.
-
 Kind:       Member
 Member of:  the Attest rejection
 Role:       Outcome
 Projection: invalid-request
 
 #### Invalid Credential
-
-The refusal [Attest] returns when the supplied [Credential] does not validate against the actor registry's current material for the [Actor Reference], when no era the registry answer carries holds now, when the registry holds no public material for the [Actor Reference], or when a revocation status names the [Credential] revoked; never when the credential mechanism supplies no credential check while an era the registry answer carries holds now, which answers [Mechanism Unavailable] ahead of it (Operation 40, Execution Contract Refusal 1). A guard rejection that fails before any database write; no [Attestation] is recorded.
 
 Kind:       Member
 Member of:  the Attest rejection
@@ -294,8 +266,6 @@ Projection: invalid-credential
 **[Attest] → [Invalid Credential]:** A supervisor approves a high-value wire using a [Credential] that was rotated out earlier that day. `attest(wire_w55, supervisor_s12, rotated_credential)` → the [Credential] fails to validate against the registry's current public material for `supervisor_s12`; the atom returns invalid-credential. No [Attestation] is recorded — [Invalid Credential] is a guard rejection that fails before any database write (Operation 9); the composing workflow prompts re-attestation with the current [Credential].
 
 ### Verify
-
-The read-only behavior an auditor or composing pattern invokes to confirm a recorded [Attestation], by id. It reads the proof check the deployment's credential mechanism runs at the seam, the stored [Proof] against the recorded [Action Reference] and [Actor Reference] under the actor registry's public material, and returns [Verified], [Failed Verification], or [Not Known]. It changes nothing.
 
 Kind: Operation
 
@@ -340,16 +310,12 @@ Where two [Verify] cases hold at once, a cached verification result answers ahea
 
 #### Verified
 
-The outcome [Verify] returns when the stored [Proof] checks out against the recorded [Action Reference] and [Actor Reference] under the registry's public material. It is the [Verified] half of the non-repudiation contract: the named actor authorized the named action (conditional on credential integrity).
-
 Kind:       Member
 Member of:  the Verify outcome
 Role:       Outcome
 Projection: verified
 
 #### Failed Verification
-
-The outcome [Verify] returns when the [Attestation] exists but does not verify, carrying a reason — [Proof Invalid], [Actor Unknown In Registry], [Registry Unavailable], or [Mechanism Unavailable]. Distinct from [Not Known], which is a lookup miss.
 
 Kind:       Member
 Member of:  the Verify outcome
@@ -358,16 +324,14 @@ Projection: failed-verification
 
 #### Not Known
 
-The outcome [Verify] returns when the supplied attestation id references no recorded [Attestation] — a lookup miss, not a verification failure — and the refusal [Read Actor] returns where no actor exists for the actor id. A composing pattern reads [Verify]'s as a missing record, not as a denial of authorship.
-
 Kind:       Member
 Member of:  the Verify outcome and the Read Actor rejection
 Role:       Outcome
 Projection: not-known
 
-#### Proof Invalid
+NOTE: [Verify]'s not-known is a missing record, not a denial of authorship (Check 4.1).
 
-The [Failed Verification] reason returned when the stored [Proof] does not check out against the recorded [Action Reference] and [Actor Reference] under the registry's public material — for example, after the actor's key was rotated and the registry kept no historical material — or when a revocation status names the [Credential] revoked as of the [Attestation Instant].
+#### Proof Invalid
 
 Kind:       Member
 Member of:  the Failed Verification reason
@@ -375,8 +339,6 @@ Role:       Outcome
 Projection: proof-invalid
 
 #### Actor Unknown In Registry
-
-The [Failed Verification] reason returned when the actor registry cannot return public material for the recorded [Actor Reference] — because the actor has been deleted from the registry. May be permanent.
 
 Kind:       Member
 Member of:  the Failed Verification reason
@@ -388,8 +350,6 @@ Projection: actor-unknown-in-registry
 **[Verify] → [Not Known]:** A composing pattern references an attestation id that was never committed (a partial-failure scenario where an app action's [Attest] call answered the id, the composing pattern kept the id outside the database, and a later write of the same app action failed, so no [Attestation] committed (Execution Contract Database 1)). `verify(attestation_a_unknown)` returns not-known — the id is not in the attestation records. This is structurally distinct from [Failed Verification]: the id does not reference any [Attestation]. The composing pattern reads [Not Known] as a missing record, not as a verification failure.
 
 ### Read
-
-The read-only query answering every attestation the database holds, each with its stored fields, with no cap on the answer and in the order Execution Contract Read 6 and Execution Contract Read 5 give. It keys nothing by action reference: a composing pattern that wants its own attestations enumerates this read and filters in its own code. It changes nothing.
 
 Kind: Operation
 
@@ -415,8 +375,6 @@ The case space, and the rule that owns each case:
 
 ### Mint Actor Id
 
-The behavior that brings an actor into being as the atom knows it: records a new [Actor] carrying the actor id the host allocated at the seam, and answers that actor id. The actor id names the party in every record that names the party, and the atom never reuses it. It reads and registers no public material and takes no credential.
-
 Kind: Operation
 
 ```
@@ -434,14 +392,12 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the attestation records |
 |---|---|---|---|
-| [Mint Actor Id] | database accepts | the new actor id | one actor lands, carrying the actor id (Identity 11, Operation 43, Operation 44, State 8) |
+| [Mint Actor Id] | database accepts | the new [Actor Id] | one actor lands, carrying the actor id (Identity 11, Operation 43, Operation 44, State 8) |
 | [Mint Actor Id] | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
 
 - `mint_actor_id()` — answers an actor id, say `act-7`: one actor stands, and `act-7` names that party wherever a record names the party.
 
 ### Read Actor
-
-The read that answers whether an actor id is held: an actor this atom minted carries it. It is the existence read the actor id offer names (Offers; Bonds Key 26), as Task's Read Task is for task ids (Scott, 2026-11-27 8:06 AM Central). It writes nothing; an actor id no actor carries answers not-known.
 
 Kind: Operation
 
@@ -458,8 +414,6 @@ Operation 48: [Read Actor] MUST NOT write.
 ```
 
 ### Read Attestation
-
-The read that answers one [Attestation] by its attestation id, with its stored fields, or none where no attestation exists for the id. It is the existence read the attestation id offer names (Offers; Bonds Key 26), as [Read Actor] is for actor ids. It writes nothing and verifies nothing: whether the attestation still verifies is [Verify]'s.
 
 Kind: Operation
 
