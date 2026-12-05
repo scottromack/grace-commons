@@ -867,7 +867,7 @@ Term cited: malformed, omitted, task id, list id, actor id, task events: Shared 
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-04` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -875,10 +875,9 @@ Term cited: malformed, omitted, task id, list id, actor id, task events: Shared 
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-04
 formal: verified — task.als + 18 twins (the static data model: State 1, 2 and 4 through 7, Identity 5, Invariant 6.1 and 7.1 through 7.3, Description 1, 2, 4 and 5 checked on every state a sequence of admitted calls leaves, Identity 4 and 6 caught by the Identity 5 check, Operation 9 and Description 7 by the Invariant 6.1 check, Operation 8 by the Invariant 7.3 check, Operation 32 and 33 by the Description 4 and 5 checks); task.tla + 11 twins (across steps, as the clock moves: Invariant 2.1, 3.1, 4.1, 5.2, 8.2 and 8.3, State 9, Operation 4 (Description 6, Re-adding 1), 12 and 30); the vote no of 2026-06-03 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; owed rows: Operation 28 and 29, Description 3, 2026-11-11; model redraw deferred to Lean: task.als, Invariant 6.1, State 11 and State 12; task.tla, Operation 4, Operation 9, Operation 17 and Operation 38 through 49 (the models check the one-list case, which the rules still hold), 2026-11-25; model redraw deferred to Lean: task.als, Invariant 6.1 and Operation 4 and Operation 60 (the active set is now the pending tasks alone, and an add that matches answers the task there and writes nothing; task-buggy-add-pending-only.als models what the rules now say); task.tla, Operation 4 and Operation 48, 2026-11-29; model redraw deferred to Lean: task.tla, Invariant 2.1, the deleted State 9 and Operation 61 through 67 (a done task opened again by [Reopen]; the model still checks a task that is never reopened), 2026-12-02; model redraw deferred to Lean: task.tla, State 10, Invariant 2.1, 3.1 and 4.1, Operation 18 through 20, 50, 51 and 68 through 74 (a deleted task is removed and kept, and [Restore] gives it back; the model still takes a deleted task out), 2026-12-03; model redraw deferred to Lean: task.als, State 14 and State 15 (a completion instant or a completer stands only on a done task), 2026-12-03; model redraw deferred to Lean: task.als and task.tla, State 16, Operation 77 through 82, Note 1, Invariant 5.2 and Operation 4 and Operation 10 (a task's optional note, given by [Add] and replaced by [Edit]; the models carry no note), 2026-12-04
-last gate: 2026-12-04 — Final Critique 31, a delta round, frozen at 0fc42f90 — foundational count 1, not clean
-foundational: 2026-12-04 — Final Critique 31 — Bonds Key 7 obliges an on end action holding nothing to answer ok, which [Delete List Tasks], answering task ids, cannot, so two builds answer that on end call two ways
+last gate: 2026-12-04 — Final Critique 32, a delta round, frozen at 114ae25f — foundational count 0, clean
 
 retired labels: 37, listed in [the history](task.hist.md)
 open: none
