@@ -7,7 +7,7 @@ primary_region = 'dfw'
 [build]
 
 [env]
-  APP_ORIGIN = 'https://grace-todo.fly.dev'
+  APP_ORIGIN = 'https://todo.gracecommons.dev'
   XTDB_HOST = 'grace-todo-xtdb.internal'
   XTDB_PORT = '5432'
   SMTP_HOST = 'smtp.resend.com'
