@@ -691,7 +691,9 @@ Term need journal: records invitation events; calls append; arms event_id.
 
 ## Offers
 
-The bonds this atom offers, of a bond kind [Bonds](../bonds.md) states. An accept answering accepted may be followed, in the app's action and transaction, by another atom's action fed from the answer, which carries the accepting identity and then the offered scope (Bonds Follow-up 1, Follow-up 2, Follow-up 7). What follows, if anything, is the app's choice; the atom never learns it, and a refusal of the follow-up undoes the accept (Bonds Follow-up 5).
+The bonds this atom offers, of a bond kind [Bonds](../bonds.md) states. The invitation id names one invitation and grants nothing (Bonds Key 19); the three resolving writes take the invitation token. An accept answering accepted may be followed, in the app's action and transaction, by another atom's action fed from the answer, which carries the accepting identity and then the offered scope (Bonds Follow-up 1, Follow-up 2, Follow-up 7). What follows, if anything, is the app's choice; the atom never learns it, and a refusal of the follow-up undoes the accept (Bonds Follow-up 5).
+
+Term offer key: key invitation id; carried by invitations; calls Read.
 
 Term offer follow-up: after Accept; answering accepted; carries actor id, action scope.
 

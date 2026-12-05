@@ -122,6 +122,8 @@ Term event id: opaque — the one value naming one event of an event log, minted
 
 Term attestation id: opaque — the one value naming one attestation binding an action to the actor who authorized it, minted when the attestation is recorded and never reused.
 
+Term invitation id: opaque — the one value naming one invitation, minted by the host when the invitation is initiated and never reused.
+
 Term task events: opaque — the record type of the journal records a to-do app appends for a task's actions; plain, carrying no seal.
 
 Term assignment events: opaque — the record type of the journal records a to-do app appends for an assignment's actions; plain, carrying no seal.

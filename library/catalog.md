@@ -102,9 +102,9 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - No bond lines yet.
 
-**[Invitation](./atoms/invitation.idd)** (938 lines). Invitation tracks the life of an invitation issued to an outside party — a new employee, a customer, a collaborator, a patient — before that party has an identity in the system, and answers *what is the state of this invitation, and who accepted it?*
+**[Invitation](./atoms/invitation.idd)** (940 lines). Invitation tracks the life of an invitation issued to an outside party — a new employee, a customer, a collaborator, a patient — before that party has an identity in the system, and answers *what is the state of this invitation, and who accepted it?*
 
-- Needs key list id; key actor id; journal invitation events. Offers follow-up Accept.
+- Mints invitation id. Needs key list id; key actor id; journal invitation events. Offers key invitation id; follow-up Accept.
 
 **[Lease](./atoms/lease.idd)** (561 lines). A **lease** lets one worker have a thing to itself until a set time.
 
@@ -250,8 +250,8 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 - Invitation needs key actor id: met by Actor Identity.
 - Invitation needs journal invitation events: met by Event Log.
 - List needs key actor id: met by Actor Identity.
-- Notification needs key opaque: met by Actor Identity, Actor Identity, Assignment, Credential, Event Log, List, Permissions, Session, Task.
-- Ordering needs key opaque: met by Actor Identity, Actor Identity, Assignment, Credential, Event Log, List, Notification, Permissions, Session, Task.
+- Notification needs key opaque: met by Actor Identity, Actor Identity, Assignment, Credential, Event Log, Invitation, List, Permissions, Session, Task.
+- Ordering needs key opaque: met by Actor Identity, Actor Identity, Assignment, Credential, Event Log, Invitation, List, Notification, Permissions, Session, Task.
 - Ordering needs key list id: met by List.
 - Permissions needs key actor id: met by Actor Identity.
 - Permissions needs follow-up Grant: met by Invitation.
