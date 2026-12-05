@@ -38,11 +38,11 @@ Identity 7: Two notifications carrying one recipient reference and one payload M
 
 NOTE: watch the allocation ban (Execution Contract Logic confinement 3 owns it).
 
-Term notification: one delivery record — one recipient, one payload, one status — a [Notification Record]; one for each notification id.
+Term notification: one delivery record — one recipient, one payload, one status — a [Notification Record].
 
-Term recipient reference: the opaque string naming who the notification is for — a [Recipient Reference]; compared by equality and never interpreted; malformed where it is no string.
+Term recipient reference: the opaque string naming who the notification is for — a [Recipient Reference]; malformed where it is no string.
 
-Term payload: the opaque content the notification carries — a [Payload]; stored and returned unchanged. The atom sets no cap on its size: a payload the database refuses to write answers storage-failure (Operation 7).
+Term payload: the opaque content the notification carries — a [Payload]. The atom sets no cap on its size: a payload the database refuses to write answers storage-failure (Operation 7).
 
 Term delivery outcome: what a delivery attempt — the composing pattern's own, as it owns the transport (Composition note 4) — ended in, as that pattern's records hold it for a pending notification, or none where its delivery window ended with none recorded (Operation 13, Operation 14b); each such value is one the deployment's declared fail-versus-expire policy names for failing, for expiring or for neither (Non-goal 5, Capability requirement 8); the atom keeps none (State 2).
 
@@ -65,6 +65,8 @@ State 12: The atom MUST NOT hold a retry.
 
 Term status: pending | delivered | failed | expired — the [Status] field's four values: awaiting an outcome, reached, ended as failed, or ended as expired.
 
+Term terminal: delivered | failed | expired — a status that ends a notification.
+
 Term terminal stamp: delivery instant | failure instant | lapse instant — the one stamp a terminal status carries.
 
 Term creation instant: the instant the notification was recorded — a [Creation Instant].
@@ -73,13 +75,9 @@ Term notification set: the notifications the database holds.
 
 #### Notification Record
 
-Holds the notification id, the recipient reference, the payload, the creation instant, the status and, once the notification ends, its one terminal stamp. A notification id that no record carries names no notification.
-
 Kind: Type
 
 #### Notification Id
-
-The opaque, immutable identity of a notification — host-allocated at the I/O seam (the injected id), produced by [Create], never reused (Invariant 6). The recipient and payload are properties of the notification, not its identity.
 
 Kind:       Field
 Field of:   Notification Record
@@ -87,15 +85,11 @@ Projection: notification_id
 
 #### Recipient Reference
 
-The opaque reference to the intended recipient. Set on [Create], immutable. Equality is byte-exact (no normalization); [Pending For] filters on it.
-
 Kind:       Field
 Field of:   Notification Record
 Projection: recipient_ref
 
 #### Payload
-
-The opaque content of the notification. Set on [Create], immutable, stored and returned unchanged — never parsed, validated, or interpreted by the atom.
 
 Kind:       Field
 Field of:   Notification Record
@@ -103,15 +97,11 @@ Projection: payload
 
 #### Creation Instant
 
-The wall-time the notification was created, stamped from the injected clock at [Create]. Immutable (Invariant 1). The lower bound for any terminal timestamp (Invariant 8, Execution Contract Logic confinement 7).
-
 Kind:       Field
 Field of:   Notification Record
 Projection: created_at
 
 #### Status
-
-The notification's lifecycle state — [Pending], [Delivered], [Failed], or [Expired]. Set to [Pending] on [Create]; transitions once to a terminal (State 1, Invariant 2).
 
 Kind:       Field
 Field of:   Notification Record
@@ -119,15 +109,11 @@ Projection: status
 
 #### Delivery Instant
 
-The wall-time delivery was confirmed, stamped at [Deliver]. Present iff status is [Delivered] (State 3, Invariant 4.2); immutable once set.
-
 Kind:       Field
 Field of:   Notification Record
 Projection: delivered_at
 
 #### Failure Instant
-
-The wall-time the failure was recorded, stamped at [Fail]. Present iff status is [Failed] (State 4, Invariant 4.4); immutable once set.
 
 Kind:       Field
 Field of:   Notification Record
@@ -135,15 +121,11 @@ Projection: failed_at
 
 #### Lapse Instant
 
-The wall-time the expiry was recorded, stamped at [Expire]. Present iff status is [Expired] (State 5, Invariant 4.6); immutable once set.
-
 Kind:       Field
 Field of:   Notification Record
 Projection: expired_at
 
 #### Pending
-
-The non-terminal state of a created notification whose delivery has not been confirmed, failed, or expired. May transition to exactly one terminal; [Pending For] returns only records in this state.
 
 Kind:      Member
 Member of: the notification status
@@ -151,23 +133,17 @@ Role:      Outcome
 
 #### Delivered
 
-The terminal state of a notification whose delivery the transport confirmed. Carries [Delivery Instant]; absorbing (Invariant 2).
-
 Kind:      Member
 Member of: the notification status
 Role:      Outcome
 
 #### Failed
 
-The terminal state of a notification a composing pattern ended as failed, under the deployment's declared fail-versus-expire policy (Operation 14, Capability requirement 8). Carries [Failure Instant]; absorbing.
-
 Kind:      Member
 Member of: the notification status
 Role:      Outcome
 
 #### Expired
-
-The terminal state of a notification a composing pattern ended as expired, under the deployment's declared fail-versus-expire policy (Operation 14, Operation 14b, Capability requirement 8). Carries [Lapse Instant]; absorbing.
 
 Kind:      Member
 Member of: the notification status
@@ -203,7 +179,9 @@ NOTE: watch the order an atom forbids (Execution Contract Read 5 owns the order)
 
 Term terminal transition: a [Deliver], a [Fail] or an [Expire] call — the three that end a notification, sharing one precondition pair.
 
-Term pending at an instant: the instant DOES NOT PRECEDE creation instant, and either the notification carries no terminal stamp or the instant PRECEDES the terminal stamp the notification carries, each field read as the record stood at the commit the read answers from — the reconstruction an auditor runs over stored fields, never over status, which carries the present rather than the past.
+Term pending at an instant: the instant DOES NOT PRECEDE creation instant, and either the notification carries no terminal stamp or the instant PRECEDES the terminal stamp the notification carries, each field read as the record stood at the commit the read answers from.
+
+NOTE: pending at an instant reads the stored instants and never the status, which carries the present rather than the past; it is the reconstruction an auditor runs.
 
 The case space, and the rule that owns each case:
 
@@ -215,8 +193,6 @@ The case space, and the rule that owns each case:
 
 #### Not Known
 
-The refusal [Deliver], [Fail], or [Expire] returns when the [Notification Id] references no notification in the database (Operation 8) or is malformed (Operation 32). Also the [Status Of] outcome for an unknown id (Operation 18) or a malformed id (Operation 18b).
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Rejection
@@ -224,16 +200,12 @@ Projection: not-known
 
 #### Not Pending
 
-The refusal [Deliver], [Fail], or [Expire] returns when the target is not in [Pending] — i.e., already in a terminal state.
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Rejection
 Projection: not-pending
 
 #### Storage Failure
-
-The refusal [Create], [Deliver], [Fail] or [Expire] returns when the database refuses the call's write after its guards pass (Operation 7, Operation 15). The notification records stand as the call found them (Operation 16), and a caller reads it from [Deliver] as a notification still pending (Deliver persistence 1).
 
 Kind:       Member
 Member of:  the action rejection
@@ -243,8 +215,6 @@ Projection: storage-failure
 ### Create
 
 #### Create
-
-The behavior that records a new delivery record. It assigns a fresh [Notification Id] (host-allocated at the seam), records [Recipient Reference], [Payload], and [Creation Instant], and returns the [Notification Id] (or [Invalid Request]). The record enters [Pending].
 
 Kind: Operation
 
@@ -274,8 +244,6 @@ The case space, and the rule that owns each case:
 
 #### Invalid Request
 
-The refusal [Create] returns when a request field fails its rule — a blank [Recipient Reference] (Operation 4), a malformed [Recipient Reference] (Operation 31), or a recipient reference over the deployment's cap (String 6). An empty [Payload] is not a failure: Operation 5 accepts it.
-
 Kind:       Member
 Member of:  the Create rejection
 Role:       Rejection
@@ -284,8 +252,6 @@ Projection: invalid-request
 ### Deliver
 
 #### Deliver
-
-The behavior that records successful delivery, transitioning a [Pending] notification to terminal [Delivered] and stamping [Delivery Instant]. Rejected for an unknown or malformed id ([Not Known]) or a non-[Pending] notification ([Not Pending]).
 
 Kind: Operation
 
@@ -309,8 +275,6 @@ The case space, and the rule that owns each case:
 
 #### Fail
 
-The behavior that records the end of a pending notification as failed, as a composing pattern ends it under the deployment's declared fail-versus-expire policy (Operation 14), transitioning a [Pending] notification to terminal [Failed] and stamping [Failure Instant]. Same preconditions as [Deliver].
-
 Kind: Operation
 
 ```
@@ -332,8 +296,6 @@ The case space, and the rule that owns each case:
 ### Expire
 
 #### Expire
-
-The behavior that records the end of a pending notification as expired, as a composing pattern ends it under the deployment's declared fail-versus-expire policy (Operation 14, Operation 14b), for instance when the delivery window ended with no outcome, transitioning a [Pending] notification to terminal [Expired] and stamping [Lapse Instant]. Same preconditions as [Deliver].
 
 Kind: Operation
 
@@ -357,8 +319,6 @@ The case space, and the rule that owns each case:
 ### Status Of
 
 #### Status Of
-
-The read-only query returning the full record for a [Notification Id] in any state, or [Not Known] if no notification has that id or the id is malformed (Operation 18, Operation 18b). Never transitions.
 
 Kind: Operation
 
@@ -384,8 +344,6 @@ The case space, and the rule that owns each case:
 ### Pending For
 
 #### Pending For
-
-The read-only query returning the [Notification Id] values of all [Pending] notifications addressed to a [Recipient Reference] (in the order Execution Contract Read 5 states; excludes terminals, Operation 20). Never transitions.
 
 Kind: Operation
 
@@ -526,8 +484,6 @@ NOTE: watch the deployment's composition note (Capability requirement 7).
 
 #### Now
 
-The current clock reading every writing action consumes — supplied at the atom's seam, never read inside the transition and never supplied by the business caller. Its only use is the immutable stamps inside committed transitions ([Creation Instant] and the terminal stamp).
-
 Kind:         Parameter
 Parameter of: Create, Deliver, Fail and Expire
 Projection:   now
@@ -540,7 +496,7 @@ Term business caller: the business caller per Execution Contract Logic confineme
 
 Term now: the deployment's clock reading at the call — a [Now], as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance, since Invariant 8.1 through 8.3 compare a terminal stamp a call writes from now only with the creation instant an earlier call stamped from the deployment's one clock, whose monotonicity and agreement across nodes the deployment owns (Execution Contract Logic confinement 7 and Execution Contract Logic confinement 18).
 
-Term high-assurance deployment: a deployment that declares itself so (Capability requirement 10); the class and the receiver of its alert are the deployment's own, never the atom's (Capability requirement 11).
+Term high-assurance deployment: a deployment that declares itself so (Capability requirement 10).
 
 Term string cap: the bound on the recipient reference's length, measured in Unicode code points; 256 code points where a deployment declares none.
 

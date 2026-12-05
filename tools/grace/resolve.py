@@ -326,6 +326,13 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
         mem = m.group(1).strip().lower()
         if lx.state and lx.members.get(mem) == lx.state:
             lx.state_adjs.setdefault(m.group(2), []).append(mem)
+    # or a Term line naming the members alone, for a page whose entries carry no prose (the term-entry cut,
+    # 2026-12-05): `Term terminal: delivered | failed | expired — ...`
+    for m in re.finditer(r"^Term ([a-z-]+): ([a-z-]+(?: \| [a-z-]+)+)(?: —|\.|$)", text, re.M):
+        mems = [x.strip() for x in m.group(2).split("|")]
+        if (lx.state and m.group(1) not in lx.state_adjs and m.group(1) != lx.state and m.group(1) not in lx.fields
+                and all(lx.members.get(x) == lx.state for x in mems)):
+            lx.state_adjs[m.group(1)] = mems
     # a default an action takes: `IF the call omits the optional X THEN [A] MUST take the X as the Y.`, where
     # take is one of the page's record verbs (GRACE-lang Term effect verbs: the others keep the page's sense)
     # and Y is a Term of the page
@@ -1306,6 +1313,16 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
                 for a in acts:
                     hit = [x for x in fs if re.search(rf"^#### {re.escape(x)}\n\n[^\n]*\bstamped at \[{re.escape(a.name)}\]",
                                                       lx.text, re.M | re.I)]
+                    if not hit:
+                        # a page whose entries carry no prose (the term-entry cut, 2026-12-05): the field the state
+                        # the action stands the record in carries (`[Deliver] MUST stand the notification in
+                        # delivered`, Operation 10; `A delivered notification MUST carry delivery instant`, State 3)
+                        st = re.search(rf"^\w+ \d+[a-z]?: \[{re.escape(a.name)}\] MUST stand the {re.escape(lx.record)} "
+                                       rf"in ([a-z-]+)\.$", lx.text, re.M)
+                        if st:
+                            hit = [x for x in fs if re.search(rf"^State \d+: An? {re.escape(st.group(1))} "
+                                                              rf"{re.escape(lx.record)} MUST carry {re.escape(x)}\.$",
+                                                              lx.text, re.M)]
                     if len(hit) != 1:
                         raise Stop(" ".join(p[0]), f"stamp: no one field of Term {t} says it is stamped at [{a.name}]")
                     per[a.name] = hit[0]
