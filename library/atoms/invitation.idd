@@ -33,7 +33,7 @@ This is a freestanding atom in the sense of *The Essence of Software*: its own s
 
 ### The invitations
 
-Term invitation: the record this atom holds — one invitation issued by one inviter to join one context, resolved by at most one write.
+Term invitation: the record this atom holds — one invitation issued by one inviter to join one context, resolved by at most one write; an [Invitation].
 
 #### Invitation
 
@@ -76,6 +76,18 @@ Term property: inviter reference | invitee reference | context | offered scope |
 Term reference: invitation token, inviter reference, invitee reference, accepting identity reference OR revoked by reference — every opaque reference this atom records.
 
 Term database instance: one named database a call is routed to; token digest uniqueness ranges over one instance.
+
+Term inviter reference: the actor id naming who issued the invitation — an [Inviter Reference].
+
+Term invitee reference: the opaque reference naming the person the invitation is meant for — an [Invitee Reference].
+
+Term context: the list id naming the list the invitation is to — a [Context].
+
+Term offered scope: the app's word for the standing an accept brings, such as a member of a list — an [Offered Scope].
+
+Term initiation instant: the instant the invitation was issued — an [Initiation Instant].
+
+Term expiry instant: the instant the invitation's window closes — an [Expiry Instant].
 
 #### Inviter Reference
 
@@ -125,7 +137,7 @@ Kind:       Field
 Field of:   Invitation
 Projection: expires_at
 
-Term status: pending | accepted | declined | revoked — the value an invitation stores.
+Term status: pending | accepted | declined | revoked — the value an invitation stores, its [Status].
 
 Term stored terminal: accepted | declined | revoked.
 
@@ -217,11 +229,23 @@ Kind:       Field
 Field of:   Invitation
 Projection: revocation_reason
 
+Term accepting identity reference: the actor id an accept binds, the record of who joined — an [Accepting Identity Reference].
+
+Term acceptance instant: the instant the acceptance was recorded — an [Acceptance Instant].
+
+Term declination instant: the instant the decline was recorded — a [Declination Instant].
+
+Term revocation instant: the instant the withdrawal was recorded — a [Revocation Instant].
+
+Term revoked by reference: the opaque reference naming who withdrew the invitation — a [Revoked By Reference].
+
+Term revocation reason: the reason given for the withdrawal — a [Revocation Reason].
+
 Term resolution field: accepting identity reference | acceptance instant | declination instant | revocation instant | revoked by reference | revocation reason — every field a resolving write records.
 
 Term resolution instant: acceptance instant | declination instant | revocation instant.
 
-Term effective status: expired where a pending invitation reads lapsed, and the stored status otherwise — a projection over the invitation and now, never stored.
+Term effective status: [Expired] where a pending invitation reads lapsed, and the stored status otherwise — an invitation's [Effective Status], a projection over the invitation and now, never stored.
 
 #### Effective Status
 
@@ -282,6 +306,15 @@ Operation 35: IF the database refuses the write THEN an action MUST answer stora
 Operation 40: The atom MUST NOT offer an expire action.
 Operation 52: [Initiate], [Accept], [Decline] and [Revoke] MUST append one invitation events record through the atom's journal need for EVERY admitted call.
 ```
+
+The case space, and the rule that owns each case:
+
+| Call | Case | Answer | Effect on the invitations |
+|---|---|---|---|
+| [Accept], [Decline] or [Revoke] | no invitation carries the token digest of the call's invitation token | [Not Known] | none (Operation 15) |
+| [Accept], [Decline] or [Revoke] | the invitation stands in a stored terminal | [Already Resolved], naming that terminal | none (Operation 16, Operation 17, Invariant 6.1) |
+| [Accept], [Decline] or [Revoke] | the invitation stands in [Pending] and reads lapsed | expired | none: an [Expired Rejection] names no stored terminal, and the invitation stays [Pending] (Operation 20, Operation 18, Invariant 6.2, Invariant 12.1) |
+| [Initiate], [Accept], [Decline] or [Revoke] | every check passes, the database or the journal refuses the write | [Storage Failure] | none (Operation 35, Operation 52, Execution Contract Constituent failure 1) |
 
 NOTE: watch the cap's refusal (Operation 49, Operation 50, Operation 51).
 
@@ -369,6 +402,16 @@ Operation 48: IF a supplied lifespan is malformed THEN [Initiate] MUST answer in
 Operation 49: IF a string input EXCEEDS the string cap THEN [Initiate] MUST answer invalid-request (Execution Contract Input 2).
 ```
 
+The case space, and the rule that owns each case:
+
+| Call | Case | Answer | Effect on the invitations |
+|---|---|---|---|
+| [Initiate] | inviter reference, context and offered scope not blank, no lifespan or one within the lifespan bounds, no string input over the string cap, the database accepts | the invitation token | a new invitation stands in [Pending], carrying a fresh token digest, the inviter reference, context and offered scope, the invitee reference where one is given, now as its initiation instant and the expiry bound as its expiry instant, the default lifespan read where the call carries none; one invitation events record is appended (Operation 4, Operation 8 through 14, Operation 52) |
+| [Initiate] | a blank inviter reference, context or offered scope | [Invalid Request] | none (Operation 1, Operation 2, Operation 60) |
+| [Initiate] | a lifespan outside the lifespan bounds, or a malformed lifespan | [Invalid Request] | none (Operation 3, Operation 48) |
+| [Initiate] | a string input over the string cap | [Invalid Request] | none (Operation 49) |
+| [Initiate] | the database refuses the write, for a token digest it holds as for any other cause | [Storage Failure] | none (Operation 35, Identity 6) |
+
 NOTE: watch the blank optional input (Operation 10).
 
 NOTE: watch the untyped input (Operation 48, Term window length).
@@ -376,6 +419,8 @@ NOTE: watch the untyped input (Operation 48, Term window length).
 Term admitted initiate: an [Initiate] call the action admits (Execution Contract Read 4).
 
 Term window length: a whole number of seconds — what a lifespan, the default lifespan and the lifespan bounds carry.
+
+Term lifespan: the whole number of seconds an [Initiate] call supplies for the invitation's window, a window length — a [Lifespan].
 
 Term expiry bound: (initiation instant + lifespan) — the value an admitted initiate records as expiry instant (Execution Contract Logic confinement 9).
 
@@ -409,6 +454,14 @@ Operation 61: An admitted accept MUST answer accepted carrying the accepting ide
 Operation 50: IF a string input EXCEEDS the string cap THEN [Accept] MUST answer invalid-request (Execution Contract Input 2).
 ```
 
+The case space, and the rule that owns each case:
+
+| Call | Case | Answer | Effect on the invitations |
+|---|---|---|---|
+| [Accept] | the invitation stands in [Pending] and reads live, the accepting identity reference not blank, no string input over the string cap, the database accepts | accepted, carrying the accepting identity reference and the invitation's offered scope | [Pending] → [Accepted], the accepting identity reference and now as its acceptance instant recorded, no property changed; one invitation events record is appended (Operation 28, Operation 29, Operation 61, Invariant 1.1, Operation 52) |
+| [Accept] | the invitation stands in [Pending] and reads live, a blank accepting identity reference | [Invalid Request] | none (Operation 23, Execution Contract Refusal 1) |
+| [Accept] | the invitation stands in [Pending] and reads live, a string input over the string cap | [Invalid Request] | none (Operation 50, Execution Contract Refusal 1) |
+
 Term admitted accept: an [Accept] call the action admits (Execution Contract Read 4).
 
 `accept(tok_unknown, user_u1)` → not-known. `accept(tok_inv_c41, user_u1)` on the already-accepted invitation → `already-resolved(accepted)`. `accept(tok_inv_f77, user_u1)` on the lapsed one → expired. `revoke(tok_inv_c41, admin_a7, "  ")` → `already-resolved(accepted)`, not invalid-request: the status check runs first, and the fact that ends the conversation is that the invitation was accepted (Execution Contract Refusal 1).
@@ -432,6 +485,13 @@ Operation 31: An admitted decline MUST record now as declination instant.
 Operation 62: IF the invitation token EXCEEDS the string cap THEN [Decline] MUST answer not-known (Execution Contract Input 2).
 ```
 
+The case space, and the rule that owns each case:
+
+| Call | Case | Answer | Effect on the invitations |
+|---|---|---|---|
+| [Decline] | the invitation stands in [Pending] and reads live, the database accepts | declined | [Pending] → [Declined], now recorded as its declination instant, and no acting reference taken; one invitation events record is appended (Operation 30, Operation 31, Operation 27, Operation 52) |
+| [Decline] | an invitation token over the string cap as the call carries it | [Not Known] | none (Operation 62) |
+
 Term admitted decline: a [Decline] call the action admits (Execution Contract Read 4).
 
 ### Revoke
@@ -454,7 +514,17 @@ Operation 33: An admitted revoke MUST record revoked by reference, reason as rev
 Operation 51: IF a string input EXCEEDS the string cap THEN [Revoke] MUST answer invalid-request (Execution Contract Input 2).
 ```
 
+The case space, and the rule that owns each case:
+
+| Call | Case | Answer | Effect on the invitations |
+|---|---|---|---|
+| [Revoke] | the invitation stands in [Pending] and reads live, revoked by reference and reason not blank, no string input over the string cap, the database accepts | revoked | [Pending] → [Revoked], the revoked by reference, the reason as its revocation reason and now as its revocation instant recorded; one invitation events record is appended (Operation 32, Operation 33, Operation 52, Invariant 8.1, Invariant 8.2, Invariant 8.3) |
+| [Revoke] | the invitation stands in [Pending] and reads live, a blank revoked by reference or reason | [Invalid Request] | none (Operation 24, Operation 25, Execution Contract Refusal 1) |
+| [Revoke] | the invitation stands in [Pending] and reads live, a string input over the string cap | [Invalid Request] | none (Operation 51, Execution Contract Refusal 1) |
+
 Term admitted revoke: a [Revoke] call the action admits (Execution Contract Read 4).
+
+Term reason: the withdrawal reason a [Revoke] call supplies — a [Reason].
 
 #### Reason
 
@@ -486,6 +556,8 @@ Operation 58: IF no pending invitation that carries the context reads live THEN 
 Operation 59: IF a pending invitation that carries the context reads live THEN [Revoke List Invitations] MUST append one invitation events record through the atom's journal need for EVERY invitation the call stands in revoked.
 ```
 
+The case space, and the rule that owns each case:
+
 | Call | Case | Answer | Effect on the invitations |
 |---|---|---|---|
 | [Revoke List Invitations] | a pending invitation carrying the context reads live | ok (Operation 57) | each such invitation stands in [Revoked], carrying now as its revocation instant and no revoked by reference or revocation reason, and one invitation events record is appended for each (Operation 53, Operation 54, Operation 55, Operation 59); every other invitation is left as it is (Operation 56) |
@@ -508,6 +580,13 @@ Operation 42: An admitted read MUST answer the effective status PER matching inv
 Operation 43: [Read] MUST NOT record a field.
 Operation 44: [Read] MUST NOT refuse a filter.
 ```
+
+The case space, and the rule that owns each case:
+
+| Call | Case | Answer | Effect on the invitations |
+|---|---|---|---|
+| [Read] | a filter some invitation matches | the matching invitations, each with its effective status | none (Operation 42, Operation 43, Invariant 12.2, Term filter) |
+| [Read] | a filter no invitation matches, a malformed filter included | an empty answer, never a refusal | none (Operation 43, Operation 44, Term filter) |
 
 Term admitted read: a [Read] call that answers.
 
@@ -631,7 +710,7 @@ Term seam: the atom's I/O (input and output) boundary; the host injects the cloc
 
 Term transition: the atom's evaluation of one call against the invitation records.
 
-Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance, since it compares a call's reading only with an instant an earlier call stamped from the deployment's one clock, whose agreement across nodes the deployment owns (Execution Contract Logic confinement 7 and Execution Contract Logic confinement 18).
+Term now: the deployment's clock reading at the call — a [Now], as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance, since it compares a call's reading only with an instant an earlier call stamped from the deployment's one clock, whose agreement across nodes the deployment owns (Execution Contract Logic confinement 7 and Execution Contract Logic confinement 18).
 
 NOTE: watch the seam citation (Term seam, Term transition).
 
@@ -820,7 +899,7 @@ Term cadences: empty.
 
 Term qualifiers: migrated — rewritten in GRACE lang v0.40 (2026-09-13).
 
-Term terms: invitation, invitation token, token material, token digest, property, reference, database instance, seam, transition, now, resolving write, stored terminal, status, status check, lifespan bounds, default lifespan, window length, expiry bound, window reading, live, lapsed, effective status, acting reference, admitted initiate, admitted accept, admitted decline, admitted revoke, admitted resolving write, admitted read, filter, resolution field, resolution instant, committed version, string input, string cap, matching invitation, redemption, composing pattern.
+Term terms: invitation, invitation token, token material, token digest, property, reference, database instance, inviter reference, invitee reference, context, offered scope, initiation instant, expiry instant, accepting identity reference, acceptance instant, declination instant, revocation instant, revoked by reference, revocation reason, lifespan, reason, seam, transition, now, resolving write, stored terminal, status, status check, lifespan bounds, default lifespan, window length, expiry bound, window reading, live, lapsed, effective status, acting reference, admitted initiate, admitted accept, admitted decline, admitted revoke, admitted resolving write, admitted read, filter, resolution field, resolution instant, committed version, string input, string cap, matching invitation, redemption, composing pattern.
 
 Term cited: malformed, list id, actor id, invitation events, action scope: Shared vocabulary.
 
