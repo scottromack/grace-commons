@@ -47,6 +47,8 @@ Deleted: App answer 11. Change password and sign in with Google are out of the a
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-04 — Final Critique 11, a full round, frozen at 6e5e4946 — foundational count 1, not clean
+  - foundational: 2026-12-04 — Final Critique 11 — finish sign up issues two sessions and the host delivers a token for each, while no rule said which of the two the caller's later calls carry, so one build lands the person signed in and another with the revoked token of the link's session
 - 2026-12-04 — Final Critique 10, a delta round, frozen at 0dbf3c7e — foundational count 2, not clean
   - foundational: 2026-12-04 — Final Critique 10 — the page wrote `malformed` both with and without an input over its cap, so an over-cap input an atom refuses could answer that refusal on the inputs alone in one build and a check's `not-known`, `not-editable` or another input's refusal in a second
   - foundational: 2026-12-04 — Final Critique 10 — App answer 2 and App answer 7 obliged `failed-verification` with no order against App answer 10's `invalid-request`, so a sign in or a finish reset carrying an email or a link token that is no string could answer either
