@@ -27,11 +27,9 @@ The to-do app had no pattern for who a person is to other people, and Scott pass
 
 ### The profiles
 
-Term profile: one person's email and optional user name under the person's actor id — a [Profile Record]; one for each actor id while the profile stands.
+Term profile: one person's email and optional user name under the person's actor id — a [Profile Record].
 
 #### Profile Record
-
-Holds the owner, the email, the user name where one is set, and the creation instant. An actor id that no record carries owner of names no profile, and a destroyed profile's record and every earlier version of it are gone.
 
 Kind: Type
 
@@ -40,17 +38,15 @@ Identity 1: The atom MUST identify a profile by the profile's owner.
 Identity 2: [Find By Email] MUST identify a profile by the profile's email.
 ```
 
-Term owner: the actor id of the person the profile belongs to — an [Owner]; the atom reads nothing in it.
+Term owner: the actor id of the person the profile belongs to — an [Owner].
 
 #### Owner
-
-Set by [Create] from its input (Execution Contract Input 4) and held as supplied (Execution Contract Logic confinement 22): this atom declares no reference, so Execution Contract Logic confinement 13 canonicalizes nothing in it; a composing pattern binds this atom by the actor id the call carries (Term need key).
 
 Kind:       Field
 Field of:   Profile Record
 Projection: actor_id
 
-Term email: the address people know the person by, held as the normalized email — an [Email]; set once by [Create] and never changed.
+Term email: the address people know the person by, held as the normalized email — an [Email].
 
 Term normalized email: an email as the call carries it, with its leading and trailing whitespace taken off (GRACE-lang Term blank) and every letter A to Z made the matching letter a to z; nothing else in it changes.
 
@@ -58,29 +54,25 @@ Term valid emails: the normalized emails that are valid email addresses as the H
 
 #### Email
 
-Set by [Create] from the normalized email; no action changes it (Profile 3), so matching an email is plain equality of code points.
-
 Kind:       Field
 Field of:   Profile Record
 Projection: email
 
-Term user name: the text a person may give to be called by — a [User Name]; held with its leading and trailing whitespace taken off (GRACE-lang Term blank) and otherwise as supplied, compared with another user name code point for code point and never normalized (so Operation 11 and Operation 13 tell a changed user name from the one held by its code points alone); never unique and never a key.
+Term user name: the text a person may give to be called by — a [User Name]; held with its leading and trailing whitespace taken off (GRACE-lang Term blank) and otherwise as supplied, compared with another user name code point for code point and never normalized.
 
 Term trimmed user name: a user name as the call carries it, with its leading and trailing whitespace taken off (GRACE-lang Term blank).
 
 #### User Name
 
-Set by [Create] where the call carries one and by [Set User Name], and cleared by [Set User Name]; two profiles may carry one user name.
-
 Kind:       Field
 Field of:   Profile Record
 Projection: user_name
 
+NOTE: no rule asks a user name to be unique, and none identifies a profile by it (Identity 1, Identity 2).
+
 Term creation instant: the instant a profile was made, the now [Create] read (Execution Contract Logic confinement 11) — a [Creation Instant].
 
 #### Creation Instant
-
-Stamped by [Create] from the injected now; no action changes it.
 
 Kind:       Field
 Field of:   Profile Record
@@ -127,16 +119,12 @@ The case space, and the rule that owns each case:
 
 #### Invalid Actor
 
-The refusal of a blank actor id (Operation 1).
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Rejection
 Projection: invalid-actor
 
 #### Invalid Email
-
-The refusal of an email that, normalized, is no valid email or runs over the email cap, a blank one included (Operation 2).
 
 Kind:       Member
 Member of:  the action rejection
@@ -145,16 +133,12 @@ Projection: invalid-email
 
 #### Invalid User Name
 
-The refusal of a user name that, trimmed, runs over the user name cap (Operation 3).
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Rejection
 Projection: invalid-user-name
 
 #### Invalid Request
-
-The refusal a writing action answers when an input is malformed, as no string where the input has no declared type (Execution Contract Input 1, Input 3).
 
 Kind:       Member
 Member of:  the action rejection
@@ -163,16 +147,12 @@ Projection: invalid-request
 
 #### Storage Failure
 
-The refusal a writing action answers when the database refuses its write after every precondition passes: the Execution Contract's Step 3 failure (Execution Contract Read 4).
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Rejection
 Projection: storage-failure
 
 ### Create
-
-Makes a person's profile from an actor id, an email and, where the call carries one, a user name. Answers ok.
 
 Kind: Operation
 
@@ -205,8 +185,6 @@ Operation 9: [Create] MUST answer ok.
 
 #### Profile Exists
 
-The refusal of a create for an actor id a profile already carries as its owner (Operation 4).
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Rejection
@@ -214,16 +192,12 @@ Projection: profile-exists
 
 #### Email Taken
 
-The refusal of a create for an email that, normalized, a profile already carries (Operation 5).
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Rejection
 Projection: email-taken
 
 ### Set User Name
-
-Sets, changes or clears the user name of one profile: a user name blank once trimmed clears it. A call that would leave the user name as it stands writes nothing. Answers ok.
 
 Kind: Operation
 
@@ -255,16 +229,12 @@ Operation 23: IF the trimmed user name EQUALS blank AND the profile carries no u
 
 #### Unknown Profile
 
-The refusal of a user name for an actor id no profile carries as its owner (Operation 10).
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Rejection
 Projection: unknown-profile
 
 ### Read Profile
-
-Answers one person's profile by actor id, or none; changes nothing. An actor id no profile carries answers none, a blank one or one that is no string included.
 
 Kind: Operation
 
@@ -285,8 +255,6 @@ Operation 17: [Read Profile] MUST NOT write.
 | [Read Profile] | no profile carries the actor id, a blank or non-string one included, or the profile was destroyed | [None] | none (Operation 16, Operation 17, Profile 6) |
 
 ### Find By Email
-
-Answers the profile an email names, or none; changes nothing. The email the call carries is normalized before the email cap is counted and before it is compared, so a pasted address with spaces or uppercase letters A to Z finds the profile; an email that is no string, or that normalizes to no valid email, answers none.
 
 Kind: Operation
 
@@ -310,8 +278,6 @@ Operation 20: [Find By Email] MUST NOT write.
 
 #### Found
 
-The answer [Read Profile] and [Find By Email] give when a profile carries the actor id or the normalized email: the profile's fields each read names, and its display name (Operation 15, Operation 18); a user name the profile does not carry is carried as blank (GRACE-lang Term blank).
-
 Kind:       Member
 Member of:  the Read Profile answer and the Find By Email answer
 Role:       Outcome
@@ -319,16 +285,12 @@ Projection: found
 
 #### None
 
-The answer [Read Profile] and [Find By Email] give when no profile carries the actor id or the normalized email, and for a profile that was destroyed (Operation 16, Operation 19, Profile 6), and the answer [Destroy] gives when no profile carries the actor id (Operation 24); it carries nothing, and it is no rejection.
-
 Kind:       Member
 Member of:  the Read Profile answer, the Find By Email answer and the Destroy answer
 Role:       Outcome
 Projection: none
 
 ### Destroy
-
-Takes a person's profile out whole: the profile and every earlier version of it are erased (Execution Contract Database 5), which no action undoes (Execution Contract Undo 1). Its email is then free, and the person may start over with a new profile. An actor id no profile carries is left as it is, since an earlier call may already have destroyed it. Answers destroyed, or none.
 
 Kind: Operation
 
@@ -344,6 +306,8 @@ Operation 22: IF no profile carries the actor id as the profile's owner THEN [De
 Operation 24: IF no profile carries the actor id as the profile's owner THEN [Destroy] MUST answer none.
 ```
 
+NOTE: why Operation 22 — an earlier call may already have destroyed the profile.
+
 | Call | Case | Answer | Effect on the profiles |
 |---|---|---|---|
 | [Destroy] | the profile exists | [Destroyed], the actor id | the profile and every earlier version of it are erased (Profile 6, Operation 21) |
@@ -352,8 +316,6 @@ Operation 24: IF no profile carries the actor id as the profile's owner THEN [De
 - `destroy("a1")` — answers destroyed, a1: `read_profile("a1")` and `find_by_email("ana@example.com")` are answered none, and `create("a4", "ana@example.com")` answers ok.
 
 #### Destroyed
-
-The answer [Destroy] gives when it erased a profile: the actor id that was the profile's owner (Operation 21).
 
 Kind:       Member
 Member of:  the Destroy answer
