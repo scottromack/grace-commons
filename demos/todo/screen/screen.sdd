@@ -41,6 +41,7 @@ References:
 Depends on:
   ../app/app.ts
   ../app/host.ts
+  ../app/mail.ts
   ../store/runner.ts
 
 Exposes:
@@ -97,6 +98,8 @@ Must:
   Give the controls `touch-action: manipulation`.
   Link a web app manifest: name, icons, start address, a standalone window, colours from INKs.
   Follow the system's light or dark setting.
+  Serve, from serve.ts, on the store `GRACE_STORE` names (memory by default; `xtdb` at `XTDB_HOST` and `XTDB_PORT`), handing each emailed link to the mail transport (../app/mail.ts), which sends it where SMTP is set and prints it where not.
+  Where `APP_ORIGIN` is set, begin every emailed link with it and never with the address a request names, and where it is `https`, mark the session's cookie Secure.
 
 Must not:
   Use React.
@@ -106,5 +109,4 @@ Must not:
   Push, stream, poll or open a socket.
   Hold a removed task's Undo on a clock, or show it in a reply other than the delete's.
   Pull a person back to the page a call was made from.
-  Send real mail: the deployment's transport does; serve.ts's prints the link.
   Make up a person, an account or a password inside the app: serve.ts's demo person (GRACE_DEMO) is made through the app's own actions, as a test's own setup makes one.

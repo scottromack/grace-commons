@@ -1,0 +1,21 @@
+# XTDB for the to-do app on Fly (todo.sdd): one machine, always on, its log and storage on a volume, reachable only on
+# Fly's private network as grace-todo-xtdb.internal:5432 (no public service). The heap and direct memory are
+# store/xtdb.sh's, inside a 2 GB machine.
+
+app = 'grace-todo-xtdb'
+primary_region = 'dfw'
+
+[build]
+  dockerfile = 'xtdb.Dockerfile'
+
+[env]
+  JDK_JAVA_OPTIONS = '-Xmx768m -XX:MaxDirectMemorySize=512m'
+
+[[mounts]]
+  source = 'xtdb_data'
+  destination = '/var/lib/xtdb'
+
+[[vm]]
+  memory = '2gb'
+  cpu_kind = 'shared'
+  cpus = 1

@@ -28,7 +28,7 @@ import * as noteService from "../notification/gen/notification_service.js";
 import * as noteStore from "../notification/gen/notification_store.js";
 import * as actorService from "../actor-identity/gen/actor_identity_service.js";
 import * as actorStore from "../actor-identity/gen/actor_identity_store.js";
-import { drawLinkToken, linkMaterial, registerSeam, verifySeam, type Mail } from "./host.js";
+import { drawLinkToken, linkMaterial, registerPasswordSeam, registerSeam, verifyPasswordSeam, verifySeam, type Mail } from "./host.js";
 
 const atom = (service: any, st: any, journal: string): Atom =>
   ({ service, table: st.table, plans: st.plans, rt, journal, ...(st.tables ? { tables: st.tables } : {}) });
@@ -151,13 +151,13 @@ const SKIP: Record<string, (c: Ctx, i: number) => boolean> = {
 // AI-built: what the host supplies at the seam for one call (Credential's derivation and check functions, host.ts).
 // Form that replaces it: the deployment's derivation registry read at the seam (App permission 14).
 const SEAM: Record<string, (c: Ctx, i: number) => Record<string, unknown> | undefined> = {
-  "sign in": (c, i) => (i === 1 ? verifySeam(c.input["password"]) : undefined),
+  "sign in": (c, i) => (i === 1 ? verifyPasswordSeam(String(c.input["password"])) : undefined),
   "request sign up": (c, i) => (i === 2 ? registerSeam(linkMaterial(c.token!, normal(c.input["email"]))) : undefined),
   "finish sign up": (c, i) => (i === 0 ? verifySeam(linkMaterial(String(c.input["link token"]), normal(c.input["email"])))
-    : i === 4 ? registerSeam(String(c.input["password"])) : i === 5 ? verifySeam(String(c.input["password"])) : undefined),
+    : i === 4 ? registerPasswordSeam(String(c.input["password"])) : i === 5 ? verifyPasswordSeam(String(c.input["password"])) : undefined),
   "request reset": (c, i) => (i === 3 ? registerSeam(linkMaterial(c.token!, normal(c.input["email"]))) : undefined),
   "finish reset": (c, i) => (i === 0 ? verifySeam(linkMaterial(String(c.input["link token"]), normal(c.input["email"])))
-    : i === 4 || i === 5 ? registerSeam(String(c.input["new password"])) : undefined),
+    : i === 4 || i === 5 ? registerPasswordSeam(String(c.input["new password"])) : undefined),
 };
 // AI-built: the action's own checks before its calls (App answer 8, 22, 23) and after a call (App answer 2, 7, 13, 14;
 // App check 4, 9). Form that replaces them: a refuse-where on the call's input, and on a call's answer (the resolver

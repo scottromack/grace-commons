@@ -1,0 +1,29 @@
+# The to-do app on Fly (todo.sdd): the pages on Bun, holding no state; they may stop when idle and start on a request.
+# The store is XTDB on grace-todo-xtdb (fly.xtdb.toml), on Fly's private network. SMTP_PASS is a Fly secret, never here.
+
+app = 'grace-todo'
+primary_region = 'dfw'
+
+[build]
+
+[env]
+  APP_ORIGIN = 'https://grace-todo.fly.dev'
+  XTDB_HOST = 'grace-todo-xtdb.internal'
+  XTDB_PORT = '5432'
+  SMTP_HOST = 'smtp.resend.com'
+  SMTP_PORT = '465'
+  SMTP_SECURE = 'true'
+  SMTP_USER = 'resend'
+  SMTP_FROM = 'Grace To-do <todo@mail.gracecommons.dev>'
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = 'stop'
+  auto_start_machines = true
+  min_machines_running = 0
+
+[[vm]]
+  memory = '512mb'
+  cpu_kind = 'shared'
+  cpus = 1

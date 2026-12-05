@@ -227,12 +227,12 @@ test("delete list answers List's Delete List's answer, with tasks or with none (
 // The second slice: the sign-in actions (sign in, request sign up). A person is seeded through the atoms' own actions
 // in the test's setup (Actor Identity's Mint Actor Id, Profile's Create, Credential's Register of a password), as the
 // finish sign up row makes one; no person or password is made up inside the app.
-import { registerSeam } from "./host.js";
+import { registerPasswordSeam } from "./host.js";
 const seedPerson = async (s: Store, email: string, password: string): Promise<string> => {
   const out: any = await runApp(s, deps(), async (call) => {
     const actor = await call(ATOMS["Actor Identity"], "mintActorId", []);
     await call(ATOMS.Profile, "create", [actor, email, ""]);
-    await call(ATOMS.Credential, "register", [actor, password, "password", ""], { seam: registerSeam(password) });
+    await call(ATOMS.Credential, "register", [actor, password, "password", ""], { seam: registerPasswordSeam(password) });
     return actor;
   }, []);
   assert.equal(out.tag, "right", JSON.stringify(out));
@@ -390,4 +390,15 @@ test("Job 6: a password under 15 code points is refused password-too-short where
   // a used or wrong link with a short password answers password-too-short, decided on the inputs before the Verify
   assert.equal(refused(await act(s, deps(), "finish reset", null, { ...rb, "new password": "short" })), "passwordTooShort");
   assert.equal(refused(await act(s, deps(), "finish reset", null, { ...rb, "new password": "fifteen chars!!" })), "failedVerification");
+});
+
+test("a password's verifier is salted scrypt, a link's SHA-256 (App permission 14; app.sdd)", async () => {
+  const { checkPassword, derive, derivePassword } = await import("./host.js");
+  const a = derivePassword("correct horse battery staple"), b = derivePassword("correct horse battery staple");
+  assert.match(a, /^scrypt\$32768\$8\$3\$[A-Za-z0-9_-]{22}\$[A-Za-z0-9_-]{43}$/);
+  assert.notEqual(a, b);   // a fresh salt each time
+  assert.ok(checkPassword("correct horse battery staple", a) && checkPassword("correct horse battery staple", b));
+  assert.ok(!checkPassword("correct horse battery stapler", a));
+  assert.ok(!checkPassword("correct horse battery staple", derive("correct horse battery staple")));   // not of the form
+  assert.match(derive("t\nann@example.com"), /^[0-9a-f]{64}$/);
 });

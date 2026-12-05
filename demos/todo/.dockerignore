@@ -1,0 +1,6 @@
+node_modules
+screen/screen.built.css
+Dockerfile
+xtdb.Dockerfile
+fly.toml
+fly.xtdb.toml

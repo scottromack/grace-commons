@@ -5,7 +5,7 @@
   "description": "The render of the shared to-do list (todo.sdd); the atoms' code is lowered by form (tools/grace), and runs through the store contract (store/) on memory or XTDB.",
   "scripts": {
     "test": "npm run test:pure && npm run test:memory && bash store/xtdb.sh run npm run test:xtdb",
-    "test:pure": "tsx --test task/task.test.ts list/list.test.ts event-log/event-log.test.ts ordering/ordering.test.ts permissions/permissions.test.ts session/session.test.ts actor-identity/actor-identity.test.ts profile/profile.test.ts credential/credential.test.ts notification/notification.test.ts assignment/assignment.test.ts invitation/invitation.test.ts erasure-tombstone/erasure-tombstone.test.ts screen/screen.test.tsx screen/morph.test.tsx",
+    "test:pure": "tsx --test app/mail.test.ts task/task.test.ts list/list.test.ts event-log/event-log.test.ts ordering/ordering.test.ts permissions/permissions.test.ts session/session.test.ts actor-identity/actor-identity.test.ts profile/profile.test.ts credential/credential.test.ts notification/notification.test.ts assignment/assignment.test.ts invitation/invitation.test.ts erasure-tombstone/erasure-tombstone.test.ts screen/screen.test.tsx screen/morph.test.tsx",
     "test:memory": "GRACE_STORE=memory tsx --import ./store/swap.mjs --test --test-concurrency=1 task/task.test.ts list/list.test.ts event-log/event-log.test.ts ordering/ordering.test.ts permissions/permissions.test.ts session/session.test.ts actor-identity/actor-identity.test.ts profile/profile.test.ts credential/credential.test.ts notification/notification.test.ts assignment/assignment.test.ts invitation/invitation.test.ts erasure-tombstone/erasure-tombstone.test.ts store/store.test.ts store/runner.test.ts store/app-runner.test.ts app/app.test.ts store/proof/prove.test.ts",
     "test:xtdb": "GRACE_STORE=xtdb tsx --import ./store/swap.mjs --test --test-concurrency=1 task/task.test.ts list/list.test.ts event-log/event-log.test.ts ordering/ordering.test.ts permissions/permissions.test.ts session/session.test.ts actor-identity/actor-identity.test.ts profile/profile.test.ts credential/credential.test.ts notification/notification.test.ts assignment/assignment.test.ts invitation/invitation.test.ts erasure-tombstone/erasure-tombstone.test.ts store/store.test.ts store/runner.test.ts store/app-runner.test.ts app/app.test.ts store/proof/prove.test.ts",
     "screen:css": "tailwindcss -i screen/screen.css -o screen/screen.built.css --minify",
@@ -16,6 +16,7 @@
     "fixi-js": "0.9.4",
     "hono": "4.13.23",
     "hydra-kernel": "0.18.1",
+    "nodemailer": "10.6.1",
     "postgres": "4.1.1"
   },
   "devDependencies": {

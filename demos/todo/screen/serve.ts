@@ -1,8 +1,10 @@
-// ai-built: the to-do app's pages served on Bun (screen.sdd), on the store GRACE_STORE names (memory by default). The
-// local deployment's mail transport prints each emailed link to this console: no mail is sent from here. With
-// GRACE_DEMO set (`npm run screen` sets it), a demo person is made through the app's own actions (request sign up,
-// finish sign up, make list, add task), as a test's own setup makes one, so the pages have something to show; the
-// address and password are printed. `npm run screen`.
+// ai-built: the to-do app's pages served on Bun (screen.sdd), on the store GRACE_STORE names (memory by default; xtdb
+// at XTDB_HOST and XTDB_PORT). Each emailed link goes to the mail transport (../app/mail.ts), which sends it where SMTP
+// is set and prints it to this console where not. APP_ORIGIN, where set, begins every emailed link, never the address
+// a request names, and an https one marks the session's cookie Secure. With GRACE_DEMO set (`npm run screen` sets it),
+// a demo person is made through the app's own actions (request sign up, finish sign up, make list, add task), as a
+// test's own setup makes one, so the pages have something to show; the address and password are printed. `npm run
+// screen` locally; the Dockerfile runs it on Fly with GRACE_STORE=xtdb and no GRACE_DEMO.
 import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
@@ -11,10 +13,13 @@ import { XtdbStore } from "../store/xtdb.js";
 import type { Deps } from "../store/runner.js";
 import { act, TABLES } from "../app/app.js";
 import type { Mail } from "../app/host.js";
+import { mailer } from "../app/mail.js";
 import { screen } from "./screen.js";
 
 const here = (f: string) => fileURLToPath(new URL(f, import.meta.url));
-const store = process.env.GRACE_STORE === "xtdb" ? new XtdbStore({ port: Number(process.env.XTDB_PORT ?? 5432) }) : new MemoryStore();
+const store = process.env.GRACE_STORE === "xtdb"
+  ? new XtdbStore({ host: process.env.XTDB_HOST || undefined, port: Number(process.env.XTDB_PORT ?? 5432) })
+  : new MemoryStore();
 const deps = (): Deps => ({ clock: () => new Date().toISOString(), id: () => randomUUID() });
 for (const t of TABLES) await store.declare(t);
 const port = Number(process.env.PORT ?? 3000);
@@ -40,7 +45,11 @@ if (process.env.GRACE_DEMO) {
   }
 }
 
-const app = screen({ store, deps, mail: (m, url) => console.log(`[mail to ${m.email}] your ${m.kind}: ${url}`) });
+const origin = process.env.APP_ORIGIN ? new URL(process.env.APP_ORIGIN).origin : undefined;
+/** The link with the deployment's own origin in place of the one the request named. */
+const at = (url: string) => (origin ? origin + url.slice(new URL(url).origin.length) : url);
+const send = mailer();
+const app = screen({ store, deps, mail: (m, url) => { void send(m, at(url)); }, secure: origin?.startsWith("https:") });
 const files: Record<string, [string, string]> = {
   "/screen.css": ["./screen.built.css", "text/css"],
   "/guard.js": ["./guard.js", "text/javascript"],
@@ -55,5 +64,5 @@ for (const [path, [file, type]] of Object.entries(files)) {
   const body = readFileSync(here(file));
   app.get(path, (c) => c.body(body, 200, { "content-type": type, "cache-control": "max-age=3600" }));
 }
-console.log(`the to-do app: http://localhost:${port}/`);
+console.log(`the to-do app: ${origin ?? `http://localhost:${port}`}/`);
 export default { port, fetch: app.fetch };

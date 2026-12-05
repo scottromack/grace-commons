@@ -15,6 +15,19 @@ Purpose:
 Structure:
   ./.grace/
   ./CORNERS.md
+  ./Dockerfile: the app's image, the pages on Bun
+  ./fly.toml: the app on Fly, `grace-todo`
+  ./xtdb.Dockerfile: XTDB's published image, as Fly's volume needs it
+  ./fly.xtdb.toml: XTDB on Fly, `grace-todo-xtdb`
+
+Owns:
+  ./Dockerfile
+  ./.dockerignore
+  ./fly.toml
+  ./xtdb.Dockerfile
+  ./fly.xtdb.toml
+  ./package.json
+  ./package-lock.json
 
 References:
   ./.grace/todo.idd
@@ -26,8 +39,9 @@ Must:
   # Output stack.
   The code is lowered from the grammar tree through Hydra by form; a piece whose form has no lowering yet is AI-built under its contract and counted in CORNERS.md; the tests are generated from the trees.
   # Scott, 2026-11-20; the 1.0 path of 2026-11-25.
-  The app is hosted on Fly.
-  # Scott, 2026-10-20; Unikraft after 1.0 (2026-11-23).
+  The app is hosted on Fly in `dfw` as two apps: `grace-todo`, the pages on Bun, holding no state, which may stop when idle and start on a request; and `grace-todo-xtdb`, XTDB on one machine always on, its data on a Fly volume, reached only on Fly's private network at `grace-todo-xtdb.internal`.
+  # Scott, 2026-10-20; Unikraft after 1.0 (2026-11-23); 2026-12-04 8:40 PM and 2026-12-05 12:24 PM Central ("hosting is fly"); assets/design/stack.md.
+  Keep every secret out of the files: `SMTP_PASS` is a Fly secret.
   # UX.
   The user interface is built on shadcn/ui and its documented theme setup (ThemeProvider, defaultTheme system); dark mode follows the system preference.
   # Scott, 2026-11-25 9:25 AM Central; 2026-11-28 10:14 AM Central (shadcn/ui's own dark mode, INKs not required in this render) and 10:22 AM Central (its ThemeProvider setup).
