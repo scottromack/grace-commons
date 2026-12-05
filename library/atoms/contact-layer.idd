@@ -134,23 +134,23 @@ NOTE: the mechanism of Layout 11 and Layout 20, in the release of `shadcn/ui` th
 
 | Event | Outcome | Rules |
 |---|---|---|
-| The person opens a path the page map holds, by typing it or by a link | The page at the path, the page's read called with the link values, a new showing | Operation 1, Operation 3, Operation 27, Term link values |
+| The person opens a path the page map holds, by typing it or by a link, a move by the browser's back or forward aside | The page at the path, the page's read, where the page has a read, called with the link values, a new showing | Operation 1, Operation 3, Operation 27, Term link values |
 | The person opens a path at which the page map holds no page | The screen Operation 2 shows, with the message of not-found and a link to the first page | Operation 2, Message 9 |
-| The read [Open Page] calls answers a refusal or state-unavailable while the showing of the page stands | The same page, with the refusal's message or the message of state-unavailable in the main region | Operation 4, Operation 9 |
-| The success of an action placed on the page of a read, while the showing of the page the action was called from stands | The page of the read, the read called again with the inputs of the read's last call for that showing; drawn again in place where script runs, a new showing where none runs | Page map 7, Page map 21, Page map 22, Page map 23, Operation 42 |
-| The success, with an arrived record, of an action with a page of the action's own, a signed-out action that starts no session aside, while the showing of the page the action was called from stands | The page of the nearest read of the arrived records, a new showing | Page map 8, Operation 86 |
-| The success, with no arrived record, of an action with a page of the action's own, a signed-out action that starts no session aside, while the showing of the page the action was called from stands | The first page, with the first page's read, where the first page has a read, called with EVERY input of the read left blank, a new showing | Term first page, Operation 86 |
-| The success of a signed-out action that starts no session, while the showing of the page the action was called from stands | The action's own page, with the action's done notice in the main region of the layout above the action's form, a new showing | Term done notice, Operation 86 |
-| The header action's success, while the showing of the page the header action was called from stands | The first page, with the first page's read, where the first page has a read, called with EVERY input of the read left blank, a new showing | Term header action, Term first page, Operation 86 |
-| A read the render calls after a success answers a refusal or state-unavailable, while the showing of the page the read was called for stands | The page the render shows for the success, with the refusal's message or the message of state-unavailable after a success at the top of the main region | Page map 12, Page map 13 |
-| An action called from the page answers a message answer, while the showing of the page the action was called from stands | The same page, with the message beside the form that called the action, or at the top of the main region; in the same showing where script runs, a new showing where none runs | Message 4, Message 10, Message 23, Message 28, Operation 64, Operation 65 |
+| The read [Open Page] calls answers a refusal or state-unavailable while the showing of the page stands, a superseded answer aside | The same page, with the refusal's message or the message of state-unavailable in the main region | Operation 4, Operation 9, Operation 50 |
+| The success of an action placed on the page of a read, while the showing of the page the action was called from stands, a left call aside | The page of the read, the read called again with the inputs of the read's last call for that showing; drawn again in place where script runs, a new showing where none runs | Page map 7, Page map 21, Page map 22, Page map 23, Operation 42 |
+| The success, with an arrived record, of an action with a page of the action's own, a signed-out action that starts no session aside, while the showing of the page the action was called from stands, a left call aside | The page of the nearest read of the arrived records, a new showing | Page map 8, Operation 86 |
+| The success, with no arrived record, of an action with a page of the action's own, a signed-out action that starts no session aside, while the showing of the page the action was called from stands, a left call aside | The first page, with the first page's read, where the first page has a read, called with EVERY input of the read left blank, a new showing | Term first page, Operation 86 |
+| The success of a signed-out action that starts no session, while the showing of the page the action was called from stands, a left call aside | The action's own page, with the action's done notice in the main region of the layout above the action's form, a new showing | Term done notice, Operation 86 |
+| The header action's success, while the showing of the page the header action was called from stands, a left call aside | The first page, with the first page's read, where the first page has a read, called with EVERY input of the read left blank, a new showing | Term header action, Term first page, Operation 86 |
+| A read the render calls after a success answers a refusal or state-unavailable, while the showing of the page the read was called for stands, a superseded answer aside | The page the render shows for the success, with the refusal's message or the message of state-unavailable after a success at the top of the main region | Page map 12, Page map 13, Operation 50 |
+| An action called from the page, a read aside, answers a message answer, while the showing of the page the action was called from stands | The same page, with the message beside the form that called the action, or at the top of the main region; in the same showing where script runs, a new showing where none runs | Message 4, Message 10, Message 23, Message 28, Operation 64, Operation 65 |
 | A warned tap, or a tap of a confirm step's cancel control | The same page, with the confirm step shown or taken away, in the same showing | Operation 28, Operation 32, Operation 38, Term showing |
-| A control of the page calls the page's read, Dropped Connection's check again control aside | The same page, with the read's answer; in the same showing where script runs, a new showing where none runs | Operation 51, Operation 62 |
-| A tap of Dropped Connection's check again control | The same page, read anew, a new showing | Operation 80 |
+| A control of the page calls the page's read, Dropped Connection's check again control aside, an answer that comes once the showing of the page the control was tapped in has ended aside, a superseded answer aside | The same page, with the read's answer; in the same showing where script runs, a new showing where none runs | Operation 51, Operation 62, Operation 41, Operation 50, Message 10 |
+| A tap of Dropped Connection's check again control, a read answer that comes once the person has opened another page aside | The same page, read anew, a new showing | Operation 80, Operation 41 |
 | A call of an action the page does not place | The page the action was called from, with no call | Operation 8, Operation 11 |
 | The answer of a left call, or any answer that comes once the showing of the page the call was made from has ended | Nothing for the call: no page and no message; the page the person opened stands | Operation 41, Page map 20, Term left call |
-| The person reaches a page by the browser's back or forward | The page at the address, the page's read called with the address's link values, a new showing | Operation 73, Term link values |
-| A full load: a reload of the address the browser holds | The page at the address, the page's read called and no other action, a new showing | Operation 87, Term reload |
+| The person reaches a page by the browser's back or forward | The page at the address, the page's read, where the page has a read, called with the address's link values, a new showing | Operation 73, Term link values |
+| A full load: a reload of the address the browser holds | The page at the address, the page's read, where the page has a read, called with the address's link values and no other action, a new showing | Operation 87, Term reload, Term link values |
 
 <details markdown="block">
 <summary>WHY</summary>
@@ -163,9 +163,9 @@ The table closes how a page comes to be shown, as the page state table closed wh
 
   Term page path: the path a page answers at. *Default:* the name of the page's read or action, lower case, its words joined by hyphens, after a slash (`/read-list`).
 
-  Term reload: of an address the browser holds, the person's browser asking the render for that address again, with no tap of an action control of the page.
+  Term reload: of an address the browser holds, the person's browser asking the render for that address again, with no tap of an action control of the page, no path the person types, no link the person follows and no move by the browser's back or forward.
 
-  Term link values: of a page opened by a link, the values the link the person followed carries, each named for an input of the page's read or of an action the page places; a person who types the path carries none. A page the person reaches by the browser's back or forward counts as opened by a link carrying the values the address the browser asks the page at holds (Operation 73).
+  Term link values: of a page opened by a link, the values the link the person followed carries, each named for an input of the page's read or of an action the page places; a person who types the path carries none. A page the person reaches by the browser's back or forward counts as opened by a link carrying the values the address the browser asks the page at holds (Operation 73). The link values of a reload are the values the address the browser holds carries.
 
   Term read: an action of the app that commits nothing and answers records, such as the to-do app's read list.
 
@@ -240,7 +240,7 @@ The table closes how a page comes to be shown, as the page state table closed wh
   Copy 15: The gate MUST flag a copy under which the page map gives ONE path to two pages (Page map 18).
   Copy 16: The gate MUST flag a copy under which the message table names ONE action in two rows of ONE refusal (Message 24).
   Copy 17: The gate MUST flag a copy of an app that holds a second copy of this atom (Copy 5).
-  Copy 18: The gate MUST flag a copy under which an action of the app's Actions table falls under no row of the showing table for the action's success, or under which a message answer an action of the app can answer falls under no row of the showing table (Page map 24, Page map 25, Term message answer, Term showing table).
+  Copy 18: The gate MUST flag a copy under which an action of the app's Actions table, a read aside, falls under no row of the showing table for the action's success, or under which a message answer an action of the app can answer falls under no row of the showing table (Page map 24, Page map 25, Term message answer, Term showing table).
   NOTE: a flow's hints, the form a flow takes once a flow is defined, are forthcoming; they stand with the app's copy and change as the app needs.
   ```
   Term message handling: the copy's message table, default message AND done notices, the three places the copy words what the render shows a person after a call.
@@ -759,7 +759,7 @@ Term terms: element, grid, digest, layout, layouts, default layout, page map, sh
 
 ## Status
 
-`done — 2026-12-05` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -767,9 +767,12 @@ Term terms: element, grid, digest, layout, layouts, default layout, page map, sh
 </summary>
 
 ```
-status: done — 2026-12-05
+status: doing
 formal: pending — no model; the proof of record is Rocq against the generated code
-last gate: 2026-12-05 — Final Critique 48, a delta round, frozen at 7cd780cb — foundational count 0, clean
+last gate: 2026-12-05 — Final Critique 49, a delta round, frozen at 0c2d2241 — foundational count 3, not clean
+foundational: 2026-12-05 — Final Critique 49 — rows of the showing table, which Page map 24 obliges, set aside no superseded answer, left call or ended showing, so one build showed a stale refusal over a newer read and another showed nothing; cured in the rows
+foundational: 2026-12-05 — Final Critique 49 — no row names a read's success, so one gate under Copy 18 flagged every app that has a read and another passed it; cured by setting reads aside
+foundational: 2026-12-05 — Final Critique 49 — the full-load row calls no action on any reload, and with no script a reload of a refused or failed call's page sends the form again, which the render cannot tell from a tap; not cured, a design question asked of Scott under Needs Scott
 retired labels: 50, listed in [the history](contact-layer.hist.md)
 open: none
 ```

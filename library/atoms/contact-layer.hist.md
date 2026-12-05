@@ -125,6 +125,7 @@ Deleted: Non-goal 8. Dropped Connection Non-goal 3 owns it.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-05 — Final Critique 48, a delta round, frozen at 7cd780cb — foundational count 0, clean
 - 2026-12-05 — Final Critique 47, a delta round, frozen at d10461ba — foundational count 2, not clean
   - foundational: 2026-12-05 — Final Critique 47 — the address a success sends the browser to was to carry EVERY input the page's read is called with, the call's session among them, so one build put the session token in the address and another left it out; cured by Operation 86 and Check 83
   - foundational: 2026-12-05 — Final Critique 47 — a reload of that address was to call no action while Operation 3 calls the page's read, itself an action, so one build drew the reload from a kept copy and another called the read and failed Check 83; cured by Operation 87 and Check 85
