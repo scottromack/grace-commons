@@ -438,7 +438,7 @@ Term cited: list id: Shared vocabulary.
 
 ```
 status: done — 2026-11-25
-formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Lean replaces the model layer
+formal: pending — no model; the proof of record is Rocq against the generated code
 last gate: 2026-12-02 — Final Critique 8, a delta round, frozen at be4a29e0 — foundational count 0, clean
 
 retired labels: 1, listed in [the history](ordering.hist.md)

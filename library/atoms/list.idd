@@ -430,7 +430,7 @@ Term cited: list id, actor id: Shared vocabulary.
 
 ```
 status: done — 2026-12-01
-formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Lean replaces the model layer
+formal: pending — no model; the proof of record is Rocq against the generated code; 20 theorems proved, over 16 of its rules, against the code Hydra's coder printed (demos/todo/list/proof)
 last gate: 2026-12-01 — Final Critique 7, a delta round, frozen at 3c9484c2 — foundational count 0, clean
 
 retired labels: 4, listed in [the history](list.hist.md)

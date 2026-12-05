@@ -739,7 +739,7 @@ Term terms: element, grid, digest, layout, layouts, default layout, page map, pa
 
 ```
 status: doing
-formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Lean replaces the model layer
+formal: pending — no model; the proof of record is Rocq against the generated code
 last gate: 2026-12-05 — Final Critique 47, a delta round, frozen at d10461ba — foundational count 2, not clean
 foundational: 2026-12-05 — Final Critique 47 — the address a success sends the browser to was to carry EVERY input the page's read is called with, the call's session among them, so one build put the session token in the address and another left it out; cured by Operation 86 and Check 83
 foundational: 2026-12-05 — Final Critique 47 — a reload of that address was to call no action while Operation 3 calls the page's read, itself an action, so one build drew the reload from a kept copy and another called the read and failed Check 83; cured by Operation 87 and Check 85

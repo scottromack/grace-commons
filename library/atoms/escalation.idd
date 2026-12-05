@@ -317,7 +317,7 @@ Term terms: (named expressions, each declared where it is used) worst closure, e
 
 ```
 status: done — 2026-11-30
-formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Lean replaces the model layer
+formal: pending — no model; the proof of record is Rocq against the generated code
 last gate: 2026-11-30 — Final Critique 9, a delta round, frozen at 8b05d62d — foundational count 0, clean
 retired labels: 0
 open: none

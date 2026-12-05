@@ -884,7 +884,7 @@ Term cited: malformed: Shared vocabulary.
 
 ```
 status: done — 2026-11-30
-formal: verified — capability.als + 12 twins (the static data model, 2026-06-23; coverage 2026-11-10, unit formal: more coverage for the yes votes); capability.tla + 12 twins (across steps: Invariant 1.1, 2.1, 2.3, 2.5, 4.4, 6.1, 7.1 through 7.3, 9, 10, 11.2, 12.1 and 13.3, Operation 31 and 71, and the two entailed properties, a zero counter only in redeemed and a revoked capability's counter above zero, over every sequence of calls as the clock moves), 2026-11-11; model redraw deferred to Lean: the capability models, Identity 1, 6, 7 and 14 through 17, State 2, 16 and 17, Invariant 1.1 and 12, Operation 72 through 74 and 79, 2026-11-26
+formal: verified — capability.als + 12 twins (the static data model, 2026-06-23; coverage 2026-11-10, unit formal: more coverage for the yes votes); capability.tla + 12 twins (across steps: Invariant 1.1, 2.1, 2.3, 2.5, 4.4, 6.1, 7.1 through 7.3, 9, 10, 11.2, 12.1 and 13.3, Operation 31 and 71, and the two entailed properties, a zero counter only in redeemed and a revoked capability's counter above zero, over every sequence of calls as the clock moves), 2026-11-11; model redraw deferred to Rocq: the capability models, Identity 1, 6, 7 and 14 through 17, State 2, 16 and 17, Invariant 1.1 and 12, Operation 72 through 74 and 79, 2026-11-26
 last gate: 2026-11-30 — Final Critique 24, a delta round, frozen at 6692e153 — foundational count 0, clean
 
 retired labels: 68, listed in [the history](capability.hist.md)
