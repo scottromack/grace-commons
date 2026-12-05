@@ -162,6 +162,12 @@ v0.34 (2026-09-11): labels are words — the name of the heading a rule sits und
 NOTE:
 v0.27–v0.33, the council's reads and the labels before v0.34 are archived in git history (`git log -- GRACE-lang.md`, last commit before the relabel `e80fd21`).
 
+## Left the Watch list at the events record content unit, 2026-12-05
+
+The mayor stated it once at five in its owner, spec-format.md (what an atom's Needs section says), in the maintenance window, under settle.md *Repeats* and the maintainer's 2026-11-03 17:15Z ruling, as the Watch list entry itself named the place, at the settle of Invitation Final Critique 28 (its blind second triage's foundational finding that no rule said what an invitation events record carries), and reports it as a ruling the maintainer may reverse by one line. No atom changes in the unit; each page's rules stand, and the NOTE each flagged page carries stays a flag until its next round.
+
+- **an events record's content**: an atom with a journal need obliging one events record per admitted call while saying nothing of what the record carries, so a build appending the id alone obeys every rule and a reader of the journal cannot order a transition. Six: Medication Order (Operation 90 and 91, its Final Critique 8), Party Identity (Operation 67, its Final Critique 17), State Machine (Operation 95, the journal unit of 99f2dd54), Provisional Commitment (Operation 45 and 46, its Final Critique 22), Invitation (Operation 68, its Final Critique 28) and Task (Operation 75 and 76, unlisted). Stated once in spec-format.md's Needs paragraph (10a): an atom with a journal need names what each record it appends carries.
+
 ## Left the Watch list at the seam digest unit, 2026-11-30
 
 The mayor stated it once in its owner, the Execution Contract (how the system behaves lives there), under settle.md *Repeats* and the maintainer's 2026-11-03 17:15Z ruling, as the mayor decided at the settle of Punch Card Final Critique 8 (2026-11-29 02:05Z, its blind second triage's foundational finding that the page required nothing of the function computing the card code digest), and reports it as a ruling the maintainer may reverse by one line. The name never stood on the Watch list.
