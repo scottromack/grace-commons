@@ -27,11 +27,9 @@ Several atoms of an app carry a list id, and none of them made the list, minted 
 
 ### The lists
 
-Term list: one name with its author under one list id, the atom holding none of the list's items (Non-goal 2) — a [List Record]; one for each list id while the list stands.
+Term list: one name with its author under one list id — a [List Record].
 
 #### List Record
-
-Holds the list id, the name and the author. A list id that no record carries names no list, and a deleted list's record has ended.
 
 Kind: Type
 
@@ -42,21 +40,19 @@ Identity 3: [Make List] MUST NOT take a list id from the business caller.
 Identity 4: The host MUST NOT reuse a list id.
 ```
 
-Term name: the text a list is called by, held as supplied — a [Name]; the atom reads no meaning in it and compares a name with the list's name only as exact code points, in [Rename List].
+Term name: the text a list is called by — a [Name].
 
 #### Name
-
-Set by [Make List] from its input (Execution Contract Input 4) and held as supplied, and two lists may carry one name, as no rule asks a name to be unique; changed only by [Rename List] (List 4), the one action that writes it, so no rule against the others is stated.
 
 Kind:       Field
 Field of:   List Record
 Projection: name
 
-Term author: the actor id of the party who made the list — an [Author]; the atom reads nothing in it.
+NOTE: no rule asks a name to be unique, so two lists may carry one name.
+
+Term author: the actor id of the party who made the list — an [Author].
 
 #### Author
-
-Set by [Make List] from its input (Execution Contract Input 4) and held as supplied: this atom declares no reference, so Execution Contract Logic confinement 13 canonicalizes nothing in it; the same actor id is the one every other record that names that party carries.
 
 Kind:       Field
 Field of:   List Record
@@ -100,16 +96,12 @@ The case space, and the rule that owns each case:
 
 #### Invalid Id
 
-The refusal of a blank list id (Operation 1).
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: invalid-id
 
 #### Invalid Name
-
-The refusal of a name that is blank or over the string cap (Operation 2).
 
 Kind:       Member
 Member of:  the action rejection
@@ -118,16 +110,12 @@ Projection: invalid-name
 
 #### Invalid Author
 
-The refusal of an author that is blank or over the string cap (Operation 3).
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: invalid-author
 
 #### Invalid Request
-
-The refusal a writing action answers when an input is malformed, as no string where the input has no declared type (Execution Contract Input 1, Input 3), or a list id over the string cap (Execution Contract Input 2).
 
 Kind:       Member
 Member of:  the action rejection
@@ -136,16 +124,12 @@ Projection: invalid-request
 
 #### Storage Failure
 
-The refusal a writing action answers when the database refuses its write after every precondition passes: the Execution Contract's Step 3 failure (Execution Contract Read 4).
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: storage-failure
 
 ### Make List
-
-Makes a list with a name and an author, and gives it a new list id. Answers the list id.
 
 Kind: Operation
 
@@ -168,8 +152,6 @@ Operation 4: [Make List] MUST answer the list's list id.
 
 ### Rename List
 
-Changes one list's name. A rename to the list's own name writes nothing, so that the list's versions record only real changes. Answers ok.
-
 Kind: Operation
 
 ```
@@ -184,7 +166,9 @@ Operation 6: [Rename List] MUST answer ok.
 Operation 7: IF the name the call carries EQUALS the list's name THEN [Rename List] MUST NOT write.
 ```
 
-Term ok: the answer [Rename List] and [Delete List] give once the call is admitted; it carries nothing.
+NOTE: why Operation 7 — the list's versions record only real changes.
+
+Term ok: an answer that carries nothing.
 
 | Call | Case | Answer | Effect on the lists |
 |---|---|---|---|
@@ -197,8 +181,6 @@ Term ok: the answer [Rename List] and [Delete List] give once the call is admitt
 
 #### Unknown List
 
-The refusal of a rename for a list id no list carries (Operation 5).
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
@@ -206,16 +188,12 @@ Projection: unknown-list
 
 #### Ok
 
-The answer [Rename List] and [Delete List] give once the call is admitted (Operation 6, Operation 8); it carries nothing.
-
 Kind:       Member
 Member of:  the action answer
 Role:       Outcome
 Projection: ok
 
 ### Delete List
-
-Ends a list: its record ends, and as no erasure is declared here its earlier versions remain in the database, visible to the auditor (Execution Contract Database 5, Undo 1), and a later read answers none. A list id no list carries is left as it is, since an earlier call may already have deleted it. Answers ok.
 
 Kind: Operation
 
@@ -237,8 +215,6 @@ Operation 9: IF no list carries the list id THEN [Delete List] MUST NOT write.
 
 ### Read List
 
-Answers a list's name and author, or none; changes nothing. A list id that no list carries answers none, a blank one, one over its cap (Execution Contract Input 2, Query 5) or one that is no string included.
-
 Kind: Operation
 
 ```
@@ -248,7 +224,7 @@ read_list(list_id)
 
 Term found: the name and author of one list.
 
-Term none: the answer of [Read List] where no list exists for the list id; it carries nothing.
+Term none: the answer of [Read List] that carries nothing.
 
 ```
 Operation 10: IF a list carries the list id THEN [Read List] MUST answer the list's name AND author.
@@ -263,16 +239,12 @@ Operation 12: [Read List] MUST NOT write.
 
 #### Found
 
-The answer [Read List] gives when a list carries the list id: the list's name and author (Operation 10).
-
 Kind:       Member
 Member of:  the Read List answer
 Role:       Outcome
 Projection: found
 
 #### None
-
-The answer [Read List] gives when no list exists for the list id, a blank, over-cap or non-string one included, and for a list that was deleted (Operation 11, List 6); it carries nothing, and it is no rejection.
 
 Kind:       Member
 Member of:  the Read List answer
