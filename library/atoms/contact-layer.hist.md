@@ -118,6 +118,10 @@ Deleted: Non-goal 8. Dropped Connection Non-goal 3 owns it.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-05 — Final Critique 44, a delta round, frozen at 6ddf1565 — foundational count 3, not clean
+  - foundational: 2026-12-05 — Final Critique 44 — no rule kept the declared no-answer outcome until its call's answer came, and the page state table also placed it under one response, so after another control's success drew the piece again one build kept the outcome and another dropped it; cured by Operation 84, Check 81 and the page state table
+  - foundational: 2026-12-05 — Final Critique 44 — with the declared outcome kept, a later drawing that showed it was to hold the values its call carried, so after a refused retry from the same form one drawing was owed both calls' values; cured by Operation 74 and Check 74
+  - foundational: 2026-12-05 — Final Critique 44 — Check 80, read as a standing condition, failed a late refusal that Message 4 stands after a later call; cured by Operation 83 and Check 80
 - 2026-12-05 — Final Critique 43, a delta round, frozen at b731ebd4 — foundational count 1, not clean
   - foundational: 2026-12-05 — Final Critique 43 — with script, no rule took away a done notice a newly shown page carried, so after a second tap one build left it beside the refusal and another removed it; cured by Operation 83 and Check 80
 - 2026-12-05 — Final Critique 42, a full round, frozen at f86e7286 — foundational count 2, not clean
