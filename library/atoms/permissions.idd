@@ -27,7 +27,9 @@ Permissions answers one question: "is this actor allowed to do this thing right 
 
 ### The grants
 
-Term grant record: one recorded binding of a subject to a scope; [Grant] the marker names the operation that writes one, and the two are not the same concept (council read 15).
+Term grant record: one recorded binding of a subject to a scope.
+
+NOTE: [Grant] names the operation that writes a grant record; the two are not the same concept (council read 15).
 
 ```
 Identity 1: The atom MUST identify a grant by the grant id.
@@ -38,19 +40,15 @@ Identity 7: A subject reference MUST NOT hold two active grants over one action 
 Identity 8: [Revoke] MUST leave EVERY grant other than the grant the grant id identifies (Identity 1).
 ```
 
-Term subject reference: the actor id naming who holds the grant — a [Subject Reference]; the actor registry is a separate concept.
+Term subject reference: the actor id naming who holds the grant — a [Subject Reference].
 
 #### Subject Reference
-
-The actor id of *who* holds the grant — the subject the grant binds. The atom does not interpret it; the actor registry is a separate concept. Set on [Grant], immutable thereafter, and matched byte-exactly by [Permitted].
 
 Kind:       Field
 Field of:   Permissions
 Projection: subject_ref
 
 #### Action Scope
-
-The opaque reference to *what* the grant covers — the scope the grant binds. A composing pattern defines scope semantics; the atom does exact match on the value (no hierarchy or wildcard). Set on [Grant], immutable thereafter.
 
 Kind:       Field
 Field of:   Permissions
@@ -60,8 +58,6 @@ Term grant instant: the instant the grant was recorded — a [Grant Instant].
 
 #### Grant Instant
 
-The wall-time the grant was recorded, stamped from the injected [Now] on [Grant]. Immutable thereafter, and never re-derived from the current clock.
-
 Kind:       Field
 Field of:   Permissions
 Projection: granted_at
@@ -70,17 +66,13 @@ Term revocation instant: the instant the grant was withdrawn — a [Revocation I
 
 #### Revocation Instant
 
-The wall-time the grant was revoked, stamped from the injected [Now] on [Revoke]. Absent while the grant is [Active]; set once on [Revoke] and never changed after.
-
 Kind:       Field
 Field of:   Permissions
 Projection: revoked_at
 
-Term status: active | revoked — in force, or withdrawn and terminal.
+Term status: active | revoked — in force, or withdrawn.
 
 #### Status
-
-The grant's lifecycle state — [Active] or [Revoked]. Set to [Active] on [Grant]; transitions one-way to [Revoked] on [Revoke].
 
 Kind:       Field
 Field of:   Permissions
@@ -88,15 +80,11 @@ Projection: status
 
 #### Active
 
-The state of a grant that is in force: it contributes to [Permitted] evaluations. A grant enters [Active] on [Grant] and leaves it only on [Revoke].
-
 Kind:       Member
 Member of:  the status
 Projection: active
 
 #### Revoked
-
-The state of a grant that has been withdrawn: it no longer contributes to [Permitted] evaluations. A grant enters [Revoked] on [Revoke]; the transition is terminal — there is no [Revoked] → [Active] path.
 
 Kind:       Member
 Member of:  the status
@@ -111,17 +99,19 @@ State 5: [Revoke] MUST stamp revocation instant from the injected now.
 State 11: An active grant MUST NOT carry revocation instant.
 ```
 
-Term grant set: every grant the database holds, active and revoked, which the prose also calls the grant records — what [Read] answers (Operation 26).
+Term grant set: every grant the database holds, active and revoked, also called the grant records.
 
-Term active grant set: the grants of the grant set whose status EQUALS active — what [Permitted] rests on (Invariant 6.1).
+Term active grant set: the grants of the grant set whose status EQUALS active.
 
-Term live at an instant: grant instant at or before the instant, and revocation instant either absent or at or after the instant, each field read as the grant stood at the commit the read answers from — the reconstruction an auditor runs over stored fields, never over status, which carries the present rather than the past; [Permitted]'s answer names no instant, and the commit order decides it by status (Invariant 6.1, Execution Contract Order 2).
+Term live at an instant: grant instant at or before the instant, and revocation instant either absent or at or after the instant, each field read as the grant stood at the commit the read answers from.
+
+NOTE: live at an instant reads the stored instants and never the status, which carries the present rather than the past; [Permitted]'s answer names no instant, and the commit order decides it by status (Invariant 6.1, Execution Contract Order 2).
 
 ## What people do
 
 ### Every action
 
-Term pair: one subject reference with one action scope, each as the seam leaves it (Execution Contract Logic confinement 13) — what [Permitted] and [Grant] match over.
+Term pair: one subject reference with one action scope, each as the seam leaves it (Execution Contract Logic confinement 13).
 
 Term matches: of a grant and a pair, the grant's subject reference EQUALS the pair's subject reference AND the grant's action scope EQUALS the pair's action scope, each compared byte for byte (String 1 through 4).
 
@@ -133,16 +123,12 @@ The case space, and the rule that owns each case:
 
 #### Storage Failure
 
-The refusal [Grant] or [Revoke] returns when the database write fails after all preconditions pass. For [Revoke], the grant remains [Active] — a security-critical state the caller must retry, never treat as a confirmed revocation.
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Rejection
 Projection: storage-failure
 
 ### Grant
-
-The behavior an administrator or composing pattern invokes to record a new grant binding a [Subject Reference] to an [Action Scope]. Where no active grant matches the pair, it records the grant under the fresh grant id the host allocates at the seam (Identity 2), stamps [Grant Instant], stands the grant in [Active], and returns the grant id. A pair an active grant already matches is no ground for refusal and no ground for a second record: the call answers the grant id of the grant in force and writes nothing, and a call whose read found none does the same where a concurrent call's grant is in force when its write is decided (Grant concurrency 3, Grant concurrency 4), so one active grant holds a (subject, scope) pair at a time.
 
 Kind: Operation
 
@@ -177,8 +163,6 @@ The case space, and the rule that owns each case:
 
 #### Invalid Request
 
-The refusal [Grant] returns when [Subject Reference] or [Action Scope] is blank, is not a string (Execution Contract Input 3), or a string input exceeds the string cap (String 6). A guard rejection that fails before any database write; no grant is recorded.
-
 Kind:       Member
 Member of:  the Grant rejection
 Role:       Rejection
@@ -187,8 +171,6 @@ Projection: invalid-request
 - `grant(teller_t9, "   ")` → invalid-request: a whitespace-only action scope is blank, so no grant is recorded (Operation 5, String 5).
 
 ### Revoke
-
-The behavior that withdraws a recorded grant, by id. It moves the grant at grant id from [Active] to [Revoked] and stamps [Revocation Instant]. Revocation is terminal: a grant already in [Revoked] is rejected with [Not Active].
 
 Kind: Operation
 
@@ -218,16 +200,12 @@ Where two [Revoke] cases hold at once, the refusal listed first on [Revoke]'s re
 
 #### Not Known
 
-The refusal [Revoke] returns when the supplied grant id references no grant the database holds, an id over the string cap or one that is not a string among them (String 8).
-
 Kind:       Member
 Member of:  the Revoke rejection
 Role:       Rejection
 Projection: not-known
 
 #### Not Active
-
-The refusal [Revoke] returns when the referenced grant is not in [Active] — it is already [Revoked]. This is what makes revocation terminal.
 
 Kind:       Member
 Member of:  the Revoke rejection
@@ -240,8 +218,6 @@ Projection: not-active
 - The database refuses the write. `revoke(g2)` → storage-failure: g2 stays active and supervisor_s4 keeps the access, which is how the caller reads the answer before retrying (Execution Contract Read 4, Operation 15, Revoke persistence 2). Retried, the write commits: `revoke(g2)` → ok.
 
 ### Permitted
-
-The read-only behavior a composing pattern invokes before an action to evaluate whether a (subject, scope) pair holds an [Active] grant. It returns [Permitted Answer] if any [Active] grant matches the queried [Subject Reference] and [Action Scope], otherwise [Denied]. It changes nothing, and both answers are first-class results. The answer is about the committed version the call reads alone, which the commit order decides (Execution Contract Order 2), and a re-check before the action it gates is the composing pattern's (Composition note 6).
 
 Kind: Operation
 
@@ -268,16 +244,12 @@ The case space, and the rule that owns each case:
 
 #### Permitted Answer
 
-The outcome [Permitted] returns when the grant records are read and at least one [Active] grant matches the queried [Subject Reference] and [Action Scope]. A first-class result, not a success-or-reject acknowledgement.
-
 Kind:       Member
 Member of:  the Permitted outcome
 Role:       Outcome
 Projection: permitted
 
 #### Denied
-
-The outcome [Permitted] returns when the grant records are read and no [Active] grant matches the queried pair — denial by absence. A first-class result; empty or malformed inputs also resolve to [Denied], since they match no [Active] grant.
 
 Kind:       Member
 Member of:  the Permitted outcome
@@ -287,8 +259,6 @@ Projection: denied
 - `permitted(teller_t9, <an action scope of 300 code points as the call carries it, which the seam canonicalizes to 200>)` → permitted where an active grant matches the pair as the seam leaves it, denied where none does: the scope is over the string cap (256 code points where a deployment declares none) as the call carries it and within it as the seam leaves it, and the cap is counted on the canonical value only (String 9, String 10, Operation 17, Operation 18). The same call with a scope of 300 code points as the seam leaves it → denied (String 7).
 
 ### Read
-
-The read-only query answering every grant the database holds, [Active] and [Revoked], each with its stored fields. It is what a composing pattern enumerates a subject's or a pair's grants through, filtering in its own code (Deprovisioning 2), and what an auditor reads the database through (Check 1.1). It changes nothing.
 
 Kind: Operation
 
@@ -310,8 +280,6 @@ The case space, and the rule that owns each case:
 | [Read] | any call | every grant, with its stored fields | none (Operation 26 through 28) |
 
 ### Read Grant
-
-The read-only query answering one grant by its grant id, [Active] or [Revoked], with its stored fields, or none where no grant carries the id. It is the existence read the grant id offer names (Offers; Bonds Key 26). It changes nothing.
 
 Kind: Operation
 
@@ -438,7 +406,7 @@ NOTE: watch the cap's floor (Term string cap).
 
 ## Optional
 
-Term high-assurance deployment: a deployment that declares itself so (Capability requirement 8); the class and the receiver of its alert are the deployment's own, never the atom's (Capability requirement 9).
+Term high-assurance deployment: a deployment that declares itself so (Capability requirement 8).
 
 ```
 Capability requirement 1: The deployment MUST supply now at the seam.
@@ -458,11 +426,9 @@ Term transition: the atom's evaluation of one call against the grant records, as
 
 Term business caller: the party whose action the call carries, as Execution Contract Logic confinement 14 declares it.
 
-Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance, since [Revoke] (Invariant 9.1) compares a call's reading only with a grant instant an earlier [Grant] call stamped from the deployment's one clock, which the deployment never lets go back for one instance, an app action's one reading among them (Execution Contract Logic confinement 24 and Execution Contract Logic confinement 25); where the readings of two instances meet, their agreement is the deployment's (Execution Contract Logic confinement 7 and Execution Contract Logic confinement 18).
+Term now: the deployment's clock reading at the call — a [Now], as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance, since [Revoke] (Invariant 9.1) compares a call's reading only with a grant instant an earlier [Grant] call stamped from the deployment's one clock, which the deployment never lets go back for one instance, an app action's one reading among them (Execution Contract Logic confinement 24 and Execution Contract Logic confinement 25); where the readings of two instances meet, their agreement is the deployment's (Execution Contract Logic confinement 7 and Execution Contract Logic confinement 18).
 
 #### Now
-
-The current wall-time reading the transitions stamp [Grant Instant] and [Revocation Instant] from, supplied to the pure transition by the host at the I/O seam (never read inside the transition, never supplied by the business caller).
 
 Kind:         Parameter
 Parameter of: Grant and Revoke
