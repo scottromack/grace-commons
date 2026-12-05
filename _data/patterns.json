@@ -550,7 +550,7 @@
   "audience": "common",
   "composed_by": [],
   "domain": null,
-  "done": false,
+  "done": true,
   "invariants": 4,
   "kind": "atom",
   "models": {
@@ -561,7 +561,7 @@
   "regulated_by": [],
   "security": false,
   "standards": [],
-  "status": "doing",
+  "status": "done \u2014 2026-12-05",
   "title": "Contact Layer"
  },
  "credential": {
