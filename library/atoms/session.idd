@@ -39,8 +39,6 @@ Term session: one bounded-lifetime attestation that a principal completed authen
 
 #### Session
 
-The record this atom defines: a time-limited authenticated channel — a durable attestation that a principal was authenticated at a specific moment, queryable until the [Session] lapses or is revoked. It carries its [Session Token Digest], [Principal Reference], [Issued By Reference], [Issuance Instant], [Expiry Instant], [Status], and the revocation fields; its [Expiry Instant] is set once on [Issue] and never mutated. A [Session] that needs a longer lifetime is re-issued, never extended.
-
 Kind: Type
 
 ```
@@ -55,11 +53,9 @@ Identity 11: The atom MUST NOT interpret an opaque reference.
 Identity 12: The atom MUST NOT confirm an opaque reference.
 ```
 
-Term session token: the opaque bearer credential naming one session through its session token digest — a [Session Token]; unguessable, host-allocated at the seam, delivered by the host (Capability requirement 13) and presented by its holder on later requests.
+Term session token: the opaque bearer credential naming one session through its session token digest — a [Session Token].
 
 #### Session Token
-
-The opaque, system-generated bearer credential the host allocates at the seam for an [Issue] call, drawn from cryptographically random material, and delivers to its holder, who presents it on later requests. No record of the atom holds it: the [Session] is keyed by its [Session Token Digest], which is what [Validate] and [Revoke] are given. It is not reused after a [Session] lapses or is revoked.
 
 Kind:       Type
 Projection: session_token
@@ -68,15 +64,11 @@ Term session token digest: the digest of a session token, computed by the host a
 
 #### Session Token Digest
 
-The digest of a [Session Token], computed by the host at the seam — the [Session]'s record identity, immutable and shared by no two sessions (Identity 1, Identity 6, Invariant 7.1). [Issue] records and answers it; [Validate] and [Revoke] are given it in place of the token; [Read] never answers it (Operation 3, Operation 58, Identity 2, Operation 36, Operation 52).
-
 Kind:       Field
 Field of:   Session
 Projection: session_token_digest
 
 #### Session Id
-
-Stored as the host allocated it and compared by byte identity; never reused, and never presented to [Validate] or [Revoke], which take the session token digest.
 
 Kind:       Field
 Field of:   Session
@@ -91,15 +83,11 @@ Term principal reference: the actor id naming the authenticated principal — a 
 
 #### Principal Reference
 
-The actor id of the authenticated principal for whom the [Session] is issued. The atom treats it as opaque — it does not validate that the principal exists or was authenticated. Set on [Issue], immutable thereafter; the value [Validate] returns in a [Valid] result.
-
 Kind:       Field
 Field of:   Session
 Projection: principal_ref
 
 #### Credential Id
-
-The credential id of the credential whose verify the [Session] was issued after, the key the atom pairs its sessions on (Needs). The atom treats it as opaque and does not confirm that it names a credential; the app's key check does (Bonds Key 21, Key 22). Set on [Issue], immutable thereafter; [Revoke Sessions For Credential] finds the sessions it ends by it.
 
 Kind:       Field
 Field of:   Session
@@ -109,8 +97,6 @@ Term issued by reference: the opaque reference naming the mechanism that issued 
 
 #### Issued By Reference
 
-The opaque reference to the mechanism that issued the [Session] (a login service, a single sign-on system, an administrative process). Recorded as an immutable property of the [Session]. Set on [Issue], immutable thereafter.
-
 Kind:       Field
 Field of:   Session
 Projection: issued_by_ref
@@ -119,27 +105,21 @@ Term issuance instant: the now of the [Issue] call that recorded the session —
 
 #### Issuance Instant
 
-The wall-time when [Issue] was called, stamped from the injected [Now]. Immutable thereafter. [Expiry Instant] is computed once as `[Issuance Instant] + [Session Duration]`.
-
 Kind:       Field
 Field of:   Session
 Projection: issued_at
 
-Term expiry instant: the instant the session's validity ends — an [Expiry Instant]; stamped at issue, never changed, never absent.
+Term expiry instant: the instant the session's validity ends — an [Expiry Instant].
 
 #### Expiry Instant
-
-The time at which this [Session] expires — set on [Issue] as `[Issuance Instant] + [Session Duration]`, never null, and never mutated by any action. It states *when* validity ends; whether the [Session] has lapsed is *derived* from it against the injected [Now], never recorded as a stored status change. It is the sole stored input the expiry derivation needs.
 
 Kind:       Field
 Field of:   Session
 Projection: expires_at
 
-Term status: active | revoked — the stored status; not cancelled, or cancelled and terminal. expired is not a value of it.
+Term status: active | revoked, not cancelled or cancelled — the stored [Status].
 
 #### Status
-
-The stored status of a [Session]: [Active] or [Revoked]. Set to [Active] on [Issue]; transitions to [Revoked] via [Revoke] and never returns to [Active]. The derived [Expired] is *not* a value of this field — it appears only in the [Effective Status] read projection.
 
 Kind:       Field
 Field of:   Session
@@ -147,23 +127,17 @@ Projection: status
 
 #### Active
 
-The only non-terminal stored state: the [Session] has been issued and may be validated. [Validate] derives expiry from the injected [Now] against the immutable [Expiry Instant] and returns [Valid] or [Invalid Expired]. A still-[Active] record past its [Expiry Instant] reads [Expired] by derivation but is *not* a stored terminal.
-
 Kind:      Member
 Member of: the stored status
 Role:      Outcome
 
 #### Revoked
 
-The only stored terminal state: the [Session] was explicitly revoked, by [Revoke], or with its credential by [Revoke Sessions For Credential]. It can no longer be validated as [Valid], and admits no further transitions; a re-[Revoke] returns [Already Terminal]. Revocation takes precedence over expiry in [Validate]'s outcome vocabulary.
-
 Kind:      Member
 Member of: the stored status
 Role:      Outcome
 
 #### Expired
-
-The derived status a lapsed [Session] reads as — **never stored**. It is the value of [Effective Status] when `[Status] = [Active] ∧ [Now] ≥ [Expiry Instant]`, computed at read time from the immutable [Expiry Instant] and the injected clock. No transition fires and no field is written when a [Session] lapses.
 
 Kind:      Member
 Member of: the derived effective status
@@ -173,8 +147,6 @@ Term revocation instant: the now of the [Revoke] or [Revoke Sessions For Credent
 
 #### Revocation Instant
 
-The injected [Now] of the [Revoke] or [Revoke Sessions For Credential] call that transitioned the [Session]'s [Status] to [Revoked]. Null until revocation; immutable once set.
-
 Kind:       Field
 Field of:   Session
 Projection: revoked_at
@@ -183,27 +155,21 @@ Term revoked by reference: the opaque reference naming the actor that cancelled 
 
 #### Revoked By Reference
 
-The opaque reference to the actor or mechanism that performed the revocation. Required at [Revoke]; null until revocation; immutable once set; never recorded by [Revoke Sessions For Credential], whose call names no actor.
-
 Kind:       Field
 Field of:   Session
 Projection: revoked_by_ref
 
-Term revocation reason: the stated ground for the cancellation — a [Revocation Reason], carried from the call's [Reason].
+Term revocation reason: the stated ground for the cancellation — a [Revocation Reason].
 
 #### Revocation Reason
-
-The caller-supplied reason recorded for the revocation (from the [Reason] parameter). Required at [Revoke]; null until revocation; immutable once set; never recorded by [Revoke Sessions For Credential], whose call carries no reason.
 
 Kind:       Field
 Field of:   Session
 Projection: revocation_reason
 
-Term effective status: expired where the session is lapsed, and the stored status otherwise — an [Effective Status]; a pure projection over the session and now, never stored.
+Term effective status: expired where the session is lapsed, and the stored status otherwise — an [Effective Status].
 
 #### Effective Status
-
-The status [Read] attaches to each returned [Session] record: [Expired] when `[Status] = [Active] ∧ [Now] ≥ [Expiry Instant]`, otherwise the stored [Status]. It is a pure projection over the record and the injected [Now] — **derived at read time, never stored** — and is what makes [Validate] return [Invalid Expired]. Every liveness query applies it.
 
 Kind:       Field
 Field of:   Session
@@ -211,7 +177,7 @@ Projection: effective_status
 
 NOTE: watch a term entry's kind — the effective status is derived at each read and never stored, yet its term entry takes `Kind: Field`, as a stored field's does.
 
-Term lapsed: the session's status EQUALS active and now is no earlier than the session's expiry instant — the condition [Validate] derives and never stamps.
+Term lapsed: the session's status EQUALS active and now is no earlier than the session's expiry instant.
 
 ```
 State 1: EVERY session MUST stand in EXACTLY ONE OF active, revoked.
@@ -263,16 +229,12 @@ The case space, and the rule that owns each case:
 
 #### Invalid Request
 
-The rejection [Issue] returns when [Principal Reference], [Credential Id] or [Issued By Reference] is blank or longer than the maximum length, when [Session Duration] is no window length, or is zero or negative; and [Revoke] returns when, on a session stored [Active], [Revoked By Reference] or [Reason] is blank or longer than the maximum length, or [Reason] is malformed.
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: invalid-request
 
 #### Not Known
-
-The lookup-miss outcome: the key the call gives, a [Session Token Digest] or for [Read Session] a session id, names no record. [Validate] answers it inside its invalid arm, as one validation failure beside expired and revoked (Term validation failure, Operation 14): no [Session] exists, so none was revoked. [Revoke] answers it as a rejection when its target digest names no session (Operation 22), and [Read Session] when its session id names none (Operation 76).
 
 Kind:       Member
 Member of:  the validation failure, the revoke rejection and the read session rejection
@@ -281,16 +243,12 @@ Projection: not-known
 
 #### Storage Failure
 
-The rejection [Issue], [Revoke] or [Revoke Sessions For Credential] returns when the underlying database write fails.
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: storage-failure
 
 ### Issue
-
-The behavior a composing pattern invokes to record a new [Session] for a principal. It creates the record in [Active] keyed by the [Session Token Digest] of the fresh [Session Token] the host allocated, stamps [Issuance Instant] and computes [Expiry Instant] from the injected [Now] and the [Session Duration], and answers [Issued], the [Session Token Digest] and the [Session Id] the host allocated for the call; the host, not the atom, delivers the [Session Token] itself. It makes no authentication judgment — it issues a [Session] for whatever [Principal Reference] it is given.
 
 Kind: Operation
 
@@ -322,11 +280,9 @@ Operation 66: IF credential id EQUALS blank THEN [Issue] MUST answer invalid-req
 Operation 67: [Issue] MUST give the session the credential id the call carries.
 ```
 
-Term session duration: the window a [Issue] call asks for, a window length — a [Session Duration]; consumed to compute the expiry deadline, never stored under this name.
+Term session duration: the window a [Issue] call asks for, a window length — a [Session Duration].
 
 #### Issued
-
-The [Issue] outcome when the call records a session. It carries the [Session Token Digest] and the [Session Id].
 
 Kind:       Member
 Member of:  the issue outcome
@@ -335,28 +291,24 @@ Projection: issued
 
 #### Session Duration
 
-The duration value, a whole number of seconds, [Issue] consumes to compute [Expiry Instant] (`[Issuance Instant] + [Session Duration]`). Supplied per call; if blank, the default session duration applies (Operation 6); a value that is no whole number of seconds, zero or negative is rejected. It is never stored under its own name — only the computed [Expiry Instant] is stored.
-
 Kind:         Parameter
 Parameter of: Issue
 Projection:   session_duration
 
 Term window length: a whole number of seconds — what a session duration and the default session duration carry.
 
-Term zero duration: a duration of no length — the floor a session duration must exceed, which refuses zero and every negative value.
+Term zero duration: a duration of no length.
 
-Term expiry deadline: `(issued_at + session_duration)` — what [Issue] stores as expiry instant, computed once at issue (Execution Contract Logic confinement 9); on a call supplying no session duration, the default session duration [Issue] applies takes the session duration's place (Operation 6).
+Term expiry deadline: `(issued_at + session_duration)`; on a call supplying no session duration, the default session duration [Issue] applies takes the session duration's place (Operation 6).
 
 The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the database |
 |---|---|---|---|
-| [Issue] | the principal reference, the credential id and the issued by reference present and within the maximum length, duration positive or defaulted, database accepts | [Issued], the new session token digest and the session id | one record lands in [Active] carrying the session token digest of the session token the host allocated, the session id the host allocated, the credential id and both references, issuance instant and expiry instant stamped (Operation 1, Operation 2, Operation 3, Operation 9, Operation 10, Operation 50, Operation 51, Operation 58, Operation 62, Operation 67) |
+| [Issue] | the principal reference, the credential id and the issued by reference present and within the maximum length, duration positive or defaulted, database accepts | [Issued], the new session token digest and the [Session Id] | one record lands in [Active] carrying the session token digest of the session token the host allocated, the session id the host allocated, the credential id and both references, issuance instant and expiry instant stamped (Operation 1, Operation 2, Operation 3, Operation 9, Operation 10, Operation 50, Operation 51, Operation 58, Operation 62, Operation 67) |
 | [Issue] | a blank or over-long reference or credential id, or a duration that is no window length or is not positive | [Invalid Request] | none (Operation 4, Operation 5, Operation 66, Operation 8, String 7, Operation 55) |
 
 ### Validate
-
-The read-only behavior a composing pattern invokes to answer, by the [Session Token Digest] of the [Session Token] a caller presents, whether there is a live [Session]. It answers valid, or invalid carrying one validation failure — [Valid], or [Invalid Expired], [Invalid Revoked] or [Not Known] inside the invalid arm — deriving the lapsed condition from the stored record and the injected [Now]. It writes nothing under any path, including when the [Session] has lapsed.
 
 Kind: Operation
 
@@ -390,16 +342,12 @@ The case space, and the rule that owns each case:
 
 #### Valid
 
-The [Validate] outcome when the [Session Token Digest] references a known record that is stored-[Active] and `[Now] < [Expiry Instant]`. It carries the [Principal Reference] and [Expiry Instant]. It is the one outcome the conjunctive validity bound (Invariant 3) admits; any single condition failing yields an invalid result instead.
-
 Kind:       Member
 Member of:  the validate outcome
 Role:       Outcome
 Projection: valid
 
 #### Invalid Expired
-
-The [Validate] outcome when the record is stored-[Active] and `[Now] ≥ [Expiry Instant]` — reached **by derivation, with no write**. Structurally distinct from [Invalid Revoked]; the [Active] guard is checked first so a revoked-and-past-deadline [Session] returns [Invalid Revoked], never this.
 
 Kind:       Member
 Member of:  the validation failure
@@ -408,16 +356,12 @@ Projection: expired
 
 #### Invalid Revoked
 
-The [Validate] outcome when the record's stored [Status] is [Revoked] — regardless of whether [Expiry Instant] is still in the future. Revocation takes precedence over expiry, so this is returned even when the [Session] would also have lapsed. Permanent for a given token (Invariant 4).
-
 Kind:       Member
 Member of:  the validation failure
 Role:       Outcome
 Projection: revoked
 
 ### Revoke
-
-The behavior a composing pattern invokes to explicitly cancel a [Session], with attribution. It is permitted only on a stored-[Active] record; it transitions [Status] to [Revoked] and records [Revocation Instant], [Revoked By Reference], and [Revocation Reason]. A [Session] that has merely lapsed is still stored-[Active] and so may still be revoked; only a prior [Revoked] blocks it.
 
 Kind: Operation
 
@@ -445,11 +389,9 @@ Operation 57: IF the session's status EQUALS active AND reason is malformed THEN
 
 NOTE: watch the untyped input (Term reason, Operation 57).
 
-Term reason: the [Revoke] input the session keeps as revocation reason, a string input — a [Reason].
+Term reason: the [Revoke] input stating the ground for the cancellation, a string input — a [Reason].
 
 #### Reason
-
-The caller-supplied reason string [Revoke] consumes and writes into the [Session]'s [Revocation Reason]. On a session stored [Active], a blank, over-long or malformed reason is refused (Operation 26, String 10, Operation 57). It is not stored under its own name — only [Revocation Reason] is stored.
 
 Kind:         Parameter
 Parameter of: Revoke
@@ -467,16 +409,12 @@ The case space, and the rule that owns each case:
 
 #### Already Terminal
 
-The rejection [Revoke] returns when the target [Session]'s stored [Status] is already [Revoked] — a re-revoke. The only stored terminal is [Revoked]; a merely-lapsed [Session] is not terminal and is not rejected here.
-
 Kind:       Member
 Member of:  the revoke rejection
 Role:       Outcome
 Projection: already-terminal
 
 ### Revoke Sessions For Credential
-
-The write that cancels every session issued on one credential when the credential is revoked, as [Revoke] cancels one: every [Session] carrying the [Credential Id] whose stored [Status] is [Active] stands in [Revoked], recording [Revocation Instant] alone; the action the credential id need's on end names, which the app calls when an action the meeting offer's ends names ends the credential (Needs; Bonds Key 3). It takes the credential id alone and records no [Revoked By Reference] and no [Revocation Reason], since no actor's call reaches it. A lapsed session is still stored [Active] and is revoked with the rest (Term lapsed); a session already [Revoked] keeps its fields. Where no stored-[Active] session carries the credential id, a blank or over-long one included, since [Issue] records neither (Operation 66, String 7), it answers ok and writes nothing (Bonds Key 7).
 
 Kind: Operation
 
@@ -496,17 +434,17 @@ Operation 73: [Revoke Sessions For Credential] MUST answer ok.
 Operation 74: IF no active session carries the credential id THEN [Revoke Sessions For Credential] MUST NOT write.
 ```
 
+NOTE: why Operation 70 and Operation 71 — no actor's call reaches [Revoke Sessions For Credential], whose call carries the credential id alone.
+
 The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the database |
 |---|---|---|---|
-| [Revoke Sessions For Credential] | a session carrying the credential id stands in [Active], the database accepts the write | ok (Operation 73) | each such session stands in [Revoked], carrying now as its revocation instant and no revoked by reference or revocation reason (Operation 68 through 71); every other session is left as it is (Operation 72) |
+| [Revoke Sessions For Credential] | a session carrying the [Credential Id] stands in [Active], the database accepts the write | ok (Operation 73) | each such session stands in [Revoked], carrying now as its revocation instant and no revoked by reference or revocation reason (Operation 68 through 71); every other session is left as it is (Operation 72) |
 | [Revoke Sessions For Credential] | no session carrying the credential id stands in [Active] | ok (Operation 73) | none, no write (Operation 74) |
 | [Revoke Sessions For Credential] | a session carrying the credential id stands in [Active], the database refuses the write | [Storage Failure] | none, each such session stays [Active] (Execution Contract Read 4, Execution Contract Database 1) |
 
 ### Read
-
-The render-time behavior that returns the matching [Session] records, each carrying its derived [Effective Status] and never its [Session Token Digest]. It only reads; no record changes. It is the surface every liveness query applies, since a raw [Active] with [Expiry Instant] in the past is a lapsed [Session], not a live one.
 
 Kind: Operation
 
@@ -528,11 +466,9 @@ Operation 63: [Read] MUST carry the session id on EVERY answered session.
 Operation 64: [Read] MUST answer the sessions in issuance instant order, earliest first, then by session id ascending (Execution Contract Read 5, Execution Contract Logic confinement 10).
 ```
 
-Term filter: the selection a [Read] call scopes the answer by — a [Filter] naming principal reference, issued by reference, both, no field, OR a field other than principal reference and issued by reference; a session matches a filter when it carries EVERY value the filter names (String 1) and the filter names no blank value (Operation 53), no value on principal reference or issued by reference that EXCEEDS the maximum length of that field (Operation 61), no more than one value on a field (Operation 61) and no field other than principal reference and issued by reference (Operation 61), so a filter naming no field matches EVERY session; consumed per call, never stored.
+Term filter: the selection a [Read] call scopes the answer by — a [Filter] naming principal reference, issued by reference, both, no field, OR a field other than principal reference and issued by reference; a session matches a filter when it carries EVERY value the filter names (String 1) and the filter names no blank value (Operation 53), no value on principal reference or issued by reference that EXCEEDS the maximum length of that field (Operation 61), no more than one value on a field (Operation 61) and no field other than principal reference and issued by reference (Operation 61), so a filter naming no field matches EVERY session.
 
 #### Filter
-
-The selection a caller passes to [Read] to scope which [Session] records are returned: a [Principal Reference], an [Issued By Reference], both, neither, or a field other than principal reference and issued by reference. A [Session] matches when it carries every value the filter names, and a filter naming no field matches every [Session]; a filter naming a blank value, a value over the maximum length of its field, more than one value on a named field, or any field other than principal reference and issued by reference, matches none. Consumed per call; never stored.
 
 Kind:         Parameter
 Parameter of: Read
@@ -546,8 +482,6 @@ The case space, and the rule that owns each case:
 | [Read] | a filter naming a blank value, or a value that EXCEEDS the maximum length of its field, or more than one value on a named field, or a field other than principal reference and issued by reference | no session | none (Operation 37, Operation 53, Operation 61, Term filter) |
 
 ### Read Session
-
-The read that answers one session by its session id, with its derived [Effective Status] and never its [Session Token Digest]: the existence read the session id offer names (Offers; Bonds Key 26). It writes nothing, and the session id grants nothing (Identity 7); a session id no session carries answers not-known.
 
 Kind: Operation
 
@@ -678,7 +612,7 @@ Capability requirement 13: The host MUST deliver the session token to the busine
 Capability requirement 14: The deployment MUST supply at the seam, for each [Issue] call, a session id no session has carried PER Execution Contract Logic confinement 3 and Execution Contract Logic confinement 16.
 ```
 
-Term default session duration: the window [Issue] applies where the call supplies no session duration, a window length, which the deployment may configure in its place (Capability requirement 2); an instance whose default session duration is no window length or does not exceed the zero duration does not start (Operation 56, Operation 65). *Default:* 12 hours.
+Term default session duration: the window [Issue] applies where the call supplies no session duration, a window length. *Default:* 12 hours.
 
 Twelve hours covers a working day signed in once and ends the session overnight, the span most sign-in flows reach for first (spec-format.md, *Defaults, not decisions*).
 
@@ -695,8 +629,6 @@ Term business caller: the party whose action the call carries; never the source 
 NOTE: watch the seam citation (Term seam, Term transition, Term business caller).
 
 #### Now
-
-The current clock reading (the pipeline's `clock_t`), pipeline-injected at the I/O seam on every action — not caller-trusted, not read inside any transition, not shown as a signature parameter. It is consumed only to stamp immutable write timestamps ([Issuance Instant], [Revocation Instant]) and to evaluate the pure expiry derivation in [Validate] and [Read] (no write).
 
 Kind:         Parameter
 Parameter of: Issue, Validate, Revoke, Revoke Sessions For Credential, Read and Read Session
