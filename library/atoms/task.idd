@@ -307,6 +307,7 @@ Projection:   new_note
 |---|---|---|---|
 | [Edit] | task is pending, new description valid, different, no active match in the list, new note valid, database accepts | ok | description, note and last edit instant change, no other field and not the task id (Operation 13, Operation 80, State 6, Invariant 5.2, Invariant 8.2, Invariant 8.3) |
 | [Edit] | task is pending, same normalized text, within the cap and not malformed, new note valid | ok | no field changes but the note, which takes the normalized new note (Operation 10, Operation 12, Operation 80); one task events record appended (Operation 48) |
+| [Edit] | task is pending, the call gives no new note and is otherwise admitted | ok | the task is left with no note, since an omitted new note reads as blank (Operation 80, GRACE-lang Earned vocabulary 22) |
 | [Edit] | task is pending, new note over the note cap or malformed | [Invalid Note] | none (Operation 81, Operation 82) |
 | [Edit] | task is pending, new description malformed, blank and different, or over the cap | [Invalid Description] | none (Operation 32, Operation 33, Operation 34) |
 | [Edit] | task is pending, new description matches another task in its list's active set | [Duplicate Active] | none (Operation 9) |
@@ -472,17 +473,17 @@ Operation 50: [Delete List Tasks] MUST take EVERY task carrying the list id out 
 Operation 51: [Delete List Tasks] MUST answer the task id of EVERY task the call takes out, in order of addition instant, earliest first, then by task id ascending (Execution Contract Read 5, Execution Contract Logic confinement 10).
 Operation 52: IF no task carries the list id THEN [Delete List Tasks] MUST NOT write.
 Operation 59: IF the list id is malformed THEN [Delete List Tasks] MUST answer no task ids (Execution Contract Input 3).
-Operation 53: IF a task carries the list id THEN [Delete List Tasks] MUST append one task events record through the atom's journal need for EVERY task the call takes out (Execution Contract Database 1).
+Operation 53: IF a task carries the list id THEN [Delete List Tasks] MUST append one task events record through the atom's journal need for EVERY task the call takes out, in order of addition instant, earliest first, then by task id ascending (Execution Contract Database 1, Execution Contract Logic confinement 10).
 Operation 76: A task events record [Delete List Tasks] appends MUST carry the action AND the task id of the task the call takes out.
 ```
 
 | Call | Case | Answer | Effect on the tasks |
 |---|---|---|---|
-| [Delete List Tasks] | the list carries tasks | the task ids of the list's tasks, the removed ones included (Operation 51) | every task of the list leaves, each task id not reused (Operation 50, Identity 5), and one task events record is appended for each (Operation 53, Operation 76) |
+| [Delete List Tasks] | the list carries tasks | the task ids of the list's tasks, the removed ones included (Operation 51) | every task of the list leaves, each task id not reused (Operation 50, Identity 5), and one task events record is appended for each, earliest added first (Operation 53, Operation 76) |
 | [Delete List Tasks] | no task carries the list id | no task ids (Operation 51) | none, no write (Operation 52) |
 | [Delete List Tasks] | the list id is malformed | no task ids (Operation 59) | none, no write (Operation 52) |
 
-Each task the call takes out ends a task id, so the app calls the on end of every need on the task id that Task's offer serves for each task id the call answers (Bonds Key 3): the two-level case, which Bonds Key 7 leaves order-free. A removed task leaves the tasks here and nowhere sooner, and its earlier versions stay readable (Execution Contract Database 5).
+Each task the call takes out ends a task id, so the app calls the on end of every need on the task id that Task's offer serves for each task id the call answers (Bonds Key 3): the two-level case, which Bonds Key 7 leaves order-free. Where no task carries the list id, the on end call of [Delete List Tasks] answers no task ids and writes nothing (Operation 51, Operation 52): that is the success answer of its signature block, which Bonds Key 7 calls ok (Closed vocabulary 22). A removed task leaves the tasks here and nowhere sooner, and its earlier versions stay readable (Execution Contract Database 5).
 
 ### Read
 
@@ -866,7 +867,7 @@ Term cited: malformed, omitted, task id, list id, actor id, task events: Shared 
 
 ## Status
 
-`done — 2026-12-04` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -874,9 +875,10 @@ Term cited: malformed, omitted, task id, list id, actor id, task events: Shared 
 </summary>
 
 ```
-status: done — 2026-12-04
+status: doing
 formal: verified — task.als + 18 twins (the static data model: State 1, 2 and 4 through 7, Identity 5, Invariant 6.1 and 7.1 through 7.3, Description 1, 2, 4 and 5 checked on every state a sequence of admitted calls leaves, Identity 4 and 6 caught by the Identity 5 check, Operation 9 and Description 7 by the Invariant 6.1 check, Operation 8 by the Invariant 7.3 check, Operation 32 and 33 by the Description 4 and 5 checks); task.tla + 11 twins (across steps, as the clock moves: Invariant 2.1, 3.1, 4.1, 5.2, 8.2 and 8.3, State 9, Operation 4 (Description 6, Re-adding 1), 12 and 30); the vote no of 2026-06-03 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; owed rows: Operation 28 and 29, Description 3, 2026-11-11; model redraw deferred to Lean: task.als, Invariant 6.1, State 11 and State 12; task.tla, Operation 4, Operation 9, Operation 17 and Operation 38 through 49 (the models check the one-list case, which the rules still hold), 2026-11-25; model redraw deferred to Lean: task.als, Invariant 6.1 and Operation 4 and Operation 60 (the active set is now the pending tasks alone, and an add that matches answers the task there and writes nothing; task-buggy-add-pending-only.als models what the rules now say); task.tla, Operation 4 and Operation 48, 2026-11-29; model redraw deferred to Lean: task.tla, Invariant 2.1, the deleted State 9 and Operation 61 through 67 (a done task opened again by [Reopen]; the model still checks a task that is never reopened), 2026-12-02; model redraw deferred to Lean: task.tla, State 10, Invariant 2.1, 3.1 and 4.1, Operation 18 through 20, 50, 51 and 68 through 74 (a deleted task is removed and kept, and [Restore] gives it back; the model still takes a deleted task out), 2026-12-03; model redraw deferred to Lean: task.als, State 14 and State 15 (a completion instant or a completer stands only on a done task), 2026-12-03; model redraw deferred to Lean: task.als and task.tla, State 16, Operation 77 through 82, Note 1, Invariant 5.2 and Operation 4 and Operation 10 (a task's optional note, given by [Add] and replaced by [Edit]; the models carry no note), 2026-12-04
-last gate: 2026-12-04 — Final Critique 29, a delta round, frozen at 78f83b86 — foundational count 0, clean
+last gate: 2026-12-04 — Final Critique 30, a delta round, frozen at e4066bb5 — foundational count 1, not clean
+foundational: 2026-12-04 — Final Critique 30 — no rule ordered the task events records [Delete List Tasks] appends, so two builds left the journal of one list's end in two orders
 
 retired labels: 37, listed in [the history](task.hist.md)
 open: none

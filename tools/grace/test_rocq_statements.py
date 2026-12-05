@@ -27,7 +27,7 @@ import rocq_statements as RS  # noqa: E402
 
 import built_page  # noqa: E402
 PAGE = built_page.page("task")  # Task as its demo was built from it, the pin task.sdd names
-LIVE = ROOT / "library" / "atoms" / "task.idd"   # the page as it stands, which rocq-check.sh prints the proof folder from
+LIVE = PAGE   # the page is ahead of its build (Operation 53, Final Critique 30): the build puts the live page back
 PROOF = ROOT / "demos" / "todo" / "task" / "proof"
 PRINTED = PROOF / "printed"
 

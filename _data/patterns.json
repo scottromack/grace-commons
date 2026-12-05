@@ -2208,7 +2208,7 @@
    "shared-todo"
   ],
   "domain": null,
-  "done": true,
+  "done": false,
   "invariants": 8,
   "kind": "atom",
   "models": {
@@ -2221,7 +2221,7 @@
   ],
   "security": false,
   "standards": [],
-  "status": "done \u2014 2026-12-04",
+  "status": "doing",
   "title": "Task"
  },
  "tenure": {
