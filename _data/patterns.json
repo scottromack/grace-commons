@@ -1059,7 +1059,7 @@
    "external-onboarding"
   ],
   "domain": null,
-  "done": false,
+  "done": true,
   "invariants": 11,
   "kind": "atom",
   "models": {
@@ -1079,7 +1079,7 @@
    "SCIM",
    "SOC 2"
   ],
-  "status": "doing",
+  "status": "done \u2014 2026-12-05",
   "title": "Invitation"
  },
  "lease": {

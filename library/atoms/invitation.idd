@@ -299,8 +299,6 @@ The case space, and the rule that owns each case:
 
 NOTE: watch the cap's refusal (Operation 49, Operation 50, Operation 51).
 
-NOTE: watch an events record's content (Operation 68).
-
 Term resolving write: [Accept] | [Decline] | [Revoke] — every action whose admitted call takes one pending invitation, named by its token, to a stored terminal.
 
 Term status check: Operation 15, Operation 16 and Operation 20 — every check a resolving write makes on the invitation's own standing before reading any input of the call but the invitation token.
@@ -378,10 +376,10 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the invitations |
 |---|---|---|---|
-| [Initiate] | inviter reference, context and offered scope not blank, no lifespan or one within the lifespan bounds, no string input over the string cap, the database accepts | the invitation token | a new invitation stands in [Pending], carrying a fresh token digest, the [Invitation Id] the host allocated, the inviter reference, context and offered scope, the invitee reference where one is given, now as its initiation instant and the expiry bound as its expiry instant, the default lifespan read where the call carries none; one invitation events record is appended (Operation 4, Operation 8 through 14, Operation 65, Operation 52, Operation 68) |
+| [Initiate] | inviter reference, context and offered scope not blank, no lifespan or one within the lifespan bounds, no string input over the string cap and no malformed one, the database accepts | the invitation token | a new invitation stands in [Pending], carrying a fresh token digest, the [Invitation Id] the host allocated, the inviter reference, context and offered scope, the invitee reference where one is given, now as its initiation instant and the expiry bound as its expiry instant, the default lifespan read where the call carries none; one invitation events record is appended (Operation 4, Operation 8 through 14, Operation 65, Operation 52, Operation 68) |
 | [Initiate] | a blank inviter reference, context or offered scope | [Invalid Request] | none (Operation 1, Operation 2, Operation 60) |
 | [Initiate] | a lifespan outside the lifespan bounds, or a malformed lifespan | [Invalid Request] | none (Operation 3, Operation 48) |
-| [Initiate] | a string input over the string cap | [Invalid Request] | none (Operation 49) |
+| [Initiate] | a string input over the string cap, or a malformed one | [Invalid Request] | none (Operation 49, Execution Contract Input 3) |
 | [Initiate] | the database refuses the write, for a token digest it holds as for any other cause | [Storage Failure] | none (Operation 35, Execution Contract Logic confinement 21) |
 
 NOTE: watch the blank optional input (Operation 10).
@@ -426,9 +424,9 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the invitations |
 |---|---|---|---|
-| [Accept] | the invitation stands in [Pending] and reads live, the accepting identity reference not blank, no string input over the string cap, the database accepts | accepted, carrying the accepting identity reference and the invitation's offered scope | [Pending] → [Accepted], the accepting identity reference and now as its acceptance instant recorded, no property changed; one invitation events record is appended (Operation 28, Operation 29, Operation 61, Invariant 1.1, Operation 52) |
+| [Accept] | the invitation stands in [Pending] and reads live, the accepting identity reference not blank, no string input over the string cap and no malformed one, the database accepts | accepted, carrying the accepting identity reference and the invitation's offered scope | [Pending] → [Accepted], the accepting identity reference and now as its acceptance instant recorded, no property changed; one invitation events record is appended (Operation 28, Operation 29, Operation 61, Invariant 1.1, Operation 52) |
 | [Accept] | the invitation stands in [Pending] and reads live, a blank accepting identity reference | [Invalid Request] | none (Operation 23, Execution Contract Refusal 1) |
-| [Accept] | the invitation stands in [Pending] and reads live, a string input over the string cap | [Invalid Request] | none (Operation 50, Execution Contract Refusal 1) |
+| [Accept] | the invitation stands in [Pending] and reads live, a string input over the string cap, or a malformed one | [Invalid Request] | none (Operation 50, Execution Contract Input 3, Execution Contract Refusal 1) |
 
 Term admitted accept: an [Accept] call the action admits (Execution Contract Read 4).
 
@@ -483,9 +481,9 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the invitations |
 |---|---|---|---|
-| [Revoke] | the invitation stands in [Pending] and reads live, revoked by reference and reason not blank, no string input over the string cap, the database accepts | revoked | [Pending] → [Revoked], the revoked by reference, the reason as its revocation reason and now as its revocation instant recorded; one invitation events record is appended (Operation 32, Operation 33, Operation 52, Invariant 8.1, Invariant 8.2, Invariant 8.3) |
+| [Revoke] | the invitation stands in [Pending] and reads live, revoked by reference and reason not blank, no string input over the string cap and no malformed one, the database accepts | revoked | [Pending] → [Revoked], the revoked by reference, the reason as its revocation reason and now as its revocation instant recorded; one invitation events record is appended (Operation 32, Operation 33, Operation 52, Invariant 8.1, Invariant 8.2, Invariant 8.3) |
 | [Revoke] | the invitation stands in [Pending] and reads live, a blank revoked by reference or reason | [Invalid Request] | none (Operation 24, Operation 25, Execution Contract Refusal 1) |
-| [Revoke] | the invitation stands in [Pending] and reads live, a string input over the string cap | [Invalid Request] | none (Operation 51, Execution Contract Refusal 1) |
+| [Revoke] | the invitation stands in [Pending] and reads live, a string input over the string cap, or a malformed one | [Invalid Request] | none (Operation 51, Execution Contract Input 3, Execution Contract Refusal 1) |
 
 Term admitted revoke: a [Revoke] call the action admits (Execution Contract Read 4).
 
@@ -713,8 +711,8 @@ Deleted: Non-goal 9. Non-goal 8 owns it: the atom sequences nothing after an acc
 Non-goal 10: A deployment needing an accepting identity matched to an invitee MUST compose a matching rule.
 Non-goal 11: The atom MUST NOT offer a second acceptance of one invitation.
 Non-goal 12: The atom MUST NOT record who declined.
-Non-goal 13: The atom MUST NOT record a transition history in the invitation record (Operation 52 appends each admitted write to the journal, not to the invitation record).
-Non-goal 14: A deployment needing the full transition history MUST read the admitted write events the atom appends through the atom's journal need and the refused action events a composing pattern appends (Operation 52, Composition note 5).
+Non-goal 13: The atom MUST NOT record a transition history in the invitation record (Operation 52 and Operation 59 append each admitted write to the journal, not to the invitation record).
+Non-goal 14: A deployment needing the full transition history MUST read the admitted write events the atom appends through the atom's journal need and the refused action events a composing pattern appends (Operation 52, Operation 59, Composition note 5).
 Non-goal 15: The atom MUST NOT bind an acting reference to an actor.
 Deleted: Non-goal 16. Non-goal 15 owns it: the atom binds no acting reference to an actor, and which pattern attests one is the app's choice.
 Non-goal 17: The atom MUST NOT verify an accepting party's real-world credentials.
@@ -820,6 +818,7 @@ Check 6.2: An auditor MUST find EVERY invitation's expiry instant unchanged acro
 Check 7.1: An auditor MUST find no token digest on two invitations (Identity 5, Invariant 11.1).
 Check 7.2: An auditor MUST find EVERY invitation's properties unchanged across EVERY committed version of the invitation (Invariant 1.1, Invariant 1.3; Execution Contract Generation acceptance 1).
 Check 7.3: An auditor MUST find no invitation id on two invitations (Identity 16).
+Check 7.4: An auditor MUST find EVERY invitation's invitation id and token digest unchanged across EVERY committed version of the invitation (Identity 4, Identity 17; Execution Contract Generation acceptance 1).
 Check 8.1: An auditor MUST find a read with no filter answering EVERY invitation with a committed version (Invariant 10.1; Execution Contract Database 6, Execution Contract Generation acceptance 1).
 Check 9.1: An auditor MUST reconstruct EVERY invitation of one context from the database (State 1, Invariant 10.1; Execution Contract Database 6).
 ```
@@ -838,14 +837,14 @@ External check 4: A deployment needing the token's delivery to the invitee confi
 External check 5: A deployment needing a declining actor identified MUST read the composing pattern's own record (Operation 27, Non-goal 12).
 External check 6: A deployment needing the database confirmed free of a retroactive edit MUST read the detection of Non-goal 20.
 External check 7: A deployment needing the accepting party's real-world identity confirmed MUST read the composing pattern's proofing (Non-goal 17).
-External check 8: A deployment needing a revoked invitation carrying no revoked by reference confirmed as one [Revoke List Invitations] stood in revoked MUST read the invitation events the atom appended for the invitation (Operation 52, Operation 59, Invariant 8.1, Invariant 8.2).
+External check 8: A deployment needing a revoked invitation carrying no revoked by reference confirmed as one [Revoke List Invitations] stood in revoked MUST read the invitation events the atom appended for the invitation (Operation 52, Operation 59, Operation 68, Invariant 8.1, Invariant 8.2).
 ```
 
 ### Vocabulary
 
 Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind**.
 
-Term actors: the atom; the host; the deployment; the database; the seam; the transition; a composing pattern; a caller; an auditor; a regulator; an investigator; a reader; an invitation; a pending invitation; an accepted invitation; a declined invitation; a revoked invitation; a lapsed invitation; an action; a resolving write; a refused action; an answer; a token holder; an opaque reference; a string input; a filter; the database instance's invitation count.
+Term actors: the atom; the host; the deployment; the database; the seam; the transition; a composing pattern; a caller; an auditor; a regulator; an investigator; a reader; an invitation; a pending invitation; an accepted invitation; a declined invitation; a revoked invitation; a lapsed invitation; an action; a resolving write; a refused action; an answer; a token holder; an opaque reference; a string input; a filter.
 
 Term records: invitation — one invitation issued by one inviter to join one list, carrying invitation id, token digest, inviter reference (an actor id), context (a list id), offered scope (an action scope), initiation instant, expiry instant, a status and, where supplied or set, invitee reference, accepting identity reference (an actor id), acceptance instant, declination instant, revoked by reference, revocation reason and revocation instant.
 
@@ -907,7 +906,7 @@ Term cited: malformed, list id, actor id, invitation id, invitation events, acti
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-05` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -915,11 +914,9 @@ Term cited: malformed, list id, actor id, invitation id, invitation events, acti
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-05
 formal: verified — invitation.tla + 4 twins (2026-06-03); invitation.als + 13 twins (the static data model, 2026-11-11: State 3, 4 and 6 and Invariant 2.2, 3.1, 5.1, 6.1, 6.2, 8.1, 8.2, 8.3, 9.1 and 11.1 checked on every record an admitted [Initiate], [Accept], [Decline] or [Revoke] leaves and on every answer a resolving write gives over such records, Invariant 11.1 resting on the database's refusal of a held token (Capability requirement 6); nothing testable in Alloy for Invariant 1, 7 and 10 or for 2.1: each compares an invitation with a later version of it, which a single state cannot show, so they are the TLA+ model's); coverage 2026-11-10 (unit formal: more coverage for the yes votes): owes TLA+ checks of Invariant 1 and 7 (across steps); owed rows: Invariant 1; Invariant 7, 2026-11-11; model redraw deferred to Rocq: invitation.als and invitation.tla, Operation 53 through 59, State 15, Invariant 1.3, 2026-11-26; model redraw deferred to Rocq: invitation.als and invitation.tla, State 1, Operation 9, Operation 60, Operation 61, 2026-11-27; model redraw deferred to Rocq: invitation.als, Operation 5, Capability requirement 4, 2026-11-28; model redraw deferred to Rocq: invitation.als, State 1, Identity 15 through 17, Operation 65, Invariant 6.1, Invariant 6.2, Capability requirement 6, 2026-12-05; model redraw deferred to Rocq: invitation.tla, Invariant 12.2, 2026-12-05
-last gate: 2026-12-05 — Final Critique 28, a delta round, frozen at a83c3993 — foundational count 2, not clean
-foundational: 2026-12-05 — Final Critique 28 — the atom minted no invitation id and offered no key, against Bonds Key 9 and Key 10, so a read's tie on the initiation instant and an app's pairing had no id to use; the host allocates one, every invitation carries it, Read orders by it and carries it; the key offer lands with the shared word in the maintenance window
-foundational: 2026-12-05 — Final Critique 28 — no rule said what an invitation events record carries, so one build appends the invitation and the action and another an empty marker, and External check 8 reads only the first; Operation 68 gives the record the action and the invitation
+last gate: 2026-12-05 — Final Critique 29, a delta round, frozen at 10ca6a1f — foundational count 0, clean
 
 retired labels: 59, listed in [the history](invitation.hist.md)
 open: none
