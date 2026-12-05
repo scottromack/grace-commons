@@ -2401,6 +2401,121 @@ def copy_findings(path: Path, text: str) -> list[Finding]:
     return out
 
 
+def _md_tables(text: str):
+    """Every pipe table of a text: (line index of its head, its head cells lower-cased, its rows as cell lists)."""
+    lines = text.split("\n")
+    i = 0
+    while i < len(lines):
+        if (lines[i].startswith("|") and i + 1 < len(lines)
+                and re.match(r"^\|[\s:|-]+\|\s*$", lines[i + 1])):
+            head = [c.strip().lower() for c in lines[i].strip().strip("|").split("|")]
+            j = i + 2
+            rows = []
+            while j < len(lines) and lines[j].startswith("|"):
+                rows.append((j, [c.strip() for c in lines[j].strip().strip("|").split("|")]))
+                j += 1
+            yield i, head, rows
+            i = j
+            continue
+        i += 1
+
+
+# The rows of the showing table a success or a message answer must fall under (Contact Layer Page map 24, Copy 18):
+# each key is a phrase the row's Event cell carries.
+SHOWING_ROWS = {
+    "read": "the person opens a path the page map holds",
+    "on a read's page": "the success of an action placed on the page of a read",
+    "own page, arrived": "the success, with an arrived record, of an action with a page of the action's own",
+    "own page, none arrived": "the success, with no arrived record, of an action with a page of the action's own",
+    "signed out, no session": "the success of a signed-out action that starts no session",
+    "header action": "the header action's success",
+    "message answer": "answers a message answer",
+}
+
+
+def copy_app_page(root: Path, path: Path, text: str) -> Path | None:
+    """The app page a copy of Contact Layer stands in: the app of the copy's `.grace/` folder, or, for the library's
+    own atom, the app its Example's page map is drawn from (the first app page its Example links)."""
+    try:
+        rel = path.resolve().relative_to(root.resolve()).parts
+    except ValueError:
+        rel = path.parts
+    if ".grace" in rel:
+        app = root / "library" / "apps" / rel[rel.index(".grace") - 1] / "index.md"
+        return app if app.exists() else None
+    example = text.split("\n## Example", 1)
+    m = re.search(r"\]\(\.\./apps/([^/)]+)/index\.md\)", example[1]) if len(example) == 2 else None
+    app = root / "library" / "apps" / m.group(1) / "index.md" if m else None
+    return app if app and app.exists() else None
+
+
+def app_actions(app: Path) -> list[str]:
+    """The actions of an app page's Actions table, by name, in its order."""
+    body = app.read_text(encoding="utf-8").split("\n## Actions", 1)
+    if len(body) < 2:
+        return []
+    for _, head, rows in _md_tables(body[1].split("\n## ", 1)[0]):
+        if head and head[0] == "action":
+            return [cells[0] for _, cells in rows if cells and cells[0]]
+    return []
+
+
+def showing_findings(root: Path, path: Path, text: str) -> list[Finding]:
+    """C-copy-showing, Contact Layer Copy 18 (unit `atom: Contact Layer lists every way a page is shown`, Scott
+    2026-12-05 9:55 AM Central, "yes, after"): a copy whose showing table leaves an event with no outcome, misses the
+    row a success or a message answer falls under, or under which an action of the app's Actions table falls under no
+    row for its success. An action falls under a row by where the copy's page map stands it: the read a page shows, an
+    action on a page that shows a read, an action on a page of its own (the three own-page rows), or the header
+    action, the app's sign out, which no page holds."""
+    out: list[Finding] = []
+    table = None
+    for i, head, rows in _md_tables(text):
+        if head[:2] == ["event", "outcome"]:
+            table = (i, rows)
+            break
+    if table is None:
+        return [Finding(path, 1, "C-copy-showing", "the copy holds no showing table, so no event has an outcome "
+                                                   "(Contact Layer Page map 24, Copy 18)")]
+    i, rows = table
+    for k, cells in rows:
+        if len(cells) < 2 or not cells[0] or not cells[1]:
+            out.append(Finding(path, k + 1, "C-copy-showing", "a row of the showing table leaves the event or the "
+                                                              "outcome blank (Contact Layer Page map 24, Copy 18)"))
+    events = [cells[0].lower() for _, cells in rows if cells]
+    have = {key for key, phrase in SHOWING_ROWS.items() if any(phrase in e for e in events)}
+    for key, phrase in SHOWING_ROWS.items():
+        if key not in have:
+            out.append(Finding(path, i + 1, "C-copy-showing", f"the showing table holds no row for \"{phrase}\" "
+                                                              "(Contact Layer Page map 24, Copy 18)"))
+    app = copy_app_page(root, path, text)
+    page_map = None
+    for _, head, prow in _md_tables(text):
+        if head[:2] == ["page", "path"] and "read shown" in head and "actions called from it" in head:
+            page_map = (head.index("read shown"), head.index("actions called from it"), prow)
+            break
+    if app is None or page_map is None:
+        return out
+    read_col, act_col, prow = page_map
+    where: dict[str, list[str]] = {}
+    for _, cells in prow:
+        shown = cells[read_col] if read_col < len(cells) else ""
+        if shown and shown != "none":
+            where.setdefault(shown, []).append("read")
+        for name in (cells[act_col] if act_col < len(cells) else "").split(","):
+            name = name.strip()
+            if name and name != "none":
+                where.setdefault(name, []).append("on a read's page" if shown and shown != "none" else "own page")
+    for name in app_actions(app):
+        if name in where:
+            continue
+        if name == "sign out" and "header action" in have:
+            continue
+        out.append(Finding(path, i + 1, "C-copy-showing",
+                           f"the app's action {name} stands on no page of the page map and is no header action, so "
+                           "its success falls under no row of the showing table (Contact Layer Page map 24, Copy 18)"))
+    return out
+
+
 # The five questions of a text input (unit `tooling: every text input answers the five questions`, 2026-11-29, at
 # Scott's question of 10:30 PM Central, "is there any way to catch more at once?"): Profile's rounds found four
 # defects of one family one a round, each a text input that left a question open. A text input a call carries into
@@ -2615,6 +2730,7 @@ def main(argv: list[str]) -> int:
                 findings += [f for f in scan(app) if f.code in APP_RULE_CHECKS]
         for copy in contact_layer_copies(root):
             findings += copy_findings(copy, copy.read_text(encoding="utf-8"))
+            findings += showing_findings(root, copy, copy.read_text(encoding="utf-8"))
     for p in paths:
         if p.exists() and p.parent.name == "atoms" and p.suffix == ".idd":
             findings += text_input_findings(p, p.read_text(encoding="utf-8"))

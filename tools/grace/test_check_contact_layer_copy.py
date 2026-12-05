@@ -65,5 +65,85 @@ class ContactLayerCopyTest(unittest.TestCase):
         self.assertNotIn("C-copy-message", check.ADVISORY)
 
 
+SHOWING = """| Event | Outcome | Rules |
+|---|---|---|
+| The person opens a path the page map holds | The page | Operation 1 |
+| The success of an action placed on the page of a read | The page of the read | Page map 7 |
+| The success, with an arrived record, of an action with a page of the action's own | The nearest read's page | Page map 8 |
+| The success, with no arrived record, of an action with a page of the action's own | The first page | Term first page |
+| The success of a signed-out action that starts no session | The action's own page, with its done notice | Term done notice |
+| The header action's success | The first page | Term header action |
+| An action called from the page answers a message answer | The same page, with the message | Message 4 |
+"""
+
+PAGE_MAP = """| Page | Path | Read shown | Actions called from it | Jobs it shows |
+|---|---|---|---|---|
+| List | `/read-list` | read list | add task | 1 |
+| Sign in | `/sign-in` | none | sign in | none |
+"""
+
+APP = """# App
+
+## Actions
+
+| Action | Inputs | Atoms' actions it calls |
+|---|---|---|
+| add task | list id | Task's Add |
+| sign in | email | Credential's Verify |
+| sign out | none | Session's Revoke |
+| read list | list id | List's Read List |
+{extra}
+## Status
+"""
+
+
+class ShowingTableTest(unittest.TestCase):
+    """Contact Layer Copy 18 (unit `atom: Contact Layer lists every way a page is shown`, Scott 2026-12-05):
+    check.py's showing_findings."""
+
+    def run_on(self, copy_text: str, extra: str = "") -> list[str]:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "library" / "apps" / "x" / ".grace").mkdir(parents=True)
+            (root / "library" / "apps" / "x" / "index.md").write_text(APP.format(extra=extra), encoding="utf-8")
+            copy = root / "library" / "apps" / "x" / ".grace" / "contact-layer.idd"
+            copy.write_text(copy_text, encoding="utf-8")
+            return [f.message for f in check.showing_findings(root, copy, copy_text)]
+
+    def test_every_action_under_a_row_is_silent(self):
+        self.assertEqual(self.run_on(SHOWING + "\n" + PAGE_MAP), [])
+
+    def test_no_showing_table_fires(self):
+        found = self.run_on(PAGE_MAP)
+        self.assertEqual(len(found), 1)
+        self.assertIn("no showing table", found[0])
+
+    def test_a_blank_outcome_fires(self):
+        found = self.run_on(SHOWING.replace("| The first page | Term first page |", "|  | Term first page |")
+                            + "\n" + PAGE_MAP)
+        self.assertEqual(len(found), 1)
+        self.assertIn("blank", found[0])
+
+    def test_a_missing_row_fires(self):
+        text = "\n".join(l for l in SHOWING.split("\n") if "header action's success" not in l)
+        found = self.run_on(text + "\n" + PAGE_MAP)
+        self.assertTrue(any("the header action's success" in f for f in found), found)
+
+    def test_an_action_on_no_page_fires(self):
+        found = self.run_on(SHOWING + "\n" + PAGE_MAP, extra="| rename list | list id, name | List's Rename List |")
+        self.assertEqual(len(found), 1)
+        self.assertIn("rename list", found[0])
+
+    def test_the_library_atom_puts_every_action_of_its_example_app_under_a_row(self):
+        root = Path(HERE).parents[1]
+        atom = root / "library" / "atoms" / "contact-layer.idd"
+        text = atom.read_text(encoding="utf-8")
+        self.assertEqual(check.copy_app_page(root, atom, text), root / "library" / "apps" / "shared-todo" / "index.md")
+        self.assertEqual(check.showing_findings(root, atom, text), [])
+
+    def test_it_gates(self):
+        self.assertNotIn("C-copy-showing", check.ADVISORY)
+
+
 if __name__ == "__main__":
     unittest.main()
