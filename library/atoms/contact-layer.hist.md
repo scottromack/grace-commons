@@ -118,6 +118,10 @@ Deleted: Non-goal 8. Dropped Connection Non-goal 3 owns it.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-04 — Final Critique 41, a full round, frozen at 6bb929a6 — foundational count 3, not clean
+  - foundational: 2026-12-04 — Final Critique 41 — after a confirm tap on a form that holds a password, with no script, one rule held every value the form held at the warned tap and another blanked the password on the page shown again, so no build could pass both checks; cured by Operation 54's aside and Check 48
+  - foundational: 2026-12-04 — Final Critique 41 — with script, a read called again after a success that answered a refusal or state-unavailable was to redraw only the piece the call came from and also to show nothing an earlier call answered, so one build left stale records on the page and another cleared them; cured by Page map 22, Page map 23, Check 52 and Check 70
+  - foundational: 2026-12-04 — Final Critique 41 — with script, no rule said whether a message answer keeps the showing, so after a refused sign in one build kept the typed password and another showed the page again and blanked it; cured by Operation 65 and Check 71
 - 2026-12-04 — Final Critique 40, a full round, frozen at d73a383b — foundational count 2, not clean
   - foundational: 2026-12-04 — Final Critique 40 — on a page opened by a link that carries a value for a row's record input, one rule held the link's value in the row's form and another the row's record's id, so one build's row control acted on the linked record and another's on the row's; cured by Operation 27's aside and Operation 59
   - foundational: 2026-12-04 — Final Critique 40 — with no script, the page shown again after a refused or failed call, or for the declared no-answer outcome, is a new showing, where no rule kept what the person typed, so one build showed the form still filled and another blank; cured by Message 29, Message 30, Check 63 and Check 64
