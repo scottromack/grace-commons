@@ -113,7 +113,7 @@ Key 3: IF an action the meeting offer's ends names ends a value THEN the app MUS
 Key 4: An app MUST NOT write a line for an on end call (Bond 8).
 Key 5: An on end action MUST find the records the needing atom pairs on the ended value in the needing atom's own state.
 Key 6: An app MUST NOT read an atom's records to make an on end call (Execution Contract Atom interface 1).
-Key 7: IF the needing atom holds no record paired on the ended value THEN the on end action MUST answer ok AND MUST NOT write.
+Key 7: IF the needing atom holds no record paired on the ended value THEN the on end action MUST answer what the on end action's answers line names AND MUST NOT write.
 Key 8: IF an on end call refuses THEN the ending action MUST commit nothing.
 Key 9: IF an atom's actions act on the atom's records one at a time THEN the atom MUST mint an id for EVERY record the atom makes, in the action that makes the record, a link record and an extension record excepted (Key 11).
 Key 10: An atom that mints an id MUST offer the minted id as a key from the atom's first version, whether or not a need meets the offer.

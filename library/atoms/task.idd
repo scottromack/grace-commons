@@ -483,7 +483,7 @@ Operation 76: A task events record [Delete List Tasks] appends MUST carry the ac
 | [Delete List Tasks] | no task carries the list id | no task ids (Operation 51) | none, no write (Operation 52) |
 | [Delete List Tasks] | the list id is malformed | no task ids (Operation 59) | none, no write (Operation 52) |
 
-Each task the call takes out ends a task id, so the app calls the on end of every need on the task id that Task's offer serves for each task id the call answers (Bonds Key 3): the two-level case, which Bonds Key 7 leaves order-free. Where no task carries the list id, the on end call of [Delete List Tasks] answers no task ids and writes nothing (Operation 51, Operation 52): that is the success answer of its signature block, which Bonds Key 7 calls ok (Closed vocabulary 22). A removed task leaves the tasks here and nowhere sooner, and its earlier versions stay readable (Execution Contract Database 5).
+Each task the call takes out ends a task id, so the app calls the on end of every need on the task id that Task's offer serves for each task id the call answers (Bonds Key 3): the two-level case, which Bonds Key 7 leaves order-free. Where no task carries the list id, the on end call of [Delete List Tasks] answers no task ids and writes nothing (Operation 51, Operation 52): that is the answer its answers line names, with no task id in it, as Bonds Key 7 asks of an on end action holding nothing. A removed task leaves the tasks here and nowhere sooner, and its earlier versions stay readable (Execution Contract Database 5).
 
 ### Read
 
