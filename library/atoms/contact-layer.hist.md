@@ -118,6 +118,9 @@ Deleted: Non-goal 8. Dropped Connection Non-goal 3 owns it.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-05 — Final Critique 42, a full round, frozen at f86e7286 — foundational count 2, not clean
+  - foundational: 2026-12-05 — Final Critique 42 — no rule said what a form holds after its call's success, so after add task one build left the sent words in the field and another emptied it; cured by Operation 81 and Check 78
+  - foundational: 2026-12-05 — Final Critique 42 — with script, no rule took away an earlier message or done notice when a later call redrew only part of the page, so one build left a stale refusal beside a success and another removed it; cured by Operation 83 and Check 80
 - 2026-12-04 — Final Critique 41, a full round, frozen at 6bb929a6 — foundational count 3, not clean
   - foundational: 2026-12-04 — Final Critique 41 — after a confirm tap on a form that holds a password, with no script, one rule held every value the form held at the warned tap and another blanked the password on the page shown again, so no build could pass both checks; cured by Operation 54's aside and Check 48
   - foundational: 2026-12-04 — Final Critique 41 — with script, a read called again after a success that answered a refusal or state-unavailable was to redraw only the piece the call came from and also to show nothing an earlier call answered, so one build left stale records on the page and another cleared them; cured by Page map 22, Page map 23, Check 52 and Check 70
