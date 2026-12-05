@@ -29,15 +29,11 @@ A composing pattern records facts about state changes, and the same need recurs 
 
 #### Event Log
 
-The named append-only record this atom defines, one sequence for each [Stream]. Multiple instances coexist; this card describes one.
-
 Kind: Type
 
-Term event: one recorded fact in the log — an [Event]; fixed in place once landed.
+Term event: one recorded fact in an [Event Log] — an [Event].
 
 #### Event
-
-One entry in one [Stream] of an [Event Log]; it carries its event id, [Stream], [Sequence Number], [Recording Instant] and [Data].
 
 Kind: Type
 
@@ -58,15 +54,15 @@ Identity 8: The atom MUST NOT order events by event id.
 Identity 9: The atom MUST NOT identify an event by the event's data.
 ```
 
-Term stream: the opaque sequence of bytes, never empty, naming one order of the log — a [Stream]; the events carrying one stream stand in one order, the stream's order, and the atom reads nothing in a stream but its bytes. The pattern sets no cap on a stream: the app supplies it, never a business caller (Operation 26).
+Term stream: the opaque sequence of bytes, never empty, naming one order of the log — a [Stream].
 
 #### Stream
-
-Supplied by the app at the seam on [Append], on [Read] and on [Read Event], one stream for each need the log serves, and carried by the [Event]. A stream names no record and is made by no call: the first [Append] that carries a stream begins its order, and a [Read] of a stream no event carries answers an empty sequence (Operation 16).
 
 Kind:       Field
 Field of:   Event
 Projection: stream
+
+NOTE: the pattern sets no cap on a stream, since the app supplies it and a business caller never does (Operation 26).
 
 Term supplied stream: the stream the app supplies at the seam for one call of [Append], [Read] or [Read Event]. A supplied stream is malformed where the seam supplies none, where it is empty, or where it is not a sequence of bytes.
 
@@ -74,31 +70,25 @@ Term supplied stream: the stream the app supplies at the seam for one call of [A
 Identity 11: The atom MUST compare streams by equality, byte for byte.
 ```
 
-Term sequence number: the strictly rising integer an event carries within the event's stream — a [Sequence Number]; the stream's order and nothing else.
+Term sequence number: the integer an event carries within the event's stream — a [Sequence Number].
 
 #### Sequence Number
-
-Assigned to each [Event] at [Append], counted within the event's [Stream]: two events of two streams may carry one sequence number, and no order stands between them (Non-goal 17). It is kept separate from [Recording Instant] on purpose, because a clock can drift but the sequence never does.
 
 Kind:       Field
 Field of:   Event
 Projection: sequence_number
 
-Term recording instant: the wall-time instant an event was appended, stamped from the injected clock — a [Recording Instant]; an annotation, never the order.
+Term recording instant: the wall-time instant an event was appended — a [Recording Instant].
 
 #### Recording Instant
-
-It can fall along append order — under a clock that misbehaves, or where two appends land in the order opposite to their clock readings — and [Sequence Number] is authoritative.
 
 Kind:       Field
 Field of:   Event
 Projection: recorded_at
 
-Term data: the opaque sequence of bytes, empty or not, a composing pattern supplies — [Data]; the atom stores the bytes and reads nothing in them. A composing pattern holding a structured value encodes it to bytes before it appends, since it owns the payload's schema (Composition note 3).
+Term data: the opaque sequence of bytes, empty or not, a composing pattern supplies — [Data].
 
 #### Data
-
-Supplied on [Append] and carried by the [Event]; stored and returned verbatim.
 
 Kind:       Field
 Field of:   Event
@@ -112,8 +102,6 @@ Term log name: the name telling one log instance from another — a [Log Name].
 
 #### Log Name
 
-One per audited subsystem, one per user history, and so on.
-
 Kind:       Field
 Field of:   Event Log
 Projection: name
@@ -122,13 +110,11 @@ Projection: name
 Identity 10: A composing pattern MUST own how many log instances a deployment runs.
 ```
 
-Term next sequence number: of a stream, the sequence number the next event landed in the stream carries — a [Next Sequence Number]; part of the instance's persistent state, one for each stream.
+Term next sequence number: of a stream, the sequence number the next event landed in the stream carries — a [Next Sequence Number].
 
-Term following sequence number: of a stream, (next sequence number + 1) — what the stream's next sequence number becomes once an event lands in the stream.
+Term following sequence number: of a stream, (next sequence number + 1).
 
 #### Next Sequence Number
-
-One for each [Stream]: it begins at 1 and rises by one on each [Append] that lands an [Event] in that stream, and on no other.
 
 Kind:       Field
 Field of:   Event Log
@@ -153,8 +139,6 @@ State 10: [Append] MUST leave the next sequence number of EVERY stream other tha
 A read of the database that fails answers state-unavailable on either action instead (Execution Contract Read 1).
 
 ### Append
-
-The behavior a composing pattern invokes to record a new [Event] at the end of the supplied [Stream]. It carries the stream and the stream's [Next Sequence Number] into the [Event] and raises that number by one, stamps [Recording Instant], and returns the event id and the [Sequence Number] the event carries. It is the only way data enters the log.
 
 Kind: Operation
 
@@ -201,16 +185,12 @@ Each example names the stream the app supplies at the seam; the call itself carr
 
 #### Appended
 
-The answer [Append] gives once the call is admitted (Operation 4, Operation 23): the event id and the [Sequence Number] the new [Event] carries. The [Event] has landed.
-
 Kind:       Member
 Member of:  the Append answer
 Role:       Outcome
 Projection: appended
 
 #### Invalid Payload
-
-The refusal [Append] returns when the [Data] the call supplies exceeds the payload cap, or the call omits data or supplies something that is not a sequence of bytes (Operation 5, Operation 22). The [Event] does not land.
 
 Kind:       Member
 Member of:  the Append rejection
@@ -219,8 +199,6 @@ Projection: invalid-payload
 
 #### Invalid Stream
 
-The refusal [Append] and [Read] return when the seam supplies no stream, an empty one, or something that is not a sequence of bytes (Term supplied stream, Operation 25, Operation 27). No [Event] lands, and no events are returned.
-
 Kind:       Member
 Member of:  the Append rejection and the Read rejection
 Role:       Outcome
@@ -228,16 +206,12 @@ Projection: invalid-stream
 
 #### Storage Failure
 
-The refusal [Append] returns when the underlying database write fails after all preconditions pass. The caller must treat it as definitive — the [Event] did not land, and the supplied stream's [Next Sequence Number] is unchanged.
-
 Kind:       Member
 Member of:  the Append rejection
 Role:       Outcome
 Projection: storage-failure
 
 ### Read
-
-The behavior a composing pattern invokes to retrieve the events of the supplied [Stream] matching a [Query], returned in [Sequence Number] order. It reads one stream and no other; the log is unchanged.
 
 Kind: Operation
 
@@ -272,15 +246,11 @@ The case space, and the rule that owns each case:
 
 #### Query
 
-Passed to [Read]; Term query says when a [Query] is malformed, and Operation 15 answers a malformed one.
-
 Kind:         Parameter
 Parameter of: Read
 Projection:   query
 
 #### Invalid Query
-
-The refusal [Read] returns when the [Query] is malformed (Term query). No events are returned.
 
 Kind:       Member
 Member of:  the Read rejection
@@ -288,8 +258,6 @@ Role:       Outcome
 Projection: invalid-query
 
 ### Read Event
-
-The read that answers one [Event] of the supplied [Stream] by its event id, with its stream, [Sequence Number], [Recording Instant] and [Data], or none where no landed event of the supplied stream carries the id the call carries. It is the existence read the key offer names (Offers; Bonds Key 26). It reads one stream and no other, as [Read] does; the log is unchanged.
 
 Kind: Operation
 
@@ -315,8 +283,6 @@ The case space, and the rule that owns each case:
 - On the stream `fees`, `read_event(e1)` → answers none: `e1` is an event of `ledger` (Invariant 5.4).
 
 #### None
-
-The answer [Read Event] gives where no landed event of the supplied stream carries the event id the call carries, a blank or malformed event id and a malformed supplied stream included (Operation 29). No [Event] is returned, and the log is unchanged.
 
 Kind:       Member
 Member of:  the Read Event answer
@@ -381,7 +347,7 @@ Capability requirement 5: The deployment MUST supply the log name of EVERY log i
 Capability requirement 6: The deployment MUST begin a fresh log instance at the first start for EVERY log instance a composing pattern owns PER Identity 10 and Execution Contract Logic confinement 17.
 ```
 
-Term payload cap: the per-instance bound on the number of bytes the composing pattern supplies as data, a whole number no less than 0; 65,536 bytes where a deployment declares none; a cap of 0 admits only empty data (Operation 5, Operation 6).
+Term payload cap: the per-instance bound on the number of bytes the composing pattern supplies as data, a whole number no less than 0; 65,536 bytes where a deployment declares none.
 
 ## Offers
 
@@ -486,7 +452,7 @@ Check 5.2: An auditor MUST NOT read a falling recording instant as an order find
 
 NOTE: EVERY check names the rule the check tests.
 
-Term committed version: a record as it stood at the commit that wrote it, which Execution Contract Database 5 keeps readable after the record changes and Execution Contract Generation acceptance 1 has a check read.
+Term committed version: a record as it stood at the commit that wrote it.
 
 #### External checks
 

@@ -70,7 +70,7 @@ def event_log_append() -> list[str]:
     """Event Log's Append (build: Event Log): the supplied stream's malformed guard, a bound counted in bytes, and
     `omitted` and malformed bytes, each fired and held; the world carries the stream and the rows; and the property
     harness supplies a stream at the seam and bytes, so the Checks generate."""
-    page = ROOT / "library" / "atoms" / "event-log.idd"
+    page = built_page.page("event-log")   # Event Log as its demo was built from it, the pin event-log.sdd names
     src, stops = GT.gen(page, pretest(page), ["Append"])
     out = []
     for want in ('"Operation 25 fires: [Append] answers invalidStream"', '"Operation 5 fires: [Append] answers invalidPayload"',
@@ -93,7 +93,7 @@ def event_log_cases() -> list[str]:
     stream's row rising and no other stream's; its refusals are lefts; the database row is the runtime's arm; Read
     Event's found row answers the whole event of the supplied stream, its none row five worlds (another stream,
     no such id, a blank and a malformed id, an empty supplied stream)."""
-    page = ROOT / "library" / "atoms" / "event-log.idd"
+    page = built_page.page("event-log")   # Event Log as its demo was built from it, the pin event-log.sdd names
     src, stops = GT.gen(page, pretest(page), ["Append", "Read Event"])
     out = []
     if any(re.search(r"case row (18[6-9]|190|31[12])\b", s) for s in stops):
