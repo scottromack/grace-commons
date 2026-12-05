@@ -136,13 +136,13 @@ NOTE: the mechanism of Layout 11 and Layout 20, in the release of `shadcn/ui` th
 
   Term page path: the path a page answers at. *Default:* the name of the page's read or action, lower case, its words joined by hyphens, after a slash (`/read-list`).
 
-  Term link values: of a page opened by a link, the values the link the person followed carries, each named for an input of the page's read or of an action the page places; a person who types the path carries none.
+  Term link values: of a page opened by a link, the values the link the person followed carries, each named for an input of the page's read or of an action the page places; a person who types the path carries none. A page the person reaches by the browser's back or forward counts as opened by a link carrying the values the address the browser asks the page at holds (Operation 73).
 
   Term read: an action of the app that commits nothing and answers records, such as the to-do app's read list.
 
   Term job: a numbered entry of the app's Jobs, each with one acceptance check.
 
-  Term first page: the page the render shows after a success with no arrived record of an action with a page of the action's own, a signed-out action that starts no session aside, sign in's success with no arrived record included, and after the header action's success. *Default:* the first page of the page map, in page-map order, that holds a form and does not hold sign in; where no page does, the first page of the page map, in page-map order, that does not hold sign in; where every page of the page map holds sign in, the first page of the page map, in page-map order.
+  Term first page: the page the render shows after a success with no arrived record of an action with a page of the action's own, a signed-out action that starts no session aside, sign in's success with no arrived record included, and after the header action's success. *Default:* the first page of the page map, in page-map order, that holds a form and holds no sign in; where no page does, the first page of the page map, in page-map order, that holds no sign in; where every page of the page map holds a sign in, the first page of the page map, in page-map order.
 
 ### Messages
 
@@ -160,7 +160,7 @@ NOTE: the mechanism of Layout 11 and Layout 20, in the release of `shadcn/ui` th
   Message 7: A message or a done notice MUST NOT show an id.
   Message 8: A message or a done notice MUST NOT show a value the person did not enter.
   Message 4: IF a form called the action AND the action answers a message answer AND the showing of the page the action was called from stands THEN a message MUST stand on the page the action was called from, beside the form that called the action, a form the render has taken away aside (Message 23, Term taken away).
-  Message 6: IF no row of the message table names the refusal AND the action that answers the refusal THEN the refusal's message MUST carry the words of the default message.
+  Message 6: IF no row of the message table names the refusal for the action that answers the refusal THEN the refusal's message MUST carry the words of the default message.
   Message 24: The message table MUST NOT name ONE action in two rows of ONE refusal (Message 9, Term action refusal).
   Message 10: IF a control outside a form calls an action AND the action answers a message answer AND the showing of the page the action was called from stands THEN a message MUST stand at the top of the main region of the page the action was called from.
   Message 28: IF a call of the page's read made under Operation 64 answers a message answer THEN a message MUST stand at the top of the main region of the page, an answer that comes once the showing of the page has ended aside, a superseded answer aside (Operation 41, Operation 50, Operation 64, Message 1, Term message answer).
@@ -173,7 +173,7 @@ NOTE: the mechanism of Layout 11 and Layout 20, in the release of `shadcn/ui` th
   Message 25: IF a form called the action AND the render shows the outcome Operation 57 shows THEN the outcome MUST stand beside the form that called the action, a form the render has taken away aside (Message 26, Term taken away).
   Message 26: IF the render shows the outcome Operation 57 shows AND no form that called the action stands on the page the action was called from THEN the outcome MUST stand at the top of the main region of the page the action was called from (Message 10, Message 23).
   ```
-  Term message table: the table of an app's messages, one row for each wording of a refusal an action of the app can answer, naming the refusal and the actions, the reads the render calls included, that answer it with that wording, and none for a refusal the app's copy words no message for (Message 6), one for not-found, one for storage-failure, one for state-unavailable and one for state-unavailable after a success, and one no answer row in an app that picks Dropped Connection and none in an app that does not, which the generator derives from the app's Actions table and the refuses lines of the atoms' actions each row calls, a rejection the row renames, or lands as a code of the app's own, standing under the code the row gives (Execution Contract Mapping an atom's answers), and whose wording the app's copy holds.
+  Term message table: the table of an app's messages, one row for each wording of a refusal an action of the app can answer, naming the refusal and the actions, the reads the render calls included, that answer it with that wording, and none for a refusal the app's copy words no message for (Message 6), one for not-found, one for storage-failure, one for state-unavailable and one for state-unavailable after a success, and one no answer row in an app that picks Dropped Connection and none in an app that does not, which the generator derives from the app's Actions table, the app's copy and the refuses lines of the atoms' actions each row calls, a rejection the row renames, or lands as a code of the app's own, standing under the code the row gives (Execution Contract Mapping an atom's answers), and whose wording the app's copy holds.
 
   Term default message: "That did not go through. Try again, and if it happens again, come back later." *Default:* this wording; the app's copy changes it.
 
@@ -225,7 +225,7 @@ NOTE: the mechanism of Layout 11 and Layout 20, in the release of `shadcn/ui` th
 
 ### Every action
 
-Two actions are the person's: opening a page and calling an action from its form. Every other act of the render is one of these two.
+Two actions are the person's: opening a page and calling an action from its form. A call of a read that the render makes for a tap of a control or after an action's success is the render's own, under the rules below, and not a call [Call Action] makes (Operation 8, Operation 62, Operation 64, Page map 7).
 
 One page, one action at a time: from the person's tap of one of a page's action controls, one that is not off, until the render shows what the call came to or the person leaves the page, every action control of the page is off, the header's sign out among them, since a sign out from the page during a save is a second action from the same page, and so is every input of the page's forms, since a value edited while a call is out is a value the call may or may not carry (Operation 35). A link that only opens another page is no action control, so a person can always leave a slow page. Where the app's copy words a warning for the action, the hold begins at the first tap, which makes no call of the action and shows the action's confirm step: the warning, a confirm control and a cancel control, the step's own and the only controls of the page that act while it stands. Confirm makes the one call and the hold runs on to its outcome; cancel takes the step away and lets the page go with no call. What the person typed stays in the form while the step opens and when it goes, since the browser holds it (Operation 72). Where a rule of a picked atom holds the action controls off while the step stands, the render takes the step away itself, with no call. A second tap of the action's own control confirms nothing, since the control is off, and the second tap of a double-click that lands on the step's confirm control confirms nothing either (Operation 52). A control that calls the page's read, such as Dropped Connection's check again control, is off only from its own call to its own outcome or until the person leaves the page. Where script runs, the read's answer is drawn in the same showing, so a call still out from the page keeps its outcome and its hold, and the words a person typed stay (Operation 51); check again is the exception, since it shows the page as a new showing (Operation 80). What a call made before the warned tap comes to, an answer or the app's declared outcome, takes no standing confirm step away unless it shows another page (Operation 53).
 
@@ -394,7 +394,7 @@ open_page(page_path)
 ```
 Operation 1: [Open Page] MUST answer the [Page] the page map gives at the path, sitting in the layout (Layout 1).
 Operation 2: IF the page map holds no page at the path THEN [Open Page] MUST answer not-found AND show the message of not-found in the main region of the default layout, with a link to the first page, on a screen of the render that is no page standing at a path of the page map (Invariant 2.1, Check 2).
-Operation 3: IF the page has a read THEN [Open Page] MUST call the page's read with the link values named for the read's inputs AND show the read's answer, an answer that comes once the showing of the page has ended aside, a superseded answer aside (Operation 41, Operation 50).
+Operation 3: IF the page has a read THEN [Open Page] MUST call the page's read with the link values named for the read's inputs AND with EVERY input of the read that no link value names left blank, the call's session aside, AND show the read's answer, an answer that comes once the showing of the page has ended aside, a superseded answer aside (Operation 41, Operation 50).
 Operation 4: IF the page's read answers a refusal THEN [Open Page] MUST answer the [Page] AND show the refusal's message in the main region of the layout, a refusal that comes once the showing of the page has ended aside, a superseded answer aside (Message 1, Operation 41, Operation 50).
 Operation 9: IF the page's read answers state-unavailable THEN [Open Page] MUST answer the [Page] AND show the message of state-unavailable in the main region of the layout, an answer that comes once the showing of the page has ended aside, a superseded answer aside (Message 11, Operation 41, Operation 50).
 ```
@@ -486,7 +486,7 @@ Projection: refusal
 - **page path**: *Default:* the read's or the action's name, lower case, hyphenated (Term page path).
 - **default message**: *Default:* the wording of Term default message.
 - **no answer row**: *Default:* the wording of Term no answer row, in an app that picks Dropped Connection.
-- **first page**: *Default:* the first page of the page map, in page-map order, that holds a form and does not hold sign in; where no page does, the first page of the page map, in page-map order, that does not hold sign in; where every page of the page map holds sign in, the first page of the page map, in page-map order (Term first page).
+- **first page**: *Default:* the first page of the page map, in page-map order, that holds a form and holds no sign in; where no page does, the first page of the page map, in page-map order, that holds no sign in; where every page of the page map holds a sign in, the first page of the page map, in page-map order (Term first page).
 - **confirm step**: *Default:* the confirm control reads the action's own name and the cancel control reads "Cancel", taking the focus when the step opens (Term confirm control, Term cancel control).
 - **undo control**: *Default:* it reads "Undo" (Term undo control).
 - **answer wait**: *Default:* 10 seconds, in an app that picks no Dropped Connection (Term answer wait).
@@ -510,7 +510,7 @@ Non-goal 5: Contact Layer MUST NOT declare a spacing.
 NOTE: the owners — the app's page (what the app does, its Jobs and its Actions table); the app's copy (its flow hints and the wording of its messages); the theme of `shadcn/ui` and the app's Tailwind configuration (colour, font and spacing, Non-goal 3 through 5). What the render does when a call gets no answer, and that nothing is queued or kept on the device, is Dropped Connection's, an atom an app may pick; in an app that picks none, the render shows the message the app's page declares (Composition note 3, Operation 57, Operation 60, Message 25, Message 26, Operation 74). What a page with no script shows where the connection drops is the browser's own error page, which no rule of this page reaches (Scott, 2026-12-05 12:04 AM Central).
 
 ```
-Composition note 1: An app MUST name the app's copy of Contact Layer in the app's page.
+Composition note 1: An app MUST name the app's copy of Contact Layer in the app's Atoms section.
 Composition note 2: An app MAY word a message for EVERY refusal an action of the app can answer, the default message standing for each the app words none for (Message 6).
 Composition note 3: IF the app does not pick Dropped Connection THEN the app MUST declare in the app's page, beside the line that names the app's copy, the message the render shows for a call that gets no answer (Composition note 1, Message 2, Execution Contract Error model 1).
 Composition note 4: An app that does not pick Dropped Connection MAY declare, beside the line that names the app's copy, an answer wait for the app (Composition note 3, Term answer wait).
@@ -731,9 +731,9 @@ Term terms: element, grid, digest, layout, layouts, default layout, page map, pa
 ```
 status: doing
 formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Lean replaces the model layer
-last gate: 2026-12-05 — Final Critique 45, a delta round, frozen at 2e0ea831 — foundational count 2, not clean
-foundational: 2026-12-05 — Final Critique 45 — a late message answer's drawing could be read as owing every value its call carried, so over words typed after the declared outcome one build wrote the old values back and another left the words; cured by Operation 74, Check 74 and Operation 85
-foundational: 2026-12-05 — Final Critique 45 — no rule said what a form beside a standing declared outcome holds once another call's success draws its piece again, so one build dropped the sent values and another kept them; cured by Operation 85, Check 82 and the page state table
+last gate: 2026-12-05 — Final Critique 46, a full round, frozen at a1f8d2af — foundational count 2, not clean
+foundational: 2026-12-05 — Final Critique 46 — no rule said what inputs the page's read takes on a page reached by back or forward, so one build read with the values the address carries and another with every input blank; cured by Term link values
+foundational: 2026-12-05 — Final Critique 46 — no rule says what the page's address holds after a success, so after accept one build's reload shows the list joined and another's sends accept again; not cured, a design question asked of Scott under Needs Scott
 retired labels: 46, listed in [the history](contact-layer.hist.md)
 open: none
 ```
