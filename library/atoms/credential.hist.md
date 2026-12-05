@@ -218,6 +218,7 @@ Deleted: String 6. GRACE-lang Term blank owns it: an absent value is blank.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-04 — Final Critique 30, a delta round, frozen at edc9e71c — foundational count 0, clean
 - 2026-12-04 — Final Critique 29, a delta round, frozen at d1a06dc4 — foundational count 1, not clean
   - foundational: 2026-12-04 — Final Critique 29 — the page gave the no expiry value no spelling and no standing as a value that is no instant, so one build admitted a call another refused as malformed or read as blank
 - 2026-11-28 — Final Critique 28, frozen at fb97ee12 — foundational count 0, clean
