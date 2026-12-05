@@ -17,10 +17,11 @@ The dated record of how [Contact Layer](./contact-layer.idd) got here, moved out
 - **2026-12-01 — A warning is confirmed by a step of its own, never by a second tap of the same control.** *Chose:* a tap of a warned action's control makes no call and shows the action's confirm step, the warning with a confirm control and a cancel control of its own (Operation 28 rewritten in place, which took a second tap of the control as the confirmation and made no call for the first; Term confirm step, Term confirm control, Term cancel control); confirm makes the one call and cancel takes the step away with no call (Operation 31, Operation 32); one confirm step on a page at a time (Operation 33); while it stands every action control of the page is off, the warned control among them (Operation 29), so Operation 30, which kept the warned control on to take the confirming tap, is retired; defaults: the confirm control reads the action's own name, the cancel control reads "Cancel" and takes the focus where the layout gives one, and how the step is shown is the layout's. GLM's re-review of Contact Layer (rounds/inbox), its 1, is answered by this unit and the page-wide guard: the hold begins at the tap and a second tap confirms nothing; its 2, 3, 4 and nits are the next round's. *Over:* the second tap of the same control, the default the council had written at Final Critique 15. *Because:* Scott ruled on 2026-12-01 at 9:53 in the morning Central, sending G's reply with his own name on it: "Yes — treat double-tap as confirmation as a bad default." and "Go with a separate confirm step, not a second tap on the same button." A double-click is a second tap, so a second tap of the same control confirms an irreversible action by accident (his ruling of 2026-11-30, 5:25 in the afternoon Central: "double-click is a global pattern"). Unit `atom: Contact Layer, a warning is confirmed by a step of its own`.
 - **2026-12-03 — Rewritten once from what the first screen shows.** *Chose:* the person's click wins (Page map 7 through 9, 11 and 15 hold only while the showing of the page the action was called from stands, Operation 41, Operation 34 retired); what a page shows open, shown or chosen is drawn by the render from the request and kept on no device, a confirm step included, typed words not yet sent excepted (Operation 38 through 40); every piece, row and row control carries an id built from its record (Operation 36, Operation 37); an action another action undoes offers its undo where it was taken and takes no warning, so only an action nothing undoes gets a confirm step (Operation 42, Operation 43, Copy 13, Copy 14); focus returns to the control that had it, or to the outcome's marked control (Operation 44); a wrapper `div` carries its reason as a source attribute left out of what is sent (Layout 4). *Over:* the rules as written before the screen, which pulled a person back to the called-from page and left a confirm step to the device *Because:* Scott, 2026-12-01 3:12 PM Central ("YYY"): the rules about which page shows and what a page reads again are rewritten once, after the first screen, from what it shows; his review of the screen, 2026-12-03 12:16 PM Central: "looks good."
 - **2026-12-04 — A success redraws the piece, and a whole load is for a page with no script.** *Chose:* where script runs, a success on a read's page draws again in place the piece the call came from (Page map 21, now an obligation) and does not load the page again (Page map 22). *Over:* allowing either a piece redrawn or the whole page loaded, as Final Critique 25's cure did. *Because:* Scott, 2026-12-03 8:20 PM Central, ruled that a success redraws only the part of the page the call came from and that a whole load is the fallback where script is off, the only place it is allowed; a whole load loses the words typed in the page's other inputs.
+- **2026-12-05 — What a page keeps is one table.** *Chose:* one keep table (Term keep table), a row for each thing a page holds (typed words not sent, the calling form's values, a password, a message beside a control, a message at the top, a done notice, an open confirm step, an undo offer, the read's answer, focus, scroll, the guard, and what a tap opened) and a column for each way the page is drawn or shown again (a piece after a success, a whole load with no script, back or forward, a later answer after the person left, a failed read or check again, a dropped connection then recovered, a message answer in place, a confirm step opened or closed), each cell keep, clear or what takes its place, filled from the page's rules and Scott's rulings; one rule cites it (Operation 66) and one check reads its cells (Check 72); the twelve rules whose whole obligation is a cell retired into it (Page map 17, Message 5, 19, 27, 29, 30 and 31, Operation 40, 54, 55, 56 and 63) with their eight checks, and Page map 22 and 23 keep how the page is drawn again and leave what they kept to the table. A cell no rule decides reads undecided and binds nothing. *Over:* the scattered rules, each saying what one kind of redraw keeps. *Because:* Scott, 2026-12-04 11:06 PM Central, on three full rounds that each found a gap in what a page keeps when it is redrawn in place or loaded again (Final Critique 36, 40 and 41): a table forces completeness, and an empty cell shows the gap. Columns 7 and 8 are the session's own, since the page's rules already name those two ways; the format stops for Scott's review with its undecided cells listed. Rules 225 to 207 (the gate's count of labelled rules, Checks included).
 
 ## Deleted rules
 
-The spec's tombstones, moved here from the page: each `Deleted:` line in the page's order, under the heading it stood under there. A tombstone carries no obligation, and each still keeps its label from reuse. Twenty-one of those below left on 2026-11-30, when the handling of a call that gets no answer was split out as [Dropped Connection](./dropped-connection.idd) (Scott's ruling of 2026-11-30, 3:49 in the afternoon Central). Layout 18 left on 2026-12-01, folded into Layout 7 by Final Critique 15. Operation 30 left on 2026-12-01, when a warning came to be confirmed by a step of its own (Scott's ruling of 2026-12-01, 9:53 in the morning Central).
+The spec's tombstones, moved here from the page: each `Deleted:` line in the page's order, under the heading it stood under there. A tombstone carries no obligation, and each still keeps its label from reuse. Twenty-one of those below left on 2026-11-30, when the handling of a call that gets no answer was split out as [Dropped Connection](./dropped-connection.idd) (Scott's ruling of 2026-11-30, 3:49 in the afternoon Central). Layout 18 left on 2026-12-01, folded into Layout 7 by Final Critique 15. Operation 30 left on 2026-12-01, when a warning came to be confirmed by a step of its own (Scott's ruling of 2026-12-01, 9:53 in the morning Central). Twenty left on 2026-12-05, when what a page keeps as it is drawn or shown again became one table (Operation 66, Term keep table; Scott's ruling of 2026-12-04, 11:06 in the evening Central): Page map 17, Message 5, 19, 27, 29, 30 and 31, Operation 40, 54, 55, 56 and 63, and their Checks 28, 48, 49, 50, 60, 63, 64 and 68.
 
 ### What it keeps › Layout
 
@@ -32,6 +33,7 @@ Deleted: Layout 18. Layout 7 owns it: an ancestor of a sticky region carries no 
 
 ```
 Deleted: Page map 14. Dropped Connection No answer 5 owns it: a page's read that meets no answer shows the no answer message at the top of the main region.
+Deleted: Page map 17. Operation 66 owns it: the keep table's row of a done notice, cleared from a call until a later success of the action shows its done notice.
 ```
 
 ### What it keeps › Messages
@@ -42,6 +44,12 @@ Deleted: Message 13. Dropped Connection No answer 4 owns it.
 Deleted: Message 14. Retired with no successor: Dropped Connection shows no out of date notice; an unconfirmed page turns its action controls off (Dropped Connection Unconfirmed 1).
 Deleted: Message 15. Retired with no successor, with Message 14.
 Deleted: Message 16. Retired with no successor: the render reads a page again only when the person taps check again (Dropped Connection [Check Again], Non-goal 4).
+Deleted: Message 5. Operation 66 owns it: the keep table's row of the values of the form that made the call, column 7: a refused form keeps every value until a success or the showing ends.
+Deleted: Message 19. Operation 66 owns it: the keep table's row of the values of the form that made the call, column 7, for every message answer but a refusal.
+Deleted: Message 27. Operation 66 owns it: the keep table's row of the values of the form that made the call, column 6: the form keeps its values across the outcome Operation 57 shows.
+Deleted: Message 29. Operation 66 owns it: the keep table's row of the values of the form that made the call, column 2: a page shown again for a message answer holds every value the form held at the call, a password aside.
+Deleted: Message 30. Operation 66 owns it: the keep table's row of the values of the form that made the call, column 2, for the outcome Operation 57 shows.
+Deleted: Message 31. Operation 66 owns it: the keep table's row of a password, column 2: a page shown again for a call shows every password of the calling form blank.
 ```
 
 ### What people do › Every action
@@ -49,6 +57,11 @@ Deleted: Message 16. Retired with no successor: the render reads a page again on
 ```
 Deleted: Operation 30. Retired with no successor: a warned tap shows the confirm step and leaves every action control of the page off, the warned control among them (Operation 28, Operation 29); the step's own controls act (Operation 31, Operation 32).
 Deleted: Operation 34. Retired with no successor: the person's click wins, so no outcome brings back the page an action was called from; a call that answers after the showing of that page ended shows nothing (Operation 41). The first screen left a person who moved on where they went, the add committed and showed on the list's next read (the trial of 2026-12-02 00:55Z; Scott, 2026-12-01 1:22 PM Central: "Let them stay where they went").
+Deleted: Operation 40. Operation 66 owns it: the keep table's row of words typed and not sent, columns 1, 5 and 6: a piece drawn again keeps them.
+Deleted: Operation 54. Operation 66 owns it: the keep table's rows of the values of the form that made the call and of a password, columns 2 and 8: a confirm step opened or taken away leaves the form holding every value it held at the warned tap.
+Deleted: Operation 55. Operation 66 owns it: the keep table's row of words typed and not sent, column 8, for a confirm step opened.
+Deleted: Operation 56. Operation 66 owns it: the keep table's row of words typed and not sent, column 8, for a confirm step taken away.
+Deleted: Operation 63. Operation 66 owns it: the keep table's row of the read's answer, column 5: a read's message answer clears everything an earlier call of the read answered, a form that holds a value aside.
 ```
 
 ### What people do › Open Page
@@ -81,6 +94,14 @@ Deleted: Invariant 1.5. Dropped Connection Term no answer message owns it: the m
 
 ```
 Deleted: Check 6. Retired with no successor: the message table holds no no answer row; Dropped Connection's Term no answer message words the message.
+Deleted: Check 28. Check 72 owns it, reading the keep table's cells that Page map 17 became.
+Deleted: Check 48. Check 72 owns it, reading the keep table's cells that Operation 54 became.
+Deleted: Check 49. Check 72 owns it, reading the keep table's cells that Operation 55 became.
+Deleted: Check 50. Check 72 owns it, reading the keep table's cells that Operation 56 became.
+Deleted: Check 60. Check 72 owns it, reading the keep table's cells that Operation 63 became.
+Deleted: Check 63. Check 72 owns it, reading the keep table's cells that Message 29 became.
+Deleted: Check 64. Check 72 owns it, reading the keep table's cells that Message 30 became.
+Deleted: Check 68. Check 72 owns it, reading the keep table's cells that Message 31 became.
 ```
 
 ### Left to others
