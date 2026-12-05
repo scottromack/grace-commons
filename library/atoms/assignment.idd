@@ -33,8 +33,6 @@ Term assignment: one binding of a unit of work to a responsible actor — an [As
 
 #### Assignment
 
-The record this atom defines: a binding of a unit of work to the actor responsible for completing it. It carries its assignment id, [Task Reference], [Assignee Reference], [Assignment Instant], [Status], and — where applicable — [Recall Instant] or [Transfer Instant]. The assignment id, [Task Reference], [Assignee Reference], and [Assignment Instant] are immutable from creation. Its status field holds one of [Active], [Recalled], or [Transferred]; at most one [Assignment] per task is [Active] at any time.
-
 Kind: Type
 
 ```
@@ -44,21 +42,17 @@ Identity 6: The atom MUST NOT identify an assignment by the task reference.
 Identity 7: The atom MUST NOT identify an assignment by the task reference with the assignee reference.
 ```
 
-Term task reference: the task id naming the unit of work — a [Task Reference]; the host owns what a task is.
+Term task reference: the task id naming the unit of work — a [Task Reference].
 
 #### Task Reference
-
-The task id identifying the unit of work an [Assignment] is for. The atom does not know what a task is or how its lifecycle is managed. Set on creation, immutable thereafter.
 
 Kind:       Field
 Field of:   Assignment
 Projection: task_ref
 
-Term assignee reference: the actor id naming the responsible actor — an [Assignee Reference]; the actor registry is a separate concept.
+Term assignee reference: the actor id naming the responsible actor — an [Assignee Reference].
 
 #### Assignee Reference
-
-The actor id identifying the actor an [Assignment] binds responsibility to. The actor registry is a separate concept. Set on creation, immutable thereafter.
 
 Kind:       Field
 Field of:   Assignment
@@ -68,8 +62,6 @@ Term assignment instant: the instant the assignment was created — an [Assignme
 
 #### Assignment Instant
 
-The wall-time the [Assignment] was created, stamped from the injected [Now] on [Assign], and on the new [Assignment] a [Reassign] records (Operation 30b). Immutable thereafter. Where the [Assignment] carries a [Recall Instant] or a [Transfer Instant], that instant does not precede the [Assignment Instant] (Invariant 8.1, Invariant 8.2).
-
 Kind:       Field
 Field of:   Assignment
 Projection: assigned_at
@@ -77,8 +69,6 @@ Projection: assigned_at
 Term recall instant: the instant the assignment was withdrawn — a [Recall Instant].
 
 #### Recall Instant
-
-The wall-time the [Assignment] was recalled, stamped from the injected [Now] on [Recall]. Present only in [Recalled]; immutable once set.
 
 Kind:       Field
 Field of:   Assignment
@@ -88,19 +78,15 @@ Term transfer instant: the instant the assignment was handed on — a [Transfer 
 
 #### Transfer Instant
 
-The wall-time the [Assignment] was transferred, stamped from the injected [Now] on [Reassign]. Present only in [Transferred]; immutable once set.
-
 Kind:       Field
 Field of:   Assignment
 Projection: transferred_at
 
-Term status: active | recalled | transferred — in force, withdrawn with nobody after, or handed on to a new assignee.
+Term status: active | recalled | transferred, in force, withdrawn with nobody after, or handed on to a new assignee — an assignment's [Status].
 
 Term terminal status: recalled or transferred — a status no action moves an assignment out of (Invariant 4.1, Invariant 4.2).
 
 #### Status
-
-The [Assignment]'s lifecycle state — [Active], [Recalled] or [Transferred]. Set to [Active] on creation; moves once, to one terminal state, and never back (State 1, Invariant 3.2).
 
 Kind:       Field
 Field of:   Assignment
@@ -108,23 +94,17 @@ Projection: status
 
 #### Active
 
-The single non-terminal state: the [Assignment] is in force and the assignee is the current responsible actor for the task. At most one [Assignment] per [Task Reference] is [Active]. The lifecycle proceeds [Active] → one of {[Recalled], [Transferred]}.
-
 Kind:      Member
 Member of: the assignment status
 Role:      Outcome
 
 #### Recalled
 
-The terminal state an [Assignment] reaches when the assigner withdrew it without a successor — the task is now unassigned. Absorbing: no action transitions it elsewhere.
-
 Kind:      Member
 Member of: the assignment status
 Role:      Outcome
 
 #### Transferred
-
-The terminal state an [Assignment] reaches when a [Reassign] superseded it with a new [Active] [Assignment] — the task has a new responsible actor. Absorbing: no action transitions it elsewhere.
 
 Kind:      Member
 Member of: the assignment status
@@ -168,16 +148,12 @@ An [Assign] is undone by a [Recall]; a [Recall] leaves the recalled assignment f
 
 #### Invalid Request
 
-The refusal [Assign] returns when [Task Reference] or [Assignee Reference] is blank, and [Reassign] returns when [New Assignee Reference] is blank (Operation 4, Operation 5, Operation 17). A guard rejection that fails before any database write; no [Assignment] is created or changed.
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: invalid-request
 
 #### Not Known
-
-The refusal [Recall] or [Reassign] returns when the supplied assignment id references no known [Assignment]. A lookup miss, distinct from a state rejection.
 
 Kind:       Member
 Member of:  the resolving-action rejection
@@ -186,8 +162,6 @@ Projection: not-known
 
 #### Not Active
 
-The refusal [Recall] or [Reassign] returns when the referenced [Assignment] is already terminal — [Recalled] or [Transferred]. This is the terminal-absorption guard: a resolving action on an already-resolved [Assignment] is refused without modifying any record.
-
 Kind:       Member
 Member of:  the resolving-action rejection
 Role:       Outcome
@@ -195,16 +169,12 @@ Projection: not-active
 
 #### Storage Failure
 
-The refusal [Assign], [Recall], [Reassign] or [Recall For Task] returns when the database write fails after the preconditions pass, or when the journal refuses the append of Operation 40 for [Assign], [Recall] and [Reassign], or Operation 53 for [Recall For Task] (Execution Contract Constituent failure 1). No [Assignment] is created (for [Assign]), or the [Assignment] remains [Active] (for [Recall], [Reassign] and [Recall For Task]): a write that did not commit leaves nothing (Execution Contract Database 3).
-
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
 Projection: storage-failure
 
 ### Assign
-
-The behavior that binds a unit of work to a responsible actor, recording a new [Assignment]. It assigns a fresh assignment id from injected id material at the seam, sets [Task Reference], [Assignee Reference], and [Assignment Instant] = [Now], enters the [Assignment] in [Active], and returns the assignment id (or a rejection naming the failed precondition). It refuses [Already Assigned] if an [Active] [Assignment] already exists for the [Task Reference].
 
 Kind: Operation
 
@@ -234,8 +204,6 @@ The case space, and the rule that owns each case:
 
 #### Already Assigned
 
-The refusal [Assign] returns when an [Active] [Assignment] already exists for the [Task Reference]. No [Assignment] is created. This is the at-most-one-Active guard (Invariant 1) enforced at the [Assign] boundary.
-
 Kind:       Member
 Member of:  the Assign rejection
 Role:       Outcome
@@ -246,8 +214,6 @@ Projection: already-assigned
 - `assign(task_t2, dev_c)` → rejected storage-failure (database write fails; no [Assignment] created; `task_t2` remains unassigned).
 
 ### Recall
-
-The behavior that withdraws an [Active] [Assignment] without a successor, leaving the task unassigned. Permitted only on an [Active] [Assignment]; it moves the [Assignment] [Active] → [Recalled] and stamps [Recall Instant]. On an unknown id it is rejected [Not Known]; on an already-terminal [Assignment] it is rejected [Not Active].
 
 Kind: Operation
 
@@ -281,8 +247,6 @@ The case space, and the rule that owns each case:
 
 ### Recall For Task
 
-Recalls the active assignment of one task, given the task reference alone, as [Recall] recalls an assignment by its id; the action the task id need's on end names, which the app calls when an action the meeting offer's ends names ends the task (Needs). A task with no active assignment is left as it is. Answers ok.
-
 Kind: Operation
 
 ```
@@ -306,8 +270,6 @@ Operation 53: IF [Recall For Task] stands an assignment in recalled THEN [Recall
 | [Recall For Task] | the task has an active assignment, the database refuses the write | [Storage Failure] | none — the assignment stays [Active] (Execution Contract Read 4, Execution Contract Database 1) |
 
 ### Reassign
-
-The behavior that hands an [Active] [Assignment] off to a new actor. It moves the old [Assignment] [Active] → [Transferred] (stamping [Transfer Instant]) and creates a new [Active] [Assignment] for the same [Task Reference] with the [New Assignee Reference], setting [Assignment Instant] = [Now]; it returns the new assignment id.
 
 Kind: Operation
 
@@ -333,8 +295,6 @@ Term new assignee reference: the actor id naming the actor a reassignment hands 
 
 #### New Assignee Reference
 
-The reference to the new responsible actor [Reassign] consumes and writes into the new [Active] [Assignment]'s [Assignee Reference] (Operation 38). A blank one is refused [Invalid Request] (Operation 17). It is not stored under its own name — only the new [Assignment]'s [Assignee Reference] is stored.
-
 Kind:         Parameter
 Parameter of: Reassign
 Projection:   new_assignee_ref
@@ -352,8 +312,6 @@ The case space, and the rule that owns each case:
 - `reassign(a2, "")` → rejected invalid-request (empty assignee).
 
 ### Active For
-
-The read query that returns the at-most-one [Active] [Assignment] for a given [Task Reference], or none if the task is currently unassigned. Read-only; consistent with Invariant 1.
 
 Kind: Operation
 
@@ -376,8 +334,6 @@ The case space, and the rule that owns each case:
 | [Active For] | task is unassigned | none | none (Operation 26) |
 
 ### History For
-
-The read query that returns all assignments ([Active], [Recalled], [Transferred]) for a given [Task Reference], ordered by [Assignment Instant], earliest first, two sharing one by the commit that recorded each — the complete responsibility chain required by Invariant 9. Read-only.
 
 Kind: Operation
 
@@ -404,8 +360,6 @@ The case space, and the rule that owns each case:
 | [History For] | any task reference | every assignment for the task, by assignment instant, earliest first, two sharing one by recording commit | none (Operation 27, Operation 28, Operation 28a, Operation 30) |
 
 ### Read Assignment
-
-The read query that answers one [Assignment] by its assignment id, in any status, with its stored fields, or none where no assignment carries the id. It is the existence read the assignment id offer names (Offers; Bonds Key 26). Read-only.
 
 Kind: Operation
 
@@ -492,11 +446,9 @@ Term transition: the atom's evaluation of one call against the assignment record
 
 Term business caller: the business caller per Execution Contract Logic confinement 14.
 
-Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance, since it compares a call's reading only with an instant an earlier call stamped from the deployment's one clock, whose monotonicity and agreement across nodes the deployment owns (Execution Contract Logic confinement 7 and Execution Contract Logic confinement 18).
+Term now: the deployment's clock reading at the call — a [Now], as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance, since it compares a call's reading only with an instant an earlier call stamped from the deployment's one clock, whose monotonicity and agreement across nodes the deployment owns (Execution Contract Logic confinement 7 and Execution Contract Logic confinement 18).
 
 #### Now
-
-The current clock reading every writing action consumes — the pipeline's `clock_t`, supplied at the atom's seam, never read inside the transition and never a signature parameter. Its only use is the immutable timestamp stamps inside committed transitions ([Assignment Instant], [Recall Instant], [Transfer Instant]).
 
 Kind:         Parameter
 Parameter of: Assign, Recall and Reassign
