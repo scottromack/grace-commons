@@ -3,8 +3,8 @@
 // one where it fires and one where it does not, each named by the rule it tests, then one test for
 // each world of each case-table row (tools/grace/gen_cases.py), named by the row's line, then a property test
 // for each Check over seeded call sequences (tools/grace/gen_checks.py).
-// not the service's: line 187: database refuses answers [Storage Failure], the runtime's arm (Execution Contract Read 4)
-// not the service's: line 188: the database read fails answers state-unavailable, the runtime's arm (Execution Contract Read 1, Execution Contract Read 3)
+// not the service's: line 167: database refuses answers [Storage Failure], the runtime's arm (Execution Contract Read 4)
+// not the service's: line 168: the database read fails answers state-unavailable, the runtime's arm (Execution Contract Read 1, Execution Contract Read 3)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { add, complete, deleteListTasks, delete_, edit, read, readTask, reopen, restore } from "./task_service.js";
@@ -573,7 +573,7 @@ test("Operation 58 does not fire: [Read Task] answers right", async () => {
   assert.equal(outcome(await readTask(rt, inj, "t1")), "right");
 });
 
-test("case row 185.1: [Edit] task id names nothing, or is malformed answers [Not Known]", async () => {
+test("case row 165.1: [Edit] task id names nothing, or is malformed answers [Not Known]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -584,7 +584,7 @@ test("case row 185.1: [Edit] task id names nothing, or is malformed answers [Not
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 185.2: [Edit] task id names nothing, or is malformed answers [Not Known]", async () => {
+test("case row 165.2: [Edit] task id names nothing, or is malformed answers [Not Known]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -595,7 +595,7 @@ test("case row 185.2: [Edit] task id names nothing, or is malformed answers [Not
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 185.1: [Complete] task id names nothing, or is malformed answers [Not Known]", async () => {
+test("case row 165.1: [Complete] task id names nothing, or is malformed answers [Not Known]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -606,7 +606,7 @@ test("case row 185.1: [Complete] task id names nothing, or is malformed answers 
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 185.2: [Complete] task id names nothing, or is malformed answers [Not Known]", async () => {
+test("case row 165.2: [Complete] task id names nothing, or is malformed answers [Not Known]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -617,7 +617,7 @@ test("case row 185.2: [Complete] task id names nothing, or is malformed answers 
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 185.1: [Reopen] task id names nothing, or is malformed answers [Not Known]", async () => {
+test("case row 165.1: [Reopen] task id names nothing, or is malformed answers [Not Known]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -628,7 +628,7 @@ test("case row 185.1: [Reopen] task id names nothing, or is malformed answers [N
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 185.2: [Reopen] task id names nothing, or is malformed answers [Not Known]", async () => {
+test("case row 165.2: [Reopen] task id names nothing, or is malformed answers [Not Known]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -639,7 +639,7 @@ test("case row 185.2: [Reopen] task id names nothing, or is malformed answers [N
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 185.1: [Delete] task id names nothing, or is malformed answers [Not Known]", async () => {
+test("case row 165.1: [Delete] task id names nothing, or is malformed answers [Not Known]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -650,7 +650,7 @@ test("case row 185.1: [Delete] task id names nothing, or is malformed answers [N
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 185.2: [Delete] task id names nothing, or is malformed answers [Not Known]", async () => {
+test("case row 165.2: [Delete] task id names nothing, or is malformed answers [Not Known]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -661,7 +661,7 @@ test("case row 185.2: [Delete] task id names nothing, or is malformed answers [N
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 185.1: [Restore] task id names nothing, or is malformed answers [Not Known]", async () => {
+test("case row 165.1: [Restore] task id names nothing, or is malformed answers [Not Known]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -672,7 +672,7 @@ test("case row 185.1: [Restore] task id names nothing, or is malformed answers [
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 185.2: [Restore] task id names nothing, or is malformed answers [Not Known]", async () => {
+test("case row 165.2: [Restore] task id names nothing, or is malformed answers [Not Known]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -683,7 +683,7 @@ test("case row 185.2: [Restore] task id names nothing, or is malformed answers [
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 186: [Edit] task id names a removed task answers [Not Known]", async () => {
+test("case row 166: [Edit] task id names a removed task answers [Not Known]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -694,7 +694,7 @@ test("case row 186: [Edit] task id names a removed task answers [Not Known]", as
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 186: [Complete] task id names a removed task answers [Not Known]", async () => {
+test("case row 166: [Complete] task id names a removed task answers [Not Known]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -705,7 +705,7 @@ test("case row 186: [Complete] task id names a removed task answers [Not Known]"
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 186: [Reopen] task id names a removed task answers [Not Known]", async () => {
+test("case row 166: [Reopen] task id names a removed task answers [Not Known]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -716,7 +716,7 @@ test("case row 186: [Reopen] task id names a removed task answers [Not Known]", 
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 186: [Delete] task id names a removed task answers [Not Known]", async () => {
+test("case row 166: [Delete] task id names a removed task answers [Not Known]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -727,7 +727,7 @@ test("case row 186: [Delete] task id names a removed task answers [Not Known]", 
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 189: [Add] the database accepts answers the call's answer", async () => {
+test("case row 169: [Add] the database accepts answers the call's answer", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -743,7 +743,7 @@ test("case row 189: [Add] the database accepts answers the call's answer", async
   assert.equal(appends.length, 1);
 });
 
-test("case row 189: [Edit] the database accepts answers the call's answer", async () => {
+test("case row 169: [Edit] the database accepts answers the call's answer", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -759,7 +759,7 @@ test("case row 189: [Edit] the database accepts answers the call's answer", asyn
   assert.equal(appends.length, 1);
 });
 
-test("case row 189: [Complete] the database accepts answers the call's answer", async () => {
+test("case row 169: [Complete] the database accepts answers the call's answer", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -775,7 +775,7 @@ test("case row 189: [Complete] the database accepts answers the call's answer", 
   assert.equal(appends.length, 1);
 });
 
-test("case row 189: [Reopen] the database accepts answers the call's answer", async () => {
+test("case row 169: [Reopen] the database accepts answers the call's answer", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, completedBy: { tag: "given", value: "a completer" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "done" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -791,7 +791,7 @@ test("case row 189: [Reopen] the database accepts answers the call's answer", as
   assert.equal(appends.length, 1);
 });
 
-test("case row 189: [Delete] the database accepts answers the call's answer", async () => {
+test("case row 169: [Delete] the database accepts answers the call's answer", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -807,7 +807,7 @@ test("case row 189: [Delete] the database accepts answers the call's answer", as
   assert.equal(appends.length, 1);
 });
 
-test("case row 189: [Restore] the database accepts answers the call's answer", async () => {
+test("case row 169: [Restore] the database accepts answers the call's answer", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -823,7 +823,7 @@ test("case row 189: [Restore] the database accepts answers the call's answer", a
   assert.equal(appends.length, 1);
 });
 
-test("case row 263: [Add] list id and description valid, no task of the list's active set matches, database accepts answers a new task id", async () => {
+test("case row 232: [Add] list id and description valid, no task of the list's active set matches, database accepts answers a new task id", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "a description", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -842,9 +842,11 @@ test("case row 263: [Add] list id and description valid, no task of the list's a
   assert.deepEqual(recs[0].state, { tag: "pending" });
   assert.equal(recs[0].taskId, inj.allocatedTaskId);
   assert.equal(recs[0].listId, "l1");
+  assert.equal(recs.length, 1);
+  assert.deepEqual(recs[0].lastEditedAt, { tag: "none" });
 });
 
-test("case row 264.1: [Add] list id blank or malformed answers [Invalid List Id]", async () => {
+test("case row 233.1: [Add] list id blank or malformed answers [Invalid List Id]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -855,7 +857,7 @@ test("case row 264.1: [Add] list id blank or malformed answers [Invalid List Id]
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 264.2: [Add] list id blank or malformed answers [Invalid List Id]", async () => {
+test("case row 233.2: [Add] list id blank or malformed answers [Invalid List Id]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -866,7 +868,7 @@ test("case row 264.2: [Add] list id blank or malformed answers [Invalid List Id]
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 265.1: [Add] description blank, over the cap or malformed answers [Invalid Description]", async () => {
+test("case row 234.1: [Add] description blank, over the cap or malformed answers [Invalid Description]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -877,7 +879,7 @@ test("case row 265.1: [Add] description blank, over the cap or malformed answers
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 265.2: [Add] description blank, over the cap or malformed answers [Invalid Description]", async () => {
+test("case row 234.2: [Add] description blank, over the cap or malformed answers [Invalid Description]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -888,7 +890,7 @@ test("case row 265.2: [Add] description blank, over the cap or malformed answers
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 265.3: [Add] description blank, over the cap or malformed answers [Invalid Description]", async () => {
+test("case row 234.3: [Add] description blank, over the cap or malformed answers [Invalid Description]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -899,7 +901,7 @@ test("case row 265.3: [Add] description blank, over the cap or malformed answers
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 266.1: [Add] note over the note cap or malformed, the description valid answers [Invalid Note]", async () => {
+test("case row 235.1: [Add] note over the note cap or malformed, the description valid answers [Invalid Note]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -910,7 +912,7 @@ test("case row 266.1: [Add] note over the note cap or malformed, the description
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 266.2: [Add] note over the note cap or malformed, the description valid answers [Invalid Note]", async () => {
+test("case row 235.2: [Add] note over the note cap or malformed, the description valid answers [Invalid Note]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -921,7 +923,7 @@ test("case row 266.2: [Add] note over the note cap or malformed, the description
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 267: [Add] list id and description valid, the note given and not blank once normalized, no task of the list's active set matches answers a new task id", async () => {
+test("case row 236: [Add] list id and description valid, the note given and not blank once normalized, no task of the list's active set matches answers a new task id", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "a description", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -940,7 +942,7 @@ test("case row 267: [Add] list id and description valid, the note given and not 
   assert.deepEqual(recs[0].note, {"tag": "given", "value": "a note"});
 });
 
-test("case row 268: [Add] list id and description valid, description matches a [Pending] task of the list answers that task's task id", async () => {
+test("case row 237: [Add] list id and description valid, description matches a [Pending] task of the list answers that task's task id", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -959,7 +961,7 @@ test("case row 268: [Add] list id and description valid, description matches a [
   assert.equal(appends.length, 0);
 });
 
-test("case row 347: [Edit] task is pending, new description valid, different, no active match in the list, new note valid, database accepts answers ok", async () => {
+test("case row 308: [Edit] task is pending, new description valid, different, no active match in the list, new note valid, database accepts answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "a new description", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -981,7 +983,7 @@ test("case row 347: [Edit] task is pending, new description valid, different, no
   assert.deepEqual(recs.find((x: any) => x.taskId === "t1").taskId, me.taskId);
 });
 
-test("case row 348: [Edit] task is pending, same normalized text, within the cap and not malformed, new note valid answers ok", async () => {
+test("case row 309: [Edit] task is pending, same normalized text, within the cap and not malformed, new note valid answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -1001,7 +1003,25 @@ test("case row 348: [Edit] task is pending, same normalized text, within the cap
   assert.equal(appends.length, 1);
 });
 
-test("case row 349.1: [Edit] task is pending, new note over the note cap or malformed answers [Invalid Note]", async () => {
+test("case row 310: [Edit] task is pending, the call gives no new note and is otherwise admitted answers ok", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
+      { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
+      { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
+      { description: "d three", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t3", listId: "l2", state: { tag: "pending" } }] };
+  const me: any = { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } };
+  const r: any = await edit(rt, inj, "t1", "a new description", "");
+  assert.equal(outcome(r), "right");
+  const ws: any[] = r.value.writes;
+  const recs = ws.filter((x: any) => x.tag === "record").map((x: any) => x.value);
+  const appends = ws.filter((x: any) => x.tag === "append");
+  const outs = ws.filter((x: any) => x.tag === "takeOut").map((x: any) => x.value);
+  void me; void recs; void appends; void outs;
+  assert.equal(r.value.answer, "ok");
+  assert.ok(recs.find((x: any) => x.taskId === "t1"));
+  assert.deepEqual(recs.find((x: any) => x.taskId === "t1").note, { tag: "none" });
+});
+
+test("case row 311.1: [Edit] task is pending, new note over the note cap or malformed answers [Invalid Note]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -1012,7 +1032,7 @@ test("case row 349.1: [Edit] task is pending, new note over the note cap or malf
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 349.2: [Edit] task is pending, new note over the note cap or malformed answers [Invalid Note]", async () => {
+test("case row 311.2: [Edit] task is pending, new note over the note cap or malformed answers [Invalid Note]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -1023,7 +1043,7 @@ test("case row 349.2: [Edit] task is pending, new note over the note cap or malf
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 350.1: [Edit] task is pending, new description malformed, blank and different, or over the cap answers [Invalid Description]", async () => {
+test("case row 312.1: [Edit] task is pending, new description malformed, blank and different, or over the cap answers [Invalid Description]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -1034,7 +1054,7 @@ test("case row 350.1: [Edit] task is pending, new description malformed, blank a
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 350.2: [Edit] task is pending, new description malformed, blank and different, or over the cap answers [Invalid Description]", async () => {
+test("case row 312.2: [Edit] task is pending, new description malformed, blank and different, or over the cap answers [Invalid Description]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -1045,7 +1065,7 @@ test("case row 350.2: [Edit] task is pending, new description malformed, blank a
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 350.3: [Edit] task is pending, new description malformed, blank and different, or over the cap answers [Invalid Description]", async () => {
+test("case row 312.3: [Edit] task is pending, new description malformed, blank and different, or over the cap answers [Invalid Description]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -1056,7 +1076,7 @@ test("case row 350.3: [Edit] task is pending, new description malformed, blank a
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 351: [Edit] task is pending, new description matches another task in its list's active set answers [Duplicate Active]", async () => {
+test("case row 313: [Edit] task is pending, new description matches another task in its list's active set answers [Duplicate Active]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -1067,7 +1087,7 @@ test("case row 351: [Edit] task is pending, new description matches another task
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 352.1: [Edit] task is done, whatever the new description answers [Not Editable]", async () => {
+test("case row 314.1: [Edit] task is done, whatever the new description answers [Not Editable]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, completedBy: { tag: "given", value: "a completer" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "done" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -1078,7 +1098,7 @@ test("case row 352.1: [Edit] task is done, whatever the new description answers 
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 352.2: [Edit] task is done, whatever the new description answers [Not Editable]", async () => {
+test("case row 314.2: [Edit] task is done, whatever the new description answers [Not Editable]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, completedBy: { tag: "given", value: "a completer" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "done" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -1089,7 +1109,7 @@ test("case row 352.2: [Edit] task is done, whatever the new description answers 
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 352.3: [Edit] task is done, whatever the new description answers [Not Editable]", async () => {
+test("case row 314.3: [Edit] task is done, whatever the new description answers [Not Editable]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, completedBy: { tag: "given", value: "a completer" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "done" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -1100,7 +1120,7 @@ test("case row 352.3: [Edit] task is done, whatever the new description answers 
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 352.4: [Edit] task is done, whatever the new description answers [Not Editable]", async () => {
+test("case row 314.4: [Edit] task is done, whatever the new description answers [Not Editable]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, completedBy: { tag: "given", value: "a completer" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "done" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -1111,7 +1131,7 @@ test("case row 352.4: [Edit] task is done, whatever the new description answers 
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 387: [Complete] task is pending, completer valid answers ok", async () => {
+test("case row 345: [Complete] task is pending, completer valid answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -1137,7 +1157,7 @@ test("case row 387: [Complete] task is pending, completer valid answers ok", asy
   assert.deepEqual(recs.find((x: any) => x.taskId === "t1").lastEditedAt, me.lastEditedAt);
 });
 
-test("case row 388: [Complete] task is done answers [Not Pending]", async () => {
+test("case row 346: [Complete] task is done answers [Not Pending]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, completedBy: { tag: "given", value: "a completer" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "done" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -1148,7 +1168,7 @@ test("case row 388: [Complete] task is done answers [Not Pending]", async () => 
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 389.1: [Complete] completer blank or malformed answers [Invalid Completer]", async () => {
+test("case row 347.1: [Complete] completer blank or malformed answers [Invalid Completer]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -1159,7 +1179,7 @@ test("case row 389.1: [Complete] completer blank or malformed answers [Invalid C
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 389.2: [Complete] completer blank or malformed answers [Invalid Completer]", async () => {
+test("case row 347.2: [Complete] completer blank or malformed answers [Invalid Completer]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -1170,7 +1190,7 @@ test("case row 389.2: [Complete] completer blank or malformed answers [Invalid C
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 435: [Reopen] task is done, no task of its list's active set matches its description answers ok", async () => {
+test("case row 387: [Reopen] task is done, no task of its list's active set matches its description answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, completedBy: { tag: "given", value: "a completer" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "done" } },
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -1196,7 +1216,7 @@ test("case row 435: [Reopen] task is done, no task of its list's active set matc
   assert.deepEqual(recs.find((x: any) => x.taskId === "t1").lastEditedAt, me.lastEditedAt);
 });
 
-test("case row 436: [Reopen] task is pending answers [Not Done]", async () => {
+test("case row 388: [Reopen] task is pending answers [Not Done]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -1207,7 +1227,7 @@ test("case row 436: [Reopen] task is pending answers [Not Done]", async () => {
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 437: [Reopen] task is done, its description matches a task in its list's active set answers [Duplicate Active]", async () => {
+test("case row 389: [Reopen] task is done, its description matches a task in its list's active set answers [Duplicate Active]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, completedBy: { tag: "given", value: "a completer" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "done" } },
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -1218,7 +1238,7 @@ test("case row 437: [Reopen] task is done, its description matches a task in its
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 472.1: [Delete] task is pending or done, not removed answers ok", async () => {
+test("case row 420.1: [Delete] task is pending or done, not removed answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -1238,7 +1258,7 @@ test("case row 472.1: [Delete] task is pending or done, not removed answers ok",
   assert.deepEqual(recs.find((x: any) => x.taskId === "t1").taskId, me.taskId);
 });
 
-test("case row 472.2: [Delete] task is pending or done, not removed answers ok", async () => {
+test("case row 420.2: [Delete] task is pending or done, not removed answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, completedBy: { tag: "given", value: "a completer" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "done" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -1258,7 +1278,7 @@ test("case row 472.2: [Delete] task is pending or done, not removed answers ok",
   assert.deepEqual(recs.find((x: any) => x.taskId === "t1").taskId, me.taskId);
 });
 
-test("case row 473: [Delete] task is removed answers [Not Known]", async () => {
+test("case row 421: [Delete] task is removed answers [Not Known]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -1269,7 +1289,7 @@ test("case row 473: [Delete] task is removed answers [Not Known]", async () => {
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 500.1: [Restore] task is removed and done, or removed and pending with no task of its list's active set matching its description answers ok", async () => {
+test("case row 446.1: [Restore] task is removed and done, or removed and pending with no task of its list's active set matching its description answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, completedBy: { tag: "given", value: "a completer" }, removedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, taskId: "t1", listId: "l1", state: { tag: "done" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -1289,7 +1309,7 @@ test("case row 500.1: [Restore] task is removed and done, or removed and pending
   assert.deepEqual(recs.find((x: any) => x.taskId === "t1").taskId, me.taskId);
 });
 
-test("case row 500.2: [Restore] task is removed and done, or removed and pending with no task of its list's active set matching its description answers ok", async () => {
+test("case row 446.2: [Restore] task is removed and done, or removed and pending with no task of its list's active set matching its description answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -1309,7 +1329,7 @@ test("case row 500.2: [Restore] task is removed and done, or removed and pending
   assert.deepEqual(recs.find((x: any) => x.taskId === "t1").taskId, me.taskId);
 });
 
-test("case row 501: [Restore] task is not removed answers [Not Removed]", async () => {
+test("case row 447: [Restore] task is not removed answers [Not Removed]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -1320,7 +1340,7 @@ test("case row 501: [Restore] task is not removed answers [Not Removed]", async 
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 502: [Restore] task is removed and pending, its description matches a task in its list's active set answers [Duplicate Active]", async () => {
+test("case row 448: [Restore] task is removed and pending, its description matches a task in its list's active set answers [Duplicate Active]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -1331,7 +1351,7 @@ test("case row 502: [Restore] task is removed and pending, its description match
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 540: [Delete List Tasks] the list carries tasks answers the task ids of the list's tasks, the removed ones included", async () => {
+test("case row 482: [Delete List Tasks] the list carries tasks answers the task ids of the list's tasks, the removed ones included", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-19T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -1347,10 +1367,10 @@ test("case row 540: [Delete List Tasks] the list carries tasks answers the task 
   assert.deepEqual(r.value.answer, ["t2", "t1"]);
   assert.deepEqual([...outs].sort(), ["t1", "t2"]);
   // task id not reused: the host's, which allocates it (Identity 5); no service assertion
-  assert.equal(appends.length, outs.length);
+  assert.deepEqual(appends.map((e: any) => e.value.task.taskId), ["t2", "t1"]);
 });
 
-test("case row 541: [Delete List Tasks] no task carries the list id answers no task ids", async () => {
+test("case row 483: [Delete List Tasks] no task carries the list id answers no task ids", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -1368,7 +1388,7 @@ test("case row 541: [Delete List Tasks] no task carries the list id answers no t
   assert.equal(recs.length + outs.length, 0);
 });
 
-test("case row 542: [Delete List Tasks] the list id is malformed answers no task ids", async () => {
+test("case row 484: [Delete List Tasks] the list id is malformed answers no task ids", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -1386,7 +1406,7 @@ test("case row 542: [Delete List Tasks] the list id is malformed answers no task
   assert.equal(recs.length + outs.length, 0);
 });
 
-test("case row 583: [Read] the database answers the read and the window is not malformed answers the list's pending tasks and its done tasks inside the window, with their stored fields", async () => {
+test("case row 522: [Read] the database answers the read and the window is not malformed answers the list's pending tasks and its done tasks inside the window, with their stored fields, earliest added first", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, completedBy: { tag: "given", value: "a completer" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "done" } },
@@ -1403,7 +1423,7 @@ test("case row 583: [Read] the database answers the read and the window is not m
   assert.deepEqual(ws, []);
 });
 
-test("case row 584: [Read] the call omits the window answers as above, the window the default window", async () => {
+test("case row 523: [Read] the call omits the window answers as above, the window the default window", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, completedBy: { tag: "given", value: "a completer" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "done" } },
@@ -1420,7 +1440,7 @@ test("case row 584: [Read] the call omits the window answers as above, the windo
   assert.deepEqual(ws, []);
 });
 
-test("case row 585: [Read] a done task's completion instant lies before the window start answers the task is left out", async () => {
+test("case row 524: [Read] a done task's completion instant lies before the window start answers the task is left out", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "given", value: "2026-11-23T12:00:00Z" }, completedBy: { tag: "given", value: "a completer" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "done" } },
@@ -1437,7 +1457,7 @@ test("case row 585: [Read] a done task's completion instant lies before the wind
   assert.deepEqual(ws, []);
 });
 
-test("case row 586: [Read] a task is removed answers the task is left out", async () => {
+test("case row 525: [Read] a task is removed answers the task is left out", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -1454,7 +1474,7 @@ test("case row 586: [Read] a task is removed answers the task is left out", asyn
   assert.deepEqual(ws, []);
 });
 
-test("case row 587.1: [Read] no task carries the list id, or the window is malformed answers no tasks", async () => {
+test("case row 526.1: [Read] no task carries the list id, or the window is malformed answers no tasks", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -1471,7 +1491,7 @@ test("case row 587.1: [Read] no task carries the list id, or the window is malfo
   assert.deepEqual(ws, []);
 });
 
-test("case row 587.2: [Read] no task carries the list id, or the window is malformed answers no tasks", async () => {
+test("case row 526.2: [Read] no task carries the list id, or the window is malformed answers no tasks", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -1488,7 +1508,7 @@ test("case row 587.2: [Read] no task carries the list id, or the window is malfo
   assert.deepEqual(ws, []);
 });
 
-test("case row 614: [Read Task] a task carries the task id answers the task, with its stored fields", async () => {
+test("case row 551: [Read Task] a task carries the task id answers the task, with its stored fields", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -1505,7 +1525,7 @@ test("case row 614: [Read Task] a task carries the task id answers the task, wit
   assert.deepEqual(ws, []);
 });
 
-test("case row 615.1: [Read Task] no task exists for the task id, or the task id is malformed answers [Not Known]", async () => {
+test("case row 552.1: [Read Task] no task exists for the task id, or the task id is malformed answers [Not Known]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -1516,7 +1536,7 @@ test("case row 615.1: [Read Task] no task exists for the task id, or the task id
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 615.2: [Read Task] no task exists for the task id, or the task id is malformed answers [Not Known]", async () => {
+test("case row 552.2: [Read Task] no task exists for the task id, or the task id is malformed answers [Not Known]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },

@@ -651,7 +651,7 @@ Definition operation_50 : Prop :=
       (* Operation 50: every task the read holds that carries the list id the call carries is taken out *)
       (forall t : grace.task.Task, In t (grace.task_seam.read_tasks reads) -> grace.task.task_listId t = listId -> In (grace.task_seam.Write_TakeOut (grace.task.task_taskId t)) (grace.task_seam.deleteListTasksOutcome_writes out)).
 
-(* Operation 53: IF a task carries the list id THEN [Delete List Tasks] MUST append one task events record through the atom's journal need for EVERY task the call takes out (Execution Contract Database 1). *)
+(* Operation 53: IF a task carries the list id THEN [Delete List Tasks] MUST append one task events record through the atom's journal need for EVERY task the call takes out, in order of addition instant, earliest first, then by task id ascending (Execution Contract Database 1, Execution Contract Logic confinement 10). *)
 Definition operation_53 : Prop :=
   forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string),
     (* an admitted call *)
@@ -661,6 +661,6 @@ Definition operation_53 : Prop :=
     (exists o : grace.task.Task, In o (grace.task_seam.read_tasks reads) /\ grace.task.task_listId o = listId) ->
     exists out : grace.task_seam.DeleteListTasksOutcome,
       grace.task_service.deleteListTasks rt reads listId = inr out /\
-      (* Operation 53: one task events record for every task the call takes out, and as many *)
+      (* Operation 53: one task events record for every task the call takes out, and as many; their order is the generated tests' *)
       List.length (List.filter (fun w => match w with grace.task_seam.Write_Append _ => true | _ => false end) (grace.task_seam.deleteListTasksOutcome_writes out)) = List.length (List.filter (fun w => match w with grace.task_seam.Write_TakeOut _ => true | _ => false end) (grace.task_seam.deleteListTasksOutcome_writes out)) /\
       (forall k : string, In (grace.task_seam.Write_TakeOut k) (grace.task_seam.deleteListTasksOutcome_writes out) -> exists e, In (grace.task_seam.Write_Append e) (grace.task_seam.deleteListTasksOutcome_writes out) /\ grace.task.task_taskId (grace.task_seam.event_task e) = k).

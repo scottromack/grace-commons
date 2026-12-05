@@ -460,6 +460,19 @@ def as_input(r: Res, lx: Lexicon, acts: list[Action]) -> Res:
     return r
 
 
+def order_keys(text: str, lx, phrase: str) -> list[dict]:
+    """`addition instant , earliest first , then by task id ascending` (Task Operation 51, 53): each key a field of the
+    record, rising or falling (Execution Contract Read 5)"""
+    order = []
+    for part in re.split(r"\s*,\s*then by\s+", text):
+        m = re.fullmatch(r"(.+?)(?: , (earliest|latest) first| (ascending|descending))", part)
+        if not m or m.group(1) not in lx.fields:
+            raise Stop(phrase, f"no reading of {part!r} as a key of the order")
+        order.append({"field": m.group(1),
+                      "dir": "rising" if (m.group(2) or m.group(3)) in ("earliest", "ascending") else "falling"})
+    return order
+
+
 def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     """One phrase, as a word list, to one shape. Raises Stop where nothing on the page resolves it."""
     phrase = " ".join(ws)
@@ -965,13 +978,7 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
         order = None
         if "in" in rest and rest[rest.index("in") - 1:rest.index("in") + 3] == [",", "in", "order", "of"]:
             i = rest.index("in")
-            order = []
-            for part in re.split(r"\s*,\s*then by\s+", " ".join(rest[i + 3:])):
-                m = re.fullmatch(r"(.+?)(?: , (earliest|latest) first| (ascending|descending))", part)
-                if not m or m.group(1) not in lx.fields:
-                    raise Stop(phrase, f"no reading of {part!r} as a key of the order")
-                order.append({"field": m.group(1),
-                              "dir": "rising" if (m.group(2) or m.group(3)) in ("earliest", "ascending") else "falling"})
+            order = order_keys(" ".join(rest[i + 3:]), lx, phrase)
             rest = rest[:i - 1]
         # `EVERY task the call takes out` (Task Operation 51, 76): the records the action's own take-out names
         if rest == ["the", "call", "takes", "out"]:
@@ -1522,10 +1529,15 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
             # (Invitation Operation 59: one for each record the action's own stand puts in the member)
             return [Res("constant", m3.group(1), {"record type": m3.group(1), "journal": "the atom's journal need",
                                                   "per": f"every {lx.record} the call stands in {m3.group(2)}"})]
-        m2 = re.match(rf"(?:one |an? )?(.+?) record through the atom 's journal need for EVERY {re.escape(lx.record)} the call takes out$", phrase)
+        m2 = re.match(rf"(?:one |an? )?(.+?) record through the atom 's journal need for EVERY {re.escape(lx.record)} the call takes out"
+                      rf"(?: , in order of (.+))?$", phrase)
         if m2 and m2.group(1) in lx.declared:
+            # `..., in order of addition instant, earliest first, then by task id ascending` (Task Operation 53, Final
+            # Critique 30): one record for each taken-out record, appended in the order Operation 51's answer takes
+            order = order_keys(m2.group(2), lx, phrase) if m2.group(2) else None
             return [Res("constant", m2.group(1), {"record type": m2.group(1), "journal": "the atom's journal need",
-                                                  "per": f"every {lx.record} the call takes out"})]
+                                                  "per": f"every {lx.record} the call takes out",
+                                                  **({"order": order} if order else {})})]
         m = re.match(r"(?:one |an? )?(.+?) record through the atom 's journal need(?: for EVERY admitted call(?: that is no (.+))?)?$", phrase)
         if m:
             rtype = m.group(1)

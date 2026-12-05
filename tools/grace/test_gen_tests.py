@@ -175,12 +175,13 @@ def main() -> int:
         fails.append(f"stops: {stops}")
     if n != 70:
         fails.append(f"{n} guard tests, not 70 (two for each of Task's 35 guards, the note's four since 40aeb90d)")
-    if c != 68:
-        fails.append(f"{c} case-row tests, not 68 (36 rows of the service, one test per world)")
+    if c != 69:
+        fails.append(f"{c} case-row tests, not 69 (37 rows of the service, one test per world; Edit's row of an omitted "
+                     "new note since Final Critique 30)")
     if src.count("// not the service's: ") != 2:
         fails.append("the two database rows (lines 158, 159) are not listed as the runtime's")
-    for want in ('"case row 265.3: [Add] description blank, over the cap or malformed answers [Invalid Description]"',
-                 '"case row 352.4: [Edit] task is done, whatever the new description answers [Not Editable]"',
+    for want in ('"case row 234.3: [Add] description blank, over the cap or malformed answers [Invalid Description]"',
+                 '"case row 314.4: [Edit] task is done, whatever the new description answers [Not Editable]"',
                  'read(rt, inj, "l1", undefined)'):
         if want not in src:
             fails.append(f"missing {want}")

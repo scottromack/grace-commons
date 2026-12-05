@@ -223,10 +223,8 @@ def main() -> int:
     check("Operation 28: a second relative clause, a field held none of", len(o28) == 1
           and o28[0]["detail"]["filter"].get("absent") == "removal instant", o28)
     tcode = [r for r in res if r.get("kind") == "code"]
-    # Operation 53 states the order of its appends since Task Final Critique 30, a form no reading holds until the
-    # build that orders them
-    check("Task resolves every code-bearing rule but the seam rule and the ordered append", len(tcode) == 80
-          and [r["label"] for r in tcode if r["verdict"] != "resolved"] == ["Identity 4", "Operation 53"],
+    check("Task resolves every code-bearing rule but the seam rule", len(tcode) == 80
+          and [r["label"] for r in tcode if r["verdict"] != "resolved"] == ["Identity 4"],
           [(r["label"], r.get("phrase")) for r in tcode if r["verdict"] != "resolved"])
     # Permissions (unit `build: Permissions lowers by form`): the record named `grant record` in Term records is the
     # `grant` the rules say; its state is `status` (Term value sets), not `grant state`

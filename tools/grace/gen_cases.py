@@ -658,6 +658,12 @@ def clause_forms(c: Case):
         (rf"(?:the )?{S} malformed", lambda m: [supplied_malformed]),
         (rf"(?:the )?(?P<i>{I}) within the cap", lambda m: [lambda k: k.set_form(m["i"], "valid")]),
         (rf"(?:the )?(?P<i>{I}) omitted", lambda m: [omitted(m["i"])]),
+        # `the call gives no new note and is otherwise admitted` (Task's Edit row, Operation 80, Final Critique 30): no
+        # input check refuses the call, and the optional input is omitted, which reads as blank (GRACE-lang Earned
+        # vocabulary 22): the seam takes it as the empty string, as the app passes it
+        (rf"the call gives no (?P<i>{I}) and is otherwise admitted", lambda m: [lambda k, i=m["i"]: (
+            admitted(k), k.w.inputs.__setitem__(i, ""),
+            k.holds.append((f"{i} omitted, read as blank", lambda: k.w.inputs[i] == "")))]),
         (r"not a sequence of bytes", lambda m: [not_bytes]),
         (rf"an? {rec} of the {S} carries the {KEY} the call carries", lambda m: [of_supplied(True)]),
         (rf"no {rec} of the {S} carries the {KEY} the call carries, (?P<s>.+?) included",
@@ -1821,7 +1827,8 @@ def read_answer(k: Case, s: str, prev: str | None) -> tuple[str, list[str]]:
     if s.startswith("as above, the window the default window") and prev:
         return read_answer(k, prev, None)
     if m := re.fullmatch(rf"the list's (?P<a>{M}) {lx.record}s and its (?P<b>{M}) {lx.record}s inside the window, "
-                         rf"with their stored fields", s):
+                         rf"with their stored fields(?:, earliest added first)?", s):
+        # `, earliest added first` (Operation 85): the order the answer is checked in below, addition instant then key
         start = k.window_start()
         f = "completion instant"
         mine = [t for t in w.tasks if t[w.group_field] == k.group()]
@@ -1945,6 +1952,18 @@ def session_effect(k, s: str) -> list[str] | None:
     return None
 
 
+def appended_in_order(k: Case) -> list[str]:
+    """The journal records a take out over a set appends, one per record taken, in order of addition instant and then
+    the key (Task Operation 53): the list's records as the world now holds them, sorted so."""
+    w, lx = k.w, k.lx
+    mine = [t for t in w.tasks if t[w.group_field] == k.group()]
+    want = [t[w.key] for t in sorted(mine, key=lambda t: (t["addition instant"], t[w.key]))]
+    if len(want) < 2 or want == sorted(want):
+        raise Stop("the appends' order the same as the key's alone: no witness added out of key order")
+    ev, kf = T.lower_camel(lx.record), T.lower_camel(lx.fields[w.key])
+    return [f"assert.deepEqual(appends.map((e: any) => e.value.{ev}.{kf}), {json.dumps(want)});"]
+
+
 def read_effect(k: Case, s: str) -> list[str]:
     """EFFECTS: assertions on the writes (ws: every write; recs, appends, outs: by tag)."""
     st = strip_cites(s)
@@ -2009,6 +2028,11 @@ def read_effect(k: Case, s: str) -> list[str]:
             *assignment_effects(k, me, rec_of_me),
             *pair_effects(k),
             (rf"no {lx.record} events record", lambda m: ["assert.equal(appends.length, 0);"]),
+            (rf"one {lx.record} events record (?:is )?appended for each, earliest added first",
+             # Task's Delete List Tasks row (Operation 53, Final Critique 30): one record for each taken out, in
+             # Operation 51's order, by addition instant and then the key; the answer's witness (the last added first)
+             # makes it differ from the key's order
+             lambda m: appended_in_order(k)),
             (rf"one {lx.record} events record (?:is )?appended for each",
              lambda m: ["assert.equal(appends.length, outs.length);"]),
             (rf"one {lx.record} events record (?:is )?appended", lambda m: ["assert.equal(appends.length, 1);"]),
@@ -2105,6 +2129,13 @@ def read_effect(k: Case, s: str) -> list[str]:
              lambda m: [f"assert.deepEqual([...outs].sort(), "
                         f"{json.dumps(sorted(t[w.key] for t in w.tasks if t[w.group_field] == k.group()))});"]),
             (rf"the {lx.record} leaves", lambda m: [f"assert.deepEqual(outs, [{json.dumps(me[w.key])}]);"]),
+            # `the task is left with no note, since an omitted new note reads as blank` (Task's Edit row, Operation 80):
+            # the field none, the words after `since` its reason
+            (rf"the {re.escape(lx.record)} is left with no (?P<f>{F})(?:, since [^,;]+)?",
+             lambda m: [f"assert.ok({rec_of_me});", f'assert.deepEqual({rec_of_me}.{cf(m["f"])}, {{ tag: "none" }});']),
+            # `carrying the list id and no last edit instant` (Task's Add row, Operation 84): the new record holds none
+            (rf"no (?P<f>{F})",
+             lambda m: ["assert.equal(recs.length, 1);", f'assert.deepEqual(recs[0].{cf(m["f"])}, {{ tag: "none" }});']),
         ]
         for rx, h in pats:
             m = re.match(rx + r"(?=$|,|;| and )", rest, re.I)

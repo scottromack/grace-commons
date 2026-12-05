@@ -1032,7 +1032,8 @@ class Printer:
                 concl = [f"{self.count('append', ws)} = {self.count('take_out', ws)}",
                          f"(forall k : string, In ({to} k) ({ws}) -> exists e, In ({ap} e) ({ws}) /\\ "
                          f"{self.fld(self.key, f'({ev} e)')} = k)"]
-                what = f"one {d['record type']} record for every {self.lx.record} the call takes out, and as many"
+                what = f"one {d['record type']} record for every {self.lx.record} the call takes out, and as many" + (
+                    "; their order is the generated tests'" if d.get("order") else "")  # Operation 53, as 51's answer
             elif d.get("per"):
                 raise Unstated(f"an append per {d['per']!r}")
             else:

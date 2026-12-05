@@ -56,6 +56,8 @@ Proof.
   unfold hydra.core.lib.lists.concat, hydra.core.lib.lists.map, hydra.core.lib.lists.filter, hydra.core.lib.lists.cons_.
   apply in_concat. eexists; split.
   - apply in_map_iff. exists t. split; [reflexivity |].
+    (* the taken tasks in Operation 53's order (Final Critique 30): a sort keeps every member (in_sortBy) *)
+    rewrite !in_sortBy.
     apply filter_In. split; [assumption |]. unfold hydra.core.lib.equality.equal. apply equal_means. assumption.
   - left; reflexivity.
 Qed.
@@ -70,9 +72,8 @@ Proof.
             [grace.task_seam.Write_TakeOut (grace.task.task_taskId taken);
              grace.task_seam.Write_Append (grace.task_seam.Build_Event "Delete List Tasks" taken)]) with dlt_block.
   split.
-  - destruct (dlt_counts (hydra.core.lib.lists.filter (fun r => hydra.core.lib.equality.equal (grace.task.task_listId r) listId)
-                                                      (grace.task_seam.read_tasks read))) as [H1 H2].
-    rewrite H1, H2. reflexivity.
+  - (* the counts hold of any list, the sorted taken tasks of Operation 53's order (Final Critique 30) included *)
+    rewrite (proj1 (dlt_counts _)), (proj2 (dlt_counts _)). reflexivity.
   - intros k Hk. apply in_concat in Hk. destruct Hk as [blk [Hb Hk]].
     apply in_map_iff in Hb. destruct Hb as [t [<- Ht]].
     destruct Hk as [Hk | [Hk | []]]; [| discriminate].

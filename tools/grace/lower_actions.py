@@ -1529,6 +1529,18 @@ class Lowering:
             return "taken keys", {"list": S}
         raise NoForm(act.name, f"an admitted answer of {a!r}, which the lowering does not build yet")
 
+    def sorted_by(self, order: tuple[list[dict], str], records):
+        """The records in the order a rule states, each key a field rising (Task Operation 51's answer, Operation 53's
+        appends): the last key sorted first, so the first key decides (lists.sortBy is stable)."""
+        for o in reversed(order[0]):
+            if o["dir"] != "rising":
+                raise NoForm(order[1], "an order falling, which the lowering does not build yet")
+            k = project(self.rec_t, lower_camel(self.lx.fields[o["field"]]), V("o"))
+            if o["field"].endswith(" instant"):
+                k = app(project(self.rt_t, "instantKey", V("rt")), k)
+            records = prim("lists.sortBy", lam("o", V(self.rec_t), k), records)
+        return records
+
     def value_list_field(self, act: R.Action) -> str | None:
         """The field a list answer's Term names (`Term notification ids: the [Notification Id] values of every ...`)."""
         m = re.match(r"the \[([^\]]+)\] values of every\b", self.lx.terms.get(act.answers[0], "") if act.answers else "")
@@ -1967,6 +1979,11 @@ class Lowering:
                 # `[Attest] MUST NOT read the action content` (Actor Identity Operation 13): no input of the call and
                 # no field of the Read carries it, so the function has nothing of it to read
                 labels.append(f"{f['label']} (frame: no input of {act.name} and no field of the Read carries the {t})")
+            elif verb == "stamp" and fsh["detail"].get("modal") == "MustNot" and not fr.get("cond") and len(fobjs) == 1 \
+                    and fobjs[0]["shape"] == "field" and fobjs[0]["detail"].get("field") in self.lx.fields:
+                # `[Add] MUST NOT stamp last edit instant` (Task Operation 84): checked after the effects, that no effect
+                # of the call sets the field, so a new record carries none and a looked-up one keeps its own
+                env.setdefault("unstamped", []).append((f["label"], fobjs[0]["detail"]["field"]))
             elif (why := self.frame_by_type(fsh, fobjs, fr, act, g)):
                 labels.append(f"{f['label']} (frame: {why})")
             elif verb == "leave" and fsh["detail"].get("modal") == "Must" and not fr.get("cond") and len(fobjs) == 2 \
@@ -2299,8 +2316,13 @@ class Lowering:
                     fields[self.match_field(o)] = (self.value(o, lab, env), lab)
             elif per_set and (objs[0]["detail"] or {}).get("journal") and len(objs) == 1:
                 journal, journal_all = lab, False
-                labels.append(f"{lab} (effect, append: one per {self.lx.record} taken out; its IF holds exactly "
-                              "when one is)")
+                if objs[0]["detail"].get("order"):
+                    # `..., in order of addition instant, earliest first, then by task id ascending` (Task Operation 53,
+                    # Final Critique 30): the records appended in that order, as the answer's are (Operation 51)
+                    env["journal_order"] = (objs[0]["detail"]["order"], lab)
+                ks = ", then ".join(f"{o['field']} {o['dir']}" for o in env.get("journal_order", ([], ""))[0])
+                labels.append(f"{lab} (effect, append: one per {self.lx.record} taken out" +
+                              (f", in order of {ks}" if ks else "") + "; its IF holds exactly when one is)")
                 continue
             elif verb == "append" and objs and (objs[0]["detail"] or {}).get("journal"):
                 if len(objs) > 1 and objs[1]["shape"] == "predicate":
@@ -2545,6 +2567,13 @@ class Lowering:
             if kept:
                 raise NoForm(fl, f"the call sets {kept}, which the frame keeps as they stand")
             labels.append(f"{fl} (frame: the call sets no field of the {self.lx.record} but {' and '.join(exc)})")
+        for fl, fld in env.get("unstamped", []):
+            if fld in fields:
+                raise NoForm(fl, f"an effect of {act.name} sets {fld}, which the frame forbids it to stamp")
+            if creates and self.is_required(fld):
+                raise NoForm(fl, f"the new {self.lx.record} must carry {fld}, which the frame forbids the call to stamp")
+            labels.append(f"{fl} (frame: no effect of {act.name} sets {fld}" +
+                          (f", so the new {self.lx.record} carries none)" if creates else ")"))
         for fl in env.get("leave_others", []):
             if not bound or creates or (take_out and fields):
                 raise NoForm(fl, f"the call writes a {self.lx.record} other than the one its key looks up")
@@ -2592,7 +2621,8 @@ class Lowering:
             if journal:
                 per.append(inject(self.write_t, "append", record(f"{self.seam}.Event", [
                     ("action", {"literal": {"string": act.name}}), (addressed, V(x))])))
-            writes_term = prim("lists.concat", prim("lists.map", lam(x, V(self.rec_t), {"list": per}), V(every[2])))
+            each = self.sorted_by(env["journal_order"], V(every[2])) if journal and "journal_order" in env else V(every[2])
+            writes_term = prim("lists.concat", prim("lists.map", lam(x, V(self.rec_t), {"list": per}), each))
             if self.run:
                 # each group a taken record stood in closes over the records the call leaves in it
                 closed = prim("lists.concat", prim("lists.map", lam(x, V(self.rec_t), self.run_writes(
@@ -2627,14 +2657,7 @@ class Lowering:
         elif kind == "taken keys":
             if not every or "taken_order" not in env:
                 raise NoForm(name, "an answer of the keys taken out with no take out over a set, or no rule answering them")
-            taken = V(every[2])
-            for o in reversed(env["taken_order"][0]):
-                if o["dir"] != "rising":
-                    raise NoForm(env["taken_order"][1], "an order falling, which the lowering does not build yet")
-                k = project(self.rec_t, lower_camel(self.lx.fields[o["field"]]), V("o"))
-                if o["field"].endswith(" instant"):
-                    k = app(project(self.rt_t, "instantKey", V("rt")), k)
-                taken = prim("lists.sortBy", lam("o", V(self.rec_t), k), taken)
+            taken = self.sorted_by(env["taken_order"], V(every[2]))
             ans = prim("lists.map", lam("o", V(self.rec_t), project(self.rec_t, lower_camel(self.lx.fields[self.key]),
                                                                    V("o"))), taken)
         elif kind == "record":
@@ -4547,13 +4570,15 @@ class Lowering:
             if sh[i]["detail"].get("verb") != "order" or len(objs) != 1 or objs[0]["shape"] != "order" \
                     or self.resolved[e["label"]].get("cond") or not od.get("ascending"):
                 raise NoForm(name, "a query with effects (no form written yet)")
-            if od.get("by") and len(od["by"]) == 1 and od["by"][0] in self.lx.fields and not page_order:
-                page_order = (od["by"][0], e["label"])
+            if od.get("by") and all(f in self.lx.fields for f in od["by"]) and not page_order:
+                # one field, or several, each breaking the last's ties (`... by addition instant, earliest first, and
+                # two tasks sharing an addition instant by task id ascending`, Task Operation 85)
+                page_order = (list(od["by"]), e["label"])
             elif od.get("by commit") and not tie:
                 tie = (od["tie of"], e["label"])
             else:
                 raise NoForm(e["label"], "an order rule of a query in no form the lowering reads")
-        if tie and (not page_order or tie[0] != page_order[0]):
+        if tie and (not page_order or tie[0] != page_order[0][-1]):
             raise NoForm(tie[1], "a tie by commit on a field the query does not order by")
         labels: list[str] = []
         env: dict = {"lets": {}, "elem": "t"}
@@ -4779,8 +4804,8 @@ class Lowering:
         sec = re.search(rf"^### {re.escape(name)}\n\n(.*?)\n", self.text, re.M)
         m = re.search(r"Read 5 gives \(([a-z ]+), then ([a-z ]+) ascending\)", sec.group(1) if sec else "")
         if order:
-            fields_in_order = [order[0]]
-            labels.append(f"{order[1]} (the order: {order[0]}, rising)")
+            fields_in_order = [order[0]] if isinstance(order[0], str) else order[0]  # read_invariants gives one field
+            labels.append(f"{order[1]} (the order: {', then '.join(fields_in_order)}, rising)")
             if tie:
                 labels.append(f"{tie[1]} (the tie: the read's own order, by the commit that first wrote each "
                               f"{self.lx.record}, store Read 5, which the stable sort keeps)")

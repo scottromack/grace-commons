@@ -14,7 +14,7 @@ import * as $mod_core_lib_ordering from "./core/overlay/typescript/lib/ordering.
 import * as $mod_core_lib_strings from "./core/overlay/typescript/lib/strings.js";
 
 /**
- * Add (add): Identity 4 (seam: the signature takes no task id); Operation 39 (guard, invalid-list-id); Operation 40 (guard, invalid-list-id); Description 4 (guard, invalid-description); Description 5 (guard, invalid-description); Description 9 (guard, invalid-description); Operation 78 (guard, invalid-note); Operation 79 (guard, invalid-note); Operation 4 (answer where it holds; Operation 79, Operation 78 decide its other conjuncts); State 5 (effect, stamp); Operation 48 (effect, append); Operation 75 (effect, carry: the journal record holds the action's name and the task as the call leaves it); Operation 1 (effect, record); Operation 2 (effect, stand); Operation 38 (effect, give); Operation 77 (effect, the note where its condition holds; none where it does not); answer: task id (Add's signature block); Operation 60 (frame: Operation 4's branch writes nothing)
+ * Add (add): Identity 4 (seam: the signature takes no task id); Operation 39 (guard, invalid-list-id); Operation 40 (guard, invalid-list-id); Description 4 (guard, invalid-description); Description 5 (guard, invalid-description); Description 9 (guard, invalid-description); Operation 78 (guard, invalid-note); Operation 79 (guard, invalid-note); Operation 4 (answer where it holds; Operation 79, Operation 78 decide its other conjuncts); State 5 (effect, stamp); Operation 48 (effect, append); Operation 75 (effect, carry: the journal record holds the action's name and the task as the call leaves it); Operation 1 (effect, record); Operation 2 (effect, stand); Operation 38 (effect, give); Operation 77 (effect, the note where its condition holds; none where it does not); Operation 84 (frame: no effect of Add sets last edit instant, so the new task carries none); answer: task id (Add's signature block); Operation 60 (frame: Operation 4's branch writes nothing)
  */
 export function add (rt: any, reads: any, listId: string, description: string, note: string) : any {
   return $mod_core_lib_logic.ifElse (
@@ -250,7 +250,7 @@ export function delete_ (rt: any, reads: any, taskId: string) : any {
 }
 
 /**
- * Delete List Tasks (delete_list_tasks): Operation 59 (answer where it holds); Operation 52 (frame: every write is one of a task of Operation 50's set, so none where the set is empty); Operation 51 (answer: the task id of every task taken out, by addition instant rising, then task id rising; instants as instants); Operation 50 (effect, take out: every task carrying the list id, every state); Operation 53 (effect, append: one per task taken out; its IF holds exactly when one is); Operation 76 (effect, carry: the journal record holds the action's name and the task taken out, whose task id it holds); answer: task ids (Delete List Tasks's signature block)
+ * Delete List Tasks (delete_list_tasks): Operation 59 (answer where it holds); Operation 52 (frame: every write is one of a task of Operation 50's set, so none where the set is empty); Operation 51 (answer: the task id of every task taken out, by addition instant rising, then task id rising; instants as instants); Operation 50 (effect, take out: every task carrying the list id, every state); Operation 53 (effect, append: one per task taken out, in order of addition instant rising, then task id rising; its IF holds exactly when one is); Operation 76 (effect, carry: the journal record holds the action's name and the task taken out, whose task id it holds); answer: task ids (Delete List Tasks's signature block)
  */
 export function deleteListTasks (rt: any, reads: any, listId: string) : any {
   const takenTasks = $mod_core_lib_lists.filter ((r: any) => $mod_core_lib_equality.equal (r.listId, listId), reads.tasks);
@@ -275,7 +275,7 @@ export function deleteListTasks (rt: any, reads: any, listId: string) : any {
             value : {
               action : "Delete List Tasks",
               task : taken}} as any)],
-          takenTasks))}} as any));
+          $mod_core_lib_lists.sortBy ((o: any) => rt.instantKey (o.addedAt), $mod_core_lib_lists.sortBy ((o: any) => o.taskId, takenTasks))))}} as any));
 }
 
 /**
@@ -449,7 +449,7 @@ export function edit (rt: any, reads: any, taskId: string, newDescription: strin
 }
 
 /**
- * Read (read): Operation 44 (binding: an omitted window is blank, Earned vocabulary 22, and takes the default window); Operation 29 (answer: each record whole); Operation 30 (frame: the query writes nothing); answer: each task whole; its removal instant always none, since Operation 28, Operation 45 admit only a task carrying none; Operation 46 (frame: no record it names is admitted; disjoint from Operation 28, Operation 45 by form); Operation 68 (frame: no record it names is admitted; disjoint from Operation 28, Operation 45 by form); Operation 47 (answer: no tasks, by form: every admitted record carries the list id); Operation 28 (answer: admits the records it names); Operation 45 (answer: admits the records it names); Execution Contract Read 5 (the order the page names: addition instant, then task id); Operation 49 (answer: no tasks where it holds); answer: tasks (Read's signature block)
+ * Read (read): Operation 44 (binding: an omitted window is blank, Earned vocabulary 22, and takes the default window); Operation 29 (answer: each record whole); Operation 30 (frame: the query writes nothing); answer: each task whole; its removal instant always none, since Operation 28, Operation 45 admit only a task carrying none; Operation 46 (frame: no record it names is admitted; disjoint from Operation 28, Operation 45 by form); Operation 68 (frame: no record it names is admitted; disjoint from Operation 28, Operation 45 by form); Operation 47 (answer: no tasks, by form: every admitted record carries the list id); Operation 28 (answer: admits the records it names); Operation 45 (answer: admits the records it names); Operation 85 (the order: addition instant, then task id, rising); Operation 49 (answer: no tasks where it holds); answer: tasks (Read's signature block)
  */
 export function read (rt: any, reads: any, listId: string, window_: string) : any {
   const windowTaken = $mod_core_lib_logic.ifElse (rt.isBlank (window_), () => rt.defaultWindow, () => window_);

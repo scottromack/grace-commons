@@ -27,7 +27,7 @@ import rocq_statements as RS  # noqa: E402
 
 import built_page  # noqa: E402
 PAGE = built_page.page("task")  # Task as its demo was built from it, the pin task.sdd names
-LIVE = PAGE   # the page is ahead of its build (Operation 53, Final Critique 30): the build puts the live page back
+LIVE = ROOT / "library" / "atoms" / "task.idd"   # the page as it stands, which rocq-check.sh prints the proof folder from
 PROOF = ROOT / "demos" / "todo" / "task" / "proof"
 PRINTED = PROOF / "printed"
 
@@ -87,7 +87,9 @@ def main() -> int:
     others = {o["label"]: o["form"] for o in pr.others}
     check("what no form takes yet: a rule of several obligations and one the resolver stops at",
           others == {"Operation 44": "several obligations", "Identity 4": "not resolved",
-                     "Operation 75": "[Action] MUST carry <effect>", "Operation 76": "[Action] MUST carry <effect>"},
+                     "Operation 75": "[Action] MUST carry <effect>", "Operation 76": "[Action] MUST carry <effect>",
+                     # Read's order (be9b1936), the generated tests' as Operation 51's is
+                     "Operation 85": "[Action] MUST order <effect>"},
           others)
 
     # Operation 16, whole: the statement the first proof's script proves
@@ -206,7 +208,11 @@ def main() -> int:
     check("the frame form states seven over every call, Read's Operation 30, 46 and 68 among them",
           sorted(s.label for s in nots) == ["Operation 12", "Operation 30", "Operation 46", "Operation 52", "Operation 56",
                                             "Operation 60", "Operation 68"]
-          and "| inl _ => True" in f56.text and "readTaskOutcome_writes out = nil" in f56.text and not nots_un,
+          and "| inl _ => True" in f56.text and "readTaskOutcome_writes out = nil" in f56.text
+          # Operation 84 (be9b1936), Add's new task carrying no last edit instant: the frame form keeps a field of an
+          # addressed record, and Add addresses none; the lowering places it and the generated tests check it
+          and [(u["label"], u["why"]) for u in nots_un] == [
+              ("Operation 84", "a field kept on the addressed record, with no lookup by key")],
           (f56.text, nots_un))
     check("Operation 46: a done task whose completion instant precedes the window start is not answered, no law taken",
           "~ In t (grace.task_seam.readOutcome_answer out)" in f46.text and not f46.laws
