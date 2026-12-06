@@ -62,7 +62,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints consent id. Needs key actor id. Offers key consent id.
 
-**[Contact Layer](./atoms/contact-layer.idd)** (796 lines). Contact Layer is what a person sees and touches of an app: one page frame that every page of the app sits in, one page for each read the app answers and one for each action that acts on nothing a read shows or that is called with no session, and a message for every refusal or failure, saying what happened and what to do, in plain words; what a call that gets no answer shows is Dropped Connection's, an atom an app may pick, and an app that picks none declares a message of its own.
+**[Contact Layer](./atoms/contact-layer.idd)** (795 lines). Contact Layer is what a person sees and touches of an app: one page frame that every page of the app sits in, one page for each read the app answers and one for each action that acts on nothing a read shows or that is called with no session, and a message for every refusal or failure, saying what happened and what to do, in plain words; what a call that gets no answer shows is Dropped Connection's, an atom an app may pick, and an app that picks none declares a message of its own.
 
 - No bond lines yet.
 
