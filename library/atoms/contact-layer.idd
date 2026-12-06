@@ -90,7 +90,7 @@ NOTE: the mechanism of Layout 11 and Layout 20, in the release of `shadcn/ui` th
 
   Term role: what a part is for, which names the element that marks the part up: a group, `section`; one record, `article`; a side note, `aside`; an action's form, the element named form; a control that calls an action, `button`; the name of a field, `label`; the input of a field, `input`, `select` or `textarea`; a link, `a`; a message, `p`; a done notice, `p`; a warning, `p`; a control that takes a confirm step away, `button`.
 
-  Term form: the part of a page that holds the inputs of one action and one control that calls the action; every action a page places but the header action has one form for each control of the page that calls the action, a confirm control aside, so a control outside a form, a confirm control aside, calls the header action or the page's read, and a confirm control calls the action of its warned tap (Term control's call).
+  Term form: the part of a page that holds the inputs of one action and one control that calls the action; every action a page places but the header action has one form for each control of the page that calls the action, a confirm control aside.
 
   Term element: an element of the HyperText Markup Language (the HTML Living Standard), named by its tag.
 
@@ -294,7 +294,7 @@ Scott ruled on 2026-11-30 at 5:25 in the afternoon Central, "Any button on click
 
   Term picked atom: an atom the app's page names in the app's Atoms section, this atom aside (Copy 1), such as the outcome atom.
 
-  Term confirm step: of an action the app's copy words a warning for, what the render shows for a warned tap: the action's warning, a confirm control and a cancel control, both the step's own. The render shows the step over the page in a dialog element of its own, drawn open for the request that names it (Operation 38), the rest of the page taking no tap and no key while it stands; the cancel control asks for the page again with the step closed, naming the action control the step was opened from. Where a rule of a picked atom holds the page's action controls off while the step stands, the render takes the step away on the device, with no call and no request (Operation 48).
+  Term confirm step: of an action the app's copy words a warning for, what the render shows for a warned tap: the action's warning, a confirm control and a cancel control, both the step's own.
 
   Term confirm control: of a confirm step, the control whose tap makes the action's call. *Default:* it reads the action's own name, as the form's control does ("Delete account"); the app's copy changes it.
 
@@ -323,7 +323,7 @@ The first screen of the to-do app (demos/todo/screen, Scott's review of 2026-12-
 
   Term request: of a page or of a piece, what the person's browser asks the render for: the page's path or the piece's address, with the values that name what stands open on it, such as the action whose confirm step stands and the undo offer that stands; the render keeps nothing of a request once it answers it.
 
-  Term script: the code the render sends with a page, or with the screen Operation 2 shows, for the person's browser to run; script runs on a page where the browser runs the code the render sent with the page, all of it or part of it, and a page where the browser runs none of it, script being off or blocked, is a page with no script, which shows only the script notice (Operation 90), the screen Operation 2 shows being a screen with no script where the browser runs none of the code the render sent with it, which shows only the script notice as a page with no script does (Operation 90); every other rule of this page that says what a page shows speaks of a page where script runs, and every rule that says what the screen Operation 2 shows, of that screen where script runs.
+  Term script: the code the render sends with a page, or with the screen Operation 2 shows, for the person's browser to run; script runs on a page where the browser runs the code the render sent with the page, all of it or part of it, and a page where the browser runs none of it, script being off or blocked, is a page with no script, and the screen Operation 2 shows is a screen with no script where the browser runs none of the code the render sent with it; every other rule of this page that says what a page shows speaks of a page where script runs, and every rule that says what the screen Operation 2 shows, of that screen where script runs.
 
   Term script notice: the words a page with no script, or the screen Operation 2 shows with no script, shows, marked up as one `p`: "Javascript Required" (Scott, 2026-12-06 8:21 AM Central: JavaScript is required, and a page with script off shows only that notice).
 
@@ -343,7 +343,7 @@ The first screen of the to-do app (demos/todo/screen, Scott's review of 2026-12-
 
   Term one response: of a thing a page holds, shown only in the response that made it and dropped from every other drawing, so an answer that comes once the showing has ended shows in no drawing (Operation 41, Operation 71).
 
-  Term browser held: of a thing a page holds, held by the person's browser alone, which no drawing sets: a piece drawn again leaves it as it stands, and a whole load leaves it to the browser (Operation 72); the app manages no history or scroll, and sets the address only by sending the browser, after a success that shows a page, to that page's own address (Operation 86), and a place worth reaching carries an id that a plain link names, which the browser tracks like any link (Operation 75, Operation 76, Operation 77; Scott, 2026-12-04 11:37 PM Central: "Let the browser be clever and ride it.").
+  Term browser held: of a thing a page holds, held by the person's browser alone, which no drawing sets (Scott, 2026-12-04 11:37 PM Central: "Let the browser be clever and ride it.").
 
   Term own rule: of a thing a page holds, kept on the device by a rule of its own while a call is out or gets no answer, with no drawing from the server (Scott, 2026-12-04 11:13 PM Central: "some of this like modals are self contained").
 
@@ -431,11 +431,12 @@ Operation 91: IF a warned tap shows a confirm step OR a tap of a confirm step's 
 Operation 92: EVERY part of a page that shows a record of the changed records of an action of the page MUST stand inside a piece of the page (Operation 36, Page map 22, Term piece).
 Operation 93: IF script runs on a page AND a control of the page calls the page's read AND the read answers a message answer AND the showing of the page the read was called from stands THEN the render MUST show nothing of an earlier answer of the read in the showing, by drawing again in place EVERY piece of the page AND EVERY other part of the page that shows what the read answered, an answer that comes once the showing of the page has ended aside, a superseded answer aside, the outcome atom's read control aside (Operation 51, Operation 50, Operation 68, Page map 23, Operation 94, Term message answer, Term piece, Term showing).
 Operation 94: IF script runs on a page AND a control of the page calls the page's read AND the read answers a message answer AND the showing of the page the read was called from stands THEN a message MUST stand at the top of the main region of the page, an answer that comes once the showing of the page has ended aside, a superseded answer aside, the outcome atom's read control aside (Operation 51, Operation 50, Operation 41, Message 28, Term message answer, Term showing).
+Operation 95: IF the render shows a confirm step THEN the render MUST show the step over the page in a `dialog` element of the step's own (Operation 38, Term confirm step).
+Operation 96: IF a confirm step stands on a page THEN the rest of the page MUST take no tap AND no key (Operation 95, Term confirm step).
+Operation 97: IF a tap of a confirm step's cancel control comes AND no rule of a picked atom holds the page's action controls off THEN the request for the page with the step closed MUST name the action control the step was opened from (Operation 32, Operation 38, Operation 46, Operation 48).
 ```
 
 ### Open Page
-
-The person opens one page of the app's page map by its path.
 
 Kind: Operation
 
@@ -455,8 +456,6 @@ Operation 9: IF the page's read answers state-unavailable THEN [Open Page] MUST 
 
 #### Not Found
 
-[Open Page]'s refusal where the page map holds no page at the path. Its message says the page is not here and names the app's first page.
-
 Kind:       Member
 Member of:  the open page rejections
 Role:       Rejection
@@ -465,8 +464,6 @@ Projection: not-found
 **[Open Page] → [Not Found]:** A person follows an old link to `/lists`, which the to-do app's page map does not hold, so [Open Page] answers [Not Found] and the person reads "That page is not here. Go to your lists." with a link to the first page, my lists.
 
 ### Call Action
-
-The person calls one action of the app from the form on the page it is placed on (Page map 3, Page map 4).
 
 Kind: Operation
 
@@ -497,8 +494,6 @@ Operation 11: IF the app's action IS NOT IN the callable actions of the page THE
 ```
 
 #### Refusal
-
-The refusal an app's action answers, passed through unchanged, which the render shows as its message unless the person has left the page the action was called from (Operation 41).
 
 Kind:       Member
 Member of:  the call action rejections
@@ -737,6 +732,9 @@ Check 90: IF a warned tap shows a confirm step OR a tap of a confirm step's canc
 Check 91: EVERY part of a page that shows a record of the changed records of an action of the page MUST stand inside a piece of the page (Operation 92).
 Check 92: IF script runs on a page AND a control of the page calls the page's read AND the read answers a message answer AND the showing of the page the read was called from stands THEN the render MUST show nothing of an earlier answer of the read in the showing, by drawing again in place EVERY piece of the page AND EVERY other part of the page that shows what the read answered, an answer that comes once the showing of the page has ended aside, a superseded answer aside, the outcome atom's read control aside (Operation 93).
 Check 93: IF script runs on a page AND a control of the page calls the page's read AND the read answers a message answer AND the showing of the page the read was called from stands THEN a message MUST stand at the top of the main region of the page, an answer that comes once the showing of the page has ended aside, a superseded answer aside, the outcome atom's read control aside (Operation 94).
+Check 94: IF the render shows a confirm step THEN the step MUST stand over the page in a `dialog` element of the step's own (Operation 95).
+Check 95: IF a confirm step stands on a page THEN the rest of the page MUST take no tap AND no key (Operation 96).
+Check 96: IF a tap of a confirm step's cancel control comes AND no rule of a picked atom holds the page's action controls off THEN the request for the page with the step closed MUST name the action control the step was opened from (Operation 97).
 Check 58: IF script runs on a page AND the render shows the outcome Operation 57 shows for a call made from the page THEN the render MUST show the outcome in the showing of the page the action was called from (Operation 61).
 Check 73: EVERY drawing of a page or of a piece MUST draw EVERY thing the page state table names as the rule the table names for the thing says, AND carry no value of an `input` of type `password` back (Operation 67, Operation 68, Operation 69, Operation 70, Operation 71, Operation 72, Operation 73, Operation 75, Operation 76, Operation 77, Term page state table).
 Check 75: The render MUST NOT show the success of a call of an action unless the app answered the call with the action's success (Operation 78).
@@ -759,8 +757,6 @@ Check 67: EVERY app MUST hold EXACTLY ONE copy of this atom (Copy 1, Copy 5, Cop
 ### Vocabulary
 
 #### Page
-
-One screen of an app's render, at one path of the page map, sitting in the layout.
 
 Kind:       Type
 Projection: page
