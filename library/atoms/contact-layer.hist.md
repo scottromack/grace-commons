@@ -129,6 +129,8 @@ Deleted: Non-goal 8. Dropped Connection Non-goal 3 owns it.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-06 — Final Critique 55, a delta round, frozen at d2d454c5 — foundational count 1, not clean
+  - foundational: 2026-12-06 — Final Critique 55 — Operation 60 and Operation 84 spoke of "the call's answer" where the outcome of a call that got no answer shows and a second call may be made while it stands, so one build took the outcome away on the answer of any call and another only on the answer of the call it was shown for; cured in Operation 60 and 84, Check 57 and 81
 - 2026-12-06 — Final Critique 54, a delta round, frozen at 3ebca6c1 — foundational count 2, not clean
   - foundational: 2026-12-06 — Final Critique 54 — Page map 21 and 22 drew again only the piece the call came from, and Operation 92 put every part that shows a changeable record inside a piece but not inside the piece the call came from, so one build left a second piece that shows the record the action changed stale after a success and another drew it again; cured in Page map 21 and 22, Check 51 and 52
   - foundational: 2026-12-06 — Final Critique 54 — Operation 51 shows the read's answer where a control calls the page's read but no rule said what stands of an earlier answer when the read answers a message answer, so one build kept the earlier records beside the message and another showed none; cured by Operation 93 and 94 and Check 92 and 93
