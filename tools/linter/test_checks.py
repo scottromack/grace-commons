@@ -47,6 +47,8 @@ from lint import (  # noqa: E402
     check_live_counts,
     check_audit_claim,
     check_term_kind,
+    check_term_prose,
+    TERM_PROSE_PENDING,
     check_pattern_not_page,
     check_part_order,
     check_standard_sentences,
@@ -1740,6 +1742,29 @@ def check_notation_synthetic(problems: list[str]) -> int:
             if len(got) != len(want):
                 problems.append(f"O-term-kind: {name} read as {got}, wanted {want}")
         n += 9
+        # O-term-prose (unit `method: a term entry carries no prose paragraph`, Scott 2026-12-06): a term
+        # entry is its heading, its fields and its rules; a prose paragraph fails a page off the pending
+        # list, is listed once on a page on it, and a pending page that reads clean fails
+        def prose(text, rel="library/atoms/p.idd"):
+            path = Path(rel)
+            return [(f.code, f.line) for f in
+                    check_term_prose(root, {path: Pattern(path=path, text=text, invariant_count=1, done=False)})]
+        cut = ("# P\n\n## What it keeps\n\nTerm a: the a — an [A].\n\n#### A\n\nKind: Field\nField of: T\nProjection: a\n\n"
+               "NOTE: why the a stands (Operation 2).\n\n`add(a1)` → ok.\n\n```\nOperation 1: The atom MUST keep the a.\n```\n\n"
+               "Some sentence after the fence.\n\nTerm b: the b — a [B].\n\n#### B\n\nKind: Member\nMember of: R\nProjection: b\n\n"
+               "The case space, and the rule that owns each case:\n\n| Call | Case |\n|---|---|\n| [X] | y |\n\n"
+               "Where two cases hold, the first answers (Refusal 1).\n\n## Status\n\nprose under no entry.\n")
+        if prose(cut):
+            problems.append(f"O-term-prose: fired on a cut page: {prose(cut)}")
+        uncut = cut.replace("#### A\n\n", "#### A\n\nThe a is what the page keeps.\n\n", 1)
+        if prose(uncut) != [("O-term-prose", 9)]:
+            problems.append(f"O-term-prose: a prose paragraph read as {prose(uncut)}, wanted one finding at line 9")
+        pending = sorted(TERM_PROSE_PENDING)[0]
+        if [c for c, _ in prose(uncut, pending)] != ["O-term-prose-pending"]:
+            problems.append(f"O-term-prose: a pending page read as {prose(uncut, pending)}, wanted it listed once")
+        if [c for c, _ in prose(cut, pending)] != ["O-term-prose"]:
+            problems.append(f"O-term-prose: a pending page that reads clean read as {prose(cut, pending)}, wanted a finding")
+        n += 4
     with tempfile.TemporaryDirectory() as d:
         # A-unserved-link and A-github-path (unit `site: no link leads where the site does not serve`)
         root = Path(d)

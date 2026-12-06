@@ -327,6 +327,8 @@ TRAILING_PAREN = re.compile(r"\s*\([^)]*\)\s*$")
 # finding for its page's next round, and a code leaves this set in the change
 # that cures its last site.
 ADVISORY_CODES: frozenset[str] = frozenset({"Z-vague", "Z-unit", "Z-pronoun", "O-term-kind", "Y-pattern-not-page",
+                                            # a page whose term cut has not landed (unit `method: a term entry carries no prose paragraph`)
+                                            "O-term-prose-pending",
                                             # the order of a sentence's parts: advisory until it reads clean across the corpus
                                             # (unit `format: the order of a sentence's parts`, 2026-11-23)
                                             "P-part-order",
@@ -1764,6 +1766,142 @@ def check_term_kind(root: Path, patterns: dict[Path, Pattern]) -> list[Finding]:
                 if (kind in rule["required"] or "*" in rule["required"]) and f not in have:
                     out.append(Finding(p.path, at, "O-term-kind",
                         f"the term entry `{name}` has no `{f}`, which Kind `{kind}` requires"))
+    return out
+
+
+# The pages whose term entries still carry a prose paragraph, each until its term cut lands
+# (unit `method: a term entry carries no prose paragraph`, Scott 2026-12-06 1:38 PM Central;
+# his ruling of 2026-12-06 12:04 AM orders the cuts: the to-do app's atoms first, the rest of
+# the library after 1.0). A cut takes its page off this list in the same commit.
+TERM_PROSE_PENDING: frozenset[str] = frozenset({
+    "library/atoms/approval-step.idd",
+    "library/atoms/calendar-time.idd",
+    "library/atoms/capability.idd",
+    "library/atoms/capacity-constraint-enforcement.idd",
+    "library/atoms/cart.idd",
+    "library/atoms/category.idd",
+    "library/atoms/comment.idd",
+    "library/atoms/communication.idd",
+    "library/atoms/condition-register.idd",
+    "library/atoms/consent.idd",
+    "library/atoms/dropped-connection.idd",
+    "library/atoms/duplicate-prevention.idd",
+    "library/atoms/durable-intent.idd",
+    "library/atoms/escalation.idd",
+    "library/atoms/favorite.idd",
+    "library/atoms/gift-card.idd",
+    "library/atoms/lease.idd",
+    "library/atoms/legal-hold.idd",
+    "library/atoms/medication-order.idd",
+    "library/atoms/message-preference.idd",
+    "library/atoms/moderation.idd",
+    "library/atoms/money.idd",
+    "library/atoms/observation.idd",
+    "library/atoms/owed-record.idd",
+    "library/atoms/party-identity.idd",
+    "library/atoms/post.idd",
+    "library/atoms/provenance.idd",
+    "library/atoms/provisional-commitment.idd",
+    "library/atoms/punch-card.idd",
+    "library/atoms/reaction.idd",
+    "library/atoms/recurrence.idd",
+    "library/atoms/restorable-delete.idd",
+    "library/atoms/retention-window.idd",
+    "library/atoms/role.idd",
+    "library/atoms/selective-disclosure.idd",
+    "library/atoms/state-machine.idd",
+    "library/atoms/subscription.idd",
+    "library/atoms/sweep.idd",
+    "library/atoms/tag.idd",
+    "library/atoms/tamper-evidence.idd",
+    "library/atoms/tenure.idd",
+    "library/atoms/waitlist.idd",
+    "library/compositions/actor-suspension.md",
+    "library/compositions/attributed-permissions-admin.md",
+    "library/compositions/audit-trail.md",
+    "library/compositions/authenticated-actor.md",
+    "library/compositions/capability-backed-sharing.md",
+    "library/compositions/chain-of-custody.md",
+    "library/compositions/compensable-workflow.md",
+    "library/compositions/customer-onboarding.md",
+    "library/compositions/defensible-retention.md",
+    "library/compositions/execute-gated-workflow.md",
+    "library/compositions/external-onboarding.md",
+    "library/compositions/idempotent-reservation.md",
+    "library/compositions/immutable-ledger.md",
+    "library/compositions/login.md",
+    "library/compositions/multi-party-approval.md",
+    "library/compositions/notification-fanout.md",
+    "library/compositions/preference-aware-notification-fanout.md",
+    "library/compositions/privileged-access-provisioning.md",
+    "library/compositions/propagate-consent-revocation-downstream.md",
+    "library/compositions/recoverable-invocation.md",
+    "library/compositions/reserve-from-pool.md",
+    "library/compositions/resolve-a-persons-data-rights.md",
+    "library/compositions/session-gated-authorization.md",
+    "library/compositions/shared-cart.md",
+    "library/compositions/shared-todo.md",
+    "library/compositions/verified-repair.md",
+})
+
+_TERM_ENTRY_FIELD = re.compile(r"^(Kind|Field of|Parameter of|Member of|Projection|Role|Wire):[ \t]")
+# what a term entry may hold beside its fields: a Term line, a NOTE, WHY or UX line, a folded
+# block, a link line, a list, a table, an example (a call written `name(...)`, or a bold
+# `**[Action] → [Answer]:**` story), and the case table's opening line
+_TERM_ENTRY_ALLOWED = re.compile(
+    r"^(Term [^:]+:|NOTE[: ]|WHY|UX:|<details|<summary|\[[^\]]+\]:|- |\* |\||`\w+\(|\*\*\[)")
+_TERM_ENTRY_STOP = re.compile(r"^(Term [^:]+:|\||The case space, and the rule that owns each case:)")
+
+
+def term_entry_prose(p: Pattern) -> list[tuple[str, int]]:
+    """Each term entry of the page (a heading a `Kind:` line follows) whose text before its
+    first rule fence, Term line or case table holds a paragraph that is none of what
+    `_TERM_ENTRY_ALLOWED` admits: (the entry's name, the paragraph's line)."""
+    out: list[tuple[str, int]] = []
+    heads = list(re.finditer(r"^#{1,6} (.+?)\s*$", p.text, re.M))
+    for k, m in enumerate(heads):
+        end = heads[k + 1].start() if k + 1 < len(heads) else len(p.text)
+        text = p.text[m.end(): end].split("```")[0]
+        if not re.search(r"^Kind:", text, re.M):
+            continue
+        offset = m.end()
+        for para in re.finditer(r"(?:^[ \t]*\S.*(?:\n|$))+", text, re.M):
+            lines = [l.strip() for l in para.group(0).splitlines() if l.strip()]
+            if _TERM_ENTRY_STOP.match(lines[0]):
+                break
+            if all(_TERM_ENTRY_FIELD.match(l) for l in lines) or _TERM_ENTRY_ALLOWED.match(lines[0]):
+                continue
+            out.append((m.group(1), line_of(p.text, offset + para.start())))
+    return out
+
+
+def check_term_prose(root: Path, patterns: dict[Path, Pattern]) -> list[Finding]:
+    """O-term-prose: a term entry is its heading, its `Kind` line (and `Field of`, `Projection`
+    and the other fields where they apply) and its rules; what the word names is said once, in
+    its Term line (GRACE-lang.md, Term term entry; spec-format.md, The term entry). A prose
+    paragraph in a term entry is a finding, on a new page and on a changed one. A page of
+    `TERM_PROSE_PENDING` is listed once by `O-term-prose-pending` (advisory) with its count,
+    not failed, until its cut lands; a pending page that reads clean is a finding too, so the
+    list stays true."""
+    out: list[Finding] = []
+    for p in patterns.values():
+        try:     # a draft outside the repo (the Grace connector's) is a new page, on no list
+            rel = p.path.resolve().relative_to(root.resolve()).as_posix() if p.path.is_absolute() else p.path.as_posix()
+        except ValueError:
+            rel = p.path.as_posix()
+        hits = term_entry_prose(p)
+        if rel in TERM_PROSE_PENDING:
+            if hits:
+                out.append(Finding(p.path, hits[0][1], "O-term-prose-pending",
+                    f"{len(hits)} term entr{'y carries' if len(hits) == 1 else 'ies carry'} a prose paragraph; "
+                    f"listed until the page's term cut lands"))
+            else:
+                out.append(Finding(p.path, 1, "O-term-prose",
+                    "no term entry carries a prose paragraph: take the page off TERM_PROSE_PENDING"))
+            continue
+        for name, at in hits:
+            out.append(Finding(p.path, at, "O-term-prose",
+                f"the term entry `{name}` carries a prose paragraph; what the word names is said in its Term line"))
     return out
 
 
@@ -4131,6 +4269,7 @@ def main(argv: list[str]) -> int:
     findings += check_live_counts(root)
     findings += check_audit_claim(root)
     findings += check_term_kind(root, patterns)
+    findings += check_term_prose(root, patterns)
     findings += check_requirement_text(patterns)
     findings += check_pattern_not_page(root, patterns)
     findings += check_part_order(patterns)
