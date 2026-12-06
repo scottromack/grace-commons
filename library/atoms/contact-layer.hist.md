@@ -126,6 +126,10 @@ Deleted: Non-goal 8. Dropped Connection Non-goal 3 owns it.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-05 — Final Critique 49, a delta round, frozen at 0c2d2241 — foundational count 3, not clean
+  - foundational: 2026-12-05 — Final Critique 49 — rows of the showing table, which Page map 24 obliges, set aside no superseded answer, left call or ended showing, so one build showed a stale refusal over a newer read and another showed nothing; cured in the rows
+  - foundational: 2026-12-05 — Final Critique 49 — no row names a read's success, so one gate under Copy 18 flagged every app that has a read and another passed it; cured by setting reads aside
+  - foundational: 2026-12-05 — Final Critique 49 — the full-load row called no action on any reload, and with no script a reload of a refused or failed call's page sends the form again, which the render cannot tell from a tap; cured by Term resent form, Operation 89 and Check 88 on Scott's ruling (2026-12-05 8:46 PM Central, "a")
 - 2026-12-05 — Final Critique 48, a delta round, frozen at 7cd780cb — foundational count 0, clean
 - 2026-12-05 — Final Critique 47, a delta round, frozen at d10461ba — foundational count 2, not clean
   - foundational: 2026-12-05 — Final Critique 47 — the address a success sends the browser to was to carry EVERY input the page's read is called with, the call's session among them, so one build put the session token in the address and another left it out; cured by Operation 86 and Check 83
