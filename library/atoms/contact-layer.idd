@@ -309,9 +309,9 @@ The first screen of the to-do app (demos/todo/screen, Scott's review of 2026-12-
 
   Term request: of a page or of a piece, what the person's browser asks the render for: the page's path or the piece's address, with the values that name what stands open on it, such as the action whose confirm step stands and the undo offer that stands; the render keeps nothing of a request once it answers it.
 
-  Term script: the code the render sends with a page for the person's browser to run; script runs on a page where the browser runs the code the render sent with the page, and a page where the browser runs none of it, script being off or blocked, is a page with no script, which shows only the script notice (Operation 90); every other rule of this page that says what a page shows speaks of a page where script runs.
+  Term script: the code the render sends with a page, or with the screen Operation 2 shows, for the person's browser to run; script runs on a page where the browser runs the code the render sent with the page, and a page where the browser runs none of it, script being off or blocked, is a page with no script, which shows only the script notice (Operation 90), the screen Operation 2 shows being a screen with no script where the browser runs none of the code the render sent with it, which shows only the script notice as a page with no script does (Operation 90); every other rule of this page that says what a page shows speaks of a page where script runs, and every rule that says what the screen Operation 2 shows, of that screen where script runs.
 
-  Term script notice: the words a page with no script shows: "Javascript Required" (Scott, 2026-12-06 8:21 AM Central: JavaScript is required, and a page with script off shows only that notice).
+  Term script notice: the words a page with no script, or the screen Operation 2 shows with no script, shows, marked up as one `p`: "Javascript Required" (Scott, 2026-12-06 8:21 AM Central: JavaScript is required, and a page with script off shows only that notice).
 
   Term taken away: of a form that called an action, no longer standing on the page the action was called from, or on the page the render shows again for the call, because the render drew a piece or the page again without the form: where the read's answer no longer shows the record of the row the form stood on, such as a task a later call deleted, or where a read's message answer leaves out what the read answered before (Page map 23, Operation 68); nothing else takes a form away.
 
@@ -412,7 +412,9 @@ Operation 83: IF the render makes a control's call from a showing of a page THEN
 Operation 86: IF the render shows a page for the success of a call of an action, a page drawn again in place aside, THEN the response to the call MUST send the person's browser to the shown page's own address, the page's path carrying as link values EVERY input the page's read is called with for the success, the call's session aside, none where the page has no read, and the values that name EVERY thing the page state table places under one response that the success shows, a message Page map 12 or Page map 13 shows aside (Page map 7, Page map 8, Page map 12, Page map 13, Page map 24, Term link values, Term request).
 Operation 87: IF the render sends the person's browser to the shown page's own address THEN the render MUST draw the page at EVERY request for that address, the drawing at that address counting as the response that made EVERY thing the request's values name of what the page state table places under one response that the success shows, a message Page map 12 or Page map 13 shows aside, so that a reload of the address, or back or forward to the address, shows the page as the success showed the page AND calls no action, the page's read aside (Operation 71, Operation 73, Operation 86, Term one response, Term reload, Term request).
 Operation 88: The render MUST NOT keep on the device a thing a page holds unless the page state table places the thing under own rule (Operation 67, Term own rule, Term page state table).
-Operation 90: IF a page is a page with no script THEN the page MUST show the script notice AND nothing else (Operation 1, Term script).
+Operation 90: IF a page is a page with no script OR the screen Operation 2 shows is a screen with no script THEN the page or the screen MUST show the script notice AND nothing else (Operation 1, Operation 2, Term script, Term script notice).
+Operation 91: IF a warned tap shows a confirm step OR a tap of a confirm step's cancel control takes the step away THEN the render MUST leave EVERY input of the page holding EVERY word the person typed into the input and did not send (Operation 72, Term browser held, Term confirm step).
+Operation 92: EVERY part of a page that shows a record an action of the page can change MUST stand inside a piece of the page (Operation 36, Page map 22, Term piece).
 ```
 
 ### Open Page
@@ -712,7 +714,9 @@ Check 84: IF the render sends the person's browser to the shown page's own addre
 Check 85: IF the render sends the person's browser to the shown page's own address AND the person makes a reload of that address THEN the render MUST NOT call an action, the page's read aside (Operation 3, Operation 87, Term reload).
 Check 86: The render MUST NOT keep on the device a thing a page holds unless the page state table places the thing under own rule (Operation 88).
 Check 87: The render MUST show a page, or the screen Operation 2 shows, ONLY IF an event a row of the showing table names comes, AND show for the event the outcome the row names, the outcome of a call that gets no answer aside (Page map 24, Page map 25).
-Check 89: IF a page is a page with no script THEN the page MUST show the script notice AND nothing else (Operation 90).
+Check 89: IF a page is a page with no script OR the screen Operation 2 shows is a screen with no script THEN the page or the screen MUST show the script notice AND nothing else (Operation 90).
+Check 90: IF a warned tap shows a confirm step OR a tap of a confirm step's cancel control takes the step away THEN EVERY input of the page MUST hold EVERY word the person typed into the input and did not send (Operation 91).
+Check 91: EVERY part of a page that shows a record an action of the page can change MUST stand inside a piece of the page (Operation 92).
 Check 58: IF script runs on a page AND the render shows the outcome Operation 57 shows for a call made from the page THEN the render MUST show the outcome in the showing of the page the action was called from (Operation 61).
 Check 73: EVERY drawing of a page or of a piece MUST draw EVERY thing the page state table names as the rule the table names for the thing says, AND carry no value of an `input` of type `password` back (Operation 67, Operation 68, Operation 69, Operation 70, Operation 71, Operation 72, Operation 73, Operation 75, Operation 76, Operation 77, Term page state table).
 Check 75: The render MUST NOT show the success of a call of an action unless the app answered the call with the action's success (Operation 78).
@@ -773,9 +777,11 @@ Term terms: element, grid, digest, layout, layouts, default layout, page map, sh
 ```
 status: doing
 formal: pending — no model; the proof of record is Rocq against the generated code
-last gate: 2026-12-06 — Final Critique 52, a full round, frozen at 9cd5fcfc — foundational count 2, not clean
-foundational: 2026-12-06 — Final Critique 52 — no rule said what the call of a confirm control carries where no script runs, so one build called with what the person typed and another with blank inputs, and Term form gave a control outside a form only the header action or the page's read; cured in Term form, Term control's call and the prose under Every action
-foundational: 2026-12-06 — Final Critique 52 — Term link values named every value of the address a success sends the browser to for an input, while Operation 86 adds values that name a done notice or an undo offer, so one build named such a value for an input, which Operation 27 fills into a form, and another named it for the thing; cured in Term link values
+last gate: 2026-12-06 — Final Critique 53, a delta round, frozen at c75b2bde — foundational count 4, not clean
+foundational: 2026-12-06 — Final Critique 53 — Operation 90 and Term script spoke of a page only, while the screen Operation 2 shows is no page, so one build showed the script notice there and another the not-found message with a sign out that cannot call without script; cured in Term script, Operation 90 and Check 89
+foundational: 2026-12-06 — Final Critique 53 — a confirm step is opened and taken away by asking for the page again, and no rule kept what the person typed elsewhere on the page, so one build loaded the page whole and lost it and another drew in place and kept it; cured by Operation 91 and Check 90
+foundational: 2026-12-06 — Final Critique 53 — Page map 22 draws again only the piece, and nothing put every part that shows a record an action changes inside a piece, so one build left a count outside the piece stale after a success and another did not; cured by Operation 92 and Check 91
+foundational: 2026-12-06 — Final Critique 53 — the script notice was no part of a page and no rule named its element, so one build marked it up as a p and another as a div or a heading; cured in Term script notice
 retired labels: 52, listed in [the history](contact-layer.hist.md)
 open: none
 ```
