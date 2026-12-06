@@ -42,12 +42,11 @@ abstract GraceCore = {
     -- "a consent id that DOES NOT EQUAL blank AND DOES NOT EXCEED the string cap"
     OCmpAnd : Atom -> [Pred] -> Obj ;
     MkPred  : Op -> Atom -> Pred ;
-    -- the tails (section 5, Term tail; ONLY UNDER provisional, section 15) and the closing citation
+    -- the tails (section 5, Term tail; ONLY UNDER provisional, section 14; no bare AFTER, Hard invariant 10) and the closing citation
     TPer       : Atom -> Tail ;
     TPerAnd    : [Atom] -> Tail ;         -- a list of citations, one obligation (GRACE-lang v0.76, Rule shape 3)
     TOnlyIf    : Cond -> Tail ;
     TOnlyAfter : Atom -> Tail ;
-    TAfter     : Atom -> Tail ;          -- sugar for ONLY AFTER (Timing 2, Timing 3)
     TWithin    : Atom -> Tail ;
     TBefore    : Atom -> Tail ;
     TOnlyUnder : Cond -> Tail ;
@@ -60,7 +59,7 @@ abstract GraceCore = {
     -- a phrase is a run of words; its inner structure is the lexicon's, not the rule's
     AWords : [W] -> Atom ;
     WInt   : Int -> W ;
-    -- the closed vocabulary, GRACE-lang section 11 and 12
+    -- the closed vocabulary, GRACE-lang section 10 and 11
     Must, MustNot, May : Modal ;
     -- the prepositions an absence form's phrase may open with; `for` is CExistsFor's
     PAmong, PUnder, PBetween, POver, PIn, POn, PAt, PBy, PWith, PFrom, PWithin, PInside, POutside, PAcross,

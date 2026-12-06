@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The reverse diff (GRACE-lang section 14): what a change did to the rules.
+"""The reverse diff (GRACE-lang section 13): what a change did to the rules.
 
 It compares two commits' normalized rules, not their text (Reverse diff 1) and
 reports each rule ADDED, REMOVED or CHANGED (Reverse diff 2). A rule is the

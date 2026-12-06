@@ -5,12 +5,12 @@
     python3 tools/linter/test_normalize.py [repo_root]
 
 Each case pins one parser property of GRACE-lang section 9 or one rule of
-section 13 and 14 on a small spec written for it, and the round-trip property
+section 12 and 13 on a small spec written for it, and the round-trip property
 on every rule of the corpus: a rule normalizes to the same form whatever order
 the rules come in (Hard invariant 15), two outcomes stay non-exclusive unless
-`EXACTLY ONE OF` states it (17), normalizing twice gives the same form and each
-sugar form maps to one (18, 19), no WHY: or UX: line reaches the form (21, 22,
-23), `no thing EXISTS` lowers to the thing's absence (33), and the two advisory
+`EXACTLY ONE OF` states it (17), normalizing twice gives the same form, a bare
+`AFTER` is no tail (10), no WHY: or UX: line reaches the form (Force 15, Hard
+invariant 23), `no thing EXISTS` lowers to the thing's absence (33), and the two advisory
 checks over the form read what they are written to read: a cross-rule reference
 by ordinal (13) and a value in a condition that belongs to no declared closed
 value set (14).
@@ -132,15 +132,16 @@ class Hard17Exclusivity(unittest.TestCase):
         self.assertNotIn("exclusive", f["obligations"][0])
 
 
-class Hard18And19Sugar(unittest.TestCase):
-    """Hard invariant 18 and 19: sugar normalizes without adding meaning, to one canonical form."""
+class Hard10NoSugar(unittest.TestCase):
+    """Hard invariant 10: `AFTER` stands only in `ONLY AFTER`; GRACE lang has no sugar since v0.79."""
 
-    def test_after_is_only_after_under_must_and_may(self):
-        for modal in ("MUST", "MAY"):
+    def test_a_bare_after_is_unlowered_under_every_modal(self):
+        for modal in ("MUST", "MAY", "MUST NOT"):
             a = one(f"[Sweep] {modal} run AFTER the edge.")
+            self.assertEqual(a["kind"], "unlowered", modal)
+        for modal in ("MUST", "MAY"):
             b = one(f"[Sweep] {modal} run ONLY AFTER the edge.")
-            self.assertEqual(a, b)
-            self.assertEqual(a["obligations"][0]["timing"], [{"kind": "ONLY AFTER", "term": "the edge"}])
+            self.assertEqual(b["obligations"][0]["timing"], [{"kind": "ONLY AFTER", "term": "the edge"}])
 
     def test_arithmetic_in_a_rule_is_no_sugar_and_is_unlowered(self):
         # GRACE-lang v0.70: a rule carries no arithmetic (Closed vocabulary 9); the
@@ -167,7 +168,7 @@ class Hard18And19Sugar(unittest.TestCase):
     def test_normalizing_twice_gives_the_same_form(self):
         for rule in (
             "IF the cart EQUALS blank OR the cart EXCEEDS the cap THEN [Add] MUST answer invalid-cart.",
-            "[Sweep] MAY run AFTER the edge ONLY IF the lease EXISTS AND the bound DOES NOT EXCEED now.",
+            "[Sweep] MAY run ONLY AFTER the edge ONLY IF the lease EXISTS AND the bound DOES NOT EXCEED now.",
             "IF no hold EXISTS for the hold id THEN [Release] MUST answer not-known AND MUST NOT write.",
             "EVERY pool MUST stand in EXACTLY ONE OF open, closed.",
             "The step log IS AUTHORITATIVE FOR a workflow's progress.",
@@ -285,9 +286,9 @@ class Hard14ValueSet(unittest.TestCase):
 
 
 class ReverseDiff(unittest.TestCase):
-    """GRACE-lang section 14."""
+    """GRACE-lang section 13."""
 
-    BASE = ("Operation 1: [Add] MUST answer added.", "Operation 2: [Sweep] MUST run AFTER the edge.",
+    BASE = ("Operation 1: [Add] MUST answer added.", "Operation 2: [Sweep] MUST run ONLY AFTER the edge.",
             "Operation 3: IF the unit price EXCEEDS the line cap THEN [Add] MUST answer too-dear.")
 
     def run_diff(self, old, new):
@@ -299,7 +300,7 @@ class ReverseDiff(unittest.TestCase):
         self.assertEqual(self.run_diff(self.BASE, self.BASE[:2]), [("REMOVED", "Operation 3")])
 
     def test_forms_that_normalize_identically_are_equivalent(self):
-        new = (self.BASE[0], "Operation 2: [Sweep] MUST run ONLY AFTER the edge.", self.BASE[2])
+        new = (self.BASE[0], "Operation 2: [Sweep]  MUST run ONLY AFTER   the edge.", self.BASE[2])
         self.assertEqual(self.run_diff(self.BASE, new), [])
 
     def test_a_change_to_why_or_ux_is_not_reported(self):
@@ -327,7 +328,7 @@ class TombstonePlace(unittest.TestCase):
     done. Where it stands is no rule: the forms, the reverse diff and the
     tombstones the IR reads do not change when it moves."""
 
-    RULES = ("Operation 2: [Add] MUST answer added.", "Operation 4: [Sweep] MUST run AFTER the edge.")
+    RULES = ("Operation 2: [Add] MUST answer added.", "Operation 4: [Sweep] MUST run ONLY AFTER the edge.")
     TOMBS = ("Deleted: Operation 1. Operation 2 owns it.", "Deleted: Operation 3. Operation 4 owns it.")
 
     def both(self):

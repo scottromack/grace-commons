@@ -847,7 +847,7 @@ purge event 4: WHEN cascade-failure EQUALS step-2 OR cascade-failure EQUALS step
 purge event 5: WHEN Legal Hold EQUALS composed:
     purge event 5a: [Purge Event] MUST carry the under-legal-hold arm.
     purge event 5b: IF hold EXISTS THEN [Purge Event] MUST land under-legal-hold with no further cascade step executed.
-    purge event 5c: [Purge Event] MUST read hold under the held critical section AFTER step 0.1a and BEFORE step 0.2.
+    purge event 5c: [Purge Event] MUST read hold under the held critical section ONLY AFTER step 0.1a and BEFORE step 0.2.
     purge event 5d: IF a re-drive lands under-legal-hold THEN the retention, the destruction record and the content MUST stand as found.
     purge event 5e: IF the hold read does not return the holds THEN [Purge Event] MUST land cascade-failure(hold) with no cascade step executed.
     purge event 5f: IF the database name the hold read answers DOES NOT EQUAL the hold database name THEN [Purge Event] MUST read the read as one that does not return the holds (Legal Hold Instance 6, Legal Hold Instance 7).
@@ -1106,7 +1106,7 @@ Each emerges from the composition; none belongs to one constituent.
 
 - **Invariant 11 — Cascade coordination on purge.**
   ```
-  Invariant 11.1: The cascade MUST commit step 3's outcome record AFTER the delegation.
+  Invariant 11.1: The cascade MUST commit step 3's outcome record ONLY AFTER the delegation.
   Invariant 11.2: The composition MUST NOT claim an atomic set spanning the retention transition and the delegated destruction.
   Invariant 11.3: An auditor MUST clear the delegated destruction's completion outside the records.
   ```

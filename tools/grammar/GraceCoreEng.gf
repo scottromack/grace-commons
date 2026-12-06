@@ -38,7 +38,6 @@ concrete GraceCoreEng of GraceCore = {
     TPerAnd as = "PER" ++ as.and ;
     TOnlyIf c = "ONLY" ++ "IF" ++ c ;
     TOnlyAfter a = "ONLY" ++ "AFTER" ++ a ;
-    TAfter a = "AFTER" ++ a ;
     TWithin a = "WITHIN" ++ a ;
     TBefore a = "BEFORE" ++ a ;
     TOnlyUnder c = "ONLY" ++ "UNDER" ++ c ;

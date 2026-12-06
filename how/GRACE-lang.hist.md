@@ -17,6 +17,9 @@ GRACE-lang v0.69 and the Execution Contract at grace-commons `cab291d` were the 
 The grammar's Changes section, newest first. From v0.66 each version's entry is written here; the entries from v0.65 back moved from Section 23 on 2026-10-23, word for word.
 
 NOTE:
+v0.79 (2026-12-06): GRACE lang has no sugar. Scott, 2026-12-06 3:15 PM Central: "so 17 + bla bla about 'sugar' can just go away." Measured the same day: arithmetic no longer lives in a rule (a rule names a computed value, and the expression stands once in the value's Term line, in a code span), and the one sugar left, `AFTER` for `ONLY AFTER` under MUST or MAY (Timing 2 and 3), stood in six rules of the library against 137 written in full. Each now has the one form: Retention Window Check 7.4, whose `AFTER` opened a phrase and ordered no act, says a commit later than a commit; Audit Trail Second half 15, Authenticated Actor Primitive policy 8, Defensible Retention purge event 5c and Invariant 11.1, and Multi-Party Approval Capability requirement 47, frozen compositions, read `ONLY AFTER`, the form the sugar lowered them to. One meaning, one spelling: Section 10, the Sugar Rule, retired with Sugar 2, Sugar 3 and its NOTEs, and Principle 4, Timing 2 and 3 and Hard invariant 18 and 19 retired with it, each tombstoned below; Hard invariant 10, Normalized form 2 and Lock 1 lose their sugar clauses, Term actors loses a sugar form and sugar, and the Principles' WHY names Strict Caveman alone. A short form is now a finding like any sentence no form admits (Force 4, Hard invariant 10, Lock 1): `check.py`'s B-after fires on `AFTER` outside `ONLY AFTER` under every modal, `normalize.py` leaves such a rule unlowered, and the grammar's Rule (tools/grammar) has no `AFTER` tail. Sections 11 to 18 are now 10 to 17, and their anchors, which carry the number, moved with them; no link in the repository named one.
+
+NOTE:
 v0.78 (2026-12-06): each proposition one owner. Scott, 2026-12-05 11:42 AM Central, forwarding GLM's audit of v0.77 by its own Authority 3 ("two rules MUST NOT claim authority for one proposition"). Each pair keeps one rule and the other retires to it, its label tombstoned below: Standard label 6 into Principle 8, which now names the promotion of a label family beside the admission; Closed vocabulary 21 into Closed vocabulary 30, which now names the value set of an action's outcomes; Direction 1 into Force 8, whose subject now takes a writer; Hard invariant 21 and 22 into Force 15 (Hard invariant 23 stays); Earned vocabulary 13 into Closed vocabulary 17, which now names a rule noun; Sugar 1 into Sugar 2, which now names the rule the sugar shortens; Force 3 into Force 18, 21, 24 and 25; Force 29 into Hard invariant 28, one rule for the cross-spec reference form, which now says a normative block names another spec by the spec's name alone. Section 3, What / Why / How, retired: what it said is Force 5, 9, 16 and 17, and its naming is one NOTE under Force; Force 5 says *what a system does* for `WHAT`. Section 4, Direction of Writing, folded into Force: Direction 2 through 7 are Force 31 through 36, word for word. Caveman 1 and 2 cite Principle 6 and 7; Term actors cites Term agent for the agents, whose glosses moved there; Term run_floor is `(hold_bound + closure_latency)`. Gone as restatements: Force's hold_bound NOTE, the Sugar Rule's arithmetic NOTE, and the clause under Reserved words saying the site builds the key from the lines. Sections 5 to 20 are now 3 to 18, and their anchors, which carry the number, moved with them; no link in the repository named one.
 
 NOTE:
@@ -394,7 +397,7 @@ During the corpus rewrite, no grammar is added preemptively. A rewriter flags re
 
 ## Labels retired from the grammar, kept here
 
-Moved from the grammar on 2026-12-05 (v0.77, trimmed), and retired on 2026-12-06 (v0.78, each proposition one owner); a retired label is never reused.
+Moved from the grammar on 2026-12-05 (v0.77, trimmed), and retired on 2026-12-06 (v0.78, each proposition one owner, and v0.79, no sugar); a retired label is never reused.
 
 ```
 Deleted: Sugar 4. Closed vocabulary 31 through 34 and Hard invariant 35 through 37 own it: arithmetic lives only in a declaration, and a rule names the term (Closed vocabulary 9).
@@ -422,4 +425,11 @@ Deleted: Earned vocabulary 13. Closed vocabulary 17 owns it: a specification red
 Deleted: Sugar 1. Sugar 2 owns it: sugar shortens a rule and adds no information to the rule, and Principle 4 admits sugar.
 Deleted: Force 3. Force 18, Force 21, Force 24 and Force 25 own it: a line outside a normative block is read as the force a prefix opens or as the force nothing, and Force 1 gives a line one force.
 Deleted: Force 29. Hard invariant 28 owns it: a normative block names another spec by the spec's name alone, before the label in a cross-spec reference.
+Deleted: Principle 4. Principle 2 owns it: the grammar admits a form, and GRACE lang has no sugar, one meaning and one spelling.
+Deleted: Timing 2. Timing 1 owns it: a positive lower-bound ordering is written `actor MUST action ONLY AFTER term`, and Hard invariant 10 rejects `AFTER` outside `ONLY AFTER`.
+Deleted: Timing 3. Hard invariant 10 owns it: a permission's lower-bound ordering is written `actor MAY action ONLY AFTER term`, and the parser rejects `AFTER` outside `ONLY AFTER`.
+Deleted: Hard invariant 18. Normalized form 2 owns it: the representation carries only information present in the normative source, and GRACE lang has no sugar.
+Deleted: Hard invariant 19. Lock 1 owns it: the parser accepts only the locked forms, each with one spelling, and GRACE lang has no sugar.
+Deleted: Sugar 2. Normalized form 2 owns it: the representation carries only information present in the normative source, and GRACE lang has no sugar.
+Deleted: Sugar 3. Force 4 and Lock 1 own it: every normative line parses, and the parser accepts only the locked forms, so a sentence that matches no admitted form stands in no normative block.
 ```

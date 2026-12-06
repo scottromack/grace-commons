@@ -63,6 +63,16 @@ class Tokens(unittest.TestCase):
         self.assertTrue(grammar.tail_order_only(grammar.tree_fields(a), grammar.tree_fields(b)))
 
 
+class Home(unittest.TestCase):
+    def test_a_bare_after_is_the_page_s(self):
+        # GRACE lang has no sugar (v0.79): a rule stopped at a bare AFTER is filed to the page (Hard invariant 10)
+        text = "[Add] MUST answer over-cap AFTER the sum."
+        toks = grammar.tokenize(text)
+        row = {"verdict": "failed", "failed at": "AFTER", "error": f"parse failed at token {toks.index('AFTER') + 1}"}
+        where, fragment, _ = grammar.home(row, toks, {}, {}, text)
+        self.assertEqual((where, fragment), ("page", "AFTER outside ONLY AFTER (Hard invariant 10)"))
+
+
 class Lexicon(unittest.TestCase):
     def test_sources_in_order(self):
         lex, verbs = grammar.lexicon(MONEY, ROOT, {"payment", "moneys", "the"})
@@ -186,12 +196,12 @@ class Parse(unittest.TestCase):
         self.assertTrue(self.norm(self.TEXTS[7]).startswith("when="))
 
     def test_the_tails(self):
-        # section 5, Term tail: ONLY AFTER, ONLY IF, WITHIN, PER, BEFORE; ONLY UNDER provisional (section 15)
+        # section 5, Term tail: ONLY AFTER, ONLY IF, WITHIN, PER, BEFORE; ONLY UNDER provisional (section 14)
         for t in self.TEXTS[8:13]:
-            self.assertEqual(len(self.trees(t)), 1, t)
-        # AFTER is sugar for ONLY AFTER (Timing 2): two trees of the text, one normalized form
-        self.assertNotEqual(self.trees(self.TEXTS[8]), self.trees(self.TEXTS[9]))
-        self.assertEqual(self.norm(self.TEXTS[8]), self.norm(self.TEXTS[9]))
+            if t is not self.TEXTS[9]:
+                self.assertEqual(len(self.trees(t)), 1, t)
+        # GRACE lang has no sugar (v0.79): a bare AFTER is no tail, so the short form has no tree (Hard invariant 10)
+        self.assertEqual(self.trees(self.TEXTS[9]), [])
 
     def test_authority(self):
         # section 3 and Authority 1: `subject IS AUTHORITATIVE FOR proposition`

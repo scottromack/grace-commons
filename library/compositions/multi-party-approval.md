@@ -258,7 +258,7 @@ Capability requirement 44: A deployment MUST declare Approval Step's string cap 
 NOTE: watch the generated value against the cap (Capability requirement 44).
 Capability requirement 45: A deployment MUST declare a settling period that EXCEEDS the reconciliation examination margin (Recoverable Invocation Instance start 5).
 Capability requirement 46: The host MUST inject the now of the sweep run Reconciliation 2 pairs at the reconciliation's seam once PER reconciliation run.
-Capability requirement 47: A deployment composing Legal Hold MUST own the placement of a hold over an event id the event index names AFTER the subject's earlier placement under Capability requirement 24, AND a hold the deployment has not placed over that event id DOES NOT cover that event id (Legal Hold Composition note 5).
+Capability requirement 47: A deployment composing Legal Hold MUST own the placement of a hold over an event id the event index names ONLY AFTER the subject's earlier placement under Capability requirement 24, AND a hold the deployment has not placed over that event id DOES NOT cover that event id (Legal Hold Composition note 5).
 Capability requirement 48: A deployment MUST declare a field length cap that DOES NOT EXCEED the derived field length cap AND EXCEEDS the id widths.
 Capability requirement 49: A deployment holding a record written BEFORE the composition bound the act kinds MUST declare the cut-over instant.
 ```

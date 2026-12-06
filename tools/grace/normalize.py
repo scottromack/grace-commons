@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 """The normalizer: every labelled rule lowered to its normalized form.
 
-GRACE-lang section 13 obliges the parser to lower every parsed rule to an
+GRACE-lang section 12 obliges the parser to lower every parsed rule to an
 explicit structural representation, carrying only what the normative source
-states or a ratified deterministic sugar rewrite adds (Normalized form 1 and
-2), and nothing from WHY:, UX:, NOTE: or PROVISIONAL: (Normalized form 3).
-ir.py reads each rule as labelled text; this module lowers that text. It reads
-the grammar's sections 3, 6, 7 and 10:
+states (Normalized form 1 and 2), and nothing from WHY:, UX:, NOTE: or
+PROVISIONAL: (Normalized form 3). ir.py reads each rule as labelled text; this
+module lowers that text. It reads the grammar's sections 3, 6 and 7:
 
   * the statement shape (section 3): `[IF condition THEN] [quantifier] subject
     modal act object tails`, or `subject IS AUTHORITATIVE FOR proposition`, or
@@ -19,20 +18,21 @@ the grammar's sections 3, 6, 7 and 10:
   * the timing tails (section 6): `ONLY AFTER`, `BEFORE`, `WITHIN`, `PER`; and
     the gates `ONLY IF` and `ONLY UNDER`, each in the order the rule writes it;
   * the WHEN block (section 7): each child an independent rule that carries
-    the block's condition;
-  * the sugar (section 10): `AFTER` under `MUST` or `MAY` is `ONLY AFTER`
-    (Timing 2, Timing 3). A rule carries no arithmetic (Closed vocabulary 9,
-    v0.70): a parenthesized group carrying an arithmetic operator leaves the
-    rule unlowered, since the value belongs in a declared term.
+    the block's condition.
+
+GRACE lang has no sugar (v0.79): `AFTER` stands only in `ONLY AFTER` (Hard
+invariant 10), so a bare `AFTER` tail leaves the rule unlowered, as any form
+no section admits does. A rule carries no arithmetic (Closed vocabulary 9,
+v0.70): a parenthesized group carrying an arithmetic operator leaves the rule
+unlowered, since the value belongs in a declared term.
 
 The form is the same whatever the order of the rules (Hard invariant 15), and
 keeps the order of a rule's tails as written: Hard invariant 15 speaks of the
 order of rules, and no clause makes two orders of one rule's tails one form, so
 none is assumed (Reverse diff 4; the grammar tree's S1, 2026-11-26). It is
 exclusive only where `EXACTLY ONE OF` states it
-(Hard invariant 17), and written back with `render()` lowers to itself, so the
-sugar adds no meaning and each sugar form has one canonical form (Hard
-invariant 18 and 19). WHY:, UX:, NOTE: and PROVISIONAL: lines are never rules
+(Hard invariant 17), and written back with `render()` lowers to itself, so a
+form has one spelling (Lock 1). WHY:, UX:, NOTE: and PROVISIONAL: lines are never rules
 and never enter it (Force 15, Hard invariant 23); a rule whose body opens with one
 of those prefixes is lowered to `excluded`, carrying nothing of the line.
 
@@ -187,7 +187,7 @@ def lower_condition(text: str, problems: list[str]) -> dict:
 
 def lower_obligation(chunk: str, problems: list[str]) -> dict | None:
     """One obligation: a modal, the act and its object, the timing tails and
-    the gates. `AFTER` is `ONLY AFTER` under MUST and MAY (Timing 2, Timing 3)."""
+    the gates. A bare `AFTER` is no tail: `AFTER` stands only in `ONLY AFTER` (Hard invariant 10)."""
     m = MODAL.match(chunk)
     if not m:
         problems.append(f"no modal opens the obligation: {chunk}")
@@ -228,8 +228,9 @@ def lower_obligation(chunk: str, problems: list[str]) -> dict | None:
         if kind == "AFTER":
             if modal == "MUST NOT":
                 problems.append(f"AFTER under MUST NOT: {chunk}")
-                continue
-            kind = "ONLY AFTER"
+            else:
+                problems.append(f"AFTER outside ONLY AFTER: {chunk}")
+            continue
         elif kind == "BEFORE" and modal != "MUST NOT":
             problems.append(f"a positive {modal} ... BEFORE ordering: {chunk}")
             continue
@@ -323,7 +324,7 @@ def tails(o: dict) -> list[tuple[str, dict]]:
 
 def render(form: dict) -> str:
     """The canonical text a form lowers to: lowering it again gives the form,
-    so the sugar adds nothing and each sugar form has one spelling."""
+    so a form has one spelling."""
     kind = form["kind"]
     if kind == "excluded":
         return form["prefix"] + ":"

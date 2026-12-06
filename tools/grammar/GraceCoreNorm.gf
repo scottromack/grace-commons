@@ -39,7 +39,6 @@ concrete GraceCoreNorm of GraceCore = {
     TPerAnd as = "|timing=PER" ++ as.and ;
     TOnlyIf c = "|only_if=" ++ c ;
     TOnlyAfter a = "|timing=ONLY AFTER" ++ a ;
-    TAfter a = "|timing=ONLY AFTER" ++ a ;      -- the sugar's canonical form (Timing 2, Timing 3)
     TWithin a = "|timing=WITHIN" ++ a ;
     TBefore a = "|timing=BEFORE" ++ a ;
     TOnlyUnder c = "|only_under=" ++ c ;

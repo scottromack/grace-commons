@@ -51,7 +51,7 @@ ROWS: dict[str, tuple[tuple[str, ...], str | None]] = {
     "Hard invariant 9": (("B-before",),
         "Only a `MUST` or `MAY` rule's `BEFORE` is read; a `BEFORE` under `IS AUTHORITATIVE FOR`, or in a condition, is not."),
     "Hard invariant 10": (("B-after",),
-        "Only an `AFTER` under `MUST NOT` is read; an `AFTER` in a condition is not, and a lower-case one is only counted."),
+        "A rule's `AFTER` outside `ONLY AFTER` is read under every modal; an `AFTER` in a condition is not, and a lower-case one is only counted."),
     "Hard invariant 11": (("B-before",),
         "The pattern stops at a full stop, so a label or step number (`step 0.1a`) before the `BEFORE` hides it."),
     "Hard invariant 13": (("N-ordinal-ref",), None),

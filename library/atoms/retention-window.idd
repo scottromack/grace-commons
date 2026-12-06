@@ -745,7 +745,7 @@ Check 5.1: An auditor MUST reconstruct a record's policy history from the retent
 Check 7.1: An auditor MUST find EVERY retention standing in EXACTLY ONE OF retained, purged (Invariant 1.1).
 Check 7.2: An auditor MUST find EVERY retention carrying retention id, record reference, policy reference, retention instant, retention deadline and purge deadline (State 2, Invariant 4.1).
 Check 7.3: An auditor MUST find EVERY purged retention carrying purge instant (State 3, Invariant 2.2).
-Check 7.4: An auditor MUST find no retention standing in retained at a commit AFTER a commit at which the retention stood in purged (Invariant 2.1, Invariant 3.1).
+Check 7.4: An auditor MUST find no retention standing in retained at a commit later than a commit at which the retention stood in purged (Invariant 2.1, Invariant 3.1).
 Check 7.5: An auditor MUST find EVERY committed version of a retention carrying the retention id, record reference, policy reference, retention instant, retention deadline and purge deadline the retention's first version carries (Invariant 4.2, Invariant 5.1, Invariant 5.2, Invariant 5.3).
 Check 7.6: An auditor MUST find EVERY committed version of a purged retention carrying the purge instant the retention's first purged version carries (Invariant 5.3).
 Check 7.7: An auditor MUST find the set of retentions whose retention deadline PRECEDES retention instant empty (Invariant 6.1).

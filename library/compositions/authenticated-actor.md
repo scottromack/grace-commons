@@ -128,7 +128,7 @@ Primitive policy 4: The composition MUST answer invalid-request for a blank cred
 Primitive policy 5: The composition MUST answer invalid-request for a blank action reference.
 Primitive policy 6: The composition MUST answer invalid-request for a blank attest credential.
 Primitive policy 7: The composition MUST answer invalid-request for an expiry instant the clock reading DOES NOT PRECEDE.
-Primitive policy 8: The composition MUST compare an opaque input byte-exact AFTER the seam canonicalizes a reference (Execution Contract Logic confinement 13).
+Primitive policy 8: The composition MUST compare an opaque input byte-exact ONLY AFTER the seam canonicalizes a reference (Execution Contract Logic confinement 13).
 Primitive policy 9: The composition MUST NOT normalize an opaque input.
 Primitive policy 10: The composition MUST NOT case-fold an opaque input.
 Primitive policy 11: The composition MUST NOT interpret an action reference.

@@ -7,13 +7,13 @@ assets/design/grammar-tree.md, the pretest).
     python3 tools/grammar/grammar.py corpus <dir>                                      # every atom, a report each
 
 GRACE-lang.md stays the spec; the grammar is checked against it. GraceCore.gf holds the rule shape
-(section 3) and the closed vocabulary (sections 11 and 12), its constructors named for their role.
+(section 3) and the closed vocabulary (sections 10 and 11), its constructors named for their role.
 This script builds one lexicon per page, each word from the first source that has it (Scott,
 2026-11-26 12:23 PM Central):
 
   1. the page's own Term lines (with its term-entry headings and signature blocks);
   2. library/shared-vocabulary.md;
-  3. GRACE-lang.md sections 11 and 12, less each section's opening summary (a NOTE: line);
+  3. GRACE-lang.md sections 10 and 11, less each section's opening summary (a NOTE: line);
   4. GF's resource-library English dictionary, DictEng.gf, for any plain English word left.
 
 A word a higher source supplies never takes the dictionary's. Words of sources 1 to 3 carry their
@@ -66,7 +66,7 @@ EVERY EXACTLY ONE OF NO , . ; : 's '""".split()
 FORM_WORDS = ["needing"]
 # the comparison verbs a modal takes in place of a record verb (normalize.py: act EXCEED)
 OP_VERBS = ["EXCEED", "PRECEDE", "EQUAL"]
-SOURCES = ["page", "shared-vocabulary.md", "GRACE-lang sections 11-12", "DictEng", "compound", "function words",
+SOURCES = ["page", "shared-vocabulary.md", "GRACE-lang sections 10-11", "DictEng", "compound", "function words",
            "code span"]
 # the closed vocabulary a meaning swap exchanges, each class's members as token runs
 SWAP_CLASSES = {
@@ -307,7 +307,7 @@ def page_sources(page: Path, root: Path) -> dict[str, list[str]]:
     # `method: GRACE lang is its own overview, each section folded under a plain summary`); it carries nothing (Surface
     # 15) and is no source of words, so the sections read as they did before the summaries
     gs = re.sub(r"(^### \d+\. [^\n]*\n\n)NOTE: [^\n]*\n\n", r"\1", m.group(0), flags=re.M) if m else None
-    return {"page": pg, "shared-vocabulary.md": dc, "GRACE-lang sections 11-12": [gs] if gs else []}
+    return {"page": pg, "shared-vocabulary.md": dc, "GRACE-lang sections 10-11": [gs] if gs else []}
 
 
 def lexicon(page: Path, root: Path, need: set[str] | None = None) -> tuple[dict[str, str], list[str]]:
@@ -315,7 +315,7 @@ def lexicon(page: Path, root: Path, need: set[str] | None = None) -> tuple[dict[
     `need`, the tokens the page's rules use, bounds what DictEng contributes."""
     src = page_sources(page, root)
     lex: dict[str, str] = {}
-    for name in ("page", "shared-vocabulary.md", "GRACE-lang sections 11-12"):
+    for name in ("page", "shared-vocabulary.md", "GRACE-lang sections 10-11"):
         for w in sorted(words_of(src[name])):
             lex.setdefault(w, name)
     for w in FUNCTION_WORDS + FORM_WORDS:
@@ -532,7 +532,7 @@ def home(row: dict, toks: list[str], lex: dict[str, str], form: dict, text: str)
     on the corpus run's clusters (assets/design/grammar-tree-corpus.md in the council):
 
       grammar     GRACE-lang admits the form and the Rule lacks it; or two trees. The absence form's
-                  `EXISTS for`, the WHEN block, the tails ONLY AFTER, AFTER, WITHIN, BEFORE and ONLY UNDER,
+                  `EXISTS for`, the WHEN block, the tails ONLY AFTER, WITHIN, BEFORE and ONLY UNDER,
                   IS AUTHORITATIVE FOR and a code span are the Rule's since the grammar's own cures
                   (2026-11-27): a rule that fails at one of them is read for what else stands there.
       GRACE-lang  no clause admits it or bars it. Since v0.76 (the maintainer's ruling of 2026-11-27) none
@@ -542,8 +542,9 @@ def home(row: dict, toks: list[str], lex: dict[str, str], form: dict, text: str)
       page        the page writes outside GRACE-lang: a word no source supplies, a modal outside the three,
                   EXISTS qualified otherwise than by a preposition phrase, a parenthesis outside a citation
                   or a code span, AND joining subjects, a second comparison inside one phrase,
-                  a lower-case reserved word, IS or ONLY outside its form, a second obligation, OR outside
-                  a condition, a rule symbol.
+                  a lower-case reserved word, AFTER outside ONLY AFTER (no sugar since v0.79, Hard
+                  invariant 10), IS or ONLY outside its form, a second obligation, OR outside a condition,
+                  a rule symbol.
     """
     at = row.get("failed at")
     m = re.search(r"token (\d+)", row.get("error") or "")
@@ -558,6 +559,8 @@ def home(row: dict, toks: list[str], lex: dict[str, str], form: dict, text: str)
         return "page", "WHEN after a rule's start (Term rule form)", "open the block with WHEN, its statements as children"
     if prev == "EXISTS":
         return "page", f"EXISTS qualified otherwise than by a preposition phrase ({at})", "rephrase (Term absence form)"
+    if at == "AFTER" and prev != "ONLY":
+        return "page", "AFTER outside ONLY AFTER (Hard invariant 10)", "write ONLY AFTER (Timing 1), or rephrase"
     if at in ("BEFORE", "WITHIN", "AFTER", "UNDER", "AUTHORITATIVE", "FOR") or (at == "ONLY" and prev not in KEYWORDS) \
             or at.startswith("`"):
         return "grammar", f"{at} where the Rule takes none", "read the rule"

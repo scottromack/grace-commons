@@ -3,7 +3,7 @@ title: GRACE lang
 nav_order: 2
 ---
 
-# GRACE lang v0.78 — Minimal Earned Grammar
+# GRACE lang v0.79 — Minimal Earned Grammar
 
 NOTE: how the grammar got here is in [its history](./GRACE-lang.hist.md) and git.
 {: #changes}
@@ -12,7 +12,7 @@ GRACE is a small domain-specific language for specifying software behaviour, wri
 
 Grace UX is abstracted microcopy and interaction behavior derived from verified logical state.
 
-NOTE: self-classification — this document obeys itself: fences classify by first line (Force 18), everything outside fences and `Term` lines carries nothing (Force 24), and this document's own vocabulary is Section 11's.
+NOTE: self-classification — this document obeys itself: fences classify by first line (Force 18), everything outside fences and `Term` lines carries nothing (Force 24), and this document's own vocabulary is Section 10's.
 
 ---
 
@@ -24,7 +24,6 @@ NOTE: What the grammar admits, who decides, and why it stays small: a form joins
 Principle 1: The grammar MUST contain only forms earned by repeated use in real specifications.
 Principle 2: The lock list MAY admit a form ONLY IF the form's concept recurs across specifications AND the concept satisfies contested.
 Principle 3: The lock list MUST NOT admit a form on one occurrence.
-Principle 4: The grammar MAY admit sugar.
 Principle 5: The grammar MUST NOT admit inference.
 Principle 6: Complexity MUST live in the number and arrangement of simple rules.
 Principle 7: Complexity MUST NOT live in the grammar of one rule.
@@ -53,7 +52,7 @@ Term retirement: the change that forbids a form, open from the version that reco
 Term historical record: a dated entry on a page whose front matter names Project Log as its parent, a dated entry in the register in `governance.md`, a dated entry in a specification's Decisions section (in its history file since 2026-11-16), or a dated entry in this document's Changes section; the undated text around such an entry is not one, and neither is an open Ledger line, which is live work.
 
 WHY:
-The test is the concept, not the token; recurrence alone admits noise (*Measure the form, not the word*, `pressure-testing.md`). The council advises and never admits; its process is `governance.md`'s, not the grammar's. *Notation is law*: a retired form survives nowhere a reader learns it, because a half-done retirement is itself the defect. Local specs declare domain meaning; a spec that restates a grammar-owned concept adds a second owner for something it does not own. Natural wording is the default and meaning is king: the instances stand where they are, sugar that shortens a rule and may not add to it (Sugar 2), and Strict Caveman, which gives up a natural turn, the pronoun, where meaning needs it.
+The test is the concept, not the token; recurrence alone admits noise (*Measure the form, not the word*, `pressure-testing.md`). The council advises and never admits; its process is `governance.md`'s, not the grammar's. *Notation is law*: a retired form survives nowhere a reader learns it, because a half-done retirement is itself the defect. Local specs declare domain meaning; a spec that restates a grammar-owned concept adds a second owner for something it does not own. Natural wording is the default and meaning is king: the instances stand where they are, Strict Caveman among them, which gives up a natural turn, the pronoun, where meaning needs it.
 
 ---
 
@@ -114,7 +113,7 @@ Term bracket marker: `[Name]` in prose or in a rule, naming an action or a term 
 
 Term signature block: a bare fence whose first line is a signature, in the signature form, one signature per action and one or more per block; each signature is the declaration of that action's outcomes, read as the value set the action's rules land on.
 
-Term normative: unprefixed Strict Caveman (Section 17) inside a normative block, other than a tombstone.
+Term normative: unprefixed Strict Caveman (Section 16) inside a normative block, other than a tombstone.
 
 Term run: one execution of a system.
 
@@ -462,8 +461,6 @@ NOTE: How a rule says when, and how much: an order between two acts, a deadline,
 
 ```
 Timing 1: A writer MUST write a positive lower-bound ordering as `actor MUST action ONLY AFTER term`.
-Timing 2: The parser MUST normalize `actor MUST action AFTER term` to `actor MUST action ONLY AFTER term`.
-Timing 3: The parser MUST normalize `actor MAY action AFTER term` to `actor MAY action ONLY AFTER term`.
 Timing 4: A writer MUST NOT write `AFTER` under `MUST NOT`.
 Timing 5: A writer MUST write a forbidden-before ordering as `actor MUST NOT action BEFORE term`.
 Timing 6: A writer MUST NOT write positive `MUST … BEFORE`.
@@ -535,7 +532,7 @@ Hard invariant 6: The parser MUST reject a nested WHEN block.
 Hard invariant 7: The parser MUST reject a condition mixing `AND` and `OR`.
 Hard invariant 8: The parser MUST reject `OR` outside a condition or a term declaration.
 Hard invariant 9: The parser MUST reject `BEFORE` outside `MUST NOT`.
-Hard invariant 10: The parser MUST reject `AFTER` outside `ONLY AFTER` or the deterministic sugar.
+Hard invariant 10: The parser MUST reject `AFTER` outside `ONLY AFTER`.
 Hard invariant 11: The parser MUST reject a positive `MUST … BEFORE` ordering.
 Hard invariant 12: The parser MUST resolve a cross-rule reference by label.
 Hard invariant 13: The parser MUST reject a cross-rule reference by ordinal.
@@ -543,8 +540,6 @@ Hard invariant 14: The parser MUST reject a value used with EQUALS or DOES NOT E
 Hard invariant 15: The parser MUST NOT infer from rule order.
 Hard invariant 16: The parser MUST NOT infer from the absence of a rule.
 Hard invariant 17: The parser MUST NOT infer exclusivity among outcomes unless `EXACTLY ONE OF` states the exclusivity.
-Hard invariant 18: The parser MUST normalize sugar without adding meaning.
-Hard invariant 19: The parser MUST normalize EVERY sugar form to exactly one canonical form.
 Hard invariant 20: The parser MUST NOT infer missing semantics.
 Hard invariant 23: The parser MUST NOT infer normative meaning from WHY: or UX:.
 Deleted: Hard invariant 24. Closed vocabulary 31 through 34 and Hard invariant 35 through 37 own it: arithmetic lives only in a declaration, and a rule names the term (Closed vocabulary 9).
@@ -576,32 +571,7 @@ Section 9 is the parser's contract; the writer-facing rules that mirror it oblig
 
 ---
 
-### 10. Sugar Rule
-
-NOTE: The shorter spellings the parser rewrites into the full form, and why a rule names a computed value instead of doing arithmetic. The full form of an order, from Attributed Permissions Admin: `Atomic writes 1: An invocation MUST attest ONLY AFTER the boundary predicate.`
-
-```
-Sugar 2: Sugar MUST NOT add information to the rule the sugar shortens.
-Sugar 3: A writer MUST NOT place a sentence that matches no admitted form and no deterministic sugar in a normative block.
-```
-
-```
-NOTE: the sugar and its normalization.
-NOTE: sweep MUST run AFTER examine_edge.
-```
-
-```
-NOTE: sweep MUST run ONLY AFTER examine_edge.
-```
-
-```
-NOTE: PER and a cadence, exercised once; the examples in this document borrow Recoverable Invocation's vocabulary and are exemplars, not citations — Hard invariant 28 does not reach a NOTE:.
-NOTE: sweep MUST examine PER reconciliation_cadence.
-```
-
----
-
-### 11. Closed Vocabulary
+### 10. Closed Vocabulary
 
 NOTE: How a pattern declares every name its rules use, once: its records, its verbs, its actions and what each action answers. From Approval Step, with record, a verb the grammar gives one sense: `Operation 7: An admitted submit MUST record EXACTLY ONE step.`
 
@@ -662,7 +632,7 @@ Term identifier: a subject, an object, a term name or a value in a rule; every i
 
 Term actor: a declared identifier that may serve as a rule's subject.
 
-Term agent: an actor that can perform a rule's verb — the grammar; the lock list (Section 18); the parser; a specification (a spec); a citing spec; an owner (the spec that declares a term); a system; a reader; a writer; a drafter; a human; a language model; the reverse diff; a maintainer; a party. A rule whose subject is an actor and not an agent constrains the writer (obey).
+Term agent: an actor that can perform a rule's verb — the grammar; the lock list (Section 17); the parser; a specification (a spec); a citing spec; an owner (the spec that declares a term); a system; a reader; a writer; a drafter; a human; a language model; the reverse diff; a maintainer; a party. A rule whose subject is an actor and not an agent constrains the writer (obey).
 
 WHY:
 Closed vocabulary 35 and Term effect verbs are v0.77's, the maintainer's ruling of 2026-11-28, 2:44 PM Central. The 190 rules of the to-do app's ten atoms that step an action's records carry 27 verbs after the modal, and these ten carry 158 of them: record 46, answer 32, write 29, stand 18, stamp 16, take out 6, append 6, give 2, leave 2, replace 1. Each specification's Term record verbs still lists the verbs flat and stays as it is. The other seventeen, carry first among them, which states what a record holds rather than a change, keep the sense their specification gives them.
@@ -676,11 +646,11 @@ record verb record_action: Audit Trail
 
 #### This document's own vocabulary
 
-Term actors: (every subject in this document, agent or not) each agent (Term agent); a rule; a statement; a sentence (a rule's text); a condition; a form; a sugar form; a term; a declaration; a WHEN block; a tail; a force; the normalized form (the representation); fuzzy intent; a value set; a value; an enumeration; a synonym; a registry (a spec's Terms section); `WHY:`; `UX:`; `NOTE:`; `PROVISIONAL:`; sugar; complexity; arithmetic; a label; an obligation; a proposition; an invariant; a tombstone; an ordinal; a pronoun; a line; a fenced block; a run; a child; a category; an actor; an agent; the corpus; a code span.
+Term actors: (every subject in this document, agent or not) each agent (Term agent); a rule; a statement; a sentence (a rule's text); a condition; a form; a term; a declaration; a WHEN block; a tail; a force; the normalized form (the representation); fuzzy intent; a value set; a value; an enumeration; a synonym; a registry (a spec's Terms section); `WHY:`; `UX:`; `NOTE:`; `PROVISIONAL:`; complexity; arithmetic; a label; an obligation; a proposition; an invariant; a tombstone; an ordinal; a pronoun; a line; a fenced block; a run; a child; a category; an actor; an agent; the corpus; a code span.
 
 Term record verbs: decide, join, contain, admit, recur, satisfy, live, state, read, parse, create, alter, infer, generate, regenerate, discard, write, obey, ignore, carry, use, stand, pass, route, mix, nest, normalize, name, restate, resolve, cite, declare, acquire, redeclare, renumber, reuse, enumerate, reject, lower, report, treat, assume, keep, express, mark, shorten, add, accept, supply, earn, belong, cover, classify, claim, qualify, give, match, place, bind, reserve, compare, land, promote, rest, take, rank, omit, order, oblige.
 
-Term qualifiers: ratified — accepted into Section 18 by Principle 2; migrated — rewritten in this language, declared by the spec's own qualifiers line as `migrated — rewritten in GRACE lang vN (date)`, which is how a tool tells a migrated spec from an unmigrated one without guessing from a fence.
+Term qualifiers: ratified — accepted into Section 17 by Principle 2; migrated — rewritten in this language, declared by the spec's own qualifiers line as `migrated — rewritten in GRACE lang vN (date)`, which is how a tool tells a migrated spec from an unmigrated one without guessing from a fence.
 
 Term records: empty.
 
@@ -696,7 +666,7 @@ NOTE: the words outside the grammar live in two places: a specification's own wo
 
 ---
 
-### 12. Closed Value Sets
+### 11. Closed Value Sets
 
 NOTE: What a set of named values, such as the answers an action may give, must hold. From Duplicate Prevention: `Operation 5: [Check] MUST answer EXACTLY ONE OF seen, not-seen.`
 
@@ -708,19 +678,19 @@ Value set 3: A value set MUST NOT carry an implicit other.
 
 ---
 
-### 13. Normalized Form
+### 12. Normalized Form
 
 NOTE: What the parser turns each rule into: a plain structure that carries only what the rule says. From Moderation: `Operation 29: IF the item stands hidden THEN [Flag] MUST NOT write.`
 
 ```
 Normalized form 1: The parser MUST lower EVERY parsed rule to an explicit structural representation.
-Normalized form 2: The representation MUST carry only information present in the normative source or added by a ratified deterministic sugar rewrite.
+Normalized form 2: The representation MUST carry only information present in the normative source.
 Normalized form 3: The representation MUST NOT carry information from WHY:, UX:, NOTE:, PROVISIONAL: or context.
 ```
 
 ---
 
-### 14. Reverse Diff
+### 13. Reverse Diff
 
 NOTE: How two versions of a pattern are compared, rule against rule, reporting what was added, removed or changed. From Tag: `Invariant 1.2: Two tags MUST NOT share a tag id.`
 
@@ -734,7 +704,7 @@ Reverse diff 5: The reverse diff MUST NOT report a change to WHY: or UX:.
 
 ---
 
-### 15. Candidate Forms
+### 14. Candidate Forms
 
 NOTE: Forms on trial, which carry no force until the grammar admits them; the Watch list of cures the rounds keep making is in [governance](governance.md#watch-list). From Recoverable Invocation: `service identity 2: PROVISIONAL: Invariant 4's liveness arm DEGRADES TO surfaced under service identity EQUALS none.`
 
@@ -746,7 +716,7 @@ Candidate form 3: A spec MUST mark a `DEGRADES TO` pairing PROVISIONAL:.
 
 ```
 PROVISIONAL: <strong rule> DEGRADES TO <weak rule>
-PROVISIONAL: a code span inside a rule quotes text — the grammar's own meta-rules (Timing 1 through 12, Earned vocabulary 1 through 4, Hard invariant 7 through 11, Authority 1, Closed vocabulary 18) mention the tokens they govern
+PROVISIONAL: a code span inside a rule quotes text — the grammar's own meta-rules (Timing 1, Timing 4 through 12, Earned vocabulary 1 through 4, Hard invariant 7 through 11, Authority 1, Closed vocabulary 18) mention the tokens they govern
 ```
 
 WHY:
@@ -754,7 +724,7 @@ WHY:
 
 ---
 
-### 16. Language Growth
+### 15. Language Growth
 
 NOTE: The path a new form takes, from a real need through repeated use to the parser and the gate. A form at the end of it, admitted in v0.77, from Task: `Operation 38: [Add] MUST give the task the list id the call carries.`
 
@@ -774,7 +744,7 @@ real need
 
 ---
 
-### 17. Strict Caveman
+### 16. Strict Caveman
 
 NOTE: The plain style every rule is written in: short sentences, one duty each, nothing implied. From Task: `State 11: EVERY task MUST carry list id.`
 
@@ -787,14 +757,14 @@ Caveman 2: A writer MUST express complex behavior PER Principle 7.
 
 ---
 
-### 18. What the grammar locks
+### 17. What the grammar locks
 
 NOTE: The forms the parser accepts, and how one more joins it. From Actor Identity: `State 8: EVERY actor MUST carry actor id.`
 
-Term locked forms: the forms sections 2 through 14 and 17 admit.
+Term locked forms: the forms sections 2 through 13 and 16 admit.
 
 ```
-Lock 1: The parser MUST accept only the locked forms and the locked forms' deterministic sugar.
+Lock 1: The parser MUST accept only the locked forms.
 Lock 2: The lock list MUST NOT admit a form outside the locked forms except by Principle 2.
 ```
 

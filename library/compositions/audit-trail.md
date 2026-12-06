@@ -1218,7 +1218,7 @@ Second half 11: The second half MUST hold the critical section through the compe
 Second half 12: A writer other than the scan MUST NOT write an orphan's compensation.
 Second half 13: IF attestation age DOES NOT EXCEED horizon THEN the second half MUST write EXACTLY ONE compensation per orphan, a duplicate of Durability 5 excepted.
 Second half 14: The second half MUST take, for EVERY event the full enumeration returns whose data IS NOT unreadable, the payload's attestation id, whatever the event's retention state.
-Second half 15: The second half MUST read the destruction records AFTER the full enumeration.
+Second half 15: The second half MUST read the destruction records ONLY AFTER the full enumeration.
 Second half 17: The second half MUST serve the marker reads of Second half 4 and Second half 9 and the narrated read of Compensation 10 from ONE enumeration read under the critical section, together with the destruction records read after the enumeration.
 Second half 18: IF the full enumeration returns an event whose data is unreadable AND no destruction record names the event THEN the second half MUST write no compensation in the run AND MUST surface a compliance alert.
 ```

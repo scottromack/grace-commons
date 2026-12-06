@@ -1644,7 +1644,7 @@ def subject_actions(ws: list[str], lx: Lexicon) -> list[Action]:
     if not names and strip_det(ws)[0] == ["writing", "action"] and lx.writing:
         return [a for a in lx.actions.values() if lx.writing in a.refuses]
     # `An admitted register MUST record ...` (Credential Operation 9 to 16, 35 to 41, 58 to 62): the action named by its
-    # signature, an admitted call being a successful one (Execution Contract Read 4; the bracket marker is reader sugar,
+    # signature, an admitted call being a successful one (Execution Contract Read 4; the bracket marker is a reader's shorthand,
     # GRACE-lang Term locked forms)
     if not names and len(ws) >= 3 and ws[0].lower() in ("a", "an") and ws[1] == "admitted":
         sig = "_".join(ws[2:])

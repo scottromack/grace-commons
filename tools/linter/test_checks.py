@@ -2352,6 +2352,47 @@ def check_invariant_move_synthetic(problems: list[str]) -> int:
     return len(silent) + len(firing)
 
 
+def check_bare_after_synthetic(problems: list[str]) -> int:
+    """B-after (tools/grace/check.py) — GRACE lang has no sugar since v0.79: `AFTER`
+    stands only in `ONLY AFTER` (Hard invariant 10), so the short form `MUST run AFTER`
+    is a finding like any sentence no form admits. The full form, a lower-case after
+    in a phrase and an AFTER in a condition stay silent; a bare AFTER under MUST, MAY
+    and MUST NOT fires. Returns the fixture count."""
+    import tempfile
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "grace"))
+    from check import scan, ADVISORY  # noqa: E402
+    head = ("Term qualifiers: migrated — rewritten in GRACE lang v0.79 (2026-12-06).\n\n"
+            "Term record verbs: run.\n\n## Structure\n\n### Operations\n\n")
+    def run(rule: str):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "library" / "atoms" / "synthetic.md"
+            f.parent.mkdir(parents=True)
+            f.write_text(head + "```\n" + rule + "\n```\n", encoding="utf-8")
+            return [x for x in scan(f) if x.code == "B-after"]
+    silent = [
+        ("the full form under MUST", "Operation 1: The sweep MUST run ONLY AFTER the edge."),
+        ("the full form under MAY", "Operation 1: The sweep MAY run ONLY AFTER the edge."),
+        ("a lower-case after in a phrase", "Operation 1: The sweep MUST run at a commit that comes after the edge."),
+        ("an AFTER in a condition", "Operation 1: IF the edge AFTER the sweep EXISTS THEN the sweep MUST run."),
+    ]
+    firing = [
+        ("the short form under MUST", "Operation 1: The sweep MUST run AFTER the edge."),
+        ("the short form under MAY", "Operation 1: The sweep MAY run AFTER the edge."),
+        ("AFTER under MUST NOT", "Operation 1: The sweep MUST NOT run AFTER the edge."),
+        ("a bare AFTER beside a full one", "Operation 1: The sweep MUST run ONLY AFTER the edge AND AFTER the lease."),
+    ]
+    if "B-after" in ADVISORY:
+        problems.append("B-after: advisory, so the short form would pass the gate")
+    for name, rule in silent:
+        got = run(rule)
+        if got:
+            problems.append(f"B-after: fired on {name}: {got[0].message}")
+    for name, rule in firing:
+        if not run(rule):
+            problems.append(f"B-after: {name} did not fire")
+    return len(silent) + len(firing)
+
+
 def check_rule_symbol_synthetic(problems: list[str]) -> int:
     """D-rule-symbol (tools/grace/check.py) — symbols leave the rules at
     GRACE-lang v0.56 (council read 103). The English forms and a code span
@@ -4675,6 +4716,15 @@ def main(argv: list[str]) -> int:
         print(f"R-invariant-move: {n_inv} synthetic fixtures hold (a forbidden move, where a record "
               "stands and an action's move silent; a status owing a move and a lapsed record owing "
               "a move inside the Invariant family fire) ✓")
+
+    after_problems: list[str] = []
+    n_after = check_bare_after_synthetic(after_problems)
+    failures.extend(after_problems)
+    if not after_problems:
+        print(f"B-after: {n_after} synthetic fixtures hold (no sugar since GRACE-lang v0.79: `MUST run ONLY "
+              "AFTER` and `MAY run ONLY AFTER`, a lower-case after in a phrase and an AFTER in a condition "
+              "silent; `MUST run AFTER`, `MAY run AFTER`, AFTER under MUST NOT and a bare AFTER beside a full "
+              "one fire) \u2713")
 
     sym_problems: list[str] = []
     n_sym = check_rule_symbol_synthetic(sym_problems)
