@@ -176,17 +176,17 @@ class Parse(unittest.TestCase):
         return grammar.linearize_many(self.pgf, "GraceLexNorm", {"x": tree})["x"]
 
     def test_the_absence_form_with_for(self):
-        # GRACE-lang section 6, Term absence form: "`no thing EXISTS`, with `for` and the identifier"
+        # GRACE-lang section 4, Term absence form: "`no thing EXISTS`, with `for` and the identifier"
         self.assertEqual(len(self.trees(self.TEXTS[6])), 1)
         self.assertIn("CExistsFor", self.trees(self.TEXTS[6])[0])
 
     def test_a_when_block(self):
-        # section 5, Term statement shape: "`WHEN condition:` followed by statements"
+        # section 3, Term statement shape: "`WHEN condition:` followed by statements"
         self.assertEqual(len(self.trees(self.TEXTS[7])), 1)
         self.assertTrue(self.norm(self.TEXTS[7]).startswith("when="))
 
     def test_the_tails(self):
-        # section 7, Term tail: ONLY AFTER, ONLY IF, WITHIN, PER, BEFORE; ONLY UNDER provisional (section 17)
+        # section 5, Term tail: ONLY AFTER, ONLY IF, WITHIN, PER, BEFORE; ONLY UNDER provisional (section 15)
         for t in self.TEXTS[8:13]:
             self.assertEqual(len(self.trees(t)), 1, t)
         # AFTER is sugar for ONLY AFTER (Timing 2): two trees of the text, one normalized form
@@ -194,7 +194,7 @@ class Parse(unittest.TestCase):
         self.assertEqual(self.norm(self.TEXTS[8]), self.norm(self.TEXTS[9]))
 
     def test_authority(self):
-        # section 5 and Authority 1: `subject IS AUTHORITATIVE FOR proposition`
+        # section 3 and Authority 1: `subject IS AUTHORITATIVE FOR proposition`
         self.assertEqual(len(self.trees(self.TEXTS[13])), 1)
 
     def test_a_citation_carries_a_number(self):

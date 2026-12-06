@@ -1,26 +1,26 @@
 #!/usr/bin/env python3
 """The normalizer: every labelled rule lowered to its normalized form.
 
-GRACE-lang section 15 obliges the parser to lower every parsed rule to an
+GRACE-lang section 13 obliges the parser to lower every parsed rule to an
 explicit structural representation, carrying only what the normative source
 states or a ratified deterministic sugar rewrite adds (Normalized form 1 and
 2), and nothing from WHY:, UX:, NOTE: or PROVISIONAL: (Normalized form 3).
 ir.py reads each rule as labelled text; this module lowers that text. It reads
-the grammar's sections 5, 8, 9 and 12:
+the grammar's sections 3, 6, 7 and 10:
 
-  * the statement shape (section 5): `[IF condition THEN] [quantifier] subject
+  * the statement shape (section 3): `[IF condition THEN] [quantifier] subject
     modal act object tails`, or `subject IS AUTHORITATIVE FOR proposition`, or
     `WHEN condition:` over indented children;
-  * the condition (section 5, Earned vocabulary 6 to 12): `AND` or `OR`, never
+  * the condition (section 3, Earned vocabulary 6 to 12): `AND` or `OR`, never
     both, each clause one of EQUALS, DOES NOT EQUAL, EXCEEDS, DOES NOT EXCEED,
     PRECEDES, DOES NOT PRECEDE, IS IN, IS NOT IN, EXISTS and its absence form
     `no thing EXISTS` (Hard invariant 33), or a predicate the spec's own verbs
     carry;
-  * the timing tails (section 8): `ONLY AFTER`, `BEFORE`, `WITHIN`, `PER`; and
+  * the timing tails (section 6): `ONLY AFTER`, `BEFORE`, `WITHIN`, `PER`; and
     the gates `ONLY IF` and `ONLY UNDER`, each in the order the rule writes it;
-  * the WHEN block (section 9): each child an independent rule that carries
+  * the WHEN block (section 7): each child an independent rule that carries
     the block's condition;
-  * the sugar (section 12): `AFTER` under `MUST` or `MAY` is `ONLY AFTER`
+  * the sugar (section 10): `AFTER` under `MUST` or `MAY` is `ONLY AFTER`
     (Timing 2, Timing 3). A rule carries no arithmetic (Closed vocabulary 9,
     v0.70): a parenthesized group carrying an arithmetic operator leaves the
     rule unlowered, since the value belongs in a declared term.
@@ -33,7 +33,7 @@ exclusive only where `EXACTLY ONE OF` states it
 (Hard invariant 17), and written back with `render()` lowers to itself, so the
 sugar adds no meaning and each sugar form has one canonical form (Hard
 invariant 18 and 19). WHY:, UX:, NOTE: and PROVISIONAL: lines are never rules
-and never enter it (Hard invariant 21 through 23); a rule whose body opens with one
+and never enter it (Force 15, Hard invariant 23); a rule whose body opens with one
 of those prefixes is lowered to `excluded`, carrying nothing of the line.
 
 A rule the normalizer cannot lower is an advisory finding, `N-unlowered`, with
@@ -430,7 +430,7 @@ def members(text: str) -> set[str]:
 def declared_values(doc: dict, docs: dict[str, dict], forms: dict[str, dict]) -> set[str]:
     """The closed value sets a spec and its constituents declare: a `Term`
     declaration's bar-separated members, a signature's answers and refusal
-    codes, and an EXACTLY ONE OF list in a rule (Closed vocabulary 21)."""
+    codes, and an EXACTLY ONE OF list in a rule (Closed vocabulary 30)."""
     seen: set[str] = set(GRAMMAR_VALUES)
     todo, done = [doc], set()
     while todo:

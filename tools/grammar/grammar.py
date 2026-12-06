@@ -7,13 +7,13 @@ assets/design/grammar-tree.md, the pretest).
     python3 tools/grammar/grammar.py corpus <dir>                                      # every atom, a report each
 
 GRACE-lang.md stays the spec; the grammar is checked against it. GraceCore.gf holds the rule shape
-(section 5) and the closed vocabulary (sections 13 and 14), its constructors named for their role.
+(section 3) and the closed vocabulary (sections 11 and 12), its constructors named for their role.
 This script builds one lexicon per page, each word from the first source that has it (Scott,
 2026-11-26 12:23 PM Central):
 
   1. the page's own Term lines (with its term-entry headings and signature blocks);
   2. library/shared-vocabulary.md;
-  3. GRACE-lang.md sections 13 and 14, less each section's opening summary (a NOTE: line);
+  3. GRACE-lang.md sections 11 and 12, less each section's opening summary (a NOTE: line);
   4. GF's resource-library English dictionary, DictEng.gf, for any plain English word left.
 
 A word a higher source supplies never takes the dictionary's. Words of sources 1 to 3 carry their
@@ -48,7 +48,7 @@ import normalize  # noqa: E402
 
 KEYWORDS = {"IF", "THEN", "MUST", "NOT", "MAY", "EQUALS", "EQUAL", "DOES", "EXCEEDS", "EXCEED", "PRECEDES",
             "PRECEDE", "IS", "IN", "EXISTS", "AND", "OR", "PER", "ONLY", "(", ")",
-            # the WHEN block, the tails and the authority shape (sections 5, 7, 9 and 10)
+            # the WHEN block, the tails and the authority shape (sections 3, 5, 7 and 8)
             "WHEN", "AFTER", "BEFORE", "WITHIN", "UNDER", "AUTHORITATIVE", "FOR"}
 # English closed-class words and the punctuation a phrase carries; GRACE's own quantifiers in capitals.
 FUNCTION_WORDS = """the a an of to for in on at by with as from under over between against without within
@@ -66,7 +66,7 @@ EVERY EXACTLY ONE OF NO , . ; : 's '""".split()
 FORM_WORDS = ["needing"]
 # the comparison verbs a modal takes in place of a record verb (normalize.py: act EXCEED)
 OP_VERBS = ["EXCEED", "PRECEDE", "EQUAL"]
-SOURCES = ["page", "shared-vocabulary.md", "GRACE-lang sections 13-14", "DictEng", "compound", "function words",
+SOURCES = ["page", "shared-vocabulary.md", "GRACE-lang sections 11-12", "DictEng", "compound", "function words",
            "code span"]
 # the closed vocabulary a meaning swap exchanges, each class's members as token runs
 SWAP_CLASSES = {
@@ -299,12 +299,13 @@ def page_sources(page: Path, root: Path) -> dict[str, list[str]]:
     decl = (root / "library" / "shared-vocabulary.md").read_text(encoding="utf-8")
     dc = [ln[5:] for ln in decl.splitlines() if ln.startswith("Term ")]
     gl = (root / "how" / "GRACE-lang.md").read_text(encoding="utf-8")
-    m = re.search(r"^### 13\. .*?(?=^### 15\. )", gl, re.M | re.S)
+    # the two sections by title, Closed Vocabulary through Closed Value Sets, so a renumbering leaves them
+    m = re.search(r"^### \d+\. Closed Vocabulary\n.*?(?=^### \d+\. Normalized Form\n)", gl, re.M | re.S)
     # each section's opening NOTE: line is the site's plain summary of it, folded open above the section (unit
     # `method: GRACE lang is its own overview, each section folded under a plain summary`); it carries nothing (Surface
     # 15) and is no source of words, so the sections read as they did before the summaries
     gs = re.sub(r"(^### \d+\. [^\n]*\n\n)NOTE: [^\n]*\n\n", r"\1", m.group(0), flags=re.M) if m else None
-    return {"page": pg, "shared-vocabulary.md": dc, "GRACE-lang sections 13-14": [gs] if gs else []}
+    return {"page": pg, "shared-vocabulary.md": dc, "GRACE-lang sections 11-12": [gs] if gs else []}
 
 
 def lexicon(page: Path, root: Path, need: set[str] | None = None) -> tuple[dict[str, str], list[str]]:
@@ -312,7 +313,7 @@ def lexicon(page: Path, root: Path, need: set[str] | None = None) -> tuple[dict[
     `need`, the tokens the page's rules use, bounds what DictEng contributes."""
     src = page_sources(page, root)
     lex: dict[str, str] = {}
-    for name in ("page", "shared-vocabulary.md", "GRACE-lang sections 13-14"):
+    for name in ("page", "shared-vocabulary.md", "GRACE-lang sections 11-12"):
         for w in sorted(words_of(src[name])):
             lex.setdefault(w, name)
     for w in FUNCTION_WORDS + FORM_WORDS:

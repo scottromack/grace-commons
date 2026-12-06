@@ -49,7 +49,7 @@ times in two days, in two readers, after two corrections: a promoted family is
 recorded in a register entry and a changelog and printed by nothing, so the
 answer was recalled rather than read. `--promote` stages the hearing and, for a
 family already standard, audits it — the maintainer supplies the meaning, the
-tool supplies the reading order (Principle 8, Standard label 6).
+tool supplies the reading order (Principle 8).
 """
 from __future__ import annotations
 
@@ -496,7 +496,7 @@ def promote(specs: list["Spec"], family: str, means: str | None) -> int:
     (council reads 69, 71, the docket row opened at 72).
 
     This is not a classifier and does not decide. The maintainer supplies the
-    meaning the promotion would declare (Principle 8, Standard label 6); the
+    meaning the promotion would declare (Principle 8); the
     tool supplies the reading order, ranking each member spec's `Term`
     declarations by how much of that meaning they already carry. A verdict
     from word overlap would be a second owner for a judgment the grammar
@@ -513,7 +513,7 @@ def promote(specs: list["Spec"], family: str, means: str | None) -> int:
         if not means:
             print("  no meaning supplied. A hearing needs the meaning the promotion "
                   "would declare; pass --means \"…\". The maintainer decides every "
-                  "promotion (Principle 8, Standard label 6).")
+                  "promotion (Principle 8).")
             return 2
     members = [(s, sum(1 for lab in s.rules if NAME_NUM.sub("", lab) == family))
                for s in specs]

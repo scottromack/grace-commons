@@ -17,6 +17,9 @@ GRACE-lang v0.69 and the Execution Contract at grace-commons `cab291d` were the 
 The grammar's Changes section, newest first. From v0.66 each version's entry is written here; the entries from v0.65 back moved from Section 23 on 2026-10-23, word for word.
 
 NOTE:
+v0.78 (2026-12-06): each proposition one owner. Scott, 2026-12-05 11:42 AM Central, forwarding GLM's audit of v0.77 by its own Authority 3 ("two rules MUST NOT claim authority for one proposition"). Each pair keeps one rule and the other retires to it, its label tombstoned below: Standard label 6 into Principle 8, which now names the promotion of a label family beside the admission; Closed vocabulary 21 into Closed vocabulary 30, which now names the value set of an action's outcomes; Direction 1 into Force 8, whose subject now takes a writer; Hard invariant 21 and 22 into Force 15 (Hard invariant 23 stays); Earned vocabulary 13 into Closed vocabulary 17, which now names a rule noun; Sugar 1 into Sugar 2, which now names the rule the sugar shortens; Force 3 into Force 18, 21, 24 and 25; Force 29 into Hard invariant 28, one rule for the cross-spec reference form, which now says a normative block names another spec by the spec's name alone. Section 3, What / Why / How, retired: what it said is Force 5, 9, 16 and 17, and its naming is one NOTE under Force; Force 5 says *what a system does* for `WHAT`. Section 4, Direction of Writing, folded into Force: Direction 2 through 7 are Force 31 through 36, word for word. Caveman 1 and 2 cite Principle 6 and 7; Term actors cites Term agent for the agents, whose glosses moved there; Term run_floor is `(hold_bound + closure_latency)`. Gone as restatements: Force's hold_bound NOTE, the Sugar Rule's arithmetic NOTE, and the clause under Reserved words saying the site builds the key from the lines. Sections 5 to 20 are now 3 to 18, and their anchors, which carry the number, moved with them; no link in the repository named one.
+
+NOTE:
 v0.77, trimmed (2026-12-05): no rule's meaning changed. Scott, 2026-12-04, 5:39 to 5:41 PM Central: "remove the 5 then we will consider the rest. Say only what needs to be said". Deleted the Core Rules recap (section 22, two NOTEs, no rule) and the Canonical Examples (section 15, exemplars, not citations: each section opens with an example from the library); its Term run_floor moved to Timing, where a WHY: line still reads it. Term locked forms names the sections that hold the forms (2 through 16 and 19) instead of re-listing them. The Watch list's three NOTEs moved to governance.md, *Watch list*. The Changes section (23) became one line under the title, keeping the anchor #changes. The nine `Deleted:` lines of Sugar 4 through 12 moved here, below. Sections 16 to 21 are now 15 to 20; their anchors carry no number and do not change.
 
 NOTE:
@@ -391,7 +394,7 @@ During the corpus rewrite, no grammar is added preemptively. A rewriter flags re
 
 ## Labels retired from the grammar, kept here
 
-Moved from the grammar on 2026-12-05 (v0.77, trimmed); a retired label is never reused.
+Moved from the grammar on 2026-12-05 (v0.77, trimmed), and retired on 2026-12-06 (v0.78, each proposition one owner); a retired label is never reused.
 
 ```
 Deleted: Sugar 4. Closed vocabulary 31 through 34 and Hard invariant 35 through 37 own it: arithmetic lives only in a declaration, and a rule names the term (Closed vocabulary 9).
@@ -404,4 +407,19 @@ Deleted: Sugar 10. Closed vocabulary 31 through 34 and Hard invariant 35 through
 Deleted: Sugar 11. Closed vocabulary 31 through 34 and Hard invariant 35 through 37 own it: arithmetic lives only in a declaration, and a rule names the term (Closed vocabulary 9).
 Deleted: Sugar 12. Closed vocabulary 31 through 34 and Hard invariant 35 through 37 own it: arithmetic lives only in a declaration, where Term arithmetic operator reads `×` as `*`.
 Deleted: Canonical example 1 through 6. Exemplars, never cited; each section of the grammar opens with an example from the library.
+Deleted: Standard label 6. Principle 8 owns it: the maintainer decides every promotion of a label family, as every admission under Principle 2.
+Deleted: Closed vocabulary 21. Closed vocabulary 30 owns it: the parser reads the value set of an action's outcomes as the signature block together with the family answers.
+Deleted: Direction 1. Force 8 owns it: a writer, a human and a language model may generate WHY: from a normative line.
+Deleted: Direction 2. Force 31 owns it, word for word: Direction of Writing folded into Force.
+Deleted: Direction 3. Force 32 owns it, word for word: Direction of Writing folded into Force.
+Deleted: Direction 4. Force 33 owns it, word for word: Direction of Writing folded into Force.
+Deleted: Direction 5. Force 34 owns it, word for word: Direction of Writing folded into Force.
+Deleted: Direction 6. Force 35 owns it, word for word: Direction of Writing folded into Force.
+Deleted: Direction 7. Force 36 owns it, word for word: Direction of Writing folded into Force.
+Deleted: Hard invariant 21. Force 15 owns it: the parser ignores a WHY: line, so gives the line no normative force.
+Deleted: Hard invariant 22. Force 15 owns it: the parser ignores a UX: line, so gives the line no normative force.
+Deleted: Earned vocabulary 13. Closed vocabulary 17 owns it: a specification redeclares no rule noun, as no constituent's term.
+Deleted: Sugar 1. Sugar 2 owns it: sugar shortens a rule and adds no information to the rule, and Principle 4 admits sugar.
+Deleted: Force 3. Force 18, Force 21, Force 24 and Force 25 own it: a line outside a normative block is read as the force a prefix opens or as the force nothing, and Force 1 gives a line one force.
+Deleted: Force 29. Hard invariant 28 owns it: a normative block names another spec by the spec's name alone, before the label in a cross-spec reference.
 ```

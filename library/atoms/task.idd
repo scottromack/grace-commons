@@ -156,7 +156,7 @@ Operation 75: A task events record an admitted [Add], [Edit], [Complete], [Reope
 
 NOTE: watch the untyped input (Operation 35, Operation 36, Operation 37, Operation 62, Operation 69).
 
-NOTE: an admitted [Add] answers task id, an admitted [Edit], [Complete], [Reopen], [Delete] or [Restore] answers ok, and an admitted [Delete List Tasks] answers task ids, the one answer each signature block gives (Closed vocabulary 21, Closed vocabulary 22, Closed vocabulary 25), so no operation restates one but Operation 10, which says an unchanged description within the cap answers ok, and Operation 51, which names the task ids [Delete List Tasks] answers so that its case rows can cite it, and Operation 59, which gives a malformed list id no task ids in place of Execution Contract Input 3's invalid-request, and Operation 4, which names the task id a matched add answers.
+NOTE: an admitted [Add] answers task id, an admitted [Edit], [Complete], [Reopen], [Delete] or [Restore] answers ok, and an admitted [Delete List Tasks] answers task ids, the one answer each signature block gives (Closed vocabulary 22, Closed vocabulary 25, Closed vocabulary 30), so no operation restates one but Operation 10, which says an unchanged description within the cap answers ok, and Operation 51, which names the task ids [Delete List Tasks] answers so that its case rows can cite it, and Operation 59, which gives a malformed list id no task ids in place of Execution Contract Input 3's invalid-request, and Operation 4, which names the task id a matched add answers.
 
 The case space, and the rule that owns each case:
 
@@ -259,7 +259,7 @@ Member of:  the composing pattern's add rejection
 Projection: duplicate-recent
 Wire:       pinned
 
-NOTE: duplicate-recent is a composing pattern's refusal, answered where its recency guard reports a description as recently seen; this atom's [Add] never answers it (Closed vocabulary 21, Non-goal 5), and its entry stands here because a reader of this atom meets the string in a composed deployment.
+NOTE: duplicate-recent is a composing pattern's refusal, answered where its recency guard reports a description as recently seen; this atom's [Add] never answers it (Closed vocabulary 30, Non-goal 5), and its entry stands here because a reader of this atom meets the string in a composed deployment.
 
 ### Edit
 

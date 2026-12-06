@@ -29,7 +29,7 @@ module GraceReservedWords
   HEADING = "Reserved words"
   KEY_TITLE = "How to read a rule"     # the patterns' link to the key
   KEY_ID = "reserved-words"           # the key's anchor on GRACE lang's page
-  LINES_ID = "reserved-words-lines"   # the heading the lines are written under, in section 5
+  LINES_ID = "reserved-words-lines"   # the heading the lines are written under, in section 3
   OLD_ID = "the-fixed-words"          # the key's anchor before the rename, kept on the key
   OLD_KEY = "/how/how-to-read-a-rule"  # the key's old address, and its folder of each pattern's key; each now redirects
   # a rule line: its label (a family and a number: `Operation 35`, `Non-goal 4`, an indented `Invariant 2.1`,
@@ -206,7 +206,7 @@ module GraceReservedWords
     out << %(<h3 id="#{KEY_ID}"><span id="#{OLD_ID}"></span>0. Reserved words</h3>\n)
     out << %(<details class="grace-fold" open><summary>The words in capitals in a rule. Each means one thing, the same in ) +
            %(every rule of every pattern, and each group of them has its colour. Each line is written once, in ) +
-           %(<a href="##{LINES_ID}">section 5</a>, and this key is built from it.</summary>\n)
+           %(<a href="##{LINES_ID}">section 3</a>, and this key is built from it.</summary>\n)
     groups(site).each do |g|
       id = "reserved-words-#{g[:name].downcase.gsub(/[^a-z0-9]+/, "-")}"
       out << %(<h4 id="#{id}" class="#{[KEY_HEAD, g[:class]].compact.join(" ")}">#{escape(g[:name])}</h4>\n)
