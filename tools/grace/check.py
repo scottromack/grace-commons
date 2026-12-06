@@ -2087,8 +2087,9 @@ def app_findings(root: Path, lines: list[dict], kinds: dict, words: dict[str, st
         mine = [b for b in lines if b["kind"] in kinds
                 and (b["path"] == app or (b["path"].stem in names and b["path"].parent.name == "atoms"))]
         # a follow-up need that meets no offer of the app's atoms is no unmet need (bonds.md Term unmet need,
-        # Follow-up 6): the app makes no follow-up call for it
-        for need in (b for b in mine if b["side"] == "need" and b["kind"] != "follow-up"):
+        # Follow-up 6): the app makes no follow-up call for it; nor is an outcome need (Outcome 3, unit `atom: Dropped
+        # Connection rereads against Contact Layer`, 2026-12-06): the app declares the case itself
+        for need in (b for b in mine if b["side"] == "need" and b["kind"] not in ("follow-up", "outcome")):
             if not any(o["side"] == "offer" and bond_meets(need, o, words, types) for o in mine):
                 findings.append(Finding(app, 1, "B-app-unmet",
                                         f"{need['path'].name}:{need['line']}: the {need['kind']} need meets no offer of the app's atoms (bonds.md Bond 10)"))

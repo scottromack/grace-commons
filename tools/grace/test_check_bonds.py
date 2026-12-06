@@ -211,6 +211,19 @@ class BondTest(unittest.TestCase):
         self.write("guard-offerer", atom("Guard Offerer", ""))
         self.assertEqual(self.codes(), ["B-app-unmet", "B-bond-unmet"])
 
+    def test_an_outcome_need_that_meets_no_offer_of_the_app_is_no_unmet_need(self):
+        # unit `atom: Dropped Connection rereads against Contact Layer` (2026-12-06): bonds.md Outcome 3, the app
+        # declares the case itself, as for a follow-up need (Follow-up 6)
+        (self.root / "library" / "bonds.md").write_text(BONDS + "\nTerm outcome need fields: case, the case; calls, the calls; places, the places; row, the row.\n\nTerm outcome offer fields: case, the case; calls, the calls; places, the places; controls, the controls.\n")
+        self.write("outcome-needer", atom("Outcome Needer", "Term need outcome: case no answer; calls action, read; places beside the control; row no answer row.\n"))
+        self.write("outcome-offerer", atom("Outcome Offerer", "Term offer outcome: case no answer; calls action, read; places beside the control; controls check again.\n"))
+        (self.root / "library" / "apps" / "solo").mkdir(parents=True)
+        app = self.root / "library" / "apps" / "solo" / "index.md"
+        app.write_text("# Solo\n\n- [Outcome Needer](../../atoms/outcome-needer.md)\n")
+        self.assertNotIn("B-app-unmet", self.codes())
+        app.write_text("# Solo\n\n- [Outcome Needer](../../atoms/outcome-needer.md)\n- [Outcome Offerer](../../atoms/outcome-offerer.md)\n")
+        self.assertEqual(self.codes(), [])
+
     def test_an_app_key_need_served_by_an_offer_with_no_existence_read_is_reported(self):
         # unit `bonds: a key is checked on write`: the app checks a written key through the offer's existence read
         (self.root / "library" / "bonds.md").write_text(BONDS.replace("carried by, the records.", "carried by, the records; calls, the read."))

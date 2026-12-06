@@ -23,11 +23,11 @@ The atoms that bond, grouped by layer: an arrow runs from an atom to each atom w
 %%{init: {"theme": "dark", "flowchart": {"htmlLabels": true}} }%%
 flowchart TB
   layer2["Layer 2: 4 atoms<br/>Assignment, Escalation, Permissions, Sweep"]
-  layer1["Layer 1: 5 atoms<br/>Durable Intent, Invitation, Ordering, Session, Task"]
-  layer0["Layer 0: 3 atoms<br/>Credential, Lease, List"]
+  layer1["Layer 1: 6 atoms<br/>Contact Layer, Durable Intent, Invitation, Ordering, Session, Task"]
+  layer0["Layer 0: 4 atoms<br/>Credential, Dropped Connection, Lease, List"]
   layer2 -->|"4 bonds"| layer1
   layer2 -->|"2 bonds"| layer0
-  layer1 -->|"6 bonds"| layer0
+  layer1 -->|"7 bonds"| layer0
 ```
 
 ### Layer 2
@@ -60,15 +60,18 @@ Layer 2: [Assignment](./atoms/assignment.idd), [Escalation](./atoms/escalation.i
 ```mermaid
 %%{init: {"theme": "dark", "flowchart": {"htmlLabels": true}} }%%
 flowchart LR
+  b1_contact_layer["Contact Layer"]
   b1_durable_intent["Durable Intent<br/><small>journal</small>"]
   b1_invitation["Invitation<br/><small>actor id · journal</small>"]
   b1_ordering["Ordering"]
   b1_session["Session<br/><small>actor id</small>"]
   b1_task["Task<br/><small>actor id · journal</small>"]
   b1_credential["Credential<br/><small>actor id</small>"]
+  b1_dropped_connection["Dropped Connection"]
   b1_lease["Lease"]
   b1_list["List<br/><small>actor id</small>"]
-  class b1_credential,b1_lease,b1_list lower
+  class b1_credential,b1_dropped_connection,b1_lease,b1_list lower
+  b1_contact_layer -->|"outcome"| b1_dropped_connection
   b1_durable_intent -->|"critical section key"| b1_lease
   b1_invitation -->|"list id"| b1_list
   b1_ordering -->|"list id"| b1_list
@@ -78,7 +81,7 @@ flowchart LR
   classDef lower stroke-dasharray: 4 4
 ```
 
-Layer 1: [Durable Intent](./atoms/durable-intent.idd), [Invitation](./atoms/invitation.idd), [Ordering](./atoms/ordering.idd), [Session](./atoms/session.idd), [Task](./atoms/task.idd). A dashed box is an atom of a lower layer.
+Layer 1: [Contact Layer](./atoms/contact-layer.idd), [Durable Intent](./atoms/durable-intent.idd), [Invitation](./atoms/invitation.idd), [Ordering](./atoms/ordering.idd), [Session](./atoms/session.idd), [Task](./atoms/task.idd). A dashed box is an atom of a lower layer.
 
 ### Layer 0
 
@@ -86,8 +89,10 @@ Layer 1: [Durable Intent](./atoms/durable-intent.idd), [Invitation](./atoms/invi
 %%{init: {"theme": "dark", "flowchart": {"htmlLabels": true}} }%%
 flowchart TB
   b0_credential["Credential<br/><small>actor id</small>"]
+  b0_dropped_connection["Dropped Connection"]
   b0_lease["Lease"]
   b0_list["List<br/><small>actor id</small>"]
+  b0_contact_layer["Contact Layer"]
   b0_durable_intent["Durable Intent<br/><small>journal</small>"]
   b0_escalation["Escalation<br/><small>journal</small>"]
   b0_invitation["Invitation<br/><small>actor id · journal</small>"]
@@ -95,7 +100,8 @@ flowchart TB
   b0_session["Session<br/><small>actor id</small>"]
   b0_sweep["Sweep<br/><small>journal</small>"]
   b0_task["Task<br/><small>actor id · journal</small>"]
-  class b0_durable_intent,b0_escalation,b0_invitation,b0_ordering,b0_session,b0_sweep,b0_task lower
+  class b0_contact_layer,b0_durable_intent,b0_escalation,b0_invitation,b0_ordering,b0_session,b0_sweep,b0_task lower
+  b0_contact_layer -->|"outcome"| b0_dropped_connection
   b0_durable_intent -->|"critical section key"| b0_lease
   b0_escalation -->|"critical section key"| b0_lease
   b0_invitation -->|"list id"| b0_list
@@ -107,7 +113,7 @@ flowchart TB
   classDef lower stroke-dasharray: 4 4
 ```
 
-Layer 0: [Credential](./atoms/credential.idd), [Lease](./atoms/lease.idd), [List](./atoms/list.idd). A dashed box is an atom of a higher layer that needs one of them.
+Layer 0: [Credential](./atoms/credential.idd), [Dropped Connection](./atoms/dropped-connection.idd), [Lease](./atoms/lease.idd), [List](./atoms/list.idd). A dashed box is an atom of a higher layer that needs one of them.
 
 A tag in an atom's box names a need met by an offer so many atoms need that it is drawn as no node and no arrows: Actor Identity's actor id and Event Log's journal. An app names the atom that meets it.
 
