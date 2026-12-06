@@ -31,6 +31,13 @@ MOVES = "_data/moves.json"
 OWN = r"https://github\.com/scottromack/grace-commons/(?:blob|tree)/main/"
 # the front matter keys the move rewrote: the menu reads them, no reader does
 NAV_KEYS = ("parent", "grand_parent", "nav_order", "permalink", "redirect_from")
+# The contract pages written in a pattern's form: labelled rules, Terms, Checks, a Status and a Ledger (unit `method:
+# Contact Layer is a contract, and a recordless atom is named`, Scott 2026-12-06 12:10 to 12:11 PM Central: "Contact
+# Layer seems like it's own thing."). Each is no atom and no pattern: it carries no pattern id and sits in no atom
+# list, count, taxonomy, catalog or graph. The rule tools read it as they read a pattern's page (check.py's rule
+# checks, lint.py's page checks, the citation walker, the IR, the grammar's pattern names), so its rules are held
+# to what they were held to before it moved.
+RULE_CONTRACTS = ("library/contact-layer.md",)
 
 
 @lru_cache(maxsize=None)

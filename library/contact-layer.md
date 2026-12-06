@@ -1,7 +1,6 @@
 ---
 title: Contact Layer
-id: 81
-audience: common
+nav_order: 1.5
 ---
 
 # Contact Layer
@@ -329,7 +328,7 @@ The first screen of the to-do app (demos/todo/screen, Scott's review of 2026-12-
 
   Term taken away: of a form that called an action, no longer standing on the page the action was called from, or on the page the render shows again for the call, because the render drew a piece or the page again without the form: where the read's answer no longer shows the record of the row the form stood on, such as a task a later call deleted, or where a read's message answer leaves out what the read answered before (Page map 23, Operation 68); nothing else takes a form away.
 
-  Term undo offer: of the success of an action that another action of the app undoes (Execution Contract Undo 4), the control that calls the undoing action, standing where the person took the action: the row's own control where the success leaves the row standing, as a done task's checkbox, which is a `button` (Term role), calls reopen task, and an undo control in the row's place where the success takes the row away, as a deleted task's place calls restore task, both in the app Todo ([its page](../apps/todo/index.md)).
+  Term undo offer: of the success of an action that another action of the app undoes (Execution Contract Undo 4), the control that calls the undoing action, standing where the person took the action: the row's own control where the success leaves the row standing, as a done task's checkbox, which is a `button` (Term role), calls reopen task, and an undo control in the row's place where the success takes the row away, as a deleted task's place calls restore task, both in the app Todo ([its page](./apps/todo/index.md)).
 
   Term undo control: the control an undo offer shows in the place of a row the success took away. *Default:* it reads "Undo"; the app's copy changes it.
 
@@ -543,11 +542,11 @@ Every setting has a default, so an app's copy runs with none changed (spec-forma
 
 ## Needs
 
-Contact Layer needs no atom by name. It leaves one case of a call to an atom the app may pick, by an outcome bond of [Bonds](../bonds.md): what a call that gets no answer shows, in the place beside the control that made the call or at the top of the main region, worded by the no answer row of its message table.
+Contact Layer needs no atom by name. It leaves one case of a call to an atom the app may pick, by an outcome bond of [Bonds](./bonds.md): what a call that gets no answer shows, in the place beside the control that made the call or at the top of the main region, worded by the no answer row of its message table.
 
 Term need outcome: case no answer; calls action, read; places beside the control, top of the main region; row no answer row.
 
-Where no atom of the app offers the case, the app's page declares it (Composition note 3, Bonds Outcome 3). It also reads the app's page, its Jobs, its Actions table, the app's copy and the refuses lines of the atoms' actions each row calls, through the generator. No bond kind of [Bonds](../bonds.md) carries that read: it is a candidate kind, a need of an app's whole action surface, met by the app the copy stands in.
+Where no atom of the app offers the case, the app's page declares it (Composition note 3, Bonds Outcome 3). It also reads the app's page, its Jobs, its Actions table, the app's copy and the refuses lines of the atoms' actions each row calls, through the generator. No bond kind of [Bonds](./bonds.md) carries that read: it is a candidate kind, a need of an app's whole action surface, met by the app the copy stands in.
 
 ## Left to others
 
@@ -571,7 +570,7 @@ Composition note 4: An app where the outcome is not met MAY declare, beside the 
 
 ### The to-do app
 
-The Shared Todo app ([its page](../apps/shared-todo/index.md)) has twenty-five actions and two reads, read my lists and read list. The page map gives each read its page (Page map 2): read my lists' page holds make list, set user name and delete account, whose inputs carry no id a read takes, so each stands on the first holding read of its records in page-map order (a list, and the profile whose display name read my lists shows), and read list's page holds every action whose inputs carry a list id, the id read list takes (Page map 3); accept, decline and change password reach no record a read answers, so each takes a page of its own, and so does each of the seven signed-out actions, whatever it reaches (Page map 4). The page of finish sign up is the page a sign-up link opens, and accept and sign up's is the page the link of an invitation to a new person opens. Sign out is the header action: it sits in the header, on every screen (Layout 17), and in no row of the page map. The app names no layout for any page, so every page sits in the default layout (Layout 15).
+The Shared Todo app ([its page](./apps/shared-todo/index.md)) has twenty-five actions and two reads, read my lists and read list. The page map gives each read its page (Page map 2): read my lists' page holds make list, set user name and delete account, whose inputs carry no id a read takes, so each stands on the first holding read of its records in page-map order (a list, and the profile whose display name read my lists shows), and read list's page holds every action whose inputs carry a list id, the id read list takes (Page map 3); accept, decline and change password reach no record a read answers, so each takes a page of its own, and so does each of the seven signed-out actions, whatever it reaches (Page map 4). The page of finish sign up is the page a sign-up link opens, and accept and sign up's is the page the link of an invitation to a new person opens. Sign out is the header action: it sits in the header, on every screen (Layout 17), and in no row of the page map. The app names no layout for any page, so every page sits in the default layout (Layout 15).
 
 | Page | Path | Read shown | Actions called from it | Jobs it shows |
 |---|---|---|---|---|
@@ -646,7 +645,7 @@ The no answer row's check again control reads "Check again" (Term no answer row)
 
 The app's copy words the `invalid-list-id`, `invalid-id`, `invalid-author`, `invalid-completer` and `invalid-actor` refusals of the atoms as it words `invalid-request`, since the render supplies those values and a person never types them. Credential's `duplicate-active-credential`, `not-active` and `already-terminal`, Permissions' and Assignment's `not-active`, and Deletion Record's `duplicate`, which the sign-up, reset and delete account calls answer only where two calls race, take the default message (Message 6) on those calls, as does a `not-known` of Permissions or Assignment on delete account: a row above words a code for the actions it lists and no others, so such a `not-known` on finish sign up, accept and sign up or finish reset shows the words of that call's `not-known` row.
 
-The to-do app for one person, Todo ([its page](../apps/todo/index.md)), words in its copy, beside the rows its actions share with the table above, a row for `password-too-short`, which its finish sign up and finish reset answer for a password shorter than its password minimum (App answer 22, App answer 23):
+The to-do app for one person, Todo ([its page](./apps/todo/index.md)), words in its copy, beside the rows its actions share with the table above, a row for `password-too-short`, which its finish sign up and finish reset answer for a password shorter than its password minimum (App answer 22, App answer 23):
 
 | Refusal | Actions that answer it | What happened | What to do |
 |---|---|---|---|
@@ -805,7 +804,7 @@ open: none
     <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
 </summary>
 
-Decisions are kept in [the pattern's history](./contact-layer.hist.md#decisions), one dated entry for each turn the pattern took; everything smaller lives in the commit that made it: `git log -- library/atoms/contact-layer.idd`.
+Decisions are kept in [the pattern's history](./contact-layer.hist.md#decisions), one dated entry for each turn the pattern took; everything smaller lives in the commit that made it: `git log --follow -- library/contact-layer.md`.
 
 </details>
 

@@ -16,9 +16,9 @@ has_children: true
 {:toc}
 </details>
 
-The freestanding semantic units of Grace Commons — each fully specifiable without naming another atom. Atoms are stored flat (`library/atoms/<name>.md`); their classification is not a folder but a set of **lenses** over the Intent Graph. Overlays (regulated · security · standards) are read off the composition graph and **report usage, not essence** — a standard shows as *HIPAA via audit-trail*, an uncomposed atom as *composed by: (none yet)*, never a bare boolean. **Domain** is the one intrinsic axis: an optional, EOS-gated tag, default absent. The design and its rationale are in [the taxonomy note](./_TAXONOMY.md).
+The freestanding semantic units of Grace Commons — each fully specifiable without naming another atom. Atoms are stored flat (`library/atoms/<name>.md`); their classification is not a folder but a set of **lenses** over the Intent Graph. Overlays (regulated · security · standards) are read off the composition graph and **report usage, not essence** — a standard shows as *HIPAA via audit-trail*, an uncomposed atom as *composed by: (none yet)*, never a bare boolean. **Domain** is the one intrinsic axis: an optional, EOS-gated tag, default absent. The design and its rationale are in [the taxonomy note](./_TAXONOMY.md). An atom marked *recordless* holds no records and says so in its front matter (`recordless: true`); it is still an atom, no third kind ([the Execution Contract's Two kinds](../execution-contract.md#two-kinds)).
 
-_26 compositions (26 regulated) · 56 atoms · 92 composition→atom edges. Generated from `tools/taxonomy/reverse_index.py`; regenerate with `python3 tools/taxonomy/generate_views.py .`_
+_26 compositions (26 regulated) · 55 atoms · 92 composition→atom edges. Generated from `tools/taxonomy/reverse_index.py`; regenerate with `python3 tools/taxonomy/generate_views.py .`_
 
 ## All atoms
 
@@ -36,10 +36,9 @@ _26 compositions (26 regulated) · 56 atoms · 92 composition→atom edges. Gene
 | [Communication](./communication.idd) | — | — | — | *(none yet)* |
 | [Condition Register](./condition-register.idd) | — | — | — | *(none yet)* |
 | [Consent](./consent.idd) | — | yes (2) | — | propagate-consent-revocation-downstream, resolve-a-persons-data-rights |
-| [Contact Layer](./contact-layer.idd) | — | — | — | *(none yet)* |
 | [Credential](./credential.idd) | — | yes (5) | yes | actor-suspension, authenticated-actor, external-onboarding, login, privileged-access-provisioning |
 | [Deletion Record](./deletion-record.idd) | — | — | — | *(none yet)* |
-| [Dropped Connection](./dropped-connection.idd) | — | — | — | *(none yet)* |
+| [Dropped Connection](./dropped-connection.idd) *(recordless)* | — | — | — | *(none yet)* |
 | [Duplicate Prevention](./duplicate-prevention.idd) | — | yes (2) | — | idempotent-reservation, reserve-from-pool |
 | [Durable Intent](./durable-intent.idd) | — | yes (9) | yes | capability-backed-sharing, chain-of-custody, customer-onboarding, external-onboarding, immutable-ledger, multi-party-approval, propagate-consent-revocation-downstream, resolve-a-persons-data-rights, verified-repair |
 | [Escalation](./escalation.idd) | — | yes (9) | yes | capability-backed-sharing, chain-of-custody, customer-onboarding, external-onboarding, immutable-ledger, multi-party-approval, propagate-consent-revocation-downstream, resolve-a-persons-data-rights, verified-repair |
@@ -47,13 +46,13 @@ _26 compositions (26 regulated) · 56 atoms · 92 composition→atom edges. Gene
 | [Favorite](./favorite.idd) | — | — | — | *(none yet)* |
 | [Gift Card](./gift-card.idd) | — | — | — | *(none yet)* |
 | [Invitation](./invitation.idd) | — | yes (1) | yes | external-onboarding |
-| [Lease](./lease.idd) | — | yes (2) | — | preference-aware-notification-fanout, recoverable-invocation |
+| [Lease](./lease.idd) *(recordless)* | — | yes (2) | — | preference-aware-notification-fanout, recoverable-invocation |
 | [Legal Hold](./legal-hold.idd) | — | yes (1) | — | defensible-retention |
 | [List](./list.idd) | — | — | — | *(none yet)* |
 | [Medication Order](./medication-order.idd) | healthcare | — | — | *(none yet)* |
 | [Message Preference](./message-preference.idd) | — | yes (1) | — | preference-aware-notification-fanout |
 | [Moderation](./moderation.idd) | — | — | — | *(none yet)* |
-| [Money](./money.idd) | — | — | — | *(none yet)* |
+| [Money](./money.idd) *(recordless)* | — | — | — | *(none yet)* |
 | [Notification](./notification.idd) | — | yes (2) | — | notification-fanout, preference-aware-notification-fanout |
 | [Observation](./observation.idd) | — | — | — | *(none yet)* |
 | [Ordering](./ordering.idd) | — | — | — | *(none yet)* |
@@ -178,7 +177,6 @@ Atoms no composition yet composes. The overlays say nothing about them — an ho
 - [Comment](./comment.idd)
 - [Communication](./communication.idd)
 - [Condition Register](./condition-register.idd)
-- [Contact Layer](./contact-layer.idd)
 - [Deletion Record](./deletion-record.idd)
 - [Dropped Connection](./dropped-connection.idd)
 - [Favorite](./favorite.idd)

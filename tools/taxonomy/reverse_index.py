@@ -103,6 +103,17 @@ def frontmatter_audience(text):
     return m.group(1) if m else "common"
 
 
+def frontmatter_recordless(text):
+    """True for a recordless atom: an atom that holds no records says so once, `recordless: true` in its YAML
+    frontmatter (Execution Contract, the section titled Two kinds; unit `method: Contact Layer is a contract, and a
+    recordless atom is named`, 2026-12-06). It is still an atom, no third kind."""
+    if not text.startswith("---"):
+        return False
+    end = text.find("\n---", 3)
+    block = text[3:end] if end != -1 else ""
+    return bool(re.search(r"^recordless:\s*true\s*$", block, re.M))
+
+
 def is_nav_page(text):
     """True for a catalog/landing/nav page (not an atom spec): its frontmatter
     declares `has_children: true` or `nav_exclude: true`. Keeps the atom scan
@@ -161,7 +172,8 @@ def build_index(root):
             continue
         atom[p.stem] = {"folder": p.parent.name,
                         "domain": frontmatter_domain(text),
-                        "audience": frontmatter_audience(text)}
+                        "audience": frontmatter_audience(text),
+                        "recordless": frontmatter_recordless(text)}
 
     comps = [parse_composition(p) for p in sorted([*comps_dir.glob("*.md"), *comps_dir.glob("*.idd")])
              if p.name.lower() != "readme.md" and not p.match("*.hist.md")]
@@ -184,6 +196,7 @@ def build_index(root):
             "folder": meta["folder"],                      # current home (pre-flatten; informational)
             "domain": meta["domain"],                      # intrinsic (frontmatter), or null
             "audience": meta["audience"],                  # frontmatter: common (default) or internal
+            "recordless": meta["recordless"],              # frontmatter: `recordless: true` on an atom that holds no records
             "overlays": {
                 "regulated_by": regulated_by.get(a, []),   # composers that regulate it
                 "standards_by_composer": std_by_composer.get(a, {}),  # attribution

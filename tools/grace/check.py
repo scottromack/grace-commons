@@ -38,6 +38,14 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cites  # noqa: E402
+import layout  # noqa: E402
+
+
+def atom_form(path: Path) -> bool:
+    """An atom's page, or a contract page written in an atom's form (layout.RULE_CONTRACTS: Contact Layer, a contract
+    since 2026-12-06): the rule checks that read an atom's page read it the same, so its rules keep every check they had."""
+    return path.parent.name == "atoms" or any(path.as_posix().endswith("/" + c) or path.as_posix() == c
+                                              for c in layout.RULE_CONTRACTS)
 
 # the vocabulary's categories, derived from the grammar rather than held here:
 # check.py carried its own copy through v0.39 and recognized `cited` and
@@ -1509,7 +1517,7 @@ def scan(path: Path) -> list[Finding]:
 
     refusal_codes = {re.sub(r"\(.*", "", arm).strip() for ln in lines if ln.startswith("  refuses ")
                      for arm in ln[len("  refuses "):].split("|")}
-    exc_pairs = unstated_exceptions(rules, refusal_codes) if path.parent.name in ("atoms", "compositions") else []
+    exc_pairs = unstated_exceptions(rules, refusal_codes) if atom_form(path) or path.parent.name == "compositions" else []
     for broad, narrow in exc_pairs:
         add(broad.line, "W-unstated-exception",
             f"{broad.label} binds unconditionally beside {narrow.label}, which forbids or replaces its act "
@@ -1654,7 +1662,7 @@ def scan(path: Path) -> list[Finding]:
 
     # a knob with no default (a gate since 2026-11-29; spec-format *Defaults, not decisions*, Scott 2026-11-28): every
     # parameter an atom exposes carries a sensible overridable default; the Ledger below Status is history
-    if path.parent.name == "atoms":
+    if atom_form(path):
         status_at = next((j for j, x in enumerate(lines, start=1) if x.startswith("## Status")), len(lines) + 1)
         for k, raw in enumerate(lines, start=1):
             if k < status_at and "*Default:* none" in raw:
@@ -1663,7 +1671,7 @@ def scan(path: Path) -> list[Finding]:
 
     # an abbreviation that names no published standard (advisory until the atoms and the app pages
     # are at 0, then a gate; spec-format *Abbreviations only for named standards*, Scott 2026-11-28)
-    if path.parent.name == "atoms":
+    if atom_form(path):
         findings += abbreviation_findings(path, lines)
     return findings
 
@@ -2206,6 +2214,8 @@ def bond_findings(root: Path) -> list[Finding]:
     kinds = bond_kinds(root)
     words, types = declared_words(root)
     atoms = sorted([*(root / "library" / "atoms").glob("*.md"), *(root / "library" / "atoms").glob("*.idd")])
+    # a contract page in an atom's form states its bond needs as an atom does (Contact Layer's outcome need)
+    atoms += [root / c for c in layout.RULE_CONTRACTS if (root / c).exists()]
     titles = set()
     for p in atoms:
         fm = _FRONT_MATTER.match(p.read_text(encoding="utf-8"))
@@ -2436,7 +2446,8 @@ SHOWING_ROWS = {
 
 def copy_app_page(root: Path, path: Path, text: str) -> Path | None:
     """The app page a copy of Contact Layer stands in: the app of the copy's `.grace/` folder, or, for the library's
-    own atom, the app its Example's page map is drawn from (the first app page its Example links)."""
+    own page (a contract page since 2026-12-06), the app its Example's page map is drawn from (the first app page its
+    Example links)."""
     try:
         rel = path.resolve().relative_to(root.resolve()).parts
     except ValueError:
@@ -2445,7 +2456,7 @@ def copy_app_page(root: Path, path: Path, text: str) -> Path | None:
         app = root / "library" / "apps" / rel[rel.index(".grace") - 1] / "index.md"
         return app if app.exists() else None
     example = text.split("\n## Example", 1)
-    m = re.search(r"\]\(\.\./apps/([^/)]+)/index\.md\)", example[1]) if len(example) == 2 else None
+    m = re.search(r"\]\((?:\.\./|\./)apps/([^/)]+)/index\.md\)", example[1]) if len(example) == 2 else None
     app = root / "library" / "apps" / m.group(1) / "index.md" if m else None
     return app if app and app.exists() else None
 
@@ -2603,7 +2614,7 @@ TEXT_PAGE_CAP = re.compile(r"^Term [a-z ]*(?:cap|bound): [^.;]*\b(?:a|every|each
 TEXT_NOT_KEPT = {
     ("escalation.idd", "credential"): "the substrate validates the operator's credential (resolve 2) and the closing "
                                       "record is written under it (resolve 21); no record keeps it",
-    ("contact-layer.idd", "action"): "one of the callable actions of the page (Operation 5), never text a person "
+    ("contact-layer.md", "action"): "one of the callable actions of the page (Operation 5), never text a person "
                                      "types; the render keeps no value of it",
 }
 TEXT_NOT_NAME = re.compile(r"\b(?:duration|date|instant|count|number|quantity|amount|interval)s?$")
@@ -2683,9 +2694,12 @@ def text_input_findings(path: Path, text: str) -> list[Finding]:
 
 
 def contact_layer_copies(root: Path) -> list[Path]:
-    """The library's Contact Layer and every app's copy of it in the app's `.grace/` folder (Copy 1, Copy 2)."""
-    found = [root / "library" / "atoms" / "contact-layer.idd"]
-    for pattern in ("library/apps/*/.grace/contact-layer.idd", "demos/*/.grace/contact-layer.idd"):
+    """The library's Contact Layer and every app's copy of it in the app's `.grace/` folder (Copy 1, Copy 2). The library's
+    page is a contract page since 2026-12-06 (library/contact-layer.md); an app's copy keeps the name it was copied
+    under, either one."""
+    found = [root / "library" / "contact-layer.md"]
+    for pattern in ("library/apps/*/.grace/contact-layer.idd", "library/apps/*/.grace/contact-layer.md",
+                    "demos/*/.grace/contact-layer.idd", "demos/*/.grace/contact-layer.md"):
         found += sorted(root.glob(pattern))
     return [p for p in found if p.exists()]
 
@@ -2710,6 +2724,8 @@ def main(argv: list[str]) -> int:
         # the bonds page and the shared vocabulary are read as a pattern is (unit `bonds: the fifty`)
         paths = [root / "how" / "GRACE-lang.md", root / "library" / "bonds.md", root / "library" / "shared-vocabulary.md",
                  root / "library" / "contracts.md"]
+        # a contract page in an atom's form (Contact Layer) is read as an atom's page is
+        paths += [root / c for c in layout.RULE_CONTRACTS]
         for d in ("library/atoms", "library/compositions"):
             for p in sorted([*(root / d).glob("*.md"), *(root / d).glob("*.idd")]):
                 if p.match(HISTORY):
@@ -2733,7 +2749,7 @@ def main(argv: list[str]) -> int:
             findings += copy_findings(copy, copy.read_text(encoding="utf-8"))
             findings += showing_findings(root, copy, copy.read_text(encoding="utf-8"))
     for p in paths:
-        if p.exists() and p.parent.name == "atoms" and p.suffix == ".idd":
+        if p.exists() and atom_form(p) and (p.suffix == ".idd" or p.parent.name != "atoms"):
             findings += text_input_findings(p, p.read_text(encoding="utf-8"))
     findings.sort(key=lambda f: (str(f.path), f.line, f.code))
     for f in findings:

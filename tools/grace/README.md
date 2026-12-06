@@ -167,7 +167,7 @@ with the `line` it starts on:
 
 | Field | What it holds |
 |---|---|
-| `spec`, `name`, `title`, `kind` | The spec's path, its name as a cross-spec citation writes it (`Event Log`), its `#` title, and `atom` or `composition`. |
+| `spec`, `name`, `title`, `kind` | The spec's path, its name as a cross-spec citation writes it (`Event Log`), its `#` title, and `atom`, `composition` or, for a contract page in a pattern's form (Contact Layer, `layout.RULE_CONTRACTS`), `contract`. |
 | `source_sha256` | The sha256 of the spec's text as the reader read it: a consumer holding a document older than its page can say so. |
 | `status` | The code span on the spec's `## Status` line (`done — 2026-11-04` for Cart), or null when there is none. |
 | `summary` | The Summary section's text, its paragraphs kept. |

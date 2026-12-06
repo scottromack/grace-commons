@@ -1,6 +1,6 @@
 # Permanent pattern ids (governance.md, *Permanent ids*). Given when a pattern is admitted, never changed, never reused.
 # A rename changes a title, a file name and the path below; the id stays. No human reads an id: anything a person sees names a pattern by its name.
-# `was` is a composition's old roadmap number, kept so an old commit that says C19 still finds it. Id 3 is retired.
+# `was` is a composition's old roadmap number, kept so an old commit that says C19 still finds it. Id 3 is retired, and id 81, Contact Layer, since it became a contract page (library/contact-layer.md, 2026-12-06).
 patterns:
   - id: 1
     file: library/compositions/defensible-retention.md
@@ -183,7 +183,8 @@ patterns:
   - id: 80
     file: library/atoms/list.idd
   - id: 81
-    file: library/atoms/contact-layer.idd
+    retired: true
+    last_name: Contact Layer
   - id: 82
     file: library/atoms/profile.idd
   - id: 83

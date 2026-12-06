@@ -10,7 +10,7 @@ nav_order: 8
 
 Every atom and app in one page, small enough to keep loaded whole: what each one is, the ids it mints, and what it needs and offers, by bond kind and declared word ([Bonds](./bonds.md), [Shared vocabulary](./shared-vocabulary.md)). Read this first; open a page only for its rules. The [bond graph](./graph.md) draws the same needs and offers.
 
-56 atoms, 47 with bond lines; 2 app(s).
+55 atoms, 46 with bond lines; 2 app(s).
 
 ## Atoms
 
@@ -62,10 +62,6 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints consent id. Needs key actor id. Offers key consent id.
 
-**[Contact Layer](./atoms/contact-layer.idd)** (813 lines). Contact Layer is what a person sees and touches of an app: one page frame that every page of the app sits in, one page for each read the app answers and one for each action that acts on nothing a read shows or that is called with no session, and a message for every refusal or failure, saying what happened and what to do, in plain words; what a call that gets no answer shows is left, by an outcome bond, to an atom an app may pick, and an app that picks none declares a message of its own.
-
-- Needs outcome.
-
 **[Credential](./atoms/credential.idd)** (990 lines). Credential answers one question: *does this presented material belong to this principal, for this kind of credential?*
 
 - Mints credential id. Needs key actor id. Offers key credential id; follow-up Verify.
@@ -74,7 +70,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - No bond lines yet.
 
-**[Dropped Connection](./atoms/dropped-connection.idd)** (230 lines). Dropped Connection is what an app's render does when a person's connection drops: each call counted as having met no answer shows one message, beside the control that made the call (at the top of the main region of the page where the control is the header action) or, where the call is the page's read, at the top of the main region of the page (No answer 5), keeps what the person typed, and, where the page has a read, sends nothing more from that page until the person taps check again and the page's read answers the page's records inside the reply window, all for one showing of the page, a page shown again starting idle with the forms the app's page gives (Invariant 1.4).
+**[Dropped Connection](./atoms/dropped-connection.idd)** (231 lines). Dropped Connection is what an app's render does when a person's connection drops: each call counted as having met no answer shows one message, beside the control that made the call (at the top of the main region of the page where the control is the header action) or, where the call is the page's read, at the top of the main region of the page (No answer 5), keeps what the person typed, and, where the page has a read, sends nothing more from that page until the person taps check again and the page's read answers the page's records inside the reply window, all for one showing of the page, a page shown again starting idle with the forms the app's page gives (Invariant 1.4).
 
 - Offers outcome.
 
@@ -106,7 +102,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints invitation id. Needs key list id; key actor id; journal invitation events. Offers key invitation id; follow-up Accept.
 
-**[Lease](./atoms/lease.idd)** (561 lines). A **lease** lets one worker have a thing to itself until a set time.
+**[Lease](./atoms/lease.idd)** (562 lines). A **lease** lets one worker have a thing to itself until a set time.
 
 - Offers guard opaque.
 
@@ -130,7 +126,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - No bond lines yet.
 
-**[Money](./atoms/money.idd)** (786 lines). Money is an amount of money as a value: a whole number of a currency's smallest unit, together with the currency.
+**[Money](./atoms/money.idd)** (787 lines). Money is an amount of money as a value: a whole number of a currency's smallest unit, together with the currency.
 
 - No bond lines yet.
 

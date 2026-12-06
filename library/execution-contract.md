@@ -220,7 +220,7 @@ Atoms carrying the regulated overlay, and any atom whose examples invoke regulat
 
 An app is chosen atoms, the bond instances it declares and a little counted glue (Scott, 2026-11-22), and an app may be of any shape (2026-11-23). It is not a merged state machine and owns no records of its own: it is a **stateless flow over its atoms**, a function that, within one call of one of its actions, runs its atoms' actions in the order it states. What looks like an app's state (the answer one atom gave, the branch taken) lives on the call stack for that one call and is gone when the call returns. A state of the app's own would have no atom page, no identity model, no durability contract and no invariants, so the app keeps none: where it must remember that a sequence ran, the memory is an atom's records, read through a journal offer (the section titled Two kinds). The one state an app may carry is a derived index (the section titled App state).
 
-An atom that holds no records, such as Money, is called by the app's glue and bonds to nothing, by design.
+An atom that holds no records, such as Money, is a recordless atom (the section titled Two kinds): it is called by the app's glue and bonds to nothing, by design.
 
 A composition not yet dissolved into an app is held to every rule of this contract said of an app: its actions are app actions, its constituents are the app's atoms, and its wiring layer is the app's flow, so each label below keeps its meaning for it, no composition loses its meaning and no sweep runs.
 
@@ -368,6 +368,8 @@ The model has two kinds of runtime entity, and no third.
 | **Atom** | Persistent state machine | Yes — its own records | Its own records' only |
 | **App** | Stateless flow over atoms | No — the call stack only | No |
 
+An atom that holds no records is a recordless atom: it is still an atom, no third kind, and the app's glue calls it.
+
 Event Log is an atom, not a third kind: its offer is the journal ([`bonds.md`](./bonds.md), the section titled Journal), and an app that must remember what happened reads an atom's journal, governed by that atom's invariants. A derived index (the section titled App state) is no kind either: a rebuildable projection that owns neither state nor history. Nor is a page's view state (the section titled UI projection contract): the render's own, it holds no record and no truth. Anything truth-bearing is an atom.
 
 ---
@@ -379,6 +381,8 @@ UI = render(Q(state))
 ```
 
 The UI is a pure function of projected state. Q is the query surface — the named read queries that execute as direct effects and return typed result sets. `render` is a pure function from typed result sets to UI elements.
+
+The rulebook of `render` is [Contact Layer](./contact-layer.md), a contract of its own beside this one.
 
 Rules:
 - UI components have no direct database access. All data arrives through Q.

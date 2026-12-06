@@ -35,7 +35,7 @@ References:
   ../todo.sdd
   ../app/app.sdd
   ../../../library/apps/todo/index.md
-  ../../../library/atoms/contact-layer.idd
+  ../../../library/contact-layer.md
   ../../../library/atoms/dropped-connection.idd
 
 Depends on:

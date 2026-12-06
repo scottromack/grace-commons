@@ -78,7 +78,9 @@ def main():
       "standards) are read off the composition graph and **report usage, not essence** — a "
       "standard shows as *HIPAA via audit-trail*, an uncomposed atom as *composed by: (none yet)*, "
       "never a bare boolean. **Domain** is the one intrinsic axis: an optional, EOS-gated tag, "
-      "default absent. The design and its rationale are in [the taxonomy note](./_TAXONOMY.md).")
+      "default absent. The design and its rationale are in [the taxonomy note](./_TAXONOMY.md). An atom marked "
+      "*recordless* holds no records and says so in its front matter (`recordless: true`); it is still an atom, "
+      "no third kind ([the Execution Contract's Two kinds](../execution-contract.md#two-kinds)).")
     P("")
     P(f"_{len(comps)} compositions ({len(reg_comps)} regulated) · {len(atoms)} atoms · {edges} "
       "composition→atom edges. Generated from `tools/taxonomy/reverse_index.py`; regenerate with "
@@ -97,7 +99,8 @@ def main():
         reg = f"yes ({len(ov['regulated_by'])})" if ov["regulated_by"] else "—"
         sec = "yes" if ov["security"] else "—"
         cb = ", ".join(e["composed_by"]) if e["composed_by"] else "*(none yet)*"
-        P(f"| {link(a)} | {dom} | {reg} | {sec} | {cb} |")
+        mark = " *(recordless)*" if e.get("recordless") else ""
+        P(f"| {link(a)}{mark} | {dom} | {reg} | {sec} | {cb} |")
     P("")
 
     # ---- lens: regulated --------------------------------------------------

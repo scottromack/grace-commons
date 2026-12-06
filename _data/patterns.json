@@ -16,6 +16,7 @@
    "tla": true,
    "twins": 36
   },
+  "recordless": false,
   "regulated_by": [
    "attributed-permissions-admin",
    "audit-trail",
@@ -95,6 +96,7 @@
    "tla": true,
    "twins": 13
   },
+  "recordless": false,
   "regulated_by": [
    "execute-gated-workflow",
    "multi-party-approval"
@@ -128,6 +130,7 @@
    "tla": true,
    "twins": 12
   },
+  "recordless": false,
   "regulated_by": [
    "execute-gated-workflow",
    "multi-party-approval",
@@ -269,6 +272,7 @@
    "tla": true,
    "twins": 12
   },
+  "recordless": false,
   "regulated_by": [],
   "security": false,
   "standards": [],
@@ -290,6 +294,7 @@
    "tla": true,
    "twins": 24
   },
+  "recordless": false,
   "regulated_by": [
    "capability-backed-sharing",
    "privileged-access-provisioning"
@@ -355,6 +360,7 @@
    "tla": true,
    "twins": 16
   },
+  "recordless": false,
   "regulated_by": [
    "reserve-from-pool"
   ],
@@ -379,6 +385,7 @@
    "tla": true,
    "twins": 23
   },
+  "recordless": false,
   "regulated_by": [
    "shared-cart"
   ],
@@ -399,6 +406,7 @@
    "tla": false,
    "twins": 0
   },
+  "recordless": false,
   "regulated_by": [],
   "security": false,
   "standards": [],
@@ -449,6 +457,7 @@
    "tla": false,
    "twins": 0
   },
+  "recordless": false,
   "regulated_by": [],
   "security": false,
   "standards": [],
@@ -467,6 +476,7 @@
    "tla": true,
    "twins": 60
   },
+  "recordless": false,
   "regulated_by": [],
   "security": false,
   "standards": [],
@@ -509,6 +519,7 @@
    "tla": true,
    "twins": 24
   },
+  "recordless": false,
   "regulated_by": [],
   "security": false,
   "standards": [],
@@ -530,6 +541,7 @@
    "tla": true,
    "twins": 30
   },
+  "recordless": false,
   "regulated_by": [
    "propagate-consent-revocation-downstream",
    "resolve-a-persons-data-rights"
@@ -545,24 +557,6 @@
   ],
   "status": "done \u2014 2026-11-28",
   "title": "Consent"
- },
- "contact-layer": {
-  "audience": "common",
-  "composed_by": [],
-  "domain": null,
-  "done": true,
-  "invariants": 4,
-  "kind": "atom",
-  "models": {
-   "als": false,
-   "tla": false,
-   "twins": 0
-  },
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
-  "status": "done \u2014 2026-12-06",
-  "title": "Contact Layer"
  },
  "credential": {
   "audience": "common",
@@ -582,6 +576,7 @@
    "tla": true,
    "twins": 19
   },
+  "recordless": false,
   "regulated_by": [
    "actor-suspension",
    "authenticated-actor",
@@ -687,6 +682,7 @@
    "tla": true,
    "twins": 29
   },
+  "recordless": false,
   "regulated_by": [],
   "security": false,
   "standards": [],
@@ -705,6 +701,7 @@
    "tla": false,
    "twins": 0
   },
+  "recordless": true,
   "regulated_by": [],
   "security": false,
   "standards": [],
@@ -726,6 +723,7 @@
    "tla": true,
    "twins": 9
   },
+  "recordless": false,
   "regulated_by": [
    "idempotent-reservation",
    "reserve-from-pool"
@@ -763,6 +761,7 @@
    "tla": false,
    "twins": 0
   },
+  "recordless": false,
   "regulated_by": [
    "capability-backed-sharing",
    "chain-of-custody",
@@ -818,6 +817,7 @@
    "tla": false,
    "twins": 0
   },
+  "recordless": false,
   "regulated_by": [
    "capability-backed-sharing",
    "chain-of-custody",
@@ -869,6 +869,7 @@
    "tla": true,
    "twins": 14
   },
+  "recordless": false,
   "regulated_by": [
    "audit-trail",
    "compensable-workflow",
@@ -971,6 +972,7 @@
    "tla": true,
    "twins": 31
   },
+  "recordless": false,
   "regulated_by": [],
   "security": false,
   "standards": [],
@@ -989,6 +991,7 @@
    "tla": true,
    "twins": 28
   },
+  "recordless": false,
   "regulated_by": [],
   "security": false,
   "standards": [],
@@ -1067,6 +1070,7 @@
    "tla": true,
    "twins": 17
   },
+  "recordless": false,
   "regulated_by": [
    "external-onboarding"
   ],
@@ -1097,6 +1101,7 @@
    "tla": true,
    "twins": 15
   },
+  "recordless": true,
   "regulated_by": [
    "preference-aware-notification-fanout",
    "recoverable-invocation"
@@ -1126,6 +1131,7 @@
    "tla": true,
    "twins": 23
   },
+  "recordless": false,
   "regulated_by": [
    "defensible-retention"
   ],
@@ -1153,6 +1159,7 @@
    "tla": false,
    "twins": 0
   },
+  "recordless": false,
   "regulated_by": [],
   "security": false,
   "standards": [],
@@ -1201,6 +1208,7 @@
    "tla": true,
    "twins": 20
   },
+  "recordless": false,
   "regulated_by": [],
   "security": false,
   "standards": [],
@@ -1221,6 +1229,7 @@
    "tla": true,
    "twins": 23
   },
+  "recordless": false,
   "regulated_by": [
    "preference-aware-notification-fanout"
   ],
@@ -1243,6 +1252,7 @@
    "tla": false,
    "twins": 0
   },
+  "recordless": false,
   "regulated_by": [],
   "security": false,
   "standards": [],
@@ -1261,6 +1271,7 @@
    "tla": true,
    "twins": 34
   },
+  "recordless": true,
   "regulated_by": [],
   "security": false,
   "standards": [],
@@ -1317,6 +1328,7 @@
    "tla": true,
    "twins": 35
   },
+  "recordless": false,
   "regulated_by": [
    "notification-fanout",
    "preference-aware-notification-fanout"
@@ -1360,6 +1372,7 @@
    "tla": true,
    "twins": 17
   },
+  "recordless": false,
   "regulated_by": [],
   "security": false,
   "standards": [],
@@ -1378,6 +1391,7 @@
    "tla": false,
    "twins": 0
   },
+  "recordless": false,
   "regulated_by": [],
   "security": false,
   "standards": [],
@@ -1396,6 +1410,7 @@
    "tla": true,
    "twins": 32
   },
+  "recordless": false,
   "regulated_by": [],
   "security": false,
   "standards": [],
@@ -1417,6 +1432,7 @@
    "tla": true,
    "twins": 18
   },
+  "recordless": false,
   "regulated_by": [
    "customer-onboarding",
    "external-onboarding"
@@ -1458,6 +1474,7 @@
    "tla": true,
    "twins": 38
   },
+  "recordless": false,
   "regulated_by": [
    "actor-suspension",
    "attributed-permissions-admin",
@@ -1499,6 +1516,7 @@
    "tla": false,
    "twins": 0
   },
+  "recordless": false,
   "regulated_by": [],
   "security": false,
   "standards": [],
@@ -1573,6 +1591,7 @@
    "tla": false,
    "twins": 0
   },
+  "recordless": false,
   "regulated_by": [],
   "security": false,
   "standards": [],
@@ -1622,6 +1641,7 @@
    "tla": true,
    "twins": 19
   },
+  "recordless": false,
   "regulated_by": [
    "chain-of-custody"
   ],
@@ -1653,6 +1673,7 @@
    "tla": true,
    "twins": 17
   },
+  "recordless": false,
   "regulated_by": [
    "idempotent-reservation",
    "reserve-from-pool"
@@ -1680,6 +1701,7 @@
    "tla": true,
    "twins": 34
   },
+  "recordless": false,
   "regulated_by": [],
   "security": false,
   "standards": [],
@@ -1698,6 +1720,7 @@
    "tla": true,
    "twins": 38
   },
+  "recordless": false,
   "regulated_by": [],
   "security": false,
   "standards": [],
@@ -1743,6 +1766,7 @@
    "tla": true,
    "twins": 25
   },
+  "recordless": false,
   "regulated_by": [],
   "security": false,
   "standards": [],
@@ -1818,6 +1842,7 @@
    "tla": false,
    "twins": 0
   },
+  "recordless": false,
   "regulated_by": [],
   "security": false,
   "standards": [],
@@ -1841,6 +1866,7 @@
    "tla": true,
    "twins": 41
   },
+  "recordless": false,
   "regulated_by": [
    "audit-trail",
    "customer-onboarding",
@@ -1885,6 +1911,7 @@
    "tla": false,
    "twins": 0
   },
+  "recordless": false,
   "regulated_by": [],
   "security": false,
   "standards": [],
@@ -1907,6 +1934,7 @@
    "tla": true,
    "twins": 37
   },
+  "recordless": false,
   "regulated_by": [
    "capability-backed-sharing",
    "immutable-ledger",
@@ -1943,6 +1971,7 @@
    "tla": true,
    "twins": 31
   },
+  "recordless": false,
   "regulated_by": [
    "actor-suspension",
    "login",
@@ -2050,6 +2079,7 @@
    "tla": true,
    "twins": 23
   },
+  "recordless": false,
   "regulated_by": [
    "compensable-workflow",
    "execute-gated-workflow"
@@ -2081,6 +2111,7 @@
    "tla": true,
    "twins": 34
   },
+  "recordless": false,
   "regulated_by": [
    "notification-fanout",
    "preference-aware-notification-fanout"
@@ -2114,6 +2145,7 @@
    "tla": false,
    "twins": 0
   },
+  "recordless": false,
   "regulated_by": [
    "capability-backed-sharing",
    "chain-of-custody",
@@ -2159,6 +2191,7 @@
    "tla": false,
    "twins": 0
   },
+  "recordless": false,
   "regulated_by": [],
   "security": false,
   "standards": [],
@@ -2179,6 +2212,7 @@
    "tla": true,
    "twins": 31
   },
+  "recordless": false,
   "regulated_by": [
    "audit-trail"
   ],
@@ -2216,6 +2250,7 @@
    "tla": true,
    "twins": 29
   },
+  "recordless": false,
   "regulated_by": [
    "shared-todo"
   ],
@@ -2236,6 +2271,7 @@
    "tla": false,
    "twins": 0
   },
+  "recordless": false,
   "regulated_by": [],
   "security": false,
   "standards": [],
@@ -2277,6 +2313,7 @@
    "tla": true,
    "twins": 59
   },
+  "recordless": false,
   "regulated_by": [],
   "security": false,
   "standards": [],

@@ -101,6 +101,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "linter"))
 import check  # noqa: E402
 import cites  # noqa: E402
+import layout  # noqa: E402
 import normalize  # noqa: E402
 from lint import CONTRACT_CITE, HISTORY_FILE, PATTERN_DIRS, contract_label_set, status_token_of  # noqa: E402
 from ir_walk import history_tombstones, outline, repo_path, section_lines, split_label, walk_checks, walk_composes, walk_non_goals, walk_rules, walk_signatures, walk_tables, walk_terms  # noqa: E402
@@ -133,7 +134,8 @@ def parse(path: Path, root: Path) -> dict:
         kind = "composition" if composes else "atom"
         home = f"library/{kind}s/{path.name}"
     else:
-        kind = "atom" if Path(rel).parent.name == "atoms" else "composition"
+        # a contract page in a pattern's form (layout.RULE_CONTRACTS, Contact Layer) is read as a spec is, kind contract
+        kind = "atom" if Path(rel).parent.name == "atoms" else "contract" if rel in layout.RULE_CONTRACTS else "composition"
         home = rel
     where = outline(lines)
     spec = cites.parse(path)
@@ -263,11 +265,12 @@ def carry(doc: dict, root: Path) -> None:
 
 def specs(root: Path) -> list[Path]:
     """The specs lint.py's load_patterns loads: atoms/ and compositions/, less
-    the catalogues, the taxonomy proposal and every `.hist.md`. Found without
+    the catalogues, the taxonomy proposal and every `.hist.md`, and the contract
+    pages in a pattern's form (layout.RULE_CONTRACTS). Found without
     reading them, so a spec that cannot be read is a finding of its own."""
-    return sorted(md for d in PATTERN_DIRS for md in [*(root / d).rglob("*.md"), *(root / d).rglob("*.idd")]
-                  if md.name.lower() not in ("readme.md", "index.md", "taxonomy.md") and not md.name.startswith("_")
-                  and not md.match(HISTORY_FILE))
+    return sorted([md for d in PATTERN_DIRS for md in [*(root / d).rglob("*.md"), *(root / d).rglob("*.idd")]
+                   if md.name.lower() not in ("readme.md", "index.md", "taxonomy.md") and not md.name.startswith("_")
+                   and not md.match(HISTORY_FILE)] + [root / c for c in layout.RULE_CONTRACTS if (root / c).exists()])
 
 
 def build(root: Path) -> tuple[list[dict], list[tuple[str, int, str, str]]]:

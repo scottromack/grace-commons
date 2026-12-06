@@ -105,7 +105,9 @@
   "atoms/tenure.md": "library/atoms/tenure.idd",
   "atoms/waitlist.md": "library/atoms/waitlist.idd",
   "library/atoms/erasure-tombstone.idd": "library/atoms/deletion-record.idd",
-  "library/atoms/erasure-tombstone.hist.md": "library/atoms/deletion-record.hist.md"
+  "library/atoms/erasure-tombstone.hist.md": "library/atoms/deletion-record.hist.md",
+  "library/atoms/contact-layer.idd": "library/contact-layer.md",
+  "library/atoms/contact-layer.hist.md": "library/contact-layer.hist.md"
  },
  "deleted": {
   "requested.md": "readme.md"

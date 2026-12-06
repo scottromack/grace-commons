@@ -233,8 +233,10 @@ def pattern_names(root: Path) -> list[str]:
     key = str(root)
     if key not in _NAMES:
         names = []
-        for d in ("atoms", "compositions", "apps"):
-            for q in sorted((root / "library" / d).rglob("*")):
+        import layout  # a contract page in a pattern's form keeps its name a pattern's name (Contact Layer, 2026-12-06)
+        contracts = [root / c for c in layout.RULE_CONTRACTS]
+        for d in ("atoms", "compositions", "apps", None):
+            for q in (contracts if d is None else sorted((root / "library" / d).rglob("*"))):
                 if q.suffix in (".md", ".idd") and not q.name.endswith(".hist.md") and q.is_file():
                     m = re.search(r"^title: (.+)$", q.read_text(encoding="utf-8")[:400], re.M)
                     if m:

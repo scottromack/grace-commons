@@ -2,6 +2,7 @@
 title: Lease
 id: 43
 audience: common
+recordless: true
 ---
 
 # Lease

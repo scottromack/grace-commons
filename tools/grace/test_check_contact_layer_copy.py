@@ -49,20 +49,30 @@ class ContactLayerCopyTest(unittest.TestCase):
     def test_copies_are_found_in_an_apps_grace_folder(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            (root / "library" / "atoms").mkdir(parents=True)
-            (root / "library" / "atoms" / "contact-layer.idd").write_text(GOOD, encoding="utf-8")
+            (root / "library").mkdir(parents=True)
+            (root / "library" / "contact-layer.md").write_text(GOOD, encoding="utf-8")
             (root / "library" / "apps" / "todo" / ".grace").mkdir(parents=True)
             (root / "library" / "apps" / "todo" / ".grace" / "contact-layer.idd").write_text(GOOD, encoding="utf-8")
             names = [p.relative_to(root).as_posix() for p in check.contact_layer_copies(root)]
-            self.assertEqual(names, ["library/atoms/contact-layer.idd", "library/apps/todo/.grace/contact-layer.idd"])
+            self.assertEqual(names, ["library/contact-layer.md", "library/apps/todo/.grace/contact-layer.idd"])
 
-    def test_the_library_atom_holds_its_own_table(self):
+    def test_the_library_page_holds_its_own_table(self):
+        # a contract page since 2026-12-06 (unit `method: Contact Layer is a contract, and a recordless atom is named`)
         root = Path(HERE).parents[1]
-        atom = root / "library" / "atoms" / "contact-layer.idd"
+        atom = root / "library" / "contact-layer.md"
         self.assertEqual(check.copy_findings(atom, atom.read_text(encoding="utf-8")), [])
 
     def test_it_gates(self):
         self.assertNotIn("C-copy-message", check.ADVISORY)
+
+    def test_the_contract_page_is_read_in_an_atoms_form(self):
+        # unit `method: Contact Layer is a contract, and a recordless atom is named` (2026-12-06): the rule checks that
+        # read an atom's page read Contact Layer's, and no other page outside atoms/
+        root = Path(HERE).parents[1]
+        self.assertTrue(check.atom_form(root / "library" / "contact-layer.md"))
+        self.assertTrue(check.atom_form(root / "library" / "atoms" / "task.idd"))
+        self.assertFalse(check.atom_form(root / "library" / "bonds.md"))
+        self.assertFalse(check.atom_form(root / "library" / "compositions" / "login.md"))
 
 
 SHOWING = """| Event | Outcome | Rules |
@@ -134,9 +144,9 @@ class ShowingTableTest(unittest.TestCase):
         self.assertEqual(len(found), 1)
         self.assertIn("rename list", found[0])
 
-    def test_the_library_atom_puts_every_action_of_its_example_app_under_a_row(self):
+    def test_the_library_page_puts_every_action_of_its_example_app_under_a_row(self):
         root = Path(HERE).parents[1]
-        atom = root / "library" / "atoms" / "contact-layer.idd"
+        atom = root / "library" / "contact-layer.md"
         text = atom.read_text(encoding="utf-8")
         self.assertEqual(check.copy_app_page(root, atom, text), root / "library" / "apps" / "shared-todo" / "index.md")
         self.assertEqual(check.showing_findings(root, atom, text), [])

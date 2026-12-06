@@ -225,6 +225,7 @@ def main():
         cards[a] = {
             "title": frontmatter_title(text, a), "kind": "atom",
             "audience": e["audience"],
+            "recordless": e["recordless"],
             "status": status_token(text),
             "done": is_done(status_token(text)),
             "invariants": invariant_count(text),

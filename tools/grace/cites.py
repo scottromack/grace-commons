@@ -590,7 +590,9 @@ def specs_with_rules(root: Path, paths: list[Path] | None) -> list[Spec]:
     if paths:
         candidates = paths
     else:
+        import layout  # a contract page in a pattern's form is read as a spec, beside the atoms (Contact Layer)
         candidates = [root / GRAMMAR_PATH, root / CONTRACT_PATH] + sorted([*root.glob("library/atoms/*.md"), *root.glob("library/atoms/*.idd")]) + \
+                     [root / c for c in layout.RULE_CONTRACTS] + \
                      sorted([*root.glob("library/compositions/*.md"), *root.glob("library/compositions/*.idd")])
     out = []
     for p in candidates:

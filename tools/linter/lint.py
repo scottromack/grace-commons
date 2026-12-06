@@ -357,6 +357,17 @@ class Pattern:
     done: bool
 
 
+def rule_contracts(root: Path) -> list[Path]:
+    """The contract pages written in a pattern's form (tools/grace/layout.py RULE_CONTRACTS: Contact Layer, a contract
+    since 2026-12-06), each that exists under `root`. The page checks read each as they read a pattern's page; no
+    atom count, model check or catalogue counts it, since none reads a page outside atoms/ and compositions/."""
+    grace = str(Path(__file__).resolve().parents[1] / "grace")
+    if grace not in sys.path:
+        sys.path.insert(0, grace)
+    import layout
+    return [root / c for c in layout.RULE_CONTRACTS if (root / c).exists()]
+
+
 def load_patterns(root: Path) -> dict[Path, Pattern]:
     out: dict[Path, Pattern] = {}
     for d in PATTERN_DIRS:
@@ -374,6 +385,10 @@ def load_patterns(root: Path) -> dict[Path, Pattern]:
                 invariant_count=len(invariant_numbers(text)),
                 done=is_done(status_token_of(text)[0]),
             )
+    for md in rule_contracts(root):
+        text = md.read_text(encoding="utf-8")
+        out[md] = Pattern(path=md, text=text, invariant_count=len(invariant_numbers(text)),
+                          done=is_done(status_token_of(text)[0]))
     return out
 
 
@@ -4286,11 +4301,12 @@ def main(argv: list[str]) -> int:
 
     n_atoms = sum(1 for p in patterns.values() if "/atoms/" in p.path.as_posix())
     n_comps = sum(1 for p in patterns.values() if "/compositions/" in p.path.as_posix())
+    n_contracts = len(patterns) - n_atoms - n_comps
     tail = f"{len(gating)} finding(s)"
     if advisory:
         tail += f" + {len(advisory)} advisory (non-gating)"
-    print(f"\n— scanned {len(patterns)} patterns "
-          f"({n_atoms} atoms, {n_comps} compositions); "
+    print(f"\n— scanned {n_atoms + n_comps} patterns "
+          f"({n_atoms} atoms, {n_comps} compositions) and {n_contracts} contract page(s) in a pattern's form; "
           f"{tail}.", file=sys.stderr)
     return 1 if gating else 0
 
