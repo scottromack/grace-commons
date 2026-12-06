@@ -126,6 +126,10 @@ Deleted: Non-goal 8. Dropped Connection Non-goal 3 owns it.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-06 — Final Critique 50, a delta round, frozen at ed8480ef — foundational count 3, not clean
+  - foundational: 2026-12-06 — Final Critique 50 — Operation 22 asks the person's confirmation of a warning before each call and Operation 89 called a resent form's action again, so one build ran a confirmed delete on a resend and another showed the confirm step and called nothing; cured in Operation 89, Check 88 and Term resent form, the person's yes to the browser's ask standing for the confirmation, as Scott's ruling (2026-12-05 8:46 PM Central, "a") accepted
+  - foundational: 2026-12-06 — Final Critique 50 — nothing in the address a success sends the browser to named a done notice or an undo offer the success shows, so one build showed them again on every drawing at that address, a typed visit included, and another showed them once; cured in Operation 86, Operation 87 and Check 83, the address naming them
+  - foundational: 2026-12-06 — Final Critique 50 — Term link values gave a typed address no values, so one build read the values of a typed or pasted address and another read none, which loses an emailed link's values; cured in the Term
 - 2026-12-05 — Final Critique 49, a delta round, frozen at 0c2d2241 — foundational count 3, not clean
   - foundational: 2026-12-05 — Final Critique 49 — rows of the showing table, which Page map 24 obliges, set aside no superseded answer, left call or ended showing, so one build showed a stale refusal over a newer read and another showed nothing; cured in the rows
   - foundational: 2026-12-05 — Final Critique 49 — no row names a read's success, so one gate under Copy 18 flagged every app that has a read and another passed it; cured by setting reads aside
