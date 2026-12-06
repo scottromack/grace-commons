@@ -40,7 +40,7 @@ The atom keeps no records. What it keeps is the view state of the page the rende
 
   Term reply window: of a call that left the page, the time the render waits for the call's answer before it counts the call as having met no answer; a call that could not leave the page meets no answer at once, and the render waits no reply window for it; the render measures the window, and takes the instant the page takes an answer in, on the clock the deployment keeps (Execution Contract Logic confinement 7), from the instant the call left the page; a call whose answer the page took in by the window's end is counted as having met no answer at no instant, a call of the page's read whose window ends after a call of the page's read made later than it has answered the page's records inside that call's window is counted as having met no answer at no instant too, and every other call is counted as having met no answer at the one instant its window ends, or at the instant a call that could not leave the page is made, and at no instant after, except that where the render runs no instant at the window's end, the window's end stands as the instant the call met no answer and the render counts the call at the render's first instant after it; the window of a call goes with the showing the call was made in (Contact Layer Term showing), so a call whose window does not end before that showing ends, one whose window ends at the instant that showing ends among them, is counted as having met no answer at no instant; an answer is inside the window where the page has taken it in by the window's end; a showing of a page has at most one action's call out at a time (Contact Layer Invariant 4.1), so no two actions of one page are counted as having met no answer at one instant; two or more reads of one page counted as having met no answer at one instant are one counting for No answer 5, which reads the page's message as the page held it before that instant and shows one message at the top for them. *Default:* 10 seconds; the app's setting changes it.
 
-  Term no answer message: the message the render shows for one call that met no answer, beside the control that made the call, or at the top of the main region of the page where the call is the page's read or the control is the header action (Contact Layer Term header action): what happened, then what to do, and the check again control where the page has a read; its words are the no answer row of the message table of the app's copy of Contact Layer, which the copy words, and on a page that has no read the render leaves out of the message the words of the row that name the check again control (Contact Layer Term message table); a message is its call's (the one message No answer 5 shows for two or more reads counted as having met no answer at one instant is those reads' together, Term reply window), and goes when, on a page that has no read, a later call from the same control answers or meets no answer (No answer 12), or when the page's read answers the page's records inside the reply window (Unconfirmed 3), or when the showing the message stands in ends (Invariant 1.4).
+  Term no answer message: the message the render shows for one call that met no answer, beside the control that made the call, or at the top of the main region of the page where the call is the page's read or the control is the header action (Contact Layer Term header action): what happened, then what to do, and the check again control where the page has a read; its words are the no answer row of the message table of the app's copy of Contact Layer, which the copy words (Contact Layer Term message table); a message is its call's (the one message No answer 5 shows for two or more reads counted as having met no answer at one instant is those reads' together, Term reply window).
 
   Term check again control: the control a no answer message carries on a page that has a read, one in each message, which calls [Check Again] with the path of the page that holds it; its words stand in the no answer row of the message table of the app's copy of Contact Layer (Contact Layer Term message table).
 
@@ -79,8 +79,6 @@ The atom keeps no records. What it keeps is the view state of the page the rende
 ## What people do
 
 ### Check Again
-
-The person taps the check again control on a page that has a read.
 
 Kind: Operation
 
@@ -175,9 +173,9 @@ Check 11: The render MUST NOT carry into a showing of a page a no answer message
 
 ### Vocabulary
 
-#### Page
+Term page: one screen of an app's render, at one path of the app's page map (Contact Layer Term screen) — a [Page].
 
-One screen of an app's render, at one path of the app's page map.
+#### Page
 
 Kind:       Type
 Projection: page
