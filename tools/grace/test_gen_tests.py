@@ -96,25 +96,25 @@ def event_log_cases() -> list[str]:
     page = built_page.page("event-log")   # Event Log as its demo was built from it, the pin event-log.sdd names
     src, stops = GT.gen(page, pretest(page), ["Append", "Read Event"])
     out = []
-    if any(re.search(r"case row (18[6-9]|190|31[12])\b", s) for s in stops):
+    if any(re.search(r"case row (17[0-4]|279|280)\b", s) for s in stops):
         out.append(f"event log: a case row of Append or Read Event stops: {[s for s in stops if 'case row' in s]}")
-    for want in ('test("case row 186: [Append]', 'test("case row 187: [Append]', 'test("case row 188: [Append]',
-                 'test("case row 189.1: [Append]', 'test("case row 189.2: [Append]', 'test("case row 311: [Read Event]',
-                 'test("case row 312.5: [Read Event]'):
+    for want in ('test("case row 170: [Append]', 'test("case row 171: [Append]', 'test("case row 172: [Append]',
+                 'test("case row 173.1: [Append]', 'test("case row 173.2: [Append]', 'test("case row 279: [Read Event]',
+                 'test("case row 280.5: [Read Event]'):
         if want not in src:
             out.append(f"event log: missing {want}")
     if 'tag: "appended", value: { eventId: recs[0].eventId, sequenceNumber: recs[0].sequenceNumber }' not in src \
             or '.nextSequenceNumber > (inj.eventLogStreams.find' not in src:
-        out.append("event log: row 186 does not assert the carried answer or the stream's row rising")
+        out.append("event log: row 170 does not assert the carried answer or the stream's row rising")
     if 'tag: "event", value: { stream: [108, 101, 100, 103, 101, 114]' not in src or 'readEvent(rt, inj, "e9")' not in src:
-        out.append("event log: row 311 answers no whole event of the supplied stream, or row 312 has no unknown id")
+        out.append("event log: row 279 answers no whole event of the supplied stream, or row 280 has no unknown id")
     rsrc, rstops = GT.gen(page, pretest(page), ["Read"])
-    if any(re.search(r"case row 26[3-6]\b", s) for s in rstops):
+    if any(re.search(r"case row (23[7-9]|240)\b", s) for s in rstops):
         out.append(f"event log: a case row of Read stops: {[s for s in rstops if 'case row' in s]}")
     if 'read(rt, inj, {"sequenceRange": [-1, 5]})), "left:invalidQuery"' not in rsrc \
             or 'read(rt, inj, {"sequenceRange": [1, 1]})), "right"' not in rsrc:
         out.append("event log: Read's query witnesses are not the page's examples")
-    if 'test("case row 264: [Read]' not in rsrc or 'test("case row 265: [Read]' not in rsrc \
+    if 'test("case row 238: [Read]' not in rsrc or 'test("case row 239: [Read]' not in rsrc \
             or "assert.deepEqual(r.value.answer, []);" not in rsrc:
         out.append("event log: Read's matching and empty rows are missing")
     asrc, astops = GT.gen(page, pretest(page))

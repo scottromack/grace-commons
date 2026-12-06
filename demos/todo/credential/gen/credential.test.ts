@@ -459,6 +459,28 @@ test("Execution Contract Input 3 does not fire: [Revoke] answers right", async (
   assert.equal(outcome(await revoke(rt, inj, "c1", "a revoked by ref", "a reason")), "right");
 });
 
+test("case row 260: [Rotate] no credential carries the credential id answers [Not Known]", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedCredentialId: "c4", credentials: [
+      { credentialId: "c1", principalRef: "a principal reference c1", credentialType: "a credential type c1", verifier: "a verifier", status: { tag: "active" }, registeredAt: "2026-11-20T09:00:00Z", expiresAt: { tag: "none" }, rotatedAt: { tag: "none" }, successorCredentialId: { tag: "none" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
+      { credentialId: "c2", principalRef: "a principal reference c2", credentialType: "a credential type c2", verifier: "a verifier", status: { tag: "active" }, registeredAt: "2026-11-20T09:00:00Z", expiresAt: { tag: "none" }, rotatedAt: { tag: "none" }, successorCredentialId: { tag: "none" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
+      { credentialId: "c3", principalRef: "a principal reference c3", credentialType: "a credential type c3", verifier: "a verifier", status: { tag: "active" }, registeredAt: "2026-11-20T09:00:00Z", expiresAt: { tag: "none" }, rotatedAt: { tag: "none" }, successorCredentialId: { tag: "none" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } }], derivationFunction: { tag: "derived" }, checkFunction: (_v: unknown) => ({ tag: "match" }), derivedVerifier: "a derived verifier" };
+  const me: any = undefined;
+  const r: any = await rotate(rt, inj, "c9", "a new credential material", "2026-12-31T09:00:00Z");
+  assert.equal(outcome(r), "left:notKnown");
+  // a refusal is Either's left, which carries no writes: the Effect's none holds by form
+});
+
+test("case row 260: [Revoke] no credential carries the credential id answers [Not Known]", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedCredentialId: "c4", credentials: [
+      { credentialId: "c1", principalRef: "a principal reference c1", credentialType: "a credential type c1", verifier: "a verifier", status: { tag: "active" }, registeredAt: "2026-11-20T09:00:00Z", expiresAt: { tag: "none" }, rotatedAt: { tag: "none" }, successorCredentialId: { tag: "none" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
+      { credentialId: "c2", principalRef: "a principal reference c2", credentialType: "a credential type c2", verifier: "a verifier", status: { tag: "active" }, registeredAt: "2026-11-20T09:00:00Z", expiresAt: { tag: "none" }, rotatedAt: { tag: "none" }, successorCredentialId: { tag: "none" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
+      { credentialId: "c3", principalRef: "a principal reference c3", credentialType: "a credential type c3", verifier: "a verifier", status: { tag: "active" }, registeredAt: "2026-11-20T09:00:00Z", expiresAt: { tag: "none" }, rotatedAt: { tag: "none" }, successorCredentialId: { tag: "none" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } }], derivationFunction: { tag: "derived" }, checkFunction: (_v: unknown) => ({ tag: "match" }), derivedVerifier: "a derived verifier" };
+  const me: any = undefined;
+  const r: any = await revoke(rt, inj, "c9", "a revoked by ref", "a reason");
+  assert.equal(outcome(r), "left:notKnown");
+  // a refusal is Either's left, which carries no writes: the Effect's none holds by form
+});
+
 
 // -- the property harness: seeded call sequences over an applied store (gen_checks.py) --
 const present = (v: any) => v !== undefined && v !== null && !(typeof v === "object" && v.tag === "none");

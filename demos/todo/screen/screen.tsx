@@ -38,7 +38,7 @@ const ui = {
   cardTitle: "leading-none font-semibold",
   cardDescription: "text-muted-foreground text-sm",
   cardContent: "px-6",
-  // a menu's panel, from a details' summary (DropdownMenu's look, opened with no script)
+  // a menu's panel, from a details' summary (DropdownMenu's look, opened by the details element)
   menu: "absolute right-0 top-full z-10 mt-1 grid min-w-40 gap-0.5 rounded-md border bg-card p-1 text-card-foreground shadow-md",
   menuItem: "flex w-full items-center rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent focus-visible:bg-accent cursor-pointer text-left",
   // the X where the device hovers: shown while its row is hovered or holds focus (Tailwind's group-hover is itself
@@ -63,7 +63,7 @@ const SAID: Record<string, string> = {
   invalidRequest: "That was not done. Try again.",
   stateUnavailable: "That could not be read just now. Try again in a moment.",
   storageFailure: "That was not saved. Try again in a moment.",
-  noAnswer: "No connection. That was not saved.",
+  noAnswer: "No connection. That may not have gone through. Your words are still here.",
 };
 const said = (tag: string | undefined) => (tag ? SAID[tag] ?? "That was not done. Try again." : undefined);
 const refusalOf = (o: Outcome) => (o.tag === "left" ? o.value.tag : o.tag === "noAnswer" ? "noAnswer" : undefined);
@@ -97,7 +97,14 @@ const Icon = {
   eye: () => <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>,
 };
 
-function Page({ title, scripts = true, children }: { title: string; scripts?: boolean; children: Child }) {
+/** The words a page shows where its script does not run, and nothing else (Contact Layer Term script notice, Operation
+ *  90; Scott, 2026-12-06 8:21 AM Central: JavaScript is required). */
+export const SCRIPT_NOTICE = "Javascript Required";
+
+/** The layout every page and the not-found screen sit in (Scott, 2026-12-06 11:45 AM Central: the notice belongs in the
+ *  root template). Where script does not run, the browser reads the `noscript` parts: one style that hides every part of
+ *  the body but the notice, and the notice, one `p`. Where script runs it reads neither. */
+function Page({ title, children }: { title: string; children: Child }) {
   return (
     <html lang="en">
       <head>
@@ -109,11 +116,15 @@ function Page({ title, scripts = true, children }: { title: string; scripts?: bo
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/icon-192.png" />
         <link rel="stylesheet" href="/screen.css" />
-        {scripts ? <script src="/fixi.js" defer></script> : ""}
-        {scripts ? <script src="/paxi.js" defer></script> : ""}
+        <noscript><style dangerouslySetInnerHTML={{ __html: "body > :not(noscript) { display: none !important; }" }} /></noscript>
+        <script src="/fixi.js" defer></script>
+        <script src="/paxi.js" defer></script>
         <script src="/guard.js" defer></script>
       </head>
-      <body class="min-h-dvh bg-background text-foreground antialiased">{children}</body>
+      <body class="min-h-dvh bg-background text-foreground antialiased">
+        <noscript><p id="script-notice" class="grid min-h-dvh place-items-center p-4 text-lg font-semibold">{SCRIPT_NOTICE}</p></noscript>
+        {children}
+      </body>
     </html>
   );
 }
@@ -140,9 +151,8 @@ function AuthCard({ id, title, line, children, below }: { id: string; title: str
 }
 
 /** A password field with its show/hide eye (G's review, Scott 2026-12-04 12:53 PM Central: the eye replaces a confirm
- *  field). The eye is the page script's: with no script it stays hidden and the field works as any password field. A
- *  refusal of the password itself (password-too-short, App answer 22, 23) is said beside the field, under it, and the
- *  field names it as its description. */
+ *  field), which the page script works. A refusal of the password itself (password-too-short, App answer 22, 23) is said
+ *  beside the field, under it, and the field names it as its description. */
 function PasswordField({ id, name, autocomplete, autofocus, label = "Password", message }:
   { id: string; name: string; autocomplete: string; autofocus?: boolean; label?: string; message?: string }) {
   return (
@@ -151,7 +161,7 @@ function PasswordField({ id, name, autocomplete, autofocus, label = "Password", 
       <span class="relative block">
         <input id={id} name={name} type="password" class={`${ui.input} pr-11`} autocomplete={autocomplete} autofocus={autofocus} value=""
                aria-invalid={message ? "true" : undefined} aria-describedby={message ? `${id}-said` : undefined} />
-        <button type="button" id={`${id}-eye`} data-eye={id} hidden aria-pressed="false" aria-label="Show password"
+        <button type="button" id={`${id}-eye`} data-eye={id} aria-pressed="false" aria-label="Show password"
                 class={`${ui.button} ${ui.ghost} absolute inset-y-0 right-0 h-9 px-3 text-muted-foreground`}>{Icon.eye()}</button>
       </span>
       {message ? <span id={`${id}-said`} role="status" class="text-sm text-destructive">{message}</span> : ""}
@@ -171,8 +181,8 @@ const Said = ({ id, text, good }: { id: string; text?: string; good?: boolean })
   <p id={id} role="status" class={`text-sm ${text ? (good ? "text-muted-foreground" : "text-destructive") : "sr-only"}`}>{text ?? ""}</p>
 );
 
-/** The form of a signed-out page: plain post with no script; with script, fixi swaps the card's answer in, and a
- *  success the page leaves says where to go (FX-Location, which the guard follows). */
+/** The form of a signed-out page: fixi posts it and swaps the card's answer in, and a success the page leaves says where
+ *  to go (FX-Location, which the guard follows). */
 const authForm = (action: string, card: string) =>
   ({ method: "post", action, "fx-action": action, "fx-method": "post", "fx-target": `#${card}`, "fx-swap": "outerHTML", novalidate: true, class: "grid gap-4" });
 
@@ -238,15 +248,16 @@ type Link = { actorId: string; token: string; email: string };
 
 /** What a reply shows besides the reads (screen.sdd): which list's name is being changed, which task is being
  *  edited, which list's delete asks first, the task a delete just removed (its "Task removed." and Undo), the control
- *  that takes focus, and a refusal's words on the list that met it. The request says it (with no script, the redirect
- *  after the post); the server keeps nothing between requests, and no clock. */
+ *  that takes focus, and a refusal's words on the list that met it. The request says it (the page's own request for a
+ *  piece, or the page's address, which draws the page the same, Contact Layer Operation 87); the server keeps nothing
+ *  between requests, and no clock. */
 type Shown = { rename?: string; edit?: string; confirm?: string; removed?: string; focus?: string; said?: string; on?: string };
 const shown = (c: Context): Shown => {
   const q = (k: string) => c.req.query(k) || undefined;
   return { rename: q("rename"), edit: q("edit"), confirm: q("confirm"), removed: q("removed"), focus: q("focus"), said: q("said"), on: q("on") };
 };
-/** The fragment a page loaded with no script opens at: none where the page marks a control autofocus, since a browser
- *  skips autofocus on a page whose address names a fragment (HTML, the autofocus candidates' flush). */
+/** The fragment a page loaded whole at a piece's address opens at: none where the page marks a control autofocus, since
+ *  a browser skips autofocus on a page whose address names a fragment (HTML, the autofocus candidates' flush). */
 const at = (s: Shown, hash: string) => (s.focus || s.removed || s.rename || s.edit || s.confirm ? "" : hash);
 const query = (s: Shown) => {
   const p = new URLSearchParams(Object.entries(s).filter(([, v]) => v) as [string, string][]).toString();
@@ -364,7 +375,7 @@ function Ring({ done, total }: { done: number; total: number }) {
 
 /** A task's row (its id, and its checkbox's and X's, built from its task id: the island rule): a checkbox, the task's
  *  words and its note, an X. The words are the way to edit the task (sketch-todo-1.0.md: "clicking the text edits it and
- *  its note"): a link with no script, a redraw of the card with it. */
+ *  its note"): a redraw of the card, and a plain link to the page's address of it. */
 function TaskRow({ t, listId, focus }: { t: any; listId: string; focus: boolean }) {
   const done = t.state.tag === "done";
   const verb = done ? "reopen" : "complete";
@@ -495,7 +506,8 @@ export function screen(s: Screen) {
   const html = async (c: Context, node: any, status = 200) =>
     c.html(stripWhy("<!doctype html>" + (await node).toString()), status as any);
   const piece = async (c: Context, node: any) => c.html(stripWhy((await node).toString()));
-  /** Where a success sends a page: a redirect with no script; with script, FX-Location, which the guard follows. */
+  /** Where a success that shows another page sends the browser, to that page's own address (Contact Layer Operation
+   *  86): FX-Location for the page's own request, which the guard follows; a redirect for a plain post (sign out). */
   const go = (c: Context, to: string) => (fx(c) ? c.body(null, 204, { "FX-Location": to }) : c.redirect(to, 303));
   const sessionOf = (c: Context) => getCookie(c, COOKIE) ?? null;
   const signIn = (c: Context, issued: any) =>
@@ -525,8 +537,7 @@ export function screen(s: Screen) {
       message = refusalOf(out) === "failedVerification" ? "Wrong email or password." : said(refusalOf(out));
     }
     // after a refusal the email stays and the password blanks (Scott, 2026-12-04)
-    const card = <Gateway email={email} message={message} next={next} />;
-    return fx(c) ? piece(c, card) : html(c, <Page title="Sign in · Todo">{card}</Page>);
+    return piece(c, <Gateway email={email} message={message} next={next} />);
   });
 
   for (const kind of ["signup", "reset"] as const) {
@@ -545,7 +556,7 @@ export function screen(s: Screen) {
         } else card = <RequestLink kind={kind} email={email}
                                    message={refusalOf(out) === "invalidEmail" ? "Enter an email address, like name@example.com." : said(refusalOf(out))} />;
       }
-      return fx(c) ? piece(c, card) : html(c, <Page title={title}>{card}</Page>);
+      return piece(c, card);
     });
     const finishTitle = kind === "signup" ? "Set your password · Todo" : "Choose a new password · Todo";
     app.get(`/${kind}/finish`, (c) => {
@@ -576,7 +587,7 @@ export function screen(s: Screen) {
           : refusalOf(out) === "failedVerification" || refusalOf(out) === "notKnown"
           ? <SetPassword kind={kind} link={link} expired /> : <SetPassword kind={kind} link={link} message={said(refusalOf(out))} />;
       }
-      return fx(c) ? piece(c, card) : html(c, <Page title={finishTitle}>{card}</Page>);
+      return piece(c, card);
     });
   }
 
@@ -622,6 +633,14 @@ export function screen(s: Screen) {
     if (!session) return signedOut(c);
     return card(c, session, c.req.param("listId"), shown(c));
   });
+  /** A call's reply on the main page: the piece it drew again, the list's card read again, or the lists piece where the
+   *  list is gone or not the caller's (drawn again in place, so no address is sent, Contact Layer Operation 86). */
+  const cardPiece = async (c: Context, session: string, listId: string, show: Shown) => {
+    const out = await act(s.store, s.deps(), "read my lists", session, {});
+    if (refusalOf(out) === "invalid") return signedOut(c);
+    const l = (answerOf(out) ?? []).find((x: ListMeta) => x.listId === listId);
+    return piece(c, l ? listCard(s, session, l, show) : listsPiece(s, session, { said: "invalidListId", on: "lists" }));
+  };
 
   // make list: a blank name takes the next free letter; the new list's add field takes focus
   app.post("/lists", async (c) => {
@@ -632,8 +651,7 @@ export function screen(s: Screen) {
     const out = await act(s.store, s.deps(), "make list", session, { name });
     if (refusalOf(out) === "invalid") return signedOut(c);
     const show: Shown = out.tag === "right" ? { focus: `add-${answerOf(out)}` } : { said: refusalOf(out), on: "lists" };
-    if (fx(c)) return piece(c, listsPiece(s, session, show));
-    return c.redirect(`/lists${query(show)}`, 303);
+    return piece(c, listsPiece(s, session, show));
   });
 
   // rename list: a blank name takes the next free letter, as a new list's does
@@ -646,7 +664,7 @@ export function screen(s: Screen) {
     if (!name) name = nextFreeName(mine.filter((l) => l.listId !== listId).map((l) => l.name));
     const out = await act(s.store, s.deps(), "rename list", session, { "list id": listId, name });
     if (refusalOf(out) === "invalid") return signedOut(c);
-    return card(c, session, listId, out.tag === "right" ? {} : { rename: listId, said: refusalOf(out), on: listId });
+    return cardPiece(c, session, listId, out.tag === "right" ? {} : { rename: listId, said: refusalOf(out), on: listId });
   });
 
   // delete list, from its confirm: the lists piece read again
@@ -655,8 +673,7 @@ export function screen(s: Screen) {
     if (!session) return signedOut(c);
     const out = await act(s.store, s.deps(), "delete list", session, { "list id": c.req.param("listId") });
     if (refusalOf(out) === "invalid") return signedOut(c);
-    const show: Shown = out.tag === "right" ? {} : { said: refusalOf(out), on: "lists" };
-    return fx(c) ? piece(c, listsPiece(s, session, show)) : c.redirect(`/lists${query(show)}`, 303);
+    return piece(c, listsPiece(s, session, out.tag === "right" ? {} : { said: refusalOf(out), on: "lists" }));
   });
 
   // a task's change, then the list's card read again: the reply shows only what the commit made (pessimistic). A
@@ -673,7 +690,7 @@ export function screen(s: Screen) {
       if (tag === "invalid") return signedOut(c);
       const show: Shown = tag ? { said: tag, on: listId, ...(action === "edit task" ? { edit: c.req.param("taskId") } : {}) }
         : after?.(c) ?? (action === "add task" ? { focus: `add-${listId}` } : {});
-      return card(c, session, listId, show);
+      return cardPiece(c, session, listId, show);
     });
   const task = (c: Context) => ({ "task id": c.req.param("taskId") });
   change("/lists/:listId/tasks", "add task", (_c, f) => ({ description: str(f, "description") }), (c) => c.req.param("listId"));

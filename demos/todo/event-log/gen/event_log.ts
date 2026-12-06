@@ -5,7 +5,7 @@
  */
 
 /**
- * One event (Term records: event — one recorded fact, carrying event id, stream, sequence number, recording instant and data; the log carries log name and the next sequence number of each stream.)
+ * One event (Term records: event — one recorded fact, carrying event id, stream, sequence number, recording instant and data; the log carries log name and the next sequence number of each stream)
  */
 export interface Event {
   readonly stream: ReadonlyArray<number>;

@@ -3,12 +3,12 @@
 // one where it fires and one where it does not, each named by the rule it tests, then one test for
 // each world of each case-table row (tools/grace/gen_cases.py), named by the row's line, then a property test
 // for each Check over seeded call sequences (tools/grace/gen_checks.py).
-// no test of its own, line 161: any call, its read of the assignment records fails answers `state-unavailable`; its clauses are the guards' (Execution Contract Read 1, Execution Contract Read 3)
-// not the service's: line 163: the journal refuses the append of Operation 40 or Operation 53 answers [Storage Failure], the runtime's arm (Execution Contract Database 1, Execution Contract Constituent failure 1)
-// not the service's: line 233: database refuses the write answers [Storage Failure], the runtime's arm (Operation 7)
-// not the service's: line 276: database refuses the write answers [Storage Failure], the runtime's arm (Operation 13)
-// not the service's: line 306: the task has an active assignment, the database refuses the write answers [Storage Failure], the runtime's arm (Execution Contract Read 4, Execution Contract Database 1)
-// not the service's: line 349: either write refused answers [Storage Failure], the runtime's arm (Operation 22)
+// no test of its own, line 141: any call, its read of the assignment records fails answers `state-unavailable`; its clauses are the guards' (Execution Contract Read 1, Execution Contract Read 3)
+// not the service's: line 143: the journal refuses the append of Operation 40 or Operation 53 answers [Storage Failure], the runtime's arm (Execution Contract Database 1, Execution Contract Constituent failure 1)
+// not the service's: line 203: database refuses the write answers [Storage Failure], the runtime's arm (Operation 7)
+// not the service's: line 242: database refuses the write answers [Storage Failure], the runtime's arm (Operation 13)
+// not the service's: line 270: the task has an active assignment, the database refuses the write answers [Storage Failure], the runtime's arm (Execution Contract Read 4, Execution Contract Database 1)
+// not the service's: line 309: either write refused answers [Storage Failure], the runtime's arm (Operation 22)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { activeFor, assign, historyFor, readAssignment, reassign, recall, recallForTask } from "./assignment_service.js";
@@ -225,7 +225,7 @@ test("Execution Contract Input 3 does not fire: [Reassign] answers right", async
   assert.equal(outcome(await reassign(rt, inj, "a1", "a new assignee ref")), "right");
 });
 
-test("case row 160: [Recall] id names nothing answers [Not Known]", async () => {
+test("case row 140: [Recall] id names nothing answers [Not Known]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAssignmentId: "a4", assignments: [
       { taskRef: "a task reference a1", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a1" },
       { taskRef: "a task reference a2", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a2" },
@@ -236,7 +236,7 @@ test("case row 160: [Recall] id names nothing answers [Not Known]", async () => 
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 160: [Reassign] id names nothing answers [Not Known]", async () => {
+test("case row 140: [Reassign] id names nothing answers [Not Known]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAssignmentId: "a4", assignments: [
       { taskRef: "a task reference a1", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a1" },
       { taskRef: "a task reference a2", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a2" },
@@ -247,7 +247,7 @@ test("case row 160: [Reassign] id names nothing answers [Not Known]", async () =
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 162: [Assign] the database accepts answers the call's answer", async () => {
+test("case row 142: [Assign] the database accepts answers the call's answer", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAssignmentId: "a4", assignments: [
       { taskRef: "a task reference a1", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a1" },
       { taskRef: "a task reference a2", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a2" },
@@ -263,7 +263,7 @@ test("case row 162: [Assign] the database accepts answers the call's answer", as
   assert.equal(appends.length, 1);
 });
 
-test("case row 162: [Recall] the database accepts answers the call's answer", async () => {
+test("case row 142: [Recall] the database accepts answers the call's answer", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAssignmentId: "a4", assignments: [
       { taskRef: "a task reference a1", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a1" },
       { taskRef: "a task reference a2", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a2" },
@@ -279,7 +279,7 @@ test("case row 162: [Recall] the database accepts answers the call's answer", as
   assert.equal(appends.length, 1);
 });
 
-test("case row 162: [Reassign] the database accepts answers the call's answer", async () => {
+test("case row 142: [Reassign] the database accepts answers the call's answer", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAssignmentId: "a4", assignments: [
       { taskRef: "a task reference a1", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a1" },
       { taskRef: "a task reference a2", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a2" },
@@ -295,7 +295,7 @@ test("case row 162: [Reassign] the database accepts answers the call's answer", 
   assert.equal(appends.length, 1);
 });
 
-test("case row 230: [Assign] refs present, task unassigned, database accepts answers assignment id", async () => {
+test("case row 200: [Assign] refs present, task unassigned, database accepts answers assignment id", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAssignmentId: "a4", assignments: [
       { taskRef: "a task reference a1", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, transferredAt: { tag: "none" }, status: { tag: "recalled" }, assignmentId: "a1" },
       { taskRef: "a task reference a2", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a2" },
@@ -315,7 +315,7 @@ test("case row 230: [Assign] refs present, task unassigned, database accepts ans
   assert.equal(recs[0].assignmentId, inj.allocatedAssignmentId);
 });
 
-test("case row 231.1: [Assign] blank task reference or assignee reference answers [Invalid Request]", async () => {
+test("case row 201.1: [Assign] blank task reference or assignee reference answers [Invalid Request]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAssignmentId: "a4", assignments: [
       { taskRef: "a task reference a1", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a1" },
       { taskRef: "a task reference a2", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a2" },
@@ -326,7 +326,7 @@ test("case row 231.1: [Assign] blank task reference or assignee reference answer
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 231.2: [Assign] blank task reference or assignee reference answers [Invalid Request]", async () => {
+test("case row 201.2: [Assign] blank task reference or assignee reference answers [Invalid Request]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAssignmentId: "a4", assignments: [
       { taskRef: "a task reference a1", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a1" },
       { taskRef: "a task reference a2", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a2" },
@@ -337,7 +337,7 @@ test("case row 231.2: [Assign] blank task reference or assignee reference answer
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 232: [Assign] task already has an active assignment answers [Already Assigned]", async () => {
+test("case row 202: [Assign] task already has an active assignment answers [Already Assigned]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAssignmentId: "a4", assignments: [
       { taskRef: "a task reference a1", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a1" },
       { taskRef: "a task reference a2", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a2" },
@@ -348,7 +348,7 @@ test("case row 232: [Assign] task already has an active assignment answers [Alre
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 274: [Recall] assignment is active answers ok", async () => {
+test("case row 240: [Recall] assignment is active answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAssignmentId: "a4", assignments: [
       { taskRef: "a task reference a1", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a1" },
       { taskRef: "a task reference a2", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a2" },
@@ -372,7 +372,7 @@ test("case row 274: [Recall] assignment is active answers ok", async () => {
   assert.deepEqual(recs.find((x: any) => x.assignmentId === "a1").assignedAt, me.assignedAt);
 });
 
-test("case row 275.1: [Recall] assignment is recalled or transferred answers [Not Active]", async () => {
+test("case row 241.1: [Recall] assignment is recalled or transferred answers [Not Active]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAssignmentId: "a4", assignments: [
       { taskRef: "a task reference a1", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, transferredAt: { tag: "none" }, status: { tag: "recalled" }, assignmentId: "a1" },
       { taskRef: "a task reference a2", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a2" },
@@ -383,7 +383,7 @@ test("case row 275.1: [Recall] assignment is recalled or transferred answers [No
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 275.2: [Recall] assignment is recalled or transferred answers [Not Active]", async () => {
+test("case row 241.2: [Recall] assignment is recalled or transferred answers [Not Active]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAssignmentId: "a4", assignments: [
       { taskRef: "a task reference a1", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, status: { tag: "transferred" }, assignmentId: "a1" },
       { taskRef: "a task reference a2", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a2" },
@@ -394,7 +394,7 @@ test("case row 275.2: [Recall] assignment is recalled or transferred answers [No
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 304: [Recall For Task] the task has an active assignment answers ok", async () => {
+test("case row 268: [Recall For Task] the task has an active assignment answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAssignmentId: "a4", assignments: [
       { taskRef: "a task reference a1", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a1" },
       { taskRef: "a task reference a2", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a2" },
@@ -416,7 +416,7 @@ test("case row 304: [Recall For Task] the task has an active assignment answers 
   assert.equal(appends.length, 1);
 });
 
-test("case row 305: [Recall For Task] the task has no active assignment answers ok", async () => {
+test("case row 269: [Recall For Task] the task has no active assignment answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAssignmentId: "a4", assignments: [
       { taskRef: "a task reference a1", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, transferredAt: { tag: "none" }, status: { tag: "recalled" }, assignmentId: "a1" },
       { taskRef: "a task reference a2", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a2" },
@@ -434,7 +434,7 @@ test("case row 305: [Recall For Task] the task has no active assignment answers 
   assert.equal(recs.length + outs.length, 0);
 });
 
-test("case row 346: [Reassign] assignment active, new assignee reference present, database accepts answers the new assignment id", async () => {
+test("case row 306: [Reassign] assignment active, new assignee reference present, database accepts answers the new assignment id", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAssignmentId: "a4", assignments: [
       { taskRef: "a task reference a1", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a1" },
       { taskRef: "a task reference a2", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a2" },
@@ -465,7 +465,7 @@ test("case row 346: [Reassign] assignment active, new assignee reference present
     assert.equal(nw.assignedAt, inj.now); }
 });
 
-test("case row 347: [Reassign] blank new assignee reference answers [Invalid Request]", async () => {
+test("case row 307: [Reassign] blank new assignee reference answers [Invalid Request]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAssignmentId: "a4", assignments: [
       { taskRef: "a task reference a1", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a1" },
       { taskRef: "a task reference a2", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a2" },
@@ -476,7 +476,7 @@ test("case row 347: [Reassign] blank new assignee reference answers [Invalid Req
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 348.1: [Reassign] assignment is recalled or transferred answers [Not Active]", async () => {
+test("case row 308.1: [Reassign] assignment is recalled or transferred answers [Not Active]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAssignmentId: "a4", assignments: [
       { taskRef: "a task reference a1", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, transferredAt: { tag: "none" }, status: { tag: "recalled" }, assignmentId: "a1" },
       { taskRef: "a task reference a2", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a2" },
@@ -487,7 +487,7 @@ test("case row 348.1: [Reassign] assignment is recalled or transferred answers [
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 348.2: [Reassign] assignment is recalled or transferred answers [Not Active]", async () => {
+test("case row 308.2: [Reassign] assignment is recalled or transferred answers [Not Active]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAssignmentId: "a4", assignments: [
       { taskRef: "a task reference a1", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, status: { tag: "transferred" }, assignmentId: "a1" },
       { taskRef: "a task reference a2", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a2" },
@@ -498,7 +498,7 @@ test("case row 348.2: [Reassign] assignment is recalled or transferred answers [
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 375: [Active For] task has an active assignment answers that assignment", async () => {
+test("case row 333: [Active For] task has an active assignment answers that assignment", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAssignmentId: "a4", assignments: [
       { taskRef: "a task reference a1", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a1" },
       { taskRef: "a task reference a2", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a2" },
@@ -515,7 +515,7 @@ test("case row 375: [Active For] task has an active assignment answers that assi
   assert.deepEqual(ws, []);
 });
 
-test("case row 376: [Active For] task is unassigned answers none", async () => {
+test("case row 334: [Active For] task is unassigned answers none", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAssignmentId: "a4", assignments: [
       { taskRef: "a task reference a1", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, transferredAt: { tag: "none" }, status: { tag: "recalled" }, assignmentId: "a1" },
       { taskRef: "a task reference a2", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a2" },
@@ -532,7 +532,7 @@ test("case row 376: [Active For] task is unassigned answers none", async () => {
   assert.deepEqual(ws, []);
 });
 
-test("case row 404: [History For] any task reference answers every assignment for the task, by assignment instant, earliest first, two sharing one by recording commit", async () => {
+test("case row 360: [History For] any task reference answers every assignment for the task, by assignment instant, earliest first, two sharing one by recording commit", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAssignmentId: "a4", assignments: [
       { taskRef: "a task reference a1", assigneeRef: "a assignee reference", assignedAt: "2026-11-25T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a1" },
       { taskRef: "a task reference a1", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, status: { tag: "transferred" }, assignmentId: "a2" },
@@ -549,7 +549,7 @@ test("case row 404: [History For] any task reference answers every assignment fo
   assert.deepEqual(ws, []);
 });
 
-test("case row 427.1: [Read Assignment] an assignment carries the id, in any status answers that assignment", async () => {
+test("case row 381.1: [Read Assignment] an assignment carries the id, in any status answers that assignment", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAssignmentId: "a4", assignments: [
       { taskRef: "a task reference a1", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a1" },
       { taskRef: "a task reference a2", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a2" },
@@ -566,7 +566,7 @@ test("case row 427.1: [Read Assignment] an assignment carries the id, in any sta
   assert.deepEqual(ws, []);
 });
 
-test("case row 427.2: [Read Assignment] an assignment carries the id, in any status answers that assignment", async () => {
+test("case row 381.2: [Read Assignment] an assignment carries the id, in any status answers that assignment", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAssignmentId: "a4", assignments: [
       { taskRef: "a task reference a1", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, transferredAt: { tag: "none" }, status: { tag: "recalled" }, assignmentId: "a1" },
       { taskRef: "a task reference a2", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a2" },
@@ -583,7 +583,7 @@ test("case row 427.2: [Read Assignment] an assignment carries the id, in any sta
   assert.deepEqual(ws, []);
 });
 
-test("case row 427.3: [Read Assignment] an assignment carries the id, in any status answers that assignment", async () => {
+test("case row 381.3: [Read Assignment] an assignment carries the id, in any status answers that assignment", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAssignmentId: "a4", assignments: [
       { taskRef: "a task reference a1", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, status: { tag: "transferred" }, assignmentId: "a1" },
       { taskRef: "a task reference a2", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a2" },
@@ -600,7 +600,7 @@ test("case row 427.3: [Read Assignment] an assignment carries the id, in any sta
   assert.deepEqual(ws, []);
 });
 
-test("case row 428.1: [Read Assignment] no assignment carries the id, a blank or malformed one included answers none", async () => {
+test("case row 382.1: [Read Assignment] no assignment carries the id, a blank or malformed one included answers none", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAssignmentId: "a4", assignments: [
       { taskRef: "a task reference a1", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a1" },
       { taskRef: "a task reference a2", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a2" },
@@ -617,7 +617,7 @@ test("case row 428.1: [Read Assignment] no assignment carries the id, a blank or
   assert.deepEqual(ws, []);
 });
 
-test("case row 428.2: [Read Assignment] no assignment carries the id, a blank or malformed one included answers none", async () => {
+test("case row 382.2: [Read Assignment] no assignment carries the id, a blank or malformed one included answers none", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAssignmentId: "a4", assignments: [
       { taskRef: "a task reference a1", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a1" },
       { taskRef: "a task reference a2", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a2" },
@@ -634,7 +634,7 @@ test("case row 428.2: [Read Assignment] no assignment carries the id, a blank or
   assert.deepEqual(ws, []);
 });
 
-test("case row 428.3: [Read Assignment] no assignment carries the id, a blank or malformed one included answers none", async () => {
+test("case row 382.3: [Read Assignment] no assignment carries the id, a blank or malformed one included answers none", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAssignmentId: "a4", assignments: [
       { taskRef: "a task reference a1", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a1" },
       { taskRef: "a task reference a2", assigneeRef: "a assignee reference", assignedAt: "2026-11-20T09:00:00Z", recalledAt: { tag: "none" }, transferredAt: { tag: "none" }, status: { tag: "active" }, assignmentId: "a2" },

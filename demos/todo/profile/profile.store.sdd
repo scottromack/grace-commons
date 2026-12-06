@@ -1,4 +1,4 @@
-# Built from library/atoms/profile.idd at ccabad73 by tools/grace/emit_demo.py; never edited.
+# Built from library/atoms/profile.idd at e00fb6d0 by tools/grace/emit_demo.py; never edited.
 
 Spec: Profile table and read plans (schema)
 
@@ -13,5 +13,5 @@ Can modify:
   ./profile.stored.ts
 
 Must:
-  Be built from library/atoms/profile.idd at ccabad73 and never edited: change the pattern and build again.
+  Be built from library/atoms/profile.idd at e00fb6d0 and never edited: change the pattern and build again.
 

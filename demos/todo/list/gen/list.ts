@@ -5,7 +5,7 @@
  */
 
 /**
- * One list (Term records: list — one name with its author under one list id, carrying list id, name and author.)
+ * One list (Term records: list — one name with its author under one list id, carrying list id, name and author)
  */
 export interface List {
   readonly name: string;

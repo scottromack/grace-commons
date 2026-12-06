@@ -3,11 +3,11 @@
 // one where it fires and one where it does not, each named by the rule it tests, then one test for
 // each world of each case-table row (tools/grace/gen_cases.py), named by the row's line, then a property test
 // for each Check over seeded call sequences (tools/grace/gen_checks.py).
-// no test of its own, line 120: a writing action, an input is no string answers [Invalid Request]; its clauses are the guards' (Execution Contract Input 3)
-// no test of its own, line 121: a writing action, the actor id is blank answers [Invalid Actor]; its clauses are the guards' (Operation 1)
-// not the service's: line 124: database refuses the write answers [Storage Failure], the runtime's arm (Execution Contract Read 4)
-// not the service's: line 125: its read of the database fails answers `state-unavailable`, the runtime's arm (Execution Contract Read 1, Execution Contract Read 3)
-// no test of its own, line 126: any writing call, more than one refusal applies answers the refusal listed first on the action's refuses line; its clauses are the guards' (Execution Contract Refusal 1)
+// no test of its own, line 112: a writing action, an input is no string answers [Invalid Request]; its clauses are the guards' (Execution Contract Input 3)
+// no test of its own, line 113: a writing action, the actor id is blank answers [Invalid Actor]; its clauses are the guards' (Operation 1)
+// not the service's: line 116: database refuses the write answers [Storage Failure], the runtime's arm (Execution Contract Read 4)
+// not the service's: line 117: its read of the database fails answers `state-unavailable`, the runtime's arm (Execution Contract Read 1, Execution Contract Read 3)
+// no test of its own, line 118: any writing call, more than one refusal applies answers the refusal listed first on the action's refuses line; its clauses are the guards' (Execution Contract Refusal 1)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { create, destroy, findByEmail, readProfile, setUserName } from "./profile_service.js";
@@ -240,7 +240,7 @@ test("Operation 1 does not fire: [Destroy] answers right", async () => {
   assert.equal(outcome(await destroy(rt, inj, "p4")), "right");
 });
 
-test("case row 122.1: [Create] the normalized email is blank, not a valid email, or over the email cap answers [Invalid Email]", async () => {
+test("case row 114.1: [Create] the normalized email is blank, not a valid email, or over the email cap answers [Invalid Email]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", profiles: [
       { actorId: "p1", email: "p1@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
       { actorId: "p2", email: "p2@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
@@ -251,7 +251,7 @@ test("case row 122.1: [Create] the normalized email is blank, not a valid email,
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 122.2: [Create] the normalized email is blank, not a valid email, or over the email cap answers [Invalid Email]", async () => {
+test("case row 114.2: [Create] the normalized email is blank, not a valid email, or over the email cap answers [Invalid Email]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", profiles: [
       { actorId: "p1", email: "p1@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
       { actorId: "p2", email: "p2@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
@@ -262,7 +262,7 @@ test("case row 122.2: [Create] the normalized email is blank, not a valid email,
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 122.3: [Create] the normalized email is blank, not a valid email, or over the email cap answers [Invalid Email]", async () => {
+test("case row 114.3: [Create] the normalized email is blank, not a valid email, or over the email cap answers [Invalid Email]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", profiles: [
       { actorId: "p1", email: "p1@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
       { actorId: "p2", email: "p2@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
@@ -273,7 +273,7 @@ test("case row 122.3: [Create] the normalized email is blank, not a valid email,
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 123: [Create] the trimmed user name is over the user name cap answers [Invalid User Name]", async () => {
+test("case row 115: [Create] the trimmed user name is over the user name cap answers [Invalid User Name]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", profiles: [
       { actorId: "p1", email: "p1@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
       { actorId: "p2", email: "p2@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
@@ -284,7 +284,7 @@ test("case row 123: [Create] the trimmed user name is over the user name cap ans
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 123: [Set User Name] the trimmed user name is over the user name cap answers [Invalid User Name]", async () => {
+test("case row 115: [Set User Name] the trimmed user name is over the user name cap answers [Invalid User Name]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", profiles: [
       { actorId: "p1", email: "p1@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
       { actorId: "p2", email: "p2@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
@@ -295,7 +295,7 @@ test("case row 123: [Set User Name] the trimmed user name is over the user name 
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 196: [Create] a new actor id and a new email, no user name answers ok", async () => {
+test("case row 176: [Create] a new actor id and a new email, no user name answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", profiles: [
       { actorId: "p1", email: "p1@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
       { actorId: "p2", email: "p2@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
@@ -316,7 +316,7 @@ test("case row 196: [Create] a new actor id and a new email, no user name answer
   assert.deepEqual(recs[0].userName, { tag: "none" });
 });
 
-test("case row 197: [Create] a new actor id and a new email, with a user name answers ok", async () => {
+test("case row 177: [Create] a new actor id and a new email, with a user name answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", profiles: [
       { actorId: "p1", email: "p1@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
       { actorId: "p2", email: "p2@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
@@ -338,7 +338,7 @@ test("case row 197: [Create] a new actor id and a new email, with a user name an
   assert.deepEqual(recs[0].userName, { tag: "given", value: "a user name" });
 });
 
-test("case row 198: [Create] a profile already carries the actor id answers [Profile Exists]", async () => {
+test("case row 178: [Create] a profile already carries the actor id answers [Profile Exists]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", profiles: [
       { actorId: "p1", email: "p1@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
       { actorId: "p2", email: "p2@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
@@ -349,7 +349,7 @@ test("case row 198: [Create] a profile already carries the actor id answers [Pro
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 199: [Create] a profile already carries the normalized email answers [Email Taken]", async () => {
+test("case row 179: [Create] a profile already carries the normalized email answers [Email Taken]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", profiles: [
       { actorId: "p1", email: "p1@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
       { actorId: "p2", email: "p2@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
@@ -360,7 +360,7 @@ test("case row 199: [Create] a profile already carries the normalized email answ
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 247: [Set User Name] the profile exists and the trimmed user name is new answers ok", async () => {
+test("case row 221: [Set User Name] the profile exists and the trimmed user name is new answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", profiles: [
       { actorId: "p1", email: "p1@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
       { actorId: "p2", email: "p2@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
@@ -382,7 +382,7 @@ test("case row 247: [Set User Name] the profile exists and the trimmed user name
   assert.deepEqual(recs.find((x: any) => x.actorId === "p1").creationInstant, me.creationInstant);
 });
 
-test("case row 248: [Set User Name] the profile carries a user name and the trimmed user name is blank answers ok", async () => {
+test("case row 222: [Set User Name] the profile carries a user name and the trimmed user name is blank answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", profiles: [
       { actorId: "p1", email: "p1@example.com", userName: { tag: "given", value: "a user name" }, creationInstant: "2026-11-20T09:00:00Z" },
       { actorId: "p2", email: "p2@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
@@ -400,7 +400,7 @@ test("case row 248: [Set User Name] the profile carries a user name and the trim
   assert.deepEqual(recs.find((x: any) => x.actorId === "p1").userName, { tag: "none" });
 });
 
-test("case row 249.1: [Set User Name] the trimmed user name is the profile's own, or blank where the profile carries none answers ok", async () => {
+test("case row 223.1: [Set User Name] the trimmed user name is the profile's own, or blank where the profile carries none answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", profiles: [
       { actorId: "p1", email: "p1@example.com", userName: { tag: "given", value: "a user name" }, creationInstant: "2026-11-20T09:00:00Z" },
       { actorId: "p2", email: "p2@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
@@ -418,7 +418,7 @@ test("case row 249.1: [Set User Name] the trimmed user name is the profile's own
   assert.equal(recs.length + outs.length, 0);
 });
 
-test("case row 249.2: [Set User Name] the trimmed user name is the profile's own, or blank where the profile carries none answers ok", async () => {
+test("case row 223.2: [Set User Name] the trimmed user name is the profile's own, or blank where the profile carries none answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", profiles: [
       { actorId: "p1", email: "p1@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
       { actorId: "p2", email: "p2@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
@@ -436,7 +436,7 @@ test("case row 249.2: [Set User Name] the trimmed user name is the profile's own
   assert.equal(recs.length + outs.length, 0);
 });
 
-test("case row 250: [Set User Name] no profile carries the actor id answers [Unknown Profile]", async () => {
+test("case row 224: [Set User Name] no profile carries the actor id answers [Unknown Profile]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", profiles: [
       { actorId: "p1", email: "p1@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
       { actorId: "p2", email: "p2@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
@@ -447,7 +447,7 @@ test("case row 250: [Set User Name] no profile carries the actor id answers [Unk
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 284: [Read Profile] the profile exists answers [Found], its email, user name, display name and creation instant", async () => {
+test("case row 254: [Read Profile] the profile exists answers [Found], its email, user name, display name and creation instant", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", profiles: [
       { actorId: "p1", email: "p1@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
       { actorId: "p2", email: "p2@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
@@ -464,7 +464,7 @@ test("case row 284: [Read Profile] the profile exists answers [Found], its email
   assert.deepEqual(ws, []);
 });
 
-test("case row 285.1: [Read Profile] no profile carries the actor id, a blank or non-string one included, or the profile was destroyed answers [None]", async () => {
+test("case row 255.1: [Read Profile] no profile carries the actor id, a blank or non-string one included, or the profile was destroyed answers [None]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", profiles: [
       { actorId: "p1", email: "p1@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
       { actorId: "p2", email: "p2@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
@@ -481,7 +481,7 @@ test("case row 285.1: [Read Profile] no profile carries the actor id, a blank or
   assert.deepEqual(ws, []);
 });
 
-test("case row 285.2: [Read Profile] no profile carries the actor id, a blank or non-string one included, or the profile was destroyed answers [None]", async () => {
+test("case row 255.2: [Read Profile] no profile carries the actor id, a blank or non-string one included, or the profile was destroyed answers [None]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", profiles: [
       { actorId: "p1", email: "p1@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
       { actorId: "p2", email: "p2@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
@@ -498,7 +498,7 @@ test("case row 285.2: [Read Profile] no profile carries the actor id, a blank or
   assert.deepEqual(ws, []);
 });
 
-test("case row 285.3: [Read Profile] no profile carries the actor id, a blank or non-string one included, or the profile was destroyed answers [None]", async () => {
+test("case row 255.3: [Read Profile] no profile carries the actor id, a blank or non-string one included, or the profile was destroyed answers [None]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", profiles: [
       { actorId: "p1", email: "p1@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
       { actorId: "p2", email: "p2@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
@@ -515,7 +515,7 @@ test("case row 285.3: [Read Profile] no profile carries the actor id, a blank or
   assert.deepEqual(ws, []);
 });
 
-test("case row 285.4: [Read Profile] no profile carries the actor id, a blank or non-string one included, or the profile was destroyed answers [None]", async () => {
+test("case row 255.4: [Read Profile] no profile carries the actor id, a blank or non-string one included, or the profile was destroyed answers [None]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", profiles: [
       { actorId: "p1", email: "p1@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
       { actorId: "p2", email: "p2@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
@@ -532,7 +532,7 @@ test("case row 285.4: [Read Profile] no profile carries the actor id, a blank or
   assert.deepEqual(ws, []);
 });
 
-test("case row 306: [Find By Email] a profile carries the normalized email answers [Found], its owner, user name, display name and creation instant", async () => {
+test("case row 274: [Find By Email] a profile carries the normalized email answers [Found], its owner, user name, display name and creation instant", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", profiles: [
       { actorId: "p1", email: "p1@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
       { actorId: "p2", email: "p2@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
@@ -549,7 +549,7 @@ test("case row 306: [Find By Email] a profile carries the normalized email answe
   assert.deepEqual(ws, []);
 });
 
-test("case row 307.1: [Find By Email] no profile carries it, a blank, non-string or invalid one, or one whose normalized email is over the email cap, included, or the profile was destroyed answers [None]", async () => {
+test("case row 275.1: [Find By Email] no profile carries it, a blank, non-string or invalid one, or one whose normalized email is over the email cap, included, or the profile was destroyed answers [None]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", profiles: [
       { actorId: "p1", email: "p1@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
       { actorId: "p2", email: "p2@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
@@ -566,7 +566,7 @@ test("case row 307.1: [Find By Email] no profile carries it, a blank, non-string
   assert.deepEqual(ws, []);
 });
 
-test("case row 307.2: [Find By Email] no profile carries it, a blank, non-string or invalid one, or one whose normalized email is over the email cap, included, or the profile was destroyed answers [None]", async () => {
+test("case row 275.2: [Find By Email] no profile carries it, a blank, non-string or invalid one, or one whose normalized email is over the email cap, included, or the profile was destroyed answers [None]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", profiles: [
       { actorId: "p1", email: "p1@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
       { actorId: "p2", email: "p2@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
@@ -583,7 +583,7 @@ test("case row 307.2: [Find By Email] no profile carries it, a blank, non-string
   assert.deepEqual(ws, []);
 });
 
-test("case row 307.3: [Find By Email] no profile carries it, a blank, non-string or invalid one, or one whose normalized email is over the email cap, included, or the profile was destroyed answers [None]", async () => {
+test("case row 275.3: [Find By Email] no profile carries it, a blank, non-string or invalid one, or one whose normalized email is over the email cap, included, or the profile was destroyed answers [None]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", profiles: [
       { actorId: "p1", email: "p1@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
       { actorId: "p2", email: "p2@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
@@ -600,7 +600,7 @@ test("case row 307.3: [Find By Email] no profile carries it, a blank, non-string
   assert.deepEqual(ws, []);
 });
 
-test("case row 307.4: [Find By Email] no profile carries it, a blank, non-string or invalid one, or one whose normalized email is over the email cap, included, or the profile was destroyed answers [None]", async () => {
+test("case row 275.4: [Find By Email] no profile carries it, a blank, non-string or invalid one, or one whose normalized email is over the email cap, included, or the profile was destroyed answers [None]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", profiles: [
       { actorId: "p1", email: "p1@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
       { actorId: "p2", email: "p2@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
@@ -617,7 +617,7 @@ test("case row 307.4: [Find By Email] no profile carries it, a blank, non-string
   assert.deepEqual(ws, []);
 });
 
-test("case row 307.5: [Find By Email] no profile carries it, a blank, non-string or invalid one, or one whose normalized email is over the email cap, included, or the profile was destroyed answers [None]", async () => {
+test("case row 275.5: [Find By Email] no profile carries it, a blank, non-string or invalid one, or one whose normalized email is over the email cap, included, or the profile was destroyed answers [None]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", profiles: [
       { actorId: "p1", email: "p1@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
       { actorId: "p2", email: "p2@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
@@ -634,7 +634,7 @@ test("case row 307.5: [Find By Email] no profile carries it, a blank, non-string
   assert.deepEqual(ws, []);
 });
 
-test("case row 307.6: [Find By Email] no profile carries it, a blank, non-string or invalid one, or one whose normalized email is over the email cap, included, or the profile was destroyed answers [None]", async () => {
+test("case row 275.6: [Find By Email] no profile carries it, a blank, non-string or invalid one, or one whose normalized email is over the email cap, included, or the profile was destroyed answers [None]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", profiles: [
       { actorId: "p1", email: "p1@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
       { actorId: "p2", email: "p2@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
@@ -651,7 +651,7 @@ test("case row 307.6: [Find By Email] no profile carries it, a blank, non-string
   assert.deepEqual(ws, []);
 });
 
-test("case row 349: [Destroy] the profile exists answers [Destroyed], the actor id", async () => {
+test("case row 313: [Destroy] the profile exists answers [Destroyed], the actor id", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", profiles: [
       { actorId: "p1", email: "p1@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
       { actorId: "p2", email: "p2@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
@@ -671,7 +671,7 @@ test("case row 349: [Destroy] the profile exists answers [Destroyed], the actor 
   assert.equal(recs.length, 0);
 });
 
-test("case row 350: [Destroy] no profile carries the actor id answers [None]", async () => {
+test("case row 314: [Destroy] no profile carries the actor id answers [None]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", profiles: [
       { actorId: "p1", email: "p1@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },
       { actorId: "p2", email: "p2@example.com", userName: { tag: "none" }, creationInstant: "2026-11-20T09:00:00Z" },

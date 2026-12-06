@@ -3,11 +3,11 @@
 // one where it fires and one where it does not, each named by the rule it tests, then one test for
 // each world of each case-table row (tools/grace/gen_cases.py), named by the row's line, then a property test
 // for each Check over seeded call sequences (tools/grace/gen_checks.py).
-// no test of its own, line 95: a writing action, an input is no string, or the list id is over the string cap answers [Invalid Request]; its clauses are the guards' (Execution Contract Input 3, Execution Contract Input 2)
-// no test of its own, line 96: a writing action, the list id is blank, or the name or the author is blank or over the string cap answers [Invalid Id] for a blank list id, [Invalid Name] for a name blank or over the string cap, [Invalid Author] for an author blank or over the string cap; with two at once, the last row of this table decides; its clauses are the guards' (Operation 1, Operation 2, Operation 3)
-// not the service's: line 97: database refuses the write answers [Storage Failure], the runtime's arm (Execution Contract Read 4)
-// not the service's: line 98: its read of the database fails answers `state-unavailable`, the runtime's arm (Execution Contract Read 1, Execution Contract Read 3)
-// no test of its own, line 99: any writing call, more than one refusal applies answers the refusal listed first on the action's refuses line; its clauses are the guards' (Execution Contract Refusal 1)
+// no test of its own, line 91: a writing action, an input is no string, or the list id is over the string cap answers [Invalid Request]; its clauses are the guards' (Execution Contract Input 3, Execution Contract Input 2)
+// no test of its own, line 92: a writing action, the list id is blank, or the name or the author is blank or over the string cap answers [Invalid Id] for a blank list id, [Invalid Name] for a name blank or over the string cap, [Invalid Author] for an author blank or over the string cap; with two at once, the last row of this table decides; its clauses are the guards' (Operation 1, Operation 2, Operation 3)
+// not the service's: line 93: database refuses the write answers [Storage Failure], the runtime's arm (Execution Contract Read 4)
+// not the service's: line 94: its read of the database fails answers `state-unavailable`, the runtime's arm (Execution Contract Read 1, Execution Contract Read 3)
+// no test of its own, line 95: any writing call, more than one refusal applies answers the refusal listed first on the action's refuses line; its clauses are the guards' (Execution Contract Refusal 1)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { deleteList, makeList, readList, renameList } from "./list_service.js";
@@ -216,7 +216,7 @@ test("Operation 1 does not fire: [Delete List] answers right", async () => {
   assert.equal(outcome(await deleteList(rt, inj, "l1")), "right");
 });
 
-test("case row 164: [Make List] a name and an author answers the new list id", async () => {
+test("case row 148: [Make List] a name and an author answers the new list id", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -237,7 +237,7 @@ test("case row 164: [Make List] a name and an author answers the new list id", a
   assert.equal(recs[0].author, "a author");
 });
 
-test("case row 191: [Rename List] the call is admitted, the list exists and the name differs answers [Ok]", async () => {
+test("case row 175: [Rename List] the call is admitted, the list exists and the name differs answers [Ok]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -257,7 +257,7 @@ test("case row 191: [Rename List] the call is admitted, the list exists and the 
   assert.deepEqual(recs.find((x: any) => x.listId === "l1").author, me.author);
 });
 
-test("case row 192: [Rename List] the call is admitted, the list exists and the name is its own answers [Ok]", async () => {
+test("case row 176: [Rename List] the call is admitted, the list exists and the name is its own answers [Ok]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -275,7 +275,7 @@ test("case row 192: [Rename List] the call is admitted, the list exists and the 
   assert.equal(recs.length + outs.length, 0);
 });
 
-test("case row 193: [Rename List] the call is admitted and no list exists for the list id answers [Unknown List]", async () => {
+test("case row 177: [Rename List] the call is admitted and no list exists for the list id answers [Unknown List]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -286,7 +286,7 @@ test("case row 193: [Rename List] the call is admitted and no list exists for th
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 235: [Delete List] the list exists answers [Ok]", async () => {
+test("case row 213: [Delete List] the list exists answers [Ok]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -303,7 +303,7 @@ test("case row 235: [Delete List] the list exists answers [Ok]", async () => {
   assert.deepEqual(outs, ["l1"]);
 });
 
-test("case row 236: [Delete List] the call is admitted and no list carries the list id answers [Ok]", async () => {
+test("case row 214: [Delete List] the call is admitted and no list carries the list id answers [Ok]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -321,7 +321,7 @@ test("case row 236: [Delete List] the call is admitted and no list carries the l
   assert.equal(recs.length + outs.length, 0);
 });
 
-test("case row 261: [Read List] the list exists answers [Found], its name and author", async () => {
+test("case row 237: [Read List] the list exists answers [Found], its name and author", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -338,7 +338,7 @@ test("case row 261: [Read List] the list exists answers [Found], its name and au
   assert.deepEqual(ws, []);
 });
 
-test("case row 262.1: [Read List] no list exists for the list id, a blank, over-cap (Execution Contract Input 2, Query 5) or non-string one included, or the list was deleted answers [None]", async () => {
+test("case row 238.1: [Read List] no list exists for the list id, a blank, over-cap (Execution Contract Input 2, Query 5) or non-string one included, or the list was deleted answers [None]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -355,7 +355,7 @@ test("case row 262.1: [Read List] no list exists for the list id, a blank, over-
   assert.deepEqual(ws, []);
 });
 
-test("case row 262.2: [Read List] no list exists for the list id, a blank, over-cap (Execution Contract Input 2, Query 5) or non-string one included, or the list was deleted answers [None]", async () => {
+test("case row 238.2: [Read List] no list exists for the list id, a blank, over-cap (Execution Contract Input 2, Query 5) or non-string one included, or the list was deleted answers [None]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -372,7 +372,7 @@ test("case row 262.2: [Read List] no list exists for the list id, a blank, over-
   assert.deepEqual(ws, []);
 });
 
-test("case row 262.3: [Read List] no list exists for the list id, a blank, over-cap (Execution Contract Input 2, Query 5) or non-string one included, or the list was deleted answers [None]", async () => {
+test("case row 238.3: [Read List] no list exists for the list id, a blank, over-cap (Execution Contract Input 2, Query 5) or non-string one included, or the list was deleted answers [None]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -389,7 +389,7 @@ test("case row 262.3: [Read List] no list exists for the list id, a blank, over-
   assert.deepEqual(ws, []);
 });
 
-test("case row 262.4: [Read List] no list exists for the list id, a blank, over-cap (Execution Contract Input 2, Query 5) or non-string one included, or the list was deleted answers [None]", async () => {
+test("case row 238.4: [Read List] no list exists for the list id, a blank, over-cap (Execution Contract Input 2, Query 5) or non-string one included, or the list was deleted answers [None]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },
@@ -406,7 +406,7 @@ test("case row 262.4: [Read List] no list exists for the list id, a blank, over-
   assert.deepEqual(ws, []);
 });
 
-test("case row 262.5: [Read List] no list exists for the list id, a blank, over-cap (Execution Contract Input 2, Query 5) or non-string one included, or the list was deleted answers [None]", async () => {
+test("case row 238.5: [Read List] no list exists for the list id, a blank, over-cap (Execution Contract Input 2, Query 5) or non-string one included, or the list was deleted answers [None]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedListId: "l4", lists: [
       { name: "a name", author: "a author", listId: "l1" },
       { name: "a name", author: "a author", listId: "l2" },

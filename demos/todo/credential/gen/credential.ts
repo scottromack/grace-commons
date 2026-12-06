@@ -11,7 +11,7 @@ export type CredentialState = { readonly tag: "active" } | { readonly tag: "rota
 
 
 /**
- * One credential (Term records: credential — one principal's binding to one verifier for one credential type, carrying credential id, principal reference, credential type, verifier, registration instant, a status and, where supplied or set, expiry instant, rotation instant, successor credential id, revocation instant, revoked by reference and revocation reason.)
+ * One credential (Term records: credential — one principal's binding to one verifier for one credential type, carrying credential id, principal reference, credential type, verifier, registration instant, a status and, where supplied or set, expiry instant, rotation instant, successor credential id, revocation instant, revoked by reference and revocation reason)
  */
 export interface Credential {
   readonly credentialId: string;

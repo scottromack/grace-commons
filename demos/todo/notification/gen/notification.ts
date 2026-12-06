@@ -11,7 +11,7 @@ export type NotificationState = { readonly tag: "pending" } | { readonly tag: "d
 
 
 /**
- * One notification (Term records: notification — one delivery record, carrying notification id, recipient reference, payload, creation instant, status and, once it ends, one terminal stamp.)
+ * One notification (Term records: notification — one delivery record, carrying notification id, recipient reference, payload, creation instant, status and, once it ends, one terminal stamp)
  */
 export interface Notification {
   readonly notificationId: string;

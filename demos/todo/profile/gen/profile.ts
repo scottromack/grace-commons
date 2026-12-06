@@ -5,7 +5,7 @@
  */
 
 /**
- * One profile (Term records: profile — one person's email and optional user name under the person's actor id, carrying owner, email, user name and creation instant.)
+ * One profile (Term records: profile — one person's email and optional user name under the person's actor id, carrying owner, email, user name and creation instant)
  */
 export interface Profile {
   readonly actorId: string;

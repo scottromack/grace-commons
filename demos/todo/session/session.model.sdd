@@ -1,4 +1,4 @@
-# Built from library/atoms/session.idd at 2847162d by tools/grace/emit_demo.py; never edited.
+# Built from library/atoms/session.idd at b036b31a by tools/grace/emit_demo.py; never edited.
 
 Spec: Session record (model)
 
@@ -11,5 +11,5 @@ Can modify:
   ./gen/session.ts
 
 Must:
-  Be built from library/atoms/session.idd at 2847162d and never edited: change the pattern and build again.
+  Be built from library/atoms/session.idd at b036b31a and never edited: change the pattern and build again.
 

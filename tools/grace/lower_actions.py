@@ -143,9 +143,9 @@ class Lowering:
                                    and not (c["right"].get("detail") or {}).get("range")
                                    and (c["right"].get("detail") or {}).get("term") in self.lx.terms
                                    and not self.state_subset((c["right"].get("detail") or {}).get("term"))})
-        self.bounds = [b.strip() for b in re.split(r"[,;]", re.sub(r"\(.*?\)", "", self.lx.terms.get("bounds", "")))
-                       if b.strip() and b.strip() != "empty."]
-        self.bounds = [b.rstrip(".").strip() for b in self.bounds]
+        # `Term bounds: empty.` names none, its closing period the lexicon's to drop (resolve.build_lexicon)
+        self.bounds = [b.strip().rstrip(".").strip() for b in re.split(r"[,;]", re.sub(r"\(.*?\)", "", self.lx.terms.get("bounds", "")))]
+        self.bounds = [b for b in self.bounds if b and b != "empty"]
         # the key: one field `<record> id` the host allocates (Task, List, Event Log), or a key of several parts each
         # an input of its name (Ordering's entry: list id and item id, Identity 2), which no host allocates
         self.key = next((f for f, p in self.lx.fields.items() if f == f"{self.lx.record} id"), None)
@@ -2892,6 +2892,10 @@ class Lowering:
         empty: list[str] = []
         order = None
         cites = tdef + " " + (re.search(rf"^#### {re.escape(self.structured[inp])}\n\n(.*)$", self.text, re.M) or [None, ""])[1]
+        # where the term-entry cut took the entry's prose (Credential, a83c3993), the action's case rows that cite the
+        # Term cite the case with it (`| [Read] | ... | no credential | none (Operation 73, ..., Term filter) |`)
+        cites += " " + " ".join(m[1] for m in re.finditer(rf"^\| \[{re.escape(act.name)}\] \|.*\(([^()]*\bTerm {re.escape(inp)}\b[^()]*)\) \|$",
+                                                          self.text, re.M))
         for a in g["answer"] + g["frame"] + [e for e in g["effect"] if is_order(e)]:
             r = self.resolved[a["label"]]
             sh = r["shapes"]
@@ -2919,7 +2923,7 @@ class Lowering:
                 withheld_here.append(w.detail["field"])
                 labels.append(f"{lab} (frame: the answer's type holds no {w.detail['field']})")
             elif whole and eff["verb"] == "answer" and eff["modal"] == "Must" and len(objs) == 1 and objs[0]["shape"] == "field" \
-                    and od.get("field") in self.lx.fields and re.search(r"\bnever stored\b", self.lx.terms.get(od["field"], "")) \
+                    and od.get("field") in self.lx.fields and R.never_stored(self.lx, od["field"]) \
                     and not r.get("cond"):
                 # `[Read] MUST answer the effective status PER matching credential` (Credential Operation 52): a field
                 # never stored, from its Term, on each answered record
@@ -2955,7 +2959,7 @@ class Lowering:
             # `[Read] MUST answer EVERY matching credential` with no carry rule (Credential Operation 51): each answered
             # record whole, its own fields but those a frame withholds, ahead of the never-stored ones the rules add
             own = [f for f in self.lx.fields if f not in self.lx.field_of and f not in withheld_here
-                   and not re.search(r"\bnever stored\b", self.lx.terms.get(f, "")) and f not in carried
+                   and not R.never_stored(self.lx, f) and f not in carried
                    and f not in self.unstored]
             carried[:0] = own
         labels.insert(0, f"{admitted} (answer: every {self.lx.record} the {inp} matches, by Term {inp})")
@@ -2976,7 +2980,7 @@ class Lowering:
             answered = prim("lists.sortBy", lam("o", V(self.rec_t), k), answered)
         labels.append(f"{order[1]} (the order: {', then '.join(order[0])}, rising; instants as instants)")
         item_t = f"{self.seam}.{camel(act.name)}{camel(self.lx.record)}"
-        never = {f for f in carried if re.search(r"\bnever stored\b", self.lx.terms.get(f, ""))}
+        never = {f for f in carried if R.never_stored(self.lx, f)}
         req = self.required()
         tfields, vals = [], []
         for f in carried:
@@ -3018,8 +3022,9 @@ class Lowering:
         the stored status otherwise`): the member's name where the Term's condition holds, else the state's member's
         name, by the state's value set."""
         # (Invitation's `expired where a pending invitation reads lapsed, ...`: the Term lapsed holds of a pending one)
-        m = re.match(r"([a-z-]+) where (?:the|an?) (?:[a-z-]+ )?[a-z]+ (?:is|reads) ([a-z]+), and the stored ([a-z ]+) otherwise",
-                     self.lx.terms.get(fld, ""))
+        # (Credential's `[Expired] where the credential reads lapsed, ...`, the member by its entry's marker)
+        m = re.match(r"\[?([a-z-]+)\]? where (?:the|an?) (?:[a-z-]+ )?[a-z]+ (?:is|reads) ([a-z]+), and the stored ([a-z ]+) otherwise",
+                     self.lx.terms.get(fld, ""), re.I)
         if not (m and m.group(3) == self.lx.state and m.group(2) in self.lx.terms):
             raise NoForm(label, f"the field {fld!r}, never stored, in no form the lowering reads")
         a = V(env["addressed"])
@@ -3041,8 +3046,8 @@ class Lowering:
                                {"literal": {"boolean": False}},
                                lam("e", S, prim("logic.not", prim("ordering.lt", app(key, project(self.read_t, "now", V("reads"))),
                                                                   app(key, V("e")))))))
-            return if_else(lapsed, {"literal": {"string": m.group(1)}}, stored)
-        return if_else(self.term_cond(m.group(2), label, env), {"literal": {"string": m.group(1)}}, stored)
+            return if_else(lapsed, {"literal": {"string": m.group(1).lower()}}, stored)
+        return if_else(self.term_cond(m.group(2), label, env), {"literal": {"string": m.group(1).lower()}}, stored)
 
     def lower_read_one(self, name: str) -> tuple[list[dict], list[str], list[dict]]:
         """A read-only action answering the fields its rules name of the one record a unique field names (Session's
@@ -3092,7 +3097,7 @@ class Lowering:
                 labels.append(f"{f['label']} (frame: the action writes nothing)")
             else:
                 raise NoForm(f["label"], "a frame of a read of one record the lowering does not place")
-        never = {f for f in flds if re.search(r"\bnever stored\b", self.lx.terms.get(f, ""))}
+        never = {f for f in flds if R.never_stored(self.lx, f)}
         ans_t = f"{self.seam}.{camel(act.name)}Answer"
         out_t = f"{self.seam}.{camel(act.name)}Outcome"
         req = self.required()

@@ -1,4 +1,4 @@
-# Built from library/atoms/ordering.idd at 844b9b59 by tools/grace/emit_demo.py; never edited.
+# Built from library/atoms/ordering.idd at 9bac437e by tools/grace/emit_demo.py; never edited.
 
 Spec: Entry actions (service)
 
@@ -13,5 +13,5 @@ Can modify:
   ./gen/ordering_seam.ts
 
 Must:
-  Be built from library/atoms/ordering.idd at 844b9b59 and never edited: change the pattern and build again.
+  Be built from library/atoms/ordering.idd at 9bac437e and never edited: change the pattern and build again.
 

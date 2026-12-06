@@ -8,10 +8,14 @@
 // is back), focus goes to the control the reply marks autofocus, which the browser itself honours only on a page's
 // first load. A reply that moves the page (a sign-in, a sign-out) says where in FX-Location, and the guard goes there.
 // A list the person closed stays closed when a reply redraws it (the morph takes every attribute from the server,
-// which renders each list open). Two small aids, each doing nothing with no script, where the page works without
-// them: the eye beside a password field shows and hides what is typed, and the + of a closed list opens it before
-// its add field takes focus.
+// which renders each list open). Two small aids: the eye beside a password field shows and hides what is typed, and
+// the + of a closed list opens it before its add field takes focus. A call that gets no reply says so without
+// guessing whether it landed (Dropped Connection; Contact Layer Operation 79), the words typed kept. Script is required
+// (Scott, 2026-12-06): a page where this does not run shows only the layout's notice, "Javascript Required".
 (() => {
+  // the no answer message: what happened, and that the outcome is not known (the to-do app's copy words, Dropped
+  // Connection's example, but its Check again, which this page does not offer yet)
+  const NO_ANSWER = "No connection. That may not have gone through. Your words are still here.";
   const calls = () => document.querySelectorAll("[fx-action] button, [fx-action] input, button[fx-action]");
   const takes = (c) => c && c !== document.body && c.isConnected && !c.disabled && !c.closest("[inert]");
   let held = "";
@@ -48,12 +52,8 @@
   });
   document.addEventListener("fx:error", (e) => {
     const status = e.target.closest("section")?.querySelector("[role=status]");
-    if (status) { status.textContent = "No connection. That was not saved."; status.className = status.className.replace("sr-only", "text-destructive"); }
+    if (status) { status.textContent = NO_ANSWER; status.className = status.className.replace("sr-only", "text-destructive"); }
   });
-  // the eyes show once the script runs, and again in a card a reply swapped in
-  const eyes = () => document.querySelectorAll("[data-eye][hidden]").forEach((b) => { b.hidden = false; });
-  document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", eyes) : eyes();
-  document.addEventListener("fx:swapped", eyes);
   document.addEventListener("click", (e) => {
     const eye = e.target.closest?.("[data-eye]");
     if (eye) {

@@ -1,4 +1,4 @@
-# Built from library/atoms/assignment.idd at ffe6c964 by tools/grace/emit_demo.py; never edited.
+# Built from library/atoms/assignment.idd at 26335825 by tools/grace/emit_demo.py; never edited.
 
 Spec: Assignment actions (service)
 
@@ -13,5 +13,5 @@ Can modify:
   ./gen/assignment_seam.ts
 
 Must:
-  Be built from library/atoms/assignment.idd at ffe6c964 and never edited: change the pattern and build again.
+  Be built from library/atoms/assignment.idd at 26335825 and never edited: change the pattern and build again.
 

@@ -375,7 +375,8 @@ def tombstone_predicate(lx: R.Lexicon, body: str) -> str | None:
 def set_fields(lx: R.Lexicon, term: str) -> list[str]:
     """A Term's value set whose members are the record's fields (Credential's `terminal field = rotation instant | ...`,
     `property = principal reference | ...`), as JS field names."""
-    m = re.search(rf"(?:^|\. ){re.escape(term)} = ([^.]+)\.", lx.terms.get("value sets", ""))
+    # (the last set ends the Term, whose closing period the lexicon drops: Credential's `terminal field = ...`)
+    m = re.search(rf"(?:^|\. ){re.escape(term)} = ([^.]+)(?:\.|$)", lx.terms.get("value sets", ""))
     fs = [x.strip() for x in m.group(1).split("|")] if m else []
     if not fs or any(f not in lx.fields for f in fs):
         raise Stop(f"Term {term}: no value set of the record's fields")
@@ -400,8 +401,8 @@ def credential_predicate(lx: R.Lexicon, body: str) -> str | None:
         return f"LISTED: held by the key, each {lx.record} its own record, none identified by the {m['t']}"
     if (m := re.match(rf"^An auditor MUST reproduce an? \[(?P<a>[^\]]+)\] answer's (?P<f>[a-z ]+) from the {rec} and a "
                       rf"clock the auditor supplies$", body)) and m["a"] in lx.actions \
-            and (tm := re.match(r"([a-z-]+) where the [a-z]+ reads ([a-z]+), and the stored ([a-z ]+) otherwise",
-                                lx.terms.get(m["f"], ""))) \
+            and (tm := re.match(r"\[?([a-z-]+)\]? where the [a-z]+ reads ([a-z]+), and the stored ([a-z ]+) otherwise",
+                                lx.terms.get(m["f"], ""), re.I)) \
             and (w := re.match(rf"the window reading of an? ([a-z-]+) {rec} whose ([a-z ]+?) DOES NOT EQUAL blank and now "
                                rf"DOES NOT PRECEDE \2\b", lx.terms.get(tm.group(2), ""))):
         # Check 2.3: Read's effective status against the Term's, from the stored record and the auditor's clock
@@ -411,7 +412,7 @@ def credential_predicate(lx: R.Lexicon, body: str) -> str | None:
                 f"return firstBad(r.value.answer, (x: any) => {{ const t = h.store.get(x.{key}); "
                 f"const lapsed = t.{sf}.tag === {json.dumps(w.group(1))} && present(t.{ex}) && "
                 f"!(rt.instantKey(now) < rt.instantKey(val(t.{ex}))); "
-                f"return x.{fld} !== (lapsed ? {json.dumps(tm.group(1))} : t.{sf}.tag); }}); }})()")
+                f"return x.{fld} !== (lapsed ? {json.dumps(tm.group(1).lower())} : t.{sf}.tag); }}); }})()")
     if (m := re.match(rf"^no {rec} carrying an? (?P<f>[a-z ]+)$", body)) and m["f"] not in lx.fields:
         return f"LISTED: held by the type, no field of the {lx.record} carries a {m['f']}"
     if (m := re.match(rf"^no (?P<f>[a-z ]+?)(?: beyond the (?P<k>{F}))? in an? {rec}$", body)) and m["f"] not in lx.fields:
@@ -502,6 +503,9 @@ def notification_predicate(lx: R.Lexicon, body: str) -> str | None:
         if of != lx.state:
             continue
         e = re.search(rf"^#### {re.escape(m)}\n\n[^\n]*?\bCarries \[([^\]]+)\]", lx.text, re.M | re.I)
+        # where the term-entry cut took the member's prose (Notification, 435368d3), the State rule saying what the
+        # member carries (`State 3: A delivered notification MUST carry delivery instant.`)
+        e = e or re.search(rf"^State [\d.]+: An? {re.escape(m)} {rec} MUST carry ([a-z ]+)\.$", lx.text, re.M)
         if e and e.group(1).lower() in lx.fields:
             carries[cf(lx, e.group(1).lower())] = m
     first = next(m for m, of in lx.members.items() if of == lx.state)
@@ -1238,8 +1242,17 @@ def gen_checks(lx: R.Lexicon, text: str, res: dict, grp: dict) -> tuple[str, lis
     rows = [(T.lower_camel(f"{o} {n}"), T.lower_camel(f"{o} {n}") + "s", cf(lx, n)) for (o, n) in T.per_rows(lx)]
     sv = next(iter(sup), None)
     sf = next((m.group(1) for t, d in lx.terms.items() if (m := re.match(r"the ([a-z ]+?) the app supplies at the seam\b", d))), None)
+    # an atom keeping a record of its own beside the main one (lower_types.other_records: Actor Identity's actor) reads
+    # it, and its registry and mechanism answers, at the seam; the harness injects neither, so every call reading them
+    # would throw: each Check it would run over call sequences stops, until the harness takes them
+    others = sorted(T.other_records(lx))
     for label, body in checks(text):
         try:
+            if others and not sv:
+                pred = predicate(lx, body, edit_action, run)
+                if not (isinstance(pred, str) and pred.startswith("LISTED")) and pred != "LISTED":
+                    raise Stop(f"a seeded Check on an atom keeping {', '.join(others)} beside its {lx.record}: the "
+                               f"harness injects no {', '.join(o.lower() for o in others)} and no value the seam supplies")
             if sv:
                 b = re.sub(r"\s*\((?:[A-Z][\w ]+ \d[\d.]*(?:; |, )?)+\)\.?$", "", body).rstrip(".")
                 b = re.sub(r"\s*\([^()]*(?:Invariant|Operation|State|Execution Contract)[^()]*\)\.?$", "", b).rstrip(".")

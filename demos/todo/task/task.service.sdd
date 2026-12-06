@@ -1,4 +1,4 @@
-# Built from library/atoms/task.idd at 85c3659f by tools/grace/emit_demo.py; never edited.
+# Built from library/atoms/task.idd at 7cd780cb by tools/grace/emit_demo.py; never edited.
 
 Spec: Task actions (service)
 
@@ -13,5 +13,5 @@ Can modify:
   ./gen/task_seam.ts
 
 Must:
-  Be built from library/atoms/task.idd at 85c3659f and never edited: change the pattern and build again.
+  Be built from library/atoms/task.idd at 7cd780cb and never edited: change the pattern and build again.
 

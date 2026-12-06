@@ -3,10 +3,10 @@
 // one where it fires and one where it does not, each named by the rule it tests, then one test for
 // each world of each case-table row (tools/grace/gen_cases.py), named by the row's line, then a property test
 // for each Check over seeded call sequences (tools/grace/gen_checks.py).
-// not the service's: line 260: database refuses answers [Storage Failure], the runtime's arm (Execution Contract Read 4)
-// no test of its own, line 261: any call, its read of the session records fails answers `state-unavailable`; its clauses are the guards' (Execution Contract Read 1, Execution Contract Read 3)
-// no test of its own, line 262: *a window lapses*, now reaches expiry instant answers nothing is called; its clauses are the guards' (Expiry 2 through 5, Invariant 12.3)
-// not the service's: line 505: a session carrying the credential id stands in [Active], the database refuses the write answers [Storage Failure], the runtime's arm (Execution Contract Read 4, Execution Contract Database 1)
+// not the service's: line 226: database refuses answers [Storage Failure], the runtime's arm (Execution Contract Read 4)
+// no test of its own, line 227: any call, its read of the session records fails answers `state-unavailable`; its clauses are the guards' (Execution Contract Read 1, Execution Contract Read 3)
+// no test of its own, line 228: *a window lapses*, now reaches expiry instant answers nothing is called; its clauses are the guards' (Expiry 2 through 5, Invariant 12.3)
+// not the service's: line 445: a session carrying the credential id stands in [Active], the database refuses the write answers [Storage Failure], the runtime's arm (Execution Contract Read 4, Execution Contract Database 1)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { issue, read, readSession, revoke, revokeSessionsForCredential, validate } from "./session_service.js";
@@ -311,7 +311,7 @@ test("Operation 76 does not fire: [Read Session] answers right", async () => {
   assert.equal(outcome(await readSession(rt, inj, "l1")), "right");
 });
 
-test("case row 354.1: [Issue] the principal reference, the credential id and the issued by reference present and within the maximum length, duration positive or defaulted, database accepts answers [Issued], the new session token digest and the session id", async () => {
+test("case row 308.1: [Issue] the principal reference, the credential id and the issued by reference present and within the maximum length, duration positive or defaulted, database accepts answers [Issued], the new session token digest and the session id", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedSessionTokenDigest: "s4", sessions: [
       { sessionTokenDigest: "s1", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
       { sessionTokenDigest: "s2", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
@@ -339,7 +339,7 @@ test("case row 354.1: [Issue] the principal reference, the credential id and the
   assert.equal(recs[0].expiresAt, "2026-11-30T12:00:01.000Z");
 });
 
-test("case row 354.2: [Issue] the principal reference, the credential id and the issued by reference present and within the maximum length, duration positive or defaulted, database accepts answers [Issued], the new session token digest and the session id", async () => {
+test("case row 308.2: [Issue] the principal reference, the credential id and the issued by reference present and within the maximum length, duration positive or defaulted, database accepts answers [Issued], the new session token digest and the session id", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedSessionTokenDigest: "s4", sessions: [
       { sessionTokenDigest: "s1", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
       { sessionTokenDigest: "s2", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
@@ -367,7 +367,7 @@ test("case row 354.2: [Issue] the principal reference, the credential id and the
   assert.equal(recs[0].expiresAt, "2026-12-01T00:00:00.000Z");
 });
 
-test("case row 355.1: [Issue] a blank or over-long reference or credential id, or a duration that is no window length or is not positive answers [Invalid Request]", async () => {
+test("case row 309.1: [Issue] a blank or over-long reference or credential id, or a duration that is no window length or is not positive answers [Invalid Request]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedSessionTokenDigest: "s4", sessions: [
       { sessionTokenDigest: "s1", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
       { sessionTokenDigest: "s2", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
@@ -378,7 +378,7 @@ test("case row 355.1: [Issue] a blank or over-long reference or credential id, o
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 355.2: [Issue] a blank or over-long reference or credential id, or a duration that is no window length or is not positive answers [Invalid Request]", async () => {
+test("case row 309.2: [Issue] a blank or over-long reference or credential id, or a duration that is no window length or is not positive answers [Invalid Request]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedSessionTokenDigest: "s4", sessions: [
       { sessionTokenDigest: "s1", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
       { sessionTokenDigest: "s2", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
@@ -389,7 +389,7 @@ test("case row 355.2: [Issue] a blank or over-long reference or credential id, o
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 355.3: [Issue] a blank or over-long reference or credential id, or a duration that is no window length or is not positive answers [Invalid Request]", async () => {
+test("case row 309.3: [Issue] a blank or over-long reference or credential id, or a duration that is no window length or is not positive answers [Invalid Request]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedSessionTokenDigest: "s4", sessions: [
       { sessionTokenDigest: "s1", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
       { sessionTokenDigest: "s2", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
@@ -400,7 +400,7 @@ test("case row 355.3: [Issue] a blank or over-long reference or credential id, o
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 355.4: [Issue] a blank or over-long reference or credential id, or a duration that is no window length or is not positive answers [Invalid Request]", async () => {
+test("case row 309.4: [Issue] a blank or over-long reference or credential id, or a duration that is no window length or is not positive answers [Invalid Request]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedSessionTokenDigest: "s4", sessions: [
       { sessionTokenDigest: "s1", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
       { sessionTokenDigest: "s2", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
@@ -411,7 +411,7 @@ test("case row 355.4: [Issue] a blank or over-long reference or credential id, o
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 355.5: [Issue] a blank or over-long reference or credential id, or a duration that is no window length or is not positive answers [Invalid Request]", async () => {
+test("case row 309.5: [Issue] a blank or over-long reference or credential id, or a duration that is no window length or is not positive answers [Invalid Request]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedSessionTokenDigest: "s4", sessions: [
       { sessionTokenDigest: "s1", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
       { sessionTokenDigest: "s2", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
@@ -422,7 +422,7 @@ test("case row 355.5: [Issue] a blank or over-long reference or credential id, o
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 355.6: [Issue] a blank or over-long reference or credential id, or a duration that is no window length or is not positive answers [Invalid Request]", async () => {
+test("case row 309.6: [Issue] a blank or over-long reference or credential id, or a duration that is no window length or is not positive answers [Invalid Request]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedSessionTokenDigest: "s4", sessions: [
       { sessionTokenDigest: "s1", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
       { sessionTokenDigest: "s2", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
@@ -433,7 +433,7 @@ test("case row 355.6: [Issue] a blank or over-long reference or credential id, o
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 355.7: [Issue] a blank or over-long reference or credential id, or a duration that is no window length or is not positive answers [Invalid Request]", async () => {
+test("case row 309.7: [Issue] a blank or over-long reference or credential id, or a duration that is no window length or is not positive answers [Invalid Request]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedSessionTokenDigest: "s4", sessions: [
       { sessionTokenDigest: "s1", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
       { sessionTokenDigest: "s2", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
@@ -444,7 +444,7 @@ test("case row 355.7: [Issue] a blank or over-long reference or credential id, o
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 355.8: [Issue] a blank or over-long reference or credential id, or a duration that is no window length or is not positive answers [Invalid Request]", async () => {
+test("case row 309.8: [Issue] a blank or over-long reference or credential id, or a duration that is no window length or is not positive answers [Invalid Request]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedSessionTokenDigest: "s4", sessions: [
       { sessionTokenDigest: "s1", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
       { sessionTokenDigest: "s2", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
@@ -455,7 +455,7 @@ test("case row 355.8: [Issue] a blank or over-long reference or credential id, o
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 386: [Validate] digest names nothing answers [Not Known]", async () => {
+test("case row 338: [Validate] digest names nothing answers [Not Known]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedSessionTokenDigest: "s4", sessions: [
       { sessionTokenDigest: "s1", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
       { sessionTokenDigest: "s2", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
@@ -472,7 +472,7 @@ test("case row 386: [Validate] digest names nothing answers [Not Known]", async 
   assert.deepEqual(ws, []);
 });
 
-test("case row 387: [Validate] stored status is [Revoked] answers [Invalid Revoked]", async () => {
+test("case row 339: [Validate] stored status is [Revoked] answers [Invalid Revoked]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedSessionTokenDigest: "s4", sessions: [
       { sessionTokenDigest: "s1", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "revoked" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
       { sessionTokenDigest: "s2", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
@@ -489,7 +489,7 @@ test("case row 387: [Validate] stored status is [Revoked] answers [Invalid Revok
   assert.deepEqual(ws, []);
 });
 
-test("case row 388: [Validate] stored [Active], now has reached expiry instant answers [Invalid Expired]", async () => {
+test("case row 340: [Validate] stored [Active], now has reached expiry instant answers [Invalid Expired]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedSessionTokenDigest: "s4", sessions: [
       { sessionTokenDigest: "s1", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-30T12:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
       { sessionTokenDigest: "s2", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
@@ -507,7 +507,7 @@ test("case row 388: [Validate] stored [Active], now has reached expiry instant a
   assert.deepEqual(ws, []);
 });
 
-test("case row 389: [Validate] stored [Active], now short of expiry instant answers [Valid], carrying [Principal Reference] and [Expiry Instant]", async () => {
+test("case row 341: [Validate] stored [Active], now short of expiry instant answers [Valid], carrying [Principal Reference] and [Expiry Instant]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedSessionTokenDigest: "s4", sessions: [
       { sessionTokenDigest: "s1", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-12-30T00:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
       { sessionTokenDigest: "s2", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
@@ -524,7 +524,7 @@ test("case row 389: [Validate] stored [Active], now short of expiry instant answ
   assert.deepEqual(ws, []);
 });
 
-test("case row 462: [Revoke] digest names a session in [Active], attribution present answers revoked", async () => {
+test("case row 404: [Revoke] digest names a session in [Active], attribution present answers revoked", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedSessionTokenDigest: "s4", sessions: [
       { sessionTokenDigest: "s1", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-12-30T00:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
       { sessionTokenDigest: "s2", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
@@ -551,7 +551,7 @@ test("case row 462: [Revoke] digest names a session in [Active], attribution pre
   assert.deepEqual(recs.find((x: any) => x.sessionTokenDigest === "s1").expiresAt, me.expiresAt);
 });
 
-test("case row 463: [Revoke] digest names a session in [Active] past its deadline answers revoked", async () => {
+test("case row 405: [Revoke] digest names a session in [Active] past its deadline answers revoked", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedSessionTokenDigest: "s4", sessions: [
       { sessionTokenDigest: "s1", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-30T12:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
       { sessionTokenDigest: "s2", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
@@ -578,7 +578,7 @@ test("case row 463: [Revoke] digest names a session in [Active] past its deadlin
   assert.deepEqual(recs.find((x: any) => x.sessionTokenDigest === "s1").expiresAt, me.expiresAt);
 });
 
-test("case row 464: [Revoke] digest names nothing answers [Not Known]", async () => {
+test("case row 406: [Revoke] digest names nothing answers [Not Known]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedSessionTokenDigest: "s4", sessions: [
       { sessionTokenDigest: "s1", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
       { sessionTokenDigest: "s2", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
@@ -589,7 +589,7 @@ test("case row 464: [Revoke] digest names nothing answers [Not Known]", async ()
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 465: [Revoke] stored status is already [Revoked] answers [Already Terminal]", async () => {
+test("case row 407: [Revoke] stored status is already [Revoked] answers [Already Terminal]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedSessionTokenDigest: "s4", sessions: [
       { sessionTokenDigest: "s1", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "revoked" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
       { sessionTokenDigest: "s2", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
@@ -600,7 +600,7 @@ test("case row 465: [Revoke] stored status is already [Revoked] answers [Already
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 466.1: [Revoke] session in [Active], blank or over-long attribution, or a malformed reason answers [Invalid Request]", async () => {
+test("case row 408.1: [Revoke] session in [Active], blank or over-long attribution, or a malformed reason answers [Invalid Request]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedSessionTokenDigest: "s4", sessions: [
       { sessionTokenDigest: "s1", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
       { sessionTokenDigest: "s2", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
@@ -611,7 +611,7 @@ test("case row 466.1: [Revoke] session in [Active], blank or over-long attributi
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 466.2: [Revoke] session in [Active], blank or over-long attribution, or a malformed reason answers [Invalid Request]", async () => {
+test("case row 408.2: [Revoke] session in [Active], blank or over-long attribution, or a malformed reason answers [Invalid Request]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedSessionTokenDigest: "s4", sessions: [
       { sessionTokenDigest: "s1", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
       { sessionTokenDigest: "s2", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
@@ -622,7 +622,7 @@ test("case row 466.2: [Revoke] session in [Active], blank or over-long attributi
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 466.3: [Revoke] session in [Active], blank or over-long attribution, or a malformed reason answers [Invalid Request]", async () => {
+test("case row 408.3: [Revoke] session in [Active], blank or over-long attribution, or a malformed reason answers [Invalid Request]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedSessionTokenDigest: "s4", sessions: [
       { sessionTokenDigest: "s1", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
       { sessionTokenDigest: "s2", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
@@ -633,7 +633,7 @@ test("case row 466.3: [Revoke] session in [Active], blank or over-long attributi
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 466.4: [Revoke] session in [Active], blank or over-long attribution, or a malformed reason answers [Invalid Request]", async () => {
+test("case row 408.4: [Revoke] session in [Active], blank or over-long attribution, or a malformed reason answers [Invalid Request]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedSessionTokenDigest: "s4", sessions: [
       { sessionTokenDigest: "s1", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
       { sessionTokenDigest: "s2", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
@@ -644,7 +644,7 @@ test("case row 466.4: [Revoke] session in [Active], blank or over-long attributi
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 466.5: [Revoke] session in [Active], blank or over-long attribution, or a malformed reason answers [Invalid Request]", async () => {
+test("case row 408.5: [Revoke] session in [Active], blank or over-long attribution, or a malformed reason answers [Invalid Request]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedSessionTokenDigest: "s4", sessions: [
       { sessionTokenDigest: "s1", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
       { sessionTokenDigest: "s2", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
@@ -655,7 +655,7 @@ test("case row 466.5: [Revoke] session in [Active], blank or over-long attributi
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 503: [Revoke Sessions For Credential] a session carrying the credential id stands in [Active], the database accepts the write answers ok", async () => {
+test("case row 443: [Revoke Sessions For Credential] a session carrying the credential id stands in [Active], the database accepts the write answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedSessionTokenDigest: "s4", sessions: [
       { sessionTokenDigest: "s1", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
       { sessionTokenDigest: "s2", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
@@ -675,7 +675,7 @@ test("case row 503: [Revoke Sessions For Credential] a session carrying the cred
   assert.ok(recs.every((x: any) => x.revokedByRef.tag === "none" && x.revocationReason.tag === "none"));
 });
 
-test("case row 504: [Revoke Sessions For Credential] no session carrying the credential id stands in [Active] answers ok", async () => {
+test("case row 444: [Revoke Sessions For Credential] no session carrying the credential id stands in [Active] answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedSessionTokenDigest: "s4", sessions: [
       { sessionTokenDigest: "s1", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "revoked" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
       { sessionTokenDigest: "s2", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "revoked" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
@@ -693,7 +693,7 @@ test("case row 504: [Revoke Sessions For Credential] no session carrying the cre
   assert.equal(recs.length + outs.length, 0);
 });
 
-test("case row 545: [Read] a filter outside the next row's cases answers the matching sessions, each carrying its principal reference, credential id, issued by reference, issuance instant, expiry instant, status, revocation instant once revoked, revoked by reference and revocation reason where [Revoke] stood it in revoked, effective status and session id, and no session token digest", async () => {
+test("case row 481: [Read] a filter outside the next row's cases answers the matching sessions, each carrying its principal reference, credential id, issued by reference, issuance instant, expiry instant, status, revocation instant once revoked, revoked by reference and revocation reason where [Revoke] stood it in revoked, effective status and session id, and no session token digest", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedSessionTokenDigest: "s4", sessions: [
       { sessionTokenDigest: "s1", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
       { sessionTokenDigest: "s2", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
@@ -710,7 +710,7 @@ test("case row 545: [Read] a filter outside the next row's cases answers the mat
   assert.deepEqual(ws, []);
 });
 
-test("case row 546.1: [Read] a filter naming a blank value, or a value that EXCEEDS the maximum length of its field, or more than one value on a named field, or a field other than principal reference and issued by reference answers no session", async () => {
+test("case row 482.1: [Read] a filter naming a blank value, or a value that EXCEEDS the maximum length of its field, or more than one value on a named field, or a field other than principal reference and issued by reference answers no session", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedSessionTokenDigest: "s4", sessions: [
       { sessionTokenDigest: "s1", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
       { sessionTokenDigest: "s2", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
@@ -727,7 +727,7 @@ test("case row 546.1: [Read] a filter naming a blank value, or a value that EXCE
   assert.deepEqual(ws, []);
 });
 
-test("case row 546.2: [Read] a filter naming a blank value, or a value that EXCEEDS the maximum length of its field, or more than one value on a named field, or a field other than principal reference and issued by reference answers no session", async () => {
+test("case row 482.2: [Read] a filter naming a blank value, or a value that EXCEEDS the maximum length of its field, or more than one value on a named field, or a field other than principal reference and issued by reference answers no session", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedSessionTokenDigest: "s4", sessions: [
       { sessionTokenDigest: "s1", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
       { sessionTokenDigest: "s2", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
@@ -744,7 +744,7 @@ test("case row 546.2: [Read] a filter naming a blank value, or a value that EXCE
   assert.deepEqual(ws, []);
 });
 
-test("case row 546.3: [Read] a filter naming a blank value, or a value that EXCEEDS the maximum length of its field, or more than one value on a named field, or a field other than principal reference and issued by reference answers no session", async () => {
+test("case row 482.3: [Read] a filter naming a blank value, or a value that EXCEEDS the maximum length of its field, or more than one value on a named field, or a field other than principal reference and issued by reference answers no session", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedSessionTokenDigest: "s4", sessions: [
       { sessionTokenDigest: "s1", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
       { sessionTokenDigest: "s2", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
@@ -761,7 +761,7 @@ test("case row 546.3: [Read] a filter naming a blank value, or a value that EXCE
   assert.deepEqual(ws, []);
 });
 
-test("case row 546.4: [Read] a filter naming a blank value, or a value that EXCEEDS the maximum length of its field, or more than one value on a named field, or a field other than principal reference and issued by reference answers no session", async () => {
+test("case row 482.4: [Read] a filter naming a blank value, or a value that EXCEEDS the maximum length of its field, or more than one value on a named field, or a field other than principal reference and issued by reference answers no session", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedSessionTokenDigest: "s4", sessions: [
       { sessionTokenDigest: "s1", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
       { sessionTokenDigest: "s2", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
@@ -778,7 +778,7 @@ test("case row 546.4: [Read] a filter naming a blank value, or a value that EXCE
   assert.deepEqual(ws, []);
 });
 
-test("case row 572: [Read Session] no session exists for the session id answers [Not Known]", async () => {
+test("case row 506: [Read Session] no session exists for the session id answers [Not Known]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedSessionTokenDigest: "s4", sessions: [
       { sessionTokenDigest: "s1", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
       { sessionTokenDigest: "s2", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
@@ -789,7 +789,7 @@ test("case row 572: [Read Session] no session exists for the session id answers 
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 573: [Read Session] a session carries the session id answers the session, carrying its session id, principal reference, credential id, issued by reference, issuance instant, expiry instant, effective status and every revocation instant, revoked by reference and revocation reason it carries, and no session token digest", async () => {
+test("case row 507: [Read Session] a session carries the session id answers the session, carrying its session id, principal reference, credential id, issued by reference, issuance instant, expiry instant, effective status and every revocation instant, revoked by reference and revocation reason it carries, and no session token digest", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedSessionTokenDigest: "s4", sessions: [
       { sessionTokenDigest: "s1", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },
       { sessionTokenDigest: "s2", sessionId: "l1", principalRef: "a principal reference", credentialId: "a credential id", issuedByRef: "a issued by reference", issuedAt: "2026-11-20T09:00:00Z", expiresAt: "2026-11-20T09:00:00Z", status: { tag: "active" }, revokedAt: { tag: "none" }, revokedByRef: { tag: "none" }, revocationReason: { tag: "none" }, effectiveStatus: { tag: "none" } },

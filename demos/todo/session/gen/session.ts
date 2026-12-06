@@ -11,7 +11,7 @@ export type SessionState = { readonly tag: "active" } | { readonly tag: "revoked
 
 
 /**
- * One session (Term records: session — one bounded-lifetime attestation, carrying session token digest, session id, principal reference (an actor id), credential id, issued by reference, issuance instant, expiry instant, status and, once cancelled, revocation instant and, where [Revoke] cancelled it, revoked by reference and revocation reason.)
+ * One session (Term records: session — one bounded-lifetime attestation, carrying session token digest, session id, principal reference (an actor id), credential id, issued by reference, issuance instant, expiry instant, status and, once cancelled, revocation instant and, where [Revoke] cancelled it, revoked by reference and revocation reason)
  */
 export interface Session {
   readonly sessionTokenDigest: string;

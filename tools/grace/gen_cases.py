@@ -1602,7 +1602,7 @@ def session_answer(k, s: str):
     def shaped(t: dict, idx: int, fs: list[str]) -> str:
         parts = []
         for f in fs:
-            if re.search(r"\bnever stored\b", lx.terms.get(f, "")):
+            if R.never_stored(lx, f):
                 parts.append(f"{cam(lx.fields[f])}: {json.dumps(effective(w, t))}")
             else:
                 parts.append(f"{cam(lx.fields[f])}: inj.{cam(lx.records)}[{idx}].{cam(lx.fields[f])}")
@@ -1997,7 +1997,7 @@ def read_effect(k: Case, s: str) -> list[str]:
         # from `reason`)
         out = [f"assert.ok({rec_of_me});"]
         fs = [f for f in lx.fields if me is not None and me.get(f) is None and f not in T.required_fields(w.text, lx.record)
-              and not re.search(r"\bnever stored\b", lx.terms.get(f, ""))]
+              and not R.never_stored(lx, f)]
         if len(fs) != n:
             raise Stop(f"{n} fields stamped, where {len(fs)} optional fields stand empty: {fs}")
         for f in fs:
@@ -2129,6 +2129,15 @@ def read_effect(k: Case, s: str) -> list[str]:
              lambda m: [f"assert.deepEqual([...outs].sort(), "
                         f"{json.dumps(sorted(t[w.key] for t in w.tasks if t[w.group_field] == k.group()))});"]),
             (rf"the {lx.record} leaves", lambda m: [f"assert.deepEqual(outs, [{json.dumps(me[w.key])}]);"]),
+            # `the description and last edit instant change only where the normalized new description differs` (Task's
+            # Edit row, Final Critique 31; Operation 12, 13): each named field changes where the input, normalized,
+            # differs from the field it is new for, and stands where it does not
+            (rf"the (?P<fs>(?:{F})(?:, (?:{F}))*,? and (?:{F})) change only where the normalized "
+             rf"(?P<i>{alt(i for i in k.act.inputs if re.sub(r'^new ', '', i) in lx.fields)}) differs",
+             lambda m: (lambda d: [f"assert.ok({rec_of_me});"]
+                        + [f"assert.equal(changed(me, {rec_of_me}).includes({json.dumps(cf(x))}), {json.dumps(d)});"
+                           for x in re.split(r",? and |, ", m["fs"])])(
+                 GT.normalize(w.inputs.get(m["i"]) or "") != (me or {}).get(re.sub(r"^new ", "", m["i"])))),
             # `the task is left with no note, since an omitted new note reads as blank` (Task's Edit row, Operation 80):
             # the field none, the words after `since` its reason
             (rf"the {re.escape(lx.record)} is left with no (?P<f>{F})(?:, since [^,;]+)?",
@@ -2217,6 +2226,10 @@ def gen_cases(page, lx: R.Lexicon, text: str, res: dict, grp: dict) -> tuple[lis
             stops.append(f"row at line {line}: {len(row)} cells")
             continue
         call, case, answer, effect = row
+        # a field's entry named by its marker (`the [Session Id]`, Session's term-entry cut, b036b31a, keeping the entry
+        # reachable) reads as the field's own words
+        case, answer, effect = (re.sub(r"\bthe (new )?\[([^\]]+)\]", lambda m: f"the {m[1] or ''}{m[2].lower()}" if m[2].lower() in lx.fields else m[0], c)
+                                for c in (case, answer, effect))
         if (re.match(r"any\b", call) or re.fullmatch(r"\[[^\]]+\]", call)) and (re.fullmatch(r"(?:the )?database (?:refuses|read fails)", case) or
                                           re.fullmatch(r"(?:the )?database refuses the write|its read of the database fails", case) or
                                           re.search(r", the database (?:or the journal )?refuses the write$", case)) or \

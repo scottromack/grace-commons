@@ -1,4 +1,4 @@
-# Built from library/atoms/event-log.idd at cd7620cb by tools/grace/emit_demo.py; never edited.
+# Built from library/atoms/event-log.idd at a02cbdd6 by tools/grace/emit_demo.py; never edited.
 
 Spec: Event (module)
 
@@ -18,5 +18,5 @@ Depends on:
   ../store/
 
 Must:
-  Be built from library/atoms/event-log.idd at cd7620cb and never edited: change the pattern and build again.
+  Be built from library/atoms/event-log.idd at a02cbdd6 and never edited: change the pattern and build again.
 

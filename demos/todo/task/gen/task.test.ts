@@ -1019,6 +1019,10 @@ test("case row 310: [Edit] task is pending, the call gives no new note and is ot
   assert.equal(r.value.answer, "ok");
   assert.ok(recs.find((x: any) => x.taskId === "t1"));
   assert.deepEqual(recs.find((x: any) => x.taskId === "t1").note, { tag: "none" });
+  assert.ok(recs.find((x: any) => x.taskId === "t1"));
+  assert.equal(changed(me, recs.find((x: any) => x.taskId === "t1")).includes("description"), true);
+  assert.equal(changed(me, recs.find((x: any) => x.taskId === "t1")).includes("lastEditedAt"), true);
+  assert.equal(appends.length, 1);
 });
 
 test("case row 311.1: [Edit] task is pending, new note over the note cap or malformed answers [Invalid Note]", async () => {

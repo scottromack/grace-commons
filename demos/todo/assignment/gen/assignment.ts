@@ -11,7 +11,7 @@ export type AssignmentState = { readonly tag: "active" } | { readonly tag: "reca
 
 
 /**
- * One assignment (Term records: assignment — one binding, carrying assignment id, task reference (a task id), assignee reference (an actor id), assignment instant, status and, once it ends, recall instant or transfer instant.)
+ * One assignment (Term records: assignment — one binding, carrying assignment id, task reference (a task id), assignee reference (an actor id), assignment instant, status and, once it ends, recall instant or transfer instant)
  */
 export interface Assignment {
   readonly taskRef: string;

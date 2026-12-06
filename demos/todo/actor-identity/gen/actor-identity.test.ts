@@ -3,10 +3,10 @@
 // one where it fires and one where it does not, each named by the rule it tests, then one test for
 // each world of each case-table row (tools/grace/gen_cases.py), named by the row's line, then a property test
 // for each Check over seeded call sequences (tools/grace/gen_checks.py).
-// not the service's: line 171: database refuses the write answers [Storage Failure], the runtime's arm (Execution Contract Read 4)
-// not the service's: line 272: database refuses the write answers [Storage Failure], the runtime's arm (Execution Contract Read 4)
-// no test of its own, line 337: [Verify] attestation found, a cached verification result stands for the attestation id, the registry view and the credential mechanism answers the cached answer; no call reaches it: the build keeps no verification result (Verification caching 1 lets it keep none), so no call finds a cached one
-// not the service's: line 438: database refuses the write answers [Storage Failure], the runtime's arm (Execution Contract Read 4)
+// not the service's: line 155: database refuses the write answers [Storage Failure], the runtime's arm (Execution Contract Read 4)
+// not the service's: line 248: database refuses the write answers [Storage Failure], the runtime's arm (Execution Contract Read 4)
+// no test of its own, line 307: [Verify] attestation found, a cached verification result stands for the attestation id, the registry view and the credential mechanism answers the cached answer; no call reaches it: the build keeps no verification result (Verification caching 1 lets it keep none), so no call finds a cached one
+// not the service's: line 396: database refuses the write answers [Storage Failure], the runtime's arm (Execution Contract Read 4)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { attest, mintActorId, read, readActor, readAttestation, verify } from "./actor_identity_service.js";
@@ -223,7 +223,7 @@ test("Operation 46 does not fire: [Read Actor] answers right", async () => {
   assert.equal(outcome(await readActor(rt, inj, "a1")), "right");
 });
 
-test("case row 265: [Attest] action reference, actor reference and credential not blank, registry answers material, credential validates, no revocation status names the credential revoked or says it is revoked with no effective instant, database accepts answers attestation id", async () => {
+test("case row 241: [Attest] action reference, actor reference and credential not blank, registry answers material, credential validates, no revocation status names the credential revoked or says it is revoked with no effective instant, database accepts answers attestation id", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAttestationId: "a4", attestations: [
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a1" },
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a2" },
@@ -246,7 +246,7 @@ test("case row 265: [Attest] action reference, actor reference and credential no
   // no field of it changes afterward: an invariant over later calls (Invariant 1.1), the Checks' and the store's, no assertion on this call
 });
 
-test("case row 266.1: [Attest] blank action reference, actor reference or credential, or a string input over the string cap answers [Invalid Request]", async () => {
+test("case row 242.1: [Attest] blank action reference, actor reference or credential, or a string input over the string cap answers [Invalid Request]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAttestationId: "a4", attestations: [
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a1" },
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a2" },
@@ -257,7 +257,7 @@ test("case row 266.1: [Attest] blank action reference, actor reference or creden
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 266.2: [Attest] blank action reference, actor reference or credential, or a string input over the string cap answers [Invalid Request]", async () => {
+test("case row 242.2: [Attest] blank action reference, actor reference or credential, or a string input over the string cap answers [Invalid Request]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAttestationId: "a4", attestations: [
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a1" },
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a2" },
@@ -268,7 +268,7 @@ test("case row 266.2: [Attest] blank action reference, actor reference or creden
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 266.3: [Attest] blank action reference, actor reference or credential, or a string input over the string cap answers [Invalid Request]", async () => {
+test("case row 242.3: [Attest] blank action reference, actor reference or credential, or a string input over the string cap answers [Invalid Request]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAttestationId: "a4", attestations: [
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a1" },
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a2" },
@@ -279,7 +279,7 @@ test("case row 266.3: [Attest] blank action reference, actor reference or creden
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 266.4: [Attest] blank action reference, actor reference or credential, or a string input over the string cap answers [Invalid Request]", async () => {
+test("case row 242.4: [Attest] blank action reference, actor reference or credential, or a string input over the string cap answers [Invalid Request]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAttestationId: "a4", attestations: [
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a1" },
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a2" },
@@ -290,7 +290,7 @@ test("case row 266.4: [Attest] blank action reference, actor reference or creden
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 266.5: [Attest] blank action reference, actor reference or credential, or a string input over the string cap answers [Invalid Request]", async () => {
+test("case row 242.5: [Attest] blank action reference, actor reference or credential, or a string input over the string cap answers [Invalid Request]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAttestationId: "a4", attestations: [
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a1" },
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a2" },
@@ -301,7 +301,7 @@ test("case row 266.5: [Attest] blank action reference, actor reference or creden
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 266.6: [Attest] blank action reference, actor reference or credential, or a string input over the string cap answers [Invalid Request]", async () => {
+test("case row 242.6: [Attest] blank action reference, actor reference or credential, or a string input over the string cap answers [Invalid Request]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAttestationId: "a4", attestations: [
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a1" },
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a2" },
@@ -312,7 +312,7 @@ test("case row 266.6: [Attest] blank action reference, actor reference or creden
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 267: [Attest] registry unreachable answers [Registry Unavailable]", async () => {
+test("case row 243: [Attest] registry unreachable answers [Registry Unavailable]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAttestationId: "a4", attestations: [
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a1" },
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a2" },
@@ -323,7 +323,7 @@ test("case row 267: [Attest] registry unreachable answers [Registry Unavailable]
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 268.1: [Attest] registry answers material, an era it carries holds now, the credential mechanism supplies no credential check or no proof, a live revocation service the mechanism rests on being down included, or the credential does not fail while a revocation status says it is revoked with no effective instant answers [Mechanism Unavailable]", async () => {
+test("case row 244.1: [Attest] registry answers material, an era it carries holds now, the credential mechanism supplies no credential check or no proof, a live revocation service the mechanism rests on being down included, or the credential does not fail while a revocation status says it is revoked with no effective instant answers [Mechanism Unavailable]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAttestationId: "a4", attestations: [
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a1" },
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a2" },
@@ -334,7 +334,7 @@ test("case row 268.1: [Attest] registry answers material, an era it carries hold
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 268.2: [Attest] registry answers material, an era it carries holds now, the credential mechanism supplies no credential check or no proof, a live revocation service the mechanism rests on being down included, or the credential does not fail while a revocation status says it is revoked with no effective instant answers [Mechanism Unavailable]", async () => {
+test("case row 244.2: [Attest] registry answers material, an era it carries holds now, the credential mechanism supplies no credential check or no proof, a live revocation service the mechanism rests on being down included, or the credential does not fail while a revocation status says it is revoked with no effective instant answers [Mechanism Unavailable]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAttestationId: "a4", attestations: [
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a1" },
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a2" },
@@ -345,7 +345,7 @@ test("case row 268.2: [Attest] registry answers material, an era it carries hold
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 269: [Attest] registry holds no material for the actor answers [Invalid Credential]", async () => {
+test("case row 245: [Attest] registry holds no material for the actor answers [Invalid Credential]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAttestationId: "a4", attestations: [
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a1" },
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a2" },
@@ -356,7 +356,7 @@ test("case row 269: [Attest] registry holds no material for the actor answers [I
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 270.1: [Attest] credential fails against the actor's current material, or registry answers material and no era it carries holds now answers [Invalid Credential]", async () => {
+test("case row 246.1: [Attest] credential fails against the actor's current material, or registry answers material and no era it carries holds now answers [Invalid Credential]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAttestationId: "a4", attestations: [
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a1" },
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a2" },
@@ -367,7 +367,7 @@ test("case row 270.1: [Attest] credential fails against the actor's current mate
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 270.2: [Attest] credential fails against the actor's current material, or registry answers material and no era it carries holds now answers [Invalid Credential]", async () => {
+test("case row 246.2: [Attest] credential fails against the actor's current material, or registry answers material and no era it carries holds now answers [Invalid Credential]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAttestationId: "a4", attestations: [
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a1" },
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a2" },
@@ -378,7 +378,7 @@ test("case row 270.2: [Attest] credential fails against the actor's current mate
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 271: [Attest] a revocation status names the credential revoked answers [Invalid Credential]", async () => {
+test("case row 247: [Attest] a revocation status names the credential revoked answers [Invalid Credential]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAttestationId: "a4", attestations: [
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a1" },
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a2" },
@@ -389,7 +389,7 @@ test("case row 271: [Attest] a revocation status names the credential revoked an
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 331: [Verify] no attestation under that id answers [Not Known]", async () => {
+test("case row 301: [Verify] no attestation under that id answers [Not Known]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAttestationId: "a4", attestations: [
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a1" },
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a2" },
@@ -406,7 +406,7 @@ test("case row 331: [Verify] no attestation under that id answers [Not Known]", 
   assert.deepEqual(ws, []);
 });
 
-test("case row 332: [Verify] attestation found, registry holds no material for the actor answers [Actor Unknown In Registry]", async () => {
+test("case row 302: [Verify] attestation found, registry holds no material for the actor answers [Actor Unknown In Registry]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAttestationId: "a4", attestations: [
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a1" },
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a2" },
@@ -423,7 +423,7 @@ test("case row 332: [Verify] attestation found, registry holds no material for t
   assert.deepEqual(ws, []);
 });
 
-test("case row 333: [Verify] attestation found, registry unreachable answers [Registry Unavailable]", async () => {
+test("case row 303: [Verify] attestation found, registry unreachable answers [Registry Unavailable]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAttestationId: "a4", attestations: [
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a1" },
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a2" },
@@ -440,7 +440,7 @@ test("case row 333: [Verify] attestation found, registry unreachable answers [Re
   assert.deepEqual(ws, []);
 });
 
-test("case row 334.1: [Verify] attestation found, material in hand, the credential mechanism supplies no proof check, a live revocation service the mechanism rests on being down included, or the proof does not fail while a revocation status says the credential is revoked with no effective instant answers [Mechanism Unavailable]", async () => {
+test("case row 304.1: [Verify] attestation found, material in hand, the credential mechanism supplies no proof check, a live revocation service the mechanism rests on being down included, or the proof does not fail while a revocation status says the credential is revoked with no effective instant answers [Mechanism Unavailable]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAttestationId: "a4", attestations: [
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a1" },
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a2" },
@@ -457,7 +457,7 @@ test("case row 334.1: [Verify] attestation found, material in hand, the credenti
   assert.deepEqual(ws, []);
 });
 
-test("case row 334.2: [Verify] attestation found, material in hand, the credential mechanism supplies no proof check, a live revocation service the mechanism rests on being down included, or the proof does not fail while a revocation status says the credential is revoked with no effective instant answers [Mechanism Unavailable]", async () => {
+test("case row 304.2: [Verify] attestation found, material in hand, the credential mechanism supplies no proof check, a live revocation service the mechanism rests on being down included, or the proof does not fail while a revocation status says the credential is revoked with no effective instant answers [Mechanism Unavailable]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAttestationId: "a4", attestations: [
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a1" },
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a2" },
@@ -474,7 +474,7 @@ test("case row 334.2: [Verify] attestation found, material in hand, the credenti
   assert.deepEqual(ws, []);
 });
 
-test("case row 335.1: [Verify] attestation found, material in hand, proof does not hold, or a revocation status names the credential revoked as of attestation instant answers [Proof Invalid]", async () => {
+test("case row 305.1: [Verify] attestation found, material in hand, proof does not hold, or a revocation status names the credential revoked as of attestation instant answers [Proof Invalid]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAttestationId: "a4", attestations: [
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a1" },
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a2" },
@@ -491,7 +491,7 @@ test("case row 335.1: [Verify] attestation found, material in hand, proof does n
   assert.deepEqual(ws, []);
 });
 
-test("case row 335.2: [Verify] attestation found, material in hand, proof does not hold, or a revocation status names the credential revoked as of attestation instant answers [Proof Invalid]", async () => {
+test("case row 305.2: [Verify] attestation found, material in hand, proof does not hold, or a revocation status names the credential revoked as of attestation instant answers [Proof Invalid]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAttestationId: "a4", attestations: [
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a1" },
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a2" },
@@ -508,7 +508,7 @@ test("case row 335.2: [Verify] attestation found, material in hand, proof does n
   assert.deepEqual(ws, []);
 });
 
-test("case row 336: [Verify] attestation found, material in hand, proof holds, no revocation status names the credential revoked as of attestation instant or says it is revoked with no effective instant, and no live revocation service the mechanism rests on is down answers [Verified]", async () => {
+test("case row 306: [Verify] attestation found, material in hand, proof holds, no revocation status names the credential revoked as of attestation instant or says it is revoked with no effective instant, and no live revocation service the mechanism rests on is down answers [Verified]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAttestationId: "a4", attestations: [
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a1" },
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a2" },
@@ -525,7 +525,7 @@ test("case row 336: [Verify] attestation found, material in hand, proof holds, n
   assert.deepEqual(ws, []);
 });
 
-test("case row 412: [Read] any call answers every attestation, with its stored fields", async () => {
+test("case row 372: [Read] any call answers every attestation, with its stored fields", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAttestationId: "a4", attestations: [
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-25T09:00:00Z", attestationId: "a1" },
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a2" },
@@ -542,7 +542,7 @@ test("case row 412: [Read] any call answers every attestation, with its stored f
   assert.deepEqual(ws, []);
 });
 
-test("case row 413: [Read Actor] an actor carries the actor id answers the actor's actor id", async () => {
+test("case row 373: [Read Actor] an actor carries the actor id answers the actor's actor id", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAttestationId: "a4", attestations: [
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a1" },
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a2" },
@@ -559,7 +559,7 @@ test("case row 413: [Read Actor] an actor carries the actor id answers the actor
   assert.deepEqual(ws, []);
 });
 
-test("case row 414: [Read Actor] no actor exists for the actor id answers [Not Known]", async () => {
+test("case row 374: [Read Actor] no actor exists for the actor id answers [Not Known]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAttestationId: "a4", attestations: [
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a1" },
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a2" },
@@ -570,7 +570,7 @@ test("case row 414: [Read Actor] no actor exists for the actor id answers [Not K
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 437: [Mint Actor Id] database accepts answers the new actor id", async () => {
+test("case row 395: [Mint Actor Id] database accepts answers the new actor id", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAttestationId: "a4", attestations: [
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a1" },
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a2" },
@@ -590,7 +590,7 @@ test("case row 437: [Mint Actor Id] database accepts answers the new actor id", 
   assert.equal(others[0].value.actorId, inj.allocatedActorId);
 });
 
-test("case row 481: [Read Attestation] an attestation carries the id answers that attestation, with its stored fields", async () => {
+test("case row 435: [Read Attestation] an attestation carries the id answers that attestation, with its stored fields", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAttestationId: "a4", attestations: [
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a1" },
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a2" },
@@ -607,7 +607,7 @@ test("case row 481: [Read Attestation] an attestation carries the id answers tha
   assert.deepEqual(ws, []);
 });
 
-test("case row 482.1: [Read Attestation] no attestation exists for the id, a blank or malformed one included answers none", async () => {
+test("case row 436.1: [Read Attestation] no attestation exists for the id, a blank or malformed one included answers none", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAttestationId: "a4", attestations: [
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a1" },
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a2" },
@@ -624,7 +624,7 @@ test("case row 482.1: [Read Attestation] no attestation exists for the id, a bla
   assert.deepEqual(ws, []);
 });
 
-test("case row 482.2: [Read Attestation] no attestation exists for the id, a blank or malformed one included answers none", async () => {
+test("case row 436.2: [Read Attestation] no attestation exists for the id, a blank or malformed one included answers none", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAttestationId: "a4", attestations: [
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a1" },
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a2" },
@@ -641,7 +641,7 @@ test("case row 482.2: [Read Attestation] no attestation exists for the id, a bla
   assert.deepEqual(ws, []);
 });
 
-test("case row 482.3: [Read Attestation] no attestation exists for the id, a blank or malformed one included answers none", async () => {
+test("case row 436.3: [Read Attestation] no attestation exists for the id, a blank or malformed one included answers none", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedAttestationId: "a4", attestations: [
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a1" },
       { actionRef: "a action reference", actorRef: "a actor reference", proof: "a proof", attestedAt: "2026-11-20T09:00:00Z", attestationId: "a2" },

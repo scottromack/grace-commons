@@ -1,4 +1,4 @@
-# Built from library/atoms/list.idd at caf497e2 by tools/grace/emit_demo.py; never edited.
+# Built from library/atoms/list.idd at 0e47f699 by tools/grace/emit_demo.py; never edited.
 
 Spec: List (module)
 
@@ -18,5 +18,5 @@ Depends on:
   ../store/
 
 Must:
-  Be built from library/atoms/list.idd at caf497e2 and never edited: change the pattern and build again.
+  Be built from library/atoms/list.idd at 0e47f699 and never edited: change the pattern and build again.
 

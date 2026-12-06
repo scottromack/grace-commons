@@ -5,7 +5,7 @@
  */
 
 /**
- * One attestation (Term records: attestation — one binding, carrying attestation id, action reference, actor reference, proof and attestation instant; actor — one party who acts, carrying the actor id the atom minted.)
+ * One attestation (Term records: attestation — one binding, carrying attestation id, action reference, actor reference, proof and attestation instant; actor — one party who acts, carrying the actor id the atom minted)
  */
 export interface Attestation {
   readonly actionRef: string;

@@ -3,7 +3,7 @@
 // one where it fires and one where it does not, each named by the rule it tests, then one test for
 // each world of each case-table row (tools/grace/gen_cases.py), named by the row's line, then a property test
 // for each Check over seeded call sequences (tools/grace/gen_checks.py).
-// not the service's: line 190: database refuses the write answers [Storage Failure], the runtime's arm (Execution Contract Read 4, Execution Contract Database 1)
+// not the service's: line 174: database refuses the write answers [Storage Failure], the runtime's arm (Execution Contract Read 4, Execution Contract Database 1)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { append, read, readEvent } from "./event_log_service.js";
@@ -100,7 +100,7 @@ test("Operation 15 does not fire: [Read] answers right", async () => {
   assert.equal(outcome(await read(rt, inj, {"sequenceRange": [1, 1]})), "right");
 });
 
-test("case row 186: [Append] supplied stream well-formed, data within the cap, database accepts answers [Appended], carrying the event id and the sequence number the event carries", async () => {
+test("case row 170: [Append] supplied stream well-formed, data within the cap, database accepts answers [Appended], carrying the event id and the sequence number the event carries", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedEventId: "e4", events: [
       { stream: [97], sequenceNumber: 1, recordedAt: "2026-11-20T09:00:00Z", data: [97], eventId: "e1" },
       { stream: [97], sequenceNumber: 1, recordedAt: "2026-11-20T09:00:00Z", data: [97], eventId: "e2" },
@@ -125,7 +125,7 @@ test("case row 186: [Append] supplied stream well-formed, data within the cap, d
   // afterward is a later call's: the Checks over call sequences hold it, one call cannot
 });
 
-test("case row 187: [Append] supplied stream malformed answers [Invalid Stream]", async () => {
+test("case row 171: [Append] supplied stream malformed answers [Invalid Stream]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedEventId: "e4", events: [
       { stream: [97], sequenceNumber: 1, recordedAt: "2026-11-20T09:00:00Z", data: [97], eventId: "e1" },
       { stream: [97], sequenceNumber: 1, recordedAt: "2026-11-20T09:00:00Z", data: [97], eventId: "e2" },
@@ -136,7 +136,7 @@ test("case row 187: [Append] supplied stream malformed answers [Invalid Stream]"
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 188: [Append] data over the cap answers [Invalid Payload]", async () => {
+test("case row 172: [Append] data over the cap answers [Invalid Payload]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedEventId: "e4", events: [
       { stream: [97], sequenceNumber: 1, recordedAt: "2026-11-20T09:00:00Z", data: [97], eventId: "e1" },
       { stream: [97], sequenceNumber: 1, recordedAt: "2026-11-20T09:00:00Z", data: [97], eventId: "e2" },
@@ -147,7 +147,7 @@ test("case row 188: [Append] data over the cap answers [Invalid Payload]", async
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 189.1: [Append] data omitted, or not a sequence of bytes answers [Invalid Payload]", async () => {
+test("case row 173.1: [Append] data omitted, or not a sequence of bytes answers [Invalid Payload]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedEventId: "e4", events: [
       { stream: [97], sequenceNumber: 1, recordedAt: "2026-11-20T09:00:00Z", data: [97], eventId: "e1" },
       { stream: [97], sequenceNumber: 1, recordedAt: "2026-11-20T09:00:00Z", data: [97], eventId: "e2" },
@@ -158,7 +158,7 @@ test("case row 189.1: [Append] data omitted, or not a sequence of bytes answers 
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 189.2: [Append] data omitted, or not a sequence of bytes answers [Invalid Payload]", async () => {
+test("case row 173.2: [Append] data omitted, or not a sequence of bytes answers [Invalid Payload]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedEventId: "e4", events: [
       { stream: [97], sequenceNumber: 1, recordedAt: "2026-11-20T09:00:00Z", data: [97], eventId: "e1" },
       { stream: [97], sequenceNumber: 1, recordedAt: "2026-11-20T09:00:00Z", data: [97], eventId: "e2" },
@@ -169,7 +169,7 @@ test("case row 189.2: [Append] data omitted, or not a sequence of bytes answers 
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 263: [Read] supplied stream malformed answers [Invalid Stream]", async () => {
+test("case row 237: [Read] supplied stream malformed answers [Invalid Stream]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedEventId: "e4", events: [
       { stream: [97], sequenceNumber: 1, recordedAt: "2026-11-20T09:00:00Z", data: [97], eventId: "e1" },
       { stream: [97], sequenceNumber: 1, recordedAt: "2026-11-20T09:00:00Z", data: [97], eventId: "e2" },
@@ -180,7 +180,7 @@ test("case row 263: [Read] supplied stream malformed answers [Invalid Stream]", 
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 264: [Read] query well-formed, events of the supplied stream match answers the events of that stream the query matches, ascending", async () => {
+test("case row 238: [Read] query well-formed, events of the supplied stream match answers the events of that stream the query matches, ascending", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedEventId: "e4", events: [
       { stream: [108, 101, 100, 103, 101, 114], sequenceNumber: 1, recordedAt: "2026-11-20T09:00:00Z", data: [97], eventId: "e1" },
       { stream: [108, 101, 100, 103, 101, 114], sequenceNumber: 2, recordedAt: "2026-11-20T09:00:00Z", data: [97], eventId: "e2" },
@@ -197,7 +197,7 @@ test("case row 264: [Read] query well-formed, events of the supplied stream matc
   assert.deepEqual(ws, []);
 });
 
-test("case row 265: [Read] query well-formed, no event of the supplied stream matches answers empty sequence", async () => {
+test("case row 239: [Read] query well-formed, no event of the supplied stream matches answers empty sequence", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedEventId: "e4", events: [
       { stream: [108, 101, 100, 103, 101, 114], sequenceNumber: 2, recordedAt: "2026-11-20T09:00:00Z", data: [97], eventId: "e1" },
       { stream: [108, 101, 100, 103, 101, 114], sequenceNumber: 2, recordedAt: "2026-11-20T09:00:00Z", data: [97], eventId: "e2" },
@@ -214,7 +214,7 @@ test("case row 265: [Read] query well-formed, no event of the supplied stream ma
   assert.deepEqual(ws, []);
 });
 
-test("case row 266: [Read] query malformed answers [Invalid Query]", async () => {
+test("case row 240: [Read] query malformed answers [Invalid Query]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedEventId: "e4", events: [
       { stream: [97], sequenceNumber: 1, recordedAt: "2026-11-20T09:00:00Z", data: [97], eventId: "e1" },
       { stream: [97], sequenceNumber: 1, recordedAt: "2026-11-20T09:00:00Z", data: [97], eventId: "e2" },
@@ -225,7 +225,7 @@ test("case row 266: [Read] query malformed answers [Invalid Query]", async () =>
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 311: [Read Event] an event of the supplied stream carries the id the call carries answers that event", async () => {
+test("case row 279: [Read Event] an event of the supplied stream carries the id the call carries answers that event", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedEventId: "e4", events: [
       { stream: [108, 101, 100, 103, 101, 114], sequenceNumber: 1, recordedAt: "2026-11-20T09:00:00Z", data: [97], eventId: "e1" },
       { stream: [97], sequenceNumber: 1, recordedAt: "2026-11-20T09:00:00Z", data: [97], eventId: "e2" },
@@ -242,7 +242,7 @@ test("case row 311: [Read Event] an event of the supplied stream carries the id 
   assert.deepEqual(ws, []);
 });
 
-test("case row 312.1: [Read Event] no event of the supplied stream carries the id the call carries, a blank or malformed id or a malformed supplied stream included answers [None]", async () => {
+test("case row 280.1: [Read Event] no event of the supplied stream carries the id the call carries, a blank or malformed id or a malformed supplied stream included answers [None]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedEventId: "e4", events: [
       { stream: [97], sequenceNumber: 1, recordedAt: "2026-11-20T09:00:00Z", data: [97], eventId: "e1" },
       { stream: [97], sequenceNumber: 1, recordedAt: "2026-11-20T09:00:00Z", data: [97], eventId: "e2" },
@@ -259,7 +259,7 @@ test("case row 312.1: [Read Event] no event of the supplied stream carries the i
   assert.deepEqual(ws, []);
 });
 
-test("case row 312.2: [Read Event] no event of the supplied stream carries the id the call carries, a blank or malformed id or a malformed supplied stream included answers [None]", async () => {
+test("case row 280.2: [Read Event] no event of the supplied stream carries the id the call carries, a blank or malformed id or a malformed supplied stream included answers [None]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedEventId: "e4", events: [
       { stream: [97], sequenceNumber: 1, recordedAt: "2026-11-20T09:00:00Z", data: [97], eventId: "e1" },
       { stream: [97], sequenceNumber: 1, recordedAt: "2026-11-20T09:00:00Z", data: [97], eventId: "e2" },
@@ -276,7 +276,7 @@ test("case row 312.2: [Read Event] no event of the supplied stream carries the i
   assert.deepEqual(ws, []);
 });
 
-test("case row 312.3: [Read Event] no event of the supplied stream carries the id the call carries, a blank or malformed id or a malformed supplied stream included answers [None]", async () => {
+test("case row 280.3: [Read Event] no event of the supplied stream carries the id the call carries, a blank or malformed id or a malformed supplied stream included answers [None]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedEventId: "e4", events: [
       { stream: [97], sequenceNumber: 1, recordedAt: "2026-11-20T09:00:00Z", data: [97], eventId: "e1" },
       { stream: [97], sequenceNumber: 1, recordedAt: "2026-11-20T09:00:00Z", data: [97], eventId: "e2" },
@@ -293,7 +293,7 @@ test("case row 312.3: [Read Event] no event of the supplied stream carries the i
   assert.deepEqual(ws, []);
 });
 
-test("case row 312.4: [Read Event] no event of the supplied stream carries the id the call carries, a blank or malformed id or a malformed supplied stream included answers [None]", async () => {
+test("case row 280.4: [Read Event] no event of the supplied stream carries the id the call carries, a blank or malformed id or a malformed supplied stream included answers [None]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedEventId: "e4", events: [
       { stream: [97], sequenceNumber: 1, recordedAt: "2026-11-20T09:00:00Z", data: [97], eventId: "e1" },
       { stream: [97], sequenceNumber: 1, recordedAt: "2026-11-20T09:00:00Z", data: [97], eventId: "e2" },
@@ -310,7 +310,7 @@ test("case row 312.4: [Read Event] no event of the supplied stream carries the i
   assert.deepEqual(ws, []);
 });
 
-test("case row 312.5: [Read Event] no event of the supplied stream carries the id the call carries, a blank or malformed id or a malformed supplied stream included answers [None]", async () => {
+test("case row 280.5: [Read Event] no event of the supplied stream carries the id the call carries, a blank or malformed id or a malformed supplied stream included answers [None]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedEventId: "e4", events: [
       { stream: [97], sequenceNumber: 1, recordedAt: "2026-11-20T09:00:00Z", data: [97], eventId: "e1" },
       { stream: [97], sequenceNumber: 1, recordedAt: "2026-11-20T09:00:00Z", data: [97], eventId: "e2" },

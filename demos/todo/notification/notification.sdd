@@ -1,4 +1,4 @@
-# Built from library/atoms/notification.idd at ccabad73 by tools/grace/emit_demo.py; never edited.
+# Built from library/atoms/notification.idd at 435368d3 by tools/grace/emit_demo.py; never edited.
 
 Spec: Notification (module)
 
@@ -18,5 +18,5 @@ Depends on:
   ../store/
 
 Must:
-  Be built from library/atoms/notification.idd at ccabad73 and never edited: change the pattern and build again.
+  Be built from library/atoms/notification.idd at 435368d3 and never edited: change the pattern and build again.
 

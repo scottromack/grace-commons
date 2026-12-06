@@ -159,6 +159,14 @@ class Lexicon:
     state_adjs: dict[str, list[str]] = field(default_factory=dict)  # `terminal` -> the states whose entry says so
 
 
+def never_stored(lx: "Lexicon", f: str) -> bool:
+    """A field the atom never stores, computed at each read (Term effective status): its Term says so (`never stored`,
+    `computed at each read`), or, where the term-entry cut left the Term saying only what the word names (Session,
+    b036b31a), a line of the page says `the <field> is derived at each read and never stored` (its NOTE)."""
+    return bool(re.search(r"\bnever stored\b|\bcomputed at each read\b", lx.terms.get(f, ""))
+                or re.search(rf"\bthe {re.escape(f)} is derived at each read and never stored\b", lx.text))
+
+
 def above_status(text: str) -> str:
     return text.split("\n## Status", 1)[0]
 

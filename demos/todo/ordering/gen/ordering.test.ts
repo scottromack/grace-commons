@@ -3,11 +3,11 @@
 // one where it fires and one where it does not, each named by the rule it tests, then one test for
 // each world of each case-table row (tools/grace/gen_cases.py), named by the row's line, then a property test
 // for each Check over seeded call sequences (tools/grace/gen_checks.py).
-// no test of its own, line 110: a writing action, an input the page declares no type for is no string answers invalid-request; its clauses are the guards' (Execution Contract Input 3)
-// no test of its own, line 111: a writing action, list id or item id blank answers [Invalid Id]; its clauses are the guards' (Operation 1)
-// not the service's: line 112: database refuses the write answers [Storage Failure], the runtime's arm (Execution Contract Read 4)
-// not the service's: line 113: its read of the database fails answers `state-unavailable`, the runtime's arm (Execution Contract Read 1, Execution Contract Read 3)
-// no test of its own, line 115: any call, more than one refusal applies answers the refusal listed first on the action's refuses line; its clauses are the guards' (Execution Contract Refusal 1)
+// no test of its own, line 102: a writing action, an input the page declares no type for is no string answers invalid-request; its clauses are the guards' (Execution Contract Input 3)
+// no test of its own, line 103: a writing action, list id or item id blank answers [Invalid Id]; its clauses are the guards' (Operation 1)
+// not the service's: line 104: database refuses the write answers [Storage Failure], the runtime's arm (Execution Contract Read 4)
+// not the service's: line 105: its read of the database fails answers `state-unavailable`, the runtime's arm (Execution Contract Read 1, Execution Contract Read 3)
+// no test of its own, line 107: any call, more than one refusal applies answers the refusal listed first on the action's refuses line; its clauses are the guards' (Execution Contract Refusal 1)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { moveItem, placeItem, readOrder, removeItem, removeItemEverywhere, removeListSequence } from "./ordering_service.js";
@@ -318,7 +318,7 @@ test("Operation 1 does not fire: [Remove List Sequence] answers right", async ()
   assert.equal(outcome(await removeListSequence(rt, inj, "l1")), "right");
 });
 
-test("case row 114: [Place Item] the item holds an entry carrying another list id answers the call answers as if that entry were absent", async () => {
+test("case row 106: [Place Item] the item holds an entry carrying another list id answers the call answers as if that entry were absent", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", entries: [
       { itemId: "a", place: 1, listId: "l1" },
       { itemId: "b", place: 2, listId: "l1" },
@@ -330,7 +330,7 @@ test("case row 114: [Place Item] the item holds an entry carrying another list i
   assert.equal(r.value.answer, 4);  // as if absent: at the call's group's bottom
 });
 
-test("case row 114: [Move Item] the item holds an entry carrying another list id answers the call answers as if that entry were absent", async () => {
+test("case row 106: [Move Item] the item holds an entry carrying another list id answers the call answers as if that entry were absent", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", entries: [
       { itemId: "a", place: 1, listId: "l1" },
       { itemId: "b", place: 2, listId: "l1" },
@@ -340,7 +340,7 @@ test("case row 114: [Move Item] the item holds an entry carrying another list id
   assert.equal(outcome(r), "left:unknownItem");
 });
 
-test("case row 114: [Remove Item] the item holds an entry carrying another list id answers the call answers as if that entry were absent", async () => {
+test("case row 106: [Remove Item] the item holds an entry carrying another list id answers the call answers as if that entry were absent", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", entries: [
       { itemId: "a", place: 1, listId: "l1" },
       { itemId: "b", place: 2, listId: "l1" },
@@ -352,7 +352,7 @@ test("case row 114: [Remove Item] the item holds an entry carrying another list 
   assert.deepEqual(r.value.writes, []);  // as if absent: nothing of the other group's entry is touched
 });
 
-test("case row 154: [Place Item] the item holds no entry in the sequence answers its new place, at the bottom", async () => {
+test("case row 140: [Place Item] the item holds no entry in the sequence answers its new place, at the bottom", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", entries: [
       { itemId: "a", place: 1, listId: "l1" },
       { itemId: "b", place: 2, listId: "l1" },
@@ -374,7 +374,7 @@ test("case row 154: [Place Item] the item holds no entry in the sequence answers
   assert.ok(runs(applyWrites(["listId", "itemId"], inj.entries, ws), "l1", "listId", "place", 1));
 });
 
-test("case row 155: [Place Item] the item holds an entry in the sequence answers its place, as it stands", async () => {
+test("case row 141: [Place Item] the item holds an entry in the sequence answers its place, as it stands", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", entries: [
       { itemId: "a", place: 1, listId: "l1" },
       { itemId: "b", place: 2, listId: "l1" },
@@ -393,7 +393,7 @@ test("case row 155: [Place Item] the item holds an entry in the sequence answers
   assert.equal(recs.length + outs.length, 0);
 });
 
-test("case row 182: [Move Item] the item holds an entry in the sequence, the destination lies in the sequence and is not the entry's own place answers the new place", async () => {
+test("case row 166: [Move Item] the item holds an entry in the sequence, the destination lies in the sequence and is not the entry's own place answers the new place", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", entries: [
       { itemId: "a", place: 1, listId: "l1" },
       { itemId: "b", place: 2, listId: "l1" },
@@ -413,7 +413,7 @@ test("case row 182: [Move Item] the item holds an entry in the sequence, the des
   assert.ok(runs(applyWrites(["listId", "itemId"], inj.entries, ws), "l1", "listId", "place", 1));
 });
 
-test("case row 183: [Move Item] the destination is the entry's own place answers the entry's place", async () => {
+test("case row 167: [Move Item] the destination is the entry's own place answers the entry's place", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", entries: [
       { itemId: "a", place: 1, listId: "l1" },
       { itemId: "b", place: 2, listId: "l1" },
@@ -432,7 +432,7 @@ test("case row 183: [Move Item] the destination is the entry's own place answers
   assert.equal(recs.length + outs.length, 0);
 });
 
-test("case row 184: [Move Item] no entry exists for the item in the sequence answers [Unknown Item]", async () => {
+test("case row 168: [Move Item] no entry exists for the item in the sequence answers [Unknown Item]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", entries: [
       { itemId: "a", place: 1, listId: "l1" },
       { itemId: "b", place: 2, listId: "l1" },
@@ -444,7 +444,7 @@ test("case row 184: [Move Item] no entry exists for the item in the sequence ans
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 185: [Move Item] the destination is no whole number from the first place to the last answers [Invalid Place]", async () => {
+test("case row 169: [Move Item] the destination is no whole number from the first place to the last answers [Invalid Place]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", entries: [
       { itemId: "a", place: 1, listId: "l1" },
       { itemId: "b", place: 2, listId: "l1" },
@@ -456,7 +456,7 @@ test("case row 185: [Move Item] the destination is no whole number from the firs
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 229: [Remove Item] the item holds an entry in the sequence answers ok", async () => {
+test("case row 209: [Remove Item] the item holds an entry in the sequence answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", entries: [
       { itemId: "a", place: 1, listId: "l1" },
       { itemId: "b", place: 2, listId: "l1" },
@@ -476,7 +476,7 @@ test("case row 229: [Remove Item] the item holds an entry in the sequence answer
   assert.ok(runs(applyWrites(["listId", "itemId"], inj.entries, ws), "l1", "listId", "place", 1));
 });
 
-test("case row 230: [Remove Item] the item holds no entry in the sequence answers ok", async () => {
+test("case row 210: [Remove Item] the item holds no entry in the sequence answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", entries: [
       { itemId: "a", place: 1, listId: "l1" },
       { itemId: "b", place: 2, listId: "l1" },
@@ -495,7 +495,7 @@ test("case row 230: [Remove Item] the item holds no entry in the sequence answer
   assert.equal(recs.length + outs.length, 0);
 });
 
-test("case row 252: [Remove Item Everywhere] one or more sequences hold an entry for the item answers ok", async () => {
+test("case row 230: [Remove Item Everywhere] one or more sequences hold an entry for the item answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", entries: [
       { itemId: "a", place: 1, listId: "l1" },
       { itemId: "b", place: 2, listId: "l1" },
@@ -515,7 +515,7 @@ test("case row 252: [Remove Item Everywhere] one or more sequences hold an entry
   for (const g of new Set(inj.entries.map((x: any) => x.listId))) assert.ok(runs(applyWrites(["listId", "itemId"], inj.entries, ws), g as string, "listId", "place", 1));
 });
 
-test("case row 253: [Remove Item Everywhere] no sequence holds an entry for the item answers ok", async () => {
+test("case row 231: [Remove Item Everywhere] no sequence holds an entry for the item answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", entries: [
       { itemId: "a", place: 1, listId: "l1" },
       { itemId: "b", place: 2, listId: "l1" },
@@ -534,7 +534,7 @@ test("case row 253: [Remove Item Everywhere] no sequence holds an entry for the 
   assert.equal(recs.length + outs.length, 0);
 });
 
-test("case row 275: [Remove List Sequence] the list's sequence holds entries answers ok", async () => {
+test("case row 251: [Remove List Sequence] the list's sequence holds entries answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", entries: [
       { itemId: "a", place: 1, listId: "l1" },
       { itemId: "b", place: 2, listId: "l1" },
@@ -553,7 +553,7 @@ test("case row 275: [Remove List Sequence] the list's sequence holds entries ans
   assert.deepEqual(applyWrites(["listId", "itemId"], inj.entries, ws).filter((x: any) => x.listId !== "l1"), inj.entries.filter((x: any) => x.listId !== "l1"));
 });
 
-test("case row 276: [Remove List Sequence] the list's sequence holds no entry answers ok", async () => {
+test("case row 252: [Remove List Sequence] the list's sequence holds no entry answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", entries: [
       { itemId: "a", place: 1, listId: "l1" },
       { itemId: "b", place: 2, listId: "l1" },
@@ -572,7 +572,7 @@ test("case row 276: [Remove List Sequence] the list's sequence holds no entry an
   assert.equal(recs.length + outs.length, 0);
 });
 
-test("case row 299: [Read Order] the sequence holds entries answers their item ids, first place to last", async () => {
+test("case row 273: [Read Order] the sequence holds entries answers their item ids, first place to last", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", entries: [
       { itemId: "a", place: 1, listId: "l1" },
       { itemId: "b", place: 2, listId: "l1" },
@@ -590,7 +590,7 @@ test("case row 299: [Read Order] the sequence holds entries answers their item i
   assert.deepEqual(ws, []);
 });
 
-test("case row 300.1: [Read Order] no entry, a blank list id among the cases answers an empty list", async () => {
+test("case row 274.1: [Read Order] no entry, a blank list id among the cases answers an empty list", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", entries: [
       { itemId: "a", place: 1, listId: "l1" },
       { itemId: "b", place: 2, listId: "l1" },
@@ -608,7 +608,7 @@ test("case row 300.1: [Read Order] no entry, a blank list id among the cases ans
   assert.deepEqual(ws, []);
 });
 
-test("case row 300.2: [Read Order] no entry, a blank list id among the cases answers an empty list", async () => {
+test("case row 274.2: [Read Order] no entry, a blank list id among the cases answers an empty list", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", entries: [
       { itemId: "a", place: 1, listId: "l1" },
       { itemId: "b", place: 2, listId: "l1" },

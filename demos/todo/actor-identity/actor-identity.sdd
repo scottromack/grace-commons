@@ -1,4 +1,4 @@
-# Built from library/atoms/actor-identity.idd at 0a3b598c by tools/grace/emit_demo.py; never edited.
+# Built from library/atoms/actor-identity.idd at b0832201 by tools/grace/emit_demo.py; never edited.
 
 Spec: Attestation (module)
 
@@ -18,5 +18,5 @@ Depends on:
   ../store/
 
 Must:
-  Be built from library/atoms/actor-identity.idd at 0a3b598c and never edited: change the pattern and build again.
+  Be built from library/atoms/actor-identity.idd at b0832201 and never edited: change the pattern and build again.
 

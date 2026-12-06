@@ -1,6 +1,6 @@
 // ai-built: the 1.0 pages' tests (screen.sdd), run on the memory store through the app's actions, as the server
-// answers them: with no script (a form's post, its redirect, the page loaded again) and with script (the FX-Request
-// piece). Each page, each Job of library/apps/todo/index.md the pages carry, the wrapper-div rule, an id on every island
+// answers them: a page's address loaded whole, and the page's own requests (FX-Request) for a piece or a call, script
+// being required (Scott, 2026-12-06): with script off a page shows only the layout's notice. Each page, each Job of library/apps/todo/index.md the pages carry, the wrapper-div rule, an id on every island
 // and every row in it. A person is made through the pages themselves (sign up from the mailed link), as the app's own
 // tests make one through its actions; what a browser keeps across a redraw is morph.test.tsx's.
 import { test } from "node:test";
@@ -24,12 +24,15 @@ async function fresh() {
 }
 type App = Awaited<ReturnType<typeof fresh>>;
 const cookieOf = (r: Response) => /todo_session=([^;]*)/.exec(r.headers.get("set-cookie") ?? "")?.[1];
+/** A request as the page makes it: a form's post is the page's own request (fixi's), but sign out's (`fx: false`). */
 const req = (a: App, path: string, { body, session, fx, method }: { body?: Record<string, string>; session?: string; fx?: boolean; method?: string } = {}) =>
   a.app.request(path, {
     method: method ?? (body ? "POST" : "GET"),
     body: body ? new URLSearchParams(body) : undefined,
-    headers: { ...(body ? { "content-type": "application/x-www-form-urlencoded" } : {}), ...(session ? { cookie: `${COOKIE}=${session}` } : {}), ...(fx ? FX : {}) },
+    headers: { ...(body ? { "content-type": "application/x-www-form-urlencoded" } : {}), ...(session ? { cookie: `${COOKIE}=${session}` } : {}), ...((fx ?? !!body) ? FX : {}) },
   });
+/** Where a success sends the browser: the page's own address, FX-Location for the page's request. */
+const sentTo = (r: Response) => [r.status, r.headers.get("FX-Location")];
 const text = async (r: Response | Promise<Response>) => (await r).text();
 /** A person, signed up through the pages from the link the app mails: their session. */
 async function person(a: App, email = "ana@example.com", password = "correct horse staple") {
@@ -37,7 +40,7 @@ async function person(a: App, email = "ana@example.com", password = "correct hor
   const { link } = a.sent.pop()!;
   const u = new URL(link);
   const r = await req(a, "/signup/finish", { body: { a: u.searchParams.get("a")!, t: u.searchParams.get("t")!, e: u.searchParams.get("e")!, password } });
-  assert.equal(r.status, 303);
+  assert.deepEqual(sentTo(r), [204, "/lists"]);
   return cookieOf(r)!;
 }
 /** A person with lists, made through the app's actions, as the pages would make them. */
@@ -73,7 +76,7 @@ test("the gateway: one card, email, password and its eye, Sign in; the links to 
   assert.match(html, /<h1 id="signin-title"[^>]*>Todo<\/h1>/);
   assert.match(html, /<input id="email" name="email" type="email"[^>]*autocomplete="username"/);
   assert.match(html, /<input id="password" name="password" type="password"[^>]*autocomplete="current-password"/);
-  assert.match(html, /<button type="button" id="password-eye" data-eye="password" hidden=""/);   // shown by the script only
+  assert.match(html, /<button type="button" id="password-eye" data-eye="password" aria-pressed="false"/);
   assert.match(html, /href="\/reset">Forgot password\?<\/a>/);
   assert.match(html, /New here\? <a[^>]*href="\/signup">Sign up<\/a>/);
   assert.doesNotMatch(html, /Google|GitHub|Or continue with/);
@@ -91,7 +94,7 @@ test("signed out, an address of the app shows the gateway, and signing in goes b
 test("Job 6: sign in by email and password; a wrong password and an unknown email say the same; the email stays, the password blanks", async () => {
   const a = await fresh(); await person(a);
   const ok = await req(a, "/signin", { body: { email: "Ana@Example.com", password: "correct horse staple", next: "/lists" } });
-  assert.deepEqual([ok.status, ok.headers.get("location")], [303, "/lists"]);
+  assert.deepEqual(sentTo(ok), [204, "/lists"]);
   assert.ok(cookieOf(ok));
   assert.match(ok.headers.get("set-cookie")!, /HttpOnly/);
   assert.match(ok.headers.get("set-cookie")!, /SameSite=Lax/);
@@ -99,6 +102,7 @@ test("Job 6: sign in by email and password; a wrong password and an unknown emai
     const r = await req(a, "/signin", { body: { email, password: "battery", next: "/lists" } });
     const html = await r.text();
     assert.equal(r.status, 200);
+    assert.ok(html.startsWith('<main'));   // the card alone, drawn again in place
     assert.equal(cookieOf(r), undefined);
     assert.equal(said(html, "signin-said"), "Wrong email or password.");
     assert.match(html, new RegExp(`id="email"[^>]*value="${email}"`));
@@ -106,14 +110,9 @@ test("Job 6: sign in by email and password; a wrong password and an unknown emai
   }
   assert.equal(said(await text(req(a, "/signin", { body: { email: "", password: "" } })), "signin-said"), "Enter your email and password.");
   assert.equal(said(await text(req(a, "/signin", { body: { email: "ana@example.com", password: "" } })), "signin-said"), "Enter your password.");
-  // with script: the card alone on a refusal; on success no body, FX-Location saying where to go
-  const piece = await text(req(a, "/signin", { body: { email: "ana@example.com", password: "x" }, fx: true }));
-  assert.ok(piece.startsWith('<main'));
-  const fxOk = await req(a, "/signin", { body: { email: "ana@example.com", password: "correct horse staple" }, fx: true });
-  assert.deepEqual([fxOk.status, fxOk.headers.get("FX-Location")], [204, "/lists"]);
   // next is a path of this site only
   const away = await req(a, "/signin", { body: { email: "ana@example.com", password: "correct horse staple", next: "//evil.example" } });
-  assert.equal(away.headers.get("location"), "/lists");
+  assert.deepEqual(sentTo(away), [204, "/lists"]);
 });
 
 test("Job 6: sign up by an email and the link mailed to it; the same words whether or not the email has an account", async () => {
@@ -128,7 +127,7 @@ test("Job 6: sign up by an email and the link mailed to it; the same words wheth
   assert.doesNotMatch(page, /id="you"/);   // a page an email link opens stands alone, no menu
   const u = new URL(a.sent[0].link);
   const done = await req(a, "/signup/finish", { body: { a: u.searchParams.get("a")!, t: u.searchParams.get("t")!, e: "cy@example.com", password: "first pass phrase" } });
-  assert.deepEqual([done.status, done.headers.get("location")], [303, "/lists"]);   // you land signed in on the main page
+  assert.deepEqual(sentTo(done), [204, "/lists"]);   // you land signed in on the main page
   const lists = await text(req(a, "/lists", { session: cookieOf(done) }));
   assert.match(lists, /No lists yet/);
   // again for an email with an account: the same words, and no mail
@@ -149,7 +148,7 @@ test("Job 6: a forgotten password is set again from a mailed link, which signs y
   assert.equal(u.pathname, "/reset/finish");
   assert.match(await text(req(a, u.pathname + u.search)), />Choose a new password</);
   const r = await req(a, "/reset/finish", { body: { a: u.searchParams.get("a")!, t: u.searchParams.get("t")!, e: "dee@example.com", password: "second pass phrase" } });
-  assert.deepEqual([r.status, r.headers.get("location")], [303, "/lists"]);
+  assert.deepEqual(sentTo(r), [204, "/lists"]);
   assert.match(await text(req(a, "/lists", { session: cookieOf(r) })), /id="lists"/);
   assert.match(await text(req(a, "/lists", { session: old })), /id="signin-title"/);   // the old session ended
   const wrong = await text(req(a, "/signin", { body: { email: "dee@example.com", password: "first pass phrase" } }));
@@ -161,8 +160,8 @@ test("Job 6: set password refuses a password under 15 characters beside its fiel
   await req(a, "/signup", { body: { email: "eve@example.com" } });
   const u = new URL(a.sent.pop()!.link);
   const form = { a: u.searchParams.get("a")!, t: u.searchParams.get("t")!, e: "eve@example.com" };
-  for (const fx of [false, true]) {
-    const r = await req(a, "/signup/finish", { body: { ...form, password: "fourteen chars" }, fx });
+  for (let i = 0; i < 2; i++) {
+    const r = await req(a, "/signup/finish", { body: { ...form, password: "fourteen chars" } });
     assert.equal(r.status, 200);
     const html = await r.text();
     assert.equal(said(html, "password-said"), "At least 15 characters.");     // beside its field (App answer 22)
@@ -171,7 +170,7 @@ test("Job 6: set password refuses a password under 15 characters beside its fiel
     assert.doesNotMatch(html, /This link has expired/);
   }
   const done = await req(a, "/signup/finish", { body: { ...form, password: "fifteen chars!!" } });
-  assert.deepEqual([done.status, done.headers.get("location")], [303, "/lists"]);   // the link was not used by the refusals
+  assert.deepEqual(sentTo(done), [204, "/lists"]);   // the link was not used by the refusals
   // a reset's new password the same (App answer 23)
   await req(a, "/reset", { body: { email: "eve@example.com" } });
   const v = new URL(a.sent.pop()!.link);
@@ -194,11 +193,11 @@ test("the you menu shows the signed-in email, then Change password and Sign out 
 
 test("sign out ends the session: the cookie is cleared and the session's next page is the gateway", async () => {
   const a = await fresh(); const s = await person(a);
-  const r = await req(a, "/signout", { body: {}, session: s });
+  const r = await req(a, "/signout", { body: {}, session: s, fx: false });   // a plain post: a redirect to the gateway
   assert.deepEqual([r.status, r.headers.get("location")], [303, "/signin"]);
   assert.match(r.headers.get("set-cookie")!, /todo_session=;/);
   assert.match(await text(req(a, "/lists", { session: s })), /id="signin-title"/);
-  // with script, a call on an ended session goes to sign in
+  // the page's own request on an ended session goes to sign in
   const fx = await req(a, "/lists/piece", { session: s, fx: true });
   assert.deepEqual([fx.status, fx.headers.get("FX-Location")], [204, "/signin"]);
 });
@@ -244,16 +243,15 @@ test("New list: a blank name takes the next free letter, and the new list's add 
   assert.equal(nextFreeName(["List A", "Groceries"]), "List B");
   assert.equal(nextFreeName([...Array(26)].map((_, i) => `List ${String.fromCharCode(65 + i)}`)), "List AA");
   const a = await fresh(); const s = await person(a);
-  const r = await req(a, "/lists", { body: {}, session: s });
-  assert.equal(r.status, 303);
-  const at = r.headers.get("location")!;
-  assert.match(at, /^\/lists\?focus=add-[^#]+$/);   // no fragment: a browser skips autofocus on a page with one
-  const html = await text(req(a, at, { session: s }));
-  assert.match(html, />List A<\/h2>/);
-  assert.match(html, /id="add-[^"]*"[^>]*autofocus=""/);
-  const piece = await text(req(a, "/lists", { body: {}, session: s, fx: true }));
-  assert.ok(piece.startsWith('<section id="lists"'));
+  const first = await text(req(a, "/lists", { body: {}, session: s }));
+  assert.ok(first.startsWith('<section id="lists"'));   // the lists piece, drawn again in place
+  assert.match(first, />List A<\/h2>/);
+  assert.match(first, /id="add-[^"]*"[^>]*autofocus=""/);
+  const piece = await text(req(a, "/lists", { body: {}, session: s }));
   assert.match(piece, />List B<\/h2>/);
+  // the page's address that names the field draws it focused, and names no fragment (a browser skips autofocus then)
+  const id = /id="add-([^"]*)"[^>]*autofocus=""/.exec(piece)![1];
+  assert.match(await text(req(a, `/lists?focus=add-${id}`, { session: s })), new RegExp(`id="add-${id}"[^>]*autofocus=""`));
 });
 
 test("Rename: the menu's link opens the name for editing; Save renames; a blank name takes the next free letter", async () => {
@@ -262,8 +260,8 @@ test("Rename: the menu's link opens the name for editing; Save renames; a blank 
   const form = await text(req(a, `/lists/${id}/card?rename=${id}`, { session: s, fx: true }));
   assert.ok(form.startsWith(`<section id="list-${id}"`));
   assert.match(form, new RegExp(`<input id="name-input-${id}" name="name"[^>]*value="Groceries" autofocus=""`));
-  const noScript = await req(a, `/lists/${id}/card?rename=${id}`, { session: s });
-  assert.equal(noScript.headers.get("location"), `/lists?rename=${id}`);
+  const whole = await req(a, `/lists/${id}/card?rename=${id}`, { session: s });   // the card's address, opened whole
+  assert.equal(whole.headers.get("location"), `/lists?rename=${id}`);
   assert.match(await text(req(a, `/lists?rename=${id}`, { session: s })), new RegExp(`id="rename-${id}"`));
   const renamed = await text(req(a, `/lists/${id}/rename`, { body: { name: "Shop" }, session: s, fx: true }));
   assert.match(renamed, />Shop<\/h2>/);
@@ -279,8 +277,9 @@ test("Delete list asks first, the server's confirm open over the lists made iner
   assert.match(html, new RegExp(`id="confirm-cancel-${id}"[^>]*autofocus=""`));
   assert.match(html, new RegExp(`<section id="list-${id}"[^>]*inert=""`));
   assert.match(html, new RegExp(`<section id="list-${L.Work.id}"[^>]*inert=""`));
-  const gone = await req(a, `/lists/${id}/delete`, { body: {}, session: s });
-  assert.deepEqual([gone.status, gone.headers.get("location")], [303, "/lists"]);
+  const gone = await text(req(a, `/lists/${id}/delete`, { body: {}, session: s }));
+  assert.ok(gone.startsWith('<section id="lists"'));
+  assert.doesNotMatch(gone, /Groceries|<dialog/);
   const after = await text(req(a, "/lists", { session: s }));
   assert.doesNotMatch(after, /Groceries/);
   assert.doesNotMatch(after, /<dialog/);
@@ -298,8 +297,6 @@ test("add: the card read again after the commit, the add field empty and holding
   assert.deepEqual(wordsIn(piece), ["Milk", "Eggs"]);
   assert.match(piece, new RegExp(`id="add-${id}"[^>]*autofocus=""`));
   assert.match(piece, /aria-label="2 open"/);
-  const r = await req(a, `/lists/${id}/tasks`, { body: { description: "Bread" }, session: s });
-  assert.deepEqual([r.status, r.headers.get("location")], [303, `/lists?focus=add-${id}`]);
   assert.equal(said(await text(req(a, `/lists/${id}/tasks`, { body: { description: " " }, session: s, fx: true })), `said-${id}`),
                "A task needs a few words, and no more than the cap. Write it again.");
 });
@@ -315,8 +312,8 @@ test("Job 3: a check crosses a task out and a second check says Task already com
   assert.equal(said(again, `said-${id}`), "Task already completed");
   const open = await text(req(a, `/tasks/${milk}/reopen?list=${id}`, { body: {}, session: s, fx: true }));
   assert.match(open, new RegExp(`id="check-${milk}" role="checkbox" aria-checked="false" aria-label="Complete: Milk"`));
-  const r = await req(a, `/tasks/${milk}/reopen?list=${id}`, { body: {}, session: s });
-  assert.equal(r.headers.get("location"), `/lists?said=notDone&on=${id}#list-${id}`);
+  assert.equal(said(await text(req(a, `/tasks/${milk}/reopen?list=${id}`, { body: {}, session: s })), `said-${id}`), "Task already open");
+  // the page's address that names the refusal draws it on the list that met it
   assert.equal(said(await text(req(a, `/lists?said=notDone&on=${id}`, { session: s })), `said-${id}`), "Task already open");
 });
 
@@ -331,9 +328,9 @@ test("Job 1: the X removes at once; its reply alone shows Task removed. and Undo
   // the next action's reply leaves it out, with no clock
   const next = await text(req(a, `/tasks/${L.Groceries.tasks[0]}/complete?list=${id}`, { body: {}, session: s, fx: true }));
   assert.doesNotMatch(next, /removed-/);
-  // no script: the redirect names the task
-  const ns = await req(a, `/tasks/${L.Groceries.tasks[2]}/delete?list=${id}`, { body: {}, session: s });
-  assert.equal(ns.headers.get("location"), `/lists?removed=${L.Groceries.tasks[2]}`);
+  // the page's address that names the removed task draws its Undo (Contact Layer Operation 87)
+  await req(a, `/tasks/${L.Groceries.tasks[2]}/delete?list=${id}`, { body: {}, session: s });
+  assert.match(await text(req(a, `/lists?removed=${L.Groceries.tasks[2]}`, { session: s })), new RegExp(`id="undo-${L.Groceries.tasks[2]}"`));
   const back = await text(req(a, `/tasks/${eggs}/restore?list=${id}`, { body: {}, session: s, fx: true }));
   assert.deepEqual(wordsIn(back), ["Milk", "Eggs"]);
   assert.match(back, new RegExp(`id="check-${eggs}"[^>]*autofocus=""`));
@@ -394,4 +391,19 @@ test("an address the app does not know: a page in the app's look, with the way b
   assert.match(html, /<link rel="stylesheet" href="\/screen.css"\/>/);
   assert.match(html, />That page is not here</);
   assert.match(html, /<a id="lost-back"[^>]*href="\/lists"[^>]*>Back to your lists<\/a>/);
+});
+
+test("JavaScript is required: the layout of every page, and of the not-found screen, carries the notice for script off", async () => {
+  const a = await fresh(); const s = await person(a);
+  await req(a, "/signup", { body: { email: "hal@example.com" } });
+  const u = new URL(a.sent.pop()!.link);
+  for (const [path, session] of [["/signin", undefined], ["/signup", undefined], ["/reset", undefined], [u.pathname + u.search, undefined],
+                                 ["/lists", s], ["/no/such/page", undefined]] as const) {
+    const html = await text(req(a, path, { session }));
+    assert.match(html, /<noscript><style>body > :not\(noscript\) \{ display: none !important; \}<\/style><\/noscript>/, path);
+    assert.match(html, /<body[^>]*><noscript><p id="script-notice"[^>]*>Javascript Required<\/p><\/noscript>/, path);
+    assert.equal(html.match(/<noscript>/g)?.length, 2, path);
+  }
+  // a piece the page asks for carries none: the page it is drawn into has it
+  assert.doesNotMatch(await text(req(a, "/lists/piece", { session: s, fx: true })), /noscript/);
 });

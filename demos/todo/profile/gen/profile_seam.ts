@@ -35,7 +35,7 @@ export interface Runtime {
    */
   readonly trim: ((...args: any[]) => any);
   /**
-   * Term normalized email: an email as the call carries it, with its leading and trailing whitespace taken off (GRACE-lang Term blank) and every letter A to Z made the matching letter a to z; nothing else in it changes.
+   * Term normalized email: an email as the call carries it, with its leading and trailing whitespace taken off (GRACE-lang Term blank) and every letter A to Z made the matching letter a to z; nothing else in it changes
    */
   readonly normalizeEmail: ((...args: any[]) => any);
   /**
