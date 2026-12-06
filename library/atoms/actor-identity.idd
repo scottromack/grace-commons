@@ -94,6 +94,8 @@ State 1: EVERY attestation MUST stand in attested.
 Deleted: State 2. State 1 owns it.
 State 3: EVERY attestation MUST carry attestation id, action reference, actor reference, proof and attestation instant.
 State 4: The atom MUST NOT store the credential.
+State 4a: The atom MUST NOT log the credential.
+State 4b: The atom MUST NOT write the credential into a record the atom does not keep.
 State 5: The atom MUST NOT offer a revocation surface.
 State 6: The atom MUST NOT offer a deletion surface.
 State 7: The atom MUST NOT hold the actor registry's public material.
@@ -713,7 +715,7 @@ Term actors: the atom; the host; the transition; the implementation; the deploym
 
 Term records: attestation — one binding, carrying attestation id, action reference, actor reference, proof and attestation instant; actor — one party who acts, carrying the actor id the atom minted.
 
-Term record verbs: identify, allocate, supply, reuse, carry, stand, offer, store, hold, compute, record, stamp, answer, consume, alter, read, mint, write, verify, consult, set, change, share, bind, reinterpret, delete, register, retire, compose, authenticate, decide, manage, invalidate, detect, vouch, turn, own, retain, keep, rest, cache, reconstruct, need, confirm, declare, trust, renumber, add, fail, refuse, evaluate, take, find.
+Term record verbs: identify, allocate, supply, reuse, carry, stand, offer, store, log, hold, compute, record, stamp, answer, consume, alter, read, mint, write, verify, consult, set, change, share, bind, reinterpret, delete, register, retire, compose, authenticate, decide, manage, invalidate, detect, vouch, turn, own, retain, keep, rest, cache, reconstruct, need, confirm, declare, trust, renumber, add, fail, refuse, evaluate, take, find.
 
 Term value sets: registry answer = material | unknown-actor | unreachable. proof check = held | failed | unavailable. credential check = held | failed | unavailable. attestation field = attestation id | action reference | actor reference | proof | attestation instant.
 

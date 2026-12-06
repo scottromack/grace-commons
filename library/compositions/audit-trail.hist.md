@@ -108,6 +108,8 @@ Entries that record a round, a sweep or a migration rather than a turn the patte
 
 - **2026-11-22 — Two open lines are closed by the page as it stands, and two go to the maintainer.** *Chose:* 2026-10-03-l closed by Non-goal 14 and seal completion bound 1 (the rebuild's whole read of the seal records is priced and bounded by rotating the instance; a rebuild past a last durable coverage entry would add a durable element to save a cost: as simple as possible without losing fidelity, where two arms differ only in cost); 2026-11-02-a closed by purge completion bound 3 and 4 (an instance carries the composer's bounds, as the arithmetic stays in this page by the entry of 2026-11-02 and the closure sum's formulas are untouched). 2026-10-03-d (a standing for content lost with no record) and 2026-11-01-f (the names that replace Term purged and the failed-verification reason `purged`) stay open and are the maintainer's: each needs a name or a standing no rule of the corpus makes. *Over:* a durable coverage entry, splitting the sum between this page and Defensible Retention, and deciding the two names here. *Because:* the maintainer's rule that a refining finding whose cure needs a decision is decided by a named rule the same settle or goes to him.
 
+- **2026-12-06 — The restatements leave, their owners cited; retention state is Retention Window's.** *Chose:* the first step of the dissolution plan (rounds/side/audit-trail-dissolve/plan.md, step 1), no meaning moved: Composition state 1 through 5, Durability 1 through 3 and Cross-store 1 through 3 retired to the section titled App state, Derived index 1, Database 1, 3 and 4 and the section titled Boundary rules of the Execution Contract; Capability requirement 13 to Database 1 through 4; Composes 8, 15 and 16 and Invariant 5.2 and 5.3 to Execution Contract Atom interface 1 and the constituents' own immutability and durability invariants; Composes 17 to Boundary two 1; Primitive policy 12 through 14 and reconciliation operator credential 3 and 4 to Actor Identity State 4, 4a and 4b, the two lettered rules new there; retention state no longer declared here but cited on Retention Window, its members written as that atom writes them, retained and purged, Term purged a citing declaration of that member said of an event, and Term live keeping the event no retention covers, which closes open line 2026-11-01-f. Kept, since no owner says as much: Capability requirement 2, 3 and 3a (an invalid-query from a composition-built query a deployment fault, landed as a failed read; the Execution Contract names no invalid-query), Composes 13 and 14 (each a call site, alone), and Primitive policy 10, 11 and 15 and reconciliation operator credential 2 (the credential consumed by attest alone, never inspected, never capped here; Actor Identity caps it and says nothing of inspecting). *Over:* (a) renaming Term purged and the failed-verification reason `purged`, the cure the open line first proposed, which 2026-11-22 left to the maintainer for want of names; (b) cutting every rule the unit named. *Because:* Scott, 2026-12-06 12:53 PM Central, passing the dissolution plan, which gives retention state, purged and live to Retention Window and writes the steps as units; the reason `purged` names that member's state, so no third name is needed, and a rule whose owner says less is not a restatement (GRACE-lang Authority 3).
+
 ## Migration notes
 
 - **2026-09-15 — The reconciliation scan given its own section.** The scan sat inside the wiring decision, under a label family of its own, until the heading standard gave the leg its address (council read 83).
@@ -121,6 +123,20 @@ The spec's tombstones, moved here from the page on 2026-11-13 because the spec i
 ```
 Deleted: Composes 11. Defensible Retention Composes 19 owns it.
 Deleted: Composes 12. Defensible Retention Composes 20 owns it.
+Deleted: Composes 8. Actor Identity Invariant 9.1 and Execution Contract Atom interface 1 own it: the composition writes the attestation records only through Actor Identity's actions, and none deletes an attestation.
+Deleted: Composes 15. Execution Contract Atom interface 1 owns it.
+Deleted: Composes 16. Tamper Evidence Invariant 9.1 and Execution Contract Atom interface 1 own it: the composition writes the seal records only through Tamper Evidence's actions, and none deletes an evidence; a seal disposal is the deployment's (Boundary two 2).
+Deleted: Composes 17. Boundary two 1 owns it.
+```
+
+### Composition logic › Composition state
+
+```
+Deleted: Composition state 1. The section titled App state in `execution-contract.md` owns it: a derived index lies outside its action's multi-write atomicity.
+Deleted: Composition state 2. Execution Contract Derived index 1 owns it.
+Deleted: Composition state 3. The section titled App state in `execution-contract.md` owns it: a missing or lost entry is a rebuild trigger.
+Deleted: Composition state 4. The section titled App state in `execution-contract.md` owns it: a missing or lost entry is not data loss.
+Deleted: Composition state 5. The section titled App state in `execution-contract.md` owns it: a derived index claims no transactional consistency across atoms.
 ```
 
 ### Composition logic › Composition state › event to attestation
@@ -169,6 +185,7 @@ Deleted: Capability requirement 7. Defensible Retention Capability requirement 6
     Deleted: Capability requirement 7g. Defensible Retention Capability requirement 69g owns it.
     Deleted: Capability requirement 7h. Defensible Retention Capability requirement 69h owns it.
     Deleted: Capability requirement 7i. Defensible Retention Capability requirement 69i owns it.
+Deleted: Capability requirement 13. Execution Contract Database 1, Execution Contract Database 2, Execution Contract Database 3 and Execution Contract Database 4 own it.
 ```
 
 ### Composition logic › Capability requirement › retention policy
@@ -182,6 +199,13 @@ Deleted: Capability requirement 7. Defensible Retention Capability requirement 6
 ```
   Deleted: reconciliation cadence 2. Execution Contract Scheduled leg 1 owns it.
   Deleted: reconciliation cadence 6. Execution Contract Scheduled leg 1 and reconciliation cadence 1a own it.
+```
+
+### Composition logic › Capability requirement › reconciliation operator credential
+
+```
+  Deleted: reconciliation operator credential 3. Actor Identity State 4a owns it.
+  Deleted: reconciliation operator credential 4. Actor Identity State 4b owns it.
 ```
 
 ### Composition logic › Capability requirement › clock offset allowance
@@ -212,6 +236,14 @@ Deleted: Capability requirement 7. Defensible Retention Capability requirement 6
 Deleted: Per-act critical section 14. Defensible Retention Cascade critical section 5 owns it.
 Deleted: Per-act critical section 15a. Defensible Retention Cascade critical section 6 owns it.
 Deleted: Per-act critical section 15b. Defensible Retention Cascade critical section 7 owns it.
+```
+
+### Composition logic › Primitive policy
+
+```
+Deleted: Primitive policy 12. Actor Identity State 4 owns it.
+Deleted: Primitive policy 13. Actor Identity State 4b owns it.
+Deleted: Primitive policy 14. Actor Identity State 4a owns it.
 ```
 
 ### Composition logic › Action wiring › Record Action contract
@@ -328,6 +360,13 @@ Deleted: Composition-level invariant 1g. Execution Contract Database 3 and Execu
   Deleted: Invariant 4.4. Defensible Retention Invariant 11.3 owns it.
 ```
 
+### Composition-level invariants › Invariant 5 — Constituent invariants preserved, or discharged by the destruction record
+
+```
+  Deleted: Invariant 5.2. Event Log Invariant 1.1 owns it.
+  Deleted: Invariant 5.3. Execution Contract Atom interface 1 owns it, with Event Log Invariant 2.1, Actor Identity Invariant 1.1 and Tamper Evidence Invariant 1.1: the composition changes a constituent's records only through the constituent's own actions.
+```
+
 ### Composition-level invariants › Invariant 6 — Forensic completability
 
 ```
@@ -401,9 +440,20 @@ Deleted: Clock source 3. Execution Contract Logic confinement 3 owns it.
 Deleted: Clock source 4. Execution Contract Logic confinement 7 owns it.
 ```
 
+### Edge cases › Cross-store consistency under failure
+
+```
+Deleted: Cross-store 1. Execution Contract Database 1 and the section titled Boundary rules in `execution-contract.md` own it: an action's writes commit together, and a write that must be undone after another fails is undone by a compensating pattern.
+Deleted: Cross-store 2. Execution Contract Database 3, Execution Contract Database 4 and the section titled Boundary rules in `execution-contract.md` own it.
+Deleted: Cross-store 3. Execution Contract Database 3 and the section titled Data layer contract in `execution-contract.md` own it: a committed write survives a restart of the process, and each target supplies the mechanism.
+```
+
 ### Edge cases › Durability across crashes
 
 ```
+Deleted: Durability 1. The section titled App state in `execution-contract.md` owns it: a missing or lost entry is a rebuild trigger.
+Deleted: Durability 2. Execution Contract Derived index 1 owns it.
+Deleted: Durability 3. Execution Contract Derived index 1 owns it.
 Deleted: Durability 6. Execution Contract Database 1, Execution Contract Database 3 and Execution Contract Database 4 own it.
 Deleted: Durability 7. Execution Contract Database 1 owns it.
 Deleted: Durability 8. Execution Contract Database 3 owns it.

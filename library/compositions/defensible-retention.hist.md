@@ -52,6 +52,8 @@ Entries that record a round or a migration rather than a turn the pattern took.
 
 - **2026-11-22 — The open lines are closed: twenty-three cured, two to Scott.** *Chose:* this page's four homonyms of Audit Trail's names renamed on this side (payload horizon, section call pause bound, seam offset allowance, cadence coverage; Audit Trail's purge edge allowance named as Audit Trail's); a hold placement and a hold release aged by the entry instant of their intent, never by the instant a caller may assert (Clock semantics 18); the sibling floor counting the read of the purge instant (three call pauses, Capability requirement 79); a retentions cap declared and refused at placement, with the largest purge record fitting the payload cap as a start condition (Capability requirement 81 through 83, Action wiring 113, per Scott's direction of 2026-11-19 that an attacker- or operator-controlled field takes an explicit cap and a refusal); a blank retention id refused at the boundary (Primitive policy 24); the indexes serving a reader's query alone, no action reading one, every rebuild leaving them agreeing (Composition state 21, 24, 26, 36); the first half reading an audit event's destruction through Audit Trail's read_record alone and no longer re-driving a divergence past the audit edge (Composes 23, First half 3, 14); a not-known from the destruction step landing as cascade-failure(step-1) (purge event step 1.3, Audit Trail Invariant 8.5); the cascade's hold read matched to the hold database name (purge event 5f); the refusals ahead of the intent and the take left ahead of the credential, named as non-goals with their reason (Non-goal 31, 32); the caller's retries ended at the first other answer (Action wiring 114, 115); the five business actions' closure rows written; the horizon alert's lead declared by the deployment (Capability requirement 84); a check per invariant that had none (Check 1.12, 1.13, 2.8 through 2.10, 3.8 through 3.10, 5.11, 6.10, 7.4). *Over:* leaving the homonyms qualified in the rules, a cap on [Purge Eligible] that would hide purge-ready retentions behind held ones, and extracting the audit hold gate as a pattern now. *Because:* each line was open on a page whose status is doing, and a rule of the corpus (Execution Contract Derived index 1, Legal Hold Instance 6 and 7, Audit Trail Invariant 8.5, Lease Sizing 3 and 5, Scott's directions of 2026-11-19) decided every one but two: whether the audit hold gate becomes a pattern of its own, and the shape of the purge-eligible list's pages, which went to Scott.
 
+- **2026-12-06 — The restatements of the Execution Contract leave, their owner cited.** *Chose:* this page's half of the first step of Audit Trail's dissolution (rounds/side/audit-trail-dissolve/plan.md, step 1), no meaning moved: Composition state 20 through 22 retired to the section titled App state and Derived index 1, Capability requirement 65 to Database 1 through 4 and Read 6, Atomic writes 5 to Database 1, each cited where the page rests on it (Composition state 26, Term committed purge, the closure table's business actions). *Over:* keeping them beside the rules Audit Trail retires in the same step. *Because:* Scott, 2026-12-06 12:53 PM Central, passing the dissolution plan, whose steps carry this page's shared halves; one owner per proposition (GRACE-lang Authority 3).
+
 ## Migration notes
 
 - **2026-09-15 — Clock semantics 4, 5 and 16, kept under Clock semantics.** Clock semantics 4, Clock semantics 5 and Clock semantics 16 stay under Clock semantics rather than under Clock dependence: the first two are this layer's uses of the reading and the third says the gate makes none — instances of that family's question, not statements of it (council read 75).
@@ -75,6 +77,9 @@ Deleted: Composes 18. Execution Contract Logic confinement 19 owns it: the host 
 Deleted: Composition state 34. Execution Contract Database 1 owns it.
 Deleted: Composition state 33. Execution Contract Database 1 and Read 4 own it: an act and its records commit together or not at all, so no owed record or sweep remains (the Login ruling of 2026-11-17 9:19 PM Central, applied by the map of 2026-11-18).
 Deleted: Composition state 7. Execution Contract Database 1 and Read 4 own it: a purge commits the named retention, every sibling and its outcome together or not at all, so no sibling is left pending (the Login ruling of 2026-11-17 9:19 PM Central, applied by the map of 2026-11-18).
+Deleted: Composition state 20. The section titled App state in `execution-contract.md` owns it: a derived index lies outside its action's multi-write atomicity.
+Deleted: Composition state 21. Execution Contract Derived index 1 and the section titled App state in `execution-contract.md` own it: a missing or lost entry is a rebuild trigger.
+Deleted: Composition state 22. The section titled App state in `execution-contract.md` owns it: a derived index claims no transactional consistency across atoms.
 ```
 
 ### Composition logic › Composition state › erasure outcomes
@@ -103,6 +108,7 @@ Deleted: Capability requirement 20. Execution Contract Database 1 owns it: the s
 Deleted: Capability requirement 19. Execution Contract Database 1 owns it: the sweep this served retired with Reconciliation 1 through 45, the business acts being one transaction (Scott, 2026-11-17 9:19 PM Central, the Login ruling, applied by the map of 2026-11-18).
 Deleted: Capability requirement 18. Execution Contract Database 1 owns it: the sweep this served retired with Reconciliation 1 through 45, the business acts being one transaction (Scott, 2026-11-17 9:19 PM Central, the Login ruling, applied by the map of 2026-11-18).
 Deleted: Capability requirement 17. Execution Contract Database 1 owns it: the sweep this served retired with Reconciliation 1 through 45, the business acts being one transaction (Scott, 2026-11-17 9:19 PM Central, the Login ruling, applied by the map of 2026-11-18).
+Deleted: Capability requirement 65. Execution Contract Database 1, Execution Contract Database 2, Execution Contract Database 3, Execution Contract Database 4 and Execution Contract Read 6 own it.
 ```
 
 ### Composition logic › Primitive policy
@@ -264,6 +270,7 @@ Deleted: Atomic writes 2. Execution Contract Database 1 owns it.
 Deleted: Atomic writes 3. Execution Contract Database 1 owns it.
 Deleted: Atomic writes 4. Execution Contract Database 1 owns it.
 Deleted: Atomic writes 7. Execution Contract Database 1 and Read 4 own it: an act and its records commit together or not at all, so no owed record or sweep remains (the Login ruling of 2026-11-17 9:19 PM Central, applied by the map of 2026-11-18).
+Deleted: Atomic writes 5. Execution Contract Database 1 owns it.
 ```
 
 ### Edge cases › Clock semantics
