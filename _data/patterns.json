@@ -679,7 +679,7 @@
   "audience": "common",
   "composed_by": [],
   "domain": null,
-  "done": false,
+  "done": true,
   "invariants": 1,
   "kind": "atom",
   "models": {
@@ -690,7 +690,7 @@
   "regulated_by": [],
   "security": false,
   "standards": [],
-  "status": "doing",
+  "status": "done \u2014 2026-12-06",
   "title": "Dropped Connection"
  },
  "duplicate-prevention": {

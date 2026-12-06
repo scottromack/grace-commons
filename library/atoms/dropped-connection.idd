@@ -201,7 +201,7 @@ Term terms: no answer, page's read, reply window, no answer message, check again
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-06` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -209,11 +209,9 @@ Term terms: no answer, page's read, reply window, no answer message, check again
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-06
 formal: pending — no model; the proof of record is Rocq against the generated code
-last gate: 2026-12-02 — Final Critique 15, a delta round, frozen at ae989f3c — foundational count 2, not clean
-foundational: 2026-12-02 — Final Critique 15 — Unconfirmed 6 obliged the render to keep the page unconfirmed whenever an action's call answered while the page was unconfirmed, and Term unconfirmed ended the span at the instant a read answered the page's records, so where a check again call answered at that instant one build recovered to idle and another kept the page unconfirmed, messageless and controlless, a state no rule describes; cured so Unconfirmed 6 and Check 9 hold only where no call of the page's read answers the page's records inside the reply window at that instant, as Unconfirmed 1 does
-foundational: 2026-12-02 — Final Critique 15 — the reply window setting declared no type, so one build read an override of 500 as seconds and another as milliseconds, and no rule answered a value that is not a number, so counting, messages and the unconfirmed span began at different instants on the same traffic; cured so the setting is a whole count of seconds and a value that is not one is read as the default (the Optional item)
+last gate: 2026-12-06 — Final Critique 16, a delta round, frozen at d6de8a52 — foundational count 0, clean
 
 retired labels: 11, listed in [the history](dropped-connection.hist.md)
 open: none
