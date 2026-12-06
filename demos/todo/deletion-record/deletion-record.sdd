@@ -1,0 +1,22 @@
+# Built from library/atoms/deletion-record.idd at 4f75f1ad by tools/grace/emit_demo.py; never edited.
+
+Spec: Deletion record (module)
+
+Purpose:
+  The Deletion record atom (library/atoms/deletion-record.idd), lowered by form.
+
+Structure:
+  ./deletion-record.model.ts
+  ./deletion-record.service.ts
+  ./deletion-record.store.ts
+  ./deletion-record.stored.ts
+  ./deletion-record.test.ts
+  ./gen/
+
+Depends on:
+  ../runtime/
+  ../store/
+
+Must:
+  Be built from library/atoms/deletion-record.idd at 4f75f1ad and never edited: change the pattern and build again.
+

@@ -80,7 +80,10 @@ def old_path(new: str, root: str | None = None) -> str:
 def found_at(repo, rev: str, path: str) -> tuple[str | None, str | None]:
     """`path`'s text at `rev`, read under the path it had at that revision, and that path."""
     # a pattern renamed to .idd (Scott 2026-11-26) sat at its .md name between the move and the rename
-    for name in dict.fromkeys((path, old_path(path), new_path(path), re.sub(r"\.idd$", ".md", path))):
+    # a page renamed after the move (Deletion Record, renamed on 2026-12-06) has more than one old path
+    olds = [before for before, after in moves(str(repo)).get("files", {}).items() if after == path]
+    for name in dict.fromkeys((path, old_path(path), new_path(path), re.sub(r"\.idd$", ".md", path),
+                               *olds, *(re.sub(r"\.idd$", ".md", o) for o in olds))):
         done = subprocess.run(["git", "--no-optional-locks", "-C", str(repo), "show", f"{rev}:{name}"],
                               capture_output=True, text=True)
         if done.returncode == 0:

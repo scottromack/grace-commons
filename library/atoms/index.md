@@ -38,10 +38,10 @@ _26 compositions (26 regulated) · 56 atoms · 92 composition→atom edges. Gene
 | [Consent](./consent.idd) | — | yes (2) | — | propagate-consent-revocation-downstream, resolve-a-persons-data-rights |
 | [Contact Layer](./contact-layer.idd) | — | — | — | *(none yet)* |
 | [Credential](./credential.idd) | — | yes (5) | yes | actor-suspension, authenticated-actor, external-onboarding, login, privileged-access-provisioning |
+| [Deletion Record](./deletion-record.idd) | — | — | — | *(none yet)* |
 | [Dropped Connection](./dropped-connection.idd) | — | — | — | *(none yet)* |
 | [Duplicate Prevention](./duplicate-prevention.idd) | — | yes (2) | — | idempotent-reservation, reserve-from-pool |
 | [Durable Intent](./durable-intent.idd) | — | yes (9) | yes | capability-backed-sharing, chain-of-custody, customer-onboarding, external-onboarding, immutable-ledger, multi-party-approval, propagate-consent-revocation-downstream, resolve-a-persons-data-rights, verified-repair |
-| [Erasure Tombstone](./erasure-tombstone.idd) | — | — | — | *(none yet)* |
 | [Escalation](./escalation.idd) | — | yes (9) | yes | capability-backed-sharing, chain-of-custody, customer-onboarding, external-onboarding, immutable-ledger, multi-party-approval, propagate-consent-revocation-downstream, resolve-a-persons-data-rights, verified-repair |
 | [Event Log](./event-log.idd) | — | yes (5) | — | audit-trail, compensable-workflow, preference-aware-notification-fanout, reserve-from-pool, shared-cart |
 | [Favorite](./favorite.idd) | — | — | — | *(none yet)* |
@@ -179,8 +179,8 @@ Atoms no composition yet composes. The overlays say nothing about them — an ho
 - [Communication](./communication.idd)
 - [Condition Register](./condition-register.idd)
 - [Contact Layer](./contact-layer.idd)
+- [Deletion Record](./deletion-record.idd)
 - [Dropped Connection](./dropped-connection.idd)
-- [Erasure Tombstone](./erasure-tombstone.idd)
 - [Favorite](./favorite.idd)
 - [Gift Card](./gift-card.idd)
 - [List](./list.idd)

@@ -821,7 +821,7 @@ def assignment_clause_forms(c: Case) -> list:
 
 
 def pair_keyed(w) -> bool:
-    """A key of two parts, each an input, no run (Erasure Tombstone's destroyed pattern and destroyed id)."""
+    """A key of two parts, each an input, no run (Deletion Record's destroyed pattern and destroyed id)."""
     return not w.key and not w.run and len(w.keys) == 2 and all(
         any(p in a.inputs for a in w.lx.actions.values()) for p in w.keys)
 
@@ -833,7 +833,7 @@ def pair_instant(lx) -> str | None:
 
 
 def pair_clause_forms(c: Case) -> list:
-    """Erasure Tombstone's case cells (unit `build: Erasure Tombstone lowers by form`): the pair named together (`the
+    """Deletion Record's case cells (unit `build: Deletion Record lowers by form`): the pair named together (`the
     pair`, both key parts), a field list the guards refuse as alternatives, and a listing's pattern, window and optional
     continuation key, each world with its expected page (k.listing)."""
     lx, act, w = c.lx, c.act, c.w
@@ -958,7 +958,7 @@ def pair_listing(k: Case) -> list[dict]:
 
 
 def pair_answer(k: Case, s: str):
-    """Erasure Tombstone's answers: `the <record>` (the one the pair names, whole, under its tag) and the listing's page."""
+    """Deletion Record's answers: `the <record>` (the one the pair names, whole, under its tag) and the listing's page."""
     lx, w = k.lx, k.w
     if not pair_keyed(w):
         return None
@@ -976,7 +976,7 @@ def pair_answer(k: Case, s: str):
 
 
 def pair_effects(k: Case) -> list:
-    """Erasure Tombstone's Effect cells: one record lands carrying the call's inputs, its instant stamped from now."""
+    """Deletion Record's Effect cells: one record lands carrying the call's inputs, its instant stamped from now."""
     lx, w = k.lx, k.w
     if not pair_keyed(w):
         return []

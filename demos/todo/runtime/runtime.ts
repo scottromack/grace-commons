@@ -135,17 +135,17 @@ export const rt = {
   // Invitation's Term filter: invitation token (matched by its token digest), context, status, accepting identity
   // reference, any combination or none; an invitation matches where it carries every value the filter names, a status
   // against the stored status; a blank value, a status outside the four, or any other field matches none
-  // Erasure Tombstone's Term recognized kinds: retention-purge, erasure-request and every kind the deployment declares
+  // Deletion Record's Term recognized kinds: retention-purge, erasure-request and every kind the deployment declares
   // (the test deployment declares none)
   inRecognizedKinds: (k: string) => k === "retention-purge" || k === "erasure-request",
-  // Erasure Tombstone's bounds at the page's own defaults: Term pattern name cap (128 code points), Term reference cap
-  // (256), Term page size (1,000 erasure tombstones)
+  // Deletion Record's bounds at the page's own defaults: Term pattern name cap (128 code points), Term reference cap
+  // (256), Term page size (1,000 deletion records)
   patternNameCap: 128,
   referenceCap: 256,
   pageSize: 1000,
-  // an input whose Term says it is malformed where it is not an instant (Erasure Tombstone's window start and end)
+  // an input whose Term says it is malformed where it is not an instant (Deletion Record's window start and end)
   isMalformedInstant: (i: unknown) => typeof i !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/.test(i) || Number.isNaN(Date.parse(i)),
-  // Erasure Tombstone's Term continuation key: an instant paired with a destroyed id that is not blank and does not
+  // Deletion Record's Term continuation key: an instant paired with a destroyed id that is not blank and does not
   // exceed the reference cap, carried as one structured value; malformed otherwise
   isMalformedContinuationKey: (k: any) => k == null || typeof k !== "object" || Array.isArray(k)
     || rt.isMalformedInstant(k.destructionInstant) || typeof k.destroyedId !== "string" || blank(k.destroyedId)

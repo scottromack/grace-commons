@@ -120,7 +120,7 @@ Term closed-state marker: compensated attestations and reported beyond horizon.
       event to attestation 2a: The composition MUST classify the entry as derived index.
       event to attestation 2b: The rebuild MUST take, for EVERY event the full enumeration returns whose data IS NOT unreadable, the event's event id as the key and the payload's attestation id as the value.
   event to attestation 3: WHEN a destruction record EXISTS for the event:
-      event to attestation 3a: The composition MUST classify the entry as extraction-pending against Erasure Tombstone.
+      event to attestation 3a: The composition MUST classify the entry as extraction-pending against Deletion Record.
       event to attestation 3b: The destruction record MUST carry the pair (event id, attestation id).
   ```
 - **event to retention**
@@ -153,7 +153,7 @@ Term closed-state marker: compensated attestations and reported beyond horizon.
   seal coverage 6: A coverage range MUST NOT key on event id.
   seal coverage 7: Two coverage ranges MUST NOT overlap.
   seal coverage 8: A coverage range MUST NOT carry a hole.
-  seal coverage 9: The composition MUST classify purged events as extraction-pending against Erasure Tombstone.
+  seal coverage 9: The composition MUST classify purged events as extraction-pending against Deletion Record.
   seal coverage 10: [Record Destruction] MUST record the records-purged fact at event granularity.
   seal coverage 11: [Record Destruction] MUST NOT flag a whole seal coverage entry as purged.
   seal coverage 13: The slice reference MUST encode the slice's first and last sequence number.
@@ -186,7 +186,7 @@ Term closed-state marker: compensated attestations and reported beyond horizon.
   Term compensated attestations: the set of attestation id values for which an `audit.compensation` event has been recorded; the closed-state marker for orphan reconciliation.
   ```
   compensated attestations 1: The composition MUST classify a member taken from an audit.compensation event no destruction record names as derived index.
-  compensated attestations 1a: The composition MUST classify a member taken from the destruction record of a purged audit.compensation event as extraction-pending against Erasure Tombstone.
+  compensated attestations 1a: The composition MUST classify a member taken from the destruction record of a purged audit.compensation event as extraction-pending against Deletion Record.
   compensated attestations 2: The rebuild MUST keep, from the full enumeration, EVERY event no destruction record names whose action reference EQUALS audit.compensation AND whose payload subject EQUALS attestation, and take the attestation id each payload names.
   compensated attestations 2a: The rebuild MUST take the id the subject names from EVERY destruction record whose action reference EQUALS audit.compensation AND whose subject EQUALS attestation.
   compensated attestations 3: The rebuild MUST filter on the subject-kind discriminator.
@@ -199,7 +199,7 @@ Term closed-state marker: compensated attestations and reported beyond horizon.
   Term reported beyond horizon: the set of attestation id values for which the scan's second half has recorded a *beyond the horizon* finding; the closed-state marker for that report.
   ```
   reported beyond horizon 1: The composition MUST classify a member taken from a beyond-horizon report no destruction record names as derived index.
-  reported beyond horizon 1a: The composition MUST classify a member taken from the destruction record of a purged beyond-horizon report as extraction-pending against Erasure Tombstone.
+  reported beyond horizon 1a: The composition MUST classify a member taken from the destruction record of a purged beyond-horizon report as extraction-pending against Deletion Record.
   reported beyond horizon 2: The rebuild MUST keep, from the full enumeration, EVERY event no destruction record names whose action reference EQUALS audit.reconciliation AND whose payload subject EQUALS attestation AND whose payload disposition EQUALS beyond-horizon, and take the attestation id each names.
   reported beyond horizon 2a: The rebuild MUST take the id the subject names from EVERY destruction record whose action reference EQUALS audit.reconciliation AND whose subject EQUALS attestation AND whose disposition EQUALS beyond-horizon.
   ```
@@ -1152,7 +1152,7 @@ The composition's load-bearing wiring decision: when an event's retention elapse
 
 ```
 Boundary two 1: EVERY seal MUST remain the only seal over the seal's range.
-Boundary two 2: IF seal disposal EXISTS THEN the deployment MUST compose Erasure Tombstone for the seal-disposal surface and the coverage bookkeeping.
+Boundary two 2: IF seal disposal EXISTS THEN the deployment MUST compose Deletion Record for the seal-disposal surface and the coverage bookkeeping.
 Boundary two 3: IF re-sealing EXISTS THEN the deployment MUST compose Seal Lifecycle.
 Boundary two 4: The composition MUST NOT carry a which-seal-is-current fact.
 ```
@@ -1527,7 +1527,7 @@ Check 7.4: An auditor MUST regenerate event to attestation's entry for EVERY liv
 Check 7.7: An auditor MUST confirm the scan's binding set and event to attestation's two halves agree.
 Check 7.8: An auditor MUST NOT expect a rebuild of an extraction-pending fact.
 Check 8.1: An auditor MUST identify the composing patterns active in the deployment and the patterns' configuration.
-Check 8.2: An auditor MUST NOT run Check 1 through 7 BEFORE identifying Reverse Index, Legal Hold, Erasure Tombstone composed for seal disposal, and Seal Lifecycle.
+Check 8.2: An auditor MUST NOT run Check 1 through 7 BEFORE identifying Reverse Index, Legal Hold, Deletion Record composed for seal disposal, and Seal Lifecycle.
 ```
 
 Term window span: the duration from a finding's creation to the end of the finding's compensation window as Composition-level invariant 1c runs it on and Defensible Retention Invariant 12.1 restarts it, the instants read from the outage record (Composition-level invariant 1d, 1h).
@@ -1587,7 +1587,7 @@ Non-goal 12: The composition MUST NOT bound the population the composition's sca
 Non-goal 14: The composition MUST NOT bound the seal records the rebuild of seal now 13 enumerates; the deployment bounds the seal records by rotating the audit instance (Non-goal 1).
 ```
 
-An orphan attestation, one step 3 never bound to an event, is the one record this composition cannot retire: it has no log entry to cascade through and Composes 9 forbids placing it, so its proof and its action and actor references stay readable for the life of the attestation records, and it stands in the reconciled set rather than in a lifetime. Its retirement joins what Erasure Tombstone *(forthcoming)* owns; until then the lifetime the Summary claims is the lifetime of every event.
+An orphan attestation, one step 3 never bound to an event, is the one record this composition cannot retire: it has no log entry to cascade through and Composes 9 forbids placing it, so its proof and its action and actor references stay readable for the life of the attestation records, and it stands in the reconciled set rather than in a lifetime. Its retirement joins what Deletion Record *(forthcoming)* owns; until then the lifetime the Summary claims is the lifetime of every event.
 
 NOTE: the owners — the deployment and an Audit Federation pattern *(forthcoming)* (Non-goal 1); Compromise Disclosure *(forthcoming)* (Non-goal 5); Erasure Coordination *(forthcoming)* (Non-goal 6); Storage Tier *(forthcoming)* (Non-goal 10); a Failed-Attempt Log *(forthcoming)* (Failed attribution 1, Failed attribution 2).
 
@@ -1676,13 +1676,13 @@ NOTE: composing patterns — [Actor Suspension](./actor-suspension.md), [Capabil
 
 ## Terms
 
-Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind** — Type, Operation, Member, Field or Parameter — with the Type it is a Member of, its Role, and one **Projection** line for every pinned or wire Member, the single canonical lowering token every target casing is derived from by [`tools/harness/term-adapter.mjs`](https://github.com/scottromack/grace-commons/blob/main/tools/harness/term-adapter.mjs). This is a composition, so its concepts are the composed action-wirings, the consolidated read, the [Audit Record], and its own outcomes and rejections. Backticked rather than carded, because they are reasons or qualifiers under inherited tokens rather than outcomes of their own: `unsealed` and purged under `failed-verification(...)`, partially-purged-coverage under `unverifiable(...)`, the `(compensation-window)` qualifier, and the reserved references `audit.compensation` and `audit.reconciliation`. The derived indexes store no truth the constituent records do not, and the two extraction-pending facts will be carded on Erasure Tombstone's own pattern when it lands. Constituent operations, inherited outcome tokens, constituent id tokens, the nineteen knobs and the per-act critical section stay backticked. *(annotation.md Terms registry; representational only — it changes no guarantee, invariant or behavior of the composition above.)*
+Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind** — Type, Operation, Member, Field or Parameter — with the Type it is a Member of, its Role, and one **Projection** line for every pinned or wire Member, the single canonical lowering token every target casing is derived from by [`tools/harness/term-adapter.mjs`](https://github.com/scottromack/grace-commons/blob/main/tools/harness/term-adapter.mjs). This is a composition, so its concepts are the composed action-wirings, the consolidated read, the [Audit Record], and its own outcomes and rejections. Backticked rather than carded, because they are reasons or qualifiers under inherited tokens rather than outcomes of their own: `unsealed` and purged under `failed-verification(...)`, partially-purged-coverage under `unverifiable(...)`, the `(compensation-window)` qualifier, and the reserved references `audit.compensation` and `audit.reconciliation`. The derived indexes store no truth the constituent records do not, and the two extraction-pending facts will be carded on Deletion Record's own pattern when it lands. Constituent operations, inherited outcome tokens, constituent id tokens, the nineteen knobs and the per-act critical section stay backticked. *(annotation.md Terms registry; representational only — it changes no guarantee, invariant or behavior of the composition above.)*
 
 ### Vocabulary
 
 Term actors: the composition; the deployment; the host; the implementation; the instance; the invocation; a [Record Action] step (also: the step); a cadence firing; the reconciliation scan (also: the scan, a scan run) and its first half, second half and third half (also: a leg, the reconciliation path); the holder; a reader; a writer; a caller; the verifier; an auditor; an action of this composition; an id-addressed action; a read path; the rebuild; the read-back; a policy selector; a regulated deployment; an implementation derived from this composition; a Legacy Import pattern; the next run; the next cadence firing; a constituent — Event Log, Actor Identity, Retention Window, Tamper Evidence — and the audit log, the attestation records, the retention records and the seal records; a derived index; an element; a coverage range; a seal; an attestation; an event; a retention record; the destruction record; a finding; an entry.
 
-Term composing patterns: (named, never constituents) Erasure Tombstone, Seal Lifecycle, Reverse Index, Legal Hold, Defensible Retention, Legacy Import, Policy Reconciliation, Mechanism Registry, Storage Tier, Trusted Timestamping, Compromise Disclosure, Erasure Coordination, Failed-Attempt Log, Schema Evolution, Audit Federation, Condition Register, External Anchoring.
+Term composing patterns: (named, never constituents) Deletion Record, Seal Lifecycle, Reverse Index, Legal Hold, Defensible Retention, Legacy Import, Policy Reconciliation, Mechanism Registry, Storage Tier, Trusted Timestamping, Compromise Disclosure, Erasure Coordination, Failed-Attempt Log, Schema Evolution, Audit Federation, Condition Register, External Anchoring.
 
 Term records: the audit event (Event Log's data field); the attestation; the retention record; the seal (evidence record); the destruction record; the `audit.reconciliation` record; the `audit.compensation` record; the beyond-horizon report; the [Audit Record]; the derived indexes — event to attestation, event to retention, event to sequence, seal coverage, sealed through, the uncovered mark, compensated attestations, reported beyond horizon; the outage record.
 

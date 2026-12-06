@@ -70,7 +70,7 @@ def parse_tree(s: str):
     return expr()
 
 
-# the page's record name where it is of several words (Erasure Tombstone's `erasure tombstone`), plural first: words_of
+# the page's record name where it is of several words (Deletion Record's `deletion record`), plural first: words_of
 # reads each as one token, as every form here compares a phrase's head word with lx.record (set by build_lexicon)
 JOINED: list[list[str]] = []
 
@@ -171,8 +171,11 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
         # a definition's closing period is the declaration form's (GRACE-lang Term declaration form), no word of it
         lx.terms[m.group(1).strip()] = m.group(2).strip().removesuffix(".")
     rec = lx.terms.get("records", "")
-    # `grant record — ...` (Permissions): the rules say `grant`, as the entries' `Field of: X record` reads X
-    lx.record = rec.split("—")[0].split(";")[0].strip().split(",")[0].strip().removesuffix(" record")
+    # `grant record — ...` (Permissions): the rules say `grant`, as the entries' `Field of: X record` reads X; a
+    # record whose own name ends in record, its Type entry so named (Deletion Record's `deletion record`), keeps it
+    name = rec.split("—")[0].split(";")[0].strip().split(",")[0].strip()
+    typed = re.search(rf"^#### {re.escape(name)}[ \t]*\n(?:(?!^#{{1,4}} ).)*?^Kind:[ \t]*(\w+)", text, re.M | re.I | re.S)
+    lx.record = name if name and typed and typed.group(1) == "Type" else name.removesuffix(" record")
     lx.records = (lx.record[:-1] + "ies" if re.search(r"[^aeiou]y$", lx.record) else lx.record + "s") \
         if lx.record else ""
     JOINED[:] = [n.split() for n in (lx.records, lx.record) if " " in n]
@@ -227,7 +230,8 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
             title = (re.search(r"^# (.+)$", text, re.M) or [None, ""])[1].strip().lower()
             owners = {o.strip().lower().removesuffix(" record") for o in re.findall(r"^Field of:\s+(.*)$", text, re.M)}
             own = (lx.record, "") + ((title,) if lx.record not in owners else ())
-            if of and of.strip().lower().removesuffix(" record") not in own:
+            # (Deletion Record's `Field of: Deletion Record`: a record named for its record keeps the word)
+            if of and of.strip().lower() not in own and of.strip().lower().removesuffix(" record") not in own:
                 lx.field_of[head.lower()] = of.strip()
         if kind == "Member" and proj:
             lx.members.setdefault(proj, (of or "").strip())
@@ -271,7 +275,7 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
         lx.key = m.group(1)
         # a key of two fields (Ordering Identity 2: `an entry by the entry's list id and item id`): each part a field
         lx.keys = lx.key.split(" and ") if " and " in lx.key else [lx.key]
-        # (Erasure Tombstone Identity 1: `by the destroyed pattern and the destroyed id`, each part with its article)
+        # (Deletion Record Identity 1: `by the destroyed pattern and the destroyed id`, each part with its article)
         lx.keys = [re.sub(r"^the ", "", k) for k in lx.keys]
         lx.key = " and ".join(lx.keys)
         for k in lx.keys:
@@ -498,14 +502,14 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     if not core:
         raise Stop(phrase, "no words after the determiners")
     if core[:2] == ["call", "'s"] and len(core) > 2 and " ".join(core[2:]) in inputs:
-        # `the call's destroyed pattern` (Erasure Tombstone Operation 1): the input of that name
+        # `the call's destroyed pattern` (Deletion Record Operation 1): the input of that name
         return Res("input", phrase, {"input": " ".join(core[2:])})
     if core[:2] == ["record", "of"] and len(core) > 2 and " ".join(strip_det(core[2:])[0]) in inputs:
-        # `a record of the destroyed pattern` (Erasure Tombstone Operation 11): a record of the pattern the input
+        # `a record of the destroyed pattern` (Deletion Record Operation 11): a record of the pattern the input
         # names, another pattern's, which this atom keeps none of
         return Res("foreign", phrase, {"record of": " ".join(strip_det(core[2:])[0])})
     if len(core) > 1 and core[0] == "matching" and core[1] == lx.records and f"matching {lx.record}" in lx.terms:
-        # `the matching erasure tombstones with the earliest listing keys , up to the page size` (Erasure Tombstone
+        # `the matching deletion records with the earliest listing keys , up to the page size` (Deletion Record
         # Operation 15): every record of the page's Term `matching <record>`, the first ones by a Term's key, as many
         # as a bound holds
         d: dict = {"record": lx.record, "term": f"matching {lx.record}", "quant": "every"}
@@ -521,7 +525,7 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
                 d["up to"] = m.group(2)
         return Res("lookup", phrase, d)
     if len(lx.keys) > 1 and " and " in phrase:
-        # `the destroyed pattern and the destroyed id` (Erasure Tombstone Operation 4, 13): the key's parts named
+        # `the destroyed pattern and the destroyed id` (Deletion Record Operation 4, 13): the key's parts named
         # together, each the input of its name (Identity 1), as one key
         sides = [strip_det(x.split())[0] for x in re.split(r"\s+and\s+", phrase)]
         names = [" ".join(x) for x in sides]
@@ -605,7 +609,7 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
         raise Stop(phrase, f"no reading of {phrase!r} as an answer where nothing matches")
     # `a string input` (Permissions String 6 and 7): every input of the action that holds a string, each compared on
     # its own (Term string cap: the bound on a string input's length)
-    # (`a string input of the call`, Erasure Tombstone Operation 14, 19, 28: the same, of the action the rule names)
+    # (`a string input of the call`, Deletion Record Operation 14, 19, 28: the same, of the action the rule names)
     if s in ("string input", "string input of the call"):
         ins = [i for a in acts for i in a.inputs if lx.declared.get(i) in (None, "opaque")]
         # where the page's Term string input lists what it covers (Credential's `a reference, credential type OR reason
@@ -1032,13 +1036,13 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
         if rest[:2] == ["out", "of"]:
             return Res("lookup", phrase, {"record": lx.record, "filter": filt, "out of": " ".join(rest[2:])})
         if rest[-1] in ("identify", "identifies") and len(rest) > 1:
-            # `the erasure tombstone the destroyed pattern and the destroyed id identify` (Erasure Tombstone Operation
+            # `the deletion record the destroyed pattern and the destroyed id identify` (Deletion Record Operation
             # 12): the one record the key's parts name (Identity 1)
             k = resolve(rest[:-1], lx, acts)
             if k.shape == "key":
                 return Res("lookup", phrase, {"record": lx.record, "filter": filt, "quant": quant, "key": k.detail["parts"]})
         if rest[:3] == ["that", "is", "not"] and len(rest) > 3:
-            # `an erasure tombstone that is not a matching erasure tombstone` (Erasure Tombstone Operation 24): a record
+            # `a deletion record that is not a matching deletion record` (Deletion Record Operation 24): a record
             # the page's Term of a class of its records leaves out
             t = " ".join(strip_det(rest[3:])[0])
             if t in lx.terms and t.endswith(lx.record):
@@ -1451,7 +1455,7 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
                     carrying = True
                 elif carrying and ws:
                     # `carrying the call's destroyed pattern, destroyed id, authority kind, authority reference and actor
-                    # reference` (Erasure Tombstone Operation 1): the list goes on, its last two joined by and
+                    # reference` (Deletion Record Operation 1): the list goes on, its last two joined by and
                     out += [resolve(strip_det(x.split())[0], lx, acts) for x in re.split(r"\s+and\s+", " ".join(ws))]
                 else:
                     raise Stop(extra, "record: no reading of this clause")
@@ -1877,7 +1881,7 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
             return
         if v == "accept" and modal == "MustNot" and v in lx.record_verbs and o \
                 and (c := strip_det(o)[0]) and c[0] == "caller-supplied" and " ".join(c[1:]) in lx.fields:
-            # `[Record Destruction] MUST NOT accept a caller-supplied destruction instant` (Erasure Tombstone Clock
+            # `[Record Destruction] MUST NOT accept a caller-supplied destruction instant` (Deletion Record Clock
             # dependence 2): the page's own verb, a frame: no input of the action carries the field
             shapes.append(Res("effect", v, {"modal": modal, "verb": v, "frame": True}))
             shapes.append(Res("field", phrase_of(o), {"record": lx.record, "field": " ".join(c[1:]), "which": "new",
@@ -2058,7 +2062,7 @@ def resolve_rule(tree, lx: Lexicon) -> dict:
         if own and v == "order" and modal == "Must" and (m := re.fullmatch(
                 r"the answer by ([a-z ]+?) , then by ([a-z ]+?)", phrase_of(o))) and m.group(1) in lx.fields \
                 and m.group(2) in lx.fields:
-            # `[List Destroyed] MUST order the answer by destruction instant, then by destroyed id` (Erasure Tombstone
+            # `[List Destroyed] MUST order the answer by destruction instant, then by destroyed id` (Deletion Record
             # Operation 16, Execution Contract Read 5): the order of the records the action answers, rising
             shapes.append(Res("effect", v, {"modal": modal, "verb": v}))
             shapes.append(Res("order", phrase_of(o), {"record": lx.record, "by": [m.group(1), m.group(2)],

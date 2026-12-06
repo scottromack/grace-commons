@@ -99,7 +99,7 @@ patterns:
   - id: 38
     file: library/atoms/duplicate-prevention.idd
   - id: 39
-    file: library/atoms/erasure-tombstone.idd
+    file: library/atoms/deletion-record.idd
   - id: 40
     file: library/atoms/event-log.idd
   - id: 41

@@ -70,6 +70,10 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints credential id. Needs key actor id. Offers key credential id; follow-up Verify.
 
+**[Deletion Record](./atoms/deletion-record.idd)** (583 lines). Deletion Record keeps the permanent record that one record was destroyed, and under what authority.
+
+- No bond lines yet.
+
 **[Dropped Connection](./atoms/dropped-connection.idd)** (230 lines). Dropped Connection is what an app's render does when a person's connection drops: each call counted as having met no answer shows one message, beside the control that made the call (at the top of the main region of the page where the control is the header action) or, where the call is the page's read, at the top of the main region of the page (No answer 5), keeps what the person typed, and, where the page has a read, sends nothing more from that page until the person taps check again and the page's read answers the page's records inside the reply window, all for one showing of the page, a page shown again starting idle with the forms the app's page gives (Invariant 1.4).
 
 - Offers outcome.
@@ -81,10 +85,6 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 **[Durable Intent](./atoms/durable-intent.idd)** (943 lines). Durable Intent is the account a regulated action leaves of something it cannot take back: one record written before the act says what the act is about to do, the adopter's database makes the act, and one record written after says what happened, so that every act has one closing that stands, written by one writer at a time.
 
 - Mints invocation id. Needs guard critical section key; journal closing record, intent record. Offers key invocation id.
-
-**[Erasure Tombstone](./atoms/erasure-tombstone.idd)** (583 lines). Erasure Tombstone keeps the permanent record that one record was destroyed, and under what authority.
-
-- No bond lines yet.
 
 **[Escalation](./atoms/escalation.idd)** (339 lines). Escalation is how a person finishes what the sweep could not: the findings the instance leaves on the deployment's compliance surface (the place an auditor and an operator read what the system reports about itself: what the sweep, the background run that closes the acts it can prove and escalates the rest, could not close, and what the instance could not do), the closure-at-risk finding that tells a person an act's window is running out, and [Resolve], the operator's own closing of an act under the same critical section (the one hold on an act that only one of the invocation, the sweep and the operator has at a time) the invocation and the sweep use.
 
@@ -240,7 +240,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 ## Apps
 
-**[Shared Todo as an app](./apps/shared-todo/index.md)**. Atoms: Actor Identity, Assignment, Credential, Dropped Connection, Erasure Tombstone, Event Log, Invitation, List, Notification, Ordering, Permissions, Profile, Session, Task.
+**[Shared Todo as an app](./apps/shared-todo/index.md)**. Atoms: Actor Identity, Assignment, Credential, Deletion Record, Dropped Connection, Event Log, Invitation, List, Notification, Ordering, Permissions, Profile, Session, Task.
 
 - Assignment needs key task id: met by Task.
 - Assignment needs key actor id: met by Actor Identity.

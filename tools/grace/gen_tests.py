@@ -211,7 +211,7 @@ class World:
             # one key part no host allocates, filled by an input (Profile's owner, from the actor id): three records
             self.tasks = [self.record(f"{self.p}{n}", "l1", f"d {n}") for n in (1, 2, 3)]
         elif not self.run and len(self.keys) == 2 and all(any(k in a.inputs for a in lx.actions.values()) for k in self.keys):
-            # a key of two parts, each an input (Erasure Tombstone's destroyed pattern and destroyed id): three records,
+            # a key of two parts, each an input (Deletion Record's destroyed pattern and destroyed id): three records,
             # two sharing the first part and two the second, so a lookup by either part alone finds the wrong one
             a_, b_ = self.keys
             self.tasks = []
@@ -260,7 +260,7 @@ class World:
             elif i in self.example_fields:
                 self.inputs[i] = EXAMPLES[self.example_fields[i]][0](f"{self.p}4")  # a member no record holds
             elif instant_term(lx, i):
-                # an instant the call carries (Erasure Tombstone's window start and end, Term window: from the start to
+                # an instant the call carries (Deletion Record's window start and end, Term window: from the start to
                 # the end): the start at T0, the end after now, so the window holds every record of the world
                 w_ = re.match(r"the half-open span from ([a-z ]+?) to ([a-z ]+?),", lx.terms.get("window", ""))
                 self.inputs[i] = LATER if w_ and i == w_.group(2) else T0
@@ -285,8 +285,8 @@ class World:
                 self.inputs[i] = LATER   # an optional instant the call supplies (Credential's expiry), after now
             else:
                 self.inputs[i] = f"a {i}"
-        # an action refusing a pair a record already carries (Erasure Tombstone's Record Destruction, `IF an erasure
-        # tombstone EXISTS for the destroyed pattern and the destroyed id THEN ... MUST answer duplicate`): a pair no
+        # an action refusing a pair a record already carries (Deletion Record's Record Destruction, `IF a deletion
+        # record EXISTS for the destroyed pattern and the destroyed id THEN ... MUST answer duplicate`): a pair no
         # record carries, so the call is admitted unless a test makes it otherwise
         if len(self.keys) > 1 and not self.run and re.search(
                 rf"^\w+ [\d.]+: IF an? {re.escape(lx.record)} EXISTS for the [a-z ]+ and the [a-z ]+ THEN "
@@ -756,16 +756,16 @@ def form(a: dict) -> str:
     if "exists" in a and field_exists(a):
         return "field-exists"   # `(no) active assignment EXISTS for the task reference` (Assignment Operation 6)
     if "exists" in a and len(a["exists"]) == 2 and a["exists"][1].get("shape") == "key":
-        return "key-exists"     # `(no) erasure tombstone EXISTS for the destroyed pattern and the destroyed id` (Op 4, 13)
+        return "key-exists"     # `(no) deletion record EXISTS for the destroyed pattern and the destroyed id` (Op 4, 13)
     if "pred" in a and a["pred"]["detail"].get("predicate") == "malformed" \
             and (a["pred"]["detail"].get("of") or {}).get("shape") == "inputs":
-        return "malformed-any"  # `a string input of the call is malformed` (Erasure Tombstone Operation 28)
+        return "malformed-any"  # `a string input of the call is malformed` (Deletion Record Operation 28)
     if "cmp" in a and a["cmp"] == "Precedes" and a["left"]["shape"] == "input" and a["right"]["shape"] == "input" \
             and _LX is not None and instant_term(_LX, a["left"]["detail"]["input"]):
-        return "instants-order"  # `window end PRECEDES window start` (Erasure Tombstone Operation 18)
+        return "instants-order"  # `window end PRECEDES window start` (Deletion Record Operation 18)
     if "cmp" in a and a["cmp"] == "NotIn" and side_input(a["left"]) and a["right"]["shape"] == "derived" and _LX is not None \
             and kinds_of(_LX, _LX.text, side_input(a["left"])):
-        return "not-listed"     # `authority kind IS NOT IN the recognized kinds` (Erasure Tombstone Operation 7)
+        return "not-listed"     # `authority kind IS NOT IN the recognized kinds` (Deletion Record Operation 7)
     if "exists" in a and _LX is not None and len(a["exists"]) == 2 and a["exists"][0]["text"] == f"no {_LX.record}" \
             and (a["exists"][1].get("detail") or {}).get("constant") == "supplied":
         return "seam-absent"    # `no invitation EXISTS for the token digest of the call` (Invitation Operation 15)

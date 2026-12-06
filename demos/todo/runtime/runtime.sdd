@@ -49,13 +49,13 @@ Exposes:
   rt.inLifespanBounds: Invitation: Term lifespan bounds; Capability requirement 5; Operation 3
   rt.tokenDigest: Invitation: Term token digest; Term filter; Operation 42
   rt.invitationFilterMatches: Invitation: Term filter; Operation 42, 44
-  rt.inRecognizedKinds: Erasure Tombstone: Term recognized kinds; Operation 7
-  rt.patternNameCap: Erasure Tombstone: Term pattern name cap; Operation 8, 14, 19
-  rt.referenceCap: Erasure Tombstone: Term reference cap; Operation 9, 14; Term continuation key
-  rt.pageSize: Erasure Tombstone: Term page size; Operation 15
-  rt.isMalformedInstant: Erasure Tombstone: Term window start, Term window end; Operation 27
-  rt.isMalformedContinuationKey: Erasure Tombstone: Term continuation key; Operation 26
-  rt.listingKeyAfter: Erasure Tombstone: Term listing key; Term matching erasure tombstone; Operation 15, 16
+  rt.inRecognizedKinds: Deletion Record: Term recognized kinds; Operation 7
+  rt.patternNameCap: Deletion Record: Term pattern name cap; Operation 8, 14, 19
+  rt.referenceCap: Deletion Record: Term reference cap; Operation 9, 14; Term continuation key
+  rt.pageSize: Deletion Record: Term page size; Operation 15
+  rt.isMalformedInstant: Deletion Record: Term window start, Term window end; Operation 27
+  rt.isMalformedContinuationKey: Deletion Record: Term continuation key; Operation 26
+  rt.listingKeyAfter: Deletion Record: Term listing key; Term matching deletion record; Operation 15, 16
 
 Must:
   Each piece holds the rule it names, and nothing else; a piece whose lowering exists is replaced by it.

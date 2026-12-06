@@ -675,6 +675,24 @@
   ],
   "title": "Defensible Retention"
  },
+ "deletion-record": {
+  "audience": "common",
+  "composed_by": [],
+  "domain": null,
+  "done": true,
+  "invariants": 5,
+  "kind": "atom",
+  "models": {
+   "als": true,
+   "tla": true,
+   "twins": 29
+  },
+  "regulated_by": [],
+  "security": false,
+  "standards": [],
+  "status": "done \u2014 2026-11-27",
+  "title": "Deletion Record"
+ },
  "dropped-connection": {
   "audience": "common",
   "composed_by": [],
@@ -777,24 +795,6 @@
   ],
   "status": "done \u2014 2026-12-04",
   "title": "Durable Intent"
- },
- "erasure-tombstone": {
-  "audience": "common",
-  "composed_by": [],
-  "domain": null,
-  "done": true,
-  "invariants": 5,
-  "kind": "atom",
-  "models": {
-   "als": true,
-   "tla": true,
-   "twins": 29
-  },
-  "regulated_by": [],
-  "security": false,
-  "standards": [],
-  "status": "done \u2014 2026-11-27",
-  "title": "Erasure Tombstone"
  },
  "escalation": {
   "audience": "common",

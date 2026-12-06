@@ -49,13 +49,20 @@ DIRECTIONS = {"earliest first": "ascending", "oldest first": "ascending", "ascen
 MEMBER_ANSWER = re.compile(r"\[(?P<op>[^\]]+)\]'s answer for one(?: and for (?:an?|the) [^.;,]*? with no (?P<none>[a-z ]+?))?(?=[.;,]|$)")
 
 
-def field_types(entries: list[dict]) -> list[str]:
+def field_owner(e: dict, keep: set[str] = frozenset()) -> str:
+    """The record a Field entry's `Field of:` names: `the notification record` names `notification`; a record whose
+    Type entry and Term both carry the word keeps it (Deletion Record's `Field of: Deletion Record`, `Term deletion
+    record`), where List's `Field of: List Record` is still `list`."""
+    t = re.sub(r"^(?:the|a|an) ", "", e["kind"].get("Field of", "").strip().lower())
+    return t if t in keep else t.removesuffix(" record")
+
+
+def field_types(entries: list[dict], keep: set[str] = frozenset()) -> list[str]:
     """The record types the Field entries name, each once, in page order: `Field of: the notification record` names `notification`."""
     out: list[str] = []
     for e in entries:
         if e["kind"].get("Kind") == "Field":
-            t = re.sub(r"^(?:the|a|an) ", "", e["kind"].get("Field of", "").strip().lower())
-            t = t.removesuffix(" record")
+            t = field_owner(e, keep)
             if t and t not in out:
                 out.append(t)
     return out
@@ -68,15 +75,16 @@ def shape_context(doc: dict) -> dict:
     entries (`Field of: the <type> record`), and only where they name one type."""
     entries = doc["term_entries"]
     rtype = next((e for e in entries if e["kind"].get("Kind") == "Type" and "Projection" not in e["kind"]), None)
-    named = field_types(entries)
+    # a record type named for its record (a Type entry and a Term of the same words ending in `record`) keeps the word
+    keep = {e["name"].lower() for e in entries if e["kind"].get("Kind") == "Type"} & {t["name"].lower() for t in doc["terms"]}
+    named = field_types(entries, keep)
     if not rtype and len(named) == 1:
         rtype = {"name": named[0]}
     fields = {e["name"].lower(): e["kind"].get("Projection") or e["name"]
               for e in entries if e["kind"].get("Kind") == "Field"}
     members = {e["name"].lower(): (e["kind"].get("Member of", "").removeprefix("the ").lower(), e["kind"].get("Projection") or e["name"].lower())
                for e in entries if e["kind"].get("Kind") == "Member"}
-    owners = {e["name"].lower(): re.sub(r"^(?:the|a|an) ", "", e["kind"].get("Field of", "").strip().lower()).removesuffix(" record")
-              for e in entries if e["kind"].get("Kind") == "Field"}
+    owners = {e["name"].lower(): field_owner(e, keep) for e in entries if e["kind"].get("Kind") == "Field"}
     return {"type": rtype["name"].lower() if rtype else None, "fields": fields, "members": members, "owners": owners,
             "types": ([rtype["name"].lower()] if rtype else []) + [t for t in named if not rtype or t != rtype["name"].lower()],
             "terms": {t["name"].lower(): t for t in doc["terms"]}, "entries": entries}

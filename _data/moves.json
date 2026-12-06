@@ -66,7 +66,8 @@
   "atoms/credential.md": "library/atoms/credential.idd",
   "atoms/duplicate-prevention.md": "library/atoms/duplicate-prevention.idd",
   "atoms/durable-intent.md": "library/atoms/durable-intent.idd",
-  "atoms/erasure-tombstone.md": "library/atoms/erasure-tombstone.idd",
+  "atoms/erasure-tombstone.md": "library/atoms/deletion-record.idd",
+  "atoms/erasure-tombstone.hist.md": "library/atoms/deletion-record.hist.md",
   "atoms/escalation.md": "library/atoms/escalation.idd",
   "atoms/event-log.md": "library/atoms/event-log.idd",
   "atoms/favorite.md": "library/atoms/favorite.idd",
@@ -102,7 +103,9 @@
   "atoms/tamper-evidence.md": "library/atoms/tamper-evidence.idd",
   "atoms/task.md": "library/atoms/task.idd",
   "atoms/tenure.md": "library/atoms/tenure.idd",
-  "atoms/waitlist.md": "library/atoms/waitlist.idd"
+  "atoms/waitlist.md": "library/atoms/waitlist.idd",
+  "library/atoms/erasure-tombstone.idd": "library/atoms/deletion-record.idd",
+  "library/atoms/erasure-tombstone.hist.md": "library/atoms/deletion-record.hist.md"
  },
  "deleted": {
   "requested.md": "readme.md"

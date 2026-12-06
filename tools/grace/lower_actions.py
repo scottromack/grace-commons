@@ -323,7 +323,7 @@ class Lowering:
             if "malformed" in self.lx.terms.get(inp, ""):
                 rt.append(("isMalformed" + camel(inp), fn(q, B), f"Term {inp}: what makes a {inp} malformed"))
             if any((ls := self.listing_of(a)) and ls["after"] == inp for a in self.lx.actions.values()):
-                # (Erasure Tombstone's continuation key: Term listing key's pair, compared with a record's listing key)
+                # (Deletion Record's continuation key: Term listing key's pair, compared with a record's listing key)
                 rt.append(("listingKeyAfter", fn(q, fn(S, fn(S, B))),
                            f"Term listing key: whether a record's listing key (its instant, then its id) comes after the {inp}"))
                 continue
@@ -475,7 +475,7 @@ class Lowering:
         return vs if vs and all(self.lx.members.get(v) == self.lx.state for v in vs) else None
 
     def instant_input(self, inp: str) -> bool:
-        """An input whose Term says it is an instant (Erasure Tombstone's `Term window start: ... — a [Window Start],
+        """An input whose Term says it is an instant (Deletion Record's `Term window start: ... — a [Window Start],
         malformed where it is not an instant`)."""
         return bool(re.search(r"\bmalformed where it is not an instant\.?$", self.lx.terms.get(inp, "")))
 
@@ -840,7 +840,7 @@ class Lowering:
                             self.value(rt, label, env))
             if c["cmp"] == "Precedes" and lt["shape"] == "input" and rt["shape"] == "input" \
                     and all(self.instant_input(x["detail"]["input"]) for x in (lt, rt)):
-                # `IF window end PRECEDES window start` (Erasure Tombstone Operation 18): two instants the call carries,
+                # `IF window end PRECEDES window start` (Deletion Record Operation 18): two instants the call carries,
                 # compared as instants (Execution Contract Logic confinement 10)
                 key = project(self.rt_t, "instantKey", V("rt"))
                 return prim("ordering.lt", app(key, self.value(lt, label, env)), app(key, self.value(rt, label, env)))
@@ -897,7 +897,7 @@ class Lowering:
                                                    project(self.read_t, lower_camel(self.lx.records), V("reads"))))
             return prim("logic.not", x) if neg else x
         if "exists" in c and (ke := self.key_exists(c)) is not None:
-            # `IF an erasure tombstone EXISTS for the destroyed pattern and the destroyed id` (Erasure Tombstone
+            # `IF a deletion record EXISTS for the destroyed pattern and the destroyed id` (Deletion Record
             # Operation 4): the lookup by the key's parts finds a record
             x = prim("optionals.isGiven", self.lookup_by_key())
             return prim("logic.not", x) if ke else x
@@ -951,7 +951,7 @@ class Lowering:
             return prim("logic.not", t) if d.get("negated") else t
         if d.get("predicate") == "malformed" and (d.get("of") or {}).get("shape") == "inputs" \
                 and (d["of"].get("detail") or {}).get("any"):
-            # `IF a string input of the call is malformed` (Erasure Tombstone Operation 14, 19, 28): any one of the
+            # `IF a string input of the call is malformed` (Deletion Record Operation 14, 19, 28): any one of the
             # action's string inputs malformed, each tested on its own, as a string input's cap is (Permissions String 6)
             ins = [i for i in d["of"]["detail"]["inputs"] if i in env.get("inputs", []) and self.input_type(i) != I32]
             if not ins:
@@ -969,7 +969,7 @@ class Lowering:
                 if "malformed" not in self.lx.terms.get(od["term"], ""):
                     raise NoForm(label, f"Term {od['term']} does not say what makes it malformed")
             elif of["shape"] == "input" and self.instant_input(od.get("input", "")) and d["predicate"] == "malformed":
-                piece = "isMalformedInstant"   # (Erasure Tombstone Operation 27: `window start is malformed`)
+                piece = "isMalformedInstant"   # (Deletion Record Operation 27: `window start is malformed`)
             elif of["shape"] == "input" and od.get("input") in self.structured and d["predicate"] == "malformed":
                 piece = "isMalformed" + camel(od["input"])
                 if "malformed" not in self.lx.terms.get(od["input"], ""):
@@ -1240,12 +1240,12 @@ class Lowering:
             return f"{act.name} has no effect, so it writes nothing"
         od = (fobjs[0].get("detail") or {}) if len(fobjs) == 1 else {}
         if verb == "read" and len(fobjs) == 1 and fobjs[0]["shape"] == "foreign":
-            # `[Record Destruction] MUST NOT read a record of the destroyed pattern` (Erasure Tombstone Operation 11):
+            # `[Record Destruction] MUST NOT read a record of the destroyed pattern` (Deletion Record Operation 11):
             # the Read carries this atom's records alone, so the function has no record of another pattern to read
             return f"the Read carries only the {self.lx.records}; no record of the {od['record of']} reaches the call"
         if verb == "accept" and len(fobjs) == 1 and fobjs[0]["shape"] == "field" and od.get("from") == "caller" \
                 and od.get("field") in self.lx.fields:
-            # `[Record Destruction] MUST NOT accept a caller-supplied destruction instant` (Erasure Tombstone Clock
+            # `[Record Destruction] MUST NOT accept a caller-supplied destruction instant` (Deletion Record Clock
             # dependence 2): no input of the signature carries the field
             f = od["field"]
             if any(i == f or i.replace(" ", "_") == self.lx.fields[f] for i in act.inputs):
@@ -1337,7 +1337,7 @@ class Lowering:
         if self.field_exists(c):
             return None  # `an active assignment EXISTS for the task reference`: a condition, read by cond()
         if (ke := self.key_exists(c)) is not None:
-            # `no erasure tombstone EXISTS for <the key's parts>` binds the lookup by key; the positive form is a
+            # `no deletion record EXISTS for <the key's parts>` binds the lookup by key; the positive form is a
             # condition, read by cond()
             return lower_camel(self.lx.record) if ke and all(i in act.inputs for i in self.key_inputs.values()) else None
         if rec and key and rec["text"] == f"no {self.lx.record}" and len(self.keys) == 1 and kd.get("constant") == "supplied" \
@@ -1352,7 +1352,7 @@ class Lowering:
         return lower_camel(self.lx.record)
 
     def key_exists(self, c: dict) -> bool | None:
-        """`(no) erasure tombstone EXISTS for the destroyed pattern and the destroyed id` (Erasure Tombstone Operation 4,
+        """`(no) deletion record EXISTS for the destroyed pattern and the destroyed id` (Deletion Record Operation 4,
         13): the record, named by the page's record word or its Term, for the key's parts each the input of its name.
         Answers whether it is negated, or None."""
         ex = c.get("exists") or []
@@ -1442,7 +1442,7 @@ class Lowering:
     def answer_kind(self, act: R.Action) -> tuple[str, dict]:
         a = act.answers[0] if act.answers else None
         if a == f"the {self.lx.record}":
-            # `answers the erasure tombstone | none` (Erasure Tombstone's Read Tombstone): the record, its article off
+            # `answers the deletion record | none` (Deletion Record's Read Deletion Record): the record, its article off
             a = self.lx.record
         if a == self.key:
             return "key", S
@@ -4036,7 +4036,7 @@ class Lowering:
 
     def lower_found_guarded(self, name: str) -> tuple[list[dict], list[str], list[dict]]:
         """A read-only action answering the record its key names, or a member carrying nothing where none does, after
-        its guards (Erasure Tombstone's Read Tombstone: `answers the erasure tombstone | none`, refuses invalid-request;
+        its guards (Deletion Record's Read Deletion Record: `answers the deletion record | none`, refuses invalid-request;
         Operation 12, 13, 14, the key's two parts each an input): the guards in refuses-line order, then the lookup by
         key, matched both ways."""
         act = self.lx.actions[name]
@@ -4429,11 +4429,11 @@ class Lowering:
         return types + self.outcome_type(act) + [fn_def], labels, []
 
     def listing_of(self, act: R.Action) -> dict | None:
-        """The paged listing a page's Terms define (Erasure Tombstone's List Destroyed: `Term matching erasure tombstone:
-        an erasure tombstone of the destroyed pattern whose destruction instant falls in the window, only where the
+        """The paged listing a page's Terms define (Deletion Record's List Destroyed: `Term matching deletion record:
+        a deletion record of the destroyed pattern whose destruction instant falls in the window, only where the
         listing key EXCEEDS the continuation key in Term listing key's order where continuation key DOES NOT EQUAL
         blank`, `Term window: the half-open span from window start to window end, window start included and window end
-        excluded`, `Term listing key: an erasure tombstone's destruction instant paired with its destroyed id, compared
+        excluded`, `Term listing key: a deletion record's destruction instant paired with its destroyed id, compared
         first by instant, then by id ...`): its parts, or None."""
         rec = re.escape(self.lx.record)
         m = re.match(rf"an? {rec} of the ([a-z ]+?) whose ([a-z ]+?) falls in the window, only where the listing key "
@@ -4454,7 +4454,7 @@ class Lowering:
         return out
 
     def lower_listing(self, name: str, ls: dict) -> tuple[list[dict], list[str], list[dict]]:
-        """A paged listing (Erasure Tombstone's List Destroyed, Operation 15, 16, 21, 24): after the guards, the
+        """A paged listing (Deletion Record's List Destroyed, Operation 15, 16, 21, 24): after the guards, the
         records carrying the call's value whose instant falls in the half-open window and whose listing key comes after
         the continuation key where the call gives one, ordered by the listing key, the first page size of them."""
         act = self.lx.actions[name]
@@ -5164,7 +5164,7 @@ class Lowering:
             plk = {**lk, "text": re.sub(r"^no ", "a ", lk.get("text", "")), "detail": {**lk["detail"], "quant": None}}
             return [(self.key_of(pos), not neg, {"exists": [plk, val]})]
         if "exists" in c and (ke := self.key_exists(c)) is not None:
-            # `(no) erasure tombstone EXISTS for <the key's parts>`: keyed by the key's parts, its polarity from the text
+            # `(no) deletion record EXISTS for <the key's parts>`: keyed by the key's parts, its polarity from the text
             pos = {"exists": [{"shape": "record", "detail": {"record": self.lx.record}}, c["exists"][1]]}
             return [(self.key_of(pos), not ke, pos)]
         raise NoForm(label, f"a condition the guard reasoning does not read: {list(c)}")

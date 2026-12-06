@@ -236,7 +236,7 @@ def session_predicate(lx: R.Lexicon, body: str) -> str | None:
         f = known([m["f"]])[0]
         return f"firstBad(h.records(), (t) => h.records().filter((o) => JSON.stringify(o.{f}) === JSON.stringify(t.{f})).length > 1)"
     if re.match(rf"^one set of field values per {rec} across the {rec}'s whole life$", body):
-        # (Erasure Tombstone Check 1.2: every field, the record whole)
+        # (Deletion Record Check 1.2: every field, the record whole)
         return "firstBad(h.versionsByKey(), (vs) => new Set(vs.map((v) => JSON.stringify(v))).size > 1)"
     if m := re.match(rf"^one (?P<fs>.+) per {rec} across the {rec}'s whole life$", body):
         fs = json.dumps(known(fields(m["fs"])))
@@ -321,7 +321,7 @@ def invitation_predicate(lx: R.Lexicon, body: str) -> str | None:
 
 
 def tombstone_predicate(lx: R.Lexicon, body: str) -> str | None:
-    """Erasure Tombstone's Checks (unit `build: Erasure Tombstone lowers by form`, sitting 4), for a record keyed by
+    """Deletion Record's Checks (unit `build: Deletion Record lowers by form`, sitting 4), for a record keyed by
     several parts, whose store the harness keys by KEY(v): fields on every record, one set of values across a record's
     life, no two records under one key, no field beside State 1's, a value a Term lists, no blank field, and a listing
     the same twice over one state."""
@@ -927,7 +927,7 @@ def pools(lx: R.Lexicon, text: str, grp: dict, res: dict, run: dict | None = Non
                 kinds.append("key")
                 vals.append("t99")
             elif lx.key not in lx.fields and i in lx.keys and not run:
-                # a part of a key of several parts (Erasure Tombstone's destroyed pattern, destroyed id): two values,
+                # a part of a key of several parts (Deletion Record's destroyed pattern, destroyed id): two values,
                 # and the parts the store's records carry
                 vals += [f"{i} one", f"{i} two"]
                 kinds.append("text-of-store")
@@ -973,7 +973,7 @@ def harness(lx: R.Lexicon, ps: dict, edit_action: str | None, desc_field: str | 
             run: dict | None = None, calls: bool = False, snaps: bool = False, awaits: bool = False) -> str:
     if run:
         return run_harness(lx, ps, run)
-    # a key of several parts (Erasure Tombstone's destroyed pattern and destroyed id): the store keyed by their JSON
+    # a key of several parts (Deletion Record's destroyed pattern and destroyed id): the store keyed by their JSON
     multi = lx.key not in lx.fields and len(lx.keys) > 1
     key = cf(lx, lx.key) if not multi else None
     kx = (lambda v: f"{v}.{key}") if not multi else (lambda v: f"KEY({v})")

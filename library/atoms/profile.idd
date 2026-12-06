@@ -384,7 +384,7 @@ Non-goal 7: The atom MUST NOT tell whether an actor id names a real party.
 Non-goal 8: The atom MUST NOT tell whether a sign-in succeeded.
 ```
 
-NOTE: the owners — the app, which makes a profile only after the person has proved the email theirs (Non-goal 1); [Credential](./credential.idd) (Non-goal 2, Non-goal 8); [Session](./session.idd) (Non-goal 3); [Notification](./notification.idd) and the transport (Non-goal 4); the app's permission, gated before the call (Non-goal 5); [Erasure Tombstone](./erasure-tombstone.idd), following [Destroy] through the follow-up offer (Non-goal 6); the atom that names parties, through the need for an actor id (Non-goal 7).
+NOTE: the owners — the app, which makes a profile only after the person has proved the email theirs (Non-goal 1); [Credential](./credential.idd) (Non-goal 2, Non-goal 8); [Session](./session.idd) (Non-goal 3); [Notification](./notification.idd) and the transport (Non-goal 4); the app's permission, gated before the call (Non-goal 5); [Deletion Record](./deletion-record.idd), following [Destroy] through the follow-up offer (Non-goal 6); the atom that names parties, through the need for an actor id (Non-goal 7).
 
 ```
 Composition note 1: A composing pattern MUST decide who may make, change, read, find AND destroy a profile, since no action checks a caller (Non-goal 5).

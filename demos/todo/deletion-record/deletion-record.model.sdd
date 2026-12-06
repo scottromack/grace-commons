@@ -1,0 +1,15 @@
+# Built from library/atoms/deletion-record.idd at 4f75f1ad by tools/grace/emit_demo.py; never edited.
+
+Spec: Deletion record record (model)
+
+Owns:
+  ./deletion-record.model.ts
+  ./gen/deletion_record.ts
+
+Can modify:
+  ./deletion-record.model.ts
+  ./gen/deletion_record.ts
+
+Must:
+  Be built from library/atoms/deletion-record.idd at 4f75f1ad and never edited: change the pattern and build again.
+
