@@ -130,6 +130,7 @@ Deleted: Non-goal 8. Dropped Connection Non-goal 3 owns it.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-06 — Final Critique 58, a delta round, frozen at d6de8a52 — foundational count 0, clean
 - 2026-12-06 — Final Critique 57, a delta round, frozen at 993ea17f — foundational count 0, clean
 - 2026-12-06 — Final Critique 56, a full round, frozen at e0a220a6 — foundational count 3, not clean
   - foundational: 2026-12-06 — Final Critique 56 — "a record the action can change" in Page map 21 and 22 and Operation 92 had no source, so one build redrew the pieces that show the action's reached records and another those that show every record the action's calls write; cured by Term changed records

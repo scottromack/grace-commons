@@ -793,7 +793,7 @@ Term terms: element, grid, app's page, outcome met, outcome atom, no answer show
 ```
 status: done — 2026-12-06
 formal: pending — no model; the proof of record is Rocq against the generated code
-last gate: 2026-12-06 — Final Critique 58, a delta round, frozen at d6de8a52 — foundational count 0, clean
+last gate: 2026-12-06 — Final Critique 59, a delta round, frozen at b1cfd335 — foundational count 0, clean
 retired labels: 52, listed in [the history](contact-layer.hist.md)
 open: none
 ```
