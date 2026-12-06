@@ -394,7 +394,7 @@ Operation 48: IF a confirm step stands on a page AND a rule of a picked atom hol
 Operation 49: IF the render takes a confirm step away under Operation 48 THEN the render MUST NOT move the focus.
 Operation 50: IF a call of the read of a page answers once a call of the read made later in the same showing of the page has answered THEN the render MUST NOT show what the earlier call answered (Operation 3, Page map 7).
 Operation 51: IF script runs on a page AND a control of the page calls the page's read THEN the render MUST show the read's answer in the showing of the page the read was called from, an answer that comes once the showing of the page has ended aside, a superseded answer aside, the outcome atom's read control aside (Operation 80, Operation 41, Operation 50, Operation 67, Operation 72, Term showing, Term piece).
-Operation 52: IF a tap of a confirm step's confirm control is the second tap of a double-click whose first tap is the warned tap THEN the render MUST make no call for the tap (Operation 31).
+Operation 52: IF a tap of a confirm step's confirm control is the second tap of a double-click whose first tap is the warned tap THEN the render MUST make no call for the tap (Operation 31, Term warned tap).
 Operation 53: IF a confirm step stands on a page AND the render shows the call outcome of a call made from the page before the warned tap THEN the render MUST NOT take the confirm step away for the call outcome, a call outcome that shows another page aside, a confirm step Operation 48 takes away aside (Operation 38, Operation 51, Operation 57, Operation 60, Page map 8, Page map 24, Term call outcome).
 Operation 57: IF the outcome is not met AND a call's answer wait ends before the call's answer comes AND the showing of the page the action was called from stands THEN the render MUST show the outcome the app's page declares for a call that gets no answer (Composition note 3, Term answer wait, Term showing).
 Operation 58: IF the outcome is not met AND a call's answer wait ends before the call's answer comes THEN the render MUST NOT drop the call (Page map 7, Message 1, Message 11, Message 18, Operation 41, Execution Contract Error model 1, Term answer wait).
@@ -797,7 +797,7 @@ Term terms: element, grid, app's page, outcome met, outcome atom, no answer show
 ```
 status: done — 2026-12-06
 formal: pending — no model; the proof of record is Rocq against the generated code
-last gate: 2026-12-06 — Final Critique 57, a delta round, frozen at 993ea17f — foundational count 0, clean
+last gate: 2026-12-06 — Final Critique 58, a delta round, frozen at d6de8a52 — foundational count 0, clean
 retired labels: 52, listed in [the history](contact-layer.hist.md)
 open: none
 ```
