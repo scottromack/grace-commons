@@ -54,10 +54,17 @@ PLANTS: dict[str, tuple[str, str, list]] = {
         "[Add] skips Operation 4: it records a duplicate of a task in the active set",
         "Add's duplicate search finds nothing",
         [("add", "(((match_) (matchedTask))", "(((match_) (@None grace.task.Task))")]),
+    # Brought up to date in `proof: generated checks for List`. The twin's fault is the active set read with the
+    # wrong task states: written when Term active set read "pending and done", it left the done tasks out. The page's
+    # Term active set now reads pending only (what the twin did), so the same fault against today's page is the
+    # converse: the done tasks kept in. The .als file stays as written, a twin of task.als, whose Invariant 6.1 still
+    # reads pending and done (its redraw deferred to Rocq in Task's Ledger, 2026-11-29).
     "add-pending-only": (
-        "[Add] looks for a duplicate among the pending tasks only (Term active set, as the twin read it: pending and done)",
-        "not planted: the page's Term active set now reads pending only, which is what the printed code does",
-        []),
+        "[Add] looks for a duplicate in an active set read with the wrong task states (Term active set: pending only "
+        "since 2026-11-29; the twin, written against pending and done, left the done tasks out)",
+        "Add's duplicate search keeps the done tasks in the active set (pending and done, the twin's own page)",
+        [("add", "(((hydra.core.lib.equality.equal) ((fun r_ => (task_state) (r_)) (r))) "
+                 "((grace.task.TaskState_Pending) (tt)))", "(true)")]),
     "add-reuses-deleted-id": (
         "[Add] names a task by its description (Identity 6): a text a task carried before gets that task's id back",
         "Add takes the id of the first task the read holds carrying the normalized description, removed or not",
