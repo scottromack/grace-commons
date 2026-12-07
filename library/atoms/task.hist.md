@@ -159,6 +159,8 @@ Deleted: Composition note 4. Execution Contract Database 5 owns it.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-07 — Final Critique 33, a delta round, frozen at ebc2cceb — foundational count 1, not clean
+  - foundational: 2026-12-07 — Final Critique 33 — [Move] lists not-known first, so the app's key check on a blank list id (Bonds Key 24, Execution Contract Refusal 2) answers not-known where Execution Contract Refusal 3 and Operation 88 answer invalid-list-id, and two builds answer a move with a blank list id two ways
 - 2026-12-04 — Final Critique 32, a delta round, frozen at 114ae25f — foundational count 0, clean
 - 2026-12-04 — Final Critique 31, a delta round, frozen at 0fc42f90 — foundational count 1, not clean
   - foundational: 2026-12-04 — Final Critique 31 — Bonds Key 7 obliges an on end action holding nothing to answer ok, which [Delete List Tasks], answering task ids, cannot, so two builds answer that on end call two ways
