@@ -1,0 +1,90 @@
+diff --git a/Makefile b/Makefile
+index bb1f0f1e..1d95ef10 100644
+--- a/Makefile
++++ b/Makefile
+@@ -78,6 +78,7 @@ tests:
+ 	coqc examples/TacticExample.v
+ 
+ COMPATFILES:= \
++	plugin/compat.ml \
+ 	plugin/depDriver.ml \
+ 	plugin/genericLib.ml \
+ 	plugin/mergeTypes.ml \
+diff --git a/Makefile.coq.local b/Makefile.coq.local
+index ab101250..490b31a8 100644
+--- a/Makefile.coq.local
++++ b/Makefile.coq.local
+@@ -2,5 +2,5 @@ OCAMLWARN=-w -8
+ COQ_VERSION=$(word 1, $(shell coqc -print-version))
+ 
+ ifeq ($(shell expr $(COQ_VERSION) \>= "8.16"), 1)
+-CAMLPKGS+= -package coq-core.plugins.extraction
++CAMLPKGS+= -package rocq-runtime.plugins.extraction
+ endif
+\ No newline at end of file
+diff --git a/_CoqProject.cppo b/_CoqProject.cppo
+index 2e5a0950..6d15274f 100644
+--- a/_CoqProject.cppo
++++ b/_CoqProject.cppo
+@@ -4,6 +4,7 @@ plugin/META.coq-quickchick.in
+ -R src QuickChick
+ -I plugin
+ 
++plugin/compat.mli
+ plugin/quickChick.mli
+ plugin/driver.mli
+ plugin/tactic_quickchick.mli
+@@ -29,6 +30,7 @@ plugin/driver.mlg
+ plugin/tactic_quickchick.mlg
+ plugin/weightmap.mlg
+ plugin/quickchick_plugin.mlpack
++plugin/compat.ml
+ plugin/genericLib.ml
+ plugin/error.ml
+ plugin/simplDriver.ml
+diff --git a/plugin/META.coq-quickchick.in b/plugin/META.coq-quickchick.in
+index b6d69826..9c7248c6 100644
+--- a/plugin/META.coq-quickchick.in
++++ b/plugin/META.coq-quickchick.in
+@@ -1,6 +1,6 @@
+ package "plugin" (
+   directory = "."
+-  requires = "coq-core.plugins.ltac coq-core.plugins.extraction"
++  requires = "rocq-runtime.plugins.ltac rocq-runtime.plugins.extraction"
+   archive(byte) = "quickchick_plugin.cma"
+   archive(native) = "quickchick_plugin.cmxa"
+   plugin(byte) = "quickchick_plugin.cma"
+diff --git a/plugin/genericLib.ml.cppo b/plugin/genericLib.ml.cppo
+index eb572acf..d739089f 100644
+--- a/plugin/genericLib.ml.cppo
++++ b/plugin/genericLib.ml.cppo
+@@ -1382,7 +1382,9 @@ let define_new_fixpoint (functions : (var * arg list * var * coq_expr * coq_expr
+       Some (CAst.make @@ CStructRec (CAst.make @@ structural_wf_variable)))
+     functions in
+   let kind = Decls.(IsDefinition Fixpoint) in
+-  ignore (ComFixpoint.do_mutually_recursive
++  (* Rocq 9.3 refuses a structural Fixpoint over a type that is not recursive (a record, say): such a derived
++     function never calls itself, so it is declared as a plain Definition instead (grace scratch patch). *)
++  (try ignore (ComFixpoint.do_mutually_recursive
+ #if COQ_VERSION >= (9, 4, 0)
+   ~sealed:false
+ #endif
+@@ -1390,6 +1392,9 @@ let define_new_fixpoint (functions : (var * arg list * var * coq_expr * coq_expr
+   ~refine:false
+ #endif
+   ~poly:default_poly ~kind ~program_mode:false (CFixRecOrder rec_orders, fixpoint_exprs))
++  with e when List.length functions = 1 ->
++    let (name, arguments, _, return, body) = List.hd functions in
++    ComDefinition.do_definition ~name ~poly:default_poly ~kind:Decls.Definition None arguments None body (Some return))
+ #elif COQ_VERSION >= (8, 20, 0)
+   ignore (ComFixpoint.do_fixpoint ~poly:default_poly fixpoint_exprs)
+ #elif COQ_VERSION >= (8, 16, 0)
+diff --git a/plugin/quickchick_plugin.mlpack b/plugin/quickchick_plugin.mlpack
+index a4f4bd70..ba10fd41 100644
+--- a/plugin/quickchick_plugin.mlpack
++++ b/plugin/quickchick_plugin.mlpack
+@@ -1,3 +1,4 @@
++Compat
+ Error
+ GenericLib
+ GenLib
