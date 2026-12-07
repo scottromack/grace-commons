@@ -66,7 +66,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints credential id. Needs key actor id. Offers key credential id; follow-up Verify.
 
-**[Deletion Record](./atoms/deletion-record.idd)** (583 lines). Deletion Record keeps the permanent record that one record was destroyed, and under what authority.
+**[Deletion Record](./atoms/deletion-record.idd)** (609 lines). Deletion Record keeps the permanent record that one record was destroyed, and under what authority.
 
 - No bond lines yet.
 

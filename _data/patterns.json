@@ -183,7 +183,8 @@
    "event-log",
    "actor-identity",
    "retention-window",
-   "tamper-evidence"
+   "tamper-evidence",
+   "deletion-record"
   ],
   "done": false,
   "invariants": 8,
@@ -672,7 +673,9 @@
  },
  "deletion-record": {
   "audience": "common",
-  "composed_by": [],
+  "composed_by": [
+   "audit-trail"
+  ],
   "domain": null,
   "done": true,
   "invariants": 5,
@@ -683,9 +686,26 @@
    "twins": 29
   },
   "recordless": false,
-  "regulated_by": [],
+  "regulated_by": [
+   "audit-trail"
+  ],
   "security": false,
-  "standards": [],
+  "standards": [
+   "21 CFR Part 11",
+   "Basel III",
+   "COSO/COBIT",
+   "DoD 5015",
+   "FINRA",
+   "GDPR",
+   "HIPAA",
+   "ISO 27001",
+   "NIST 800-92",
+   "PCI DSS",
+   "SEC 17a-4",
+   "SOC 2",
+   "SOX",
+   "eIDAS"
+  ],
   "status": "done \u2014 2026-11-27",
   "title": "Deletion Record"
  },

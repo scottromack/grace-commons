@@ -335,7 +335,7 @@ Cascade critical section 8: A cascade MUST take the critical section by Lease's 
 
   Term act's completion bound: purge completion bound for a cascade.
 
-  Term abandoned call: a delegation to the erasure mechanism that the holder issued and stopped waiting for without an answer, whose destruction may still take effect inside the lease — never a call to a database, whose write lands under the holder's lease or not at all (Audit Trail Capability requirement 13).
+  Term abandoned call: a delegation to the erasure mechanism that the holder issued and stopped waiting for without an answer, whose destruction may still take effect inside the lease — never a call to a database, whose write lands under the holder's lease or not at all (Execution Contract Database 1 through 4).
 
 <details markdown="block">
 <summary>WHY</summary>
@@ -782,7 +782,7 @@ Audit Trail's record_destruction commits step 1's transition only with step 2's 
 | ok | the entry closed | First half 5; Term completed cascade |
 | under-legal-hold | the entry left open and uncounted, re-driven on the first run after the hold is released, its window counted from the first hold-free run | First half 9 through 11; Invariant 12.1, 12.2, 12.3 |
 | a cascade-failure other than in-flight, or state-unavailable | the entry left open, re-driven on every run that takes its critical section, and surfaced | First half 5; Boundary one 4; purge event 4a, 4b |
-| not-known, not-eligible, retention-unresolved, cascade-failure(in-flight) | unreachable: the event is logged under a Purged retention, its purge answers not-retained, and the re-drive runs under the half's own critical section | Audit Trail Composes 9; Audit Trail record destruction step 1.4; Cascade critical section 5 |
+| not-known, not-eligible, retention-unresolved, cascade-failure(in-flight) | unreachable: the event is logged under a Purged retention, its purge answers not-retained, and the re-drive runs under the half's own critical section | Audit Trail Composes 9; Audit Trail Action wiring 12; Cascade critical section 5 |
 
 **Leases: the take and the remaining reading.** Audit Trail's lease tables carry the cascade's cells as columns of their own (Audit Trail, Action wiring, Closure table); the cascade's cells read:
 
@@ -833,7 +833,7 @@ For any event whose retention has elapsed, the composition coordinates a cascade
 purge event 1: IF no retention record EXISTS AND no log entry EXISTS THEN [Purge Event] MUST land not-known.
 purge event 2: [Cascade Failure] MUST carry EXACTLY ONE OF seal, hold, step-1, step-2, step-3, in-flight.
 purge event 3: WHEN cascade-failure EQUALS seal OR cascade-failure EQUALS hold OR cascade-failure EQUALS step-1 OR cascade-failure EQUALS step-2:
-    purge event 3a: The cascade MUST leave the retention as the cascade found the retention, Retained for a first run, a step-2 write that answered no answer and committed under the cascade's lease excepted (Audit Trail Capability requirement 13).
+    purge event 3a: The cascade MUST leave the retention as the cascade found the retention, Retained for a first run, a step-2 write that answered no answer and committed under the cascade's lease excepted (Execution Contract Database 1 through 4).
     purge event 3b: The cascade MUST NOT write an erasure outcome.
     purge event 3c: [Purge Eligible Events] MUST re-offer the event for as long as the retention EQUALS Retained.
 purge event 3d: IF cascade-failure EQUALS in-flight THEN the cascade MUST write nothing.
@@ -895,7 +895,7 @@ Steps:
    ```
 1. **Record the destruction, before anything is destroyed.**
    ```
-   purge event step 1.1: [Purge Event] step 1 MUST call Audit Trail's record_destruction with the event id.
+   purge event step 1.1: [Purge Event] step 1 MUST call Audit Trail's record_destruction with the event id (Audit Trail Action wiring 7 through 24).
    purge event step 1.2: [Purge Event] step 1 MUST land Audit Trail's retention-period-not-elapsed as [Not Eligible].
    purge event step 1.3: [Purge Event] step 1 MUST land Audit Trail's not-known as cascade-failure(step-1), the event standing in the log from step 0 (Audit Trail Invariant 8.5).
    purge event step 1.5: [Purge Event] step 1 MUST land Audit Trail's destruction-failure(step-1) as cascade-failure(step-1).
@@ -955,7 +955,7 @@ Wiring decision 7: The composition MUST NOT compose a release reason for an over
 
 *The cascade-on-purge rule.*
 
-The cascade-on-purge rule, moved here from Audit Trail's wiring decision, is this composition's second load-bearing wiring decision: when an event's retention elapses, the composition first ensures the event is covered by a seal (purge event step 0.1 through 0.5), then has Audit Trail end the one record it is permitted to end — the Retention Window record — and write a destruction record adding the event's sequence number to the covering seal's purged events set and capturing the event's `(event_id, attestation_id)` binding before it is destroyed (purge event step 1.1; Audit Trail record destruction step 1.1 through 2.3), and delegates the shred of Event Log's data field and the attestation's proof to the deployment's erasure mechanism (purge event step 3.1 through 3.4). It coordinates the cascade and records the outcome; it destroys nothing itself (purge event step 3.2), disposes of no seal (Audit Trail Composes 16), and re-seals nothing (Audit Trail seal now 12).
+The cascade-on-purge rule, moved here from Audit Trail's wiring decision, is this composition's second load-bearing wiring decision: when an event's retention elapses, the composition first ensures the event is covered by a seal (purge event step 0.1 through 0.5), then has Audit Trail end the one record it is permitted to end — the Retention Window record — and have Deletion Record record the event's destruction, which adds the event's sequence number to the covering seal's purged events and keeps the event's `(event_id, attestation_id)` binding as the deletion record's destroyed id and key value before the event is destroyed (purge event step 1.1; Audit Trail Action wiring 9 through 18), and delegates the shred of Event Log's data field and the attestation's proof to the deployment's erasure mechanism (purge event step 3.1 through 3.4). It coordinates the cascade and records the outcome; it destroys nothing itself (purge event step 3.2), disposes of no seal (Tamper Evidence Invariant 9.1, Execution Contract Atom interface 1), and re-seals nothing (Audit Trail seal now 12).
 
 <details markdown="block">
 <summary>WHY</summary>
@@ -1286,7 +1286,7 @@ Check 8.7: An auditor MUST read a mechanism that destroyed more than the data fi
 Check 8.8: An auditor MUST confirm a destroyed outcome recorded for the event in erasure outcomes.
 Check 8.9: An auditor MUST NOT read a destruction-failed record as completion.
 Check 8.10: An auditor MUST confirm [Purge Event] over an event with no retention record returns retention-unresolved.
-Check 8.11: An auditor MUST read a member of a covering seal's purged events whose retention state EQUALS Retained as a conformance failure (Audit Trail Invariant 4.5).
+Check 8.11: An auditor MUST read a member of a covering seal's purged events whose retention state EQUALS Retained as a conformance failure (Audit Trail Action wiring 15, Audit Trail Invariant 4.2).
 Check 8.12: IF purge age EXCEEDS audit edge THEN an auditor MUST read a divergence as a residual finding against the deployment's erasure mechanism (Boundary one 5, erasure mechanism 10).
 Check 8.13: An auditor MUST confirm event to attestation's entry for EVERY purged event that is not held and whose cascade is quiescent (Audit Trail Term quiescence) is present in the destruction record.
 Check 8.14: An auditor MUST read a purged event that is not held and whose cascade is quiescent (Audit Trail Term quiescence), with no destruction-record pair, as a conformance failure.

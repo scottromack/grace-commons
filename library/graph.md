@@ -144,6 +144,7 @@ pattern count hides.
 | [Subscription](./atoms/subscription.html) | 2 | notification-fanout, preference-aware-notification-fanout |
 | [Capacity Constraint Enforcement](./atoms/capacity-constraint-enforcement.html) | 1 | reserve-from-pool |
 | [Cart](./atoms/cart.html) | 1 | shared-cart |
+| [Deletion Record](./atoms/deletion-record.html) | 1 | audit-trail |
 | [Invitation](./atoms/invitation.html) | 1 | external-onboarding |
 | [Legal Hold](./atoms/legal-hold.html) | 1 | defensible-retention |
 | [Message Preference](./atoms/message-preference.html) | 1 | preference-aware-notification-fanout |
@@ -155,7 +156,6 @@ pattern count hides.
 | [Comment](./atoms/comment.html) | 0 | *(none yet)* |
 | [Communication](./atoms/communication.html) | 0 | *(none yet)* |
 | [Condition Register](./atoms/condition-register.html) | 0 | *(none yet)* |
-| [Deletion Record](./atoms/deletion-record.html) | 0 | *(none yet)* |
 | [Dropped Connection](./atoms/dropped-connection.html) | 0 | *(none yet)* |
 | [Favorite](./atoms/favorite.html) | 0 | *(none yet)* |
 | [Gift Card](./atoms/gift-card.html) | 0 | *(none yet)* |
@@ -237,7 +237,7 @@ flowchart LR
 ## The full graph
 
 <details markdown="block">
-<summary>Every composition → atom edge (92 edges — expand)</summary>
+<summary>Every composition → atom edge (93 edges — expand)</summary>
 
 ```mermaid
 %%{init: {"theme": "dark", "flowchart": {"htmlLabels": true}} }%%
@@ -256,7 +256,7 @@ flowchart LR
     a_condition_register["Condition Register"]
     a_consent["Consent · 2"]
     a_credential["Credential · 5"]
-    a_deletion_record["Deletion Record"]
+    a_deletion_record["Deletion Record · 1"]
     a_dropped_connection["Dropped Connection"]
     a_duplicate_prevention["Duplicate Prevention · 2"]
     a_durable_intent["Durable Intent · 9"]
@@ -336,6 +336,7 @@ flowchart LR
   c_audit_trail --> a_actor_identity
   c_audit_trail --> a_retention_window
   c_audit_trail --> a_tamper_evidence
+  c_audit_trail --> a_deletion_record
   c_authenticated_actor --> a_credential
   c_authenticated_actor --> a_actor_identity
   c_capability_backed_sharing --> a_capability

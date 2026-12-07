@@ -42,6 +42,7 @@ Every regulated system carries the same obligation: when the auditor arrives, th
 - **[Actor Identity](../atoms/actor-identity.idd)** — the verifiable attribution the *who authorized it* answer is read from. The one instance keeps the attestation records.
 - **[Retention Window](../atoms/retention-window.idd)** — the policy-bounded lifetime the *was the retention honored* answer is read from. The one instance, configured with the host's regulatory policy or a policy selector, keeps the retention records.
 - **[Tamper Evidence](../atoms/tamper-evidence.idd)** — the integrity proof the *has the record been altered* answer is read from. The one instance keeps the seal records, sealing ranges of the audit log on a configured cadence.
+- **[Deletion Record](../atoms/deletion-record.idd)** — the permanent record that an event was lawfully destroyed, and under which retention. The one instance keeps the deletion records [Record Destruction] records, each carrying the event's attestation id, from which a purged event's attribution and a seal's purged events are read.
 
 ```
 Composes 1: EXACTLY ONE Event Log instance MUST serve the composition.
@@ -49,12 +50,14 @@ Composes 2: EXACTLY ONE Actor Identity instance MUST serve the composition.
 Composes 3: EXACTLY ONE Retention Window instance MUST serve the composition.
 Composes 4: EXACTLY ONE Tamper Evidence instance MUST serve the composition.
 Composes 4a: EVERY one of those four instances MUST serve this composition alone, so that no record another composition or a direct caller wrote enters an enumeration the composition reads.
+Composes 4b: EXACTLY ONE Deletion Record instance MUST serve the composition, and this composition alone.
 Composes 5: The composition MUST call ActorIdentity.attest at [Record Action] step 2 alone.
 Composes 6: The composition MUST call ActorIdentity.verify at [Verify Record] step 3 alone.
 Composes 7: The composition MUST read an attestation's surviving fields through Actor Identity's declared read.
 Composes 9: The composition MUST call RetentionWindow.place_under_retention at [Record Action] step 4 and at the third half's compensating placement alone.
 Composes 9a: The composition MUST NOT place a retention over an event a retention already stands over.
 Composes 10: The composition MUST call RetentionWindow.purge at [Record Destruction] step 1 alone.
+Composes 10b: The composition MUST call DeletionRecord.record_destruction at [Record Destruction] step 2 alone.
 Composes 10a: The composition MUST call EventLog.append at [Record Action] step 3 alone.
 Composes 13: The composition MUST call TamperEvidence.seal from [Seal Now] alone.
 Composes 14: The composition MUST call TamperEvidence.verify at [Verify Record] step 5 alone.
@@ -70,6 +73,8 @@ Term retention records: the records of the composition's Retention Window instan
 
 Term seal records: the records of the composition's Tamper Evidence instance.
 
+Term deletion records: the records of the composition's Deletion Record instance.
+
 Term surviving fields: an attestation's attestation id, action reference, actor reference and attestation instant — Actor Identity's five-field record less the proof.
 
 ---
@@ -78,7 +83,7 @@ Term surviving fields: an attestation's attestation id, action reference, actor 
 
 ### Composition state
 
-Nine elements, each carrying the Contract classification of the section titled Composition state in [`execution-contract.md`](../execution-contract.md). Four are wholly derived indexes — event to retention, event to sequence, sealed through, the uncovered mark. Four split — event to attestation is derived for an event no destruction record names and extraction-pending for one a destruction record names; seal coverage is derived over ranges and carries one extraction-pending per-entry set; compensated attestations and reported beyond horizon are derived for a member taken from an event no destruction record names and extraction-pending for one a destruction record carries. One is wholly extraction-pending — the outage record, against [Condition Register](../atoms/condition-register.idd); erasure outcomes, the cascade's element, moved to [Defensible Retention](./defensible-retention.md) with the cascade. The destruction record is no element of its own: it holds the extraction-pending halves of seal coverage, event to attestation, compensated attestations and reported beyond horizon — the purged events, the pair, and what the two markers' rebuilds take from it (seal coverage 9, event to attestation 3a, compensated attestations 1a, reported beyond horizon 1a).
+Nine elements, each carrying the Contract classification of the section titled Composition state in [`execution-contract.md`](../execution-contract.md). Six are wholly derived indexes — event to retention, event to sequence, sealed through, the uncovered mark, seal coverage, whose purged events are read from the deletion records and kept nowhere else, and event to attestation, rebuilt from the event's payload or, for an event a destruction record names, from the deletion record (event to attestation 3a, 3d). Two split — compensated attestations and reported beyond horizon are derived for a member taken from an event no destruction record names and extraction-pending for one a destruction record carries. One is wholly extraction-pending — the outage record, against [Condition Register](../atoms/condition-register.idd); erasure outcomes, the cascade's element, moved to [Defensible Retention](./defensible-retention.md) with the cascade. The destruction record is no element of its own: it is the event's deletion record, a constituent's record, from which the purged events and the pair are read, with, for an `audit.compensation` or `audit.reconciliation` event, the reserved-reference facts beside it, which hold what the two markers' rebuilds take (compensated attestations 1a, reported beyond horizon 1a).
 
 Term derived index: an element regenerated from the constituent records by the element's rebuild procedure.
 
@@ -99,20 +104,21 @@ Composition state 6: The composition MUST NOT modify an inserted entry of an ins
 Composition state 7: The composition MUST NOT remove an inserted member of a closed-state marker.
 ```
 
-Term insert-only map: event to attestation, event to retention, event to sequence, and the ranges of seal coverage; a purged events set is written by [Record Destruction] and is not part of the range.
+Term insert-only map: event to attestation, event to retention, event to sequence, and the ranges of seal coverage; purged events are read from the deletion records and are not part of the range.
 
 Term closed-state marker: compensated attestations and reported beyond horizon.
 
 - **event to attestation**
-  Term event to attestation: map from event id to the attestation id Actor Identity produced at record time; the auditor's traversal from an event to its attribution. The classification splits by whether the event's destruction record exists, because the rebuild's source does not survive the delegation of the destruction of the content and the destruction record is written before it.
+  Term event to attestation: map from event id to the attestation id Actor Identity produced at record time; the auditor's traversal from an event to its attribution. The rebuild's source splits by whether the event's destruction record exists, because the payload does not survive the delegation of the destruction of the content, and the deletion record, recorded before it, carries the attestation id.
   ```
   event to attestation 1: [Record Action] step 5 MUST populate event to attestation with the event's event id mapped to the attestation id.
   event to attestation 2: WHEN no destruction record EXISTS for the event:
       event to attestation 2a: The composition MUST classify the entry as derived index.
       event to attestation 2b: The rebuild MUST take, for EVERY event the full enumeration returns whose data IS NOT unreadable, the event's event id as the key and the payload's attestation id as the value.
   event to attestation 3: WHEN a destruction record EXISTS for the event:
-      event to attestation 3a: The composition MUST classify the entry as extraction-pending against Deletion Record.
+      event to attestation 3a: The composition MUST classify the entry as derived index.
       event to attestation 3b: The destruction record MUST carry the pair (event id, attestation id).
+      event to attestation 3d: The rebuild MUST take, for EVERY deletion record the deletion records hold, the destroyed id as the key and the attestation id the deletion record carries under the key word attestation id as the value.
   ```
 - **event to retention**
   Term event to retention: map from event id to the retention id Retention Window produced at record time; the policy the event is held under.
@@ -134,7 +140,7 @@ Term closed-state marker: compensated attestations and reported beyond horizon.
   ```
   An event id no constituent knows misses event to sequence on every call, so each id-addressed call for it runs the rebuild, one full enumeration, before it lands not-known (Execution Contract Derived index 1, event to sequence 3).
 - **seal coverage**
-  Term seal coverage: for each evidence id in the seal records, the contiguous sequence-number range the seal commits to as [Seal Now] cut it, plus a per-entry purged events set [Record Destruction] writes; what tells the verifier which record set to present.
+  Term seal coverage: for each evidence id in the seal records, the contiguous sequence-number range the seal commits to as [Seal Now] cut it, and the seal's purged events, read from the deletion records; what tells the verifier which record set to present.
   ```
   seal coverage 1: [Seal Now] MUST populate seal coverage with the evidence id mapped to the sealed slice.
   seal coverage 2: The composition MUST classify the ranges of seal coverage as derived index.
@@ -144,15 +150,12 @@ Term closed-state marker: compensated attestations and reported beyond horizon.
   seal coverage 6: A coverage range MUST NOT key on event id.
   seal coverage 7: Two coverage ranges MUST NOT overlap.
   seal coverage 8: A coverage range MUST NOT carry a hole.
-  seal coverage 9: The composition MUST classify purged events as extraction-pending against Deletion Record.
-  seal coverage 10: [Record Destruction] MUST record the records-purged fact at event granularity.
-  seal coverage 11: [Record Destruction] MUST NOT flag a whole seal coverage entry as purged.
   seal coverage 13: The slice reference MUST encode the slice's first and last sequence number.
   seal coverage 14: The slice reference MUST carry the count of events the slice holds.
   ```
   Term slice reference: slice_ref — the reference naming the slice a seal covers.
 
-  Term purged events: the set of sequence number values within one seal's range that a destruction record has added (record destruction step 2.2), each added before the destruction of the event's content is delegated (Defensible Retention purge event step 2.4).
+  Term purged events: the sequence numbers, within one seal's range, of the events a destruction record names — read, for each event the slice read of the range returns, by DeletionRecord.read_deletion_record of the event's event id, and kept nowhere else; each deletion record is recorded before the destruction of the event's content is delegated (Defensible Retention purge event step 2.4).
 
   Term covering seal: the evidence id whose seal coverage range contains the event's sequence number.
 
@@ -177,7 +180,7 @@ Term closed-state marker: compensated attestations and reported beyond horizon.
   Term compensated attestations: the set of attestation id values for which an `audit.compensation` event has been recorded; the closed-state marker for orphan reconciliation.
   ```
   compensated attestations 1: The composition MUST classify a member taken from an audit.compensation event no destruction record names as derived index.
-  compensated attestations 1a: The composition MUST classify a member taken from the destruction record of a purged audit.compensation event as extraction-pending against Deletion Record.
+  compensated attestations 1a: The composition MUST classify a member taken from the destruction record of a purged audit.compensation event as extraction-pending against Owed Record.
   compensated attestations 2: The rebuild MUST keep, from the full enumeration, EVERY event no destruction record names whose action reference EQUALS audit.compensation AND whose payload subject EQUALS attestation, and take the attestation id each payload names.
   compensated attestations 2a: The rebuild MUST take the id the subject names from EVERY destruction record whose action reference EQUALS audit.compensation AND whose subject EQUALS attestation.
   compensated attestations 3: The rebuild MUST filter on the subject-kind discriminator.
@@ -190,7 +193,7 @@ Term closed-state marker: compensated attestations and reported beyond horizon.
   Term reported beyond horizon: the set of attestation id values for which the scan's second half has recorded a *beyond the horizon* finding; the closed-state marker for that report.
   ```
   reported beyond horizon 1: The composition MUST classify a member taken from a beyond-horizon report no destruction record names as derived index.
-  reported beyond horizon 1a: The composition MUST classify a member taken from the destruction record of a purged beyond-horizon report as extraction-pending against Deletion Record.
+  reported beyond horizon 1a: The composition MUST classify a member taken from the destruction record of a purged beyond-horizon report as extraction-pending against Owed Record.
   reported beyond horizon 2: The rebuild MUST keep, from the full enumeration, EVERY event no destruction record names whose action reference EQUALS audit.reconciliation AND whose payload subject EQUALS attestation AND whose payload disposition EQUALS beyond-horizon, and take the attestation id each names.
   reported beyond horizon 2a: The rebuild MUST take the id the subject names from EVERY destruction record whose action reference EQUALS audit.reconciliation AND whose subject EQUALS attestation AND whose disposition EQUALS beyond-horizon.
   ```
@@ -345,7 +348,7 @@ seal cadence 5b: The starter's count MUST NOT stand for the slice: [Seal Now] re
   reconciliation cadence 5: reconciliation cadence MUST govern all three halves of the scan.
   ```
 - **reconciliation operator**
-  Term reconciliation operator: an actor reference: the deployment's maintenance actor authorized to record under the reserved `audit.*` namespace; the discriminator [Record Action] step 1's namespace gate turns on. *Default:* none.
+  Term reconciliation operator: an actor reference: the deployment's maintenance actor authorized to record under the reserved `audit.*` namespace; the discriminator [Record Action] step 1's namespace gate turns on, and the actor reference of every deletion record [Record Destruction] records (Action wiring 17). *Default:* none.
   ```
   reconciliation operator 1: The deployment MUST provision reconciliation operator as an actor in the actor registry the wired Actor Identity instance reads, with usable credential material.
   reconciliation operator 2: [Record Action] step 1 MUST decide the reconciliation path by actor reference EQUALS reconciliation operator, byte-identity.
@@ -552,7 +555,7 @@ Every input an action takes, and every answer a call of the six actions and of t
 | [Record Action] | from reconciliation operator, an audit.compensation or audit.reconciliation payload with no subject-kind discriminator or no id for the subject | invalid-request(step-1), nothing recorded | record action step 1.4a, 1.4b |
 | [Record Action] | empty data, or a payload of any shape outside the reserved namespace | admitted, nothing inside it read but by a policy selector | Primitive policy 16, 17, 23; record action step 1.5 |
 | [Record Action] | credential | consumed by ActorIdentity.attest alone, never inspected, capped, stored, written into a payload or logged | Primitive policy 10, 11, 15; Actor Identity State 4, State 4a, State 4b |
-| [Read Record], [Verify Record], [Record Destruction] | an event id no constituent knows | not-known | Primitive policy 24; read record step 3.1; verify record step 2.2; record destruction 1 |
+| [Read Record], [Verify Record], [Record Destruction] | an event id no constituent knows | not-known | Primitive policy 24; read record step 3.1; verify record step 2.2; Action wiring 7 |
 | [Verify Record] | an original event payload whose count of events differs from the count the slice reference carries: an empty one, or the event's own payload where the range is wider | failed-verification(seal-record-set-mismatch), where step 5 runs | Primitive policy 26, 27; Capability requirement 6a; verify record step 5.2 |
 | [Verify Record] | an original event payload the seal verifies whose presented member differs, byte for byte, from the stored event | failed-verification(seal-proof-invalid) | verify record step 5.5, 5.6 |
 | [Read Events] | a query by sequence-number range or by wall-time range | passed through to EventLog.read unchanged, its answer and its refusal back unchanged, invalid-query included | Action wiring 1, 2, 5 |
@@ -661,24 +664,25 @@ After every rejection but one whose coverage write gave no answer, sealed throug
 
 | Call | Answer | Lands | Owner |
 |---|---|---|---|
-| the resolve through event to sequence | no retention record and no log entry | not-known | record destruction 1; event to sequence 4 |
+| the resolve through event to sequence | no retention record and no log entry | not-known | Action wiring 7; event to sequence 4 |
 | | a failed read or an invalid-query | state-unavailable, nothing written | Execution Contract Read 1 through 3; Capability requirement 3a |
-| RetentionWindow.purge, step 1 | ok | step 2 | record destruction step 1.1 |
-| | not-retained | step 2, the destruction resumed | record destruction step 1.4 |
-| | retention-period-not-elapsed | passed through unchanged, nothing else written | record destruction step 1.2; retention policy 5 |
-| | not-known | passed through unchanged | record destruction step 1.3 |
-| | storage-failure | destruction-failure(step-1), the retention as found | record destruction step 1.5; record destruction 3a |
+| RetentionWindow.purge, step 1 | ok | step 2 | Action wiring 9, 15 |
+| | not-retained | step 2, the destruction resumed | Action wiring 12 |
+| | retention-period-not-elapsed | passed through unchanged, nothing else written | Action wiring 10; retention policy 5 |
+| | not-known | passed through unchanged | Action wiring 11 |
+| | storage-failure | destruction-failure(step-1), the retention as found | Action wiring 13; Execution Contract Read 4 |
 | | state-unavailable | passed through unchanged, nothing written | Execution Contract Read 1 through 3 |
-| | no answer | destruction-failure(step-1), nothing committed: the transition commits only with step 2's destruction record | record destruction step 1.6; record destruction 3a; Invariant 4.2 |
-| the read of the destruction record, step 2 | a destruction record for the event | adopted as landed: ok | record destruction step 2.6, 2.7 |
-| | none | the destruction record, carrying the pair | record destruction step 2.1 through 2.3 |
-| the read of the pair from event to attestation, step 2 | an entry, at once or once the rebuild has run | the pair the destruction record carries | record destruction step 2.3 |
-| | no entry once the rebuild has run: the event's data unreadable (event to attestation 2b) | destruction-failure(step-2), nothing committed, the retention as found | record destruction step 2.3b; record destruction 3a |
-| the destruction record's write | written | ok | record destruction step 2.1, 2.9 |
-| | refused | destruction-failure(step-2), nothing committed, the retention as found | record destruction step 2.5; record destruction 3a |
-| | no answer | destruction-failure(step-2); a write that landed commits step 1's transition with it, an open entry the caller re-drives | record destruction step 2.8; record destruction 3a |
-| a read at step 2 | a failed read or an invalid-query | the step's destruction-failure, its write not issued | record destruction step 2.5; Capability requirement 3a |
-| | no answer | destruction-failure(step-2), no further write | record destruction 4 |
+| | no answer | destruction-failure(step-1), nothing committed: the purge commits only with step 2's deletion record | Action wiring 14; Execution Contract Read 4; Invariant 4.2 |
+| the read of the pair from event to attestation, step 2 | an entry, at once or once the rebuild has run | the attestation id the deletion record carries under the key word attestation id | Action wiring 18 |
+| | no entry once the rebuild has run, and no destruction record: the event's data unreadable (event to attestation 2b) | destruction-failure(step-2), nothing committed, the retention as found | Action wiring 20; Execution Contract Read 4 |
+| DeletionRecord.record_destruction, step 2 | recorded | ok | Action wiring 16 through 18, 21 |
+| | duplicate | the deletion record already recorded adopted as landed: ok | Action wiring 22; Deletion Record Operation 4 |
+| | invalid-request, storage-failure or state-unavailable | destruction-failure(step-2), nothing committed, the retention as found | Action wiring 23; Execution Contract Read 4 |
+| | no answer | destruction-failure(step-2); a write that landed commits step 1's purge with it, an open entry the caller re-drives | Action wiring 24; Execution Contract Error model 1 |
+| the reserved-reference facts' write, step 2 | written | committed with the deletion record | Action wiring 19; Invariant 4.2 |
+| | refused | destruction-failure(step-2), nothing committed, the retention as found | Action wiring 23; Execution Contract Read 4 |
+| a read at step 2 | a failed read or an invalid-query | the step's destruction-failure, its write not issued | Action wiring 23; Capability requirement 3a |
+| | no answer | destruction-failure(step-2), no further write | Action wiring 24 |
 
 **The scan's halves: what the reads answer.**
 
@@ -960,9 +964,9 @@ Steps:
 
    Term coverage status: covered (the covering evidence id with the seal's full sequence-number range, sealing instant, and anchoring instant where the mechanism anchors) | unsealed tail (sequence number EXCEEDS sealed through) | records-purged (the event's own sequence number is a member of the covering seal's purged events) | partially purged (the event's sequence number is not a member while another member's is).
 
-   Term destruction record: the covering seal's purged events with the event's sequence number added, and the pair, written at [Record Destruction] step 2 in one durable write, carrying as well, for an `audit.compensation` or `audit.reconciliation` event, the action reference and the subject, id and disposition its payload carried (record destruction step 2.3a); the erasure outcome is no part of it (Defensible Retention erasure outcomes 2, Defensible Retention erasure outcomes 4).
+   Term destruction record: the event's deletion record — the one record of the deletion records whose destroyed pattern is `event-log` and whose destroyed id is the event's event id, recorded at [Record Destruction] step 2 (Action wiring 16 through 18), which adds the event's sequence number to the covering seal's purged events and carries the pair — with, for an `audit.compensation` or `audit.reconciliation` event, the reserved-reference facts recorded beside it (Action wiring 19); the erasure outcome is no part of it (Defensible Retention erasure outcomes 2, Defensible Retention erasure outcomes 4).
 
-   Term pair: the destruction record's `(event_id, attestation_id)`, captured at [Record Destruction] step 2.
+   Term pair: the destruction record's `(event_id, attestation_id)`, captured at [Record Destruction] step 2: the deletion record's destroyed id, and the key value it carries under the key word attestation id.
 
    Term who / what / when: the attestation's actor reference, action reference and attestation instant.
 
@@ -1079,46 +1083,48 @@ record_destruction(event_id)
   refuses not-known | retention-period-not-elapsed | destruction-failure(step)
 ```
 
-For an event whose retention has elapsed, ends the event's retention record and writes the destruction record, in one transaction (Invariant 4.2): step 1 purges the retention, the state transition alone, and step 2 writes the destruction record before anything is destroyed. It seals nothing, destroys no content and disposes of no seal; asking for the seal, calling this action and delegating the destruction of the content is [Defensible Retention](./defensible-retention.md)'s purge_event. The arms: ok when the destruction record stands, a repeat adopting the record already written; not-known for an id no constituent knows; retention-period-not-elapsed when Retention Window's no-early-purge gate refuses; [Destruction Failure] carrying the step.
+For an event whose retention has elapsed, the app action that ends the event's retention and records the event's destruction, in one transaction (Invariant 4.2): step 1 is Retention Window's purge of the event's retention, the state transition alone; step 2 is Deletion Record's record of the destruction, made before anything is destroyed and carrying the event's attestation id, so the pair is a key value. Where the two atoms' fields meet: Retention Window's record reference, which is the event id (event to retention), is Deletion Record's destroyed id; Retention Window's retention id is Deletion Record's authority reference, under the authority kind retention-purge; and the event's attestation id is the deletion record's one key value, under the key word attestation id, the key Actor Identity offers. The action supplies the rest: the destroyed pattern `event-log` and reconciliation operator as the actor reference. It seals nothing, destroys no content and disposes of no seal; asking for the seal, calling this action and delegating the destruction of the content is [Defensible Retention](./defensible-retention.md)'s purge_event. The arms: ok when the deletion record stands, a repeat adopting the deletion record already recorded; not-known for an id no constituent knows; retention-period-not-elapsed when Retention Window's no-early-purge gate refuses; [Destruction Failure] carrying the step, which, as every refusal, commits nothing (Execution Contract Read 4, Database 1), the retention standing as the call found it, a call whose answer was lost excepted (Execution Contract Error model 1).
+
+The two calls are the action's own lines, not a bond: Retention Window's purge offers no follow-up, since a purge erases the record its retention names where no composing pattern owns the destruction (Retention Window Operation 13b) and Bonds Follow-up 9 keeps a follow-up from following an action Execution Contract Undo 1 makes irreversible.
 
 ```
-record destruction 1: IF no retention record EXISTS AND no log entry EXISTS THEN [Record Destruction] MUST land not-known.
-record destruction 2: [Destruction Failure] MUST carry EXACTLY ONE OF step-1, step-2.
-record destruction 3: WHEN destruction-failure EQUALS step-1 OR destruction-failure EQUALS step-2:
-    record destruction 3a: [Record Destruction] MUST leave the retention as [Record Destruction] found the retention, retained for a first run, a step-2 write that answered no answer and committed under the caller's lease excepted (Execution Contract Database 1 through 4).
-record destruction 4: IF a read [Record Destruction] issues at step 2 answers no answer AND no rule above names the arm THEN [Record Destruction] MUST land destruction-failure(step-2) AND MUST issue no further write.
+Action wiring 7: IF no retention record EXISTS AND no log entry EXISTS THEN [Record Destruction] MUST land not-known.
+Action wiring 8: [Destruction Failure] MUST carry EXACTLY ONE OF step-1, step-2.
 ```
 
 Steps:
 
 1. **Purge the retention.**
    ```
-   record destruction step 1.1: [Record Destruction] step 1 MUST call RetentionWindow.purge(retention id).
-   record destruction step 1.2: [Record Destruction] step 1 MUST pass retention-period-not-elapsed through unchanged.
-   record destruction step 1.3: [Record Destruction] step 1 MUST pass not-known through unchanged.
-   record destruction step 1.4: IF step 1 lands not-retained THEN [Record Destruction] MUST resume from step 2.
-   record destruction step 1.5: [Record Destruction] step 1 MUST land storage-failure as destruction-failure(step-1).
-   record destruction step 1.6: IF the purge answers no answer THEN [Record Destruction] step 1 MUST land destruction-failure(step-1).
+   Action wiring 9: [Record Destruction] step 1 MUST call RetentionWindow.purge with the retention id event to retention holds for the event.
+   Action wiring 10: [Record Destruction] step 1 MUST pass retention-period-not-elapsed through unchanged.
+   Action wiring 11: [Record Destruction] step 1 MUST pass not-known through unchanged.
+   Action wiring 12: IF step 1 lands not-retained THEN [Record Destruction] MUST resume from step 2.
+   Action wiring 13: [Record Destruction] step 1 MUST land storage-failure as destruction-failure(step-1).
+   Action wiring 14: IF the purge answers no answer THEN [Record Destruction] step 1 MUST land destruction-failure(step-1).
    ```
-2. **Write the destruction record, before anything is destroyed.**
+2. **Record the deletion record, before anything is destroyed.**
    ```
-   record destruction step 2.1: [Record Destruction] step 2 MUST write the destruction record in one durable write, a step 2 that reads a destruction record excepted (record destruction step 2.7).
-   record destruction step 2.2: The destruction record MUST add the event's sequence number to the covering seal's purged events.
-   record destruction step 2.3: The destruction record MUST carry the pair, read from event to attestation with rebuild-on-miss.
-   record destruction step 2.3a: IF the event's action reference EQUALS audit.compensation OR the event's action reference EQUALS audit.reconciliation THEN the destruction record MUST carry the action reference, the payload's subject-kind discriminator, the id the subject names and the payload's disposition where the payload carries one.
-   record destruction step 2.3b: IF event to attestation holds no entry for the event after the rebuild of event to attestation THEN [Record Destruction] step 2 MUST land destruction-failure(step-2) AND MUST NOT write the destruction record.
-   record destruction step 2.5: A step-2 failure MUST land destruction-failure(step-2).
-   record destruction step 2.6: [Record Destruction] step 2 MUST NOT write BEFORE reading the event's destruction record.
-   record destruction step 2.7: IF a destruction record EXISTS for the event THEN [Record Destruction] step 2 MUST adopt the record as landed.
-   record destruction step 2.8: IF the destruction record's write answers no answer THEN [Record Destruction] step 2 MUST land destruction-failure(step-2).
-   record destruction step 2.9: [Record Destruction] MUST NOT write the destruction record BEFORE RetentionWindow.purge has answered at step 1 (Invariant 4.2).
+   Action wiring 15: [Record Destruction] MUST NOT call DeletionRecord.record_destruction BEFORE RetentionWindow.purge has answered at step 1 (Invariant 4.2).
+   Action wiring 16: [Record Destruction] step 2 MUST call DeletionRecord.record_destruction with the event id as the destroyed id and the retention id as the authority reference.
+   Action wiring 17: [Record Destruction] step 2 MUST pass event-log as the destroyed pattern, retention-purge as the authority kind and reconciliation operator as the actor reference.
+   Action wiring 18: [Record Destruction] step 2 MUST pass the event's attestation id, read from event to attestation with rebuild-on-miss, as the one key value, under the key word attestation id.
+   Action wiring 19: IF the event's action reference EQUALS audit.compensation OR the event's action reference EQUALS audit.reconciliation THEN [Record Destruction] step 2 MUST record the reserved-reference facts in the deletion record's transaction.
+   Action wiring 20: IF no destruction record EXISTS for the event AND event to attestation holds no entry for the event after the rebuild of event to attestation THEN [Record Destruction] step 2 MUST land destruction-failure(step-2) AND MUST NOT call DeletionRecord.record_destruction.
+   Action wiring 21: IF DeletionRecord.record_destruction answers recorded THEN [Record Destruction] MUST land ok.
+   Action wiring 22: IF DeletionRecord.record_destruction answers duplicate THEN [Record Destruction] step 2 MUST adopt the deletion record as landed.
+   Action wiring 23: A step-2 failure MUST land destruction-failure(step-2).
+   Action wiring 24: IF a call or a read [Record Destruction] issues at step 2 answers no answer THEN [Record Destruction] MUST land destruction-failure(step-2) AND MUST issue no further write.
    ```
+   Term step-2 failure: DeletionRecord.record_destruction answering invalid-request, storage-failure or state-unavailable, a write of the reserved-reference facts refused, or a read [Record Destruction] issues at step 2 failing or answering invalid-query (Capability requirement 3a).
+
+   Term reserved-reference facts: for an `audit.compensation` or `audit.reconciliation` event, the event id with the action reference, the payload's subject-kind discriminator, the id the subject names and the payload's disposition where the payload carries one, which the composition records beside the event's deletion record, since a deletion record carries nothing of the destroyed record's payload (Deletion Record Invariant 3.1); extraction-pending against Owed Record.
 
 ### Wiring decision
 
 *The destruction record.*
 
-The composition's load-bearing wiring decision: when an event's retention elapses, the composition ends the one record it is permitted to end — the Retention Window record (record destruction step 1.1) — and writes a destruction record adding the event's sequence number to the covering seal's purged events set and capturing the event's `(event_id, attestation_id)` binding before the event is destroyed (record destruction step 2.1 through 2.3), the two in one transaction (Invariant 4.2). It destroys nothing itself, disposes of no seal (Tamper Evidence Invariant 9.1, Execution Contract Atom interface 1), and re-seals nothing (seal now 12); the sealing ahead of it, the decision to ask and the delegation of the destruction of the content to the deployment's erasure mechanism are [Defensible Retention](./defensible-retention.md)'s, which owns the end of a record's life.
+The composition's load-bearing wiring decision: when an event's retention elapses, the composition ends the one record it is permitted to end — the Retention Window record (Action wiring 9) — and has Deletion Record record the event's destruction, which adds the event's sequence number to the covering seal's purged events and keeps the event's `(event_id, attestation_id)` binding as the deletion record's destroyed id and key value before the event is destroyed (Action wiring 16 through 18), the two in one transaction (Invariant 4.2). It destroys nothing itself, disposes of no seal (Tamper Evidence Invariant 9.1, Execution Contract Atom interface 1), and re-seals nothing (seal now 12); the sealing ahead of it, the decision to ask and the delegation of the destruction of the content to the deployment's erasure mechanism are [Defensible Retention](./defensible-retention.md)'s, which owns the end of a record's life.
 
 <details markdown="block">
 <summary>WHY</summary>
@@ -1268,7 +1274,7 @@ NOTE: watch the constituent's failed read (Compensation 18).
 
 Term intent: a finding's `audit.reconciliation` record, which the scan lands before the act it announces (Compensation 3).
 
-Term narrated: a finding whose subject and id an `audit.reconciliation` record names, the record live in the log or purged and named by its destruction record (record destruction step 2.3a), read composition-side out of the full enumeration filtered on the reserved reference and, after it, out of the destruction records.
+Term narrated: a finding whose subject and id an `audit.reconciliation` record names, the record live in the log or purged and named by its destruction record (Action wiring 19), read composition-side out of the full enumeration filtered on the reserved reference and, after it, out of the destruction records.
 
 ### Instance start
 
@@ -1366,9 +1372,8 @@ Term recorded through [Record Action]: the quantifier of Invariants 1, 2 and 8 �
 - **Invariant 4 — The destruction record commits with the retention's transition.**
   ```
   Invariant 4.2: [Record Destruction] MUST commit step 2's destruction record in one transaction with step 1's transition (Execution Contract Database 1).
-  Invariant 4.5: EVERY member of a covering seal's purged events MUST name an event whose retention state EQUALS purged.
   ```
-  *Rests on:* [Record Destruction] steps 1 and 2, defended by the destruction-record wiring decision; Retention Window Invariants 3 (terminal absorption), 7 (no early purge) and 8 (purge timestamp consistency); Tamper Evidence Invariant 1. The cascade around it, and the delegation of the destruction of the content, rest on Defensible Retention Invariant 11.
+  *Rests on:* [Record Destruction] steps 1 and 2, defended by the destruction-record wiring decision: a deletion record is recorded only in the transaction of its event's purge (Action wiring 15, Composes 4b, Composes 10b), so every member of a covering seal's purged events names a purged event; Retention Window Invariants 3 (terminal absorption), 7 (no early purge) and 8 (purge timestamp consistency); Deletion Record Invariants 1 (a deletion record never changes) and 2 (at most one per destroyed record); Tamper Evidence Invariant 1. The cascade around it, and the delegation of the destruction of the content, rest on Defensible Retention Invariant 11.
 
 - **Invariant 5 — Constituent invariants preserved, or discharged by the destruction record.**
   ```
@@ -1521,7 +1526,7 @@ Term residual finding: an unreconciled finding older than the audit edge, never 
 
 Term seal stamps: sealing instant, and anchoring instant where the mechanism anchors.
 
-Term extraction-pending fact: purged events and the entries of event to attestation a destruction record carries.
+Term extraction-pending fact: the reserved-reference facts a destruction record carries.
 
 ### External checks
 
@@ -1656,15 +1661,15 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 ### Vocabulary
 
-Term actors: the composition; the deployment; the host; the implementation; the instance; the invocation; a [Record Action] step (also: the step); a cadence firing; the reconciliation scan (also: the scan, a scan run) and its first half, second half and third half (also: a leg, the reconciliation path); the holder; a reader; a writer; a caller; the verifier; an auditor; an action of this composition; an id-addressed action; a read path; the rebuild; the read-back; a policy selector; a regulated deployment; an implementation derived from this composition; a Legacy Import pattern; the next run; the next cadence firing; a constituent — Event Log, Actor Identity, Retention Window, Tamper Evidence — and the audit log, the attestation records, the retention records and the seal records; a derived index; an element; a coverage range; a seal; an attestation; an event; a retention record; the destruction record; a finding; an entry.
+Term actors: the composition; the deployment; the host; the implementation; the instance; the invocation; a [Record Action] step (also: the step); a cadence firing; the reconciliation scan (also: the scan, a scan run) and its first half, second half and third half (also: a leg, the reconciliation path); the holder; a reader; a writer; a caller; the verifier; an auditor; an action of this composition; an id-addressed action; a read path; the rebuild; the read-back; a policy selector; a regulated deployment; an implementation derived from this composition; a Legacy Import pattern; the next run; the next cadence firing; a constituent — Event Log, Actor Identity, Retention Window, Tamper Evidence, Deletion Record — and the audit log, the attestation records, the retention records, the seal records and the deletion records; a derived index; an element; a coverage range; a seal; an attestation; an event; a retention record; the destruction record; a finding; an entry.
 
-Term composing patterns: (named, never constituents) Deletion Record, Seal Lifecycle, Reverse Index, Legal Hold, Defensible Retention, Legacy Import, Policy Reconciliation, Mechanism Registry, Storage Tier, Trusted Timestamping, Compromise Disclosure, Erasure Coordination, Failed-Attempt Log, Schema Evolution, Audit Federation, Condition Register, External Anchoring.
+Term composing patterns: (named, never constituents) Deletion Record for seal disposal (Boundary two 2), apart from the constituent instance Composes 4b names, Seal Lifecycle, Reverse Index, Legal Hold, Defensible Retention, Legacy Import, Policy Reconciliation, Mechanism Registry, Storage Tier, Trusted Timestamping, Compromise Disclosure, Erasure Coordination, Failed-Attempt Log, Schema Evolution, Audit Federation, Condition Register, External Anchoring.
 
 Term records: the audit event (Event Log's data field); the attestation; the retention record; the seal (evidence record); the destruction record; the `audit.reconciliation` record; the `audit.compensation` record; the beyond-horizon report; the [Audit Record]; the derived indexes — event to attestation, event to retention, event to sequence, seal coverage, sealed through, the uncovered mark, compensated attestations, reported beyond horizon; the outage record.
 
 Term record verbs: serve, call, read, delete, evaluate, write, dispose, seal, expose, alert, surface, retry, sit, consult, treat, claim, modify, remove, populate, classify, take, re-key, resolve, ask, key, overlap, carry, flag, record, address, land, close, compute, keep, filter, cover, set, place, hold, retain, select, declare, pass, inspect, log, wire, rewrite, leave, report, name, evidence, measure, run, govern, provision, decide, hand, apply, size, widen, exclude, supply, release, skip, block, issue, implement, re-read, start, contain, validate, normalize, compare, consume, store, count, yield, present, canonicalize, return, adopt, guess, fall, depend, defer, invoke, advance, re-seal, change, produce, verify, assemble, fabricate, ride, fold, promote, route, proceed, locate, map, re-derive, share, reject, re-offer, re-drive, invent, resume, add, destroy, repair, remain, conclude, grow, suspend, stay, append, match, exist, condition, reconcile, commit, bound, answer, fetch, reserve, stand, obtain, confirm, enumerate, build, fail, walk, step, discard, regenerate, expect, identify, clear, specify, provide, invalidate, adjudicate, rotate, serialize, require, own, monitor, examine, test, delegate, compose, reference, raise, make, encode, judge, wait, include, namespace, bind, end, re-declare, re-run, go, re-issue, recompute, re-resolve, restart, shred.
 
-Term cited: append, read, event id, sequence number, recording instant, data, next sequence number, invalid-query, invalid-payload, storage-failure: Event Log. attest, verify, attestation id, action reference, actor reference, attestation instant, proof, invalid-credential, invalid-request, not-known, registry-unavailable: Actor Identity. place_under_retention, purge, purge eligible, retention id, policy reference, record reference, retention state, retention deadline, purge deadline, purge instant, retention-period-not-elapsed, not-retained, invalid-policy, policy-not-found, registry-unavailable: Retention Window. seal, evidence id, record set reference, record set match, mechanism credential, sealing instant, anchoring instant, `mechanism-failure(reason)`, mechanism-verification-unavailable, seal-record-set-mismatch, seal-proof-invalid: Tamper Evidence.
+Term cited: append, read, event id, sequence number, recording instant, data, next sequence number, invalid-query, invalid-payload, storage-failure: Event Log. attest, verify, attestation id, action reference, actor reference, attestation instant, proof, invalid-credential, invalid-request, not-known, registry-unavailable: Actor Identity. place_under_retention, purge, purge eligible, retention id, policy reference, record reference, retention state, retention deadline, purge deadline, purge instant, retention-period-not-elapsed, not-retained, invalid-policy, policy-not-found, registry-unavailable: Retention Window. seal, evidence id, record set reference, record set match, mechanism credential, sealing instant, anchoring instant, `mechanism-failure(reason)`, mechanism-verification-unavailable, seal-record-set-mismatch, seal-proof-invalid: Tamper Evidence. record_destruction, read_deletion_record, deletion record, destroyed id, destroyed pattern, authority kind, authority reference, actor reference, key value, key word, retention-purge, recorded, duplicate: Deletion Record.
 
 Term value sets: seal cadence = per-event | interval-based | on-demand. unsealed tail mode = strict | lenient. mechanism class = unkeyed | keyed | anchored. coverage status = covered | unsealed tail | records-purged | partially purged. verify outcome = verified | failed-verification(reason) | unverifiable(reason). unverifiable reasons = attestation-registry-unavailable | seal-mechanism-verification-unavailable | partially-purged-coverage. composition-introduced failed-verification reasons = unsealed | purged | attestation-not-known | seal-not-known, plus the constituents' reasons prefixed `attestation-` and `seal-`, registry-unavailable and mechanism-verification-unavailable excepted (verify record step 3.2, 5.2). subject = attestation | event. disposition = beyond-horizon. recording-failure step = step-2 | step-3 | step-4. seal position = before-seal | seal-no-answer | after-seal. destruction-failure step = step-1 | step-2. invalid-request step = step-1 | step-2 | step-3 | step-4. classification = derived index | extraction-pending.  lease = live | expired. retention status on the audit record = the retention record's state | unresolved (compensation window). attribution on the audit record = the surviving fields. reserved references = audit.compensation | audit.reconciliation. event standing = retained | lawfully destroyed | held.
 
@@ -1674,7 +1679,7 @@ Term cadences: seal cadence, reconciliation cadence.
 
 Term qualifiers: migrated — rewritten in GRACE lang v0.35 (2026-09-11); `(compensation-window)` — carried beside a [Verify Record] outcome on a separate channel.
 
-Term terms: (each declared where it is used) audit log, attestation records, retention records, seal records, surviving fields, open-upper-bound read, full enumeration, derived index, extraction-pending, rebuild-on-miss, live, purged, purged events, covering seal, sealed through, unsealed tail, reconciled, resolved policy, time arm, forensic window, audit horizon, chained mechanism, verify-time presentation, mechanism class, independently trusted substrate, standing false negative, `Event Log's data field`, `finding's creation`, serialized envelope, reference headroom, largest intended data, whole closure, `act's kind`, lease, holder, pre-check, closure sum, full constructed payload, reserved namespace, reconciliation path, committed ids, subject-kind discriminator, read-back, high-water mark, non-storage refusal, slice, slice read, tail position, seal position, audit record, coverage status, pair, partly-purged coverage, slice first, member position, presented member, stored event, member mismatch, record edge, lower edge, upper edge, horizon, attestation age, event age, binding set, orphan, true miss, unretained event, owed narration, narrated, intent, quiescence, `recorded through [Record Action]`, window span, audit edge, composition-built query, insert-only map, closed-state marker, reconciled policy, held critical section, truth-bearing write, `who / what / when`, seal disposal, re-sealing, dependency outage, compliance alert, event standing, residual finding, seal stamps, extraction-pending fact, invocation, malformed reference, standing finding, external evidence, sealing lock, uncovered mark, probe, no answer, call pause bound, closure floor, measured enumeration, work bound, closure spend, re-drive spend, content readable, unreadable, retention period, outage record; the seam-injected reading (Clock source 1; Execution Contract Logic confinement 11).
+Term terms: (each declared where it is used) audit log, attestation records, retention records, seal records, surviving fields, open-upper-bound read, full enumeration, derived index, extraction-pending, rebuild-on-miss, live, purged, purged events, covering seal, sealed through, unsealed tail, reconciled, resolved policy, time arm, forensic window, audit horizon, chained mechanism, verify-time presentation, mechanism class, independently trusted substrate, standing false negative, `Event Log's data field`, `finding's creation`, serialized envelope, reference headroom, largest intended data, whole closure, `act's kind`, lease, holder, pre-check, closure sum, full constructed payload, reserved namespace, reconciliation path, committed ids, subject-kind discriminator, read-back, high-water mark, non-storage refusal, slice, slice read, tail position, seal position, audit record, coverage status, pair, partly-purged coverage, slice first, member position, presented member, stored event, member mismatch, record edge, lower edge, upper edge, horizon, attestation age, event age, binding set, orphan, true miss, unretained event, owed narration, narrated, intent, quiescence, `recorded through [Record Action]`, window span, audit edge, composition-built query, insert-only map, closed-state marker, reconciled policy, held critical section, truth-bearing write, `who / what / when`, seal disposal, re-sealing, dependency outage, compliance alert, event standing, residual finding, seal stamps, extraction-pending fact, invocation, malformed reference, standing finding, external evidence, sealing lock, uncovered mark, probe, no answer, call pause bound, closure floor, measured enumeration, work bound, closure spend, re-drive spend, content readable, unreadable, retention period, outage record, deletion records, step-2 failure, reserved-reference facts; the seam-injected reading (Clock source 1; Execution Contract Logic confinement 11).
 
 #### Record Action
 
@@ -1702,7 +1707,7 @@ Kind: Operation
 
 #### Record Destruction
 
-The action that ends an event's retention and records the destruction: purges the retention record and, in the same transaction, writes the destruction record that adds the event's sequence number to the covering seal's purged events and captures the pair, before anything is destroyed. Seals nothing, destroys no content, disposes of no seal. Returns ok, not-known, retention-period-not-elapsed or [Destruction Failure] carrying the step; asked by [Defensible Retention](./defensible-retention.md)'s purge_event.
+The app action that ends an event's retention and records the destruction: Retention Window's purge of the retention and, in the same transaction, Deletion Record's record of the event's destruction, which adds the event's sequence number to the covering seal's purged events and keeps the pair as its destroyed id and key value, before anything is destroyed. Seals nothing, destroys no content, disposes of no seal. Returns ok, not-known, retention-period-not-elapsed or [Destruction Failure] carrying the step; asked by [Defensible Retention](./defensible-retention.md)'s purge_event.
 
 Kind: Operation
 
@@ -1747,7 +1752,7 @@ Projection: mechanism-failure
 
 #### Destruction Failure
 
-The composition's rejection from [Record Destruction] when a database refused the write, a call gave no answer or the pair cannot be read, carrying the step: step-1, the retention's purge; step-2, the destruction record's write or the pair it carries. Under each the retention stands as found, a step-2 write that landed without an answer excepted (record destruction 3a).
+The composition's rejection from [Record Destruction] when a database refused the write, a call gave no answer or the pair cannot be read, carrying the step: step-1, the retention's purge; step-2, Deletion Record's record, the reserved-reference facts' write or the pair the deletion record carries. Under each the retention stands as found, a step-2 call that landed without an answer excepted (Execution Contract Read 4, Execution Contract Error model 1).
 
 Kind:       Member
 Member of:  the record-destruction rejection
@@ -1795,13 +1800,12 @@ The composition is the structural form of what every major audit regime requires
 
 ```
 status: doing
-formal: verified — audit-trail.tla + 3 twins (cascade; scan first half) and audit-trail-record.tla + 5 twins (record action, one step under Execution Contract Store 1; scan second and third halves; re-derived 2026-10-20) and audit-trail-binding.tla + 3 twins (binding-set predicate against an in-flight cascade), re-derived against the fresh-reader gates of rounds 9 to 18, derived from the page as it stands; the legal hold over an open cascade entry (its model, five twins and three probes, 43,688 states within 15 ticks) moved with the gate to Defensible Retention, and audit-trail.tla and its twins, which check the cascade's order and Invariant 8 together, are cited by both pages; the closure arithmetic — a leg's lease against its work (Instance start 18, 19, Per-act critical section 13a, 13b, 13d) and a finding's closure against closure sum with one dead run and one hold placement (Instance start 16) — enumerated by tools/harness/audit-trail-closure.py + 5 twins over 5,184 leg tuples and 5,184 schedule tuples at conforming constants, which no model reaches; the other cures of rounds 19 to 26 are carried on the NOT MODELED lists, not re-derived; the cascade models commit steps 1 and 2 apart, a superset of the one transaction Invariant 4.2 states since Final Critique 59; verify record step 5.5 and 5.6 compare the presented member whole since Final Critique 61, which audit-trail.als does not (it compares the attestation id, action reference and actor reference and models no data member), and Invariant 1.5a, 2.4a and 8.1a bind the events of a quiescent act, which the models state over every event: both carried on the NOT MODELED lists, not re-derived; models and enumerator last run; audit-trail.als + 18 twins (the static data model, 2026-11-11, re-derived 2026-11-19 over verify record step 5.5 and 5.6: Invariant 1.3, 1.5a, 1.6a, 1.7a, 2.1, 2.3, 2.4a, 3.1, 3.2 and 4.5 checked on every state the admitted writes leave, Invariant 6.1, 6.2, 7.1, 7.3, 8.2b, 8.4 and 8.5 and verify record step 5.6 on what [Read Record] and [Verify Record] land over one state, a stored event altered after sealing among them, Invariant 1, 4.5 and 8 a cross-check with the TLA+ models; nothing testable in Alloy for Invariant 1.1, whose content in one state is 1.3's, 1.2, 1.8, 1.10 through 1.12 and 4.2, orders of writes and calls, 1.7b, 1.7c and 5.4, an auditor's reading, 2.4a's at-least-one half and 8.1a, the scan's liveness, 5.2 and 5.3, which compare two readings, 7.2, the signature, and 8.2 and 8.2a, which define event standing; 5.1 is each constituent's own); audit-trail-seal-retry.tla + 1 twin (seal cadence 6: a failed step-6 seal under per-event cadence leaves the unsealed tail within the starter's runs on a log gone quiet, 2026-11-19); audit-trail-quiescence.tla + 1 twin (Term quiescence: an act whose records stay unreachable is quiescent once reachability bound has run, 2026-11-19); coverage 2026-11-10 (unit formal: more coverage for the yes votes), 2026-11-11: owed rows: Invariant 5.2; Invariant 5.3; 2a: Reconciliation 4 — held as an invariant: the model clock (now, MaxTime) bounds it, and the Invariant 8 liveness arm is bounded; no row owed, 2026-11-02
+formal: verified — audit-trail.tla + 3 twins (cascade; scan first half) and audit-trail-record.tla + 5 twins (record action, one step under Execution Contract Store 1; scan second and third halves; re-derived 2026-10-20) and audit-trail-binding.tla + 3 twins (binding-set predicate against an in-flight cascade), re-derived against the fresh-reader gates of rounds 9 to 18, derived from the page as it stands; the legal hold over an open cascade entry (its model, five twins and three probes, 43,688 states within 15 ticks) moved with the gate to Defensible Retention, and audit-trail.tla and its twins, which check the cascade's order and Invariant 8 together, are cited by both pages; the closure arithmetic — a leg's lease against its work (Instance start 18, 19, Per-act critical section 13a, 13b, 13d) and a finding's closure against closure sum with one dead run and one hold placement (Instance start 16) — enumerated by tools/harness/audit-trail-closure.py + 5 twins over 5,184 leg tuples and 5,184 schedule tuples at conforming constants, which no model reaches; the other cures of rounds 19 to 26 are carried on the NOT MODELED lists, not re-derived; the cascade models commit steps 1 and 2 apart, a superset of the one transaction Invariant 4.2 states since Final Critique 59; verify record step 5.5 and 5.6 compare the presented member whole since Final Critique 61, which audit-trail.als does not (it compares the attestation id, action reference and actor reference and models no data member), and Invariant 1.5a, 2.4a and 8.1a bind the events of a quiescent act, which the models state over every event: both carried on the NOT MODELED lists, not re-derived; models and enumerator last run; audit-trail.als + 18 twins (the static data model, 2026-11-11, re-derived 2026-11-19 over verify record step 5.5 and 5.6: Invariant 1.3, 1.5a, 1.6a, 1.7a, 2.1, 2.3, 2.4a, 3.1, 3.2 and 4.5 checked on every state the admitted writes leave, Invariant 6.1, 6.2, 7.1, 7.3, 8.2b, 8.4 and 8.5 and verify record step 5.6 on what [Read Record] and [Verify Record] land over one state, a stored event altered after sealing among them, Invariant 1, 4.5 and 8 a cross-check with the TLA+ models; nothing testable in Alloy for Invariant 1.1, whose content in one state is 1.3's, 1.2, 1.8, 1.10 through 1.12 and 4.2, orders of writes and calls, 1.7b, 1.7c and 5.4, an auditor's reading, 2.4a's at-least-one half and 8.1a, the scan's liveness, 5.2 and 5.3, which compare two readings, 7.2, the signature, and 8.2 and 8.2a, which define event standing; 5.1 is each constituent's own); audit-trail-seal-retry.tla + 1 twin (seal cadence 6: a failed step-6 seal under per-event cadence leaves the unsealed tail within the starter's runs on a log gone quiet, 2026-11-19); audit-trail-quiescence.tla + 1 twin (Term quiescence: an act whose records stay unreachable is quiescent once reachability bound has run, 2026-11-19); coverage 2026-11-10 (unit formal: more coverage for the yes votes), 2026-11-11: owed rows: Invariant 5.2; Invariant 5.3; 2a: Reconciliation 4 — held as an invariant: the model clock (now, MaxTime) bounds it, and the Invariant 8 liveness arm is bounded; no row owed, 2026-11-02; model redraw deferred to Rocq: audit-trail.als and its twins, Invariant 4.5, retired, and record destruction step 2.2, 2.3, 2.3b, 2.6, 2.7 and 2.9, retired (purged events and the pair are read from Deletion Record's records, Action wiring 15 through 22; the models still keep a purged-events set and a destruction record of their own), 2026-12-06
 last gate: 2026-11-22 — Final Critique 62, a delta round (the reach of Final Critique 61's cure and the later commits on the page and its constituents, 15 rules and terms), one reader (Linus opencode/minimax-m3), frozen at 6e98e08e — foundational count 0 after the blind second triage, clean, one sample; Linus's three foundational claims refuted by both triages, each because the deciding rule sat outside the delta set he read: the code `seal-proof-invalid` for a member mismatch is the page's stated choice (the gloss under verify record step 5.6: the composition cannot tell an altered store from a wrong presentation and reads both as the record's) and the closure table's [Verify Record] input rows list inputs, not the answers of TamperEvidence.verify, which verify record step 5.2 through 5.4 and the table of the two verifications land arm by arm (seal-not-known, seal-record-set-mismatch, seal-proof-invalid, unverifiable(seal-mechanism-verification-unavailable)); Check 8.2 only orders the audit's steps after Check 8.1's identification of the configuration, and Invariant 8.1a's lawfully destroyed rests on [Record Destruction] and the Purged retention, not on Erasure Tombstone; the four refining claims refuted (15c's longest duration is Lease Composition note 5d's declared parameter, window span and reachability bound are declared at their Terms, Lease Sizing 1 through 9 stand in Lease, the lease tables below are the three Leases subsections) and the two rhetorical (Instance start 33's two reaches differ, the two closure sub-table headers answer two scopes), no cure; 2026-11-19 — Final Critique 61, a delta round, frozen at 09264667 — foundational count 3, not clean, no sample; 2026-11-06 — Final Critique 60, a delta round, frozen at 21ece33 — foundational count 0, clean, one sample; 2026-11-01 — Final Critique 59 — foundational count 2, not clean, no sample
 
-retired labels: 176, listed in [the history](audit-trail.hist.md)
+retired labels: 201, listed in [the history](audit-trail.hist.md)
 open:
 - 2026-10-03-d · refining · Second half 18; Term dependency outage · content lost with no cascade and not restorable leaves the second half writing no compensation with nothing to end it → a standing for content lost without record; contract-shaped, own round
-- 2026-11-02-b · foundational · record destruction 1 through 4; record destruction step 1.1 through 2.9; the [Record Destruction] closure rows · the action is the old cascade's steps 1 and 2 under a new name and has had no round of its own: its refusal arms (retention-period-not-elapsed passed through, destruction-failure carrying the step) and its closure rows are new text → read it in the page's full round; found by the purge move; its caller is stated since the open-lines unit of 2026-11-22 (Capability requirement 14)
 ```
 
 </details>

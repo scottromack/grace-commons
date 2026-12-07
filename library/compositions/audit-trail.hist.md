@@ -110,6 +110,8 @@ Entries that record a round, a sweep or a migration rather than a turn the patte
 
 - **2026-12-06 — The restatements leave, their owners cited; retention state is Retention Window's.** *Chose:* the first step of the dissolution plan (rounds/side/audit-trail-dissolve/plan.md, step 1), no meaning moved: Composition state 1 through 5, Durability 1 through 3 and Cross-store 1 through 3 retired to the section titled App state, Derived index 1, Database 1, 3 and 4 and the section titled Boundary rules of the Execution Contract; Capability requirement 13 to Database 1 through 4; Composes 8, 15 and 16 and Invariant 5.2 and 5.3 to Execution Contract Atom interface 1 and the constituents' own immutability and durability invariants; Composes 17 to Boundary two 1; Primitive policy 12 through 14 and reconciliation operator credential 3 and 4 to Actor Identity State 4, 4a and 4b, the two lettered rules new there; retention state no longer declared here but cited on Retention Window, its members written as that atom writes them, retained and purged, Term purged a citing declaration of that member said of an event, and Term live keeping the event no retention covers, which closes open line 2026-11-01-f. Kept, since no owner says as much: Capability requirement 2, 3 and 3a (an invalid-query from a composition-built query a deployment fault, landed as a failed read; the Execution Contract names no invalid-query), Composes 13 and 14 (each a call site, alone), and Primitive policy 10, 11 and 15 and reconciliation operator credential 2 (the credential consumed by attest alone, never inspected, never capped here; Actor Identity caps it and says nothing of inspecting). *Over:* (a) renaming Term purged and the failed-verification reason `purged`, the cure the open line first proposed, which 2026-11-22 left to the maintainer for want of names; (b) cutting every rule the unit named. *Because:* Scott, 2026-12-06 12:53 PM Central, passing the dissolution plan, which gives retention state, purged and live to Retention Window and writes the steps as units; the reason `purged` names that member's state, so no third name is needed, and a rule whose owner says less is not a restatement (GRACE-lang Authority 3).
 
+- **2026-12-06 — Record Destruction is an app action: Retention Window's purge, then Deletion Record's record, the pair a key value.** *Chose:* the second step of the dissolution plan (rounds/side/audit-trail-dissolve/plan.md, step 2): Deletion Record joins the constituents (Composes 4b, Composes 10b) and [Record Destruction] calls Retention Window's purge at step 1 and Deletion Record's [Record Destruction] at step 2, in one transaction (Invariant 4.2), its rules written as the action's wiring (Action wiring 7 through 24) in place of record destruction 1 through 4 and record destruction step 1.1 through 2.9; the fields meet as Retention Window's record reference, the event id, for the destroyed id, the retention id for the authority reference under retention-purge, and the event's attestation id as the deletion record's one key value under the key word attestation id, so the pair is a key value Deletion Record keeps; reconciliation operator is the actor reference, `event-log` the destroyed pattern. Purged events are read from the deletion records over a seal's range and kept nowhere else, so seal coverage 9 through 11 and Invariant 4.5 retire; event to attestation's entry for a destroyed event is a derived index rebuilt from the deletion record (event to attestation 3a, where it was extraction-pending against Deletion Record, and the new 3d), so seal coverage and event to attestation are wholly derived. Open line 2026-11-02-b closed: the action is now two constituents' own actions, read in their own rounds, and its arms and closure rows are its wiring. Kept, against the plan's row: the action reference, subject, id and disposition of a purged `audit.compensation` or `audit.reconciliation` event (record destruction step 2.3a), which a deletion record cannot carry (Deletion Record Invariant 3.1), are recorded beside it as the reserved-reference facts (Action wiring 19), extraction-pending against Owed Record, and compensated attestations 1a and reported beyond horizon 1a name Owed Record for them. *Over:* (a) a follow-up bond from Retention Window's [Purge] to Deletion Record's [Record Destruction], the unit's words: Bonds Follow-up 9 keeps a follow-up from following an action Execution Contract Undo 1 makes irreversible, and a purge erases (Retention Window Operation 13b), so the two calls are the action's own lines, a question for the maintainer; (b) retiring step 2.3a's meaning with the label, which would leave the two closed-state markers' rebuilds with nothing to read for a purged compensation or report. *Because:* Scott, 2026-12-06 12:53 PM Central, passing the dissolution plan, and the unit `audit trail: destruction`.
+
 ## Migration notes
 
 - **2026-09-15 — The reconciliation scan given its own section.** The scan sat inside the wiring decision, under a label family of its own, until the heading standard gave the leg its address (council read 83).
@@ -149,6 +151,9 @@ Deleted: Composition state 5. The section titled App state in `execution-contrac
 
 ```
   Deleted: seal coverage 12. Execution Contract Database 1, Execution Contract Database 3 and Execution Contract Database 4 own it.
+  Deleted: seal coverage 9. Term purged events and Deletion Record State 1 own it: purged events are read from the deletion records, a constituent's records, so nothing of them is extraction-pending.
+  Deleted: seal coverage 10. Action wiring 16 and Deletion Record Operation 1 own it, with Deletion Record Identity 1: one deletion record names one event.
+  Deleted: seal coverage 11. Deletion Record State 4 and Term purged events own it: a deletion record names one event and no seal, and purged events are read event by event over a seal's range.
 ```
 
 ### Composition logic › Composition state › compensated attestations
@@ -288,6 +293,32 @@ Deleted: read record 5. Execution Contract Error model 1 owns it: a constituent 
 Deleted: verify record 7. Execution Contract Error model 1 owns it: a constituent read whose answer never arrives leaves [Verify Record] no answer to give, and none to read as not-known or as unverifiable.
 ```
 
+### Composition logic › Action wiring › Record Destruction contract
+
+```
+Deleted: record destruction 1. Action wiring 7 owns it.
+Deleted: record destruction 2. Action wiring 8 owns it.
+Deleted: record destruction 3. Execution Contract Read 4 and Execution Contract Error model 1 own it.
+    Deleted: record destruction 3a. Execution Contract Read 4, Execution Contract Database 1 and Execution Contract Error model 1 own it: a refused call commits none of the action's writes, the purge among them, and a call whose answer was lost may have committed them all.
+Deleted: record destruction 4. Action wiring 24 owns it.
+   Deleted: record destruction step 1.1. Action wiring 9 owns it.
+   Deleted: record destruction step 1.2. Action wiring 10 owns it.
+   Deleted: record destruction step 1.3. Action wiring 11 owns it.
+   Deleted: record destruction step 1.4. Action wiring 12 owns it.
+   Deleted: record destruction step 1.5. Action wiring 13 owns it.
+   Deleted: record destruction step 1.6. Action wiring 14 owns it.
+   Deleted: record destruction step 2.1. Action wiring 16 and Deletion Record Operation 1 own it: one call records one deletion record.
+   Deleted: record destruction step 2.2. Action wiring 16 and Term purged events own it: the deletion record's destroyed id is the event id, and purged events are read from the deletion records.
+   Deleted: record destruction step 2.3. Action wiring 18 owns it.
+   Deleted: record destruction step 2.3a. Action wiring 19 and Term reserved-reference facts own it: the facts are recorded beside the deletion record, which Deletion Record Invariant 3.1 keeps free of the payload.
+   Deleted: record destruction step 2.3b. Action wiring 20 owns it.
+   Deleted: record destruction step 2.5. Action wiring 23 owns it.
+   Deleted: record destruction step 2.6. Action wiring 22 and Deletion Record Operation 4 own it: Deletion Record reads for the pair before it writes, and answers duplicate.
+   Deleted: record destruction step 2.7. Action wiring 22 owns it.
+   Deleted: record destruction step 2.8. Action wiring 24 owns it.
+   Deleted: record destruction step 2.9. Action wiring 15 owns it.
+```
+
 ### Composition logic › Reconciliation › The reconciliation scan — three halves
 
 ```
@@ -358,6 +389,7 @@ Deleted: Composition-level invariant 1g. Execution Contract Database 3 and Execu
   Deleted: Invariant 4.2a. Defensible Retention Invariant 11.1 owns it.
   Deleted: Invariant 4.3. Defensible Retention Invariant 11.2 owns it.
   Deleted: Invariant 4.4. Defensible Retention Invariant 11.3 owns it.
+  Deleted: Invariant 4.5. Action wiring 15, Composes 4b and Composes 10b own it, with Invariant 4.2 and Retention Window Invariant 3.1: a deletion record is recorded only in its event's purge transaction, and a purged retention never stands retained again.
 ```
 
 ### Composition-level invariants › Invariant 5 — Constituent invariants preserved, or discharged by the destruction record
