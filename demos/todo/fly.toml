@@ -14,7 +14,7 @@ primary_region = 'dfw'
   SMTP_PORT = '465'
   SMTP_SECURE = 'true'
   SMTP_USER = 'resend'
-  SMTP_FROM = 'Grace To-do <todo@mail.gracecommons.dev>'
+  SMTP_FROM = 'Grace To-do <todo@gracecommons.dev>'
 
 [http_service]
   internal_port = 8080
