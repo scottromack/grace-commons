@@ -732,7 +732,7 @@
   "audience": "common",
   "composed_by": [],
   "domain": null,
-  "done": false,
+  "done": true,
   "invariants": 3,
   "kind": "atom",
   "models": {
@@ -744,7 +744,7 @@
   "regulated_by": [],
   "security": false,
   "standards": [],
-  "status": "todo",
+  "status": "done \u2014 2026-12-07",
   "title": "Due Date"
  },
  "duplicate-prevention": {
