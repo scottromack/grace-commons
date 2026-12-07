@@ -1288,7 +1288,7 @@ Check 8.9: An auditor MUST NOT read a destruction-failed record as completion.
 Check 8.10: An auditor MUST confirm [Purge Event] over an event with no retention record returns retention-unresolved.
 Check 8.11: An auditor MUST read a member of a covering seal's purged events whose retention state EQUALS Retained as a conformance failure (Audit Trail Action wiring 15, Audit Trail Invariant 4.2).
 Check 8.12: IF purge age EXCEEDS audit edge THEN an auditor MUST read a divergence as a residual finding against the deployment's erasure mechanism (Boundary one 5, erasure mechanism 10).
-Check 8.13: An auditor MUST confirm event to attestation's entry for EVERY purged event that is not held and whose cascade is quiescent (Audit Trail Term quiescence) is present in the destruction record.
+Check 8.13: An auditor MUST confirm the destruction record of EVERY purged event that is not held and whose cascade is quiescent (Audit Trail Term quiescence) carries the event's attestation id under the key word attestation id (Audit Trail Action wiring 18, Audit Trail Composition state 11).
 Check 8.14: An auditor MUST read a purged event that is not held and whose cascade is quiescent (Audit Trail Term quiescence), with no destruction-record pair, as a conformance failure.
 ```
 

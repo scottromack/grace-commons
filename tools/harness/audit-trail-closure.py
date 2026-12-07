@@ -30,8 +30,8 @@ import itertools, os, re, sys
 from functools import lru_cache
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PAGE = os.environ.get('AUDIT_TRAIL_PAGE') or os.path.join(HERE, '..', '..', 'compositions', 'audit-trail.md')
-PAGE_DR = os.environ.get('DEFENSIBLE_RETENTION_PAGE') or os.path.join(HERE, '..', '..', 'compositions', 'defensible-retention.md')
+PAGE = os.environ.get('AUDIT_TRAIL_PAGE') or os.path.join(HERE, '..', '..', 'library', 'compositions', 'audit-trail.md')
+PAGE_DR = os.environ.get('DEFENSIBLE_RETENTION_PAGE') or os.path.join(HERE, '..', '..', 'library', 'compositions', 'defensible-retention.md')
 
 # ---------------------------------------------------------------- the page, read
 NAMES = ['record_action_completion_bound', 'purge_completion_bound', 'seal_completion_bound',
@@ -77,13 +77,13 @@ TIMELINE = [
  ('Second half 1',                    'second half, before the take: the binding set (audit log, then destruction records) ...'),
  ('Reconciliation 1',                 '... and the attestation records the half runs over'),
  ('Third half 1',                     'third half, before the take: the audit-log pass ...'),
- ('Third half 3',                     '... and the rebuild of event to retention that makes a miss a true miss'),
+ ('Third half 2',                     '... and the read of the event\'s retention that makes a miss a true miss'),
  ('Per-act critical section 13a',     'leg lease = closure latency - time spent before the take - call pause bound'),
  ('Per-act critical section 13d',     'a leg whose lease does not exceed the half\'s work bound does not take, and skips'),
  ('Per-act critical section 5',       'a leg that finds the section held skips the act for the rest of the run'),
  ('work bound',                       'under the lease: second half one enumeration, third half two, first half the purge bound'),
  ('Second half 17',                   'second half, under the lease: ONE enumeration (audit log + destruction records)'),
- ('Third half 6',                     'third half, under the lease: the retention-record enumeration of the true miss'),
+ ('Third half 6',                     'third half, under the lease: the read of the true miss\'s retention, a measured enumeration its bound'),
  ('Compensation 10',                  'third half, under the lease: the audit-log enumeration that reads narrated'),
  ('Reconciliation 1b',                'the take comes before the wait on the probe, so the wait is spent under the lease'),
  ('Invariant 1.10',                   'a run\'s first reconciliation-path record action goes alone ...'),

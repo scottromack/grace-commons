@@ -112,6 +112,8 @@ Entries that record a round, a sweep or a migration rather than a turn the patte
 
 - **2026-12-06 — Record Destruction is an app action: Retention Window's purge, then Deletion Record's record, the pair a key value.** *Chose:* the second step of the dissolution plan (rounds/side/audit-trail-dissolve/plan.md, step 2): Deletion Record joins the constituents (Composes 4b, Composes 10b) and [Record Destruction] calls Retention Window's purge at step 1 and Deletion Record's [Record Destruction] at step 2, in one transaction (Invariant 4.2), its rules written as the action's wiring (Action wiring 7 through 24) in place of record destruction 1 through 4 and record destruction step 1.1 through 2.9; the fields meet as Retention Window's record reference, the event id, for the destroyed id, the retention id for the authority reference under retention-purge, and the event's attestation id as the deletion record's one key value under the key word attestation id, so the pair is a key value Deletion Record keeps; reconciliation operator is the actor reference, `event-log` the destroyed pattern. Purged events are read from the deletion records over a seal's range and kept nowhere else, so seal coverage 9 through 11 and Invariant 4.5 retire; event to attestation's entry for a destroyed event is a derived index rebuilt from the deletion record (event to attestation 3a, where it was extraction-pending against Deletion Record, and the new 3d), so seal coverage and event to attestation are wholly derived. Open line 2026-11-02-b closed: the action is now two constituents' own actions, read in their own rounds, and its arms and closure rows are its wiring. Kept, against the plan's row: the action reference, subject, id and disposition of a purged `audit.compensation` or `audit.reconciliation` event (record destruction step 2.3a), which a deletion record cannot carry (Deletion Record Invariant 3.1), are recorded beside it as the reserved-reference facts (Action wiring 19), extraction-pending against Owed Record, and compensated attestations 1a and reported beyond horizon 1a name Owed Record for them. *Over:* (a) a follow-up bond from Retention Window's [Purge] to Deletion Record's [Record Destruction], the unit's words: Bonds Follow-up 9 keeps a follow-up from following an action Execution Contract Undo 1 makes irreversible, and a purge erases (Retention Window Operation 13b), so the two calls are the action's own lines, a question for the maintainer; (b) retiring step 2.3a's meaning with the label, which would leave the two closed-state markers' rebuilds with nothing to read for a purged compensation or report. *Because:* Scott, 2026-12-06 12:53 PM Central, passing the dissolution plan, and the unit `audit trail: destruction`.
 
+- **2026-12-07 — The indexes are read from the atoms; the uncovered mark is gone.** *Chose:* the third step of the dissolution plan (rounds/side/audit-trail-dissolve/plan.md, step 3): the composition keeps no index of its own and reads each fact where a constituent keeps it (Composition state 8 through 12): the event by its event id through Event Log's [Read Event] (event to sequence 1 through 7 and record action step 5 retire); the retention from the retention records by the event id as the record reference (event to retention 1 through 3); a live event's attestation id from its payload and a destroyed one's from its deletion record's key value (event to attestation 1 through 3d); a seal's range from the record set reference its evidence carries, through Tamper Evidence's [Read] (seal coverage 1 through 8, 13 and 14, sealed through 1 through 3, seal now 5 and 10). With no coverage write beside the seal, the uncovered mark had nothing to guard and is cut with its rules (uncovered mark 1 and 2, seal now 13 through 16 and 22 through 24, Concurrency 1b and 1h, the mark's half of External check 10); a seal call that gives no answer is seal now 30, and the seal position loses after-seal, since nothing follows the seal call to fail after it. Third half 3, Check 7.2 and Check 7.4 go with the indexes they rebuilt; Check 7.1 and 7.7 keep only their marker and binding-set halves. Composition state 6 goes with the insert-only maps; Composition state 7 stays with the closed-state markers. *Over:* (a) cutting Check 7.3 and 7.8 now, as the unit's text reads: they rebuild compensated attestations and the extraction-pending facts, not these indexes, so they go at the reconciliation step with the markers; (b) a label family of their own for the reads (`constituent read`), which Rule shape 7 refuses under the Composition state heading; (c) dropping the third half's work bound to one enumeration: the closure arithmetic is the reconciliation step's, so the bound stays two, the retention read under the lease bounded by a measured enumeration. *Because:* Scott, 2026-12-06 12:53 PM Central, passing the dissolution plan, and the unit `audit trail: indexes`.
+
 ## Migration notes
 
 - **2026-09-15 — The reconciliation scan given its own section.** The scan sat inside the wiring decision, under a label family of its own, until the heading standard gave the leg its address (council read 83).
@@ -139,12 +141,41 @@ Deleted: Composition state 2. Execution Contract Derived index 1 owns it.
 Deleted: Composition state 3. The section titled App state in `execution-contract.md` owns it: a missing or lost entry is a rebuild trigger.
 Deleted: Composition state 4. The section titled App state in `execution-contract.md` owns it: a missing or lost entry is not data loss.
 Deleted: Composition state 5. The section titled App state in `execution-contract.md` owns it: a derived index claims no transactional consistency across atoms.
+Deleted: Composition state 6. Composition state 8 through 12 own what it guarded: the event, its retention, its attestation id and a seal's range are read from the constituents' records, which their own atoms keep immutable (Event Log Invariant 1, Retention Window Invariant 5, Tamper Evidence Invariant 1), so no index stays to insert into.
 ```
 
 ### Composition logic › Composition state › event to attestation
 
 ```
   Deleted: event to attestation 3c. Execution Contract Database 1, Execution Contract Database 3 and Execution Contract Database 4 own it.
+  Deleted: event to attestation 1. Composition state 10 owns it: a live event's attestation id is read from the event's payload, where [Record Action] step 3 writes it (Invariant 1.3).
+  Deleted: event to attestation 2. Composition state 10 owns it.
+  Deleted: event to attestation 2a. Composition state 10 owns it: nothing is kept to classify.
+  Deleted: event to attestation 2b. Composition state 10 owns it: the payload is read where the attestation id is needed, and an unreadable payload answers as each reader's own rule says (read record step 4.4h, Action wiring 20).
+  Deleted: event to attestation 3. Composition state 11 owns it.
+  Deleted: event to attestation 3a. Composition state 11 owns it: nothing is kept to classify.
+  Deleted: event to attestation 3b. Action wiring 18 and Composition state 11 own it: the deletion record carries the attestation id as its key value under the key word attestation id, the pair.
+  Deleted: event to attestation 3d. Composition state 11 owns it: the destruction record is read where the attestation id is needed.
+```
+
+### Composition logic › Composition state › event to retention
+
+```
+  Deleted: event to retention 1. Composition state 9 owns it: an event's retention is read from the retention records by the event id as the record reference (Retention Window Operation 29, Operation 39).
+  Deleted: event to retention 2. Composition state 9 owns it: nothing is kept to classify.
+  Deleted: event to retention 3. Composition state 9 owns it: Retention Window's read over the record reference axis is the re-keying.
+```
+
+### Composition logic › Composition state › event to sequence
+
+```
+  Deleted: event to sequence 1. Composition state 8 owns it: the event is read by its event id (Event Log Operation 28, Operation 29), so no sequence number is recorded for the read.
+  Deleted: event to sequence 2. Composition state 8 owns it: nothing is kept to classify.
+  Deleted: event to sequence 3. Composition state 8 owns it.
+  Deleted: event to sequence 4. Composition state 8 owns it: [Read Record], [Verify Record] and [Record Destruction] read the event by its event id.
+  Deleted: event to sequence 5. Composition state 8 owns it.
+  Deleted: event to sequence 6. Composition state 8 owns it: the read by event id is Event Log's own (Operation 28), not a range read asked to select on an event id.
+  Deleted: event to sequence 7. Action wiring 3 and 4 own it: a payload query is not served here, and the composition asks Event Log for none.
 ```
 
 ### Composition logic › Composition state › seal coverage
@@ -154,6 +185,31 @@ Deleted: Composition state 5. The section titled App state in `execution-contrac
   Deleted: seal coverage 9. Term purged events and Deletion Record State 1 own it: purged events are read from the deletion records, a constituent's records, so nothing of them is extraction-pending.
   Deleted: seal coverage 10. Action wiring 16 and Deletion Record Operation 1 own it, with Deletion Record Identity 1: one deletion record names one event.
   Deleted: seal coverage 11. Deletion Record State 4 and Term purged events own it: a deletion record names one event and no seal, and purged events are read event by event over a seal's range.
+  Deleted: seal coverage 1. Tamper Evidence State 3 and Composition state 12 own it: the seal's evidence carries its record set reference, the slice, so no coverage entry is written beside it.
+  Deleted: seal coverage 2. Composition state 12 owns it: the ranges are read from the seal records and kept nowhere else.
+  Deleted: seal coverage 3. Composition state 12 owns it.
+  Deleted: seal coverage 4. Composition state 12 owns it: the range is read from the seal record's record set reference, never from the audit log.
+  Deleted: seal coverage 5. Term seal coverage and Term slice reference own it: a range is the sequence-number range the slice reference names.
+  Deleted: seal coverage 6. Term seal coverage and Term slice reference own it.
+  Deleted: seal coverage 7. Invariant 3.1 owns it: an event at or below sealed through is covered by exactly one seal; and each slice begins at sealed through plus one (Term slice).
+  Deleted: seal coverage 8. Invariant 3.1 and Term slice own it: a slice runs from sealed through plus one to the tail position, so the ranges leave no hole.
+  Deleted: seal coverage 13. Term slice reference owns it: the host encodes the slice's first and last sequence number in the record set reference it passes to the seal (Tamper Evidence Term record set reference).
+  Deleted: seal coverage 14. Term slice reference owns it: the record set reference carries the count of events the slice holds.
+```
+
+### Composition logic › Composition state › sealed through
+
+```
+  Deleted: sealed through 1. Term sealed through and seal now 17, 18 own it: sealed through is read from the seal records at each read, never kept.
+  Deleted: sealed through 2. Term sealed through owns it.
+  Deleted: sealed through 3. Term sealed through owns it: with no index there is nothing to rebuild before the read.
+```
+
+### Composition logic › Composition state › uncovered mark
+
+```
+  Deleted: uncovered mark 1. Cut, with no owner (the dissolution plan's test 4): the mark existed only because the coverage write was a second write beside the seal, and coverage is now the seal's own record set reference.
+  Deleted: uncovered mark 2. Cut with uncovered mark 1.
 ```
 
 ### Composition logic › Composition state › compensated attestations
@@ -276,6 +332,29 @@ Deleted: Primitive policy 14. Actor Identity State 4a owns it.
    Deleted: record action step 7.6b. Execution Contract Database 1 owns it.
    Deleted: record action step 7.6c. Execution Contract Database 1 owns it: a [Record Action]'s writes commit together, and the composition names no section for it to release.
    Deleted: record action step 7.7. Execution Contract Database 1 owns it.
+   Deleted: record action step 5.1. Composition state 8 through 10 own it: nothing is recorded beside the constituents; the event, its retention and its attestation id are read where a constituent keeps them.
+   Deleted: record action step 5.2. Composition state 8 owns it: no sequence number is recorded.
+   Deleted: record action step 5.3. Composition state 8 owns it: no read-back is run.
+   Deleted: record action step 5.4. Composition state 8 owns it: the event is read by its event id (Event Log Operation 28).
+   Deleted: record action step 5.5. Composition state 8 owns it: no index is rebuilt.
+   Deleted: record action step 5.6. Composition state 8 owns it.
+   Deleted: record action step 5.8. Event Log Operation 28 owns it: the composition reads the event by its event id and needs no sequence number from the append.
+   Deleted: record action step 5.9. Cut: no step-5 write remains to fail.
+   Deleted: record action step 5.10. Cut with record action step 5.9.
+```
+
+### Composition logic › Action wiring › Seal Now contract
+
+```
+Deleted: seal now 5. Tamper Evidence State 3 and Composition state 12 own it: the seal's record set reference is the coverage, and sealed through, read from the seal records, advances with it.
+Deleted: seal now 10. Composition state 12 owns it: no coverage entry exists to write.
+Deleted: seal now 13. Term sealed through and seal now 17 own it: no index stands to rebuild before the read.
+Deleted: seal now 14. Cut: no coverage write follows the seal call.
+Deleted: seal now 15. Cut with the uncovered mark.
+Deleted: seal now 16. Cut with the uncovered mark.
+Deleted: seal now 22. Cut with the uncovered mark.
+Deleted: seal now 23. Cut with the uncovered mark.
+Deleted: seal now 24. seal now 30 owns the seal call's no answer; the coverage write's half and the mark's go with them.
 ```
 
 ### Composition logic › Action wiring › Read Record contract
@@ -333,6 +412,7 @@ Deleted: Second half 3. Execution Contract Database 1 owns it.
 Deleted: Second half 16. Execution Contract Database 1 owns it.
 Deleted: Third half 4. Execution Contract Database 1 owns it.
 Deleted: Compensation 12. Defensible Retention First half 13 owns it.
+Deleted: Third half 3. Third half 2 and Composition state 9 own it: the retention records are read directly, with nothing to rebuild before a miss is concluded.
 ```
 
 ### Composition logic › Instance start
@@ -429,6 +509,8 @@ Deleted: Check 5.14. Defensible Retention Check 8.11 owns it.
 Deleted: Check 5.15. Defensible Retention Check 8.12 owns it.
 Deleted: Check 7.5. Defensible Retention Check 8.13 owns it.
 Deleted: Check 7.6. Defensible Retention Check 8.14 owns it.
+Deleted: Check 7.2. Composition state 8 owns it: no index of the event remains to discard.
+Deleted: Check 7.4. Composition state 10 owns it: no index of the attestation remains to regenerate.
 ```
 
 ### Generation acceptance › External checks
@@ -462,6 +544,8 @@ Deleted: Concurrency 4. Execution Contract Database 2 owns it: the destruction-r
 Deleted: Concurrency 5. Execution Contract Database 2 owns it: the destruction-record write reads the purged events it adds to inside its own transaction, and the composition names no rule left for an atomic set-add to discharge.
 Deleted: Concurrency 6. Execution Contract Database 1 owns it: a [Record Action]'s writes commit together, and the composition names no section for it to run under.
 Deleted: Concurrency 7. Execution Contract Database 1 owns it: a [Record Action]'s writes commit together, and the composition names no section for steps 1 and 2 to run outside.
+Deleted: Concurrency 1b. Cut with the uncovered mark.
+Deleted: Concurrency 1h. Cut with the uncovered mark.
 ```
 
 ### Edge cases › Clock source for cadence and purge
