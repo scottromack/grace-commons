@@ -14,14 +14,13 @@ How the atoms of [Shared Todo as an app](./index.md) connect, drawn from their o
 
 ```mermaid
 ---
-title: atomic weight 14 · lines written 3
+title: atomic weight 13 · lines written 3
 ---
 %%{init: {"theme": "dark", "flowchart": {"htmlLabels": true}} }%%
 flowchart LR
   c_actor_identity["Actor Identity<br/><small>serves the actor id tags</small>"]
   c_assignment["Assignment<br/><small>actor id · journal · glue: claim (bond candidate)</small>"]
   c_credential["Credential<br/><small>actor id</small>"]
-  c_deletion_record["Deletion Record"]
   c_dropped_connection["Dropped Connection"]
   c_event_log["Event Log<br/><small>serves the journal tags</small>"]
   c_invitation["Invitation<br/><small>actor id · journal</small>"]

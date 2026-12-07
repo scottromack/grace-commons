@@ -236,7 +236,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 ## Apps
 
-**[Shared Todo as an app](./apps/shared-todo/index.md)**. Atoms: Actor Identity, Assignment, Credential, Deletion Record, Dropped Connection, Event Log, Invitation, List, Notification, Ordering, Permissions, Profile, Session, Task.
+**[Shared Todo as an app](./apps/shared-todo/index.md)**. Atoms: Actor Identity, Assignment, Credential, Dropped Connection, Event Log, Invitation, List, Notification, Ordering, Permissions, Profile, Session, Task.
 
 - Assignment needs key task id: met by Task.
 - Assignment needs key actor id: met by Actor Identity.

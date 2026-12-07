@@ -570,12 +570,13 @@ Composition note 4: An app where the outcome is not met MAY declare, beside the 
 
 ### The to-do app
 
-The Shared Todo app ([its page](./apps/shared-todo/index.md)) has twenty-five actions and two reads, read my lists and read list. The page map gives each read its page (Page map 2): read my lists' page holds make list, set user name and delete account, whose inputs carry no id a read takes, so each stands on the first holding read of its records in page-map order (a list, and the profile whose display name read my lists shows), and read list's page holds every action whose inputs carry a list id, the id read list takes (Page map 3); accept, decline and change password reach no record a read answers, so each takes a page of its own, and so does each of the seven signed-out actions, whatever it reaches (Page map 4). The page of finish sign up is the page a sign-up link opens, and accept and sign up's is the page the link of an invitation to a new person opens. Sign out is the header action: it sits in the header, on every screen (Layout 17), and in no row of the page map. The app names no layout for any page, so every page sits in the default layout (Layout 15).
+The Shared Todo app ([its page](./apps/shared-todo/index.md)) has, with the modules of 1.1 that are still to come (sign in with Google, set user name, change password and delete account), twenty-seven actions and three reads, read my lists, read my email and read list. The page map gives each read its page (Page map 2): read my lists' page holds make list, set user name and delete account, whose inputs carry no id a read takes, so each stands on the first holding read of its records in page-map order (a list, and the profile whose display name read my lists shows), and read list's page holds every action whose inputs carry a list id, the id read list takes (Page map 3); accept, decline and change password reach no record a read answers, so each takes a page of its own, and so does each of the seven signed-out actions, whatever it reaches (Page map 4). The page of finish sign up is the page a sign-up link opens, and accept and sign up's is the page the link of an invitation to a new person opens. Sign out is the header action: it sits in the header, on every screen (Layout 17), and in no row of the page map. The app names no layout for any page, so every page sits in the default layout (Layout 15).
 
 | Page | Path | Read shown | Actions called from it | Jobs it shows |
 |---|---|---|---|---|
 | My lists | `/read-my-lists` | read my lists | make list, set user name, delete account | 5 and 6 |
-| List | `/read-list` | read list | rename list, delete list, add task, edit task, move task, delete task, claim, recall, reassign, complete, invite | 1, 2, 3, 4 and 6 |
+| List | `/read-list` | read list | rename list, delete list, add task, edit task, move task, delete task, restore task, claim, recall, reassign, complete, reopen task, invite | 1, 2, 3, 4 and 6 |
+| Your email | `/read-my-email` | read my email | none | 6 |
 | Sign in | `/sign-in` | none | sign in | none |
 | Accept | `/accept` | none | accept | none |
 | Decline | `/decline` | none | decline | none |
@@ -587,7 +588,7 @@ The Shared Todo app ([its page](./apps/shared-todo/index.md)) has twenty-five ac
 | Forgot password | `/request-reset` | none | request reset | none |
 | New password | `/finish-reset` | none | finish reset | none |
 
-Job 6's check shows on two pages, a person signed in on my lists and a former member's completed task on the list (Page map 5).
+Job 6's check shows on three pages: a person signed in on my lists, their own email on your email, and a former member's completed task on the list (Page map 5).
 
 My lists is the home page: after sign in, sign in with Google, finish sign up, accept and sign up and change password the render shows the first page, my lists (Page map 24), and so it does after sign out (Page map 24), where its read answers `invalid` and the page shows that message, since the session ended (Page map 12); after make list and set user name it shows my lists again (Page map 7), and after delete account too, where its read answers `invalid` and the page shows that message, since the session ended with the account (Page map 12). After accept it shows the list page of the list joined (Page map 8); after decline, which names only the invitation and no record a read holds, it shows my lists (Page map 24). A person who types `/read-list` carries no list id (Term link values), so read list answers `invalid-list-id`, which the app's copy words as it words `invalid-request`, and the page shows those words (Operation 4). After request sign up, request reset and finish reset, which start no session, it shows the action's own page with its done notice (Page map 24). The delete account form shows the warning "You will lose all history." above its control; a tap of the control makes no call and shows the confirm step, the warning with a "Delete account" control and a "Cancel" control, Cancel taking the focus, and only a tap of the step's Delete account makes the call (Message 17, Operation 22, Operation 28, Operation 31).
 
@@ -612,23 +613,23 @@ The message table for the to-do app, one row for each wording of a refusal its a
 | `invalid-email` | finish sign up, accept and sign up, sign in with Google | That email will not work. | Check the address and ask for a new link. |
 | `invalid-user-name` | finish sign up, accept and sign up, set user name | That user name is too long. | Use a shorter one. |
 | `unknown-profile` | set user name | Your account is not set up. | Sign in again. |
-| `denied` | rename list, delete list, add task, edit task, move task, delete task, recall, invite (App permission 1) | Only the list's author can do that. | Ask the author. |
-| `denied` | read list, claim, complete (App permission 2) | Only people on this list can do that. | Ask the author to invite you. |
-| `denied` | reassign (App permission 1, App check 2) | Only the list's author can reassign, and only to a person on the list. | Ask the author, or invite the person first. |
-| `not-known` | edit task, delete task, complete (App check 1) | That task is not on this list any more. | Read the list again. |
-| `not-known` | claim, recall, move task (App check 1, App check 5) | That task is done, or is not on this list any more. | Read the list again. |
-| `not-known` | add task, invite, read list (App check 3) | That list is gone. | Make a new list. |
-| `not-known` | sign in, sign in with Google, finish sign up, finish reset, change password (App check 4) | Your sign in is not set up. | Try again, and if it happens again, come back later. |
-| `not-known` | reassign (App check 1, App check 5, no claim to give) | That task is done, is gone, or has no claim to give. | Read the list again. |
+| `denied` | rename list, delete list, add task, edit task, move task, delete task, restore task, recall, invite (App permission 1) | Only the list's author can do that. | Ask the author. |
+| `denied` | read list, claim, complete, reopen task (App permission 2) | Only people on this list can do that. | Ask the author to invite you. |
+| `denied` | reassign (App permission 1, App check 22) | Only the list's author can reassign, and only to a person on the list. | Ask the author, or invite the person first. |
+| `not-known` | edit task, delete task, complete, reopen task (App check 7), restore task (App check 18) | That task is not on this list any more. | Read the list again. |
+| `not-known` | claim, recall, move task (App check 7, App check 5) | That task is done, or is not on this list any more. | Read the list again. |
+| `not-known` | add task, invite, read list (App check 8) | That list is gone. | Make a new list. |
+| `not-known` | sign in, sign in with Google, finish sign up, finish reset, change password (App check 9) | Your sign in is not set up. | Try again, and if it happens again, come back later. |
+| `not-known` | reassign (App check 7, App check 5, App check 23) | That task is done, is gone, or has no claim to give. | Read the list again. |
 | `not-known` | accept, decline | That invitation is not one we know. | Ask for a new invitation. |
-| `not-known` | accept and sign up (App check 4, the invitation) | That invitation or sign in is not one we know. | Ask for a new invitation. |
+| `not-known` | accept and sign up (App check 9, the invitation) | That invitation or sign in is not one we know. | Ask for a new invitation. |
 | `expired` | accept, decline, accept and sign up | That invitation has run out. | Ask for a new invitation. |
 | `already-resolved` | accept, decline, accept and sign up | That invitation was already answered. | Open the list. |
 | `already-assigned` | claim | Someone has already claimed that task. | Pick another task. |
 | `not-active` | reassign | That claim has ended. | Read the list again. |
 | `not-pending` | complete | That task is already done. | Nothing to do. |
 | `not-editable` | edit task | A done task cannot be changed. | Add a new task. |
-| `duplicate-active` | edit task | The list already has that task. | Change the wording, or use the one there. |
+| `duplicate-active` | edit task, restore task, reopen task | The list already has that task. | Change the wording, or use the one there. |
 | `invalid-name` | make list, rename list | That name will not work. | Use a shorter name with no blank start. |
 | `invalid-description` | add task, edit task | That task will not work. | Use a shorter description. |
 | `invalid-place` | move task | There is no such place in the list. | Pick a place within the list. |

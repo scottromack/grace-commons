@@ -148,6 +148,8 @@ class Connections(unittest.TestCase):
         # tag, and the second bond instance, Notification on Actor Identity's actor id; atomic weight 13, 3 lines
         # unit `atoms: Dropped Connection split out of Contact Layer` (2026-11-30): the app picks Dropped Connection,
         # which has no bond line, so the bonds stand and the atomic weight is 14
+        # unit `app: Shared Todo grows from Todo — sharing` (2026-12-07): Deletion Record waits for delete account's
+        # module, and it has no bond line, so the bonds stand and the atomic weight is 13
         self.assertIn("**20 bonds**: 2 follow-up arrows, 5 key arrows, 11 tags (actor id 8, journal 3), and 2 bond instances. "
                       "**1 glue line**, which is not a bond: claim.", page)
         self.assertIn('  c_notification -->|"instance 2: actor id"| c_actor_identity', page)
@@ -156,7 +158,7 @@ class Connections(unittest.TestCase):
         self.assertIn('  c_session -->|"credential id"| c_credential', page)
         self.assertIn("- **Green arrow:**", page)
         self.assertIn('  c_ordering -->|"instance 1: task id"| c_task', page)
-        self.assertIn("title: atomic weight 14 · lines written 3", page)
+        self.assertIn("title: atomic weight 13 · lines written 3", page)
         self.assertNotIn("glue: sign in", page)
 
     def test_todo_for_one_person_is_cut_with_no_glue(self):

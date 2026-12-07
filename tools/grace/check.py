@@ -2711,8 +2711,9 @@ def contact_layer_copies(root: Path) -> list[Path]:
 # is no pattern scan() reads by default; these are the checks the reworded Todo page passes. Not turned on:
 # D-condition-form, whose INSTANT_WORD takes `at a length` for an instant (App permission 4 and 7, two false hits),
 # and R-label-heading, since an app's label families (`App permission`) are not its section headings (52 of 52).
-# Shared Todo joins once its rules are reworded, after Scott's read of the Todo unit's report.
-GRAMMAR_APPS = {"library/apps/todo/index.md"}
+# Shared Todo joined when it grew from Todo with sharing on top, every rule read as one tree (unit `app: Shared Todo
+# grows from Todo — sharing`, 2026-12-07).
+GRAMMAR_APPS = {"library/apps/todo/index.md", "library/apps/shared-todo/index.md"}
 APP_RULE_CHECKS = {"P-pronoun", "C-copula", "V-or-obligation", "W-demonstrative"}
 
 
