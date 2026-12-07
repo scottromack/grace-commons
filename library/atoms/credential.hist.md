@@ -220,6 +220,9 @@ Deleted: String 6. GRACE-lang Term blank owns it: an absent value is blank.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-07 — Final Critique 32, a delta round, frozen at 4f4ce13f — foundational count 2, not clean
+  - foundational: 2026-12-07 — Final Critique 32 — Term link replacement fixed no order of the [Revoke] and the fresh link's [Register], so a build registering first met duplicate-active-credential (Operation 6) where one revoking first issued the link
+  - foundational: 2026-12-07 — Final Critique 32 — no rule obliged the [Revoke] that ends a mailed one-use link at its use, so one build left a used link effective-active and its mailed material verifying again
 - 2026-12-05 — Final Critique 31, a delta round, frozen at a83c3993 — foundational count 0, clean
 - 2026-12-04 — Final Critique 30, a delta round, frozen at edc9e71c — foundational count 0, clean
 - 2026-12-04 — Final Critique 29, a delta round, frozen at d1a06dc4 — foundational count 1, not clean
