@@ -101,6 +101,9 @@ const Icon = {
  *  90; Scott, 2026-12-06 8:21 AM Central: JavaScript is required). */
 export const SCRIPT_NOTICE = "Javascript Required";
 
+/** The meta description of every page: the app's own sentence of what it is (screen.sdd, the layout). */
+const DESCRIPTION = "Your own to-do lists: add tasks, put them in your order and check them off.";
+
 /** The layout every page and the not-found screen sit in (Scott, 2026-12-06 11:45 AM Central: the notice belongs in the
  *  root template). Where script does not run, the browser reads the `noscript` parts: one style that hides every part of
  *  the body but the notice, and the notice, one `p`. Where script runs it reads neither. */
@@ -111,6 +114,7 @@ function Page({ title, children }: { title: string; children: Child }) {
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="color-scheme" content="light dark" />
+        <meta name="description" content={DESCRIPTION} />
         <title>{title}</title>
         <link rel="manifest" href="/manifest.webmanifest" />
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />

@@ -60,6 +60,7 @@ Exposes:
 
 Must:
   Sit every page, and the screen of an address the app does not know, in one layout that carries the script notice "Javascript Required" as one `p` inside `noscript`, with a `noscript` style in the head hiding every other part of the body, so a page where script does not run shows the notice and nothing else, and a page where it runs shows none of it (Contact Layer Operation 90, Check 89, Term script notice; Scott, 2026-12-06 8:21 and 11:45 AM Central: the notice is the root template's).
+  Carry in the layout's head, for every page, one meta description, the app's own sentence of what it is: "Your own to-do lists: add tasks, put them in your order and check them off." (Scott, 2026-12-06 10:33 PM Central: Lighthouse SEO read 90 for its want).
   Render on the backend to semantic HTML; a wrapper div carries its reason in the source as `why="..."`, which is left out of what the browser is sent.
   Call the app's actions (act) and nothing else: no atom's action directly, no store read of its own.
   Carry the session the app's actions are called with in one cookie, HttpOnly, SameSite Lax, set by sign in, finish sign up and finish reset and cleared by sign out; a call that answers invalid (the session ended) shows the gateway.

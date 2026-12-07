@@ -407,3 +407,14 @@ test("JavaScript is required: the layout of every page, and of the not-found scr
   // a piece the page asks for carries none: the page it is drawn into has it
   assert.doesNotMatch(await text(req(a, "/lists/piece", { session: s, fx: true })), /noscript/);
 });
+
+test("the layout of every page carries one meta description, the app's own sentence (screen.sdd, the layout)", async () => {
+  const a = await fresh(); const s = await person(a);
+  for (const [path, session] of [["/signin", undefined], ["/signup", undefined], ["/reset", undefined], ["/lists", s],
+                                 ["/no/such/page", undefined]] as const) {
+    const html = await text(req(a, path, { session }));
+    assert.equal(html.match(/<meta name="description" content="Your own to-do lists: add tasks, put them in your order and check them off\."\/>/g)?.length, 1, path);
+  }
+  // a piece the page asks for carries none: the page it is drawn into has it
+  assert.doesNotMatch(await text(req(a, "/lists/piece", { session: s, fx: true })), /name="description"/);
+});
