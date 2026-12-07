@@ -614,6 +614,7 @@ The message table for the to-do app, one row for each wording of a refusal its a
 | `profile-exists` | finish sign up, accept and sign up | That link was already used. | Sign in. |
 | `invalid-email` | finish sign up, accept and sign up, sign in with a provider | That email will not work. | Check the address and ask for a new link. |
 | `invalid-user-name` | finish sign up, accept and sign up, set user name | That user name is too long. | Use a shorter one. |
+| `password-too-short` | finish sign up, accept and sign up (App answer 22), finish reset (App answer 23), change password (App answer 26) | That password is too short. | Use a longer one. |
 | `unknown-profile` | set user name | Your account is not set up. | Sign in again. |
 | `denied` | rename list, delete list, add task, edit task, move task, delete task, restore task, recall, invite, set due date, clear due date (App permission 1) | Only the list's author can do that. | Ask the author. |
 | `denied` | move to list (App permission 1, App permission 37) | Only the author of both lists can move a task between them. | Ask the author. |
@@ -652,11 +653,7 @@ The no answer row's check again control reads "Check again" (Term no answer row)
 
 The app's copy words the `invalid-list-id`, `invalid-id`, `invalid-author`, `invalid-completer`, `invalid-actor`, `invalid-person-reference` and `invalid-item-reference` refusals of the atoms as it words `invalid-request`, since the render supplies those values and a person never types them. Credential's `duplicate-active-credential`, `not-active` and `already-terminal`, Permissions' and Assignment's `not-active`, and Deletion Record's `duplicate`, which the sign-up, reset and delete account calls answer only where two calls race, take the default message (Message 6) on those calls, as does a `not-known` of Permissions or Assignment on delete account: a row above words a code for the actions it lists and no others, so such a `not-known` on finish sign up, accept and sign up or finish reset shows the words of that call's `not-known` row.
 
-The to-do app for one person, Todo ([its page](./apps/todo/index.md)), words in its copy, beside the rows its actions share with the table above, a row for `password-too-short`, which its finish sign up and finish reset answer for a password shorter than its password minimum (App answer 22, App answer 23):
-
-| Refusal | Actions that answer it | What happened | What to do |
-|---|---|---|---|
-| `password-too-short` | finish sign up, finish reset (App answer 22, App answer 23) | That password is too short. | Use a longer one. |
+The to-do app for one person, Todo ([its page](./apps/todo/index.md)), words in its copy the rows its actions share with the table above, the `password-too-short` row among them, which its finish sign up and finish reset answer for a password shorter than its password minimum (its App answer 22 and App answer 23).
 
 Its read my email, called with a session, answers no refusal of its own (App check 20, App check 21), so it takes the `invalid` row, as every action called with a session does, and the `state-unavailable` row, as every action does.
 
