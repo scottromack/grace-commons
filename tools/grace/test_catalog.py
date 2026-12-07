@@ -158,7 +158,8 @@ class Connections(unittest.TestCase):
         self.assertIn('  c_session -->|"credential id"| c_credential', page)
         self.assertIn("- **Green arrow:**", page)
         self.assertIn('  c_ordering -->|"instance 1: task id"| c_task', page)
-        self.assertIn("title: atomic weight 13 · lines written 3", page)
+        # unit `app: your account — user name, password, delete account` (2026-12-07): Deletion Record is back, 14
+        self.assertIn("title: atomic weight 14 · lines written 3", page)
         self.assertNotIn("glue: sign in", page)
 
     def test_todo_for_one_person_is_cut_with_no_glue(self):
