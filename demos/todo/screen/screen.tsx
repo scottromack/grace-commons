@@ -137,20 +137,28 @@ function Page({ title, children }: { title: string; children: Child }) {
 // Signed out: the gateway, the two request-link pages, the two pages an emailed link opens (sketch-todo-1.0.md, the
 // sign-in pages; the gateway on the kit's auth form 2 without its social buttons, Scott 2026-12-04 1:30 PM Central)
 
+/** A signed-out page: the layout and one centred main holding one card. A reply to the card's form is the card alone,
+ *  drawn in its place, never this main again (screen.sdd; Scott, 2026-12-07 8:42 AM Central). */
+function AuthPage({ title, children }: { title: string; children: Child }) {
+  return (
+    <Page title={title}>
+      <main class="grid min-h-dvh place-items-center p-4">{children}</main>
+    </Page>
+  );
+}
+
 /** One centred card, the kit's auth form 2: a title, one line under it, the fields, the button; every heading and line
  *  of text left-aligned in it (Scott, 2026-12-04 3:24 PM Central). */
 function AuthCard({ id, title, line, children, below }: { id: string; title: string; line: string; children: Child; below?: Child }) {
   return (
-    <main class="grid min-h-dvh place-items-center p-4">
-      <section id={id} class={`${ui.card} w-full max-w-sm`} aria-labelledby={`${id}-title`}>
-        <header class={ui.cardHeader}>
-          <h1 id={`${id}-title`} class="text-2xl font-semibold tracking-tight">{title}</h1>
-          <p class={ui.cardDescription}>{line}</p>
-        </header>
-        <section class={`${ui.cardContent} grid gap-4`} aria-label={title}>{children}</section>
-        {below ? <footer class={`${ui.cardContent} flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground`}>{below}</footer> : ""}
-      </section>
-    </main>
+    <section id={id} class={`${ui.card} w-full max-w-sm`} aria-labelledby={`${id}-title`}>
+      <header class={ui.cardHeader}>
+        <h1 id={`${id}-title`} class="text-2xl font-semibold tracking-tight">{title}</h1>
+        <p class={ui.cardDescription}>{line}</p>
+      </header>
+      <section class={`${ui.cardContent} grid gap-4`} aria-label={title}>{children}</section>
+      {below ? <footer class={`${ui.cardContent} flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground`}>{below}</footer> : ""}
+    </section>
   );
 }
 
@@ -494,11 +502,11 @@ function MainPage({ lists, email }: { lists: Child; email?: string }) {
 
 function NotFound() {
   return (
-    <Page title="Not here · Todo">
+    <AuthPage title="Not here · Todo">
       <AuthCard id="lost" title="That page is not here" line="The address may be old, or mistyped.">
         <a id="lost-back" class={`${ui.button} ${ui.primary} w-full`} href="/lists" autofocus>Back to your lists</a>
       </AuthCard>
-    </Page>
+    </AuthPage>
   );
 }
 
@@ -518,7 +526,7 @@ export function screen(s: Screen) {
     setCookie(c, COOKIE, issued.value.sessionTokenDigest, { httpOnly: true, sameSite: "Lax", path: "/", secure: !!s.secure });
   const signedOut = (c: Context, next = "/lists") => {
     deleteCookie(c, COOKIE, { path: "/" });
-    return fx(c) ? go(c, "/signin") : html(c, <Page title="Sign in · Todo"><Gateway next={next} /></Page>);
+    return fx(c) ? go(c, "/signin") : html(c, <AuthPage title="Sign in · Todo"><Gateway next={next} /></AuthPage>);
   };
   const safeNext = (n: unknown) => (typeof n === "string" && /^\/(?!\/)/.test(n) ? n : "/lists");
   const formOf = async (c: Context) =>
@@ -529,7 +537,7 @@ export function screen(s: Screen) {
   app.get("/", (c) => c.redirect(sessionOf(c) ? "/lists" : "/signin", 303));
 
   // ---- signed out
-  app.get("/signin", (c) => html(c, <Page title="Sign in · Todo"><Gateway next={safeNext(c.req.query("next"))} /></Page>));
+  app.get("/signin", (c) => html(c, <AuthPage title="Sign in · Todo"><Gateway next={safeNext(c.req.query("next"))} /></AuthPage>));
   app.post("/signin", async (c) => {
     const f = await formOf(c);
     const email = str(f, "email").trim(), password = str(f, "password"), next = safeNext(f.get("next"));
@@ -546,7 +554,7 @@ export function screen(s: Screen) {
 
   for (const kind of ["signup", "reset"] as const) {
     const title = kind === "signup" ? "Sign up · Todo" : "Reset password · Todo";
-    app.get(`/${kind}`, (c) => html(c, <Page title={title}><RequestLink kind={kind} /></Page>));
+    app.get(`/${kind}`, (c) => html(c, <AuthPage title={title}><RequestLink kind={kind} /></AuthPage>));
     app.post(`/${kind}`, async (c) => {
       const email = str(await formOf(c), "email").trim();
       let card;
@@ -565,7 +573,7 @@ export function screen(s: Screen) {
     const finishTitle = kind === "signup" ? "Set your password · Todo" : "Choose a new password · Todo";
     app.get(`/${kind}/finish`, (c) => {
       const link = { actorId: c.req.query("a") ?? "", token: c.req.query("t") ?? "", email: c.req.query("e") ?? "" };
-      return html(c, <Page title={finishTitle}><SetPassword kind={kind} link={link} /></Page>);
+      return html(c, <AuthPage title={finishTitle}><SetPassword kind={kind} link={link} /></AuthPage>);
     });
     app.post(`/${kind}/finish`, async (c) => {
       const f = await formOf(c);

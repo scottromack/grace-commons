@@ -102,7 +102,7 @@ test("Job 6: sign in by email and password; a wrong password and an unknown emai
     const r = await req(a, "/signin", { body: { email, password: "battery", next: "/lists" } });
     const html = await r.text();
     assert.equal(r.status, 200);
-    assert.ok(html.startsWith('<main'));   // the card alone, drawn again in place
+    assert.ok(html.startsWith('<section id="signin"'));   // the card alone, drawn again in place
     assert.equal(cookieOf(r), undefined);
     assert.equal(said(html, "signin-said"), "Wrong email or password.");
     assert.match(html, new RegExp(`id="email"[^>]*value="${email}"`));
@@ -417,4 +417,36 @@ test("the layout of every page carries one meta description, the app's own sente
   }
   // a piece the page asks for carries none: the page it is drawn into has it
   assert.doesNotMatch(await text(req(a, "/lists/piece", { session: s, fx: true })), /name="description"/);
+});
+
+test("the emailed link opens one page, and a reply to a signed-out form is its card alone, never the page again (screen.sdd)", async () => {
+  const a = await fresh();
+  for (const kind of ["signup", "reset"] as const) {
+    if (kind === "reset") await person(a, "fay@example.com");
+    await req(a, `/${kind}`, { body: { email: "fay@example.com" } });
+    const u = new URL(a.sent.pop()!.link);
+    const title = kind === "signup" ? "Set your password" : "Choose a new password";
+    const page = await req(a, u.pathname + u.search);
+    assert.equal(page.status, 200);   // the link's address answers the form itself, no redirect between
+    const html = await page.text();
+    assert.equal(html.match(/<main/g)?.length, 1, kind);
+    assert.equal(html.match(/<h1/g)?.length, 1, kind);
+    assert.equal(html.match(new RegExp(`>${title}<`, "g"))?.length, 1, kind);
+    // each refusal redraws the one card in place: no layout, no main, one title
+    const form = { a: u.searchParams.get("a")!, t: u.searchParams.get("t")!, e: "fay@example.com" };
+    for (const password of ["", "fourteen chars"]) {
+      const piece = await text(req(a, `/${kind}/finish`, { body: { ...form, password } }));
+      assert.ok(piece.startsWith(`<section id="${kind}-finish"`), `${kind} ${JSON.stringify(password)}`);
+      assert.doesNotMatch(piece, /<main|<html|<title/);
+      assert.equal(piece.match(/<h1/g)?.length, 1);
+    }
+    const spent = await text(req(a, `/${kind}/finish`, { body: { ...form, t: "not the token" + "x".repeat(9), password: "fifteen chars!!" } }));
+    assert.ok(spent.startsWith(`<section id="${kind}-finish"`));
+    assert.match(spent, /This link has expired/);
+  }
+  for (const [path, body] of [["/signin", { email: "fay@example.com", password: "wrong" }], ["/signup", { email: "" }], ["/reset", { email: "gus@example.com" }]] as const) {
+    const piece = await text(req(a, path, { body }));
+    assert.ok(piece.startsWith(`<section id="${path.slice(1)}"`), path);
+    assert.doesNotMatch(piece, /<main/, path);
+  }
 });
