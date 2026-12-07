@@ -570,7 +570,7 @@ Composition note 4: An app where the outcome is not met MAY declare, beside the 
 
 ### The to-do app
 
-The Shared Todo app ([its page](./apps/shared-todo/index.md)) has, with the modules of 1.1 that are still to come (sign in with Google, set user name, change password and delete account), twenty-seven actions and three reads, read my lists, read my email and read list. The page map gives each read its page (Page map 2): read my lists' page holds make list, set user name and delete account, whose inputs carry no id a read takes, so each stands on the first holding read of its records in page-map order (a list, and the profile whose display name read my lists shows), and read list's page holds every action whose inputs carry a list id, the id read list takes (Page map 3); accept, decline and change password reach no record a read answers, so each takes a page of its own, and so does each of the seven signed-out actions, whatever it reaches (Page map 4). The page of finish sign up is the page a sign-up link opens, and accept and sign up's is the page the link of an invitation to a new person opens. Sign out is the header action: it sits in the header, on every screen (Layout 17), and in no row of the page map. The app names no layout for any page, so every page sits in the default layout (Layout 15).
+The Shared Todo app ([its page](./apps/shared-todo/index.md)) has, with the modules of 1.1 that are still to come (set user name, change password and delete account), twenty-seven actions and three reads, read my lists, read my email and read list. The page map gives each read its page (Page map 2): read my lists' page holds make list, set user name and delete account, whose inputs carry no id a read takes, so each stands on the first holding read of its records in page-map order (a list, and the profile whose display name read my lists shows), and read list's page holds every action whose inputs carry a list id, the id read list takes (Page map 3); accept, decline and change password reach no record a read answers, so each takes a page of its own, and so does each of the seven signed-out actions, whatever it reaches (Page map 4). The page of finish sign up is the page a sign-up link opens, and accept and sign up's is the page the link of an invitation to a new person opens. Sign out is the header action: it sits in the header, on every screen (Layout 17), and in no row of the page map. The app names no layout for any page, so every page sits in the default layout (Layout 15).
 
 | Page | Path | Read shown | Actions called from it | Jobs it shows |
 |---|---|---|---|---|
@@ -581,7 +581,7 @@ The Shared Todo app ([its page](./apps/shared-todo/index.md)) has, with the modu
 | Accept | `/accept` | none | accept | none |
 | Decline | `/decline` | none | decline | none |
 | Change password | `/change-password` | none | change password | none |
-| Sign in with Google | `/sign-in-with-google` | none | sign in with Google | none |
+| Sign in with a provider | `/sign-in-with-a-provider` | none | sign in with a provider | none |
 | Sign up | `/request-sign-up` | none | request sign up | none |
 | Finish sign up | `/finish-sign-up` | none | finish sign up | none |
 | Join a list | `/accept-and-sign-up` | none | accept and sign up | none |
@@ -590,7 +590,7 @@ The Shared Todo app ([its page](./apps/shared-todo/index.md)) has, with the modu
 
 Job 6's check shows on three pages: a person signed in on my lists, their own email on your email, and a former member's completed task on the list (Page map 5).
 
-My lists is the home page: after sign in, sign in with Google, finish sign up, accept and sign up and change password the render shows the first page, my lists (Page map 24), and so it does after sign out (Page map 24), where its read answers `invalid` and the page shows that message, since the session ended (Page map 12); after make list and set user name it shows my lists again (Page map 7), and after delete account too, where its read answers `invalid` and the page shows that message, since the session ended with the account (Page map 12). After accept it shows the list page of the list joined (Page map 8); after decline, which names only the invitation and no record a read holds, it shows my lists (Page map 24). A person who types `/read-list` carries no list id (Term link values), so read list answers `invalid-list-id`, which the app's copy words as it words `invalid-request`, and the page shows those words (Operation 4). After request sign up, request reset and finish reset, which start no session, it shows the action's own page with its done notice (Page map 24). The delete account form shows the warning "You will lose all history." above its control; a tap of the control makes no call and shows the confirm step, the warning with a "Delete account" control and a "Cancel" control, Cancel taking the focus, and only a tap of the step's Delete account makes the call (Message 17, Operation 22, Operation 28, Operation 31).
+My lists is the home page: after sign in, sign in with a provider, finish sign up, accept and sign up and change password the render shows the first page, my lists (Page map 24), and so it does after sign out (Page map 24), where its read answers `invalid` and the page shows that message, since the session ended (Page map 12); after make list and set user name it shows my lists again (Page map 7), and after delete account too, where its read answers `invalid` and the page shows that message, since the session ended with the account (Page map 12). After accept it shows the list page of the list joined (Page map 8); after decline, which names only the invitation and no record a read holds, it shows my lists (Page map 24). A person who types `/read-list` carries no list id (Term link values), so read list answers `invalid-list-id`, which the app's copy words as it words `invalid-request`, and the page shows those words (Operation 4). After request sign up, request reset and finish reset, which start no session, it shows the action's own page with its done notice (Page map 24). The delete account form shows the warning "You will lose all history." above its control; a tap of the control makes no call and shows the confirm step, the warning with a "Delete account" control and a "Cancel" control, Cancel taking the focus, and only a tap of the step's Delete account makes the call (Message 17, Operation 22, Operation 28, Operation 31).
 
 The done notices for the to-do app:
 
@@ -605,12 +605,12 @@ The message table for the to-do app, one row for each wording of a refusal its a
 | Refusal | Actions that answer it | What happened | What to do |
 |---|---|---|---|
 | `invalid` | every action called with a session whose Validate answers invalid (App answer 1), and a read the render calls after the session ended (Page map 24, Page map 12) | You are signed out. | Sign in again. |
-| `failed-verification` | sign in (App answer 2), sign in with Google | That sign in did not match. | Check what you typed and try again. |
+| `failed-verification` | sign in (App answer 2), sign in with a provider (App answer 11) | That sign in did not match. | Check what you typed and try again. |
 | `failed-verification` | finish sign up, accept and sign up, finish reset (App answer 7) | That link has been used, has run out, or was replaced by a newer one. | Ask for a new link. |
 | `failed-verification` | change password | That is not your current password. | Check what you typed and try again. |
 | `email-taken` | finish sign up, accept and sign up | That email already has an account. | Sign in, or reset your password. |
 | `profile-exists` | finish sign up, accept and sign up | That link was already used. | Sign in. |
-| `invalid-email` | finish sign up, accept and sign up, sign in with Google | That email will not work. | Check the address and ask for a new link. |
+| `invalid-email` | finish sign up, accept and sign up, sign in with a provider | That email will not work. | Check the address and ask for a new link. |
 | `invalid-user-name` | finish sign up, accept and sign up, set user name | That user name is too long. | Use a shorter one. |
 | `unknown-profile` | set user name | Your account is not set up. | Sign in again. |
 | `denied` | rename list, delete list, add task, edit task, move task, delete task, restore task, recall, invite (App permission 1) | Only the list's author can do that. | Ask the author. |
@@ -619,7 +619,7 @@ The message table for the to-do app, one row for each wording of a refusal its a
 | `not-known` | edit task, delete task, complete, reopen task (App check 7), restore task (App check 18) | That task is not on this list any more. | Read the list again. |
 | `not-known` | claim, recall, move task (App check 7, App check 5) | That task is done, or is not on this list any more. | Read the list again. |
 | `not-known` | add task, invite, read list (App check 8) | That list is gone. | Make a new list. |
-| `not-known` | sign in, sign in with Google, finish sign up, finish reset, change password (App check 9) | Your sign in is not set up. | Try again, and if it happens again, come back later. |
+| `not-known` | sign in, sign in with a provider, finish sign up, finish reset, change password (App check 9) | Your sign in is not set up. | Try again, and if it happens again, come back later. |
 | `not-known` | reassign (App check 7, App check 5, App check 23) | That task is done, is gone, or has no claim to give. | Read the list again. |
 | `not-known` | accept, decline | That invitation is not one we know. | Ask for a new invitation. |
 | `not-known` | accept and sign up (App check 9, the invitation) | That invitation or sign in is not one we know. | Ask for a new invitation. |
