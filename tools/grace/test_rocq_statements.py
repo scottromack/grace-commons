@@ -218,13 +218,18 @@ def main() -> int:
           "~ In t (grace.task_seam.readOutcome_answer out)" in f46.text and not f46.laws
           and "hydra.core.lib.ordering.lt (grace.task_seam.runtime_instantKey rt c)" in f46.text, f46.text)
 
-    # the modules it writes from the page as it stands are the proof folder's (rocq-check.sh prints them so)
-    lans_live, _ = live.run_form(live.answers, live.answer_statement)
-    lnots_live, _ = live.run_form(live.nots, live.frame_statement)
-    check("the three new modules, printed from the page as it stands, are the proof folder's",
-          live.module(leff_live, RS.EFFECT) == (PROOF / "task_effect_statements.v").read_text()
-          and live.module(lans_live, RS.ANSWER) == (PROOF / "task_answer_statements.v").read_text()
-          and live.module(lnots_live, RS.FRAME) == (PROOF / "task_frame_statements.v").read_text(), "differs")
+    # the modules it writes from the page the demo was built from are the proof folder's (rocq-check.sh prints them
+    # so at the build). The unit `app: due dates, important, moving tasks and a completed view` (2026-12-07) puts
+    # the live page ahead of its build ([Move], Operation 86 to 92), as the unit `app: a list shows its open count, a
+    # task carries a note` did, so the check reads the page at the pin until a build unit prints the folder again
+    built = RS.Printer(PAGE, pre, PRINTED)
+    beff_built, _ = built.run_effects()
+    bans_built, _ = built.run_form(built.answers, built.answer_statement)
+    bnots_built, _ = built.run_form(built.nots, built.frame_statement)
+    check("the three new modules, printed from the page the demo was built from, are the proof folder's",
+          built.module(beff_built, RS.EFFECT) == (PROOF / "task_effect_statements.v").read_text()
+          and built.module(bans_built, RS.ANSWER) == (PROOF / "task_answer_statements.v").read_text()
+          and built.module(bnots_built, RS.FRAME) == (PROOF / "task_frame_statements.v").read_text(), "differs")
 
     # List, the second atom: every refusal of an action ruled out, the seam's invalid-request included
     lpage, lproof = ROOT / "library" / "atoms" / "list.idd", ROOT / "demos" / "todo" / "list" / "proof"
@@ -317,8 +322,10 @@ def main() -> int:
 
     # the invariant form (unit `proof: the invariants are kept by every action`): each invariant read as a property of
     # one read, kept by each action that writes; an owed one read from the answers' module; the others unstated, why
-    tinv = RS.Invariants(live)
-    tkept, tkept_un = tinv.run({n for s in lans_live for n in s.owed})
+    # read from the page the demo was built from, as the modules above are (the unit of 2026-12-07 puts the live
+    # page ahead of its build: [Move] is an eighth action that writes)
+    tinv = RS.Invariants(built)
+    tkept, tkept_un = tinv.run({n for s in bans_built for n in s.owed})
     tmod = tinv.module(tkept)
     check("Task: 35 statements, five invariants by each of the seven actions that write",
           len(tkept) == 35 and sorted({s.label for s in tkept}) == ["Identity 5", "Invariant 6.1", "Invariant 7.1",
@@ -336,7 +343,7 @@ def main() -> int:
     check("an invariant about the calls made, or between two versions, is unstated and says which",
           "history" in why.get("Invariant 2.1", "") and "transition" in why.get("Invariant 9.1", "")
           and "transition" in why.get("Invariant 5.2", ""), why)
-    check("Task's invariant module, printed from the page as it stands, is the proof folder's",
+    check("Task's invariant module, printed from the page the demo was built from, is the proof folder's",
           tmod == (PROOF / "task_invariant_statements.v").read_text(), "differs")
     live2 = RS.Printer(LIVE, pretest(LIVE), PRINTED)
     live2.page_text = live2.page_text.replace("Invariant 7.1: IF last edit instant DOES NOT EQUAL blank THEN",

@@ -14,16 +14,19 @@ How the atoms of [Shared Todo as an app](./index.md) connect, drawn from their o
 
 ```mermaid
 ---
-title: atomic weight 14 · lines written 3
+title: atomic weight 17 · lines written 5
 ---
 %%{init: {"theme": "dark", "flowchart": {"htmlLabels": true}} }%%
 flowchart LR
   c_actor_identity["Actor Identity<br/><small>serves the actor id tags</small>"]
   c_assignment["Assignment<br/><small>actor id · journal · glue: claim (bond candidate)</small>"]
+  c_calendar_time["Calendar Time"]
   c_credential["Credential<br/><small>actor id</small>"]
   c_deletion_record["Deletion Record"]
   c_dropped_connection["Dropped Connection"]
+  c_due_date["Due Date"]
   c_event_log["Event Log<br/><small>serves the journal tags</small>"]
+  c_favorite["Favorite<br/><small>actor id</small>"]
   c_invitation["Invitation<br/><small>actor id · journal</small>"]
   c_list["List<br/><small>actor id</small>"]
   c_notification["Notification"]
@@ -41,10 +44,14 @@ flowchart LR
   c_task -->|"list id"| c_list
   c_ordering -->|"instance 1: task id"| c_task
   c_notification -->|"instance 2: actor id"| c_actor_identity
+  c_due_date -->|"instance 3: task id"| c_task
+  c_favorite -->|"instance 4: task id"| c_task
   linkStyle 3 stroke:#5fb878,stroke-width:2px,color:#5fb878
   linkStyle 5 stroke:#5fb878,stroke-width:2px,color:#5fb878
   linkStyle 7 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
   linkStyle 8 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
+  linkStyle 9 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
+  linkStyle 10 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
 ```
 
 - **Solid arrow:** a key bond that wires itself; the needing atom points at the atom whose offer meets it.
@@ -54,7 +61,7 @@ flowchart LR
 
 ## Tally
 
-**20 bonds**: 2 follow-up arrows, 5 key arrows, 11 tags (actor id 8, journal 3), and 2 bond instances. **1 glue line**, which is not a bond: claim.
+**23 bonds**: 2 follow-up arrows, 5 key arrows, 12 tags (actor id 9, journal 3), and 4 bond instances. **1 glue line**, which is not a bond: claim.
 
 The app page's own need, no atom's bond and not counted above: permission actor id, met by Permissions.
 
@@ -72,6 +79,7 @@ The app page's own need, no atom's bond and not counted above: permission actor 
 | Assignment | Actor Identity | key | actor id | tag |
 | Assignment | Event Log | journal | assignment events | tag |
 | Credential | Actor Identity | key | actor id | tag |
+| Favorite | Actor Identity | key | actor id | tag |
 | Invitation | Actor Identity | key | actor id | tag |
 | Invitation | Event Log | journal | invitation events | tag |
 | List | Actor Identity | key | actor id | tag |
@@ -82,4 +90,6 @@ The app page's own need, no atom's bond and not counted above: permission actor 
 | Task | Event Log | journal | task events | tag |
 | Ordering | Task | key | task id | bond instance 1 |
 | Notification | Actor Identity | key | actor id | bond instance 2 |
+| Due Date | Task | key | task id | bond instance 3 |
+| Favorite | Task | key | task id | bond instance 4 |
 | Assignment | — | glue | claim (bond candidate) | tag |

@@ -150,8 +150,13 @@ class Connections(unittest.TestCase):
         # which has no bond line, so the bonds stand and the atomic weight is 14
         # unit `app: Shared Todo grows from Todo — sharing` (2026-12-07): Deletion Record waits for delete account's
         # module, and it has no bond line, so the bonds stand and the atomic weight is 13
-        self.assertIn("**20 bonds**: 2 follow-up arrows, 5 key arrows, 11 tags (actor id 8, journal 3), and 2 bond instances. "
+        # unit `app: due dates, important, moving tasks and a completed view` (2026-12-07): Due Date, Favorite and
+        # Calendar Time join; Bond instance 3 and 4 serve Due Date's and Favorite's opaque needs with Task's task id,
+        # Favorite carries an actor id tag; 5 lines
+        self.assertIn("**23 bonds**: 2 follow-up arrows, 5 key arrows, 12 tags (actor id 9, journal 3), and 4 bond instances. "
                       "**1 glue line**, which is not a bond: claim.", page)
+        self.assertIn('  c_due_date -->|"instance 3: task id"| c_task', page)
+        self.assertIn('  c_favorite -->|"instance 4: task id"| c_task', page)
         self.assertIn('  c_notification -->|"instance 2: actor id"| c_actor_identity', page)
         self.assertIn('  c_permissions -->|"follow-up: Grant after Accept"| c_invitation', page)
         self.assertIn('  c_session -->|"follow-up: Issue after Verify"| c_credential', page)
@@ -159,7 +164,9 @@ class Connections(unittest.TestCase):
         self.assertIn("- **Green arrow:**", page)
         self.assertIn('  c_ordering -->|"instance 1: task id"| c_task', page)
         # unit `app: your account — user name, password, delete account` (2026-12-07): Deletion Record is back, 14
-        self.assertIn("title: atomic weight 14 · lines written 3", page)
+        # unit `app: due dates, important, moving tasks and a completed view` (2026-12-07): Due Date, Favorite and
+        # Calendar Time join beside Deletion Record, 17
+        self.assertIn("title: atomic weight 17 · lines written 5", page)
         self.assertNotIn("glue: sign in", page)
 
     def test_todo_for_one_person_is_cut_with_no_glue(self):

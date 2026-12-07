@@ -268,6 +268,12 @@ class BondTest(unittest.TestCase):
                   "entries (Bonds Bond 7).")
         self.assertEqual(instance_codes(active), [])
         self.assertIn("exactly one key need that pairs tasks", instance_codes(active.replace("pairs entries", "pairs tasks"))[0])
+        # a need may name its key, where the atom has two needs of one kind pairing one record (unit `app: due
+        # dates, important, moving tasks and a completed view`: Favorite's actor id need and opaque need)
+        self.write("key-needer", atom("Key Needer", "Term need key: key opaque; pairs entries.\n\n"
+                                                    "Term need key: key invocation id; pairs entries.\n"))
+        self.assertIn("exactly one key need that pairs entries (2 found)", instance_codes(active)[0])
+        self.assertEqual(instance_codes(active.replace("key need that", "key need of opaque that")), [])
         self.assertNotIn("B-app-instance", check.ADVISORY)
 
     def test_an_offers_own_existence_read_may_hold_its_title(self):

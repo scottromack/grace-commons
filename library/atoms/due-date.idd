@@ -1,0 +1,394 @@
+---
+title: Due Date
+id: 84
+audience: common
+---
+
+# Due Date
+
+<details markdown="block">
+<summary>Table of contents</summary>
+1. TOC
+{:toc}
+</details>
+
+## What it is
+
+Due Date keeps the day something is due: a library book, an invoice, a thing to do. Each item has one due day or none, and a due day is a date on the calendar with no time of day and no place, such as December 9, 2026. Setting a due day again moves it, and clearing it leaves the item with none. The atom is given the item by a reference it reads nothing in, so the same due date serves a task, a loan and a bill alike. Whether a due day is today, or has already passed, depends on where the person reading it is, since December 9 starts at a different moment in Chicago and in Berlin, so the atom answers the date and leaves that question to the pattern that knows the reader's place. It reminds no one, repeats nothing, and holds no time of day.
+
+<details markdown="block">
+<summary>WHY</summary>
+
+Every list of things to do grows a due date, and every atom that might hold one declines it: Task names a due date among what it leaves to others, so that a task stays a task and a due date is an addition anyone can see as an addition. Two decisions carry the weight. A due day is a calendar date and never an instant: a person who says a bill is due on the 9th means the whole of that day where they are, and an instant would fix the day's end in one city and move it for a reader in another, the deadline that "ends at midnight in the wrong city" that Calendar Time was written against. And the atom compares no due day with now: today and overdue are questions of a date in a place, which the atom that keeps places answers, so this atom holds the one fact, the day, and nothing that changes with the reader. The calendar terms below are this atom's own copy of the Gregorian calendar's words, as Recurrence keeps its own, because an atom names no other atom.
+
+</details>
+
+## What it keeps
+
+### The due dates
+
+Term due date: the day one item is due — a [Due Date Record].
+
+#### Due Date Record
+
+Kind: Type
+Projection: due date
+
+```
+Identity 1: The atom MUST identify a due date by the item reference.
+Identity 2: The atom MUST NOT normalize an item reference.
+Identity 3: The atom MUST compare two item references code point for code point.
+```
+
+Term item reference: the string naming the item a due date is for, such as a task, a loan or a bill, in the deployment's own scheme — an [Item Reference]; the atom reads nothing in it.
+
+#### Item Reference
+
+Kind:       Field
+Field of:   Due Date Record
+Projection: item_reference
+
+Term due day: the calendar date the item is due on, with no time of day and no place — a [Due Day].
+
+#### Due Day
+
+Kind:       Field
+Field of:   Due Date Record
+Projection: due_day
+
+Term calendar: the Gregorian calendar of ISO (the International Organization for Standardization) 8601, run back before 1582 as if always in force.
+
+Term calendar date: a year, a month from 1 through 12 and a day from 1 through the month's length, naming a day the calendar holds, such as 2028-02-29 but not 2026-02-29.
+
+Term month length: the number of days a month of the calendar holds: 28, 29, 30 or 31.
+
+Term date range: the calendar dates from 0001-01-01 through 9999-12-31.
+
+Term range date: a calendar date in the date range.
+
+```
+State 1: EVERY due date MUST carry item reference and due day.
+```
+
+## What people do
+
+### Every action
+
+```
+Operation 1: IF the item reference EQUALS blank OR the item reference EXCEEDS the string cap THEN [Set] MUST answer invalid-item-reference.
+Operation 2: IF the item reference is malformed THEN [Set] MUST answer invalid-item-reference (Execution Contract Input 1).
+```
+
+The case space, and the rule that owns each case:
+
+| Call | Case | Answer | Effect on the due dates |
+|---|---|---|---|
+| [Set] | item reference blank, over the string cap, or not a string | [Invalid Item Reference] | none (Operation 1, Operation 2) |
+| any writing call | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
+| any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
+| any call | more than one refusal applies | the refusal listed first on the action's refuses line | none (Execution Contract Refusal 1) |
+
+#### Invalid Item Reference
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Rejection
+Projection: invalid-item-reference
+
+#### Invalid Date
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Rejection
+Projection: invalid-date
+
+#### Storage Failure
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Rejection
+Projection: storage-failure
+
+### Set
+
+Kind: Operation
+
+```
+set(item_reference, due_day)
+  answers ok
+  refuses invalid-item-reference | invalid-date | storage-failure
+```
+
+```
+Operation 3: IF the due day IS NOT IN the range dates THEN [Set] MUST answer invalid-date.
+Operation 4: IF the due day is malformed THEN [Set] MUST answer invalid-date (Execution Contract Input 1).
+Operation 5: IF no due date EXISTS for the item reference THEN [Set] MUST record EXACTLY ONE due date carrying the item reference AND the due day the call carries.
+Operation 6: IF a due date EXISTS for the item reference THEN [Set] MUST replace the due date's due day with the due day the call carries.
+Operation 7: IF a due date EXISTS for the item reference AND the due date's due day EQUALS the due day the call carries THEN [Set] MUST NOT write.
+Operation 8: [Set] MUST answer ok.
+```
+
+| Call | Case | Answer | Effect on the due dates |
+|---|---|---|---|
+| [Set] | item reference valid, due day a range date, no due date for the item, database accepts | ok | one due date lands, carrying the item reference and the due day (Operation 5, Operation 8) |
+| [Set] | item reference valid, due day a range date, a due date for the item on another day | ok | the due date's due day becomes the call's; its item reference stands (Operation 6, Invariant 2.1) |
+| [Set] | item reference valid, the due date for the item already on that day | ok | none, no write (Operation 7) |
+| [Set] | item reference valid, due day no calendar date, outside the date range, or not a date | [Invalid Date] | none (Operation 3, Operation 4) |
+
+- `set("t1", 2026-12-09)` — answers ok: `t1` is due on December 9, 2026.
+- `set("t1", 2026-12-11)` — answers ok: `t1` is due on December 11 now, and no longer on the 9th.
+- `set("t1", 2026-02-29)` — rejected as [Invalid Date]: 2026 is not a leap year.
+- `set("", 2026-12-09)` — rejected as [Invalid Item Reference]: the reference is blank.
+
+### Clear
+
+Kind: Operation
+
+```
+clear(item_reference)
+  answers ok
+  refuses storage-failure
+```
+
+```
+Operation 9: [Clear] MUST take out the due date carrying the item reference.
+Operation 10: IF no due date EXISTS for the item reference THEN [Clear] MUST NOT write.
+Operation 11: IF the item reference is malformed THEN [Clear] MUST answer ok (Execution Contract Input 3).
+Operation 12: [Clear] MUST answer ok.
+```
+
+| Call | Case | Answer | Effect on the due dates |
+|---|---|---|---|
+| [Clear] | a due date for the item, database accepts | ok | the due date leaves; its earlier versions stay readable (Operation 9, Execution Contract Database 5) |
+| [Clear] | no due date for the item, or the item reference blank, over the string cap, or not a string | ok | none, no write (Operation 10, Operation 11) |
+
+- `clear("t1")` — answers ok: `t1` has no due day.
+- `clear("t1")` again — answers ok and writes nothing (Operation 10).
+
+### Read
+
+Kind: Operation
+
+```
+read(item_reference)
+  answers found(due_day) | none
+```
+
+```
+Operation 13: IF a due date carries the item reference THEN [Read] MUST answer found, carrying the due date's due day.
+Operation 14: IF no due date EXISTS for the item reference THEN [Read] MUST answer none.
+Operation 15: IF the item reference is malformed OR the item reference EQUALS blank OR the item reference EXCEEDS the string cap THEN [Read] MUST answer none (Execution Contract Query 5).
+Operation 16: [Read] MUST NOT write.
+```
+
+| Call | Case | Answer | Effect on the due dates |
+|---|---|---|---|
+| [Read] | a due date for the item | [Found], with its due day | none (Operation 13, Operation 16) |
+| [Read] | no due date for the item, or the item reference blank, over the string cap, or not a string | [None] | none (Operation 14, Operation 15, Operation 16) |
+
+#### Found
+
+Kind:       Member
+Member of:  the read answer
+Role:       Outcome
+Projection: found
+
+#### None
+
+Kind:       Member
+Member of:  the read answer
+Role:       Outcome
+Projection: none
+
+## What is and what should never be (Invariants)
+
+- **Invariant 1 — An item is due on one day.**
+  ```
+  Invariant 1.1: Two due date records MUST NOT share an item reference.
+  ```
+- **Invariant 2 — A due date keeps its item.**
+  ```
+  Invariant 2.1: The atom MUST NOT change a due date's item reference.
+  ```
+- **Invariant 3 — A due day is a day the calendar holds.**
+  ```
+  Invariant 3.1: The atom MUST NOT hold a due day outside the range dates.
+  ```
+
+## When something happens
+
+### Concurrency
+
+Two [Set] calls for one item are serialized (Execution Contract Database 2): the later one reads what the earlier left, so the item ends due on the later call's day and never carries two due dates (Invariant 1.1). A [Set] and a [Clear] for one item are serialized the same way, and the item stands as the later call leaves it.
+
+### Indeterminate outcome
+
+A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Set] where the first landed writes nothing and answers ok (Operation 7); a repeated [Clear] where the first landed writes nothing and answers ok (Operation 10). So a caller repeats either call freely, and a caller needing the truth asks [Read].
+
+### What undoes a write
+
+A [Set] that recorded a due date is undone by a [Clear], and one that moved a due day by a [Set] back to the earlier day, which the due date's earlier versions hold (Execution Contract Database 5). A [Clear] is undone by a [Set] of the earlier day (Execution Contract Undo 4).
+
+## Optional
+
+```
+Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 7, Execution Contract Read 1 through 6, Execution Contract Refusal 1, Execution Contract Input 1 and Execution Contract Query 5.
+Capability requirement 2: The deployment MAY declare the string cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
+Capability requirement 3: The deployment MUST NOT normalize an item reference at the seam.
+```
+
+Term string cap: the bound on an item reference's length in Unicode code points; 1,024 code points where a deployment declares none.
+
+Term seam: the atom's I/O (input and output) boundary as the section titled Logic Confinement Principle in `execution-contract.md` declares it.
+
+NOTE: Capability requirement 3 is the atom's own rule for the canonical form of an item reference, which stands in place of Execution Contract Logic confinement 13, so each item reference is recorded as the call carries it (Execution Contract Input 4; Identity 2, Identity 3).
+
+## Needs
+
+The bond this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom meets it is the app's choice (Bonds Key 27). A due date holds one reference to a record another atom keeps, the item reference.
+
+Term need key: key opaque; pairs due dates; on end Clear.
+
+## Left to others
+
+```
+Non-goal 1: The atom MUST NOT hold a time of day.
+Non-goal 2: The atom MUST NOT hold a place.
+Non-goal 3: The atom MUST NOT compare a due day with now.
+Non-goal 4: The atom MUST NOT remind a person of a due day.
+Non-goal 5: The atom MUST NOT repeat a due day.
+Non-goal 6: The atom MUST NOT check an item reference against the items.
+Non-goal 7: The atom MUST NOT tell who may set a due date.
+```
+
+NOTE: the owners — a composing pattern that keeps a time of day at a place, as [Calendar Time](./calendar-time.idd)'s note on keeping a time of day says (Non-goal 1); [Calendar Time](./calendar-time.idd), which keeps places (Non-goal 2); the composing pattern that knows the reader's place, which reads a due day's span there through [Calendar Time](./calendar-time.idd) (Non-goal 3, Composition note 2); Scheduler *(forthcoming)* (Non-goal 4); [Recurrence](./recurrence.idd) (Non-goal 5); the composing pattern, through the key need (Non-goal 6); the app's permission, gated before the call (Non-goal 7).
+
+```
+Composition note 1: A composing pattern MUST own what this atom declines.
+Composition note 2: A composing pattern that tells a person where a due day stands from the person's date MUST read the due day in the person's place.
+```
+
+NOTE: composing patterns — [Shared Todo as an app](../apps/shared-todo/index.md).
+
+## Example
+
+The same atom in three uses, then the rejection paths. Dates are calendar dates with no time of day and no place.
+
+### A thing to do
+
+A person gives the task `t1`, *renew passport*, a due day: `set("t1", 2026-12-09)` answers ok. The trip moves, and so does the task: `set("t1", 2026-12-11)` answers ok, and `read("t1")` answers found, 2026-12-11. In Chicago at 11 PM on December 11 the task is due today; at 1 AM on December 12 it has passed; a reader in Berlin reached December 12 seven hours sooner. The atom answered 2026-12-11 every time: which day it is for the reader is the composing pattern's, read in the reader's place (Non-goal 3, Composition note 2).
+
+### A library loan
+
+A library lends a book under the loan `loan-88` and sets `set("loan-88", 2027-01-04)`. The reader renews it, and the library sets `set("loan-88", 2027-01-18)`. The book comes back, and the library calls `clear("loan-88")`: `read("loan-88")` answers none, and the loan's earlier due days stay in the due date's earlier versions (Execution Contract Database 5).
+
+### A bill
+
+An invoice `inv-2026-114` is due at the month's end: `set("inv-2026-114", 2026-12-31)` answers ok. A second `set("inv-2026-114", 2026-12-31)` from a retry answers ok and writes nothing (Operation 7).
+
+### Rejection paths
+
+- `set("t1", 2026-02-29)` — rejected as [Invalid Date]: 2026 holds no February 29.
+- `set("t1", 10000-01-01)` — rejected as [Invalid Date]: the date lies outside the date range.
+- `set("t1", "next Tuesday")` — rejected as [Invalid Date]: the due day is not a date (Operation 4).
+- `set("", 2026-12-09)` — rejected as [Invalid Item Reference]: the reference is blank.
+- `set("", 2026-02-29)` — rejected as [Invalid Item Reference]: two refusals apply, and the one listed first on [Set]'s refuses line answers (Execution Contract Refusal 1).
+- `clear("t9")`, where `t9` has no due day — answers ok and writes nothing (Operation 10).
+- `read("")` — answers none (Operation 15).
+
+[Storage Failure] is exercised separately: a [Set] whose write the database refuses answers [Storage Failure] and records nothing.
+
+## Source
+
+Due Date is a primitive with no regulatory anchor. It inherits from:
+
+- **RFC (Request for Comments) 5545, iCalendar, section 3.8.2.3, Date-Time Due** — a to-do's due property may carry a date with no time of day.
+- **ISO 8601** — the Gregorian calendar run back as if always in force, and calendar dates.
+- **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design; the due date is the addition Task declines.
+
+## Proof
+
+### Generation acceptance
+
+Acceptable when the checks below are provable to an external auditor from the due dates the database holds, with their earlier versions (Execution Contract Database 5, Execution Contract Generation acceptance 1). The atom is not regulated and carries no adversarial scenarios.
+
+#### Conformance checks
+
+```
+Check 1.1: An auditor MUST find EVERY due date carrying item reference AND due day (State 1).
+Check 2.1: An auditor MUST find no two due dates sharing an item reference (Invariant 1.1).
+Check 3.1: An auditor MUST find EVERY version of a due date carrying the item reference of the due date's first version (Invariant 2.1).
+Check 4.1: An auditor MUST find no due date whose due day IS NOT IN the range dates (Invariant 3.1).
+```
+
+Term version: a record as it stood at the commit that wrote it, which Execution Contract Database 5 keeps readable after the record changes and Execution Contract Generation acceptance 1 has a check read.
+
+NOTE: EVERY check names the rule the check tests.
+
+### Vocabulary
+
+Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind**.
+
+Term actors: the atom; the host; the deployment; a composing pattern; the database; a due date; an auditor; a person; a caller.
+
+Term records: due date — the day one item is due, carrying item reference and due day.
+
+Term record verbs: identify, normalize, compare, carry, record, replace, take, answer, write, hold, change, share, supply, declare, remind, repeat, check, tell, set, own, read, find, refuse.
+
+Term value sets: read answer — found | none; action rejection — invalid-item-reference | invalid-date | storage-failure.
+
+Term bounds: string cap (the bound on an item reference's length in Unicode code points, 1,024 where a deployment declares none); date range (the calendar dates from 0001-01-01 through 9999-12-31).
+
+Term cadences: empty.
+
+Term qualifiers: migrated — drafted in GRACE lang v0.79 (2026-12-07).
+
+Term terms: due date, item reference, due day, calendar, calendar date, month length, date range, range date, string cap, seam, version.
+
+Term cited: malformed: Shared vocabulary.
+
+<!-- Term registry — shortcut-reference definitions. These produce no visible
+     output; each resolves a [Term] marker to its term entry heading above. -->
+
+[Set]: #set
+[Clear]: #clear
+[Read]: #read
+[Due Date Record]: #due-date-record
+[Item Reference]: #item-reference
+[Due Day]: #due-day
+[Found]: #found
+[None]: #none
+[Invalid Item Reference]: #invalid-item-reference
+[Invalid Date]: #invalid-date
+[Storage Failure]: #storage-failure
+
+## Status
+
+`todo` — see the Ledger.
+
+<details markdown="block">
+<summary>
+    <h2 id="ledger" style="display: inline-block; margin-left: 1.5rem;">Ledger</h2>
+</summary>
+
+```
+status: todo
+formal: pending — no model; the proof of record is Rocq against the generated code
+last gate: none
+
+retired labels: 0
+open: none
+```
+
+</details>
+
+<details markdown="block">
+<summary>
+    <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
+</summary>
+
+Decisions are kept in [the pattern's history](./due-date.hist.md#decisions), one dated entry for each turn the pattern took; everything smaller lives in the commit that made it: `git log -- library/atoms/due-date.idd`.
+
+</details>
+
+NOTE: End of Due Date.

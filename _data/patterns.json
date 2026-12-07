@@ -728,6 +728,25 @@
   "status": "done \u2014 2026-12-06",
   "title": "Dropped Connection"
  },
+ "due-date": {
+  "audience": "common",
+  "composed_by": [],
+  "domain": null,
+  "done": false,
+  "invariants": 3,
+  "kind": "atom",
+  "models": {
+   "als": false,
+   "tla": false,
+   "twins": 0
+  },
+  "recordless": false,
+  "regulated_by": [],
+  "security": false,
+  "standards": [],
+  "status": "todo",
+  "title": "Due Date"
+ },
  "duplicate-prevention": {
   "audience": "common",
   "composed_by": [

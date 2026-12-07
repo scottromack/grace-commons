@@ -1992,8 +1992,11 @@ BOND_INSTANCE = re.compile(r"^Bond instance (\d+[a-z]?): (.+?)'s ([a-z]+) need(?
 # the active form, the offer the subject (unit `app: Todo's rules written in GRACE lang, from the reviewed draft`,
 # 2026-12-02: the grammar reads a passive rule as no tree): `Bond instance 1: Task's key offer of task id MUST serve
 # Ordering's key need that pairs entries (Bonds Bond 7).`
+# a need may name its key, `Favorite's key need of opaque that pairs favorites`, where one atom has two needs of one
+# kind that pair one record (unit `app: due dates, important, moving tasks and a completed view`, 2026-12-07:
+# Favorite's actor id need and its opaque need both pair favorites)
 BOND_INSTANCE_ACTIVE = re.compile(r"^Bond instance (\d+[a-z]?): (.+?)'s ([a-z]+) offer(?: of ([a-z][a-z ]*?))? "
-                                  r"MUST serve (.+?)'s ([a-z]+) need(?: that pairs ([a-z][a-z ]*?))? \(")
+                                  r"MUST serve (.+?)'s ([a-z]+) need(?: of ([a-z][a-z ]*?))?(?: that pairs ([a-z][a-z ]*?))? \(")
 
 
 def bond_instance(line: str) -> tuple | None:
@@ -2001,9 +2004,15 @@ def bond_instance(line: str) -> tuple | None:
     if m := BOND_INSTANCE.match(line):
         return m.groups()
     if m := BOND_INSTANCE_ACTIVE.match(line):
-        label, o_atom, o_kind, key, n_atom, n_kind, pairs = m.groups()
+        label, o_atom, o_kind, key, n_atom, n_kind, _, pairs = m.groups()
         return label, n_atom, n_kind, pairs, o_atom, o_kind, key
     return None
+
+
+def instance_need_key(line: str) -> str | None:
+    """The key a bond instance's need names (`<atom>'s key need of <key>`), or None where the line names none."""
+    m = BOND_INSTANCE_ACTIVE.match(line)
+    return m.group(7) if m else None
 
 
 def instance_findings(app: Path, text: str, mine: list[dict], words: dict[str, str], types: set[str]) -> list[Finding]:
@@ -2021,8 +2030,10 @@ def instance_findings(app: Path, text: str, mine: list[dict], words: dict[str, s
                                "`<atom>'s <kind> offer [of <key>] MUST serve <atom>'s <kind> need [that pairs <records>] (`"))
             continue
         label, n_atom, n_kind, pairs, o_atom, o_kind, key = g
+        n_key = instance_need_key(line)
         needs = [b for b in mine if b["side"] == "need" and b["kind"] == n_kind and b["path"].stem == slug.get(n_atom)
-                 and b["path"].parent.name == "atoms" and (pairs is None or pairs in b["fields"].get("pairs", set()))]
+                 and b["path"].parent.name == "atoms" and (pairs is None or pairs in b["fields"].get("pairs", set()))
+                 and (n_key is None or b["fields"].get("key") == n_key)]
         if len(needs) != 1:
             out.append(Finding(app, i, "B-app-instance", f"Bond instance {label}: {n_atom} is not one of the app's atoms "
                                f"with exactly one {n_kind} need" + (f" that pairs {pairs}" if pairs else "")

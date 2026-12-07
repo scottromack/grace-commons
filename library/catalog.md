@@ -10,7 +10,7 @@ nav_order: 8
 
 Every atom and app in one page, small enough to keep loaded whole: what each one is, the ids it mints, and what it needs and offers, by bond kind and declared word ([Bonds](./bonds.md), [Shared vocabulary](./shared-vocabulary.md)). Read this first; open a page only for its rules. The [bond graph](./graph.md) draws the same needs and offers.
 
-55 atoms, 46 with bond lines; 2 app(s).
+56 atoms, 47 with bond lines; 2 app(s).
 
 ## Atoms
 
@@ -73,6 +73,10 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 **[Dropped Connection](./atoms/dropped-connection.idd)** (231 lines). Dropped Connection is what an app's render does when a person's connection drops: each call counted as having met no answer shows one message, beside the control that made the call (at the top of the main region of the page where the control is the header action) or, where the call is the page's read, at the top of the main region of the page (No answer 5), keeps what the person typed, and, where the page has a read, sends nothing more from that page until the person taps check again and the page's read answers the page's records inside the reply window, all for one showing of the page, a page shown again starting idle with the forms the app's page gives (Invariant 1.4).
 
 - Offers outcome.
+
+**[Due Date](./atoms/due-date.idd)** (395 lines). Due Date keeps the day something is due: a library book, an invoice, a thing to do.
+
+- Needs key opaque.
 
 **[Duplicate Prevention](./atoms/duplicate-prevention.idd)** (396 lines). Duplicate Prevention gives a system a short-term memory of things it has recently seen, so it can spot repeats.
 
@@ -222,7 +226,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints evidence id. Offers key evidence id.
 
-**[Task](./atoms/task.idd)** (898 lines). Task keeps the tasks of a list: it records a task in one list, with a note beside its words where the person gives one, edits it while it is still open, marks it done and saves who did it, opens a done task again, removes it and gives a removed task back as it was, and deletes every task of a list when the list ends.
+**[Task](./atoms/task.idd)** (933 lines). Task keeps the tasks of a list: it records a task in one list, with a note beside its words where the person gives one, edits it while it is still open, marks it done and saves who did it, opens a done task again, removes it and gives a removed task back as it was, moves it to another list, and deletes every task of a list when the list ends.
 
 - Mints task id. Needs key list id; key actor id; journal task events. Offers key task id.
 
@@ -236,18 +240,21 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 ## Apps
 
-**[Shared Todo as an app](./apps/shared-todo/index.md)**. Atoms: Actor Identity, Assignment, Credential, Deletion Record, Dropped Connection, Event Log, Invitation, List, Notification, Ordering, Permissions, Profile, Session, Task.
+**[Shared Todo as an app](./apps/shared-todo/index.md)**. Atoms: Actor Identity, Assignment, Calendar Time, Credential, Deletion Record, Dropped Connection, Due Date, Event Log, Favorite, Invitation, List, Notification, Ordering, Permissions, Profile, Session, Task.
 
 - Assignment needs key task id: met by Task.
 - Assignment needs key actor id: met by Actor Identity.
 - Assignment needs journal assignment events: met by Event Log.
 - Credential needs key actor id: met by Actor Identity.
+- Due Date needs key opaque: met by Actor Identity, Actor Identity, Assignment, Calendar Time, Credential, Event Log, Invitation, List, Notification, Permissions, Session, Task.
+- Favorite needs key actor id: met by Actor Identity.
+- Favorite needs key opaque: met by Actor Identity, Actor Identity, Assignment, Calendar Time, Credential, Event Log, Invitation, List, Notification, Permissions, Session, Task.
 - Invitation needs key list id: met by List.
 - Invitation needs key actor id: met by Actor Identity.
 - Invitation needs journal invitation events: met by Event Log.
 - List needs key actor id: met by Actor Identity.
-- Notification needs key opaque: met by Actor Identity, Actor Identity, Assignment, Credential, Event Log, Invitation, List, Permissions, Session, Task.
-- Ordering needs key opaque: met by Actor Identity, Actor Identity, Assignment, Credential, Event Log, Invitation, List, Notification, Permissions, Session, Task.
+- Notification needs key opaque: met by Actor Identity, Actor Identity, Assignment, Calendar Time, Credential, Event Log, Invitation, List, Permissions, Session, Task.
+- Ordering needs key opaque: met by Actor Identity, Actor Identity, Assignment, Calendar Time, Credential, Event Log, Invitation, List, Notification, Permissions, Session, Task.
 - Ordering needs key list id: met by List.
 - Permissions needs key actor id: met by Actor Identity.
 - Permissions needs follow-up Grant: met by Invitation.

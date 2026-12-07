@@ -570,12 +570,14 @@ Composition note 4: An app where the outcome is not met MAY declare, beside the 
 
 ### The to-do app
 
-The Shared Todo app ([its page](./apps/shared-todo/index.md)) has twenty-seven actions and three reads, read my lists, read my email and read list. The page map gives each read its page (Page map 2): read my lists' page holds make list, set user name and delete account, whose inputs carry no id a read takes, so each stands on the first holding read of its records in page-map order (a list, and the profile whose display name read my lists shows), and read list's page holds every action whose inputs carry a list id, the id read list takes (Page map 3); accept, decline and change password reach no record a read answers, so each takes a page of its own, and so does each of the seven signed-out actions, whatever it reaches (Page map 4). The page of finish sign up is the page a sign-up link opens, and accept and sign up's is the page the link of an invitation to a new person opens. Sign out is the header action: it sits in the header, on every screen (Layout 17), and in no row of the page map. The app names no layout for any page, so every page sits in the default layout (Layout 15).
+The Shared Todo app ([its page](./apps/shared-todo/index.md)) has thirty-two actions and five reads, read my lists, read today, read my email, read list and read completed. The page map gives each read its page (Page map 2): read my lists' page holds make list, set user name and delete account, whose inputs carry no id a read takes, so each stands on the first holding read of its records in page-map order (a list, and the profile whose display name read my lists shows), and read list's page holds every action whose inputs carry a list id, the id read list takes, ahead of read completed's page, which takes the same id and so holds none (Page map 3); read today's page takes no id and holds none; accept, decline and change password reach no record a read answers, so each takes a page of its own, and so does each of the seven signed-out actions, whatever it reaches (Page map 4). The page of finish sign up is the page a sign-up link opens, and accept and sign up's is the page the link of an invitation to a new person opens. Sign out is the header action: it sits in the header, on every screen (Layout 17), and in no row of the page map. The app names no layout for any page, so every page sits in the default layout (Layout 15).
 
 | Page | Path | Read shown | Actions called from it | Jobs it shows |
 |---|---|---|---|---|
 | My lists | `/read-my-lists` | read my lists | make list, set user name, delete account | 5 and 6 |
-| List | `/read-list` | read list | rename list, delete list, add task, edit task, move task, delete task, restore task, claim, recall, reassign, complete, reopen task, invite | 1, 2, 3, 4 and 6 |
+| Today | `/read-today` | read today | none | 8 and 9 |
+| List | `/read-list` | read list | rename list, delete list, add task, edit task, move task, delete task, restore task, claim, recall, reassign, complete, reopen task, invite, move to list, set due date, clear due date, mark important, unmark important | 1, 2, 3, 4, 6, 8, 9 and 10 |
+| Completed | `/read-completed` | read completed | none | 3 and 11 |
 | Your email | `/read-my-email` | read my email | none | 6 |
 | Sign in | `/sign-in` | none | sign in | none |
 | Accept | `/accept` | none | accept | none |
@@ -613,12 +615,14 @@ The message table for the to-do app, one row for each wording of a refusal its a
 | `invalid-email` | finish sign up, accept and sign up, sign in with a provider | That email will not work. | Check the address and ask for a new link. |
 | `invalid-user-name` | finish sign up, accept and sign up, set user name | That user name is too long. | Use a shorter one. |
 | `unknown-profile` | set user name | Your account is not set up. | Sign in again. |
-| `denied` | rename list, delete list, add task, edit task, move task, delete task, restore task, recall, invite (App permission 1) | Only the list's author can do that. | Ask the author. |
-| `denied` | read list, claim, complete, reopen task (App permission 2) | Only people on this list can do that. | Ask the author to invite you. |
+| `denied` | rename list, delete list, add task, edit task, move task, delete task, restore task, recall, invite, set due date, clear due date (App permission 1) | Only the list's author can do that. | Ask the author. |
+| `denied` | move to list (App permission 1, App permission 37) | Only the author of both lists can move a task between them. | Ask the author. |
+| `denied` | read list, read completed, claim, complete, reopen task, mark important, unmark important (App permission 2) | Only people on this list can do that. | Ask the author to invite you. |
 | `denied` | reassign (App permission 1, App check 22) | Only the list's author can reassign, and only to a person on the list. | Ask the author, or invite the person first. |
-| `not-known` | edit task, delete task, complete, reopen task (App check 7), restore task (App check 18) | That task is not on this list any more. | Read the list again. |
-| `not-known` | claim, recall, move task (App check 7, App check 5) | That task is done, or is not on this list any more. | Read the list again. |
-| `not-known` | add task, invite, read list (App check 8) | That list is gone. | Make a new list. |
+| `not-known` | edit task, delete task, complete, reopen task, mark important, unmark important (App check 7), restore task (App check 18) | That task is not on this list any more. | Read the list again. |
+| `not-known` | claim, recall, move task, set due date, clear due date (App check 7, App check 5) | That task is done, or is not on this list any more. | Read the list again. |
+| `not-known` | move to list (App check 7, App check 5, App check 28) | That task is done or gone, or the list you picked is gone. | Read your lists again. |
+| `not-known` | add task, invite, read list, read completed (App check 8) | That list is gone. | Make a new list. |
 | `not-known` | sign in, sign in with a provider, finish sign up, finish reset, change password (App check 9) | Your sign in is not set up. | Try again, and if it happens again, come back later. |
 | `not-known` | reassign (App check 7, App check 5, App check 23) | That task is done, is gone, or has no claim to give. | Read the list again. |
 | `not-known` | accept, decline | That invitation is not one we know. | Ask for a new invitation. |
@@ -630,6 +634,8 @@ The message table for the to-do app, one row for each wording of a refusal its a
 | `not-pending` | complete | That task is already done. | Nothing to do. |
 | `not-editable` | edit task | A done task cannot be changed. | Add a new task. |
 | `duplicate-active` | edit task, restore task, reopen task | The list already has that task. | Change the wording, or use the one there. |
+| `duplicate-active` | move to list (Task Operation 90) | The other list already has that task. | Use the one there, or change the wording first. |
+| `invalid-date` | set due date (Due Date Operation 3) | That date will not work. | Pick a day on the calendar. |
 | `invalid-name` | make list, rename list | That name will not work. | Use a shorter name with no blank start. |
 | `invalid-description` | add task, edit task | That task will not work. | Use a shorter description. |
 | `invalid-place` | move task | There is no such place in the list. | Pick a place within the list. |
@@ -644,7 +650,7 @@ The message table for the to-do app, one row for each wording of a refusal its a
 
 The no answer row's check again control reads "Check again" (Term no answer row).
 
-The app's copy words the `invalid-list-id`, `invalid-id`, `invalid-author`, `invalid-completer` and `invalid-actor` refusals of the atoms as it words `invalid-request`, since the render supplies those values and a person never types them. Credential's `duplicate-active-credential`, `not-active` and `already-terminal`, Permissions' and Assignment's `not-active`, and Deletion Record's `duplicate`, which the sign-up, reset and delete account calls answer only where two calls race, take the default message (Message 6) on those calls, as does a `not-known` of Permissions or Assignment on delete account: a row above words a code for the actions it lists and no others, so such a `not-known` on finish sign up, accept and sign up or finish reset shows the words of that call's `not-known` row.
+The app's copy words the `invalid-list-id`, `invalid-id`, `invalid-author`, `invalid-completer`, `invalid-actor`, `invalid-person-reference` and `invalid-item-reference` refusals of the atoms as it words `invalid-request`, since the render supplies those values and a person never types them. Credential's `duplicate-active-credential`, `not-active` and `already-terminal`, Permissions' and Assignment's `not-active`, and Deletion Record's `duplicate`, which the sign-up, reset and delete account calls answer only where two calls race, take the default message (Message 6) on those calls, as does a `not-known` of Permissions or Assignment on delete account: a row above words a code for the actions it lists and no others, so such a `not-known` on finish sign up, accept and sign up or finish reset shows the words of that call's `not-known` row.
 
 The to-do app for one person, Todo ([its page](./apps/todo/index.md)), words in its copy, beside the rows its actions share with the table above, a row for `password-too-short`, which its finish sign up and finish reset answer for a password shorter than its password minimum (App answer 22, App answer 23):
 
