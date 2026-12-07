@@ -569,7 +569,7 @@
    "privileged-access-provisioning"
   ],
   "domain": null,
-  "done": true,
+  "done": false,
   "invariants": 12,
   "kind": "atom",
   "models": {
@@ -604,7 +604,7 @@
    "SOX",
    "eIDAS"
   ],
-  "status": "done \u2014 2026-12-05",
+  "status": "doing",
   "title": "Credential"
  },
  "customer-onboarding": {
