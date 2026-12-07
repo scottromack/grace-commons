@@ -677,7 +677,7 @@
    "audit-trail"
   ],
   "domain": null,
-  "done": true,
+  "done": false,
   "invariants": 5,
   "kind": "atom",
   "models": {
@@ -706,7 +706,7 @@
    "SOX",
    "eIDAS"
   ],
-  "status": "done \u2014 2026-11-27",
+  "status": "doing",
   "title": "Deletion Record"
  },
  "dropped-connection": {

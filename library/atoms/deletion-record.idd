@@ -14,7 +14,7 @@ audience: common
 
 ## What it is
 
-Deletion Record keeps the permanent record that one record was destroyed, and under what authority. When a pattern purges a record at the end of its retention, or erases it on a person's request, it records a deletion record in the same transaction: which record (its id and the pattern it belonged to), when it was destroyed, under what authority (the kind — a retention purge or an erasure request — and a reference to the deciding record), who carried it out, and the keys the destroyed record carried (each the word of a key, such as an attestation id, and its value). The deletion record keeps none of the destroyed record's content, so it can be kept forever. A key the destroyed record carried is a reference to another pattern's record, not content of its own, so a reader who follows that reference from the destroyed record still reaches the record it named. Anything that still names the destroyed id — an index entry, a seal (a tamper-evidence pattern's permanent record of a record set's fingerprint), a composing pattern's own records — finds, by [Read Deletion Record], *destroyed at this instant under this authority* instead of *not found*. The atom does not delete anything itself, does not decide whether a destruction is lawful and does not weigh an erasure request against a retention obligation; those belong to the patterns that compose it.
+Deletion Record keeps the permanent record that one record was destroyed, and under what authority. When a pattern purges a record at the end of its retention, or erases it on a person's request, it records a deletion record in the same transaction: which record (its id and the pattern it belonged to), when it was destroyed, under what authority (the kind — a retention purge, an erasure request or a kind the deployment declares — and a reference to the deciding record), who carried it out, and the keys the destroyed record carried (each the word of a key, such as an attestation id, and its value). The deletion record keeps none of the destroyed record's content, so it can be kept forever. A key the destroyed record carried is a reference to another pattern's record, not content of its own, so a reader who follows that reference from the destroyed record still reaches the record it named. Anything that still names the destroyed id — an index entry, a seal (a tamper-evidence pattern's permanent record of a record set's fingerprint), a composing pattern's own records — finds, by [Read Deletion Record], *destroyed at this instant under this authority* instead of *not found*. The atom does not delete anything itself, does not decide whether a destruction is lawful and does not weigh an erasure request against a retention obligation; those belong to the patterns that compose it.
 
 <details markdown="block">
 <summary>WHY</summary>
@@ -23,7 +23,7 @@ Every pattern in the library that keeps records also, sooner or later, lets one 
 
 The compositions found this first. Nine of them carry facts they cannot derive from their constituents once a record is purged, and each classifies those facts as *extraction-pending against Deletion Record* (the section titled Composition state in `execution-contract.md`): the debt was named before the atom existed. This atom is that extraction. It holds one record per destruction and nothing else, so a composition's purged half rests on a constituent instead of on records of its own.
 
-Two disciplines carry the rest. The deletion record holds no content of the destroyed record — only its id, its pattern, the instant, the authority, the actor and the keys it carried, each a reference to another pattern's record and none its content — which is what lets the deletion record outlive every retention that governed the record it names. And the atom never destroys anything: the destroying pattern deletes the record and calls [Record Destruction] in one transaction (Execution Contract Database 1), so, where a composing pattern follows Composition note 1 and Composition note 6, a record is never gone without its deletion record, and a deletion record never stands for a record still kept.
+Two disciplines carry the rest. The deletion record holds no content of the destroyed record — only its id, its pattern, the instant, the authority, the actor and the keys it carried, each a reference to another pattern's record and none its content — which is what lets the deletion record outlive every retention that governed the record it names. And the atom never destroys anything: the destroying pattern deletes the record and calls [Record Destruction] in one transaction (Execution Contract Database 1), so, where a composing pattern follows Composition note 1 and Composition note 6, a record is never gone without its deletion record, and a deletion record never stands for a record still kept, save one a restore brought back, whose removal Composition note 7 leaves to the composing pattern.
 
 </details>
 
@@ -143,7 +143,7 @@ Term listing key: a deletion record's destruction instant paired with its destro
 
 Term continuation key: the listing key of the last deletion record a previous [List Destroyed] call answered — a [Continuation Key], malformed where it is not an instant paired with a destroyed id that is not blank and does not EXCEED the reference cap, the pair carried as one structured input and not as a delimited string; what a caller passes to read the next page.
 
-Term matching deletion record: a deletion record of the destroyed pattern whose destruction instant falls in the window, only where the listing key EXCEEDS the continuation key in Term listing key's order where continuation key DOES NOT EQUAL blank. Where none match the answer is empty.
+Term matching deletion record: a deletion record of the destroyed pattern whose destruction instant falls in the window and, where the continuation key DOES NOT EQUAL blank, whose listing key EXCEEDS the continuation key in Term listing key's order. Where none match the answer is empty.
 
 Term none: the answer [Read Deletion Record] gives where no deletion record names the destroyed pattern and the destroyed id — never destroyed through this atom, which is not the same as never existing.
 
@@ -222,7 +222,7 @@ The case space, and the rule that owns each case:
 |---|---|---|---|
 | [Record Destruction] | every field present, within its cap, a recognized kind, key values none or more and well-formed, no deletion record for the pair, database accepts | [Recorded] | one deletion record lands, carrying the call's key values, empty where the call supplied none, destruction instant stamped from now, and no field of it changes afterward (Operation 1, Operation 2, Operation 3, Invariant 1.1) |
 | [Record Destruction] | a deletion record already names the pair | [Duplicate] | none (Operation 4) |
-| [Record Destruction] | a blank field, a field over its cap, a string input that is not a string, a kind not recognized, or key values with a blank or over-long word or value, two values under one key word, more values than the key value cap or a shape that is not a list of word and value pairs, for a pair no deletion record names (where one does, [Duplicate] answers first, Execution Contract Refusal 1) | [Invalid Request] | none (Operation 5 through 9, Operation 28 through 33), and the caller's delete is not made (Composition note 6) |
+| [Record Destruction] | a blank field, a field over its cap, a string input that is not a string, a kind not recognized, or key values with a blank or over-long word or value, two values under one key word, more values than the key value cap or a shape that is not a list of word and value pairs, or an input beside the six the signature names, for a pair no deletion record names (where one does, [Duplicate] answers first, Execution Contract Refusal 1) | [Invalid Request] | none (Operation 5 through 9, Operation 28 through 33, Invariant 3.2), and the caller's delete is not made (Composition note 6) |
 | [Record Destruction] | database refuses the write | [Storage Failure] | none, and the caller's delete in the same transaction rolls back with it (Operation 10, Execution Contract Constituent failure 1) |
 
 `record_destruction(destroyed_pattern: "event-log", destroyed_id: "inv_9d02", authority_kind: "cleanup", authority_ref: "ret_31f0", actor_ref: "svc_retention_r01")` → invalid-request: "cleanup" is no recognized kind (Operation 7).
@@ -344,7 +344,7 @@ Projection:   continuation_key
 - **Invariant 3 — No content of the destroyed record.**
   ```
   Invariant 3.1: A deletion record MUST NOT carry a payload of the destroyed record.
-  Invariant 3.2: The atom MUST NOT accept an input whose name EQUALS a field name of the destroyed record other than destroyed pattern, destroyed id and a key word.
+  Invariant 3.2: IF a [Record Destruction] call supplies an input beside destroyed pattern, destroyed id, authority kind, authority reference, actor reference and key values THEN [Record Destruction] MUST answer invalid-request.
   ```
 - **Invariant 4 — Every deletion record carries its authority and its actor.**
   ```
@@ -354,7 +354,7 @@ Projection:   continuation_key
   ```
 - **Invariant 5 — Listing is deterministic.**
   ```
-  Invariant 5.1: Two [List Destroyed] calls with one destroyed pattern, one window and one continuation key MUST answer one sequence of deletion records over one database state.
+  Invariant 5.1: Two [List Destroyed] calls with one destroyed pattern, one window, one continuation key and one page size MUST answer one sequence of deletion records over one database state.
   ```
 
 Invariants 1 and 2 give *permanence*: a deletion record, once recorded, reads the same forever, and a destroyed record has at most one. No writing action of this atom is undone, and none needs an undo: a [Record Destruction] leaves a deletion record that no action changes or removes (Invariant 1.1, Invariant 1.2), so no undo is owed (Execution Contract Undo 4). Invariant 3 gives *lawful permanence*: the deletion record holds nothing of what was destroyed, which is why the deletion record may outlive the retention of the record the deletion record names; a key value is the reference the destroyed record held to another pattern's record, not its content, so [Read Deletion Record] still answers where a key followed from the destroyed record leads. Invariant 4 gives *authority*: every deletion record answers under what and by whom. Invariant 5 gives *rebuildability*: a seal or an index that lists the destroyed members of a range gets, over one database state, the same members in the same order every time.
@@ -393,7 +393,7 @@ String 4: The atom MUST NOT case-fold a string input.
 
 ```
 Capability requirement 1: The deployment MUST supply now at the seam.
-Capability requirement 2: The deployment MUST supply the deletion records PER Execution Contract Database 1 through 7, Execution Contract Order 2, Execution Contract Read 1 through 4, Execution Contract Refusal 1, Execution Contract Query 1, Execution Contract Query 3, Execution Contract Query 4, Execution Contract Query 5, Execution Contract Input 1 and Execution Contract Input 2.
+Capability requirement 2: The deployment MUST supply the deletion records PER Execution Contract Database 1 through 8, Execution Contract Order 2, Execution Contract Read 1 through 4, Execution Contract Refusal 1, Execution Contract Query 1, Execution Contract Query 3, Execution Contract Query 4, Execution Contract Query 5, Execution Contract Input 1 and Execution Contract Input 2.
 Capability requirement 3: The deployment MAY declare a deployment kind.
 Capability requirement 4: The deployment MUST NOT remove retention-purge from the recognized kinds.
 Capability requirement 5: The deployment MUST NOT remove erasure-request from the recognized kinds.
@@ -513,8 +513,8 @@ Check 1.2: An auditor MUST find one set of field values per deletion record acro
 Check 2.1: An auditor MUST find no two deletion records sharing a destroyed pattern and a destroyed id (Invariant 2.1).
 Check 3.1: An auditor MUST find no field on any deletion record beside the seven State 1 names (Invariant 3.1, State 4).
 Check 4.1: An auditor MUST find no deletion record whose authority kind IS NOT IN the recognized kinds (Invariant 4.1).
-Check 6.1: An auditor MUST find no deletion record whose destroyed pattern, destroyed id, authority reference or actor reference EQUALS blank (Invariant 4.2, Invariant 4.3).
-Check 7.1: An auditor MUST find two [List Destroyed] calls with one destroyed pattern, one window and one continuation key answering one sequence over one database state (Invariant 5.1).
+Check 6.1: An auditor MUST find no deletion record whose destroyed pattern, destroyed id, authority reference or actor reference EQUALS blank (Operation 5, Invariant 1.1, Invariant 4.2, Invariant 4.3).
+Check 7.1: An auditor MUST find two [List Destroyed] calls with one destroyed pattern, one window, one continuation key and one page size answering one sequence over one database state (Invariant 5.1).
 ```
 
 NOTE: EVERY check names the rule the check tests.
@@ -541,7 +541,7 @@ Term record verbs: name, commit, gate, identify, share, interpret, carry, offer,
 
 Term value sets: authority kind = retention-purge | erasure-request | a deployment kind.
 
-Term bounds: reference cap (the longest reference or key word an action accepts); pattern name cap (the longest destroyed pattern an action accepts); page size (the most deletion records [List Destroyed] answers in one call); key value cap (the most key values [Record Destruction] accepts in one call); zero (the floor an overriding bound must exceed).
+Term bounds: reference cap (the longest reference, key word or key value's value an action accepts); pattern name cap (the longest destroyed pattern an action accepts); page size (the most deletion records [List Destroyed] answers in one call); key value cap (the most key values [Record Destruction] accepts in one call); zero (the floor an overriding bound must exceed).
 
 Term cadences: empty.
 
@@ -578,7 +578,7 @@ Term cited: malformed: Shared vocabulary.
 
 ## Status
 
-`done — 2026-11-27` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -586,9 +586,11 @@ Term cited: malformed: Shared vocabulary.
 </summary>
 
 ```
-status: done — 2026-11-27
+status: doing
 formal: verified — deletion-record.als + 16 twins (the static data model: State 1, Invariant 2.1, 3.1, 3.2, 4.1, 4.2 and 4.3, Identity 2, 3 and 4, Operation 1, 2, 5, 8 and 9 checked on every database a run of admitted [Record Destruction] calls leaves, State 4 through Invariant 3.1); deletion-record.tla + 13 twins (across steps: Invariant 1.1, 1.2, 2.1 and 5.1, Identity 1, Operation 1, 4, 12, 15, 16, 18, 20 and 24 over every sequence of record, read and list calls, retries and refused writes included, at a page size of 1 and of 2); the vote no of 2026-11-02 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; owed rows: Operation 11; Operation 14, 19 and 25 through 28; Clock dependence 1, 2026-11-11; model redraw deferred to Rocq: deletion-record.als and deletion-record.tla, State 1, State 4, Operation 1 and Invariant 3.2, and the new Identity 5, Operation 29 through 33 and Composition note 10 and 11 (a deletion record carries key values; the models carry none), 2026-12-06
-last gate: 2026-11-28 — Final Critique 8, a delta round, frozen at ed887a75 — foundational count 0, clean
+last gate: 2026-12-07 — Final Critique 9, a delta round, frozen at 81d7b239 — foundational count 2, not clean
+foundational: 2026-12-07 — Final Critique 9 — Invariant 3.2 barred an input named as a field of the destroyed record, which the atom cannot know (Operation 11), so one build answered recorded and another invalid-request; it now names the six inputs and answers invalid-request to any other
+foundational: 2026-12-07 — Final Critique 9 — Invariant 5.1 and Check 7.1 left out the page size, which a restart may change over one database state (Capability requirement 8, Execution Contract Logic confinement 17), so the invariant broke on a conforming deployment
 
 retired labels: 8, listed in [the history](deletion-record.hist.md)
 open: none
