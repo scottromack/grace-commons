@@ -401,8 +401,10 @@ One table, one row a heading, the shape that carries it first. A heading a row n
 | app | Atoms | 2 | | yes | no |
 | app | Bonds | 2 | | yes | no |
 | app | The app's permission need | 3 | Bonds | no | no |
+| app | The app's checks and answers | 3 | Bonds | no | no |
 | app | Glue | 2 | | no | no |
 | app | Actions | 2 | | yes | no |
+| app | Connector | 2 | | no | no |
 | app | Status | 2 | | yes | no |
 
 The rule families the corpus files as edge cases — `Atomic writes`, `Clock dependence`, `Clock semantics`, `Concurrency`, `Indeterminate outcome`, `Retention asymmetry`, `String policy` — are rows under `Edge cases` in both shapes, so one family has one address whichever shape carries it; a prose edge case is an unplaced heading after them. A heading that names the same thing as a row takes the row's name. Which of them are standard label families, and what each of those means, is the table titled *Rule families* below; the rest are promotion candidates (`GRACE-lang.md` Standard label 4), and each carries the meaning of its heading (Standard label 3).
