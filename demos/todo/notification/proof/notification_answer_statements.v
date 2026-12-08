@@ -1,0 +1,86 @@
+(* Generated from library/atoms/notification.idd by tools/grace/rocq_statements.py: one statement for each rule
+   of the form `[Action] MUST answer <its answer or fields>`, about the function Hydra's coder
+   printed (grace.notification_service). Never edited: a statement changes only when its rule or the printer does. *)
+
+Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.
+Require Import grace.notification grace.notification_seam grace.notification_service.
+
+(* Operation 3: [Create] MUST answer notification id. *)
+Definition operation_3 : Prop :=
+  forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (recipientRef : string) (payload : string),
+    (* an admitted call *)
+    (* not Operation 4: recipient reference EQUALS blank *)
+    grace.notification_seam.runtime_isBlank rt recipientRef = false ->
+    (* not Operation 31: a recipient reference is malformed *)
+    grace.notification_seam.runtime_isMalformed rt recipientRef = false ->
+    (* not String 6: the recipient reference EXCEEDS the string cap *)
+    (Z.of_nat (String.length recipientRef) <= (grace.notification_seam.runtime_stringCap rt))%Z ->
+    exists out : grace.notification_seam.CreateOutcome,
+      grace.notification_service.create rt reads recipientRef payload = inr out /\
+      (* Operation 3: the call answers the notification id of the notification it writes, and it writes one at least *)
+      (exists w : grace.notification.Notification, In (grace.notification_seam.Write_Record w) (grace.notification_seam.createOutcome_writes out)) /\
+      (forall w : grace.notification.Notification, In (grace.notification_seam.Write_Record w) (grace.notification_seam.createOutcome_writes out) -> grace.notification_seam.createOutcome_answer out = grace.notification.notification_notificationId w).
+
+(* Operation 17: [Status Of] MUST answer the notification's stored fields. *)
+Definition operation_17 : Prop :=
+  forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (notificationId : string) (before after : list grace.notification.Notification) (notification : grace.notification.Notification),
+    (* an admitted call *)
+    (* the notification the call addresses: the first of the read's notifications that carries the notification id the call carries *)
+    grace.notification_seam.read_notifications reads = before ++ notification :: after ->
+    Forall (fun r : grace.notification.Notification => grace.notification.notification_notificationId r <> notificationId) before ->
+    grace.notification.notification_notificationId notification = notificationId ->
+    (* not Operation 18b: a notification id is malformed *)
+    grace.notification_seam.runtime_isMalformed rt notificationId = false ->
+    exists out : grace.notification_seam.StatusOfOutcome,
+      grace.notification_service.statusOf rt reads notificationId = inr out /\
+      (* Operation 17: the call answers the notification it addresses, every field as stored *)
+      grace.notification_seam.statusOfOutcome_answer out = notification.
+
+(* Operation 19: [Pending For] MUST answer the notification id of EVERY pending notification carrying the recipient reference. *)
+Definition operation_19 : Prop :=
+  forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (recipientRef : string),
+    (* an admitted call *)
+    (* not Operation 33: a recipient reference is malformed *)
+    grace.notification_seam.runtime_isMalformed rt recipientRef = false ->
+    (* not String 8: recipient reference EXCEEDS string cap *)
+    (Z.of_nat (String.length recipientRef) <= (grace.notification_seam.runtime_stringCap rt))%Z ->
+    (* not String 9: recipient reference EQUALS blank *)
+    grace.notification_seam.runtime_isBlank rt recipientRef = false ->
+    exists out : grace.notification_seam.PendingForOutcome,
+      grace.notification_service.pendingFor rt reads recipientRef = inr out /\
+      (* Operation 19: the notification ids answered are those of every pending notification carrying the recipient reference the call carries, every one; their order is Execution Contract Read 5's *)
+      (forall t : grace.notification.Notification, In t (grace.notification_seam.read_notifications reads) -> grace.notification.notification_status t = (grace.notification.NotificationState_Pending tt) -> grace.notification.notification_recipientRef t = recipientRef -> In (grace.notification.notification_notificationId t) (grace.notification_seam.pendingForOutcome_answer out)) /\
+      (forall k : string, In k (grace.notification_seam.pendingForOutcome_answer out) -> exists t : grace.notification.Notification, In t (grace.notification_seam.read_notifications reads) /\ grace.notification.notification_status t = (grace.notification.NotificationState_Pending tt) /\ grace.notification.notification_recipientRef t = recipientRef /\ grace.notification.notification_notificationId t = k).
+
+(* Operation 33: IF a recipient reference is malformed THEN [Pending For] MUST answer an empty list (Execution Contract Query 1). *)
+Definition operation_33 : Prop :=
+  forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (recipientRef : string),
+    (* an admitted call *)
+    (* Operation 33: a recipient reference is malformed *)
+    grace.notification_seam.runtime_isMalformed rt recipientRef = true ->
+    exists out : grace.notification_seam.PendingForOutcome,
+      grace.notification_service.pendingFor rt reads recipientRef = inr out /\
+      (* Operation 33: the call answers no notification ids *)
+      (grace.notification_seam.pendingForOutcome_answer out) = nil.
+
+(* String 8: [Pending For] MUST read an over-length recipient reference as matching nothing. *)
+Definition string_8 : Prop :=
+  forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (recipientRef : string),
+    (* an admitted call *)
+    (* String 8: recipient reference EXCEEDS string cap *)
+    (Z.of_nat (String.length recipientRef) > (grace.notification_seam.runtime_stringCap rt))%Z ->
+    exists out : grace.notification_seam.PendingForOutcome,
+      grace.notification_service.pendingFor rt reads recipientRef = inr out /\
+      (* String 8: the call answers no notification ids *)
+      (grace.notification_seam.pendingForOutcome_answer out) = nil.
+
+(* String 9: [Pending For] MUST read a blank recipient reference as matching nothing. *)
+Definition string_9 : Prop :=
+  forall (rt : grace.notification_seam.Runtime) (reads : grace.notification_seam.Read) (recipientRef : string),
+    (* an admitted call *)
+    (* String 9: recipient reference EQUALS blank *)
+    grace.notification_seam.runtime_isBlank rt recipientRef = true ->
+    exists out : grace.notification_seam.PendingForOutcome,
+      grace.notification_service.pendingFor rt reads recipientRef = inr out /\
+      (* String 9: the call answers no notification ids *)
+      (grace.notification_seam.pendingForOutcome_answer out) = nil.

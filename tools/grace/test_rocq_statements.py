@@ -21,7 +21,11 @@ an arm carrying a Term derived from the fields, a lookup by a field another Iden
 carries); and Credential, the ninth (unit `proof: generated checks for Credential`: a class of records by a state and a
 window reading, EXISTS for a pair or the key, the deployment's functions at the seam, a supplied optional input and the
 value asked for none, an unbounded bound, the record a check runs against, the prior and its successor, a list of the
-seam's own records, what every record in one state carries and the record its field names).
+seam's own records, what every record in one state carries and the record its field names); and Notification, the
+tenth (unit `proof: generated checks for Notification`: a refusal of the page's own that only the runner answers, a
+label with a letter, a stamp the resolver names per action, record per successful call, the stored record answered, a
+list of keys and an empty one under a condition, no key of a record in some states answered, what a record carrying a
+field stands in, exactly one of a set of fields, and an instant rule closing on a citation).
 
     python3 tools/grace/test_rocq_statements.py
 """
@@ -734,6 +738,63 @@ def main() -> int:
            cp.module(cans, RS.ANSWER) == (cproof / "credential_answer_statements.v").read_text(),
            cp.module(cnots, RS.FRAME) == (cproof / "credential_frame_statements.v").read_text(),
            cmod == (cproof / "credential_invariant_statements.v").read_text()) == (True,) * 5, "differs")
+
+    # Notification, the tenth (unit `proof: generated checks for Notification`): Operation 7 and 15 (the runner's
+    # storage-failure) no guard of an admitted call, Operation 18b's text, State 8's stamp per action, Operation 1 per
+    # successful call, Operation 17's stored record, Operation 19's keys and Operation 33's empty list, Operation 20, and
+    # Invariant 3.1 kept under 4.2, 4.4 and 4.6
+    npage = ROOT / "library" / "atoms" / "notification.idd"
+    nproof = ROOT / "demos" / "todo" / "notification" / "proof"
+    np_ = RS.Printer(npage, pretest(npage), nproof / "printed")
+    nst, nun = np_.run()
+    neff, neff_un = np_.run_effects()
+    nans, nans_un = np_.run_form(np_.answers, np_.answer_statement)
+    nnots, nnots_un = np_.run_form(np_.nots, np_.frame_statement)
+    ninv = RS.Invariants(np_)
+    nkept, nkept_un = ninv.run({n for s in nans for n in s.owed})
+    ntext = {s.name: s.text for s in nst + neff + nans + nnots}
+    check("Notification: 14 refusals, 9 effects, 6 answers, 3 frames, 36 invariants kept",
+          (len(nst), len(neff), len(nans), len(nnots), len(nkept)) == (14, 9, 6, 3, 36) and not (neff_un or nans_un),
+          (len(nst), len(neff), len(nans), len(nnots), len(nkept), neff_un + nans_un))
+    check("Notification: the runner's storage-failure unstated, no guard of an admitted call; 18b's text",
+          [u["label"] for u in nun] == ["Operation 15"] * 3 + ["Operation 7"]
+          and "database refuses" not in "".join(ntext.values())
+          and "(* Operation 18b: IF a notification id is malformed THEN [Status Of] MUST answer not-known" in ntext["operation_18b"],
+          nun)
+    check("Notification: State 8's stamp per action, from now; Operation 1 per successful call",
+          "grace.notification.notification_deliveredAt w = Some (grace.notification_seam.read_now reads)" in ntext["state_8_deliver"]
+          and "grace.notification.notification_expiredAt w = Some (grace.notification_seam.read_now reads)" in ntext["state_8_expire"]
+          and "(grace.notification_seam.createOutcome_writes out)) = 1." in ntext["operation_1"], ntext["state_8_deliver"][-400:])
+    check("Notification: the stored record answered; the ids of every pending one of the recipient; none where refused",
+          "grace.notification_seam.statusOfOutcome_answer out = notification." in ntext["operation_17"]
+          and "grace.notification.notification_status t = (grace.notification.NotificationState_Pending tt) -> "
+              "grace.notification.notification_recipientRef t = recipientRef -> In (grace.notification.notification_notificationId t)"
+              in ntext["operation_19"]
+          and "(* not String 9: recipient reference EQUALS blank *)" in ntext["operation_19"]
+          and "(grace.notification_seam.pendingForOutcome_answer out) = nil." in ntext["operation_33"]
+          and "(* String 8: recipient reference EXCEEDS string cap *)" in ntext["string_8"], ntext["operation_19"])
+    check("Notification: no terminal notification's id answered, under Identity 5; Identity 4 and Operation 13 unstated",
+          "identity_5 rt reads ->" in ntext["operation_20"]
+          and "~ In (grace.notification.notification_notificationId t) (grace.notification_seam.pendingForOutcome_answer out)"
+              in ntext["operation_20"]
+          and [u["label"] for u in nnots_un] == ["Identity 4", "Operation 13"]
+          and "kept by its signature" in nnots_un[0]["why"] and "the atom keeps none" in nnots_un[1]["why"], nnots_un)
+    nmod = ninv.module(nkept)
+    check("Notification: what a record carrying a stamp stands in; exactly one stamp, kept under 4.2, 4.4, 4.6; 8.1",
+          "grace.notification.notification_deliveredAt t <> None -> grace.notification.notification_status t = "
+          "(grace.notification.NotificationState_Delivered tt)." in nmod
+          and "List.length (List.filter (fun o : option string => match o with Some _ => true | None => false end) "
+              "(grace.notification.notification_deliveredAt t :: grace.notification.notification_failedAt t :: "
+              "grace.notification.notification_expiredAt t :: nil)) = 1%nat." in nmod
+          and "(* Invariant 4.6 holds of the read too *)\n    invariant_4_6 rt reads ->" in nmod
+          and "Definition invariant_8_1_kept_by_deliver" in nmod
+          and nmod.index("Definition invariant_4_2 ") < nmod.index("Definition invariant_3_1 "), nmod[:1500])
+    check("Notification: the proof folder's five modules print again",
+          (np_.module(nst) == (nproof / "notification_statements.v").read_text(),
+           np_.module(neff, RS.EFFECT) == (nproof / "notification_effect_statements.v").read_text(),
+           np_.module(nans, RS.ANSWER) == (nproof / "notification_answer_statements.v").read_text(),
+           np_.module(nnots, RS.FRAME) == (nproof / "notification_frame_statements.v").read_text(),
+           nmod == (nproof / "notification_invariant_statements.v").read_text()) == (True,) * 5, "differs")
 
     print(f"{len(problems)} problem(s)")
     for p in problems:

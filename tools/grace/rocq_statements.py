@@ -241,9 +241,11 @@ class Printer:
         # an owner's rows, one for each <noun> (lower_types.per_rows), named as the lowering prints them
         self.rows = {k: {"type": f"{self.ns}.{camel(k[0])}{camel(k[1])}", "tag": lower_camel(f"{k[0]} {k[1]}"),
                          "write": f"Write_{camel(k[0])}{camel(k[1])}"} for k in LT.per_rows(self.lx)}
+        # a label may carry a letter after its number (Notification's Operation 18b: unit `proof: generated checks for
+        # Notification`)
         lines = {m.group(1): i for i, l in enumerate(text.splitlines(), 1)
-                 if (m := re.match(r"^([A-Z][\w ]*? \d+): ", l))}
-        rule_text = {m.group(1): m.group(2) for m in re.finditer(r"^([A-Z][\w ]*? \d+): (.+)$", text, re.M)}
+                 if (m := re.match(r"^([A-Z][\w ]*? \d+[a-z]?): ", l))}
+        rule_text = {m.group(1): m.group(2) for m in re.finditer(r"^([A-Z][\w ]*? \d+[a-z]?): (.+)$", text, re.M)}
         resolved = {r["label"]: r for r in R.run(page, pretest)}
         self.rules: list[Rule] = []        # every rule of the form, in page order
         self.effects: list[dict] = []      # every rule of the effect form, in page order
@@ -1774,6 +1776,12 @@ class Printer:
         can answer with no guard the printer states stops the statement: a call it refuses cannot be ruled out."""
         upto = act.refuses.index(before) if before else len(act.refuses)
         gs = [g for g in self.rules if g.action.name == act.name and act.refuses.index(g.member) < upto]
+        # a rule of the page answering a refusal the printed function cannot answer (no constructor: the failure of a
+        # commit, which the runner answers, Execution Contract Read 4) guards no call the function runs: Notification's
+        # Operation 7 and 15, `IF the database refuses the write THEN ... MUST answer storage-failure` (unit `proof:
+        # generated checks for Notification`)
+        gs = [g for g in gs if g.member != "storage-failure"
+              or f"{self.seam}.{camel(act.name)}Rejection_{camel(g.member)}" in self.pr.names]
         for m in act.refuses[:upto]:
             if f"{self.seam}.{camel(act.name)}Rejection_{camel(m)}" not in self.pr.names:
                 continue
@@ -1989,6 +1997,13 @@ class Printer:
             f0 = objs[0]["detail"]
             if objs[0]["shape"] != "field" or f0.get("which") != "addressed":
                 raise Unstated(f"a {verb} of {objs[0].get('text')!r}")
+            if f0.get("per action") and f0.get("field") not in self.lx.fields:
+                # `A terminal transition MUST stamp the transition's terminal stamp from the injected now` (Notification
+                # State 8; Term terminal stamp, a value set of fields): the field the resolver names for the action
+                # (unit `proof: generated checks for Notification`)
+                if f0["per action"].get(act.name) not in self.lx.fields:
+                    raise Unstated(f"the {f0['field']} of [{act.name}]: no field the resolver names for it")
+                f0 = {**f0, "field": f0["per action"][act.name]}
             src = objs[1]
             if (src.get("detail") or {}).get("constant") == "injected now":
                 v = f"{self.pr.need(f'{self.seam}.read_now')} {self.read_var}"  # Term now: the clock reading the host injects
@@ -2047,12 +2062,17 @@ class Printer:
             elif src["shape"] == "lookup" and sd.get("in all"):
                 raise Unstated(f"{src.get('text')!r}: a count over the calls together, a rule over time")
             elif src["shape"] == "lookup" and sd.get("new") and sd.get("quant") == "one" and len(objs) == 1 \
-                    and re.search(r" per admitted \w+\.$", er["text"]) \
+                    and (re.search(r" per admitted \w+\.$", er["text"]) or re.search(r" per successful call\.$", er["text"])
+                         and any(r.member == "storage-failure" and r.action.name == act.name for r in self.rules)) \
                     and f"{self.seam}.Write_{'Record' if sd.get('record') == self.lx.record else camel(sd.get('record', ''))}" \
                     in self.pr.names:
                 # `[Attest] MUST record EXACTLY ONE attestation per admitted attest` (Actor Identity Operation 2, and
                 # Operation 43 of its actor, a record of its own): the admitted call, as every statement here takes
-                # it, writes one of that record (unit `proof: generated checks for Actor Identity`)
+                # it, writes one of that record (unit `proof: generated checks for Actor Identity`); `per successful
+                # call` the same (Notification Operation 1; unit `proof: generated checks for Notification`), held for
+                # now to a page whose own rule says the action answers storage-failure where the write is refused
+                # (Operation 7), so that a call the printed function admits is the successful one: without it the form
+                # would reach Session's Operation 1 too, whose proof folder this unit does not reprint
                 concl = [f"{self.count('record' if sd['record'] == self.lx.record else sd['record'], ws)} = 1"]
                 what = f"the call writes exactly one {sd['record']}"
                 base = None
@@ -2433,6 +2453,15 @@ class Printer:
             concl = [f"{acc} out = ({ctor} {self.addressed})"]
             env["reads_addressed"] = True
             what = f"the call answers {ctor.rsplit('_', 1)[1].lower()}, carrying the {self.lx.record} the call addresses, every field"
+        elif len(objs) == 1 and objs[0]["shape"] == "fields" and (objs[0].get("detail") or {}).get("every") \
+                and objs[0]["detail"].get("stored") and objs[0]["detail"].get("which") == "addressed" \
+                and objs[0]["detail"].get("record") == self.lx.record and atype == self.rec_t:
+            # `[Status Of] MUST answer the notification's stored fields` (Notification Operation 17), where the printed
+            # answer is the record itself: the record the call addresses, every field as stored (unit `proof: generated
+            # checks for Notification`)
+            concl = [f"{acc} out = {self.addressed}"]
+            env["reads_addressed"] = True
+            what = f"the call answers the {self.lx.record} it addresses, every field as stored"
         elif objs and all(o["shape"] == "field" and (o.get("detail") or {}).get("which") == "addressed" for o in objs):
             if atype != self.rec_t:
                 raise Unstated(f"the fields of the {self.lx.record}, where the printed answer is {atype}")
@@ -2731,6 +2760,43 @@ class Printer:
             own.append((f"{er['label']}: {self.cond_text(er)}" if k == 0 else "", self.clause(c, env)[0]))
         if o0.get("shape") == "constant" and od.get("constant") == "empty list" and od.get("of") == self.key:
             concl, what = [f"{ans} = nil"], f"the call answers no {self.key}s"
+        elif o0.get("shape") == "constant" and od.get("constant") == "empty" and not od.get("unmatched") \
+                and not od.get("of") and er["cond"]:
+            # `IF a recipient reference is malformed THEN [Pending For] MUST answer an empty list` (Notification
+            # Operation 33), and `[Pending For] MUST read a blank recipient reference as matching nothing` (String 9,
+            # String 8 over the cap), which the resolver reads as the same answer under its condition (unit `proof:
+            # generated checks for Notification`)
+            concl, what = [f"{ans} = nil"], f"the call answers no {self.key}s"
+        elif o0.get("shape") == "lookup" and od.get("every") and od.get("project") == self.key \
+                and od.get("record") == self.lx.record and not od.get("taken out") \
+                and set(od.get("filter") or {}) <= {"state", "carrying"} and od.get("filter"):
+            # `[Pending For] MUST answer the notification id of EVERY pending notification carrying the recipient
+            # reference` (Notification Operation 19): membership both ways, under every other answer rule's condition
+            # not holding, as for the keys a take out answers; their order is Execution Contract Read 5's, no rule of
+            # the page (unit `proof: generated checks for Notification`)
+            filt = od["filter"]
+            parts = []
+            if filt.get("state"):
+                sf = self.lx.members.get(filt["state"])
+                parts.append(f"{self.fld(sf, 't')} = ({self.member({'member': filt['state'], 'of': sf})})")
+            if "carrying" in filt:
+                cv = filt["carrying"]
+                cf = (cv.get("detail") or {}).get("field") or (cv.get("detail") or {}).get("input")
+                if cf not in self.lx.fields:
+                    raise Unstated(f"an answer of {self.lx.records} carrying {cv.get('text')!r}, no field")
+                parts.append(f"{self.fld(cf, 't')} = {self.value(cv, env)}")
+            for other in self.answers:
+                if other is er or act.name not in [a.name for a in other["acts"]] or not other["cond"]:
+                    continue
+                for k, c in enumerate(self.conjuncts(other["cond"])):
+                    own.append((f"not {other['label']}: {self.cond_text(other)}" if k == 0 else "", self.clause(c, env)[1]))
+            kf = lambda v: self.fld(self.key, v)  # noqa: E731
+            concl = [f"(forall t : {self.rec_t}, In t ({self.records()}) -> " + " -> ".join(parts) + f" -> In ({kf('t')}) {ans})",
+                     f"(forall k : string, In k {ans} -> exists t : {self.rec_t}, In t ({self.records()}) /\\ "
+                     + " /\\ ".join(parts) + f" /\\ {kf('t')} = k)"]
+            what = (f"the {self.key}s answered are those of every {filt.get('state', '')} {self.lx.record} carrying the "
+                    f"{(filt.get('carrying') or {}).get('detail', {}).get('field', '')} the call carries, every one; their "
+                    "order is Execution Contract Read 5's").replace("every  ", "every ")
         elif o0.get("shape") == "constant" and od.get("constant") == "empty" and od.get("unmatched") in self.lx.fields \
                 and f"{self.seam}.runtime_{lower_camel(od['unmatched'])}Matches" not in self.pr.names:
             # `an empty list for a list id whose sequence holds no entry` (Ordering Operation 7): no record the read
@@ -2802,6 +2868,35 @@ class Printer:
             if self.pr.field_type.get(acc) != f"(list) ({self.rec_t})":
                 raise Unstated(f"MUST NOT answer the {self.lx.record}, where the printed answer is {self.pr.field_type.get(acc)}")
             concl, what = [f"~ In {env['this']} ({acc} out)"], f"the call does not answer the {self.lx.record}"
+        elif verb == "answer" and len(objs) == 1 and objs[0]["shape"] == "field" \
+                and (objs[0].get("detail") or {}).get("which") == "a" and objs[0]["detail"].get("states") \
+                and objs[0]["detail"].get("field") == self.key \
+                and self.pr.field_type.get(f"{self.seam}.{lower_camel(act.name)}Outcome_answer") == "(list) (string)":
+            # `[Pending For] MUST NOT answer a terminal notification's notification id` (Notification Operation 20): no
+            # record the read holds in one of the states has its key answered. The printed list is of the keys of the
+            # records it keeps; the two readings differ only where two records carry one key, which the page's own rule
+            # forbids, so the statement takes that rule as owed by the atom's invariants (unit `proof: generated checks
+            # for Notification`)
+            acc = f"{self.seam}.{lower_camel(act.name)}Outcome_answer"
+            env.setdefault("owed", []).append(self.owed_unique(self.key, False, None))
+            sts = objs[0]["detail"]["states"]
+            sv = " \\/ ".join(f"{self.fld(self.lx.state, 't')} = ({self.member({'member': x, 'of': self.lx.state})})"
+                                for x in sts)
+            concl = [f"(forall t : {self.rec_t}, In t ({self.records()}) -> ({sv}) -> "
+                     f"~ In ({self.fld(self.key, 't')}) ({acc} out))"]
+            what = f"no {' or '.join(sts)} {self.lx.record}'s {self.key} is among those the call answers"
+        elif verb == "accept" and len(objs) == 1 and objs[0]["shape"] == "field" \
+                and (objs[0].get("detail") or {}).get("which") == "new" \
+                and lower_camel(objs[0]["detail"].get("field", "")) not in env["params"]:
+            # `[Create] MUST NOT accept a notification id from the business caller` (Notification Identity 4)
+            raise Unstated(f"the printed {fn} takes no {objs[0]['detail']['field']}: kept by its signature, which no "
+                           "statement states")
+        elif len(objs) == 1 and objs[0]["shape"] == "derived" \
+                and "the atom keeps none" in self.lx.terms.get((objs[0].get("detail") or {}).get("term", ""), ""):
+            # `[Expire] MUST NOT require a delivery attempt` (Notification Operation 13; Term delivery outcome: the
+            # atom keeps none)
+            raise Unstated(f"no field holds {objs[0].get('text')} (Term {objs[0]['detail']['term']}: the atom keeps "
+                           "none), so no printed code can require one: kept by construction")
         elif verb == "stamp" and len(objs) == 1 and objs[0]["shape"] == "field":
             f0 = objs[0]["detail"]["field"]
             # the record the call addresses is the one the field is read from
@@ -2871,7 +2966,15 @@ class Printer:
 
     def cond_text(self, rule) -> str:
         m = re.match(r"IF (.+?) THEN ", rule["text"] if isinstance(rule, dict) else rule.text)
-        return m.group(1) if m else ""
+        if m:
+            return m.group(1)
+        # a condition the resolver reads off a rule with no IF (Notification String 8, `read an over-length recipient
+        # reference as matching nothing`; String 9, a blank one): the comparison it reads (unit `proof: generated
+        # checks for Notification`)
+        c = (rule.get("cond") if isinstance(rule, dict) else rule.cond) or {}
+        if "cmp" in c and c["cmp"] in R_CMP | {"Exceeds": "EXCEEDS"}:
+            return f"{c['left'].get('text', '')} {(R_CMP | {'Exceeds': 'EXCEEDS'})[c['cmp']]} {c['right'].get('text', '')}"
+        return ""
 
     def run(self) -> tuple[list[Statement], list[dict]]:
         out, unstated = [], []
@@ -2966,6 +3069,7 @@ class Invariants:
         self.read_from_answers: set[str] = set()     # names the answer module already prints (owed there)
         self.fresh_names: set[str] = set()            # an invariant a record written under a reused key would break
         self.chain_of: dict[str, list[str]] = {}       # an invariant of those, and the one its field naming a record is
+        self.with_of: dict[str, list[str]] = {}        # an invariant kept only where others hold of the read too
 
     # ---- the store's writes --------------------------------------------------------------------------
     def store_text(self) -> str:
@@ -3139,6 +3243,49 @@ class Invariants:
         self.defs[name] = (lab, d)
         return name
 
+    def carried_stands(self, lab: str, text: str, f: str, mem: str) -> str:
+        """`A <record> carrying <field> MUST stand in <member>` (Notification Invariant 4.2, 4.4, 4.6): every record the
+        read holds that carries the optional field stands in that member (unit `proof: generated checks for
+        Notification`)."""
+        pr = self.pr
+        if not pr.optional(f):
+            raise Unstated(f"a record carrying the required {f}")
+        name = re.sub(r"\W+", "_", lab.lower())
+        st = f"{pr.fld(pr.lx.state, 't')} = ({pr.member({'member': mem, 'of': pr.lx.state})})"
+        d = (f"(* {lab}: {text} *)\n"
+             f"Definition {name} (rt : {pr.pr.need(pr.seam + '.Runtime')}) ({pr.read_var} : {pr.pr.need(pr.seam + '.Read')}) : Prop :=\n"
+             f"  forall t : {pr.rec_t}, In t ({pr.records()}) -> {pr.fld(f, 't')} <> None -> {st}.\n")
+        self.defs[name] = (lab, d)
+        return name
+
+    def one_of(self, lab: str, text: str, mem: str, term: str) -> str:
+        """`A <record> whose <state> DOES NOT EQUAL <member> MUST carry EXACTLY ONE <term>`, the Term a value set of
+        the record's optional fields (Notification Invariant 3.1; Term terminal stamp): every record the read holds in
+        another state carries exactly one of them. A call that writes one of the fields on a record in the member keeps
+        it only where the others are none there, which the page's rules of what a record carrying each field stands in
+        say (Invariant 4.2, 4.4, 4.6): the statement takes those as holding of the read too (unit `proof: generated
+        checks for Notification`)."""
+        pr, lx = self.pr, self.pr.lx
+        fs = [x.strip() for x in re.split(r"\s*\|\s*", re.split(r" — ", lx.terms.get(term, ""))[0])]
+        if len(fs) < 2 or any(f not in lx.fields or not pr.optional(f) for f in fs):
+            raise Unstated(f"Term {term} is no value set of the {lx.record}'s optional fields")
+        name = re.sub(r"\W+", "_", lab.lower())
+        st = f"{pr.fld(lx.state, 't')} <> ({pr.member({'member': mem, 'of': lx.state})})"
+        some = "fun o : option string => match o with Some _ => true | None => false end"
+        d = (f"(* {lab}: {text} *)\n"
+             f"Definition {name} (rt : {pr.pr.need(pr.seam + '.Runtime')}) ({pr.read_var} : {pr.pr.need(pr.seam + '.Read')}) : Prop :=\n"
+             f"  forall t : {pr.rec_t}, In t ({pr.records()}) -> {st} -> "
+             f"List.length (List.filter ({some}) ({' :: '.join(pr.fld(f, 't') for f in fs)} :: nil)) = 1%nat.\n")
+        self.defs[name] = (lab, d)
+        withs = []
+        for m in re.finditer(r"^\s*((?:Invariant|State) \d+(?:\.\d+)?): (.+)$", pr.page_text, re.M):
+            c = re.fullmatch(rf"An? {re.escape(lx.record)} carrying ([\w ]+?) MUST stand in (\w+)\.", m.group(2))
+            if c and c.group(1) in fs and lx.members.get(c.group(2)) == lx.state:
+                withs.append(self.carried_stands(m.group(1), m.group(2), c.group(1), c.group(2)))
+        self.defs[name] = self.defs.pop(name)   # printed after the rules it takes
+        self.with_of[name] = withs
+        return name
+
     def read(self, lab: str, text: str, owed_names: set[str]) -> str:
         """The invariant's Definition name, or Unstated with the reason its form gives."""
         pr, lx = self.pr, self.pr.lx
@@ -3219,7 +3366,17 @@ class Invariants:
                 if not re.fullmatch(rf"an? {rec} a successful \[\w[\w ]*\] wrote\.?", lx.terms.get(q, "")):
                     raise Unstated(f"the qualifier {q!r}: no Term defines it as every {lx.record} a successful call wrote")
             return self.unique(lab, text, m.group(3), [m.group(2)])
-        if m := re.fullmatch(r"IF (.+?) THEN ([\w ]+?) MUST NOT PRECEDE ([\w ]+?)\.", text):
+        # added by `proof: generated checks for Notification`: what a record carrying an optional field stands in
+        # (Invariant 4.2, 4.4, 4.6), and the one field of a value set of fields every record not in a state carries
+        # (Invariant 3.1, Term terminal stamp: `delivery instant | failure instant | lapse instant`); and the instant
+        # form with the citation a rule closes on (Invariant 8.1 to 8.3: `(Execution Contract Logic confinement 7)`)
+        if (m := re.fullmatch(rf"An? {rec} carrying ([\w ]+?) MUST stand in (\w+)\.", text)) \
+                and m.group(1) in lx.fields and lx.members.get(m.group(2)) == lx.state:
+            return self.carried_stands(lab, text, m.group(1), m.group(2))
+        if (m := re.fullmatch(rf"An? {rec} whose ([\w ]+?) DOES NOT EQUAL (\w+) MUST carry EXACTLY ONE ([\w ]+?)\.", text)) \
+                and m.group(1) == lx.state and lx.members.get(m.group(2)) == lx.state:
+            return self.one_of(lab, text, m.group(2), m.group(3))
+        if m := re.fullmatch(r"IF (.+?) THEN ([\w ]+?) MUST NOT PRECEDE ([\w ]+?)(?: \((?:Execution Contract )?[A-Z][\w ]* \d+\))?\.", text):
             conds = []
             for c in m.group(1).split(" AND "):
                 cm = re.fullmatch(r"([\w ]+?) DOES NOT EQUAL blank", c)
@@ -3271,6 +3428,9 @@ class Invariants:
                     # the invariant that every such field names a held record (Invariant 7.1): else a key the host
                     # allocates may be one a field already names, and the record put under it would carry another pair
                     fresh += f"    (* {olab} holds of the read too *)\n    {other} rt {pr.read_var} ->\n"
+        for other in self.with_of.get(name, ()):
+            # the page's other invariants the call keeps it under (Notification Invariant 3.1 under 4.2, 4.4, 4.6)
+            fresh += f"    (* {self.defs[other][0]} holds of the read too *)\n    {other} rt {pr.read_var} ->\n"
         txt = (f"(* {lab}, kept by [{act.name}]: {text} *)\n"
                f"Definition {sname} : Prop :=\n"
                f"  forall {binders} (out : {outcome}),\n"

@@ -21,7 +21,10 @@ refuses blank read as none, which action stood a session in revoked kept as the 
 Session's own table, for each twin the time model can carry. It reads Credential's page (unit `proof: generated checks
 for Credential`), whose credential [Rotate] replaces by a successor, and states its twenty-two rules over time with
 [Register], [Rotate] (the prior and its successor in one step) and [Revoke] as steps, and a plant, from Credential's own
-table, for each twin the time model can carry. Running the models is Alloy's
+table, for each twin the time model can carry. It reads Notification's page (unit `proof: generated checks for
+Notification`), whose notification a terminal transition ends in delivered, failed or expired, and states its
+thirty-six rules over time with [Create], [Deliver], [Fail] and [Expire] as steps, each stamp read off one clock, and a
+plant, from Notification's own table, for each twin the time model can carry. Running the models is Alloy's
 (demos/todo/task/proof/alloy-time/REPORT.md; for List and Event Log, run-alloy-time.sh in each one's
 demos/todo/<atom>/proof/checks, and each unit's commit);
 no Java runs here.
@@ -601,6 +604,63 @@ class CredentialTimeModel(unittest.TestCase):
         self.assertNotIn("id-reused", plants_of(PROFILE))
         with self.assertRaises(SystemExit):
             AT.Printer(PROFILE).build("id-reused", 6, 3)
+
+
+NOTIFICATION = ROOT / "library/atoms/notification.idd"
+
+
+class NotificationTimeModel(unittest.TestCase):
+    """Added by `proof: generated checks for Notification`: build_terminal, a record ended by one of several terminal
+    transitions, each stamping its own field from one clock, the blank input Create refuses read as none, and a plant
+    table of the page's own."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.p = AT.Printer(NOTIFICATION)
+        cls.model = cls.p.build(None, 6, 3)
+        cls.against = plants_of(NOTIFICATION)
+        cls.plants = {plant: AT.Printer(NOTIFICATION).build(plant, 6, 3) for plant in cls.against}
+
+    def test_states_every_rule_over_time_it_has_a_form_for(self):
+        stated = [s.split(":")[0] for s in self.p.report["stated"]]
+        self.assertEqual(stated, ["Identity 2", "Identity 4", "Identity 5", "Identity 6", "Identity 7", "State 1",
+                                  "State 2", "State 3", "State 4", "State 5", "State 6", "State 7", "State 8",
+                                  "State 9", "State 10", "Operation 1", "Operation 2", "Invariant 1.1",
+                                  "Invariant 1.2", "Invariant 2.2", "Invariant 2.3", "Invariant 3.1", "Invariant 4.2",
+                                  "Invariant 4.4", "Invariant 4.6", "Invariant 5.1", "Invariant 6.1", "Invariant 8.1",
+                                  "Invariant 8.2", "Invariant 8.3", "Invariant 9.1", "Invariant 9.2", "Invariant 9.3",
+                                  "Payload retention 1", "Capability requirement 9", "Non-goal 15"])
+        self.assertEqual(self.p.report["unstated"], [])
+        self.assertEqual(self.p.report["fields left free"], [])
+
+    def test_the_steps(self):
+        self.assertIn("one sig Pending, Delivered, Failed, Expired extends Status {}", self.model)
+        self.assertIn("pred create[in_payload: Payload] {\n  some r: Notification - Notifications, k: NotificationId - "
+                      "Allocated |\n      some Call.recipient_ref and", self.model)
+        self.assertIn("(some p: Notifications | p.notification_id = k and p.status = Pending and\n      p.status' = "
+                      "Delivered and\n      p.delivery_instant' = Clock.now and", self.model)
+        self.assertIn("fact clock { always Clock.now' >= Clock.now }", self.model)
+        self.assertNotIn("pred status_of", self.model)
+        self.assertNotIn("pred pending_for", self.model)
+
+    def test_each_plant_breaks_its_rule(self):
+        self.assertEqual(len(self.against), 20)
+        self.assertEqual({p: self.against[p] for p in ("id-from-content", "deliver-refused-restamps", "buggy",
+                                                         "pending-for-sweeps", "create-stamps-caller-instant")},
+                         {"id-from-content": "Identity 5", "deliver-refused-restamps": "Invariant 1.2",
+                          "buggy": "Invariant 4.2", "pending-for-sweeps": "Non-goal 15",
+                          "create-stamps-caller-instant": "State 7"})
+        for plant, rule in self.against.items():
+            m = self.plants[plant]
+            self.assertIn(f"PLANTED FAULT: {plant} (against {rule}", m)
+            self.assertNotEqual(m.split("\n", 5)[5], self.model.split("\n", 4)[4], plant)
+
+    def test_the_plant_table_is_the_pages_own(self):
+        self.assertNotIn("stray-timestamps", plants_of(CREDENTIAL))
+        with self.assertRaises(SystemExit):
+            AT.Printer(CREDENTIAL).build("stray-timestamps", 6, 3)
+        with self.assertRaises(SystemExit):
+            AT.Printer(NOTIFICATION).build("id-reused", 6, 3)
 
 
 if __name__ == "__main__":
