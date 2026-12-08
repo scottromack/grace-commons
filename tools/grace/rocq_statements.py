@@ -324,6 +324,16 @@ class Printer:
         if modal == "Must" and verb == "assign" and acts and any((o.get("detail") or {}).get("as") == self.key
                                                                  and o["shape"] == "derived" for o in objs):
             return EFFECT
+        # Assignment's (unit `proof: generated checks for Assignment`): `set the new <record>'s <field> to <input>` an
+        # effect on the new record (Operation 38); `order the answer by <instant>, earliest first` a rule of a list
+        # answer of the records (Operation 28)
+        if modal == "Must" and verb == "set" and acts and objs and objs[0]["shape"] == "field" \
+                and (objs[0].get("detail") or {}).get("role") in ("old", "new"):
+            return EFFECT
+        if modal == "Must" and verb == "order" and len(acts) == 1 and len(objs) == 1 and objs[0]["shape"] == "order" \
+                and len((objs[0].get("detail") or {}).get("by") or []) == 1 \
+                and self.pr.field_type.get(f"{self.seam}.{lower_camel(acts[0].name)}Outcome_answer") == f"(list) ({self.rec_t})":
+            return ANSWER
         if modal == "Must" and len(acts) == 1 and (
                 verb == "check" and self.checks({"cond": r.get("cond"), "shapes": sh})
                 or verb == "carry" and objs and objs[0]["shape"] == "member" and (objs[0].get("detail") or {}).get("carries")
@@ -691,6 +701,10 @@ class Printer:
         if self.class_exists(c):
             # (unit `proof: generated checks for Credential`)
             return self.class_clause(c, env)
+        if self.state_exists(c):
+            # `an active assignment EXISTS for the task reference` (Assignment Operation 6, 49, 52): a record the read
+            # holds in that member carrying the input as the field (unit `proof: generated checks for Assignment`)
+            return self.state_exists_clause(c, env)
         if self.found(c, env):
             # `an attestation EXISTS for the attestation id` (Actor Identity Operation 16 to 19, 41): the record the
             # call addresses, bound by the lookup by key; it carries the key (unit `proof: generated checks for Actor
@@ -1094,6 +1108,8 @@ class Printer:
             return True
         if self.class_exists(c):
             return False     # no record of a class (Credential's), the clause's own form
+        if self.state_exists(c):
+            return False     # a record of one member carrying a field (Assignment's), the clause's own form
         if not (rec and key and rec["text"] == f"no {self.lx.record}"
                 and kd.get("input") == self.key):
             raise Unstated(f"an EXISTS clause in no absence form: {json.dumps(c)[:80]}")
@@ -1326,6 +1342,83 @@ class Printer:
         else:
             return None
         return ex[0]["text"].startswith("no "), t, by
+
+    # ---- Assignment's forms (unit `proof: generated checks for Assignment`) --------------------------------------
+    # Each reads a wording only Assignment's page has so far, as lower_actions.py lowers it: a record of one member
+    # EXISTS for an input that is a field (`an active assignment EXISTS for the task reference`, Operation 6, 49, 52);
+    # the page's `Two <member> <records> MUST NOT share a <field>` (Invariant 1.1), owed where a rule reads the one
+    # record of that member carrying the field (Operation 12, 25); the two records [Reassign] writes, the old under the
+    # key it addresses and the new under the key the host allocates (Operation 18, 19, 30b, 38, State 7), with
+    # Capability requirement 5 (an assignment id no assignment has carried) as the host's hypothesis.
+    def state_exists(self, c: dict) -> tuple[bool, str, str, dict] | None:
+        """`a(n) <member> <record> EXISTS for the <input>` / `no <member> <record> EXISTS for the <input>`, the input a
+        field of the record (Assignment Operation 6, 49, 52): (negated, the member, the field, the input's shape), or
+        None."""
+        ex = c.get("exists") or []
+        if len(ex) != 2 or ex[0].get("shape") != "lookup" or ex[1].get("shape") != "input":
+            return None
+        d0, d1 = ex[0].get("detail") or {}, ex[1].get("detail") or {}
+        st = (d0.get("filter") or {}).get("state")
+        if d0.get("record") != self.lx.record or set(d0.get("filter") or {}) != {"state"} \
+                or self.lx.members.get(st) != self.lx.state or d0.get("quant") not in (None, "none") \
+                or d1.get("field") not in self.lx.fields or d1.get("field") == self.key:
+            return None
+        return d0.get("quant") == "none", st, d1["field"], ex[1]
+
+    def state_exists_clause(self, c: dict, env: dict) -> tuple[str, str]:
+        neg, st, f, inp = self.state_exists(c)
+        sv = self.member({"member": st, "of": self.lx.state})
+        pos = (f"(exists o : {self.rec_t}, In o ({self.records()}) /\\ {self.fld(self.lx.state, 'o')} = ({sv}) /\\ "
+               f"{self.fld(f, 'o')} = {self.value(inp, env)})")
+        return (f"~ {pos}", pos) if neg else (pos, f"~ {pos}")
+
+    def owed_state_unique(self, state: str, field: str) -> str:
+        """The page's own rule that no two records of one member share a field: `Two <member> <records> MUST NOT share
+        a <field>.` (Assignment Invariant 1.1), printed once, as owed_unique prints its rule."""
+        lab = rec = None
+        for m in re.finditer(r"^\s*([A-Z][\w ]*? \d+(?:\.\d+)?): (.+)$", self.page_text, re.M):
+            if re.fullmatch(rf"Two {re.escape(state)} {re.escape(self.lx.records)} MUST NOT share an? "
+                            rf"{re.escape(field)}\.", m.group(2)):
+                lab, rec = m.group(1), m.group(2)
+                break
+        if not lab:
+            raise Unstated(f"two readings, true of different code where two {state} {self.lx.records} share a {field}, "
+                           "and no rule of the page forbids it")
+        name = re.sub(r"\W+", "_", lab.lower())
+        if name in self.owed_defs:
+            return name
+        sv = self.member({"member": state, "of": self.lx.state})
+        parts = [f"In a ({self.records()})", f"In b ({self.records()})", f"{self.fld(self.lx.state, 'a')} = ({sv})",
+                 f"{self.fld(self.lx.state, 'b')} = ({sv})", f"{self.fld(field, 'a')} = {self.fld(field, 'b')}"]
+        d = (f"(* {lab}: {rec} Owed by the atom's invariants: a later form proves that every action keeps it. *)\n"
+             f"Definition {name} (rt : {self.pr.need(f'{self.seam}.Runtime')}) ({self.read_var} : "
+             f"{self.pr.need(f'{self.seam}.Read')}) : Prop :=\n"
+             f"  forall a b : {self.rec_t}, " + " -> ".join(parts) + " -> a = b.\n")
+        self.owed_defs[name] = (lab, d)
+        return name
+
+    def handoff(self) -> bool:
+        """The page names the two records one call writes as the old and the new (Assignment's [Reassign]), and has the
+        host supply a key no record has carried for the call that records the new: the old/new forms below are its."""
+        if not re.search(rf"^Capability requirement \d+: The deployment MUST supply at the seam, for each \[[\w ]+\] call"
+                         rf"(?: and each \[[\w ]+\] call)*, an? {re.escape(self.key)} no {re.escape(self.lx.record)} has "
+                         r"carried\b", self.page_text, re.M):
+            return False
+        return any((x.get("detail") or {}).get("role") in ("old", "new") for e in self.effects for x in e["shapes"])
+
+    def stands_cond(self, c: dict, act: R.Action) -> str | None:
+        """`[<the action>] stands a(n) <record> in <member>` as an effect's whole condition (Assignment Operation 50,
+        53): the member, else None."""
+        d = (c.get("pred") or {}).get("detail") or {}
+        if d.get("predicate") == "stands" and d.get("action") == act.name and d.get("record") == self.lx.record \
+                and self.lx.members.get(d.get("member")) == self.lx.state:
+            return d["member"]
+        return None
+
+    def handoff_action(self, act: R.Action) -> bool:
+        """An action whose rules name the old and the new record it writes (Assignment's [Reassign])."""
+        return self.handoff() and any(act.name in [a.name for a in e["acts"]] and any(
+            (x.get("detail") or {}).get("role") in ("old", "new") for x in e["shapes"]) for e in self.effects)
 
     def class_clause(self, c: dict, env: dict) -> tuple[str, str]:
         neg, t, by = self.class_exists(c)
@@ -1563,6 +1656,17 @@ class Printer:
         m = re.search(rf"^(Capability requirement \d+): The deployment MUST supply id material naming no "
                       rf"{re.escape(self.lx.record)} of the database instance\.$", self.page_text, re.M)
         acc = f"{self.seam}.read_allocated{camel(self.key)}"
+        if not m and self.handoff():
+            # `The deployment MUST supply at the seam, for each [Assign] call and each [Reassign] call, an assignment id
+            # no assignment has carried` (Assignment Capability requirement 5; unit `proof: generated checks for
+            # Assignment`)
+            m = re.search(rf"^(Capability requirement \d+): The deployment MUST supply at the seam, for each \[[\w ]+\] "
+                          rf"call(?: and each \[[\w ]+\] call)*, an? {re.escape(self.key)} no {re.escape(self.lx.record)} "
+                          r"has carried\b", self.page_text, re.M)
+            if m and acc in self.pr.names:
+                return (f"{m.group(1)}: the host supplies {'an' if self.key[:1] in 'aeiou' else 'a'} {self.key} no {self.lx.record} has carried",
+                        f"Forall (fun r : {self.rec_t} => {self.fld(self.key, 'r')} <> {acc} {self.read_var}) "
+                        f"({self.records()})")
         if not m or acc not in self.pr.names:
             raise Unstated(f"the {self.lx.record} a call records apart from the one it addresses, where no rule of the "
                            f"page has the host supply a {self.key} no {self.lx.record} carries")
@@ -1571,7 +1675,7 @@ class Printer:
 
     def role_sel(self, role: str, w: str, env: dict) -> str:
         env["reads_addressed"] = True
-        op = "=" if role == "prior" else "<>"
+        op = "=" if role in ("prior", "old") else "<>"     # Assignment's old and new (unit `proof: generated checks for Assignment`)
         return f"{self.fld(self.key, w)} {op} {self.fld(self.key, self.addressed)}"
 
     def record_props(self, objs: list[dict], w: str, env: dict, ws: str, own: list) -> list[str] | None:
@@ -1637,6 +1741,13 @@ class Printer:
                 sel = self.role_sel(d["role"], "s", env)
                 out.append(f"(exists s : {self.rec_t}, In ({rec} s) ({ws}) /\\ {sel} /\\ "
                            f"{self.fld(d['as'], w)} = Some ({self.fld(self.key, 's')}))")
+            elif s == "field" and d.get("role") == "old" and d.get("which") == "addressed" and not d.get("as") \
+                    and d.get("field") in self.lx.fields and self.handoff():
+                # `... for the old assignment's task reference` (Assignment Operation 19): the new record carries the
+                # field of the old, the one the call addresses (unit `proof: generated checks for Assignment`)
+                env["reads_addressed"] = True
+                names.append(f"old {self.lx.record}'s {d['field']}")
+                out.append(f"{self.fld(d['field'], w)} = {self.fld(d['field'], self.addressed)}")
             else:
                 return None
         return out or None
@@ -1665,6 +1776,19 @@ class Printer:
             return None
         rec = self.write_ctor("record")
         prop = " /\\ ".join(props)
+        if role == "new" and verb == "record" and self.handoff() and any(
+                o["shape"] == "lookup" and (o.get("detail") or {}).get("quant") == "one" for o in objs):
+            # `[Reassign] MUST record EXACTLY ONE active assignment for the old assignment's task reference` (Assignment
+            # Operation 19): one record written under another key than the one the call addresses, carrying them
+            # (unit `proof: generated checks for Assignment`)
+            own.insert(0, self.fresh_hyp())
+            sel = self.role_sel(role, w, env)
+            kw = f"{self.fld(self.key, 'y')}"
+            one = (f"List.length (List.filter (fun x => match x with {rec} y => negb (String.eqb ({kw}) "
+                   f"({self.fld(self.key, self.addressed)})) | _ => false end) ({ws})) = 1")
+            return ([one, f"(forall {w} : {self.rec_t}, In ({rec} {w}) ({ws}) -> {sel} -> {prop})"],
+                    f"the call writes exactly one {self.lx.record} under another key than the one it addresses, the "
+                    f"new {self.lx.record}, and it carries {self.carried(env)}")
         if role:
             own.insert(0, self.fresh_hyp())
             sel = self.role_sel(role, w, env)
@@ -1675,6 +1799,68 @@ class Printer:
                     + f", and it carries {self.carried(env)}")
         return ([f"{self.count('record', ws)} = 1", f"(forall {w} : {self.rec_t}, In ({rec} {w}) ({ws}) -> {prop})"],
                 f"the call writes exactly one {self.lx.record}, carrying {self.carried(env)}")
+
+    def handoff_effect(self, act: R.Action, verb: str, objs: list[dict], env: dict, ws: str,
+                       own: list) -> tuple[list[str], str] | None:
+        """An effect of the action that writes the old record and the new (Assignment's [Reassign]): `stamp | set the
+        new <record>'s <field> from | to <value>` (Operation 30b, 38), the record written under another key than the
+        one the call addresses carries the value; a stamp or a stand that names no role (State 7: `[Reassign] MUST
+        stamp transfer instant from the injected now`) is of the old, the record written under the key the call
+        addresses. Either way the host supplies a key no record has carried (Capability requirement 5), so the two are
+        told apart by key. None where the rule is in none of these (unit `proof: generated checks for Assignment`)."""
+        if not self.handoff_action(act) or verb not in ("stamp", "set", "give", "stand"):
+            return None
+        d0 = (objs[0].get("detail") or {}) if objs else {}
+        w, rec = "w", self.write_ctor("record")
+        if verb in ("stamp", "set", "give") and len(objs) == 2 and objs[0]["shape"] == "field" \
+                and d0.get("field") in self.lx.fields and (d0.get("role") in ("old", "new")
+                                                           or not d0.get("role") and d0.get("which") == "addressed"):
+            role = d0.get("role") or "old"
+            src = objs[1]
+            if (src.get("detail") or {}).get("constant") == "injected now":
+                v = f"{self.pr.need(f'{self.seam}.read_now')} {self.read_var}"
+            else:
+                v = self.value(src, env)
+            acc = self.fld(d0["field"], w)
+            prop = f"{acc} = {self.wrap(acc, v)}"
+            what = f"the {role} {self.lx.record}, " + ("under the key the call addresses" if role == "old" else
+                                                       "under another key than the one the call addresses") \
+                + f", carries the {d0['field']} it is given"
+        elif verb == "stand" and not self.roles(objs) and objs and (objs[-1].get("detail") or {}).get("sets") in self.lx.fields:
+            role = "old"
+            mem = objs[-1]["detail"]
+            prop = f"{self.fld(mem['sets'], w)} = ({self.member({'member': mem['member'], 'of': mem['sets']})})"
+            what = f"the old {self.lx.record}, under the key the call addresses, stands in {mem['member']}"
+        else:
+            return None
+        own.insert(0, self.fresh_hyp())
+        sel = self.role_sel(role, w, env)
+        return ([f"(exists {w} : {self.rec_t}, In ({rec} {w}) ({ws}) /\\ {sel})",
+                 f"(forall {w} : {self.rec_t}, In ({rec} {w}) ({ws}) -> {sel} -> {prop})"], what)
+
+    def stands_effect(self, mem: str, verb: str, objs: list[dict], env: dict, ws: str) -> tuple[list[str], str]:
+        """`IF [A] stands a <record> in <member> THEN [A] MUST stamp the <record>'s <field> from the injected now`
+        (Assignment Operation 50): every record the call writes standing in the member carries the clock's reading;
+        `... THEN [A] MUST append one <type> record` (Operation 53): one append for each record it writes standing in
+        the member, and as many (unit `proof: generated checks for Assignment`)."""
+        w, rec = "w", self.write_ctor("record")
+        sv = self.member({"member": mem, "of": self.lx.state})
+        ctor = sv.rsplit(" ", 1)[0]
+        stood = f"{self.fld(self.lx.state, w)} = ({sv})"
+        d0 = (objs[0].get("detail") or {}) if objs else {}
+        if verb == "stamp" and len(objs) == 2 and objs[0]["shape"] == "field" and d0.get("which") == "addressed" \
+                and d0.get("field") in self.lx.fields and (objs[1].get("detail") or {}).get("constant") == "injected now":
+            acc = self.fld(d0["field"], w)
+            v = f"{self.pr.need(f'{self.seam}.read_now')} {self.read_var}"
+            return ([f"(forall {w} : {self.rec_t}, In ({rec} {w}) ({ws}) -> {stood} -> {acc} = {self.wrap(acc, v)})"],
+                    f"every {self.lx.record} the call writes standing in {mem} carries the {d0['field']} it is given")
+        if verb == "append" and len(objs) == 1 and d0.get("record type") and not d0.get("per"):
+            n = (f"List.length (List.filter (fun x => match x with {rec} y => match {self.fld(self.lx.state, 'y')} with "
+                 f"{ctor} _ => true | _ => false end | _ => false end) ({ws}))")
+            return ([f"{self.count('append', ws)} = {n}"],
+                    f"one {d0['record type']} record for every {self.lx.record} the call writes standing in {mem}, and "
+                    "as many")
+        raise Unstated(f"{verb} under `[A] stands a {self.lx.record} in {mem}`: no form")
 
     # ---- one statement --------------------------------------------------------------------------------
     def statement(self, rule: Rule) -> Statement:
@@ -1901,8 +2087,13 @@ class Printer:
             # `IF a profile carries the actor id as the profile's owner THEN [Destroy] MUST erase ...` (Profile 6): the
             # record the call addresses stands, bound by the lookup by key
             env["reads_addressed"] = True
+        elif er["cond"] and self.stands_cond(er["cond"], act):
+            # `IF [Recall For Task] stands an assignment in recalled THEN ...` (Assignment Operation 50, 53): a condition
+            # on the call's own writes, read in the conclusion over the records it stands in the member (unit `proof:
+            # generated checks for Assignment`)
+            pass
         elif er["cond"]:
-            if "exists" in er["cond"]:
+            if "exists" in er["cond"] and not self.state_exists(er["cond"]):
                 raise Unstated("an EXISTS condition on an effect")
             for k, c in enumerate(self.conjuncts(er["cond"])):
                 own.append((f"{er['label']}: {self.cond_text(er)}" if k == 0 else "", self.clause(c, env)[0]))
@@ -1926,8 +2117,14 @@ class Printer:
         concl: list[str] = []
         what = ""
         ld0 = (objs[0].get("detail") or {}) if objs else {}
-        ce = self.cred_effect(er, act, verb, objs, env, ws, own)
-        if ce:
+        sc = self.stands_cond(er["cond"], act) if er["cond"] else None
+        he = None if sc else self.handoff_effect(act, verb, objs, env, ws, own)
+        ce = None if (sc or he) else self.cred_effect(er, act, verb, objs, env, ws, own)
+        if sc:
+            concl, what = self.stands_effect(sc, verb, objs, env, ws)
+        elif he:
+            concl, what = he
+        elif ce:
             concl, what = ce
         elif verb == "leave" and len(objs) == 1 and objs[0]["shape"] == "lookup" and ld0.get("record") == self.lx.record \
                 and ld0.get("every") and ld0.get("except") == "addressed" and ld0.get("by") == [self.key] \
@@ -1986,6 +2183,27 @@ class Printer:
             f = objs[-1]["detail"]["field"]
             concl = [some, every(f"{self.fld(f, w)} = None")]
             what = f"every {self.lx.record} the call writes carries no {f}, and it writes one at least"
+        elif verb == "leave" and len(objs) == 2 and objs[0]["shape"] == "field" and ld0.get("which") == "addressed" \
+                and ld0.get("field") in self.lx.fields and objs[1]["shape"] == "lookup" \
+                and (l1 := objs[1].get("detail") or {}).get("quant") == "none" and l1.get("record") == self.lx.record \
+                and set(l1.get("filter") or {}) == {"state"} and l1.get("carrying field") == ld0["field"] \
+                and self.lx.members.get(l1["filter"]["state"]) == self.lx.state:
+            # `[Recall] MUST leave the assignment's task reference with no active assignment` (Assignment Operation 12):
+            # every record of the member the read holds carrying the addressed record's field is written out of the
+            # member under its key, and no record the call writes carrying it stands in the member, so the read after
+            # the writes holds none. Under the page's own rule that two records of the member share no such field
+            # (Invariant 1.1), owed (unit `proof: generated checks for Assignment`)
+            st, f = l1["filter"]["state"], ld0["field"]
+            env.setdefault("owed", []).append(self.owed_state_unique(st, f))
+            env["reads_addressed"] = True
+            sv = f"({self.member({'member': st, 'of': self.lx.state})})"
+            fa = self.fld(f, self.addressed)
+            concl = [f"(forall t : {self.rec_t}, In t ({self.records()}) -> {self.fld(self.lx.state, 't')} = {sv} -> "
+                     f"{self.fld(f, 't')} = {fa} -> exists {w} : {self.rec_t}, In ({rec} {w}) ({ws}) /\\ "
+                     f"{self.fld(self.key, w)} = {self.fld(self.key, 't')} /\\ {self.fld(self.lx.state, w)} <> {sv})",
+                     every(f"{self.fld(f, w)} = {fa} -> {self.fld(self.lx.state, w)} <> {sv}")]
+            what = (f"every {st} {self.lx.record} the read holds carrying the {f} of the {self.lx.record} the call "
+                    f"addresses is written under its key out of {st}, and none the call writes carrying it stands in {st}")
         elif verb in ("stand", "leave"):
             mem = objs[-1]["detail"]
             sf = mem.get("sets")
@@ -2161,6 +2379,10 @@ class Printer:
             hyps += self.bind()
             bound = True
         rows = list(env.get("rows", {}).values())
+        # a hypothesis owed by the atom's invariants (Assignment Operation 12 under Invariant 1.1: unit `proof:
+        # generated checks for Assignment`), first, as emit takes it
+        owed = env.get("owed", [])
+        hyps = [(f"owed by the atom's invariants: {self.owed_defs[n][0]}", f"{n} rt {self.read_var}") for n in owed] + hyps
         seen, hs = set(), []
         for why, h in hyps + own + [(w_, h_) for _, _, w_, h_ in rows]:
             if h in seen:
@@ -2185,7 +2407,7 @@ class Printer:
         lines.append(f"      (* {er['label']}: {what} *)")
         lines.append("      " + " /\\\n      ".join(concl) + ".")
         return Statement(er["label"] + ("" if len(er["acts"]) == 1 else f" [{act.name}]"), name, "\n".join(lines),
-                         act.name, verb, [h for _, h in hs] + concl)
+                         act.name, verb, [h for _, h in hs] + concl, [], list(owed))
 
     def row_effect(self, verb: str, objs: list[dict], env: dict, ws: str) -> tuple[list[str], str]:
         """An effect on a field of the <owner>'s row for one <noun>. Replace (give, stamp) the field of the row of a
@@ -2479,6 +2701,28 @@ class Printer:
             # Session`)
             concl = [f"{acc} out = ({nest[0]} ({nest[1]} tt))"]
             what = f"the call answers {nest[0].rsplit('_', 1)[1].lower()}, carrying {objs[0]['detail']['member']}"
+        elif len(objs) == 1 and objs[0]["shape"] == "lookup" and (od1 := objs[0].get("detail") or {}).get("for") \
+                and od1.get("record") == self.lx.record and not od1.get("quant") \
+                and set(od1.get("filter") or {}) == {"state", "carrying"} \
+                and self.lx.members.get(od1["filter"]["state"]) == self.lx.state \
+                and (od1["filter"]["carrying"].get("detail") or {}).get("field") in self.lx.fields \
+                and (ctor := next((c for c in self.pr.ctors.get(atype, []) if self.pr.ctor_arg.get(c) == self.rec_t), None)):
+            # `[Active For] MUST answer the active assignment for the task reference` (Assignment Operation 25): any
+            # record the read holds in the member carrying the input as the field is the one answered. The printed
+            # lookup answers the first it finds; the two differ only where two such records stand, which the page's
+            # own rule forbids (Invariant 1.1), so the statement takes it as owed (unit `proof: generated checks for
+            # Assignment`)
+            st, cv = od1["filter"]["state"], od1["filter"]["carrying"]
+            cf = cv["detail"]["field"]
+            env.setdefault("owed", []).append(self.owed_state_unique(st, cf))
+            env.setdefault("binders", []).append(f"(o : {self.rec_t})")
+            env["any_bound"] = True
+            hyps = list(hyps) + [(f"any {st} {self.lx.record} the read holds carrying the {cf} the call carries",
+                                  f"In o ({self.records()})"),
+                                 ("", f"{self.fld(self.lx.state, 'o')} = ({self.member({'member': st, 'of': self.lx.state})})"),
+                                 ("", f"{self.fld(cf, 'o')} = {self.value(cv, env)}")]
+            concl = [f"{acc} out = ({ctor} o)"]
+            what = f"the call answers {ctor.rsplit('_', 1)[1].lower()}, carrying that {self.lx.record}"
         else:
             raise Unstated(f"an answer of {', '.join(o.get('text', '') for o in objs)!r}")
         if env.get("reads_addressed") and not bound and not env.get("any_bound") and not self.guards_of(act) \
@@ -2516,6 +2760,20 @@ class Printer:
             if self.pair_fields(pc["pred"]["detail"], env) is None:
                 raise Unstated(f"an answer where no {wd['none'].get('record')} matches the {wd['matches']}, in no pair form")
             hyps.append((f"{er['label']}: {pc['pred']['text']}", self.clause(pc, env)[0]))
+        elif wd.get("none") and not wd.get("matches") and (wd["none"].get("record") == self.lx.record) \
+                and set(wd["none"].get("filter") or {}) == {"state", "carrying"} and wd["none"].get("for"):
+            # `[Active For] MUST answer none for a task reference with no active assignment, a blank one included`
+            # (Assignment Operation 26): where the read holds no record of the member carrying the input as the field.
+            # Before, the condition was dropped and the rule printed as an answer to every call, true of no code that
+            # answers two ways (unit `proof: generated checks for Assignment`)
+            filt = wd["none"]["filter"]
+            c = {"exists": [{"shape": "lookup", "text": f"no {filt['state']} {self.lx.record}",
+                             "detail": {"record": self.lx.record, "filter": {"state": filt["state"]}, "quant": "none"}},
+                            filt["carrying"]]}
+            if not self.state_exists(c):
+                raise Unstated(f"an answer where no {filt['state']} {self.lx.record} carries {filt['carrying'].get('text')!r}")
+            hyps.append((f"{er['label']}: no {filt['state']} {self.lx.record} the read holds carries the "
+                         f"{(filt['carrying'].get('detail') or {}).get('field')} the call carries", self.clause(c, env)[0]))
         return self.emit(er, act, fn, params, bound, hyps, concl, what, "admitted", env=env)
 
     def that_answer(self, er: dict, act: R.Action, fn: str, params, env: dict, hyps, bound: bool, objs, acc: str) -> Statement:
@@ -2667,6 +2925,32 @@ class Printer:
             own.append((f"{er['label']}: the {od['unmatched']} matches no {self.lx.record} the read holds",
                         f"(forall e : {self.rec_t}, In e ({self.records()}) -> {self.rt(u + 'Matches')} rt {u} e = false)"))
             concl, what = [f"{ans} = nil"], "the call answers an empty sequence"
+        elif o0.get("shape") == "lookup" and od.get("record") == self.lx.record and od.get("quant") == "every" \
+                and set(od.get("filter") or {}) == {"carrying"} and not c0 \
+                and ((od["filter"]["carrying"].get("detail") or {}).get("field") in self.lx.fields):
+            # `[History For] MUST answer EVERY assignment carrying the task reference, none for a blank one` (Assignment
+            # Operation 27): membership both ways; a blank one is answered no record where the read holds none carrying
+            # it, which [Assign] refuses to record (Operation 4), and the printed filter compares the value as given
+            # (unit `proof: generated checks for Assignment`)
+            cv = od["filter"]["carrying"]
+            cf = cv["detail"]["field"]
+            p_ = f"{self.fld(cf, 't')} = {self.value(cv, env)}"
+            concl = [f"(forall t : {self.rec_t}, In t ({self.records()}) -> {p_} -> In t {ans})",
+                     f"(forall t : {self.rec_t}, In t {ans} -> In t ({self.records()}) /\\ {p_})"]
+            what = (f"the {self.lx.records} answered are those the read holds carrying the {cf} the call carries, every "
+                    "one" + (f", a blank one included as any other value" if od.get("included") else ""))
+        elif o0.get("shape") == "order" and len(od.get("by") or []) == 1 and od["by"][0] in self.lx.fields \
+                and od.get("ascending") and "instant" in od["by"][0] and not c0 \
+                and not self.optional(od["by"][0]):
+            # `[History For] MUST order the answer by assignment instant, earliest first` (Assignment Operation 28): no
+            # record answered before another with an earlier instant, in the runtime's instant keys and Hydra's lt
+            # (Execution Contract Logic confinement 10); the tie is Operation 28a's (unit `proof: generated checks for
+            # Assignment`)
+            key = self.rt("instantKey")
+            ia_, ib_ = f"({key} rt ({self.fld(od['by'][0], 'a')}))", f"({key} rt ({self.fld(od['by'][0], 'b')}))"
+            concl = [f"(forall (before rest : list {self.rec_t}) (a : {self.rec_t}), {ans} = before ++ a :: rest -> "
+                     f"forall b : {self.rec_t}, In b rest -> hydra.core.lib.ordering.lt {ib_} {ia_} = false)"]
+            what = f"no {self.lx.record} answered comes before one with an earlier {od['by'][0]}"
         else:
             raise Unstated(f"an answer of {', '.join(o.get('text', '') for o in objs)!r}")
         return self.emit(er, act, fn, params, False, list(hyps) + own, concl, what, "admitted", env=env)
@@ -2976,6 +3260,15 @@ class Printer:
             return f"{c['left'].get('text', '')} {(R_CMP | {'Exceeds': 'EXCEEDS'})[c['cmp']]} {c['right'].get('text', '')}"
         return ""
 
+    def ordering_require(self, texts) -> list[str]:
+        """Hydra's order, loaded where a statement compares by it and the printed service loads it not (Assignment's
+        service compares no instants: Operation 28, Invariant 8.1, 8.2; unit `proof: generated checks for
+        Assignment`)."""
+        if any("hydra.core.lib.ordering." in t for t in texts) \
+                and "hydra.core.lib.ordering" not in self.pr.text[f"{self.atom}_service"].split("\n(* Module dependencies *)\n", 1)[-1].split("\n", 1)[0]:
+            return ["Require hydra.core.lib.ordering.   (* Hydra's order, which the printed service does not load *)"]
+        return []
+
     def run(self) -> tuple[list[Statement], list[dict]]:
         out, unstated = [], []
         for r in self.rules:
@@ -3003,6 +3296,7 @@ class Printer:
                 f"Require Import {self.ns} {self.seam} {self.svc}."]
         if any(s.laws for s in stmts):
             head.append("Require Import host_laws.")      # what the host owes, each law with its rule (host_laws.v)
+        head += self.ordering_require(s.text for s in stmts)
         head.append("")
         owed: list[str] = []
         for s in stmts:
@@ -3319,6 +3613,18 @@ class Invariants:
         # (Invariant 11.1), as Operation 33's statement owes it
         if (m := re.fullmatch(rf"Two {recs} MUST NOT share an? ([\w ]+)\.", text)) and m.group(1) in lx.fields:
             return self.unique(lab, text, m.group(1), [])
+        # added by `proof: generated checks for Assignment`: `Two <member> <records> MUST NOT share a <field>` (Invariant
+        # 1.1), no two records of the read in that member carry one <field>, as Operation 12's and 25's statements owe it
+        if (m := re.fullmatch(rf"Two (\w+) {recs} MUST NOT share an? ([\w ]+)\.", text)) \
+                and lx.members.get(m.group(1)) == lx.state and m.group(2) in lx.fields:
+            name = pr.owed_state_unique(m.group(1), m.group(2))
+            if name in owed_names:
+                self.read_from_answers.add(name)
+            else:
+                lab_, d_ = pr.owed_defs[name]
+                self.defs[name] = (lab_, d_.replace(" Owed by the atom's invariants: a later form proves that every "
+                                                    "action keeps it.", ""))
+            return name
         if m := re.fullmatch(rf"The ([\w ]+?) MUST NOT hold two {recs} over one ([\w ]+?)(?: \([^)]*\))?\.", text):
             st = re.search(rf"\bwhose {re.escape(lx.state or '')} EQUALS (\w+)\b", lx.terms.get(m.group(1), ""))
             fs = re.findall(r"\bone ([a-z][a-z ]*?)(?= with |, each\b| \(|$)", lx.terms.get(m.group(2), ""))
@@ -3484,6 +3790,8 @@ class Invariants:
                 f"Require Import {pr.ns} {pr.seam} {pr.svc}."]
         if self.read_from_answers:
             head.append(f"Require Import {pr.atom}_answer_statements.   (* the invariants the answers take as owed *)")
+        head += pr.ordering_require([d for n, (_, d) in self.defs.items() if any(f" {n} rt " in s.text for s in stmts)]
+                                    + [s.text for s in stmts])
         head += ["", self.store_text()]
         used = []
         for n, (lab, d) in self.defs.items():

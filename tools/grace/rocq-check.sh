@@ -5,8 +5,8 @@
 # Reopen`; Ordering by `proof: generated checks for Ordering`, Permissions by `proof: generated checks for
 # Permissions`, Session by `proof: generated checks for Session`, Actor Identity by `proof: generated checks for Actor
 # Identity`, Profile by `proof: generated checks for Profile`, Credential by `proof: generated checks for
-# Credential`, Notification by `proof: generated checks for Notification`). Nothing printed is edited, and the run stops
-# at the first difference or refusal.
+# Credential`, Notification by `proof: generated checks for Notification`, Assignment by `proof: generated checks for
+# Assignment`). Nothing printed is edited, and the run stops at the first difference or refusal.
 #
 #   tools/grace/rocq-check.sh <hydra> <run dir> [<work dir>] [<atom>...]
 #
@@ -16,7 +16,7 @@
 #            coder generated beside it (hydra/coq/*), and which holds tsx; the driver (hydra-gen-head.ts.txt,
 #            its `coq` target) is copied in for the run and taken out after.
 # <work dir> where the JSON, the printed files and the compile tree go (default: a fresh temporary folder).
-# <atom>     task, list, event-log, ordering, permissions, session, actor-identity, profile, credential or notification, or all ten (the default): the atoms whose proof folders,
+# <atom>     task, list, event-log, ordering, permissions, session, actor-identity, profile, credential, notification or assignment, or all eleven (the default): the atoms whose proof folders,
 #            demos/todo/<atom>/proof, are checked.
 # Stand <hydra> and <run dir> up with tools/grace/hydra-run.sh (the recipe, so the run folder cannot be lost again).
 #
@@ -34,7 +34,7 @@ set -euo pipefail
 START=$SECONDS
 HERE=$(cd "$(dirname "$0")" && pwd); ROOT=$(cd "$HERE/../.." && pwd)
 HYDRA=$(cd "$1" && pwd); RUN=$(cd "$2" && pwd); WORK=${3:-$(mktemp -d)}; mkdir -p "$WORK"; WORK=$(cd "$WORK" && pwd)
-shift $(( $# < 3 ? $# : 3 )); ATOMS=${*:-task list event-log ordering permissions session actor-identity profile credential notification}
+shift $(( $# < 3 ? $# : 3 )); ATOMS=${*:-task list event-log ordering permissions session actor-identity profile credential notification assignment}
 DEMO=$ROOT/demos/todo; SHARED=$DEMO/task/proof; KJSON=$HYDRA/dist/json/hydra-kernel/src/main/json
 rm -rf "$WORK/kjson" "$WORK/tree"; mkdir -p "$WORK/kjson/hydra/core"
 DRIVER=$RUN/.rocq-check-gen.ts; cp "$HERE/hydra-gen-head.ts.txt" "$DRIVER"; trap 'rm -f "$DRIVER"' EXIT

@@ -25,7 +25,11 @@ seam's own records, what every record in one state carries and the record its fi
 tenth (unit `proof: generated checks for Notification`: a refusal of the page's own that only the runner answers, a
 label with a letter, a stamp the resolver names per action, record per successful call, the stored record answered, a
 list of keys and an empty one under a condition, no key of a record in some states answered, what a record carrying a
-field stands in, exactly one of a set of fields, and an instant rule closing on a citation).
+field stands in, exactly one of a set of fields, and an instant rule closing on a citation); and Assignment, the
+eleventh (unit `proof: generated checks for Assignment`: a record of one member EXISTS for an input, the old record a
+call writes and the new, under the host's fresh key, the stand and stamp a call names under its own writes, the one
+record of a member carrying a field, owed, a list of the records carrying an input and its order, and two records of a
+member that share no field).
 
     python3 tools/grace/test_rocq_statements.py
 """
@@ -795,6 +799,81 @@ def main() -> int:
            np_.module(nans, RS.ANSWER) == (nproof / "notification_answer_statements.v").read_text(),
            np_.module(nnots, RS.FRAME) == (nproof / "notification_frame_statements.v").read_text(),
            nmod == (nproof / "notification_invariant_statements.v").read_text()) == (True,) * 5, "differs")
+
+    # Assignment, the eleventh (unit `proof: generated checks for Assignment`): Operation 6's EXISTS of an active
+    # assignment for the task reference, a refusal and Assign's guard; the old and the new [Reassign] writes (State 7,
+    # Operation 18, 19, 30b, 38) under Capability requirement 5; Operation 50 and 53 under the call's own stand;
+    # Operation 12 and 25 under Invariant 1.1 owed; Operation 26's condition kept; Operation 27's list and 28's order
+    apage = ROOT / "library" / "atoms" / "assignment.idd"
+    aproof = ROOT / "demos" / "todo" / "assignment" / "proof"
+    ap_ = RS.Printer(apage, pretest(apage), aproof / "printed")
+    ast_, aun = ap_.run()
+    aeff, aeff_un = ap_.run_effects()
+    aans, aans_un = ap_.run_form(ap_.answers, ap_.answer_statement)
+    anots, anots_un = ap_.run_form(ap_.nots, ap_.frame_statement)
+    ainv = RS.Invariants(ap_)
+    akept, akept_un = ainv.run({n for s in aans for n in s.owed})
+    atext = {s.name: s.text for s in ast_ + aeff + aans + anots}
+    check("Assignment: 10 refusals, 17 effects, 8 answers, 4 frames, 16 invariants kept",
+          (len(ast_), len(aeff), len(aans), len(anots), len(akept)) == (10, 17, 8, 4, 16)
+          and not (aeff_un or aans_un or anots_un),
+          (len(ast_), len(aeff), len(aans), len(anots), len(akept), aeff_un + aans_un + anots_un))
+    check("Assignment: the runner's storage-failure unstated; Operation 6's active assignment for the task reference",
+          [u["label"] for u in aun] == ["Operation 7", "Operation 13", "Operation 22"]
+          and "(exists o : grace.assignment.Assignment, In o (grace.assignment_seam.read_assignments reads) /\\ "
+              "grace.assignment.assignment_status o = (grace.assignment.AssignmentState_Active tt) /\\ "
+              "grace.assignment.assignment_taskRef o = taskRef) ->" in atext["operation_6"]
+          and "(* not Operation 6: an active assignment EXISTS for the task reference *)\n    ~ (exists o" in atext["operation_1"],
+          aun)
+    fresh = ("Forall (fun r : grace.assignment.Assignment => grace.assignment.assignment_assignmentId r <> "
+             "grace.assignment_seam.read_allocatedAssignmentId reads) (grace.assignment_seam.read_assignments reads) ->")
+    old_ = "grace.assignment.assignment_assignmentId w = grace.assignment.assignment_assignmentId assignment ->"
+    new_ = "grace.assignment.assignment_assignmentId w <> grace.assignment.assignment_assignmentId assignment ->"
+    check("Assignment: [Reassign]'s old and new, told apart by key under Capability requirement 5",
+          all(fresh in atext[n] for n in ("state_7", "operation_18", "operation_19", "operation_30b", "operation_38"))
+          and f"{old_} grace.assignment.assignment_transferredAt w = Some (grace.assignment_seam.read_now reads))" in atext["state_7"]
+          and f"{old_} grace.assignment.assignment_status w = (grace.assignment.AssignmentState_Transferred tt))" in atext["operation_18"]
+          and f"{new_} grace.assignment.assignment_status w = (grace.assignment.AssignmentState_Active tt) /\\ "
+              "grace.assignment.assignment_taskRef w = grace.assignment.assignment_taskRef assignment)" in atext["operation_19"]
+          and "negb (String.eqb (grace.assignment.assignment_assignmentId y) (grace.assignment.assignment_assignmentId "
+              "assignment)) | _ => false end) (grace.assignment_seam.reassignOutcome_writes out)) = 1" in atext["operation_19"]
+          and f"{new_} grace.assignment.assignment_assignedAt w = grace.assignment_seam.read_now reads)" in atext["operation_30b"]
+          and f"{new_} grace.assignment.assignment_assigneeRef w = newAssigneeRef)" in atext["operation_38"]
+          and fresh not in atext["state_6"], atext["state_7"][-600:])
+    check("Assignment: Operation 50 and 53 over the records the call stands in recalled",
+          "grace.assignment.assignment_status w = (grace.assignment.AssignmentState_Recalled tt) -> "
+          "grace.assignment.assignment_recalledAt w = Some (grace.assignment_seam.read_now reads))." in atext["operation_50"]
+          and "match grace.assignment.assignment_status y with grace.assignment.AssignmentState_Recalled _ => true | _ => "
+              "false end" in atext["operation_53"], atext["operation_53"][-500:])
+    check("Assignment: Operation 12 and 25 under Invariant 1.1 owed; Operation 26 where no active one carries it",
+          "invariant_1_1 rt reads ->" in atext["operation_12"] and "invariant_1_1 rt reads ->" in atext["operation_25"]
+          and "grace.assignment_seam.activeForOutcome_answer out = (grace.assignment_seam.ActiveForAnswer_Assignment o)."
+              in atext["operation_25"]
+          and "~ (exists o : grace.assignment.Assignment, In o (grace.assignment_seam.read_assignments reads) /\\ "
+              "grace.assignment.assignment_status o = (grace.assignment.AssignmentState_Active tt) /\\ "
+              "grace.assignment.assignment_taskRef o = taskRef) ->" in atext["operation_26"]
+          and "forall a b : grace.assignment.Assignment, In a (grace.assignment_seam.read_assignments reads) -> In b "
+              "(grace.assignment_seam.read_assignments reads) -> grace.assignment.assignment_status a = "
+              "(grace.assignment.AssignmentState_Active tt) ->" in ap_.owed_defs["invariant_1_1"][1], atext["operation_26"])
+    check("Assignment: History For's records both ways and their order; 28a left in another form",
+          "In t (grace.assignment_seam.historyForOutcome_answer out) -> In t (grace.assignment_seam.read_assignments "
+          "reads) /\\ grace.assignment.assignment_taskRef t = taskRef)" in atext["operation_27"]
+          and "hydra.core.lib.ordering.lt (grace.assignment_seam.runtime_instantKey rt (grace.assignment.assignment_assignedAt "
+              "b)) (grace.assignment_seam.runtime_instantKey rt (grace.assignment.assignment_assignedAt a)) = false)"
+              in atext["operation_28"]
+          and [o["label"] for o in ap_.others] == ["Operation 28a"], ap_.others)
+    amod = ainv.module(akept)
+    check("Assignment: Invariant 1.1 read from the answers, kept by every writer; Hydra's order loaded",
+          "Require Import assignment_answer_statements." in amod and "Definition invariant_1_1_kept_by_reassign" in amod
+          and "Require hydra.core.lib.ordering." in amod
+          and "Require hydra.core.lib.ordering." in ap_.module(aans, RS.ANSWER)
+          and "Require hydra.core.lib.ordering." not in ap_.module(aeff, RS.EFFECT), amod[:800])
+    check("Assignment: the proof folder's five modules print again",
+          (ap_.module(ast_) == (aproof / "assignment_statements.v").read_text(),
+           ap_.module(aeff, RS.EFFECT) == (aproof / "assignment_effect_statements.v").read_text(),
+           ap_.module(aans, RS.ANSWER) == (aproof / "assignment_answer_statements.v").read_text(),
+           ap_.module(anots, RS.FRAME) == (aproof / "assignment_frame_statements.v").read_text(),
+           amod == (aproof / "assignment_invariant_statements.v").read_text()) == (True,) * 5, "differs")
 
     print(f"{len(problems)} problem(s)")
     for p in problems:

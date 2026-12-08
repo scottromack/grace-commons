@@ -24,7 +24,11 @@ for Credential`), whose credential [Rotate] replaces by a successor, and states 
 table, for each twin the time model can carry. It reads Notification's page (unit `proof: generated checks for
 Notification`), whose notification a terminal transition ends in delivered, failed or expired, and states its
 thirty-six rules over time with [Create], [Deliver], [Fail] and [Expire] as steps, each stamp read off one clock, and a
-plant, from Notification's own table, for each twin the time model can carry. Running the models is Alloy's
+plant, from Notification's own table, for each twin the time model can carry. It reads Assignment's page (unit `proof:
+generated checks for Assignment`), whose assignment a recall ends or a [Reassign] hands on to a new one it records in the
+same step, and states its thirty-two rules over time with [Assign], [Recall], [Recall For Task] and [Reassign] as steps,
+the call each step made kept for the rules over the calls made, and a plant, from Assignment's own table, for each of its
+twelve twins. Running the models is Alloy's
 (demos/todo/task/proof/alloy-time/REPORT.md; for List and Event Log, run-alloy-time.sh in each one's
 demos/todo/<atom>/proof/checks, and each unit's commit);
 no Java runs here.
@@ -661,6 +665,63 @@ class NotificationTimeModel(unittest.TestCase):
             AT.Printer(CREDENTIAL).build("stray-timestamps", 6, 3)
         with self.assertRaises(SystemExit):
             AT.Printer(NOTIFICATION).build("id-reused", 6, 3)
+
+
+ASSIGNMENT = ROOT / "library/atoms/assignment.idd"
+
+
+class AssignmentTimeModel(unittest.TestCase):
+    """Added by `proof: generated checks for Assignment`: build_handoff, a record ended by a recall or handed on by a
+    call that records its successor in the same step, the call each step made kept for the rules over the calls made,
+    and a plant table of the page's own."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.p = AT.Printer(ASSIGNMENT)
+        cls.model = cls.p.build(None, 6, 3)
+        cls.against = plants_of(ASSIGNMENT)
+        cls.plants = {plant: AT.Printer(ASSIGNMENT).build(plant, 6, 3) for plant in cls.against}
+
+    def test_states_every_rule_over_time_it_has_a_form_for(self):
+        stated = [s.split(":")[0] for s in self.p.report["stated"]]
+        self.assertEqual(stated, ["Identity 2", "Identity 6", "Identity 7", "State 1", "State 2", "State 3", "State 4",
+                                  "State 5", "State 6", "State 7", "State 13", "State 14", "State 15", "Operation 1",
+                                  "Operation 2", "Operation 50", "Operation 30b", "Invariant 1.1", "Invariant 5.1",
+                                  "Invariant 6.1", "Invariant 7.2", "Invariant 8.1", "Invariant 8.2", "Invariant 8.3",
+                                  "Invariant 9.1", "Invariant 9.2", "Invariant 2.1", "Invariant 3.2", "Invariant 4.1",
+                                  "Invariant 4.2", "Invariant 10.1", "Capability requirement 5"])
+        self.assertEqual(self.p.report["unstated"], [])
+        self.assertEqual(self.p.report["fields left free"], [])
+
+    def test_the_steps(self):
+        self.assertIn("one sig Active, Recalled, Transferred extends Status {}", self.model)
+        self.assertIn("var status: set Status,", self.model)
+        self.assertIn("(no q: Assignments | q.status = Active and q.task_reference = in_task_ref) and", self.model)
+        self.assertIn("pred reassign[k: AssignmentId, in_new_assignee_ref: AssigneeReference] {\n  some p: Assignments, "
+                      "r: Assignment - Assignments, n: AssignmentId - Allocated |", self.model)
+        self.assertIn("r.task_reference' = p.task_reference and", self.model)
+        self.assertIn("pred recall_for_task[in_task_reference: TaskReference] {", self.model)
+        self.assertIn("Step.did' = ReassignStep", self.model)
+        self.assertNotIn("pred active_for", self.model)
+        self.assertNotIn("pred history_for", self.model)
+
+    def test_each_plant_breaks_its_rule(self):
+        self.assertEqual(len(self.against), 12)
+        self.assertEqual({p: self.against[p] for p in ("assignee-copied", "id-minted", "state-added", "buggy")},
+                         {"assignee-copied": "Invariant 9.1", "id-minted": "Identity 2", "state-added": "State 1",
+                          "buggy": "Invariant 1.1"})
+        for plant, rule in self.against.items():
+            m = self.plants[plant]
+            self.assertIn(f"PLANTED FAULT: {plant} (against {rule}", m)
+            self.assertNotEqual(m.split("\n", 5)[5], self.model.split("\n", 4)[4], plant)
+        self.assertIn("pred reassign_add[", self.plants["buggy"])
+        self.assertIn("pred reassign_retire[", self.plants["buggy"])
+
+    def test_the_plant_table_is_the_pages_own(self):
+        with self.assertRaises(SystemExit):
+            AT.Printer(ASSIGNMENT).build("stray-timestamps", 6, 3)
+        with self.assertRaises(SystemExit):
+            AT.Printer(NOTIFICATION).build("old-left-active", 6, 3)
 
 
 if __name__ == "__main__":
