@@ -2799,8 +2799,16 @@ def resolve_app_rule(label: str, tree, lx: AppLexicon, done: dict) -> dict:
     # answers`
     if acts and v == "answer" and modal == "Must" and ow[:1] and ow[0].startswith("`") and "where" in ow:
         refusal = ow[0].strip("`")
-        tail = ["after", "the", "refusal", "a", "malformed", "input", "of", "the", "call", "answers"]
-        after = ow[-len(tail):] == tail and ow[-len(tail) - 1] == ","
+        # `..., after the refusal a malformed input of the call answers`, or `... a malformed input or a blank id of
+        # the call answers` (Execution Contract Refusal 3 as amended at d6ec8843: a blank id an atom refuses answers
+        # ahead of the key check; Shared Todo Final Critique 26, Todo's port of it)
+        tail, after = [], ""
+        for words in ("after the refusal a malformed input or a blank id of the call answers",
+                      "after the refusal a malformed input of the call answers"):
+            tw = words.split()
+            if ow[-len(tw):] == tw and ow[-len(tw) - 1] == ",":
+                tail, after = tw, " ".join(tw[1:])
+                break
         body = ow[2:len(ow) - len(tail) - 1] if after else ow[2:]
         if refusal not in {r for alx in lx.atoms.values() for a in alx.actions.values() for r in a.refuses}:
             raise Stop(ow[0], f"answer: {refusal!r} is no refusal any atom of the app answers")
@@ -2829,7 +2837,7 @@ def resolve_app_rule(label: str, tree, lx: AppLexicon, done: dict) -> dict:
         else:
             raise Stop(" ".join(body), "answer ... where: neither an atom call nor `the <record> <check>'s read answers is a <state> <record>`")
         return {"form": "refuse where", "actions": acts, "refusal": refusal, "where": where,
-                **({"after": "the refusal a malformed input of the call answers"} if after else {})}
+                **({"after": after} if after else {})}
     # a read's answer as a join: which records, none outside them, their order, what each carries
     if acts and v == "answer" and not cond and (r := resolve_app_read(acts, modal, ow, lx, done)):
         return r
