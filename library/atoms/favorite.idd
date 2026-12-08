@@ -249,14 +249,15 @@ Operation 14: [Look Up] MUST answer marked ONLY IF a marked favorite EXISTS for 
 Operation 15: [Look Up] MUST NOT write.
 Operation 22: IF the person reference is malformed OR the person reference EQUALS blank OR the person reference EXCEEDS the string cap THEN [Look Up] MUST answer unmarked (Execution Contract Query 5).
 Operation 23: IF the item reference is malformed OR the item reference EQUALS blank OR the item reference EXCEEDS the string cap THEN [Look Up] MUST answer unmarked (Execution Contract Query 5).
+Operation 26: IF a marked favorite EXISTS for the pair THEN [Look Up] MUST answer marked.
 ```
 
 The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the favorites |
 |---|---|---|---|
-| [Look Up] | a marked favorite for the pair | marked | none (Operation 14, Operation 15) |
-| [Look Up] | an unmarked favorite, or none, for the pair | unmarked | none (Operation 13, Operation 15) |
+| [Look Up] | a marked favorite for the pair | marked | none (Operation 26, Operation 15) |
+| [Look Up] | an unmarked favorite, or none, for the pair | unmarked | none (Operation 13, Operation 14, Operation 15) |
 | [Look Up] | a person reference or an item reference blank, over the string cap, or not a string | unmarked | none (Operation 22, Operation 23) |
 
 - `look_up("", "kettle-blue")` — answers unmarked: the reference is blank, and no favorite carries a blank reference (Operation 22).
@@ -279,13 +280,15 @@ Operation 18: [List] MUST answer an empty list for a person reference no marked 
 Operation 19: [List] MUST NOT write.
 Operation 24: IF the person reference is malformed OR the person reference EQUALS blank OR the person reference EXCEEDS the string cap THEN [List] MUST answer an empty list (Execution Contract Query 5).
 Operation 25: [List] MUST answer favorites by first marked instant, earliest first, then by item reference (Execution Contract Read 5, Execution Contract Logic confinement 10).
+Operation 27: [List] MUST NOT answer an unmarked favorite.
+Operation 28: [List] MUST NOT answer a favorite carrying another person reference.
 ```
 
 The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the favorites |
 |---|---|---|---|
-| [List] | the person keeps marked favorites | each one's item reference and first marked instant, earliest first, then by item reference | none (Operation 16, Operation 17, Operation 19, Operation 25) |
+| [List] | the person keeps marked favorites | each one's item reference and first marked instant, earliest first, then by item reference | none (Operation 16, Operation 17, Operation 19, Operation 25, Operation 27, Operation 28) |
 | [List] | the person keeps none, or the person reference is blank, over the string cap, or not a string | an empty list | none (Operation 18, Operation 24) |
 
 ## What is and what should never be (Invariants)
@@ -453,7 +456,7 @@ Term cited: malformed, actor id: Shared vocabulary.
 
 ## Status
 
-`done — 2026-11-17` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -461,9 +464,11 @@ Term cited: malformed, actor id: Shared vocabulary.
 </summary>
 
 ```
-status: done — 2026-11-17
-formal: verified — favorite.als + 7 twins (the static data model: State 1 and 2, Identity 3 and 5, Operation 3, 4 and 5, Invariant 1.1 checked on every version a sequence of admitted calls leaves, Identity 1 caught by the Invariant 1.1 check, Identity 2 and 4 by the Operation 3 check); favorite.tla + 24 twins (across steps: State 3, Invariant 2.1 through 2.3, Operation 1 through 3 and 6 through 25, the other half of Operation 14 and 16 read from the terms Look Up and List); on the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), neither vetoed, 2026-11-14
-last gate: 2026-11-28 — Final Critique 8, a delta round, frozen at 6fc0bc44 — foundational count 0, clean
+status: doing
+formal: verified — favorite.als + 7 twins (the static data model: State 1 and 2, Identity 3 and 5, Operation 3, 4 and 5, Invariant 1.1 checked on every version a sequence of admitted calls leaves, Identity 1 caught by the Invariant 1.1 check, Identity 2 and 4 by the Operation 3 check); favorite.tla + 24 twins (across steps: State 3, Invariant 2.1 through 2.3, Operation 1 through 3 and 6 through 25, Operation 26 checked as LookUpTerm_MarkedAnswersMarked, read from the term Look Up before Final Critique 9 wrote it as a rule, and Operation 27 and 28 checked as ListTerm_OnlyThePersonsMarked, read from the term List before Final Critique 9 wrote them as rules); on the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), neither vetoed, 2026-11-14
+last gate: 2026-12-08 — Final Critique 9, a delta round, frozen at ae9506ee — foundational count 2, not clean
+foundational: 2026-12-08 — Final Critique 9 — no rule obliged [Look Up] to answer marked for a marked favorite (Operation 14 an ONLY IF); Operation 26
+foundational: 2026-12-08 — Final Critique 9 — no rule kept unmarked favorites and other persons' favorites out of [List]'s answer (Operation 16 a floor); Operation 27 and 28
 
 retired labels: 0
 open: none
