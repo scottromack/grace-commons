@@ -8,7 +8,9 @@ seam supplies, the byte layer, a row kept per stream, the answer's arms, a refus
 host's laws and the hypotheses an atom's invariants owe (unit `proof: what the host owes is stated; Read's rules; Task
 with Reopen`); and the invariant form, each invariant kept by each action that writes (unit `proof: the invariants are
 kept by every action`); and Ordering, the fourth (unit `proof: generated checks for Ordering`: a key of two fields, a run
-of places, a whole-number input, a take out carrying the record).
+of places, a whole-number input, a take out carrying the record); and Permissions, the fifth (unit `proof: generated
+checks for Permissions`: a match against the call's pair, `a string input`, ONLY IF, the seam's guard beside the page's,
+an answer under OR, a pair held once).
 
     python3 tools/grace/test_rocq_statements.py
 """
@@ -417,6 +419,63 @@ def main() -> int:
            op.module(oans, RS.ANSWER) == (oproof / "ordering_answer_statements.v").read_text(),
            op.module(onots, RS.FRAME) == (oproof / "ordering_frame_statements.v").read_text(),
            omod == (oproof / "ordering_invariant_statements.v").read_text()) == (True,) * 5, "differs")
+
+    # Permissions, the fifth (unit `proof: generated checks for Permissions`): a match of an active record against the
+    # call's pair (Term pair, Term matches), `a string input` read over each string input, an answer ONLY IF and one
+    # for a pair nothing matches (before, both printed as an answer to every call), the seam's malformed guard beside
+    # the page's blank and cap rules, an answer under OR, the record written carrying the pair, and the page's rule
+    # that a pair is held once owed by Operation 33 and kept by both writers
+    ppage = ROOT / "library" / "atoms" / "permissions.idd"
+    pproof = ROOT / "demos" / "todo" / "permissions" / "proof"
+    pp = RS.Printer(ppage, pretest(ppage), pproof / "printed")
+    pst, pun = pp.run()
+    peff, peff_un = pp.run_effects()
+    pans, pans_un = pp.run_form(pp.answers, pp.answer_statement)
+    pnots, _ = pp.run_form(pp.nots, pp.frame_statement)
+    pinv = RS.Invariants(pp)
+    pkept, pkept_un = pinv.run({n for s in pans for n in s.owed})
+    ptext = {s.name: s.text for s in pst + peff + pans + pnots}
+    pair = ("grace.permissions.grant_status o = (grace.permissions.GrantState_Active tt) /\\ "
+            "grace.permissions.grant_subjectRef o = subjectRef /\\ grace.permissions.grant_actionScope o = actionScope")
+    check("Permissions: every refusal stated; String 6 over each string input, the seam's malformed guard after the "
+          "page's",
+          not pun and "(Z.of_nat (String.length subjectRef) > (grace.permissions_seam.runtime_stringCap rt))%Z) \\/ "
+          "((Z.of_nat (String.length actionScope)" in ptext["string_6"]
+          and "not Execution Contract Input 3" in ptext["operation_1"], ptext.get("string_6", "")[-600:])
+    check("an active record matching the call's pair, and none matching it",
+          f"(exists o : grace.permissions.Grant, In o (grace.permissions_seam.read_grants reads) /\\ {pair})"
+          in ptext["operation_34"] and f"~ (exists o : grace.permissions.Grant" in ptext["operation_1"],
+          ptext["operation_34"][-500:])
+    check("ONLY IF: where the call answers permitted, the match holds; for a pair none matches, denied",
+          '(grace.permissions_seam.permittedOutcome_answer out = "permitted"%string -> (exists o' in ptext["operation_17"]
+          and "Operation 18: no grant matches the pair" in ptext["operation_18"]
+          and '= "denied"%string.' in ptext["operation_18"], ptext["operation_17"][-400:])
+    check("an answer under OR is one hypothesis, the disjunction",
+          "%Z) \\/ ((Z.of_nat (String.length actionScope)" in ptext["string_7"], ptext["string_7"][-500:])
+    check("the record written carries the pair; the grant id answered is the written one's where no frame holds",
+          "grace.permissions.grant_subjectRef w = subjectRef /\\ grace.permissions.grant_actionScope w = actionScope"
+          in ptext["operation_1"] and "not Operation 34: an active grant matches the pair" in ptext["operation_3"],
+          ptext["operation_1"][-400:])
+    check("Operation 33 owes Invariant 11.1; Grant concurrency 1 is a count over the calls together, unstated",
+          ["invariant_11_1"] == [n for s in pans if s.name == "operation_33" for n in s.owed]
+          and any(u["label"] == "Grant concurrency 1" and "over the calls together" in u["why"] for u in peff_un),
+          (pans, peff_un))
+    check("leave EVERY record other than the addressed: every record written or taken out is the call's; EVERY record "
+          "of the states named is answered",
+          "-> grace.permissions.grant_grantId w = grantId) /\\\n      (forall k : string" in ptext["identity_8"]
+          and "(grace.permissions.grant_status t = (grace.permissions.GrantState_Active tt) \\/ "
+              "grace.permissions.grant_status t = (grace.permissions.GrantState_Revoked tt)) -> In t" in ptext["operation_26"],
+          ptext["identity_8"][-400:])
+    pmod = pinv.module(pkept)
+    check("Invariant 5.1 and 11.1 kept by [Grant] and [Revoke]",
+          sorted(s.name for s in pkept) == ["invariant_11_1_kept_by_grant", "invariant_11_1_kept_by_revoke",
+                                            "invariant_5_1_kept_by_grant", "invariant_5_1_kept_by_revoke"], pkept)
+    check("Permissions' five modules are the proof folder's",
+          (pp.module(pst) == (pproof / "permissions_statements.v").read_text(),
+           pp.module(peff, RS.EFFECT) == (pproof / "permissions_effect_statements.v").read_text(),
+           pp.module(pans, RS.ANSWER) == (pproof / "permissions_answer_statements.v").read_text(),
+           pp.module(pnots, RS.FRAME) == (pproof / "permissions_frame_statements.v").read_text(),
+           pmod == (pproof / "permissions_invariant_statements.v").read_text()) == (True,) * 5, "differs")
 
     print(f"{len(problems)} problem(s)")
     for p in problems:

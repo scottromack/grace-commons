@@ -358,7 +358,7 @@ class Lowering:
         if any(re.match(r"\(now - the [a-z ]+\)", d) for d in self.lx.terms.values()) \
                 or any(" and now is no earlier than the " in d for d in self.lx.terms.values()) or self.seam_names \
                 or any(c.get("cmp") in ("Precedes", "NotPrecedes") for r in self.resolved.values()
-                       for c in self.cmps(r.get("cond") or {})):
+                       for c in self.cmps(r.get("cond") or {})) or getattr(self, "instant_order", False):
             rt += [("instantKey", fn(S, S), "an instant as a key whose text order is time order (Execution Contract "
                                            "Logic confinement 10; PRECEDES)"),
                    ("instantMinus", fn(S, fn(S, S)), "an instant less a duration, the declared arithmetic (now - d)")]
@@ -1596,6 +1596,44 @@ class Lowering:
                 type_def(ans_t, annotated({"union": [{"name": lower_camel(mem), "type": V(car_t)}]},
                                           f"What {act.name} answers: {act.answers[0]}"))]
 
+    def held_stopped(self, label: str, act: R.Action, g: dict) -> str | None:
+        """A rule resolve.py stops on that the printed call holds by its form: its part of the doc, or None (unit `proof:
+        generated checks for Permissions`).
+        - `IF <c> when a [A] call's write is decided THEN [A] MUST <r>, a call whose read found ... included (Operation
+          N, Execution Contract Database 2)` (Permissions Grant concurrency 3 and 4), where Operation N is one of A's
+          own rules and reads `IF <c> THEN [A] MUST <r>`: the printed call decides its write on the read it is given,
+          which Execution Contract Database 2 makes the read inside the write's transaction (a conflict is answered by
+          reading again and deciding again), so Operation N lowered on that read is this rule;
+        - `[A] MUST count the string cap on each value of the canonical <term> (Execution Contract Logic confinement
+          13)` and `[A] MUST NOT count the string cap on a value as the call carries the value` (Permissions String 9
+          and 10), where Term <term> says its values are `as the seam leaves it`: the printed call takes its inputs as
+          the seam leaves them, never as the call carries them, so a cap a rule of A counts is counted on the
+          canonical value and on no other."""
+        a = re.escape(act.name)
+        m = re.search(rf"^{re.escape(label)}: IF (.+?) when a \[{a}\] call's write is decided THEN \[{a}\] MUST (.+?), "
+                      r"a call whose read found .+? included \((Operation \d+), Execution Contract Database 2\)\.$",
+                      self.text, re.M)
+        if m:
+            cond, rest, op = m.groups()
+            own = {x["label"] for k in ("guard", "effect", "answer", "frame") for x in g[k]}
+            if op in own and re.search(rf"^{re.escape(op)}: IF {re.escape(cond)} THEN \[{a}\] MUST {re.escape(rest)}\.$",
+                                       self.text, re.M):
+                return (f"{label} (as {op}: the call decides its write on the read it is given, the read inside the "
+                        f"write's transaction, Execution Contract Database 2)")
+            return None
+        canon = re.compile(rf"^(String \d+|[A-Z][a-z]+ \d+): \[{a}\] MUST count the string cap on each value of the "
+                           r"canonical ([a-z ]+?) \(Execution Contract Logic confinement 13\)\.$", re.M)
+        seamed = [x for x in canon.finditer(self.text)
+                  if "as the seam leaves it" in self.lx.terms.get(x.group(2), "")]
+        if not seamed:
+            return None
+        if any(x.group(1) == label for x in seamed):
+            return f"{label} (seam: the call takes the {seamed[0].group(2)} as the seam leaves it, so a cap is counted there)"
+        if re.search(rf"^{re.escape(label)}: \[{a}\] MUST NOT count the string cap on a value as the call carries the "
+                     r"value\b", self.text, re.M):
+            return f"{label} (seam: the call never takes a value as the call carries it)"
+        return None
+
     def lower_action(self, name: str) -> tuple[list[dict], list[str], list[dict]]:
         act = self.lx.actions[name]
         g = self.groups[name]
@@ -1629,6 +1667,9 @@ class Lowering:
                           r"from the business caller\.$", self.text, re.M)
             if m and m.group(1) not in act.inputs:
                 labels.append(f"{s['label']} (seam: the signature takes no {m.group(1)})")
+                continue
+            if held := self.held_stopped(s["label"], act, g):
+                labels.append(held)
                 continue
             raise NoForm(s["label"], f"resolve stopped: {s['phrase']!r}")
         env: dict = {"lets": {}, "inputs": act.inputs, "effects": [e["label"] for e in g["effect"]]}
@@ -2750,7 +2791,8 @@ class Lowering:
         (Operation 18) where none does. The arms rule (Operation 16) is the answer's type."""
         act = self.lx.actions[name]
         g = self.groups[name]
-        if g["guard"] or g["effect"] or g["stopped"]:
+        held = [self.held_stopped(s["label"], act, g) for s in g["stopped"]]
+        if g["guard"] or g["effect"] or not all(held):
             raise NoForm(name, "an outcome answer with guards, effects or stopped rules")
         env: dict = {"lets": {}, "inputs": act.inputs}
         labels: list[str] = []
@@ -2791,6 +2833,7 @@ class Lowering:
             if r.get("cond") or fsh.get("verb") != "write" or fsh.get("modal") != "MustNot":
                 raise NoForm(f["label"], "a frame of an outcome answer other than MUST NOT write")
             labels.append(f"{f['label']} (frame: the action writes nothing)")
+        labels += held
         out_t = f"{self.seam}.{camel(act.name)}Outcome"
 
         def out(m: str) -> dict:
@@ -5437,6 +5480,7 @@ class Lowering:
 
     def module(self, names: list[str]) -> tuple[list[dict], dict]:
         types = self.runtime_types()
+        n_rt = len(types)
         terms: list[dict] = []
         report: dict = {"lowered": {}, "stopped": {}}
         for n in names:
@@ -5447,6 +5491,12 @@ class Lowering:
                 report["lowered"][n] = labels
             except NoForm as e:
                 report["stopped"][n] = {"label": e.label, "why": e.what}
+        # a read answering in the order of an instant field (Permissions' Read, by grant instant: Execution Contract
+        # Read 5) compares instants by rt.instantKey; a page with no other instant comparison declared none, and its
+        # printed read named a runtime piece the runtime did not carry (unit `proof: generated checks for Permissions`)
+        if '"fieldName": "instantKey"' in json.dumps(terms) and '"instantKey"' not in json.dumps(types[:n_rt]):
+            self.instant_order = True
+            types = self.runtime_types() + types[n_rt:]
 
         def mod(name, deps, defs):
             return {"name": name,

@@ -425,6 +425,14 @@ def main() -> int:
     alx = R.build_lexicon(ROOT / "library" / "atoms" / "actor-identity.idd")
     check("Term value sets joined by full stops", alx.members.get("held") and alx.members.get("material") == "registry answer",
           {k: v for k, v in alx.members.items() if k in ("held", "material")})
+    # a set named for an action splits as one named in lower case does (unit `proof: generated checks for Permissions`:
+    # `status = active | revoked; the Grant rejection — ...; the Revoke rejection — not-known | not-active | ...` once
+    # gave not-active to the status, and the printed state union a member no grant stands in)
+    qlx = R.build_lexicon(ROOT / "library" / "atoms" / "permissions.idd")
+    check("Term value sets: a set named for an action splits from the set ahead of it",
+          qlx.members.get("not-active") == "the Revoke rejection" and qlx.members.get("revoked") == "status"
+          and [m for m, of in qlx.members.items() if of == "status"] == ["active", "revoked"],
+          {k: v for k, v in qlx.members.items()})
     att = [alx.actions["Attest"]]
     p1 = R.resolve("the proof the deployment supplies at the seam".split(), alx, att)
     check("a field the seam supplies, the rule saying so", p1.detail == {"constant": "supplied", "term": "proof",

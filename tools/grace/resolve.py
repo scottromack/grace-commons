@@ -213,7 +213,10 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
     one_word: set[str] = set()
     # entries joined by `;` or, as Actor Identity writes them, by `. ` (`registry answer = material | ... . proof
     # check = held | failed | unavailable.`)
-    for part in re.split(r"(?:;|\.)\s+(?=[a-z][a-z ]+ (?:=|—))", vs):
+    # a set named for an action splits too (Permissions' `; the Grant rejection — ...`, Profile's `; the Read Profile
+    # answer — ...`): before it, the members of the set ahead ran on into it (Permissions' not-active a status, so its
+    # printed state union carried a member no grant stands in; unit `proof: generated checks for Permissions`)
+    for part in re.split(r"(?:;|\.)\s+(?=[a-z][A-Za-z ]+ (?:=|—))", vs):
         m = re.match(r"\s*([a-z][a-z ]*?) (?:=|—) (.*)", part)
         if not m:
             continue

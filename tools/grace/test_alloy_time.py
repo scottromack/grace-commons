@@ -12,7 +12,9 @@ for, and prints [Make List], [Rename List] and [Delete List] as steps. It reads 
 seventeen rules over time, with the log's own fields (log name, a next sequence number per stream) and [Append] as the
 one step, and each plant breaks its own rule. It reads Ordering's page, whose entry is keyed by two fields and kept in
 a run, and states its six rules over time (State 1, Ordering 1, Operation 13, Invariant 1.1, 2.1, 2.2) with its five
-writing actions as steps that renumber the run. Running the models is Alloy's
+writing actions as steps that renumber the run. It reads Permissions' page, whose grant stands in active or revoked,
+and states its eighteen rules over time with [Grant] and [Revoke] as steps, the instants read off one clock, and a
+plant for each twin the time model can carry. Running the models is Alloy's
 (demos/todo/task/proof/alloy-time/REPORT.md; for List and Event Log, run-alloy-time.sh in each one's
 demos/todo/<atom>/proof/checks, and each unit's commit);
 no Java runs here.
@@ -293,6 +295,82 @@ class OrderingTimeModel(unittest.TestCase):
             self.assertIsNone(AT.Printer(page).read_run())
             with self.assertRaises(SystemExit):
                 AT.Printer(page).build("no-close", 8, 4)
+
+
+PERMISSIONS = ROOT / "library/atoms/permissions.idd"
+
+
+class PermissionsTimeModel(unittest.TestCase):
+    """Added by `proof: generated checks for Permissions`: a record that stands in a lifecycle (build_lifecycle)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.p = AT.Printer(PERMISSIONS)
+        cls.model = cls.p.build(None, 6, 3)
+        cls.against = plants_of(PERMISSIONS)
+        cls.plants = {plant: AT.Printer(PERMISSIONS).build(plant, 6, 3) for plant in cls.against}
+
+    def test_states_every_rule_over_time(self):
+        stated = [s.split(":")[0] for s in self.p.report["stated"]]
+        self.assertEqual(stated, ["Identity 2", "Identity 4", "Identity 6", "Identity 7", "State 1", "State 2",
+                                  "State 3", "State 11", "Invariant 4.2", "Invariant 5.1", "Invariant 8.1",
+                                  "Invariant 9.1", "Invariant 11.1", "Invariant 1.1", "Invariant 1.3",
+                                  "Invariant 2.2", "Invariant 10.1", "Grant concurrency 1", "Non-goal 15"])
+        self.assertEqual(self.p.report["unstated"], [])
+        self.assertEqual(self.p.report["fields left free"], [])
+        nf = [x.split(":")[0] for x in self.p.report["no form"]]
+        for lab in ("Invariant 3.2", "Invariant 6.1", "Invariant 7.1", "Grant concurrency 3", "Grant concurrency 4"):
+            self.assertIn(lab, nf)                       # one call's answers: QuickChick's
+        self.assertIn("check Invariant91 for 3 but 6 Int, 6 steps", self.model)
+
+    def test_the_steps(self):
+        self.assertIn("enum Status { active, revoked }", self.model)
+        self.assertIn("one sig Clock { var now: Int }", self.model)
+        self.assertIn("fact clock { always Clock.now' >= Clock.now }", self.model)
+        self.assertIn("pred grant[in_subject_reference: SubjectReference, in_action_scope: ActionScope] {", self.model)
+        self.assertIn("(no t: Grants | t.status = active and t.subject_reference = in_subject_reference and "
+                      "t.action_scope = in_action_scope) implies (some r: Grant - Grants |", self.model)
+        self.assertIn("r.status' = active and r.subject_reference' = in_subject_reference and "
+                      "r.action_scope' = in_action_scope and r.grant_instant' = Clock.now and no r.revocation_instant'",
+                      self.model)
+        self.assertIn("(some r: Grants | r.grant_id = k and r.status != revoked and\n"
+                      "      r.revocation_instant' = Clock.now and r.status' = revoked", self.model)
+        self.assertEqual(self.p.report["guards left out"],
+                         ["Grant: Operation 4, Operation 5, String 6, Execution Contract Input 3", "Revoke: String 8"])
+
+    def test_the_new_forms(self):
+        for line in (
+                "assert State1 { always all r: Grants | one r.status and r.status in active + revoked }",
+                "assert State3 { always all r: Grants | r.status = revoked implies some r.revocation_instant }",
+                "assert State11 { always all r: Grants | r.status = active implies no r.revocation_instant }",
+                "assert Identity7 { always all a, b: Grants | (a != b and a.status = active and b.status = active) "
+                "implies not (a.subject_reference = b.subject_reference and a.action_scope = b.action_scope) }",
+                "assert Invariant91 { always all r: Grants | (some r.revocation_instant and some r.grant_instant) "
+                "implies r.revocation_instant >= r.grant_instant }",
+                "assert Invariant13 { always all r: Grants & Grants' | r.status = revoked implies "
+                "r.revocation_instant' = r.revocation_instant }",
+                "assert Invariant22 { always all r: Grants & Grants' | r.status = revoked implies r.status' != active }",
+                "assert Invariant101 { always Grants in Grants' }",
+                "assert NonGoal15 { always lone { r: Grants & Grants' | r.status = active and r.status' = revoked } }",
+                "assert GrantConcurrency1 { always all r: Grants' - Grants | no q: Grants | q.status = active and "
+                "q.subject_reference = r.subject_reference' and q.action_scope = r.action_scope' }"):
+            self.assertIn(line, self.model)
+
+    def test_each_plant_is_named_for_its_twin_and_breaks_its_rule(self):
+        self.assertEqual(len(self.against), 18)
+        models = ROOT / "library/atoms/models"
+        for plant, rule in self.against.items():
+            twin = "permissions-buggy" if plant == "permissions-buggy" else f"permissions-buggy-{plant}"
+            self.assertTrue((models / f"{twin}.als").exists() or (models / f"{twin}.tla").exists(), plant)
+            m = self.plants[plant]
+            self.assertIn(f"PLANTED FAULT: {plant} (against {rule})", m)
+            self.assertNotEqual(m.split("\n", 5)[5], self.model.split("\n", 4)[4], plant)
+
+    def test_other_pages_take_no_lifecycle(self):
+        for page in (PAGE, LIST, EVENT_LOG, ORDERING):
+            self.assertIsNone(AT.Printer(page).read_lifecycle())
+            with self.assertRaises(SystemExit):
+                AT.Printer(page).build("revoke-deletes", 8, 4)
 
 
 if __name__ == "__main__":

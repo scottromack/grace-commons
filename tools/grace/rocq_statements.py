@@ -265,7 +265,8 @@ class Printer:
             elif form in (EFFECT, ANSWER, FRAME):
                 {EFFECT: self.effects, ANSWER: self.answers, FRAME: self.nots}[form].append(
                     {"label": lab, "text": rule_text.get(lab, ""), "acts": acts, "shapes": r["shapes"],
-                     "cond": r.get("cond"), "line": lines.get(lab, 0)})
+                     "cond": r.get("cond"), "line": lines.get(lab, 0),
+                     **({"only if": r["only if"]} if r.get("only if") else {})})
             else:
                 self.others.append({"label": lab, "form": form})
             e = [x for x in r["shapes"] if x["shape"] == "effect"]
@@ -414,6 +415,16 @@ class Printer:
                 a, b = self.value(left, env), self.value(right, env)
                 pos, neg = f"{a} = {b}", f"{a} <> {b}"
                 return (pos, neg) if op == "Equals" else (neg, pos)
+            if left["shape"] == "inputs" and ld.get("any"):
+                # `IF a string input EXCEEDS the string cap` (Permissions String 6): the comparison holds of any one of
+                # the call's string inputs, each compared on its own, as lower_actions.py reads it (unit `proof:
+                # generated checks for Permissions`)
+                ins = [i for i in ld.get("inputs", []) if lower_camel(i) in env["params"]
+                       and env["types"].get(lower_camel(i)) == "string"]
+                if not ins:
+                    raise Unstated(f"{left.get('text')!r}: the call takes none of the rule's inputs")
+                arms = [self.clause({**c, "left": {"shape": "input", "text": i, "detail": {"input": i}}}, env) for i in ins]
+                return " \\/ ".join(f"({a})" for a, _ in arms), " /\\ ".join(f"({b})" for _, b in arms)
             if op in ("Exceeds", "NotExceeds") and right["shape"] == "constant" and rd.get("bound") \
                     and self.bytes_input(left):
                 # a bound on bytes counts them, by the runtime's byte count (lower_actions.py, the byte layer)
@@ -587,6 +598,35 @@ class Printer:
         self.owed_defs[name] = (lab, d)
         return name
 
+    def owed_pair(self, state: str, fields: list[str], pair: str) -> str:
+        """The page's own rule that no two records of one state match one pair: `The <set> MUST NOT hold two <records>
+        over one <pair>`, Term <set> the records whose <state field> EQUALS <member> (Permissions Invariant 11.1; unit
+        `proof: generated checks for Permissions`), printed once, as owed_unique prints its rule."""
+        lab = rec = None
+        for m in re.finditer(r"^\s*([A-Z][\w ]*? \d+(?:\.\d+)?): (.+)$", self.page_text, re.M):
+            a = re.match(rf"The ([\w ]+?) MUST NOT hold two {re.escape(self.lx.records)} over one {re.escape(pair)}\b",
+                         m.group(2))
+            if a and re.search(rf"\bwhose {re.escape(self.lx.state)} EQUALS {re.escape(state)}\b",
+                               self.lx.terms.get(a.group(1), "")):
+                lab, rec = m.group(1), m.group(2)
+                break
+        if not lab:
+            raise Unstated(f"two readings, true of different code where two {state} {self.lx.records} match one "
+                           f"{pair}, and no rule of the page forbids it")
+        name = re.sub(r"\W+", "_", lab.lower())
+        if name in self.owed_defs:
+            return name
+        sv = self.member({"member": state, "of": self.lx.state})
+        parts = [f"In a ({self.records()})", f"In b ({self.records()})", f"{self.fld(self.lx.state, 'a')} = ({sv})",
+                 f"{self.fld(self.lx.state, 'b')} = ({sv})"] + [f"{self.fld(f, 'a')} = {self.fld(f, 'b')}" for f in fields]
+        read_t = self.pr.need(f"{self.seam}.Read")
+        rt_t = self.pr.need(f"{self.seam}.Runtime")
+        d = (f"(* {lab}: {rec} Owed by the atom's invariants: a later form proves that every action keeps it. *)\n"
+             f"Definition {name} (rt : {rt_t}) ({self.read_var} : {read_t}) : Prop :=\n"
+             f"  forall a b : {self.rec_t}, " + " -> ".join(parts) + " -> a = b.\n")
+        self.owed_defs[name] = (lab, d)
+        return name
+
     def run_end(self, term: str, env: dict) -> str:
         """A Term of the run (`For each <x>, the atom MUST hold ONE <group>, the <field>s running from the first
         <field> to the last with none missing`, Ordering 1) as a whole number, in the forms lower_actions.py's
@@ -654,9 +694,54 @@ class Printer:
             return None
         return carry, whose, mem, absent
 
+    def pair_fields(self, d: dict, env: dict) -> list[tuple[str, str]] | None:
+        """`an active <record> matches the <pair>` (Permissions Operation 17, 33, 34; unit `proof: generated checks for
+        Permissions`): the left a lookup of the page's record in one member of its state, the right Term <pair>, `one
+        <field> with one <field>, each as the seam leaves it`, and Term matches comparing each field of the record with
+        the pair's (`the <record>'s <field> EQUALS the pair's <field>`): each field with the parameter the call takes
+        for it, by the field's projection. None where the condition is no such match."""
+        l, r = d.get("left") or {}, d.get("right") or {}
+        ld, rd = l.get("detail") or {}, r.get("detail") or {}
+        if l.get("shape") != "lookup" or r.get("shape") != "derived" or ld.get("record") != self.lx.record \
+                or set((ld.get("filter") or {})) != {"state"} or not rd.get("term"):
+            return None
+        defn = self.lx.terms.get(rd["term"], "")
+        fs = re.findall(r"\bone ([a-z][a-z ]*?)(?= with |, each\b| \(|$)", defn)
+        mt = self.lx.terms.get("matches", "")
+        out = []
+        for f in fs:
+            if f not in self.lx.fields or f"the {self.lx.record}'s {f} EQUALS the {rd['term']}'s {f}" not in mt:
+                return None
+            p = lower_camel(self.lx.fields[f])
+            if p not in env["params"]:
+                return None
+            out.append((f, p))
+        return out or None
+
+    def pair_match(self, d: dict, env: dict, fs: list[tuple[str, str]], o: str) -> list[str]:
+        ld = d["left"]["detail"]
+        st = ld["filter"]["state"]
+        return [f"In {o} ({self.records()})", f"{self.fld(self.lx.state, o)} = ({self.member({'member': st, 'of': self.lx.state})})"] \
+            + [f"{self.fld(f, o)} = {p}" for f, p in fs]
+
     def matches(self, d: dict, env: dict, bind: str | None = None) -> str | list[str]:
         """`X matches a <record> in the <set> of Y`: a record the read holds, in the set Term <set> defines, whose
         field matches X by Term matches (`the normalized form of the one EQUALS the normalized form of the other`)."""
+        if (fs := self.pair_fields(d, env)) is not None:
+            o = bind or "o"
+            q = (d["left"]["detail"]).get("quant")
+            parts = self.pair_match(d, env, fs, o)
+            if bind:
+                if q:
+                    raise Unstated(f"that {self.lx.record}, of a lookup quantified {q!r}")
+                env["match_pair"] = (d["left"]["detail"]["filter"]["state"], [f for f, _ in fs], d["right"]["detail"]["term"])
+                return parts
+            ex = f"(exists {o} : {self.rec_t}, " + " /\\ ".join(parts) + ")"
+            if q == "none":
+                return f"~ {ex}"
+            if q:
+                raise Unstated(f"a lookup quantified {q!r}")
+            return ex
         r = d.get("right") or {}
         rd = r.get("detail") or {}
         filt = rd.get("filter") or {}
@@ -893,7 +978,19 @@ class Printer:
         upto = act.refuses.index(before) if before else len(act.refuses)
         gs = [g for g in self.rules if g.action.name == act.name and act.refuses.index(g.member) < upto]
         for m in act.refuses[:upto]:
-            if f"{self.seam}.{camel(act.name)}Rejection_{camel(m)}" not in self.pr.names or any(g.member == m for g in gs):
+            if f"{self.seam}.{camel(act.name)}Rejection_{camel(m)}" not in self.pr.names:
+                continue
+            if any(g.member == m for g in gs):
+                # the page's rules answer it, and the seam's guard takes what they leave (group.py: Permissions'
+                # [Grant], whose rules refuse a blank or over-long ref, and the seam a malformed one; unit `proof:
+                # generated checks for Permissions`)
+                sg = G.seam_guard(self.lx, act, self.guard_conds.get(act.name, [])) if m == "invalid-request" else None
+                if sg:
+                    ds = sg["cond"].get("or", [sg["cond"]])
+                    txt = " OR ".join(d["pred"]["text"] if "pred" in d else f"{d['left']['text']} EXCEEDS {d['right']['text']}"
+                                      for d in ds)
+                    gs.append(Rule(sg["label"], f"IF {txt} THEN [{act.name}] MUST answer {m}.", act, m, sg["cond"],
+                                   max(g.line for g in gs if g.member == m) + 1))
                 continue
             sg = G.seam_guard(self.lx, act, self.guard_conds.get(act.name, [])) if m == "invalid-request" else None
             if not sg:
@@ -956,6 +1053,16 @@ class Printer:
             hyps.append((f"not {fr['label']}: {self.cond_text(fr)}", neg))
         return hyps, bound
 
+    def frame_negations(self, act: R.Action, env: dict) -> list[tuple[str, str]]:
+        out = []
+        for fr in self.frames:
+            if act.name not in [a.name for a in fr["acts"]]:
+                continue
+            cs = [self.clause(c, env) for c in self.conjuncts(fr["cond"])]
+            neg = cs[0][1] if len(cs) == 1 else "~ (" + " /\\ ".join(p for p, _ in cs) + ")"
+            out.append((f"not {fr['label']}: {self.cond_text(fr)}", neg))
+        return out
+
     def wrap(self, acc: str, v: str) -> str:
         """A value given to a field: Some v where the printed field is optional."""
         t = self.pr.field_type.get(acc.split(" ")[0], "")
@@ -1003,7 +1110,18 @@ class Printer:
         some = f"(exists {w} : {self.rec_t}, In ({rec} {w}) ({ws}))"
         concl: list[str] = []
         what = ""
-        if verb in ("replace", "give", "stamp", "leave") and objs and objs[0]["shape"] == "field" \
+        ld0 = (objs[0].get("detail") or {}) if objs else {}
+        if verb == "leave" and len(objs) == 1 and objs[0]["shape"] == "lookup" and ld0.get("record") == self.lx.record \
+                and ld0.get("every") and ld0.get("except") == "addressed" and ld0.get("by") == [self.key] \
+                and lower_camel(self.key) in env["params"]:
+            # `[A] MUST leave EVERY <record> other than the <record> the <key> identifies` (Permissions Identity 8; unit
+            # `proof: generated checks for Permissions`): every record the call writes, and every key it takes out,
+            # is the call's
+            kp = lower_camel(self.key)
+            to = self.write_ctor("take_out")
+            concl = [every(f"{self.fld(self.key, w)} = {kp}"), f"(forall k : string, In ({to} k) ({ws}) -> k = {kp})"]
+            what = f"every {self.lx.record} the call writes or takes out is the one its {self.key} identifies"
+        elif verb in ("replace", "give", "stamp", "leave") and objs and objs[0]["shape"] == "field" \
                 and (objs[0].get("detail") or {}).get("per"):
             concl, what = self.row_effect(verb, objs, env, ws)
         elif verb == "replace" and len(objs) == 2 and objs[0]["shape"] in ("fields", "field") \
@@ -1077,6 +1195,17 @@ class Printer:
                 concl = [f"{self.count('record', ws)} = 1", every(f"{acc} = {v}")]
                 what = f"the call writes exactly one {self.lx.record}, carrying the {base} the {sd['term']} names"
                 base = None
+            elif src["shape"] == "derived" and not sd.get("of") and sd.get("term") and (fs := self.pair_fields(
+                    {"left": {"shape": "lookup", "detail": {"record": self.lx.record, "filter": {"state": "_"}}},
+                     "right": src}, env)):
+                # `record EXACTLY ONE grant per successful call, the grant carrying the pair` (Permissions Operation
+                # 1): one record, carrying each field of the call's pair (unit `proof: generated checks for Permissions`)
+                concl = [f"{self.count('record', ws)} = 1",
+                         every(" /\\ ".join(f"{self.fld(f, w)} = {p_}" for f, p_ in fs))]
+                what = f"the call writes exactly one {self.lx.record}, carrying the {sd['term']} it is given"
+                base = None
+            elif src["shape"] == "lookup" and sd.get("in all"):
+                raise Unstated(f"{src.get('text')!r}: a count over the calls together, a rule over time")
             else:
                 base = (sd.get("of") or {}).get("detail", {}).get("input") if src["shape"] == "derived" else sd.get("input")
             if base is not None:
@@ -1145,6 +1274,8 @@ class Printer:
                 what = f"the call appends exactly one {d['record type']} record"
         else:
             raise Unstated(f"no statement form for the effect {verb!r}")
+        if not concl:
+            raise Unstated(f"{verb} {', '.join(o.get('text', '') for o in objs)}: no conclusion the printer reads")
         if (env.get("reads_addressed") or verb in ("take out",) and bound) and not bound:
             hyps += self.bind()
             bound = True
@@ -1290,6 +1421,10 @@ class Printer:
                 hyps += [(f"{er['label']}: {self.cond_text(er)}; " + hyps_w, h) if i == 0 else (hyps_w, h)
                          for i, (hyps_w, h) in enumerate(self.bind())]
                 bound = True
+        elif c0 and "or" in c0 and er["shapes"][-1]["shape"] == "member":
+            # `IF <a> OR <b> THEN [A] MUST answer <member>` (Permissions String 7): one hypothesis, the disjunction
+            # (unit `proof: generated checks for Permissions`)
+            hyps.append((f"{er['label']}: {self.cond_text(er)}", " \\/ ".join(f"({self.clause(c, env)[0]})" for c in c0["or"])))
         elif c0:
             for k, c in enumerate(self.conjuncts(c0)):
                 hyps.append((f"{er['label']}: {self.cond_text(er)}" if k == 0 else "", self.clause(c, env)[0]))
@@ -1325,6 +1460,9 @@ class Printer:
                 not self.call_carries_key(env) and \
                 atype == self.pr.field_type.get(self.pr.need(f"{self.ns}.{self.addressed}_{lower_camel(self.lx.fields.get(fields[0], ''))}")):
             # the call carries no key, so the record it addresses is the one it records: the answer is that record's field
+            # (where a `MUST NOT write` frame's condition holds the call records none: Permissions Operation 3 beside
+            # Operation 34, a held pair answering the grant in force; the frame's condition negated)
+            hyps = list(hyps) + self.frame_negations(act, env)
             ws = f"{self.pr.need(f'{self.seam}.{lower_camel(act.name)}Outcome_writes')} out"
             rec, w = self.write_ctor("record"), "w"
             concl = [f"(exists {w} : {self.rec_t}, In ({rec} {w}) ({ws}))",
@@ -1373,6 +1511,25 @@ class Printer:
             raise Unstated(f"an answer of {', '.join(o.get('text', '') for o in objs)!r}")
         if env.get("reads_addressed") and not bound and not env.get("any_bound"):
             raise Unstated("an answer of the addressed record with no lookup by key")
+        # `[A] MUST answer <m> ONLY IF <p>` (Permissions Operation 17): where the call answers <m>, <p> holds; and `[A]
+        # MUST answer <m> for a <pair> no <record> matches` (Operation 18): where none matches, the call answers <m>.
+        # Before, both were printed as an answer to every call, true of no code that answers two ways (unit `proof:
+        # generated checks for Permissions`)
+        wd = (objs[-1].get("detail") or {}).get("where") or {} if objs else {}
+        if er.get("only if"):
+            pc = er["only if"]
+            if "pred" not in pc:
+                raise Unstated("an ONLY IF condition other than one predicate")
+            concl = [f"({' /\\ '.join(concl)} -> {self.clause(pc, env)[0]})"]
+            what += f", only where {pc['pred'].get('text', '')}"
+        elif wd.get("none") and wd.get("matches"):
+            lk = {"shape": "lookup", "detail": {**wd["none"], "quant": "none"}}
+            pc = {"pred": {"shape": "predicate", "text": f"no {wd['none'].get('record')} matches the {wd['matches']}",
+                           "detail": {"predicate": "matches", "negated": False, "left": lk,
+                                      "right": {"shape": "derived", "detail": {"term": wd["matches"]}}}}}
+            if self.pair_fields(pc["pred"]["detail"], env) is None:
+                raise Unstated(f"an answer where no {wd['none'].get('record')} matches the {wd['matches']}, in no pair form")
+            hyps.append((f"{er['label']}: {pc['pred']['text']}", self.clause(pc, env)[0]))
         return self.emit(er, act, fn, params, bound, hyps, concl, what, "admitted", env=env)
 
     def that_answer(self, er: dict, act: R.Action, fn: str, params, env: dict, hyps, bound: bool, objs, acc: str) -> Statement:
@@ -1396,8 +1553,11 @@ class Printer:
                            "holds two tasks of the set that match")
         v = "that"
         parts = self.matches(d, env, bind=v)
-        mfield, set_name = env["match_set"]
-        env.setdefault("owed", []).append(self.owed_unique(mfield, True, set_name))
+        if env.get("match_pair"):
+            env.setdefault("owed", []).append(self.owed_pair(*env["match_pair"]))
+        else:
+            mfield, set_name = env["match_set"]
+            env.setdefault("owed", []).append(self.owed_unique(mfield, True, set_name))
         env.setdefault("binders", []).append(f"({v} : {self.rec_t})")
         own = [(f"{er['label']}: {self.cond_text(er)}; that {self.lx.record}: any {self.lx.record} the read holds that "
                 "the condition finds" if i == 0 else "", p) for i, p in enumerate(parts)]
@@ -1460,7 +1620,15 @@ class Printer:
                 own.append((why, self.clause(c, env)[0]))
         o0 = objs[0] if len(objs) == 1 else {}
         od = o0.get("detail") or {}
-        if o0.get("shape") == "lookup" and od.get("record") == self.lx.record and not od.get("quant"):
+        sts = [o["detail"]["member"] for o in objs[1:] if o["shape"] == "member" and (o.get("detail") or {}).get("of") == self.lx.state]
+        if not c0 and len(objs) > 2 and objs[0]["shape"] == "member" and objs[0].get("text") == self.lx.record \
+                and len(sts) == len(objs) - 1 and f"answer EVERY {self.lx.record}, {' AND '.join(sts)}" in er["text"]:
+            # `[Read] MUST answer EVERY grant, active AND revoked` (Permissions Operation 26; unit `proof: generated
+            # checks for Permissions`): every record the read holds in one of the states named is among those answered
+            sv = " \\/ ".join(f"{self.fld(self.lx.state, 't')} = ({self.member({'member': s, 'of': self.lx.state})})" for s in sts)
+            concl = [f"(forall t : {self.rec_t}, In t ({self.records()}) -> ({sv}) -> In t {ans})"]
+            what = f"every {self.lx.record} the read holds, {' or '.join(sts)}, is among the {self.lx.records} the call answers"
+        elif o0.get("shape") == "lookup" and od.get("record") == self.lx.record and not od.get("quant"):
             filt = od.get("filter") or {}
             if set(filt) - {"state", "carrying", "absent"}:
                 raise Unstated(f"an answer of {o0.get('text')!r}")
@@ -1850,6 +2018,24 @@ class Invariants:
             return self.unique(lab, text, m.group(2), [by] if by in lx.fields else [])
         if m := re.fullmatch(rf"An? ([\w ]+) MUST NOT name two {rec} records\.", text):
             return self.unique(lab, text, m.group(1), [])
+        # added by `proof: generated checks for Permissions`: `Two <records> MUST NOT share a <field>` (Invariant 5.1),
+        # no two records of the read carry one <field>; and `The <set> MUST NOT hold two <records> over one <pair>`
+        # (Invariant 11.1), as Operation 33's statement owes it
+        if (m := re.fullmatch(rf"Two {recs} MUST NOT share an? ([\w ]+)\.", text)) and m.group(1) in lx.fields:
+            return self.unique(lab, text, m.group(1), [])
+        if m := re.fullmatch(rf"The ([\w ]+?) MUST NOT hold two {recs} over one ([\w ]+?)(?: \([^)]*\))?\.", text):
+            st = re.search(rf"\bwhose {re.escape(lx.state or '')} EQUALS (\w+)\b", lx.terms.get(m.group(1), ""))
+            fs = re.findall(r"\bone ([a-z][a-z ]*?)(?= with |, each\b| \(|$)", lx.terms.get(m.group(2), ""))
+            if not st or not fs or any(f not in lx.fields for f in fs):
+                raise Unstated(f"Term {m.group(1)} or Term {m.group(2)} in no form the printer reads")
+            name = pr.owed_pair(st.group(1), fs, m.group(2))
+            if name in owed_names:
+                self.read_from_answers.add(name)
+            else:
+                lab_, d_ = pr.owed_defs[name]
+                self.defs[name] = (lab_, d_.replace(" Owed by the atom's invariants: a later form proves that every "
+                                                    "action keeps it.", ""))
+            return name
         if m := re.fullmatch(rf"Two distinct ((?:\w+ )*?){recs} of one ([\w ]+?) MUST NOT share an? ([\w ]+)\.", text):
             for q in m.group(1).split():
                 if not re.fullmatch(rf"an? {rec} a successful \[\w[\w ]*\] wrote\.?", lx.terms.get(q, "")):
