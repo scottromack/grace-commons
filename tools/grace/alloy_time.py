@@ -38,15 +38,44 @@ and the page's Term lines for a set an effect's condition names (Term active set
       key, Identity 1, so a record back is its key back);
     `A <record>'s <field> MUST NOT change between two versions of the <record>`: two records carrying one key in two
       states one after the other carry one <field>;
-    `An action MUST NOT change a <record>'s <key>`, and `A <key> MUST NOT change`: a record the store holds in two
-      states one after the other carries one key in both.
+    `An action MUST NOT change a <record>'s <key>`, `A <key> MUST NOT change` and `The atom MUST NOT reassign a <key>`:
+      a record the store holds in two states one after the other carries one key in both;
+  and, added by `proof: generated checks for Event Log`, the rules of every state the steps reach and of the log:
+    `The host MUST allocate a <key> at the atom's seam` (naming no action): the seam allocates for every action that
+      records one, and the key of a record that enters is the one the seam allocates in that step;
+    `EVERY <record> MUST carry <field>, ... and <field>`: in every state each held record carries each field;
+    `Two [distinct] [landed] <record>s [of one <field>] MUST NOT share a <field>`, and `Two <record>s one <x> carries
+      MUST NOT share a <field>`: in every state no two held records (of one <field>) carry one <field>;
+    `A [landed] <record> MUST carry a <number> above EVERY <number> landed earlier in the <record>'s <field>`: a record
+      that enters carries a number above every one a record of its <field> carried in the store before;
+    `A <record> in the <x> MUST remain in the <x> ...` and `The atom MUST NOT remove | erase | prune a <record>`: no
+      held record leaves the store;
+    `EVERY <value set> of a [landed] <record> MUST NOT change` (Term <value set>: a | b | ...): a record held in two
+      states one after the other carries one value of each field the set names;
+    `The atom MUST NOT append | record two <record>s in one call to [<Action>]`: a step records one record at most;
+    `The <log> MUST carry <field>`, `The <log> MUST carry the <field> of EVERY <per> a [landed] <record> carries`,
+      `The <log> MUST begin the <field> of EVERY <per> at one`: the log (a type other than the record's whose fields
+      the rules name as `The <its last word> MUST`, Event Log's `the log`) carries the field in every state, carries
+      the field kept per the <per> of every held record, and the first record that enters carrying a <per> carries
+      the record field the log field names (Term next sequence number: `the sequence number the next event landed in
+      the stream carries`) at one.
+  A field whose Term is an integer (Term sequence number), or a log field that names one, is an Int; the checks then
+  widen the integers to hold steps + 2.
   A rule the one-call printer (rocq_statements.py) leaves, by resolve.py's verdict, that no form matches is reported
   under `no form` (the identity and seam rules the model is built from aside, and the Checks, which restate rules).
 - an action the seam allocates a key for whose effect gives the record that key records one record (List's [Make
   List]); `give` or `replace` of a carried field takes the input the call carries (List's [Rename List], Task's
   [Move]); `take out the <record>` takes out the record the call's key addresses (List's [Delete List]); an action
   whose writes touch only fields the model leaves out is still a step, its record keeping every carried field; a
-  field a recording step gives no value is reported under `fields left free`.
+  field a recording step gives no value is reported under `fields left free`. Added by Event Log's unit: an input of
+  the call named as a field of the record, given it by no effect, is that field (`append(data)`); a value the seam
+  supplies for the call (`the supplied stream`) is one more input of the step; `give <field> the supplied <x>` takes
+  it; `stamp` of a value field gives some value (the injected now is the host's); `record ... the event carrying the
+  <log field> of the supplied <per>` reads the log; `replace the <log field> of the supplied <per> with the
+  <derived>` writes the log by the derived term's expression (Term following sequence number: `(next sequence number
+  + 1)`), every other value kept (State 10's frame); the log's fields a fresh log carries are those `The deployment
+  MUST supply the <field> of EVERY <log> instance`, and a stream with no row yet begins where `The log MUST begin`
+  says.
 
 `--plant <fault>` prints the model with one planted fault, written against the page's rule of the form it breaks
 (`--plants` lists the plants a page takes, each with that rule):
@@ -60,6 +89,23 @@ and the page's Term lines for a set an effect's condition names (Term active set
                              one no record in the store carries (Task: [Edit], as task-buggy-edit-renumbers);
     change-fixed-field       (field fixed) the first step that writes an addressed record changes the field the rule
                              fixes (List: [Rename List] changes the author).
+  Added by `proof: generated checks for Event Log`, each for the twin of that atom it names (event-log-buggy-<x>):
+    mint-key                 (seam) the allocating step records under a key it picks itself, allocating nothing
+                             (id-minted);
+    unstamped                (carry every) a stamp of a value field gives none (instant-unstamped);
+    drop-log-field           (log carries) the recording step leaves the log without the field (name-dropped);
+    drop-per-row             (log carries per) the step leaves the log no value for the supplied <per> (next-dropped);
+    begin-at-zero            (begin at) a <per> with no value yet begins at zero (begins-at-zero);
+    not-raised               (share) the step writes back the log value it read (next-not-raised);
+    falls                    (above earlier) the step writes the log value less one (next-falls);
+    reset-per-row            (above earlier) a step of its own, a restart, loses the log's values kept per a field
+                             while the records stay (event-log-buggy.tla);
+    forget-allocation        (reuse) a step of its own, a restart, loses the seam's allocation (event-log-buggy-eid.tla);
+    remove-record            (remain) a step of its own takes a held record out (event-log-buggy-remove.tla);
+    edit-field               (fields fixed) a step of its own changes a held record's first carried field, an edit
+                             surface (no twin; for the form);
+    two-per-call             (one per call) the recording step records a second record (no twin; for the form).
+  rewrite-key takes a step of its own the same way where no step of the page writes an addressed record.
 """
 from __future__ import annotations
 
@@ -79,6 +125,19 @@ PLANTS = {
     "reuse-freed-key": "reuse",
     "rewrite-key": "key fixed",
     "change-fixed-field": "field fixed",
+    # added by `proof: generated checks for Event Log`, each for the twin of that atom named
+    "mint-key": "seam",                 # event-log-buggy-id-minted
+    "unstamped": "carry every",         # event-log-buggy-instant-unstamped
+    "drop-log-field": "log carries",    # event-log-buggy-name-dropped
+    "drop-per-row": "log carries per",  # event-log-buggy-next-dropped
+    "begin-at-zero": "begin at",        # event-log-buggy-begins-at-zero
+    "not-raised": "share",              # event-log-buggy-next-not-raised
+    "falls": "above earlier",           # event-log-buggy-next-falls
+    "reset-per-row": "above earlier",   # event-log-buggy.tla (a restart loses the next sequence numbers)
+    "forget-allocation": "reuse",       # event-log-buggy-eid.tla (a restart loses the allocation)
+    "remove-record": "remain",          # event-log-buggy-remove.tla
+    "edit-field": "fields fixed",       # no twin: an edit surface (State 9), for the form
+    "two-per-call": "one per call",     # no twin: two records in one call (Non-goal 15), for the form
 }
 
 
@@ -94,6 +153,24 @@ def strip_the(t: str) -> str:
     t = re.sub(r"^(the|a|an)\s+", "", t.strip())
     t = re.sub(r"^\w+ 's ", "", t)            # "the task 's description" -> "description"
     return t
+
+
+def supplied_fields(shapes) -> list[str]:
+    """The fields of the values the seam supplies that a step's shapes name (`the supplied stream`), at any depth."""
+    out = []
+
+    def walk(x):
+        if isinstance(x, dict):
+            d = x.get("detail")
+            if isinstance(d, dict) and d.get("constant") == "supplied" and d.get("field"):
+                out.append(d["field"])
+            for v in x.values():
+                walk(v)
+        elif isinstance(x, list):
+            for v in x:
+                walk(v)
+    walk(shapes)
+    return out
 
 
 class Printer:
@@ -144,7 +221,82 @@ class Printer:
             m = re.match(rf"The host MUST allocate (?:an?|the) {re.escape(key)} for \[([^\]]+)\] at the atom's seam\.$", t)
             if m:
                 out.append((m.group(1), lab))
+            elif re.match(rf"The host MUST allocate (?:an?|the) {re.escape(key)} at the atom's seam\.$", t):
+                # naming no action (Event Log's Identity 2): the seam allocates for every action that records one
+                for name, a in self.group.items():
+                    if any(s["shape"] == "effect" and s["detail"].get("verb") == "record"
+                           for e in a.get("effect", []) for s in self.shapes.get(e["label"], {}).get("shapes", [])):
+                        out.append((name, lab))
         return out
+
+    # ---- the fields and the log ------------------------------------------------------------------------
+    def field_owners(self) -> dict[str, str]:
+        """`#### <Name>` / `Kind: Field` / `Field of: <Type>`: each field's words, and the type it is a field of."""
+        return {m.group(1).strip().lower(): m.group(2).strip()
+                for m in re.finditer(r"^#### (.+)\n\nKind:\s+Field\nField of:\s+(.+)$", self.text, re.M)}
+
+    def log_type(self, record: str) -> str | None:
+        """A type other than the record's whose fields the rules name as `The <its last word> MUST ...` (Event Log:
+        `The log MUST carry log name`): the log the records are kept in, with fields of its own."""
+        for owner in dict.fromkeys(self.field_owners().values()):
+            if owner.lower() in (record, f"{record} record"):
+                continue
+            h = owner.split()[-1].lower()
+            if any(re.match(rf"The {h} MUST ", t) for t in self.rules.values()):
+                return owner
+        return None
+
+    def log_field_names(self, f: str) -> str | None:
+        """Term next sequence number: `of a stream, the sequence number the next event landed in the stream
+        carries`: the record field a log field kept per a field gives the next record."""
+        m = re.match(r"of an? [\w ]+?, the (.+?) the next ", self.terms.get(f, ""))
+        return m.group(1) if m else None
+
+    def field_kind(self, f: str) -> str:
+        """number: a field whose Term is an integer or a whole number (Term sequence number), or a log field that
+        gives one (Term next sequence number); value otherwise."""
+        if re.match(r"the (?:integer|whole number)\b", self.terms.get(f, "")):
+            return "number"
+        n = self.log_field_names(f)
+        return self.field_kind(n) if n and n != f else "value"
+
+    def value_set(self, name: str) -> list[str] | None:
+        """Term event field: event id | stream | ...: the fields a value set names."""
+        t = self.terms.get(name)
+        if not t or "|" not in t:
+            return None
+        return [x.strip().rstrip(".") for x in t.split("|")]
+
+    @staticmethod
+    def words_list(t: str) -> list[str]:
+        return [x.strip() for x in re.split(r",\s*(?:and\s+)?|\s+and\s+", t) if x.strip()]
+
+    def deployment_supplies(self, log: str) -> set[str]:
+        """`The deployment MUST supply the <field> of EVERY <log> instance`: a field a fresh log carries."""
+        h = log.split()[-1].lower()
+        return {m.group(1) for t in self.rules.values()
+                if (m := re.match(rf"The deployment MUST supply the (.+?) of EVERY {h} instance\b", t))}
+
+    @staticmethod
+    def log_field_of_supplied(s: dict, log, logf: dict, pnames: dict):
+        """A field shape naming a log field kept per a field, of the value the seam supplies (`the next sequence
+        number of the supplied stream`): (log field, the step's input for the supplied value, the record field)."""
+        d = s.get("detail", {}) if s.get("shape") == "field" else {}
+        of = (d.get("of") or {}).get("detail", {})
+        if log and d.get("owner") == log and d.get("per") and of.get("constant") == "supplied" and d.get("field") in logf:
+            sv = pnames.get(f"supplied {d['per']}")
+            if sv:
+                return d["field"], sv, d.get("names")
+        return None
+
+    def derived_expr(self, dv: dict, lf: str, cur: str) -> str | None:
+        """Term following sequence number: `of a stream, (next sequence number + 1)`: the expression, over the log's
+        value for the one supplied."""
+        t = self.terms.get(dv["detail"].get("term", ""), "")
+        m = re.search(r"\((.+?) ([+-]) (\d+)\)", t)
+        if not m or m.group(1) != lf:
+            return None
+        return f"{'plus' if m.group(2) == '+' else 'minus'}[{cur}, {m.group(3)}]"
 
     # ---- the term a condition names --------------------------------------------------------------------
     def set_clauses(self, name: str, record: str):
@@ -188,19 +340,39 @@ class Printer:
             ("reuse", rf"The (?:atom|host) MUST NOT reuse an? {K}\.$"),
             ("caller", rf"\[([^\]]+)\] MUST NOT take an? {K} from the business caller\.$"),
             ("allocated", rf"\[([^\]]+)\] MUST give the {R} the {K} the host allocated for the call\.$"),
-            ("identify", rf"The atom MUST NOT identify an? {R} by the (.+?)\.$"),
+            ("identify", rf"The atom MUST NOT identify an? {R} by the (?:{R}'s )?(.+?)\.$"),
             ("names one", rf"An? {K} MUST NOT name two {R} records\.$"),
             ("never again", rf"An? {K} an? deleted {R} carried MUST NOT name an? {R} again\.$"),
             ("never again", rf"The atom MUST NOT take an? deleted {R} back\.$"),
             ("field fixed", rf"An? {R}'s (.+?) MUST NOT change between two versions of the {R}\.$"),
             ("key fixed", rf"An action MUST NOT change an? {R}'s {K}\.$"),
             ("key fixed", rf"An? {K} MUST NOT change\.$"),
+            # added by `proof: generated checks for Event Log`
+            ("seam", rf"The host MUST allocate (?:an?|the) {K} at the atom's seam\.$"),
+            ("key fixed", rf"The atom MUST NOT reassign an? {K}\.$"),
+            ("carry every", rf"EVERY {R} MUST carry (.+)\.$"),
+            ("one per call", rf"The atom MUST NOT (?:append|record) two {R}s in one call to \[([^\]]+)\]\.$"),
+            ("share", rf"Two (?:distinct )?(?:landed )?{R}s of one (.+?) MUST NOT share an? (.+?)\.$"),
+            ("share", rf"Two {R}s (?:one .+? carries )?MUST NOT share an? (.+?)\.$"),
+            ("above earlier", rf"An? (?:landed )?{R} MUST carry an? (.+?) above EVERY (.+?) landed earlier in the {R}'s (.+?)\.$"),
+            ("remain", rf"An? {R} in the (.+?) MUST remain in the .+\.$"),
+            ("remain", rf"The atom MUST NOT (?:remove|erase|prune) an? {R}\.$"),
+            ("fields fixed", rf"EVERY (.+?) of an? (?:landed )?{R} MUST NOT change\.$"),
         ]
+        log = self.log_type(record)
+        if log:
+            H = re.escape(log.split()[-1].lower())
+            forms += [
+                ("log carries per", rf"The {H} MUST carry the (.+?) of EVERY (.+?) an? (?:landed )?{R} carries\.$"),
+                ("log carries", rf"The {H} MUST carry (?:the )?([\w ]+)\.$"),
+                ("begin at", rf"The {H} MUST begin the (.+?) of EVERY (.+?) at (one|zero|\d+)\.$"),
+            ]
         out = []
         for lab, t in self.rules.items():
             for kind, pat in forms:
                 if m := re.match(pat, t):
-                    out.append((kind, lab, m.group(1) if m.groups() else None, t))
+                    g = m.groups()
+                    out.append((kind, lab, (g[0] if len(g) == 1 else g) if g else None, t))
                     break
         matched = {lab for _, lab, _, _ in out}
         structure = {lab for lab, t in self.rules.items()
@@ -230,10 +402,39 @@ class Printer:
             if against is None:
                 raise SystemExit(f"--plant {plant}: the page has no rule of the form it breaks ({PLANTS[plant]})")
         planted = False
-        fields = {}                      # field words -> kind: value | instant | member
+        fields = {}                      # field words -> kind: value | instant | member | number
+        log = self.log_type(record)      # the type the record's log fields are fields of (Event Log), or None
+        logf: dict = {}                  # a log field -> None (one value) or the record field it is kept per
         for kind, lab, arg, t in over_time:
             if kind in ("identify", "field fixed"):
                 fields[arg] = "value"
+            elif kind == "carry every":
+                for f in self.words_list(arg):
+                    if f != key:
+                        fields.setdefault(f, self.field_kind(f))
+            elif kind == "fields fixed":
+                for f in self.value_set(arg) or []:
+                    if f != key:
+                        fields.setdefault(f, self.field_kind(f))
+            elif kind == "share":
+                for f in (arg if isinstance(arg, tuple) else (arg,)):
+                    if f and f != key:
+                        fields.setdefault(f, self.field_kind(f))
+            elif kind == "above earlier":
+                for f in (arg[0], arg[2]):
+                    fields.setdefault(f, self.field_kind(f))
+            elif kind == "log carries" and log:
+                logf.setdefault(arg, None)
+            elif kind in ("log carries per", "begin at") and log:
+                logf[arg[0]] = arg[1]
+                fields.setdefault(arg[1], self.field_kind(arg[1]))
+        L_ = sig(log) if log else None
+        # a log field kept per a record field: what each holds, and the value a fresh one begins at (`The log MUST begin
+        # the <field> of EVERY <per> at one`)
+        begins = {arg[0]: {"one": 1, "zero": 0}.get(arg[2], arg[2]) for kind, _, arg, _ in over_time if kind == "begin at"}
+        if plant == "begin-at-zero" and begins:
+            begins, planted = {f: 0 for f in begins}, True
+        supplied_log = self.deployment_supplies(log) if log else set()
 
         # each writing action's effects, from the shapes
         actions = []
@@ -294,6 +495,9 @@ class Printer:
                 if k == "equals":
                     members.setdefault(f, set()).add(v)
 
+        def ftype(f: str) -> str:
+            return "Int" if fields.get(f) == "number" or self.field_kind(f) == "number" else sig(f)
+
         # ---- print ----
         L = []
         L.append(f"-- {self.page.stem}_time.als: generated by tools/grace/alloy_time.py from {self.page}; do not edit.")
@@ -304,10 +508,8 @@ class Printer:
         L.append(f"module {ident(self.page.stem)}_time")
         L.append("")
         L.append(f"sig {K} {{}}")
-        vsigs = {}
         for f, kind in fields.items():
             if kind == "value":
-                vsigs[f] = sig(f)
                 L.append(f"sig {sig(f)} {{}}")
             elif kind == "member":
                 ms = sorted(members.get(f, []))
@@ -315,31 +517,65 @@ class Printer:
                     self.report["unstated"].append(f"field {f}: no member is named for it")
                     continue
                 L.append(f"enum {sig(f)} {{ {', '.join(ms)} }}")
+        for f, per in logf.items():
+            if per is None and self.field_kind(f) == "value":
+                L.append(f"sig {sig(f)} {{}}")
         L.append("")
         L.append(f"-- the {record}s the store may hold (slots); which are held is {R}s below")
         body = [f"  var {kf}: lone {K}"]
         for f, kind in fields.items():
-            if kind in ("value", "member"):
-                body.append(f"  var {ident(f)}: lone {sig(f)}")
+            if kind in ("value", "member", "number"):
+                body.append(f"  var {ident(f)}: lone {ftype(f)}")
         L.append(f"sig {R} {{\n" + ",\n".join(body) + "\n}")
         L.append(f"var sig {R}s in {R} {{}}                 -- the {record}s the store holds")
         for f, kind in fields.items():
             if kind == "instant":
                 L.append(f"var sig {sig(f)} in {R} {{}}        -- the {record}s carrying a {f} (Term removed reads only that)")
         L.append(f"var sig Allocated in {K} {{}}          -- the {key}s the seam has allocated ({', '.join(l for _, l in allocs)}; Logic confinement 16)")
+        if logf:
+            # the log: its fields (Field of: <log>), one value each, or one per value of the record field it is kept per
+            lbody = []
+            for f, per in logf.items():
+                vt = "Int" if self.field_kind(f) == "number" else sig(f)
+                lbody.append(f"  var {ident(f)}: " + (f"lone {vt}" if per is None else f"{ftype(per)} -> lone {vt}"))
+            L.append(f"one sig {L_} {{                 -- the {log.lower()}: its fields (Field of: {log})\n" + ",\n".join(lbody) + "\n}")
         L.append("")
         inst = [f for f, k in fields.items() if k == "instant"]
-        L.append(f"fact init {{ no {R}s and no Allocated" + "".join(f" and no {sig(f)}" for f in inst) + " }")
+        init = f"fact init {{ no {R}s and no Allocated" + "".join(f" and no {sig(f)}" for f in inst)
+        for f, per in logf.items():
+            if per is not None:
+                init += f" and no {L_}.{ident(f)}"
+            elif f in supplied_log:
+                init += f" and some {L_}.{ident(f)}"
+        L.append(init + " }")
+        if logf:
+            notes = [f"{f} (the deployment supplies it)" for f, p in logf.items() if p is None and f in supplied_log]
+            notes += [f"no {f} of any {p}" for f, p in logf.items() if p is not None]
+            L.append(f"-- a fresh {log.lower()}: " + "; ".join(notes))
         L.append("")
         # frame helper: every record but those named keeps every field
-        flds = [kf] + [ident(f) for f, k in fields.items() if k in ("value", "member")]
+        flds = [kf] + [ident(f) for f, k in fields.items() if k in ("value", "member", "number")]
         L.append(f"pred keep[t: {R}] {{ " + " and ".join(f"t.{x}' = t.{x}" for x in flds) + " }")
         L.append("pred keep_sets[ex: set " + R + "] {")
         for f in inst:
             L.append(f"  {sig(f)}' - ex = {sig(f)} - ex")
         L.append("}")
+        keep_log = ""
+        if logf:
+            L.append(f"pred keep_log {{ " + " and ".join(f"{L_}.{ident(f)}' = {L_}.{ident(f)}" for f in logf) + " }")
+            keep_log = " and keep_log"
         L.append("pred stutter { " + f"{R}s' = {R}s and Allocated' = Allocated" + "".join(f" and {sig(f)}' = {sig(f)}" for f in inst)
-                 + f" and all t: {R} | keep[t] }}")
+                 + f"{keep_log} and all t: {R} | keep[t] }}")
+        for f, per in logf.items():
+            if per is not None:
+                lf = f"{L_}.{ident(f)}"
+                dflt = begins.get(f)
+                vt = "Int" if self.field_kind(f) == "number" else sig(f)
+                if dflt is None:
+                    L.append(f"fun {ident(f)}_of[x: {ftype(per)}]: {vt} {{ {lf}[x] }}")
+                else:
+                    L.append(f"fun {ident(f)}_of[x: {ftype(per)}]: {vt} {{ some {lf}[x] implies {lf}[x] else {dflt} }}"
+                             f"   -- none yet: the {f} begins at {dflt}")
         L.append("")
 
         trans = ["stutter"]
@@ -349,14 +585,20 @@ class Printer:
                 if p == key:
                     pdecl.append(f"k: {K}")
                     pnames[p] = "k"
-                elif p in fields and fields[p] in ("value",):
-                    pdecl.append(f"in_{ident(p)}: {sig(p)}")
+                elif p in fields and fields[p] in ("value", "number"):
+                    pdecl.append(f"in_{ident(p)}: {ftype(p)}")
                     pnames[p] = f"in_{ident(p)}"
                 elif p.startswith("new ") and p[4:] in fields and fields[p[4:]] == "value":
                     pdecl.append(f"in_{ident(p)}: {sig(p[4:])}")
                     pnames[p] = f"in_{ident(p)}"
                 else:
                     pnames[p] = None
+            # a value the seam supplies for the call (`the supplied stream`, Term supplied stream: the app supplies it
+            # at the seam), named by an effect: one more input of the step, any value the model can draw
+            for f in sorted({x for _, _, sh, _ in effects for x in supplied_fields(sh)}):
+                if f in fields and fields[f] in ("value", "number") and f"supplied {f}" not in pnames:
+                    pdecl.append(f"in_supplied_{ident(f)}: {ftype(f)}")
+                    pnames[f"supplied {f}"] = f"in_supplied_{ident(f)}"
             planted_caller = plant == "take-caller-key" and name in alloc_actions
             if planted_caller:
                 pdecl.append(f"in_caller_{kf}: {K}")
@@ -371,15 +613,21 @@ class Printer:
             if record_eff:
                 lab, verb, sh, cond = record_eff[0]
                 c = conds.get((name, lab))
-                new_assign = []
+                new_assign, log_assign = [], {}
                 for lab2, verb2, sh2, cond2 in effects:
                     if verb2 == "give" and self.gives_allocated_key(sh2, key):
                         used.append(lab2)          # the key line below gives it
                     elif verb2 == "give":
                         f = next((s["detail"]["field"] for s in sh2 if s["shape"] == "field"), None)
                         inp = next((s["detail"]["input"] for s in sh2 if s["shape"] == "input"), None)
+                        sup = next((s["detail"]["field"] for s in sh2 if s["shape"] == "constant"
+                                    and s["detail"].get("constant") == "supplied"), None)
                         if f in fields and pnames.get(inp):
                             new_assign.append(f"r.{ident(f)}' = {pnames[inp]}")
+                            used.append(lab2)
+                        elif f in fields and sup and pnames.get(f"supplied {sup}"):
+                            # `[Append] MUST give the event the supplied stream`
+                            new_assign.append(f"r.{ident(f)}' = {pnames[f'supplied {sup}']}")
                             used.append(lab2)
                         else:
                             self.report["effects left out"].append(f"{name} {lab2}: give {f} (a field no stated rule or condition reads)")
@@ -396,21 +644,66 @@ class Printer:
                                 f = inp
                                 if f in fields and pnames.get(inp):
                                     new_assign.append(f"r.{ident(f)}' = {pnames[inp]}")
+                            # `the event carrying the next sequence number of the supplied stream`: the record field
+                            # the log field names, from the log's value for the supplied one
+                            lg = self.log_field_of_supplied(s, log, logf, pnames)
+                            if lg and lg[2] in fields:
+                                new_assign.append(f"r.{ident(lg[2])}' = {ident(lg[0])}_of[{lg[1]}]")
                         used.append(lab2)
                     elif verb2 == "stamp":
                         f = next((s["detail"]["field"] for s in sh2 if s["shape"] == "field"), None)
-                        if f in fields:
+                        if f in fields and fields[f] == "instant":
                             new_assign.append(f"r in {sig(f)}'")
+                            used.append(lab2)
+                        elif f in fields:
+                            # the injected now is the host's: the record carries some instant, any the model can draw
+                            new_assign.append(f"no r.{ident(f)}'" if plant == "unstamped" and not planted else f"some r.{ident(f)}'")
+                            planted = planted or plant == "unstamped"
                             used.append(lab2)
                         else:
                             self.report["effects left out"].append(f"{name} {lab2}: stamp {f} (a field no stated rule or condition reads)")
+                    elif verb2 == "replace" and log and any(self.log_field_of_supplied(s, log, logf, pnames) for s in sh2):
+                        # `[Append] MUST replace the next sequence number of the supplied stream with the following
+                        # sequence number`: the log's value for the supplied one, from the derived term's expression
+                        lf, sv, _ = next(self.log_field_of_supplied(s, log, logf, pnames) for s in sh2
+                                         if self.log_field_of_supplied(s, log, logf, pnames))
+                        dv = next((s for s in sh2 if s["shape"] == "derived"), None)
+                        expr = self.derived_expr(dv, lf, f"{ident(lf)}_of[{sv}]") if dv else None
+                        if expr is None:
+                            self.report["effects left out"].append(f"{name} {lab2}: replace {lf} (no form for its new value)")
+                            continue
+                        if plant == "not-raised":
+                            expr, planted = f"{ident(lf)}_of[{sv}]", True
+                        elif plant == "falls":
+                            expr, planted = expr.replace("plus[", "minus[", 1), True
+                        if plant == "drop-per-row":
+                            log_assign[lf] = f"{L_}.{ident(lf)}' = {L_}.{ident(lf)} - ({sv} -> Int)"
+                            planted = True
+                        else:
+                            log_assign[lf] = f"{L_}.{ident(lf)}' = {L_}.{ident(lf)} ++ {sv} -> {expr}"
+                        used.append(lab2)
                     elif verb2 in ("append", "carry"):
                         pass
                     else:
                         self.report["effects left out"].append(f"{name} {lab2}: {verb2} (no form beside record)")
+                # an input of the call that names a field of the record, given it by no effect, is that field (Event
+                # Log's `append(data)`: Term data, the bytes a composing pattern supplies)
+                given0 = {a.split("'")[0].split(".", 1)[1] for a in new_assign if a.startswith("r.")}
+                for p in params:
+                    if p != key and p in fields and fields[p] in ("value", "number") and ident(p) not in given0 and pnames.get(p):
+                        new_assign.append(f"r.{ident(p)}' = {pnames[p]}")
+                        self.report["steps"].append(f"{name}: the {record} carries the call's {p} (an input named as its field)")
                 for f in inst:
                     if not any(a.startswith(f"r in {sig(f)}'") for a in new_assign):
                         new_assign.append(f"r not in {sig(f)}'")
+                # the log: a field no effect writes is kept (the call leaves it, State 10's frame for the others)
+                for f in logf:
+                    if f not in log_assign:
+                        if plant == "drop-log-field" and logf[f] is None and not planted:
+                            log_assign[f] = f"no {L_}.{ident(f)}'"
+                            planted = True
+                        else:
+                            log_assign[f] = f"{L_}.{ident(f)}' = {L_}.{ident(f)}"
                 # the condition
                 guard = "none"
                 if c:
@@ -431,8 +724,13 @@ class Printer:
                 # the key
                 if planted_caller:
                     key_line = f"r.{kf}' = in_caller_{kf} and Allocated' = Allocated"
+                    planted = True
+                elif plant == "mint-key" and name in alloc_actions:
+                    key_line = f"(some i: {K} | r.{kf}' = i) and Allocated' = Allocated"
+                    planted = True
                 elif name in alloc_actions:
                     pool = f"{K} - {R}s.{kf}" if plant == "reuse-freed-key" else f"{K} - Allocated"
+                    planted = planted or plant in ("reuse-freed-key", "identify-by-description")
                     key_line = f"(some i: {pool} | r.{kf}' = i and Allocated' = Allocated + i)"
                     if plant == "identify-by-description":
                         mf = [f for f, k in fields.items() if k == "value"][0]
@@ -443,15 +741,22 @@ class Printer:
                     self.report["unstated"].append(f"{name}: records a {record} and no rule says where its {key} comes from")
                     continue
                 given = {a.split("'")[0].split(".", 1)[1] for a in new_assign if a.startswith("r.")}
-                free = [f for f, k in fields.items() if k in ("value", "member") and ident(f) not in given]
+                free = [f for f, k in fields.items() if k in ("value", "member", "number") and ident(f) not in given
+                        and not any(a == f"some r.{ident(f)}'" for a in new_assign)]
                 if free:
                     self.report["fields left free"].append(
                         f"{name}: {', '.join(free)} (no rule of the page gives it; any value the model can draw)")
-                lines.append(f"  {guard} implies (some r: {R} - {R}s |" if guard != "none" else f"  (some r: {R} - {R}s |")
-                lines.append(f"      {R}s' = {R}s + r and {key_line} and")
+                two = plant == "two-per-call" and not planted
+                if two:
+                    planted = True
+                slots = f"some r: {R} - {R}s, r2: {R} - {R}s - r |" if two else f"some r: {R} - {R}s |"
+                lines.append(f"  {guard} implies ({slots}" if guard != "none" else f"  ({slots}")
+                lines.append(f"      {R}s' = {R}s + r{' + r2' if two else ''} and {key_line} and")
                 if new_assign:
                     lines.append("      " + " and ".join(new_assign) + " and")
-                lines.append(f"      (all t: {R} - r | keep[t]) and keep_sets[r])")
+                if logf:
+                    lines.append("      " + " and ".join(log_assign[f] for f in logf) + " and")
+                lines.append(f"      (all t: {R} - r{' - r2' if two else ''} | keep[t]) and keep_sets[r])")
                 if guard != "none":
                     lines.append("  else stutter")
                 self.report["steps"].append(f"{name}: record, under {c[0] if c else 'no condition'} ({', '.join(sorted(set(used)))})")
@@ -464,12 +769,12 @@ class Printer:
                     for s in sh if s["shape"] in ("derived", "field"))
                 if look and look["detail"].get("quant") == "every" and carr in fields and pnames.get(carr):
                     lines.append(f"  {R}s' = {R}s - {{ t: {R}s | t.{ident(carr)} = {pnames[carr]} }} and Allocated' = Allocated and")
-                    lines.append(f"  (all t: {R} | keep[t]) and keep_sets[none]")
+                    lines.append(f"  (all t: {R} | keep[t]) and keep_sets[none]{keep_log}")
                     self.report["steps"].append(f"{name}: take out every {record} carrying the {carr} ({lab})")
                 elif addressed:
                     # `[Delete List] MUST take out the list`: the record the call's key addresses
                     lines.append(f"  (some r: {R}s | r.{kf} = k and {R}s' = {R}s - r and Allocated' = Allocated and")
-                    lines.append(f"      (all t: {R} | keep[t]) and keep_sets[none]")
+                    lines.append(f"      (all t: {R} | keep[t]) and keep_sets[none]{keep_log}")
                     lines.append(f"  ) or ((no r: {R}s | r.{kf} = k) and stutter)")
                     self.report["steps"].append(f"{name}: take out the addressed {record} ({lab}); no {record} carries the {key}: writes nothing")
                 else:
@@ -488,6 +793,9 @@ class Printer:
                     f = strip_the(fl[0]["text"]) if fl else None
                     if verb2 == "stamp" and f in fields and fields[f] == "instant":
                         sets[f] = f"{sig(f)}' = {sig(f)} + r"
+                        labs.append(lab2)
+                    elif verb2 == "stamp" and f in fields:
+                        assigns.append(f"some r.{ident(f)}'")
                         labs.append(lab2)
                     elif verb2 == "replace" and f in fields and fields[f] == "instant":
                         if any(s["shape"] == "constant" and s["detail"].get("constant") == "blank" for s in sh2):
@@ -518,7 +826,7 @@ class Printer:
                 keep_l = [f"r.{x}' = r.{x}" for x in flds if x not in changed]
                 # rewrite-key: the first step that writes an addressed record writes it under another key, one no
                 # record in the store carries; change-fixed-field: it changes the field the rule fixes
-                hit = {"rewrite-key": kf, "change-fixed-field": ident(against[2]) if against and against[2] else None}.get(plant or "")
+                hit = {"rewrite-key": kf, "change-fixed-field": ident(against[2]) if against and isinstance(against[2], str) else None}.get(plant or "")
                 if hit and not planted and f"r.{hit}' = r.{hit}" in keep_l:
                     extra = f" and r.{hit}' not in {R}s.{hit}" if plant == "rewrite-key" else ""
                     keep_l[keep_l.index(f"r.{hit}' = r.{hit}")] = f"r.{hit}' != r.{hit} and some r.{hit}'{extra}"
@@ -526,7 +834,7 @@ class Printer:
                 keeps = " and ".join(keep_l)
                 lines.append(f"  (some r: {R}s | r.{kf} = k and")
                 lines.append("      " + " and ".join(assigns + [keeps] if keeps else assigns) + " and")
-                lines.append(f"      {R}s' = {R}s and Allocated' = Allocated and (all t: {R} - r | keep[t]) and")
+                lines.append(f"      {R}s' = {R}s and Allocated' = Allocated and (all t: {R} - r | keep[t]){keep_log} and")
                 for f in inst:
                     lines.append("      " + sets.get(f, f"{sig(f)}' = {sig(f)}") + " and")
                 lines[-1] = lines[-1].rstrip(" and")
@@ -540,6 +848,15 @@ class Printer:
             args = ", ".join(d.split(":")[0] for d in pdecl)
             decl = ", ".join(pdecl)
             trans.append(f"(some {decl} | {fn}[{args}])" if pdecl else f"{fn}")
+
+        # a planted step no action of the page has, the fault a twin added as a step of its own (the TLA+ twins'
+        # restarts and remove, an edit surface): written only into a planted model
+        extra = self.planted_step(plant, planted, R, K, kf, flds, inst, logf, L_, keep_log, fields)
+        if extra:
+            L.extend(extra)
+            L.append("")
+            trans.append("planted_step")
+            planted = True
         L.append("fact transitions { always (" + "\n  or ".join(trans) + ") }")
         L.append("")
 
@@ -556,8 +873,9 @@ class Printer:
             if kind == "reuse":
                 L.append(f"-- A {key} that enters the store was never carried by a {record} in it.")
                 L.append(f"assert {sig(lab)} {{ always all i: {K} | (some r: {R}s' - {R}s | r.{kf}' = i) implies not (once i in {R}s.{kf}) }}")
-            elif kind in ("caller", "allocated"):
-                L.append(f"-- The {key} of a {record} [{arg}] records is the one the seam allocates in that step.")
+            elif kind in ("caller", "allocated", "seam"):
+                who = f"[{arg}]" if arg else "an action"
+                L.append(f"-- The {key} of a {record} {who} records is the one the seam allocates in that step.")
                 L.append(f"assert {sig(lab)} {{ always all r: {R}s' - {R}s | r.{kf}' in Allocated' - Allocated }}")
             elif kind == "identify":
                 f = arg
@@ -580,29 +898,135 @@ class Printer:
             elif kind == "key fixed":
                 L.append(f"-- A {record} the store holds in two states one after the other carries one {key} in both.")
                 L.append(f"assert {sig(lab)} {{ always all r: {R}s & {R}s' | r.{kf}' = r.{kf} }}")
+            elif kind == "carry every":
+                fs = self.words_list(arg)
+                miss = [f for f in fs if f != key and f not in fields]
+                if miss:
+                    L.pop()
+                    self.report["unstated"].append(f"{lab}: {', '.join(miss)} no field the model carries")
+                    continue
+                L.append(f"-- In every state, every {record} the store holds carries each of these fields.")
+                L.append(f"assert {sig(lab)} {{ always all r: {R}s | " + " and ".join(f"some r.{kf if f == key else ident(f)}" for f in fs) + " }")
+            elif kind == "log carries":
+                L.append(f"-- In every state, the {log.lower()} carries its {arg}.")
+                L.append(f"assert {sig(lab)} {{ always some {L_}.{ident(arg)} }}")
+            elif kind == "log carries per":
+                f, per = arg
+                L.append(f"-- In every state, the {log.lower()} carries the {f} of every {per} a {record} the store holds carries.")
+                L.append(f"assert {sig(lab)} {{ always all r: {R}s | some {L_}.{ident(f)}[r.{ident(per)}] }}")
+            elif kind == "begin at":
+                f, per, v = arg
+                names = self.log_field_names(f)
+                if names not in fields:
+                    L.pop()
+                    self.report["unstated"].append(f"{lab}: Term {f} names no field the model carries")
+                    continue
+                v = {"one": 1, "zero": 0}.get(v, v)
+                L.append(f"-- The first {record} that enters the store carrying a {per} (none carried it before) carries {names} {v}.")
+                L.append(f"assert {sig(lab)} {{ always all x: {ftype(per)}, n: {ftype(names)} | ((some r: {R}s' - {R}s | r.{ident(per)}' = x and "
+                         f"r.{ident(names)}' = n) and not (once some q: {R}s | q.{ident(per)} = x)) implies n = {v} }}")
+            elif kind == "share":
+                of, g = arg if isinstance(arg, tuple) else (None, arg)
+                gf = kf if g == key else ident(g)
+                if of:
+                    L.append(f"-- In every state, no two {record}s the store holds that carry one {of} carry one {g}.")
+                    L.append(f"assert {sig(lab)} {{ always all a, b: {R}s | (a != b and a.{ident(of)} = b.{ident(of)}) implies a.{gf} != b.{gf} }}")
+                else:
+                    L.append(f"-- In every state, no two {record}s the store holds carry one {g}.")
+                    L.append(f"assert {sig(lab)} {{ always all a, b: {R}s | a != b implies a.{gf} != b.{gf} }}")
+            elif kind == "above earlier":
+                g, _, per = arg
+                if fields.get(g) != "number":
+                    L.pop()
+                    self.report["unstated"].append(f"{lab}: {g} is no number the model carries")
+                    continue
+                L.append(f"-- A {record} that enters the store carries a {g} above every {g} a {record} of its {per} carried in it before.")
+                L.append(f"assert {sig(lab)} {{ always all x: {ftype(per)}, n: Int | (some r: {R}s' - {R}s | r.{ident(per)}' = x and "
+                         f"r.{ident(g)}' = n) implies not (once some q: {R}s | q.{ident(per)} = x and q.{ident(g)} >= n) }}")
+            elif kind == "remain":
+                L.append(f"-- No {record} the store holds leaves it.")
+                L.append(f"assert {sig(lab)} {{ always {R}s in {R}s' }}")
+            elif kind == "fields fixed":
+                fs = self.value_set(arg) or []
+                miss = [f for f in fs if f != key and f not in fields]
+                if not fs or miss:
+                    L.pop()
+                    self.report["unstated"].append(f"{lab}: Term {arg} is no value set of fields the model carries")
+                    continue
+                L.append(f"-- A {record} the store holds in two states one after the other carries one value of each {arg} in both.")
+                L.append(f"assert {sig(lab)} {{ always all r: {R}s & {R}s' | " + " and ".join(
+                    f"r.{x}' = r.{x}" for x in (kf if f == key else ident(f) for f in fs)) + " }")
+            elif kind == "one per call":
+                L.append(f"-- A step records one {record} at most.")
+                L.append(f"assert {sig(lab)} {{ always lone {R}s' - {R}s }}")
             checks.append(sig(lab))
             self.report["stated"].append(f"{lab}: {t}")
             L.append("")
+        # a sequence number counts the steps: the integers reach steps + 2 with room for the sign
+        ints = any(k == "number" for k in fields.values()) or any(self.field_kind(f) == "number" for f in logf)
+        bound = f"for {scope} but {max(4, (steps + 2).bit_length() + 1)} Int, {steps} steps" if ints else f"for {scope} but {steps} steps"
         for c in checks:
-            L.append(f"check {c} for {scope} but {steps} steps")
+            L.append(f"check {c} {bound}")
         # a run, so a check that holds is not vacuous: some record is recorded, taken out and recorded again
         if takeout := [a for a in actions if any(e[1] == 'take out' for e in a[3])]:
-            L.append(f"run SomeKeyEntersTwice {{ eventually (some {R}s and eventually (no {R}s and eventually some {R}s)) }} for {scope} but {steps} steps")
+            L.append(f"run SomeKeyEntersTwice {{ eventually (some {R}s and eventually (no {R}s and eventually some {R}s)) }} {bound}")
         else:
-            L.append(f"run SomeRecord {{ eventually some {R}s }} for {scope} but {steps} steps")
+            L.append(f"run SomeRecord {{ eventually some {R}s }} {bound}")
         self.report["checks"] = checks
-        if plant and not planted and PLANTS[plant] in ("key fixed", "field fixed"):
-            raise SystemExit(f"--plant {plant}: no step writes an addressed record that keeps the field")
+        if plant and not planted:
+            raise SystemExit(f"--plant {plant}: no step of this page takes it")
         return "\n".join(L) + "\n"
 
-    def plants(self) -> list[tuple[str, str]]:
-        """The plants this page takes, each with the label of the rule it breaks."""
+    def planted_step(self, plant, planted, R, K, kf, flds, inst, logf, L_, keep_log, fields):
+        """The step a plant adds, where the twin's fault is a step of its own: a restart that loses the log's rows
+        kept per a field (event-log-buggy.tla) or the seam's allocation (event-log-buggy-eid.tla), a remove
+        (event-log-buggy-remove.tla), and, where no step of the page writes an addressed record, an edit of one."""
+        keep_all = f"(all t: {R} | keep[t]) and keep_sets[none]"
+        same = f"{R}s' = {R}s and Allocated' = Allocated"
+        if plant == "reset-per-row":
+            rows = [f for f, p in logf.items() if p is not None]
+            if not rows:
+                return None
+            return ["-- PLANTED: a restart loses the log's committed rows; the records stay",
+                    "pred planted_step { " + f"{same} and {keep_all} and "
+                    + " and ".join(f"no {L_}.{ident(f)}'" for f in rows)
+                    + "".join(f" and {L_}.{ident(f)}' = {L_}.{ident(f)}" for f, p in logf.items() if p is None) + " }"]
+        if plant == "forget-allocation":
+            return ["-- PLANTED: a restart loses the seam's allocation; the records stay",
+                    f"pred planted_step {{ {R}s' = {R}s and no Allocated' and {keep_all}{keep_log} }}"]
+        if plant == "remove-record":
+            return ["-- PLANTED: a step takes a held record out of the store",
+                    f"pred planted_step {{ (some r: {R}s | {R}s' = {R}s - r) and Allocated' = Allocated and {keep_all}{keep_log} }}"]
+        if plant in ("rewrite-key", "edit-field") and not planted:
+            f = kf if plant == "rewrite-key" else next((x for x in flds if x != kf), None)
+            if f is None:
+                return None
+            others = " and ".join(f"r.{x}' = r.{x}" for x in flds if x != f)
+            return [f"-- PLANTED: a step changes the {f} of a held record (an edit surface)",
+                    f"pred planted_step {{ (some r: {R}s | r.{f}' != r.{f} and some r.{f}'" + (f" and {others}" if others else "")
+                    + f" and (all t: {R} - r | keep[t])) and {same} and keep_sets[none]{keep_log} }}"]
+        return None
+
+    def plants(self) -> list[tuple[str, str, list[str]]]:
+        """The plants this page takes, each with the label of the rule it breaks and the checks of that rule's form."""
         record, key, _ = self.record_and_key()
         forms, kept = {}, list(self.report["no form"])
         for kind, lab, _, _ in self.over_time(record, key):
-            forms.setdefault(kind, lab)
+            forms.setdefault(kind, []).append(lab)
         self.report["no form"] = kept
-        return [(p, forms[f]) for p, f in PLANTS.items() if f in forms]
+        out = []
+        for p, f in PLANTS.items():
+            if f not in forms:
+                continue
+            saved = json.dumps(self.report)
+            try:
+                self.build(p, 8, 4)
+            except SystemExit:
+                continue
+            finally:
+                self.report = json.loads(saved)
+            out.append((p, forms[f][0], [sig(x) for x in forms[f]]))
+        return out
 
 
 def main(argv: list[str]) -> int:
@@ -626,8 +1050,8 @@ def main(argv: list[str]) -> int:
         scope = int(argv[argv.index("--scope") + 1])
     p = Printer(page if page.is_absolute() else ROOT / page)
     if "--plants" in argv:
-        for name, lab in p.plants():
-            print(f"{name}\t{lab}")
+        for name, lab, checks in p.plants():
+            print(f"{name}\t{lab}\t{' '.join(checks)}")
         return 0
     model = p.build(plant, steps, scope)
     if out:

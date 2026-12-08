@@ -30,7 +30,7 @@ def main() -> int:
         if not ok:
             problems.append(f"{name}: {str(got)[:400]}")
 
-    statements, preds, decls = RQ.build("task", PROOF, PROOF / "printed")
+    statements, preds, decls, built = RQ.build("task", PROOF, PROOF / "printed")
     by = {s.name: s for s in statements}
     check("Task: every statement of the five modules is read, none left unstated",
           len(statements) == 118 and all(s.test for s in statements), [(s.name, s.why) for s in statements if not s.test])
@@ -85,7 +85,7 @@ def main() -> int:
             "  forall (rt : grace.task_seam.Runtime) (n : nat),\n    some_unknown_prop n ->\n    n = n.\n\n"
             "(* Rule 2: a rule. *)\nDefinition rule_2 : Prop :=\n"
             "  forall (rt : grace.task_seam.Runtime) (l : list nat),\n    forall k : nat, k = k.\n\n")
-        st, _, _ = RQ.build("task", dd, PROOF / "printed")
+        st, _, _, _ = RQ.build("task", dd, PROOF / "printed")
         why = {x.name: x.why for x in st}
         check("an unknown proposition is reported unstated", "does not decide" in why.get("rule_1", ""), why)
         check("a binder with no range inside a proposition is reported unstated", "no range for k" in why.get("rule_2", ""), why)
@@ -105,6 +105,34 @@ def main() -> int:
           RQ.top_split("f (fun w => w) = g", "=") == ("f (fun w => w)", "g")
           and RQ.cmp_leaf("(Z.of_nat (String.length d) <= (c rt))%Z") == "(Z.leb (Z.of_nat (String.length d)) ((c rt)))",
           RQ.top_split("f (fun w => w) = g", "="))
+
+    # unit `proof: generated checks for Event Log`: an equality in Z's scope (Operation 6, data is empty), and two
+    # printed modules declaring one name (Event Log's Event, the record and the journal's event)
+    check("= and <> in Z's scope are Z.eqb",
+          RQ.cmp_leaf("(f rt data = 0)%Z") == "(Z.eqb (f rt data) (0))"
+          and RQ.cmp_leaf("(a <> b)%Z") == "(negb (Z.eqb (a) (b)))"
+          and RQ.cmp_leaf("(a <= b)%Z") == "(Z.leb (a) (b))",
+          (RQ.cmp_leaf("(f rt data = 0)%Z"), RQ.cmp_leaf("(a <> b)%Z")))
+    decls2 = ["grace.event_log.Event", "grace.event_log.EventLogStream", "grace.event_log_seam.Event"]
+    check("a name two printed modules declare takes its module's last word",
+          [RQ.instance_name(d, decls2) for d in decls2] == ["log_Event", "EventLogStream", "seam_Event"],
+          [RQ.instance_name(d, decls2) for d in decls2])
+
+    text2 = RQ.module_text("event-log", [], [], decls2)
+    check("where two modules declare one name, each module's derivations follow an Import of it",
+          text2.index("Import grace.event_log.") < text2.index("QCDerive (Arbitrary, Show) for grace.event_log.Event.")
+          < text2.index("Import grace.event_log_seam.") < text2.index("QCDerive (Arbitrary, Show) for grace.event_log_seam.Event.")
+          and "Import grace.task.   (*" not in text and not built, text2[:300])
+    EL = PROOF.parents[1] / "event-log" / "proof"
+    el_st, _, el_decls, el_built = RQ.build("event-log", EL, EL / "printed")
+    el_text = RQ.module_text("event-log", el_st, [], el_decls, el_built)
+    check("Event Log's journal event, which carries the record of the same name, is built from its constructor",
+          list(el_built) == ["grace.event_log_seam.Event"]
+          and "QCDerive (Arbitrary, Show) for grace.event_log_seam.Event." not in el_text
+          and "bindGen (@arbitrary grace.event_log.Event _) (fun a1 => returnGen (grace.event_log_seam.Build_Event a0 a1))" in el_text,
+          list(el_built))
+    check("Event Log's 21 statements are all made tests", sum(bool(x.test) for x in el_st) == 21,
+          [(x.name, x.why) for x in el_st if not x.test])
 
     print(f"{len(problems)} problem(s)")
     for p in problems:

@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
 """Tests for alloy_time.py, the time-model printer (unit `proof: generated Alloy 6 time models catch Task's three
-missed twins`; grown to every rule over time List has by `proof: generated checks for List`).
+missed twins`; grown to every rule over time List has by `proof: generated checks for List`, and Event Log's by
+`proof: generated checks for Event Log`).
 
     python3 tools/grace/test_alloy_time.py
 
 The printer reads Task's page and prints its time model: the three Identity rules over time and Invariant 8.2 are
 stated, every action that writes is a step, nothing is reported unstated, and each planted fault changes only the line
 of the rule it breaks. It reads List's page and states its eight rules over time, reports the rules it has no form
-for, and prints [Make List], [Rename List] and [Delete List] as steps. Running the models is Alloy's
-(demos/todo/task/proof/alloy-time/REPORT.md; for List, demos/todo/list/proof/checks/run-alloy-time.sh and the unit's commit);
+for, and prints [Make List], [Rename List] and [Delete List] as steps. It reads Event Log's page and states its
+seventeen rules over time, with the log's own fields (log name, a next sequence number per stream) and [Append] as the
+one step, and each plant breaks its own rule. Running the models is Alloy's
+(demos/todo/task/proof/alloy-time/REPORT.md; for List and Event Log, run-alloy-time.sh in each one's
+demos/todo/<atom>/proof/checks, and each unit's commit);
 no Java runs here.
 """
 from __future__ import annotations
@@ -25,6 +29,11 @@ import alloy_time as AT  # noqa: E402
 
 PAGE = ROOT / "library/atoms/task.idd"
 LIST = ROOT / "library/atoms/list.idd"
+EVENT_LOG = ROOT / "library/atoms/event-log.idd"
+
+
+def plants_of(page):
+    return {p: lab for p, lab, _ in AT.Printer(page).plants()}
 
 
 class TaskTimeModel(unittest.TestCase):
@@ -33,13 +42,13 @@ class TaskTimeModel(unittest.TestCase):
         cls.p = AT.Printer(PAGE)
         cls.model = cls.p.build(None, 8, 4)
         cls.plants = {}
-        cls.against = dict(AT.Printer(PAGE).plants())
+        cls.against = plants_of(PAGE)
         for plant in cls.against:
             cls.plants[plant] = AT.Printer(PAGE).build(plant, 8, 4)
 
     def test_states_the_three_identity_rules(self):
         stated = [s.split(":")[0] for s in self.p.report["stated"]]
-        self.assertEqual(stated, ["Identity 4", "Identity 5", "Identity 6", "Invariant 8.2"])
+        self.assertEqual(stated, ["Identity 4", "Identity 5", "Identity 6", "State 2", "State 11", "Invariant 8.2"])
         for a in ("Identity4", "Identity5", "Identity6", "Invariant82"):
             self.assertIn(f"assert {a} ", self.model)
             self.assertIn(f"check {a} for 4 but 8 steps", self.model)
@@ -60,9 +69,18 @@ class TaskTimeModel(unittest.TestCase):
     def test_move_gives_the_list_id_the_call_carries(self):
         self.assertIn("r.list_id' = in_list_id and r.task_id' = r.task_id", self.model)
 
+    def test_states_what_every_task_carries(self):
+        # State 2 and State 11 (`EVERY task MUST carry ...`, added by Event Log's unit): the addition instant is
+        # carried, and [Add]'s stamp gives it some instant, the host's now
+        self.assertIn("assert State2 { always all r: Tasks | some r.task_id and some r.description and some r.addition_instant }", self.model)
+        self.assertIn("some r.addition_instant' and r.description' = in_description", self.model)
+
     def test_each_plant_changes_only_its_rule(self):
-        self.assertEqual(set(self.against), {"identify-by-description", "take-caller-key", "reuse-freed-key", "rewrite-key"})
+        self.assertEqual(set(self.against), {"identify-by-description", "take-caller-key", "reuse-freed-key", "rewrite-key",
+                                             "unstamped", "forget-allocation"})
         for plant, rule in self.against.items():
+            if plant in ("unstamped", "forget-allocation"):
+                continue
             m = self.plants[plant]
             self.assertIn(f"PLANTED FAULT: {plant} (against {rule})", m)
             changed = [l for l in difflib.ndiff(self.model.splitlines(), m.splitlines()) if l[:2] in ("+ ", "- ")]
@@ -77,7 +95,7 @@ class ListTimeModel(unittest.TestCase):
     def setUpClass(cls):
         cls.p = AT.Printer(LIST)
         cls.model = cls.p.build(None, 8, 4)
-        cls.against = dict(AT.Printer(LIST).plants())
+        cls.against = plants_of(LIST)
         cls.plants = {plant: AT.Printer(LIST).build(plant, 8, 4) for plant in cls.against}
 
     def test_the_key_is_the_lists_own(self):
@@ -86,15 +104,14 @@ class ListTimeModel(unittest.TestCase):
 
     def test_states_every_rule_over_time(self):
         stated = [s.split(":")[0] for s in self.p.report["stated"]]
-        self.assertEqual(stated, ["Identity 3", "Identity 4", "List 1", "List 5", "Invariant 1.1", "Invariant 1.2",
-                                  "Invariant 2.1", "Non-goal 6"])
+        self.assertEqual(stated, ["Identity 3", "Identity 4", "State 1", "List 1", "List 5", "Invariant 1.1",
+                                  "Invariant 1.2", "Invariant 2.1", "Non-goal 6"])
         self.assertEqual(self.p.report["unstated"], [])
         for a in ("Identity3", "Identity4", "List1", "List5", "Invariant11", "Invariant12", "Invariant21", "NonGoal6"):
             self.assertIn(f"check {a} for 4 but 8 steps", self.model)
 
     def test_reports_what_it_has_no_form_for(self):
         no_form = [s.split(":")[0] for s in self.p.report["no form"]]
-        self.assertIn("State 1", no_form)
         self.assertIn("Non-goal 1", no_form)
         self.assertNotIn("Non-goal 6", no_form)
         self.assertNotIn("Identity 1", no_form)
@@ -102,15 +119,21 @@ class ListTimeModel(unittest.TestCase):
     def test_every_writing_action_is_a_step(self):
         self.assertIn("pred make_list[", self.model)
         self.assertIn("(some r: List - Lists |\n      Lists' = Lists + r and (some i: ListId - Allocated |", self.model)
-        self.assertIn("pred rename_list[k: ListId]", self.model)
+        self.assertIn("pred rename_list[k: ListId, in_name: Name]", self.model)
+        self.assertIn("r.name' = in_name and r.list_id' = r.list_id", self.model)
         self.assertIn("pred delete_list[k: ListId] {\n  (some r: Lists | r.list_id = k and Lists' = Lists - r", self.model)
         self.assertNotIn("pred read_list[", self.model)
-        self.assertEqual(self.p.report["fields left free"], ["Make List: author (no rule of the page gives it; any value the model can draw)"])
+        # the call's name and author, inputs named as fields of the list, are the list's (added by Event Log's unit)
+        self.assertEqual(self.p.report["fields left free"], [])
+        self.assertIn("r.name' = in_name and r.author' = in_author", self.model)
 
     def test_each_plant_changes_one_line(self):
         self.assertEqual(self.against, {"take-caller-key": "Identity 3", "reuse-freed-key": "Identity 4",
-                                        "rewrite-key": "List 5", "change-fixed-field": "Invariant 2.1"})
+                                        "rewrite-key": "List 5", "change-fixed-field": "Invariant 2.1",
+                                        "forget-allocation": "Identity 4"})
         for plant, rule in self.against.items():
+            if plant == "forget-allocation":
+                continue
             m = self.plants[plant]
             self.assertIn(f"PLANTED FAULT: {plant} (against {rule})", m)
             added = [l for l in difflib.ndiff(self.model.splitlines(), m.splitlines())
@@ -119,6 +142,95 @@ class ListTimeModel(unittest.TestCase):
             self.assertLessEqual(len(added), 3, plant)
         self.assertIn("r.list_id' != r.list_id and some r.list_id' and r.list_id' not in Lists.list_id", self.plants["rewrite-key"])
         self.assertIn("r.author' != r.author and some r.author'", self.plants["change-fixed-field"])
+
+
+class EventLogTimeModel(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.p = AT.Printer(EVENT_LOG)
+        cls.model = cls.p.build(None, 8, 4)
+        cls.against = plants_of(EVENT_LOG)
+        cls.plants = {plant: AT.Printer(EVENT_LOG).build(plant, 8, 4) for plant in cls.against}
+
+    def test_states_every_rule_over_time(self):
+        stated = [s.split(":")[0] for s in self.p.report["stated"]]
+        self.assertEqual(stated, ["Identity 2", "Identity 5", "Identity 6", "Identity 9", "State 2", "State 3", "State 4",
+                                  "State 5", "Invariant 3.1", "Invariant 4.1", "Invariant 6.1", "Invariant 1.1",
+                                  "Invariant 1.2", "Invariant 2.1", "Erasure 1", "Non-goal 1", "Non-goal 15"])
+        self.assertEqual(self.p.report["unstated"], [])
+        self.assertEqual(self.p.report["effects left out"], [])
+        self.assertEqual(self.p.report["fields left free"], [])
+        no_form = [s.split(":")[0] for s in self.p.report["no form"]]
+        for lab in ("State 1", "State 8", "State 9", "Invariant 3.2", "Invariant 5.2", "Invariant 7.2", "Non-goal 17"):
+            self.assertIn(lab, no_form)
+        # a sequence number counts the steps: the integers are wide enough for eight
+        self.assertIn("check Invariant41 for 4 but 5 Int, 8 steps", self.model)
+
+    def test_the_log_and_its_fields(self):
+        self.assertEqual(self.p.log_type("event"), "Event Log")
+        self.assertIn("one sig EventLog {", self.model)
+        self.assertIn("var next_sequence_number: Stream -> lone Int", self.model)
+        self.assertIn("var sequence_number: lone Int", self.model)
+        # a fresh log carries the name the deployment supplies (Capability requirement 5) and no row; a stream with
+        # no row begins at one (State 5)
+        self.assertIn("fact init { no Events and no Allocated and some EventLog.log_name and no EventLog.next_sequence_number }", self.model)
+        self.assertIn("else 1 }", self.model)
+
+    def test_append_is_the_one_step(self):
+        self.assertIn("pred append[in_data: Data, in_supplied_stream: Stream]", self.model)
+        for part in ("r.sequence_number' = next_sequence_number_of[in_supplied_stream]", "some r.recording_instant'",
+                     "r.stream' = in_supplied_stream", "r.data' = in_data",
+                     "EventLog.next_sequence_number' = EventLog.next_sequence_number ++ in_supplied_stream -> "
+                     "plus[next_sequence_number_of[in_supplied_stream], 1]",
+                     "(some i: EventId - Allocated | r.event_id' = i and Allocated' = Allocated + i)"):
+            self.assertIn(part, self.model)
+        self.assertNotIn("pred read[", self.model)
+        self.assertNotIn("pred read_event[", self.model)
+
+    def test_the_new_forms(self):
+        for line in (
+            "assert Identity2 { always all r: Events' - Events | r.event_id' in Allocated' - Allocated }",
+            "assert Identity6 { always all r: Events & Events' | r.event_id' = r.event_id }",
+            "assert State3 { always some EventLog.log_name }",
+            "assert State4 { always all r: Events | some EventLog.next_sequence_number[r.stream] }",
+            "assert Invariant31 { always all a, b: Events | (a != b and a.stream = b.stream) implies a.sequence_number != b.sequence_number }",
+            "assert Invariant61 { always all a, b: Events | a != b implies a.event_id != b.event_id }",
+            "assert Invariant11 { always Events in Events' }",
+            "assert Erasure1 { always Events in Events' }",
+            "assert NonGoal15 { always lone Events' - Events }",
+        ):
+            self.assertIn(line, self.model)
+        self.assertIn("q.sequence_number >= n", self.model)
+        self.assertIn("implies n = 1 }", self.model)
+
+    def test_each_plant_breaks_its_rule(self):
+        self.assertEqual(self.against, {
+            "identify-by-description": "Identity 9", "reuse-freed-key": "Identity 5", "rewrite-key": "Identity 6",
+            "mint-key": "Identity 2", "unstamped": "State 2", "drop-log-field": "State 3", "drop-per-row": "State 4",
+            "begin-at-zero": "State 5", "not-raised": "Invariant 3.1", "falls": "Invariant 4.1",
+            "reset-per-row": "Invariant 4.1", "forget-allocation": "Identity 5", "remove-record": "Invariant 1.1",
+            "edit-field": "Invariant 2.1", "two-per-call": "Non-goal 15"})
+        expect = {
+            "mint-key": "(some i: EventId | r.event_id' = i) and Allocated' = Allocated",
+            "unstamped": "no r.recording_instant'",
+            "drop-log-field": "no EventLog.log_name'",
+            "drop-per-row": "EventLog.next_sequence_number - (in_supplied_stream -> Int)",
+            "begin-at-zero": "else 0 }",
+            "not-raised": "++ in_supplied_stream -> next_sequence_number_of[in_supplied_stream] and",
+            "falls": "-> minus[next_sequence_number_of[in_supplied_stream], 1]",
+            "reset-per-row": "no EventLog.next_sequence_number'",
+            "forget-allocation": "no Allocated'",
+            "remove-record": "(some r: Events | Events' = Events - r)",
+            "rewrite-key": "r.event_id' != r.event_id",
+            "edit-field": "r.data' != r.data",
+            "two-per-call": "Events' = Events + r + r2",
+        }
+        for plant, rule in self.against.items():
+            m = self.plants[plant]
+            self.assertIn(f"PLANTED FAULT: {plant} (against {rule})", m)
+            if plant in expect:
+                self.assertIn(expect[plant], m, plant)
+                self.assertNotIn(expect[plant], self.model, plant)
 
 
 if __name__ == "__main__":

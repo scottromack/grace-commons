@@ -25,7 +25,10 @@ checks it on every string the generator draws.
 
 The module also derives (QuickChick's derivation, nothing hand-written) the generators and printers of every type
 the atom's printed modules declare but the runtime, and their decidable equality, and lists the tests in
-`qc_suite`, each with its name and the rule it comes from.
+`qc_suite`, each with its name and the rule it comes from. One kind of type defeats the derivation (unit
+`proof: generated checks for Event Log`): a constructor carrying another module's type of the type's own name (Event
+Log's journal event carries the record Event), which it reads as recursion; such a type's generator, shrinker and
+printer are built from its constructors instead, still from nothing written per atom.
 """
 from __future__ import annotations
 
@@ -284,7 +287,8 @@ def cmp_leaf(t: str) -> str | None:
     if not m:
         return None
     inner = m.group(1)
-    for op, f in (("<=", "Z.leb {a} {b}"), (">=", "Z.leb {b} {a}"), ("<", "Z.ltb {a} {b}"), (">", "Z.ltb {b} {a}")):
+    for op, f in (("<=", "Z.leb {a} {b}"), (">=", "Z.leb {b} {a}"), ("<>", "negb (Z.eqb {a} {b})"), ("<", "Z.ltb {a} {b}"),
+                  (">", "Z.ltb {b} {a}"), ("=", "Z.eqb {a} {b}")):
         sp = top_split(inner, op)
         if sp:
             return "(" + f.format(a=f"({sp[0]})", b=f"({sp[1]})") + ")"
@@ -471,10 +475,21 @@ def build(atom: str, proof: Path, printed: Path):
         for fname, fty in re.findall(r"(\w+) : \(list\) \(([\w.]+)\)", rd.group(1)):
             element_lists[fty] = f"grace.{mod}_seam.{fname} {{r}}"
     decls = []
+    built = {}
     for src, text in ((f"grace.{mod}", types_text), (f"grace.{mod}_seam", seam)):
         for kind, name in re.findall(r"^(Inductive|Record) (\w+) :", text, re.M):
             if name != "Runtime":
                 decls.append(f"{src}.{name}")
+        # an inductive one of whose constructors carries another module's type of the same short name (Event Log's
+        # journal event, Build_Event carrying grace.event_log.Event): QuickChick's derivation reads the argument as
+        # the type itself and finds no constructor that does not recur ("oneof used with empty list"), so its
+        # generator, shrinker and printer are built here from its constructors instead
+        for m in re.finditer(r"^Inductive (\w+) : Type :=\n((?:\|.*\n?)+)", text, re.M):
+            name, ctors = m.group(1), []
+            for c in re.finditer(r"^\| (\w+) : ((?:forall \(_ : [^)]+\) , )*)\w+\.?$", m.group(2), re.M):
+                ctors.append((c.group(1), re.findall(r"forall \(_ : ([^)]+)\) ,", c.group(2))))
+            if any(a != name and a.split(".")[-1] == name for _, args in ctors for a in args):
+                built[f"{src}.{name}"] = ctors
     statements: list[Statement] = []
     preds: dict[str, tuple[str, str, str]] = {}
     for form in FORMS:
@@ -502,10 +517,44 @@ def build(atom: str, proof: Path, printed: Path):
             st.laws = sorted(set(c.laws))
         except Unstated as e:
             st.why = str(e)
-    return statements, pred_defs, decls
+    return statements, pred_defs, decls, built
 
 
-def module_text(atom: str, statements: list[Statement], pred_defs: list[str], decls: list[str]) -> str:
+def instance_name(d: str, decls: list[str]) -> str:
+    """A type's own name, or, where two printed modules declare one name (Event Log's Event, the record and the
+    journal's event), the module's last word before it: seam_Event."""
+    short = d.split(".")[-1]
+    if sum(x.split(".")[-1] == short for x in decls) > 1:
+        return f"{d.split('.')[-2].split('_')[-1]}_{short}"
+    return short
+
+
+def built_instances(d: str, ctors: list[tuple[str, list[str]]], name: str) -> list[str]:
+    """A generator, a shrinker and a printer for a type derivation cannot take, built from its constructors: each
+    argument drawn by its own type's generator, one constructor chosen at random; no shrinking."""
+    owner = d.rsplit(".", 1)[0]
+    gens, shows = [], []
+    for c, args in ctors:
+        xs = [f"a{i}" for i in range(len(args))]
+        g = f"returnGen ({owner}.{c} {' '.join(xs)})"
+        for x, t in reversed(list(zip(xs, args))):
+            g = f"bindGen (@arbitrary {t} _) (fun {x} => {g})"
+        gens.append(g)
+        shows.append(f"{owner}.{c} {' '.join(xs)} => (\"{c}\"" + "".join(f" ++ \" \" ++ show {x}" for x in xs) + ")%string")
+    gen = gens[0] if len(gens) == 1 else f"oneOf_ ({gens[0]}) [" + "; ".join(f"({g})" for g in gens) + "]"
+    return [
+        f"(* {d}: built from its constructors, since derivation reads its argument of another module's type of the",
+        "   same name as the type itself, and finds no constructor that does not recur. *)",
+        f"#[global] Instance qc_gen_{name} : Gen {d} := {{| arbitrary := {gen} |}}.",
+        f"#[global] Instance qc_shrink_{name} : Shrink {d} := {{| shrink := fun _ => [] |}}.",
+        f"#[global] Instance qc_show_{name} : Show {d} := {{| show := fun x => match x with "
+        + " | ".join(shows) + " end |}.",
+    ]
+
+
+def module_text(atom: str, statements: list[Statement], pred_defs: list[str], decls: list[str],
+                built: dict | None = None) -> str:
+    built = built or {}
     mod = atom.replace("-", "_")
     lines = [
         f"(* Generated by tools/grace/rocq_quickchick.py from the statements rocq_statements.py printed for {atom}:",
@@ -522,7 +571,7 @@ def module_text(atom: str, statements: list[Statement], pred_defs: list[str], de
         "   generator is the harness's own, in the gen module): QuickChick's derivation. *)",
     ]
     for d in decls:
-        lines.append(f"#[global] Instance qc_dec_{d.split('.')[-1]} : Dec_Eq {d}. Proof. dec_eq. Defined.")
+        lines.append(f"#[global] Instance qc_dec_{instance_name(d, decls)} : Dec_Eq {d}. Proof. dec_eq. Defined.")
     lines += [
         "(* unit, the argument of a constructor that carries none: QuickChick ships no generator for it, and its one",
         "   value is the generator; nor a printer. *)",
@@ -530,7 +579,18 @@ def module_text(atom: str, statements: list[Statement], pred_defs: list[str], de
         "#[global] Instance qc_shrink_unit : Shrink unit := {| shrink := fun _ => [] |}.",
         "#[global] Instance qc_show_unit : Show unit := {| show := fun _ => \"tt\"%string |}.",
     ]
+    # QuickChick's derivation names a type's constructors unqualified: where two printed modules declare one name
+    # (Event Log's Event), each module's types are derived with that module imported last, so its own names win.
+    clash = any(instance_name(d, decls) != d.split(".")[-1] for d in decls)
+    current = None
     for d in decls:
+        owner = d.rsplit(".", 1)[0]
+        if clash and owner != current:
+            lines.append(f"Import {owner}.   (* its constructors' names, unqualified, are this module's *)")
+            current = owner
+        if d in built:
+            lines += built_instances(d, built[d], instance_name(d, decls))
+            continue
         lines.append(f"QCDerive (Arbitrary, Show) for {d}.")
     lines += [
         "",
@@ -565,9 +625,9 @@ def main(argv=None) -> int:
     ap.add_argument("--out", type=Path)
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
-    statements, pred_defs, decls = build(a.atom, a.proof, a.printed)
+    statements, pred_defs, decls, built = build(a.atom, a.proof, a.printed)
     if a.out:
-        a.out.write_text(module_text(a.atom, statements, pred_defs, decls))
+        a.out.write_text(module_text(a.atom, statements, pred_defs, decls, built))
     rows = [{"name": s.name, "module": s.module, "rule": s.rule, "stated": bool(s.test), "why": s.why,
              "generated": s.generated, "pinned": s.pinned, "laws": s.laws} for s in statements]
     if a.json:
