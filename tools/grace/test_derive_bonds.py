@@ -1,0 +1,259 @@
+#!/usr/bin/env python3
+"""derive_bonds.py (unit `proof: Shared Todo's bonds derived from its atoms alone`): an app's bonds derived from the
+atoms its page lists, their need and offer lines and the shared vocabulary, never from the page's bond lines; each
+need sorted exact, ambiguous or unmet, what would decide an ambiguous one, the cycle check, and the comparison with
+the page's bond lines."""
+import io
+import json
+import os
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import derive_bonds as db  # noqa: E402
+
+BONDS = """# Bonds
+
+Term key need fields: key, the value; pairs, the records; on end, the action.
+
+Term key offer fields: key, the value; carried by, the records; ends, the actions; calls, the read.
+
+Term follow-up need fields: runs, the action; takes, the values.
+
+Term follow-up offer fields: after, the action; answering, the answers; carries, the values.
+"""
+
+VOCABULARY = """# Shared vocabulary
+
+Term declaration type: opaque | duration.
+
+Term task id: opaque — a task.
+
+Term list id: opaque — a list.
+
+Term actor id: opaque — an actor.
+"""
+
+READ = "```\nread_it(an_id)\n  answers it\n  refuses not-known\n```\n\n"
+
+
+def atom(title: str, body: str) -> str:
+    return f"---\ntitle: {title}\n---\n\n# {title}\n\n{READ}{body}"
+
+
+ATOMS = {
+    "task": atom("Task", "Term need key: key list id; pairs tasks.\n\nTerm offer key: key task id; carried by tasks; calls Read It.\n"),
+    "list": atom("List", "Term need key: key actor id; pairs lists.\n\nTerm offer key: key list id; carried by lists; calls Read It.\n"),
+    "actor": atom("Actor", "Term offer key: key actor id; carried by actors; calls Read It.\n"),
+    "due": atom("Due", "Term need key: key opaque; pairs dues.\n"),
+    "heart": atom("Heart", "Term need key: key actor id; pairs hearts.\n\nTerm need key: key opaque; pairs hearts.\n"),
+    "after": atom("After", "Term need follow-up: runs Read It; takes actor id.\n"),
+}
+
+APP = """---
+title: Little
+---
+
+# Little
+
+## Atoms
+
+- **[Task](../../atoms/task.md)** — tasks.
+- **[List](../../atoms/list.md)** — lists.
+- **[Actor](../../atoms/actor.md)** — actors.
+- **[Due](../../atoms/due.md)** — due days.
+- **[Heart](../../atoms/heart.md)** — hearts.
+- **[After](../../atoms/after.md)** — a follow-up with nothing to follow.
+
+The [Stray](../../atoms/stray.md) atom named in prose is no atom of the app.
+
+## Bonds
+
+Term need key: key task id; pairs nothing.
+
+```
+Bond instance 1: Task's key offer of task id MUST serve Due's key need that pairs dues (Bonds Bond 7).
+Bond instance 2: Task's key offer of task id MUST serve Heart's key need that pairs hearts (Bonds Bond 7).
+```
+
+## Glue
+"""
+
+CONNECTIONS = """# Little: connections
+
+## Edges
+
+| From | To | Kind | Word | Drawn as |
+|---|---|---|---|---|
+| Task | List | key | list id | arrow |
+| List | Actor | key | actor id | tag |
+| Heart | Actor | key | actor id | tag |
+| List | Task | key | task id | arrow |
+| Due | Task | key | task id | bond instance 1 |
+| Heart | — | glue | mark (bond candidate) | tag |
+"""
+
+
+class DeriveTest(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.root = Path(self._tmp.name)
+        (self.root / "library" / "atoms").mkdir(parents=True)
+        (self.root / "library" / "apps" / "little").mkdir(parents=True)
+        (self.root / "library" / "compositions").mkdir(parents=True)
+        (self.root / "library" / "bonds.md").write_text(BONDS)
+        (self.root / "library" / "shared-vocabulary.md").write_text(VOCABULARY)
+        for name, text in ATOMS.items():
+            self.write_atom(name, text)
+        self.write_atom("stray", atom("Stray", "Term offer key: key task id; carried by strays; calls Read It.\n"))
+        self.page = self.root / "library" / "apps" / "little" / "index.md"
+        self.page.write_text(APP)
+        (self.page.parent / "connections.md").write_text(CONNECTIONS)
+
+    def write_atom(self, name: str, text: str) -> None:
+        (self.root / "library" / "atoms" / f"{name}.md").write_text(text)
+
+    def derive(self):
+        return db.derive(self.page, self.root)
+
+    def sorts(self, d=None):
+        d = d or self.derive()
+        return {db.describe(n["line"], n["atom"]): n["sort"] for n in d["needs"]}
+
+    def test_the_atom_list_is_the_bullets_of_the_atoms_section(self):
+        names = [n for n, _ in db.atom_list(self.page)]
+        self.assertEqual(names, ["Task", "List", "Actor", "Due", "Heart", "After"])
+
+    def test_a_composition_reads_its_composes_section_and_the_compositions_it_names(self):
+        inner = self.root / "library" / "compositions" / "inner.md"
+        inner.write_text("# Inner\n\n## Composes\n\n- **[Task](../atoms/task.md)** — tasks.\n"
+                         "- **[List](../atoms/list.md)** — lists.\n\n## Composition logic\n")
+        outer = self.root / "library" / "compositions" / "outer.md"
+        outer.write_text("# Outer\n\n## Composes\n\n- **[Inner](./inner.md)** — the substrate.\n"
+                         "- **[Actor](../atoms/actor.md)** — actors.\n- **[List](../atoms/list.md)** — listed twice.\n")
+        self.assertEqual([n for n, _ in db.atom_list(outer)], ["Task", "List", "Actor"])
+        self.assertEqual(self.sorts(db.derive(outer, self.root)),
+                         {"Task's key need of list id that pairs tasks": "exact",
+                          "List's key need of actor id that pairs lists": "exact"})
+
+    def test_a_page_with_no_atom_list_is_said_so(self):
+        bare = self.root / "library" / "compositions" / "bare.md"
+        bare.write_text("# Bare\n\n## What it is\n\nNo list.\n")
+        self.assertIsNone(db.atom_list(bare))
+        self.assertIsNone(db.derive(bare, self.root)["atoms"])
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(db.main(["derive_bonds.py", str(bare)]), 2)
+
+    def test_each_need_is_sorted_exact_ambiguous_or_unmet(self):
+        self.assertEqual(self.sorts(), {
+            "Task's key need of list id that pairs tasks": "exact",
+            "List's key need of actor id that pairs lists": "exact",
+            "Due's key need of opaque that pairs dues": "ambiguous",
+            "Heart's key need of actor id that pairs hearts": "exact",
+            "Heart's key need of opaque that pairs hearts": "ambiguous",
+            "After's follow-up need of Read It": "unmet, allowed",
+        })
+        self.write_atom("due", atom("Due", "Term need key: key task id; pairs dues.\n\nTerm need key: key list id; pairs others.\n"))
+        self.write_atom("list", atom("List", "Term need key: key actor id; pairs lists.\n"))
+        sorts = self.sorts()
+        self.assertEqual(sorts["Due's key need of task id that pairs dues"], "exact")
+        self.assertEqual(sorts["Due's key need of list id that pairs others"], "unmet")
+
+    def test_an_ambiguous_need_names_the_words_that_decide_it(self):
+        due = next(n for n in self.derive()["needs"] if n["atom"] == "Due")
+        self.assertEqual(sorted(db.describe(o, "") for o in due["offers"]),
+                         sorted(["'s key offer of task id", "'s key offer of list id", "'s key offer of actor id"]))
+        self.assertEqual([(d["field"], d["word"]) for d in due["deciders"]],
+                         [("key", "actor id"), ("key", "list id"), ("key", "task id")])
+
+    def test_the_derivation_reads_none_of_the_pages_bond_lines(self):
+        before = json.dumps(db.as_json(self.derive()) | {"seconds": 0, "page": ""})
+        self.page.write_text(APP.replace("Bond instance 1", "Bond instance 9").replace("Task's key offer", "List's key offer")
+                             .replace("Term need key: key task id; pairs nothing.", "Term need key: key list id; pairs all."))
+        (self.page.parent / "connections.md").unlink()
+        after = json.dumps(db.as_json(self.derive()) | {"seconds": 0, "page": ""})
+        self.assertEqual(before, after)
+
+    def test_a_ring_of_needs_is_a_cycle_named_with_the_bond_that_closes_it(self):
+        d = self.derive()
+        self.assertEqual(d["cycles"], [])
+        self.write_atom("actor", atom("Actor", "Term need key: key task id; pairs actors.\n\n"
+                                      "Term offer key: key actor id; carried by actors; calls Read It.\n"))
+        d = self.derive()
+        self.assertEqual(len(d["cycles"]), 1)
+        c = d["cycles"][0]
+        self.assertEqual(c["atoms"], ["Actor", "List", "Task"])
+        self.assertEqual(c["cycle"][0], c["cycle"][-1])
+        self.assertEqual(len(c["cycle"]), 4)
+        self.assertEqual(c["closed by"]["atom"], c["cycle"][0])
+        self.assertTrue(all(len(step[2]) == 1 for step in c["bonds"]))
+        self.assertIn("Over the exact bonds: a cycle through Actor, List, Task", db.report(d))
+
+    def test_a_cycle_only_a_wrong_choice_closes_is_reported_apart(self):
+        # Task needs an opaque value: served by Due's offer it would close Task -> Due -> Task
+        self.write_atom("task", atom("Task", "Term need key: key list id; pairs tasks.\n\nTerm need key: key opaque; pairs links.\n\n"
+                                     "Term offer key: key task id; carried by tasks; calls Read It.\n"))
+        self.write_atom("due", atom("Due", "Term need key: key task id; pairs dues.\n\nTerm offer key: key actor id; carried by dues; calls Read It.\n"))
+        d = self.derive()
+        self.assertEqual(d["cycles"], [])
+        self.assertTrue(d["cycles with every candidate"])
+        self.assertIn("Over the exact bonds: no cycle.", db.report(d))
+        self.assertIn("Over the exact bonds and every offer an ambiguous need meets: a cycle", db.report(d))
+
+    def test_the_comparison_sorts_each_page_bond(self):
+        d = self.derive()
+        c = db.compare(d, self.page)
+        rows = {r["page"]["text"].split(":")[0] if r["page"]["text"].startswith("Bond") else r["page"]["text"]: r
+                for r in c["rows"]}
+        self.assertEqual(rows["Bond instance 1"]["sort"], "ambiguous")
+        self.assertIn("the page picks Task's key offer of task id of the 3 offers", rows["Bond instance 1"]["note"])
+        # Heart has two key needs that pair hearts: the line names neither key, so it fits both, the known case
+        self.assertIn("fits 2 needs of Heart", rows["Bond instance 2"]["note"])
+        self.assertEqual(rows["Task -> List, key list id"]["sort"], "exact")
+        self.assertEqual(rows["List -> Actor, key actor id"]["sort"], "exact")
+        self.assertEqual(rows["List -> Task, key task id"]["sort"], "missed")
+        self.assertNotIn("Heart -> —, glue mark (bond candidate)", rows)
+        self.assertEqual([db.describe(n["line"], n["atom"]) for n in c["extra"]], [])
+        (self.page.parent / "connections.md").write_text(CONNECTIONS.replace("| List | Actor | key | actor id | tag |\n", ""))
+        c = db.compare(d, self.page)
+        self.assertEqual([db.describe(n["line"], n["atom"]) for n in c["extra"]],
+                         ["List's key need of actor id that pairs lists"])
+
+    def test_the_report_and_the_json_carry_the_share_and_the_time(self):
+        d = self.derive()
+        text = db.report(d, db.compare(d, self.page))
+        self.assertIn("Derived exactly: 3 of 6.", text)
+        self.assertIn("Derivation time:", text)
+        self.assertIn("Heart's key need of opaque that pairs hearts | ambiguous", text)
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(db.main(["derive_bonds.py", str(self.page), "--compare", "--json"]), 0)
+        data = json.loads(out.getvalue())
+        self.assertEqual(sum(1 for r in data["compared"]["rows"] if r["sort"] == "exact"), 3)
+        self.assertIsInstance(data["seconds"], float)
+
+    def test_shared_todo_from_its_atoms_alone(self):
+        root = Path(HERE).parents[1]
+        page = root / "library" / "apps" / "shared-todo" / "index.md"
+        d = db.derive(page)
+        self.assertEqual(len(d["atoms"]), 17)
+        c = db.compare(d, page)
+        instances = [r for r in c["rows"] if r["page"]["source"].startswith("Bond instance")]
+        self.assertTrue(instances)
+        # a bond instance is written only for an ambiguous need (Bonds Bond 4), so none derives exactly; the page's
+        # pick is always one of the offers the need meets
+        self.assertTrue(all(r["sort"] == "ambiguous" and "the page picks" in r["note"] for r in instances))
+        self.assertEqual([r for r in c["rows"] if r["sort"] == "missed"], [])
+        self.assertEqual(c["extra"], [])
+        self.assertEqual(sum(1 for n in d["needs"] if n["sort"] == "ambiguous"), len(instances))
+        self.assertEqual(d["cycles"], [])
+        self.assertEqual(d["cycles with every candidate"], [])
+
+
+if __name__ == "__main__":
+    unittest.main()
