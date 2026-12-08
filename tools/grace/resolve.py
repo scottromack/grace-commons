@@ -2692,6 +2692,17 @@ def resolve_app_read(acts: list[str], modal: str, ow: list[str], lx: AppLexicon,
                     raise Stop(s_, "carry a count: no `<Atom>'s <Action> ... answers` after `that`")
                 alx = lx.atoms[c["call"]["atom"]]
                 ws_ = mm.group(1).split()
+                # `the tasks carrying no Completion Instant` (Todo and Shared Todo App check 19 since Final Critique 25
+                # and 13): the one member of a two-member state that a State rule `A <record> carrying <field> MUST
+                # stand in <member>` leaves, read as `the <member> <records>` (Task State 4, State 14: pending)
+                if (cn := re.fullmatch(rf"{re.escape(alx.records)} carrying no (.+)", " ".join(ws_), re.I)) \
+                        and (f := cn.group(1).lower()) in alx.fields:
+                    held = re.findall(rf"^State \d+: An? {re.escape(alx.record)} carrying {re.escape(f)} MUST stand "
+                                      rf"in ([a-z]+)\.$", alx.text, re.M)
+                    rest = [x for x, of in alx.members.items() if of == alx.state and x not in held]
+                    if len(held) != 1 or len(rest) != 1:
+                        raise Stop(s_, f"carry a count: no State rule makes carrying no {f} one member of the {alx.state}")
+                    ws_ = [rest[0], alx.records]
                 if ws_[-1:] != [alx.records]:
                     raise Stop(s_, f"carry a count: {possessive(c['call']['atom'])} {c['call']['action']} answers {alx.records}, not {ws_[-1]}")
                 state = " ".join(ws_[:-1])
