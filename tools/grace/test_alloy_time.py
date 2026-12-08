@@ -28,7 +28,11 @@ plant, from Notification's own table, for each twin the time model can carry. It
 generated checks for Assignment`), whose assignment a recall ends or a [Reassign] hands on to a new one it records in the
 same step, and states its thirty-two rules over time with [Assign], [Recall], [Recall For Task] and [Reassign] as steps,
 the call each step made kept for the rules over the calls made, and a plant, from Assignment's own table, for each of its
-twelve twins. Running the models is Alloy's
+twelve twins. It reads Invitation's page (unit `proof: generated checks for Invitation`), whose invitation a resolving
+write resolves at most once to a stored terminal, and states its thirty-four rules over time with [Initiate], [Accept],
+[Decline], [Revoke] and [Revoke List Invitations] as steps, the window read off one clock, the never-stored expired among
+the status's values, and a plant, from Invitation's own table, for each of the twelve twins the time model can carry.
+Running the models is Alloy's
 (demos/todo/task/proof/alloy-time/REPORT.md; for List and Event Log, run-alloy-time.sh in each one's
 demos/todo/<atom>/proof/checks, and each unit's commit);
 no Java runs here.
@@ -722,6 +726,63 @@ class AssignmentTimeModel(unittest.TestCase):
             AT.Printer(ASSIGNMENT).build("stray-timestamps", 6, 3)
         with self.assertRaises(SystemExit):
             AT.Printer(NOTIFICATION).build("old-left-active", 6, 3)
+
+
+INVITATION = ROOT / "library/atoms/invitation.idd"
+
+
+class InvitationTimeModel(unittest.TestCase):
+    """Added by `proof: generated checks for Invitation`: build_resolution, a record resolved at most once by a
+    resolving write, read live off one clock, or revoked in bulk with its list, and a plant table of the page's own."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.p = AT.Printer(INVITATION)
+        cls.model = cls.p.build(None, 6, 3)
+        cls.against = plants_of(INVITATION)
+        cls.plants = {plant: AT.Printer(INVITATION).build(plant, 6, 3) for plant in cls.against}
+
+    def test_states_every_rule_over_time_it_has_a_form_for(self):
+        stated = [s.split(":")[0] for s in self.p.report["stated"]]
+        self.assertEqual(stated, ["Identity 2", "Identity 3", "Identity 4", "Identity 5", "Identity 7", "Identity 15",
+                                  "Identity 16", "Identity 17", "State 1", "State 3", "State 4", "State 5", "State 6",
+                                  "State 7", "State 15", "Operation 8", "Operation 11", "Operation 13", "Operation 65",
+                                  "Invariant 2.1", "Invariant 2.2", "Invariant 3.1", "Invariant 5.1", "Invariant 8.1",
+                                  "Invariant 8.2", "Invariant 8.3", "Invariant 9.1", "Invariant 11.1", "Invariant 12.1",
+                                  "Invariant 1.1", "Invariant 1.3", "Invariant 7.1", "Invariant 10.1",
+                                  "Capability requirement 18"])
+        self.assertEqual(self.p.report["unstated"], [])
+
+    def test_the_steps(self):
+        self.assertIn("one sig Pending, Accepted, Declined, Revoked, Expired extends Status {}", self.model)
+        self.assertIn("one sig Deployment { lo, hi, default_lifespan: Int }", self.model)
+        self.assertIn("r.expiry_instant' = (some Call.lifespan => plus[Clock.now, Call.lifespan] else plus[Clock.now, "
+                      "Deployment.default_lifespan])", self.model)
+        self.assertIn("p.token_digest = Call.token_digest and p.status not in Accepted + Declined + Revoked and "
+                      "Clock.now < p.expiry_instant and some Call.accepting_identity_reference and", self.model)
+        self.assertIn("all t: Invitation | (t in Invitations and t.context = Call.context and t.status = Pending and "
+                      "Clock.now < t.expiry_instant)", self.model)
+        self.assertIn("pred revoke_list_invitations {", self.model)
+        self.assertNotIn("pred read", self.model)
+        self.assertNotIn("pred sweep", self.model)
+
+    def test_each_plant_breaks_its_rule(self):
+        self.assertEqual(len(self.against), 12)
+        self.assertEqual({p: self.against[p] for p in ("re-resolved", "token-folded", "stored-expiry", "buggy")},
+                         {"re-resolved": "Invariant 2.1", "token-folded": "Invariant 11.1", "stored-expiry": "State 7",
+                          "buggy": "Invariant 2.1"})
+        for plant, rule in self.against.items():
+            m = self.plants[plant]
+            self.assertIn(f"PLANTED FAULT: {plant} (against {rule}", m)
+            self.assertNotEqual(m.split("\n", 5)[5], self.model.split("\n", 4)[4], plant)
+        self.assertIn("pred sweep {", self.plants["stored-expiry"])
+        self.assertIn("Fold.f[p.token_digest] = Fold.f[Call.token_digest]", self.plants["token-folded"])
+
+    def test_the_plant_table_is_the_pages_own(self):
+        with self.assertRaises(SystemExit):
+            AT.Printer(INVITATION).build("old-left-active", 6, 3)
+        with self.assertRaises(SystemExit):
+            AT.Printer(ASSIGNMENT).build("token-folded", 6, 3)
 
 
 if __name__ == "__main__":

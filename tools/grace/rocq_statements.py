@@ -228,6 +228,14 @@ class Printer:
         self.rec_t = self.pr.need(f"{self.ns}.{camel(self.lx.record)}")
         self.addressed = lower_camel(self.lx.record)
         self.key = self.lx.key
+        # a key the seam computes from an input the call carries (Invitation's `Term token digest: the digest of an
+        # invitation token, computed at the seam`): the call carries the token and the read carries its digest, which
+        # the printed lookup reads (unit `proof: generated checks for Invitation`)
+        self.seam_key = self.seam_key_of = None
+        if (m := re.match(r"the digest of an? ([a-z ]+?), computed at the seam\b", self.lx.terms.get(self.key, ""))) \
+                and f"{self.seam}.read_{lower_camel(self.key)}" in self.pr.names and m.group(1) in self.lx.fields:
+            self.seam_key = f"{self.seam}.read_{lower_camel(self.key)}"
+            self.seam_key_of = lower_camel(self.lx.fields[m.group(1)].replace("_", " "))   # the input it is the digest of
         text = R.above_status(page.read_text(encoding="utf-8"))
         self.page_text = text
         # the page's own derived inputs, read as lower_actions.py reads them: Term <x>: `a <input> as the call carries
@@ -262,6 +270,7 @@ class Printer:
             if r and r.get("kind") == "code" and r.get("verdict") == "resolved" \
                     and any(x["shape"] == "lookup" and (x.get("detail") or {}).get("latest") for x in r["shapes"]):
                 self.chosen_rules.append((row["label"], r["shapes"]))
+        carries: list[dict] = []   # rules of `[A] MUST carry`, read once every effect is known (journal_carry)
         for row in pretest["rows"]:
             lab = row["label"]
             r = resolved.get(lab)
@@ -290,9 +299,20 @@ class Printer:
                      **({"only if": r["only if"]} if r.get("only if") else {})})
             else:
                 self.others.append({"label": lab, "form": form})
+            if form == "[Action] MUST carry <effect>" and acts:
+                carries.append({"label": lab, "text": rule_text.get(lab, ""), "acts": acts, "shapes": r["shapes"],
+                                "cond": r.get("cond"), "line": lines.get(lab, 0)})
             e = [x for x in r["shapes"] if x["shape"] == "effect"]
             if len(e) == 1 and e[0]["detail"] == {"modal": "MustNot", "verb": "write"} and r.get("cond") and acts:
                 self.frames.append({"label": lab, "text": rule_text.get(lab, ""), "acts": acts, "cond": r["cond"]})
+
+        # a journal carry rule naming a change over a set (Invitation Operation 68): the effect form's, in page order
+        # (unit `proof: generated checks for Invitation`)
+        for c in carries:
+            if self.journal_carry(c):
+                self.others = [o for o in self.others if o["label"] != c["label"]]
+                self.effects.insert(next((i for i, e in enumerate(self.effects) if e["line"] > c["line"]),
+                                         len(self.effects)), c)
 
     # ---- which form a rule stands in ------------------------------------------------------------------
     def form_of(self, r: dict, acts: list[R.Action]) -> str:
@@ -307,7 +327,7 @@ class Printer:
         cond = "IF <condition> THEN " if r.get("cond") else ""
         if verb == "answer" and modal == "Must":
             if acts and r.get("cond") and len(objs) == 1 and objs[0]["shape"] == "member" \
-                    and all(objs[0]["detail"].get("member") in a.refuses for a in acts):
+                    and all(objs[0]["detail"].get("member") in self.refusals(a) for a in acts):
                 return FORM
             if len(acts) == 1:
                 return ANSWER
@@ -324,6 +344,10 @@ class Printer:
         if modal == "Must" and verb == "assign" and acts and any((o.get("detail") or {}).get("as") == self.key
                                                                  and o["shape"] == "derived" for o in objs):
             return EFFECT
+        if modal == "Must" and verb == "assign" and acts and self.seam_key and len(objs) == 1 \
+                and (objs[0].get("detail") or {}).get("constant") == "allocated" and objs[0]["detail"].get("as") == self.key:
+            # `assign a fresh invitation token` (Invitation Operation 8; unit `proof: generated checks for Invitation`)
+            return EFFECT
         # Assignment's (unit `proof: generated checks for Assignment`): `set the new <record>'s <field> to <input>` an
         # effect on the new record (Operation 38); `order the answer by <instant>, earliest first` a rule of a list
         # answer of the records (Operation 28)
@@ -333,6 +357,11 @@ class Printer:
         if modal == "Must" and verb == "order" and len(acts) == 1 and len(objs) == 1 and objs[0]["shape"] == "order" \
                 and len((objs[0].get("detail") or {}).get("by") or []) == 1 \
                 and self.pr.field_type.get(f"{self.seam}.{lower_camel(acts[0].name)}Outcome_answer") == f"(list) ({self.rec_t})":
+            return ANSWER
+        if modal == "Must" and verb == "carry" and len(acts) == 1 and len(objs) == 1 and objs[0]["shape"] == "fields" \
+                and (objs[0].get("detail") or {}).get("each answered") and self.matching_list(acts[0]):
+            # `[Read] MUST carry the invitation id on EVERY answered invitation` (Invitation Operation 67): a rule of the
+            # matching records' answer (unit `proof: generated checks for Invitation`)
             return ANSWER
         if modal == "Must" and len(acts) == 1 and (
                 verb == "check" and self.checks({"cond": r.get("cond"), "shapes": sh})
@@ -397,6 +426,12 @@ class Printer:
             return f"({self.rt('trim')} rt {name})"
         if s == "member" and d.get("of") in self.lx.fields:
             return f"({self.member(d)})"
+        if s == "member" and d.get("member") in self.lx.fields and lower_camel(d["member"]) in env["params"] \
+                and self.lx.members.get(d["member"]) != self.lx.state:
+            # `IF context EQUALS blank` (Invitation Operation 2): a member of a Term's value set of fields (Term
+            # property: ... | context | ...) that the action takes as an input is that input, as lower_actions.py
+            # reads it (unit `proof: generated checks for Invitation`)
+            return lower_camel(d["member"])
         if s == "constant" and d.get("bound"):
             return f"({self.rt(lower_camel(d['bound']))} rt)"
         if s == "constant" and d.get("constant") == "allocated":     # the host allocates it at the seam, into the read
@@ -576,6 +611,26 @@ class Printer:
                 t = f"{self.rt('in' + camel(rd['term']))} rt {self.value(left, env)}"
                 pos, neg = f"{t} = true", f"{t} = false"
                 return (pos, neg) if op == "In" else (neg, pos)
+            if op in ("In", "NotIn") and right["shape"] == "derived" and rd.get("set") and left["shape"] == "field" \
+                    and ld.get("field") == self.lx.state and (ms := [x.strip() for x in rd.get("definition", "").split("|")]) \
+                    and all(self.lx.members.get(x) == self.lx.state for x in ms):
+                # `the invitation's status IS IN the stored terminals` (Invitation Operation 16; Term stored terminal:
+                # accepted | declined | revoked, members of the status): one of them, as lower_actions.py reads it (an
+                # OR over the members; unit `proof: generated checks for Invitation`)
+                v = self.value(left, env)
+                eqs = [f"{v} = ({self.member({'member': x, 'of': self.lx.state})})" for x in ms]
+                pos = "(" + " \\/ ".join(eqs) + ")"
+                neg = "(" + " /\\ ".join(e.replace(" = (", " <> (", 1) for e in eqs) + ")"
+                return (pos, neg) if op == "In" else (neg, pos)
+            if op in ("In", "NotIn") and right["shape"] == "constant" and rd.get("bound") \
+                    and f"{self.seam}.runtime_in{camel(rd['bound'])}" in self.pr.names \
+                    and re.match(r"the deployment's admitted range for an? ", rd.get("term", "")):
+                # `the lifespan IS NOT IN the lifespan bounds` (Invitation Operation 3; Term lifespan bounds: `the
+                # deployment's admitted range for a lifespan`): the deployment's range, the runtime's test, as
+                # lower_actions.py reads it (unit `proof: generated checks for Invitation`)
+                t = f"{self.rt('in' + camel(rd['bound']))} rt {self.value(left, env)}"
+                pos, neg = f"{t} = true", f"{t} = false"
+                return (pos, neg) if op == "In" else (neg, pos)
             if op in ("In", "NotIn") and right["shape"] == "derived" and rd.get("range"):
                 # `IS NOT IN the whole numbers from the first place to the last` (Ordering Operation 4): both ends are
                 # Terms of the run (Ordering 1), read as lower_actions.py reads them (run_value)
@@ -620,6 +675,14 @@ class Printer:
                 t = f"{self.rt('isMalformed' + camel(od['term']))} rt {self.value(d['of'], env)}"
                 pos, neg = f"{t} = true", f"{t} = false"
                 return (neg, pos) if d.get("negated") else (pos, neg)
+            if d.get("predicate") == "malformed" and d["of"]["shape"] == "member" and od.get("member") in self.lx.fields \
+                    and lower_camel(od["member"]) in env["params"] and self.lx.members.get(od["member"]) != self.lx.state \
+                    and env.get("types", {}).get(lower_camel(od["member"])) == "string":
+                # `the context is malformed` (Invitation Operation 64): the input a member of a Term's value set of
+                # fields names, the runtime's malformed test (unit `proof: generated checks for Invitation`)
+                t = f"{self.rt('isMalformed')} rt {lower_camel(od['member'])}"
+                pos, neg = f"{t} = true", f"{t} = false"
+                return (neg, pos) if d.get("negated") else (pos, neg)
             if d.get("predicate") == "malformed" and d["of"]["shape"] == "input":
                 inp = od.get("input", "")
                 v = self.value(d['of'], env)
@@ -654,6 +717,12 @@ class Printer:
                 if d.get("state"):
                     sf = self.lx.members.get(d["state"])
                     parts.append(f"{self.fld(sf, o)} = ({self.member({'member': d['state'], 'of': sf})})")
+                if d.get("window"):
+                    # `a pending invitation that carries the context reads live` (Invitation Operation 54, 58, 59): the
+                    # record reads in the window its Term defines (unit `proof: generated checks for Invitation`)
+                    if not (wt := self.window_term(d["window"])):
+                        raise Unstated(f"a window no Term defines: {d['window']}")
+                    parts.append(self.window(wt, o))
                 pos = f"(exists {o} : {self.rec_t}, " + " /\\ ".join(parts) + ")"
                 return (f"~ {pos}", pos) if d.get("negated") else (pos, f"~ {pos}")
             if d.get("predicate") == "present" and d.get("which") == "addressed" and d.get("record") == self.lx.record \
@@ -679,6 +748,15 @@ class Printer:
                 # confinement 10), as lower_actions.py reads it (unit `proof: generated checks for Session`)
                 env["reads_addressed"] = True
                 pos = self.lapsed(lm, self.addressed)
+                return (f"~ ({pos})", pos) if d.get("negated") else (pos, f"~ ({pos})")
+            if d.get("predicate") == "window" and d.get("which") == "addressed" and d.get("record") == self.lx.record \
+                    and (wt := self.window_term(d.get("term", ""))):
+                # `the invitation reads lapsed` (Invitation Operation 20; Term lapsed: `the window reading of a pending
+                # invitation where now DOES NOT PRECEDE the invitation's expiry instant`): the addressed record in that
+                # state, and now before its instant or not, in the runtime's instant keys and Hydra's lt, as
+                # lower_actions.py reads it (window_cond; unit `proof: generated checks for Invitation`)
+                env["reads_addressed"] = True
+                pos = self.window(wt, self.addressed)
                 return (f"~ ({pos})", pos) if d.get("negated") else (pos, f"~ ({pos})")
             if d.get("predicate") == "names" and d.get("as") and (od.get("term") or "") not in self.lx.fields \
                     and f"{self.seam}.read_{lower_camel(f'{od.get('term')} {d['as']} from')}" in self.pr.names:
@@ -753,7 +831,7 @@ class Printer:
         """`a(n) <record> EXISTS for the <key>`, the key the call carries."""
         ex = c.get("exists") or []
         return len(ex) == 2 and ex[0].get("text") in (f"an {self.lx.record}", f"a {self.lx.record}") \
-            and (ex[1].get("detail") or {}).get("input") == self.key and self.kp(self.key) in env["params"]
+            and (ex[1].get("detail") or {}).get("input") == self.key and self.has_kp(self.key, env)
 
     @staticmethod
     def no_cache(c: dict) -> bool | None:
@@ -839,6 +917,28 @@ class Printer:
         now = f"({self.pr.need(self.seam + '.read_now')} {self.read_var})"
         return (f"{self.fld(sf, var)} = ({self.member({'member': mem, 'of': sf})}) /\\ "
                 f"hydra.core.lib.ordering.lt ({key} rt {now}) ({key} rt ({self.fld(inst, var)})) = false")
+
+    def window_term(self, term: str) -> tuple[str, bool, str] | None:
+        """A window reading a Term defines (Invitation's `Term lapsed: the window reading of a pending invitation where
+        now DOES NOT PRECEDE the invitation's expiry instant`), as lower_actions.py reads it: (the state, whether now
+        precedes the field, the instant field), or None."""
+        d = re.split(r";| — ", self.lx.terms.get(term, ""))[0].strip().rstrip(".")
+        rec = re.escape(self.lx.record)
+        m = re.fullmatch(rf"the window reading of an? ([a-z-]+) {rec} where now (DOES NOT PRECEDE|PRECEDES) the {rec}'s "
+                         rf"([a-z ]+)", d)
+        if not (m and self.lx.members.get(m.group(1)) == self.lx.state and m.group(3) in self.lx.fields):
+            return None
+        return m.group(1), m.group(2) == "PRECEDES", m.group(3)
+
+    def window(self, wt: tuple[str, bool, str], var: str) -> str:
+        """The record var stands in the window's state, and now precedes its instant field (or not)."""
+        mem, precedes, inst = wt
+        sf = self.lx.members[mem]
+        key = self.rt("instantKey")
+        now = f"({self.pr.need(self.seam + '.read_now')} {self.read_var})"
+        return (f"{self.fld(sf, var)} = ({self.member({'member': mem, 'of': sf})}) /\\ "
+                f"hydra.core.lib.ordering.lt ({key} rt {now}) ({key} rt ({self.fld(inst, var)})) = "
+                f"{'true' if precedes else 'false'}")
 
     def bytes_input(self, sh: dict) -> bool:
         """An input whose field is a sequence of bytes (lower_types.field_type), which the lowering tests and counts
@@ -1103,7 +1203,7 @@ class Printer:
             # a key of several fields (Ordering Operation 3: `no entry EXISTS for the item in the sequence`): the
             # input and the record it stands in (the sequence, by its list id) name every part of the key
             for k in self.lx.keys:
-                if self.kp(k) not in env["params"]:
+                if not self.has_kp(k, env):
                     raise Unstated(f"the printed function takes no parameter {self.kp(k)}")
             return True
         if self.class_exists(c):
@@ -1111,9 +1211,9 @@ class Printer:
         if self.state_exists(c):
             return False     # a record of one member carrying a field (Assignment's), the clause's own form
         if not (rec and key and rec["text"] == f"no {self.lx.record}"
-                and kd.get("input") == self.key):
+                and (kd.get("input") == self.key or self.seam_key and self.supplied_key(key))):
             raise Unstated(f"an EXISTS clause in no absence form: {json.dumps(c)[:80]}")
-        if self.kp(self.key) not in env["params"]:
+        if not self.has_kp(self.key, env):
             raise Unstated(f"the printed function takes no parameter {self.kp(self.key)}")
         return True
 
@@ -1144,6 +1244,12 @@ class Printer:
         return d.get("predicate") == "exists" and bool(d.get("negated")) and d.get("record") == self.lx.record \
             and not d.get("state") and list((d.get("where") or {}).keys()) == [self.key] \
             and self.key_input(d["where"][self.key])
+
+    def supplied_key(self, v: dict) -> bool:
+        """`the token digest of the call` (Invitation Operation 15): the key the seam computes for the call."""
+        d = v.get("detail") or {}
+        return bool(self.seam_key) and v.get("shape") == "constant" and d.get("constant") == "supplied" \
+            and d.get("field") == self.key
 
     def key_input(self, v: dict) -> bool:
         """The key the call carries: the input of the key's name, or an input the page names as the key (`the actor id
@@ -1239,8 +1345,17 @@ class Printer:
 
     def kp(self, k: str) -> str:
         """The call's parameter that carries the key field k: the parameter of the field's projection (Profile's owner,
-        projected actor_id, which the calls carry as the actor id: Identity 1), the field's own name elsewhere."""
+        projected actor_id, which the calls carry as the actor id: Identity 1), the field's own name elsewhere. A key
+        the seam computes from an input (Invitation's token digest: `Term token digest: the digest of an invitation
+        token, computed at the seam`) is the read's value of it, which the lowering looks the record up by (unit
+        `proof: generated checks for Invitation`)."""
+        if k == self.key and self.seam_key:
+            return f"({self.seam_key} {self.read_var})"
         return lower_camel(self.lx.fields.get(k, k).replace("_", " "))
+
+    def has_kp(self, k: str, env: dict) -> bool:
+        """The call carries the key field k: its parameter, or, for a key the seam computes, the read's value of it."""
+        return (k == self.key and bool(self.seam_key) and self.seam_key_of in env["params"]) or self.kp(k) in env["params"]
 
     def bind(self) -> list[tuple[str, str]]:
         return [(f"the {self.lx.record} the call addresses: the first of the read's {self.lx.records} that carries "
@@ -1264,7 +1379,7 @@ class Printer:
 
     def call_carries_key(self, env: dict) -> bool:
         """The printed function takes the key: its one field, or every part of a key of several fields."""
-        return all(self.kp(k) in env["params"] for k in (self.lx.keys if len(self.lx.keys) > 1 else [self.key]))
+        return all(self.has_kp(k, env) for k in (self.lx.keys if len(self.lx.keys) > 1 else [self.key]))
 
     def key_ne(self, r: str) -> str:
         """The record r carries another key than the call's: the one field differs, or, for a key of several fields
@@ -1423,7 +1538,7 @@ class Printer:
     def class_clause(self, c: dict, env: dict) -> tuple[str, str]:
         neg, t, by = self.class_exists(c)
         if by == "key":
-            if self.kp(self.key) not in env["params"]:
+            if not self.has_kp(self.key, env):
                 raise Unstated(f"the printed function takes no parameter {self.kp(self.key)}")
             env["reads_addressed"] = True
             pos = self.in_class(t, self.addressed)
@@ -1729,6 +1844,36 @@ class Printer:
                 now = f"{self.pr.need(self.seam + '.read_now')} {self.read_var}"
                 out.append(f"(exists d : Z, {self.unbounded({'shape': 'constant', 'detail': {'bound': m.group(1)}})} = "
                            f"Some d /\\ {acc} = Some ({self.rt('instantPlusSeconds')} rt ({now}) d))")
+            elif s == "constant" and d.get("bound") and d.get("as") in self.lx.fields \
+                    and (m := re.match(r"\(([a-z ]+) \+ ([a-z ]+)\) — the value an admitted [a-z]+ records as ([a-z ]+) ",
+                                       self.lx.terms.get(d["bound"], ""))) \
+                    and m.group(1) in self.lx.fields and m.group(3) == d["as"] \
+                    and env.get("types", {}).get(lower_camel(m.group(2))) == "Z":
+                # `record the expiry bound as expiry instant` (Invitation Operation 12; Term expiry bound: `(initiation
+                # instant + lifespan) — the value an admitted initiate records as expiry instant`): the instant the record
+                # written carries, that many seconds after its own, the default taking a blank lifespan's place
+                # (`IF lifespan EQUALS blank THEN [Initiate] MUST read the default lifespan as the lifespan`, Operation
+                # 4), as lower_actions.py sums it (unit `proof: generated checks for Invitation`)
+                x = lower_camel(m.group(2))
+                b = re.search(rf"^[A-Z][\w ]*? \d+: IF {re.escape(m.group(2))} EQUALS blank THEN \[\w[\w ]*\] MUST read the "
+                              rf"([\w ]+) as the {re.escape(m.group(2))}\.$", self.page_text, re.M)
+                if b:
+                    x = f"(if {self.rt('isBlankInt')} rt {x} then {self.rt(lower_camel(b.group(1)))} rt else {x})"
+                acc = self.fld(d["as"], w)
+                names.append(d["as"])
+                v = f"{self.rt('instantPlusSeconds')} rt ({self.fld(m.group(1), w)}) {x}"
+                out.append(f"{acc} = {self.wrap(acc, v)}")
+            elif s == "constant" and d.get("constant") == "allocated" and d.get("fresh") and d.get("as") == self.key \
+                    and d.get("digest") == self.key and self.seam_key \
+                    and f"{self.seam}.read_allocated{camel(self.key)}" in self.pr.names:
+                # `assign a fresh invitation token, one whose token digest no invitation of the database instance holds`
+                # (Invitation Operation 8): the record written is keyed by the digest the seam allocated beside the token
+                # (Identity 1, 2), as lower_actions.py keys it; that no record holds it is the host's (Identity 5,
+                # Execution Contract Logic confinement 21: the commit refuses a held digest) (unit `proof: generated
+                # checks for Invitation`)
+                acc = self.fld(self.key, w)
+                names.append(self.key)
+                out.append(f"{acc} = {self.pr.need(f'{self.seam}.read_allocated{camel(self.key)}')} {self.read_var}")
             elif s == "fields" and d.get("which") == "addressed" and all(f in self.lx.fields for f in d.get("fields") or []) \
                     and d.get("fields"):
                 env["reads_addressed"] = True
@@ -1741,6 +1886,15 @@ class Printer:
                 sel = self.role_sel(d["role"], "s", env)
                 out.append(f"(exists s : {self.rec_t}, In ({rec} s) ({ws}) /\\ {sel} /\\ "
                            f"{self.fld(d['as'], w)} = Some ({self.fld(self.key, 's')}))")
+            elif s == "field" and d.get("which") == "addressed" and not d.get("role") and d.get("field") in self.lx.fields \
+                    and self.seam_key and not self.call_carries_key(env) \
+                    and lower_camel(self.lx.fields[d["field"]].replace("_", " ")) in env["params"]:
+                # `An admitted initiate MUST record inviter reference, context and offered scope` (Invitation Operation
+                # 9): a call that addresses no record records the field from the input of its name, as lower_actions.py
+                # reads it (unit `proof: generated checks for Invitation`)
+                acc = self.fld(d["field"], w)
+                names.append(d["field"])
+                out.append(f"{acc} = {self.wrap(acc, lower_camel(self.lx.fields[d['field']].replace('_', ' ')))}")
             elif s == "field" and d.get("role") == "old" and d.get("which") == "addressed" and not d.get("as") \
                     and d.get("field") in self.lx.fields and self.handoff():
                 # `... for the old assignment's task reference` (Assignment Operation 19): the new record carries the
@@ -1854,7 +2008,16 @@ class Printer:
             v = f"{self.pr.need(f'{self.seam}.read_now')} {self.read_var}"
             return ([f"(forall {w} : {self.rec_t}, In ({rec} {w}) ({ws}) -> {stood} -> {acc} = {self.wrap(acc, v)})"],
                     f"every {self.lx.record} the call writes standing in {mem} carries the {d0['field']} it is given")
-        if verb == "append" and len(objs) == 1 and d0.get("record type") and not d0.get("per"):
+        if verb == "record" and len(objs) == 1 and d0.get("constant") == "now" and d0.get("on stood") == mem \
+                and d0.get("as") in self.lx.fields:
+            # `record now as revocation instant on EVERY invitation the call stands in revoked` (Invitation Operation
+            # 54): every record the call writes standing in the member carries the clock's reading
+            acc = self.fld(d0["as"], w)
+            v = f"{self.pr.need(f'{self.seam}.read_now')} {self.read_var}"
+            return ([f"(forall {w} : {self.rec_t}, In ({rec} {w}) ({ws}) -> {stood} -> {acc} = {self.wrap(acc, v)})"],
+                    f"every {self.lx.record} the call writes standing in {mem} carries the {d0['as']} it is given")
+        if verb == "append" and len(objs) == 1 and d0.get("record type") \
+                and (not d0.get("per") or d0["per"] == f"every {self.lx.record} the call stands in {mem}"):
             n = (f"List.length (List.filter (fun x => match x with {rec} y => match {self.fld(self.lx.state, 'y')} with "
                  f"{ctor} _ => true | _ => false end | _ => false end) ({ws}))")
             return ([f"{self.count('append', ws)} = {n}"],
@@ -1928,7 +2091,19 @@ class Printer:
                 lines.append(f"    (* {why} *)")
             lines.append(f"    {h} ->")
         call = " ".join(["rt", self.read_var] + [lower_camel(i) for i in act.inputs])
-        lines.append(f"    {self.svc}.{fn} {call} = inl ({rej} tt).")
+        arg = "tt"
+        st_t = self.pr.field_type.get(f"{self.ns}.{self.addressed}_{lower_camel(self.lx.fields.get(self.lx.state, ''))}")
+        if self.pr.ctor_arg.get(rej) and self.pr.ctor_arg[rej] != "unit":
+            # `already-resolved(stored terminal)` (Invitation's refuses lines), the refusal carrying the status of the
+            # record the call addresses: `A resolving write answering already-resolved MUST name the invitation's
+            # status` (Operation 17), as lower_actions.py prints it (unit `proof: generated checks for Invitation`)
+            if not (bound and self.pr.ctor_arg[rej] == st_t and re.search(
+                    rf"^Operation \d+: A [a-z ]+ answering {re.escape(rule.member)} MUST name the "
+                    rf"{re.escape(self.lx.record)}'s {re.escape(self.lx.state)}\.$", self.page_text, re.M)):
+                raise Unstated(f"the refusal {rule.member} carries a {self.pr.ctor_arg[rej]}, which no rule the "
+                               "printer reads names")
+            arg = f"({self.fld(self.lx.state, self.addressed)})"
+        lines.append(f"    {self.svc}.{fn} {call} = inl ({rej} {arg}).")
         return Statement(rule.label + (f" [{act.name}]" if rule.several else "") + (f" ({rule.arm})" if rule.arm else ""),
                          name, "\n".join(lines), act.name,
                          rule.member, [h for _, h in hyps])
@@ -1955,20 +2130,28 @@ class Printer:
         return fn, params
 
     # ---- the effect form ------------------------------------------------------------------------------
+    @staticmethod
+    def refusals(act: R.Action) -> list[str]:
+        """The refusals the refuses line lists, by name: `already-resolved(stored terminal)` (Invitation's resolving
+        writes) is already-resolved, carrying a value of the Term it names (unit `proof: generated checks for
+        Invitation`)."""
+        return [m.split("(")[0] for m in act.refuses]
+
     def guards_of(self, act: R.Action, before: str | None = None) -> list[Rule]:
         """The guards of every refusal the action's refuses line lists (before `before`, where given), in its order:
         the page's rules, and invalid-request's seam guard where no rule of the page answers it (group.py, Execution
         Contract Input 1 to 3). A refusal the printed function cannot answer (no constructor) has none. A refusal it
         can answer with no guard the printer states stops the statement: a call it refuses cannot be ruled out."""
-        upto = act.refuses.index(before) if before else len(act.refuses)
-        gs = [g for g in self.rules if g.action.name == act.name and act.refuses.index(g.member) < upto]
+        refuses = self.refusals(act)
+        upto = refuses.index(before) if before else len(refuses)
+        gs = [g for g in self.rules if g.action.name == act.name and refuses.index(g.member) < upto]
         # a rule of the page answering a refusal the printed function cannot answer (no constructor: the failure of a
         # commit, which the runner answers, Execution Contract Read 4) guards no call the function runs: Notification's
         # Operation 7 and 15, `IF the database refuses the write THEN ... MUST answer storage-failure` (unit `proof:
         # generated checks for Notification`)
         gs = [g for g in gs if g.member != "storage-failure"
               or f"{self.seam}.{camel(act.name)}Rejection_{camel(g.member)}" in self.pr.names]
-        for m in act.refuses[:upto]:
+        for m in refuses[:upto]:
             if f"{self.seam}.{camel(act.name)}Rejection_{camel(m)}" not in self.pr.names:
                 continue
             if m == "storage-failure" and not any(g.member == m for g in gs) \
@@ -1997,7 +2180,7 @@ class Printer:
             txt = " OR ".join(d["pred"]["text"] if "pred" in d else f"{d['left']['text']} EXCEEDS {d['right']['text']}"
                               for d in ds)
             gs.append(Rule(sg["label"], f"IF {txt} THEN [{act.name}] MUST answer {m}.", act, m, sg["cond"], 0))
-        return sorted(gs, key=lambda g: (act.refuses.index(g.member), g.line))
+        return sorted(gs, key=lambda g: (refuses.index(g.member), g.line))
 
     def or_arms(self, c: dict, env: dict) -> list[dict]:
         """The arms of a condition joined by OR that can hold of a call of the action: `IF a list id OR an item id a
@@ -2118,9 +2301,33 @@ class Printer:
         what = ""
         ld0 = (objs[0].get("detail") or {}) if objs else {}
         sc = self.stands_cond(er["cond"], act) if er["cond"] else None
+        if not sc and verb in ("record", "append") and len(objs) == 1:
+            # `... MUST record now as revocation instant on EVERY invitation the call stands in revoked` and `... MUST
+            # append one invitation events record ... for EVERY invitation the call stands in revoked` (Invitation
+            # Operation 54, 59): the records the call writes standing in the member, as `IF [A] stands ...` reads them
+            # (unit `proof: generated checks for Invitation`)
+            d1 = objs[0].get("detail") or {}
+            if verb == "record" and d1.get("constant") == "now" and d1.get("on stood") in self.lx.members:
+                sc = d1["on stood"]
+            elif verb == "append" and d1.get("record type") and (m := re.fullmatch(
+                    rf"every {re.escape(self.lx.record)} the call stands in ([a-z-]+)", d1.get("per") or "")) \
+                    and m.group(1) in self.lx.members:
+                sc = m.group(1)
         he = None if sc else self.handoff_effect(act, verb, objs, env, ws, own)
         ce = None if (sc or he) else self.cred_effect(er, act, verb, objs, env, ws, own)
-        if sc:
+        if verb == "carry" and self.journal_carry(er):
+            # `An invitation events record an admitted [Initiate], ... and [Revoke List Invitations] appends MUST carry
+            # the action AND the invitation as the call leaves the invitation` (Invitation Operation 68): every record
+            # the call appends holds the action's name and a record the call writes, as lower_actions.py builds it
+            # (unit `proof: generated checks for Invitation`)
+            app_, ev = self.write_ctor("append"), self.pr.need(f"{self.seam}.Event")
+            ea = self.pr.need(f"{self.seam}.event_action")
+            er_ = self.pr.need(f"{self.seam}.event_{self.addressed}")
+            concl = [f"(forall e : {ev}, In ({app_} e) ({ws}) -> {ea} e = \"{act.name}\"%string /\\ "
+                     f"In ({rec} ({er_} e)) ({ws}))"]
+            what = (f"every record the call appends carries the action's name and {'an' if self.lx.record[:1] in 'aeiou' else 'a'} "
+                    f"{self.lx.record} the call writes, as the call leaves it")
+        elif sc:
             concl, what = self.stands_effect(sc, verb, objs, env, ws)
         elif he:
             concl, what = he
@@ -2128,7 +2335,7 @@ class Printer:
             concl, what = ce
         elif verb == "leave" and len(objs) == 1 and objs[0]["shape"] == "lookup" and ld0.get("record") == self.lx.record \
                 and ld0.get("every") and ld0.get("except") == "addressed" and ld0.get("by") == [self.key] \
-                and self.kp(self.key) in env["params"]:
+                and self.has_kp(self.key, env):
             # `[A] MUST leave EVERY <record> other than the <record> the <key> identifies` (Permissions Identity 8; unit
             # `proof: generated checks for Permissions`): every record the call writes, and every key it takes out,
             # is the call's
@@ -2170,7 +2377,7 @@ class Printer:
                 and ld0.get("record") == self.lx.record and ld0.get("versions") == "every":
             # `erase EVERY version of the profile` (Profile 6): the call's writes erase the record it addresses, which
             # the store takes with every version of it (Execution Contract Database 5, store.sdd)
-            if self.kp(self.key) not in env["params"]:
+            if not self.has_kp(self.key, env):
                 raise Unstated(f"an erase of the {self.lx.record}, where the call carries no {self.key}")
             env["reads_addressed"] = True
             concl = [f"In ({self.write_ctor('erase')} {self.addressed}) ({ws})"]
@@ -2339,7 +2546,7 @@ class Printer:
                 # `[Remove Item] MUST take out the item's entry` (Ordering 4): the record the call addresses by every
                 # part of its key
                 for k in self.lx.keys:
-                    if self.kp(k) not in env["params"]:
+                    if not self.has_kp(k, env):
                         raise Unstated(f"a take out of the {self.lx.record}, where the call carries no {k}")
                 env["reads_addressed"] = True
                 concl = [f"In {self.taken(to, self.addressed)} ({ws})"]
@@ -2347,7 +2554,7 @@ class Printer:
             elif objs[0]["shape"] == "derived" and lk.get("term") == self.lx.record:
                 # `[A] MUST take out the <record>`: the record the call addresses, the first the read holds carrying the
                 # key the call carries (the Execution Contract's addressed record)
-                if self.kp(self.key) not in env["params"]:
+                if not self.has_kp(self.key, env):
                     raise Unstated(f"a take out of the {self.lx.record}, where the call carries no {self.key}")
                 env["reads_addressed"] = True
                 concl = [f"In ({to} ({self.fld(self.key, self.addressed)})) ({ws})"]
@@ -2471,6 +2678,9 @@ class Printer:
             lines += [f"    exists out : {self.pr.need(f'{self.seam}.{camel(act.name)}Outcome')},",
                       f"      {self.svc}.{fn} {call} = inr out /\\", f"      (* {er['label']}: {what} *)",
                       "      " + " /\\\n      ".join(concl) + "."]
+        elif shape == "answers":
+            lines += [f"    exists out : {self.pr.need(f'{self.seam}.{camel(act.name)}Outcome')},",
+                      f"      {self.svc}.{fn} {call} = inr out (* {er['label']}: {what} *)."]
         elif shape == "refusal":
             lines += [f"    match {self.svc}.{fn} {call} with",
                       f"    | inl r => (* {er['label']}: {what} *)",
@@ -2592,6 +2802,36 @@ class Printer:
             elif ctor in self.pr.ctors.get(atype, []) and not arms[mem] and self.pr.ctor_arg.get(ctor) == "unit":
                 # an answer of several arms, printed as a type of its own: the arm that carries nothing
                 concl, what = [f"{acc} out = ({atype}_{camel(mem)} tt)"], f"the call answers {mem}"
+            elif ctor in self.pr.ctors.get(atype, []) and arms[mem] and (cs := objs[0]["detail"].get("carries")) \
+                    and any(c["shape"] == "input" for c in cs) and any(c["shape"] == "field" for c in cs) \
+                    and len(cs) == len(arms[mem]) \
+                    and all(c["shape"] == "input" and lower_camel(c["detail"]["input"]) in env["params"]
+                            or c["shape"] == "field" and (c.get("detail") or {}).get("which") == "addressed" for c in cs):
+                # `answer accepted carrying the accepting identity reference the accept records AND the invitation's
+                # offered scope` (Invitation Operation 61): the arm carrying, in the printed order, the input the call
+                # carries and the field of the record the call addresses, as lower_actions.py builds it (unit `proof:
+                # generated checks for Invitation`)
+                vals = {}
+                for c in cs:
+                    cd = c["detail"]
+                    if c["shape"] == "input":
+                        vals[lower_camel(cd.get("field") and self.lx.fields.get(cd["field"], "") or cd["input"])] = \
+                            lower_camel(cd["input"])
+                    else:
+                        env["reads_addressed"] = True
+                        vals[lower_camel(self.lx.fields[cd["field"]])] = f"({self.fld(cd['field'], self.addressed)})"
+                name = f"{camel(act.name)}{camel(mem)}"
+                m = re.search(rf"^Record {name} : Type := (\w+) \{{\n(.*?)^\}}\.", self.pr.text[f"{self.atom}_seam"],
+                              re.M | re.S)
+                if not m:
+                    raise Unstated(f"the printed modules define no record {name} for the arm {mem}")
+                order = [o.split("_", 1)[1] for o in re.findall(r"^(\w+) :", m.group(2), re.M)]
+                if sorted(order) != sorted(vals):
+                    raise Unstated(f"the arm {mem}'s printed fields ({', '.join(order)}) are not the rule's")
+                concl = [f"{acc} out = ({ctor} ({self.seam}.{m.group(1)} " + " ".join(vals[o] for o in order) + "))"]
+                what = (f"the call answers {mem}, carrying " + " and ".join(
+                    f"the {c['detail']['input']} the call carries" if c["shape"] == "input" else
+                    f"the {c['detail']['field']} of the {self.lx.record} the call addresses" for c in cs))
             elif ctor in self.pr.ctors.get(atype, []) and arms[mem] and \
                     all(n in self.code_fields for n in arms[mem]):
                 # an arm carrying fields of the record the call addresses (Session's `valid(principal_ref,
@@ -2619,6 +2859,14 @@ class Printer:
             concl = [f"{acc} out = ({atype}_{camel(arm)} ({self.arm_record(act, arm, fields)}))"]
             env["reads_addressed"] = True
             what = f"the call answers {arm}, carrying the {', '.join(fields)} of the {self.lx.record} the call addresses"
+        elif len(fields) == 1 == len(objs) and objs[0]["detail"].get("which") == "addressed" and self.seam_key \
+                and not self.call_carries_key(env) and fields[0] in LT.unstored(self.page_text, self.lx) \
+                and f"{self.seam}.read_allocated{camel(fields[0])}" in self.pr.names and atype == "string":
+            # `An admitted initiate MUST answer the invitation token` (Invitation Operation 14): a field the atom never
+            # stores (State 14), the token material the seam allocated for the call, as lower_actions.py answers it
+            # (unit `proof: generated checks for Invitation`)
+            concl = [f"{acc} out = {self.pr.need(f'{self.seam}.read_allocated{camel(fields[0])}')} {self.read_var}"]
+            what = f"the call answers the {fields[0]} the seam allocated for it"
         elif len(fields) == 1 == len(objs) and objs[0]["detail"].get("which") == "addressed" and \
                 not self.call_carries_key(env) and \
                 atype == self.pr.field_type.get(self.pr.need(f"{self.ns}.{self.addressed}_{lower_camel(self.lx.fields.get(fields[0], ''))}")):
@@ -2826,6 +3074,8 @@ class Printer:
             return self.key_list_answer(er, act, fn, params, env, hyps, acc)
         if (vt := self.view_list(act)):
             return self.view_list_answer(er, act, fn, params, env, hyps, acc, vt)
+        if (vt := self.matching_list(act)):
+            return self.matching_list_answer(er, act, fn, params, env, hyps, acc, vt)
         if atype != f"(list) ({self.rec_t})":
             raise Unstated(f"an answer of {atype}, no list of {self.lx.records}")
         ans = f"({acc} out)"
@@ -2964,6 +3214,100 @@ class Printer:
                 f"{lower_camel(self.lx.record)}{camel(act.inputs[0])}Matches" not in self.pr.names:
             return None
         return m.group(1)
+
+    def matching_list(self, act: R.Action) -> str | None:
+        """The seam's own record an action answers a list of, where the signature answers `the matching <records>`, a
+        Term defines `matching <record>` by the call's one input, and the runtime decides which records it matches
+        (`runtime_<input>Matches`, Invitation's [Read]): its type, or None (unit `proof: generated checks for
+        Invitation`)."""
+        t = self.pr.field_type.get(f"{self.seam}.{lower_camel(act.name)}Outcome_answer", "")
+        m = re.fullmatch(rf"\(list\) \(({re.escape(self.seam)}\.\w+)\)", t)
+        if not m or m.group(1) == self.rec_t or len(act.inputs) != 1 \
+                or act.answers != [f"the matching {self.lx.records}"] \
+                or not re.match(rf"an? {re.escape(self.lx.record)} the read's {re.escape(act.inputs[0])} matches\b",
+                                self.lx.terms.get(f"matching {self.lx.record}", "")) \
+                or f"{self.seam}.runtime_{lower_camel(act.inputs[0])}Matches" not in self.pr.names:
+            return None
+        return m.group(1)
+
+    def effective_value(self, fld: str, var: str) -> str | None:
+        """A field never stored, from its Term (`Term effective status: [Expired] where a pending invitation reads
+        lapsed, and the stored status otherwise`, Term lapsed a window reading): the member's name where the window
+        holds, else the stored state's name, as lower_actions.py's derived_value builds it; None for any other Term."""
+        m = re.match(r"\[?([a-z-]+)\]? where an? ([a-z-]+) [a-z]+ reads ([a-z]+), and the stored ([a-z ]+) otherwise",
+                     self.lx.terms.get(fld, ""), re.I)
+        if not (m and m.group(4) == self.lx.state and (wt := self.window_term(m.group(3))) and wt[0] == m.group(2)
+                and not wt[1]):
+            return None
+        sf = self.lx.state
+        typ = self.pr.field_type.get(self.pr.need(f"{self.ns}.{self.addressed}_{lower_camel(self.lx.fields[sf])}"))
+        key = self.rt("instantKey")
+        now = f"({self.pr.need(self.seam + '.read_now')} {self.read_var})"
+        arms = []
+        for mem in [x for x, of in self.lx.members.items() if of == sf]:
+            ctor = f"{typ}_{camel(mem)}"
+            if ctor not in self.pr.ctors.get(typ, []):
+                return None
+            if mem == wt[0]:
+                arms.append(f"{ctor} _ => if hydra.core.lib.ordering.lt ({key} rt {now}) ({key} rt ({self.fld(wt[2], var)})) "
+                            f'then "{mem}"%string else "{m.group(1).lower()}"%string')
+            else:
+                arms.append(f'{ctor} _ => "{mem}"%string')
+        return f"(match {self.fld(sf, var)} with " + " | ".join(arms) + " end)"
+
+    def matching_list_answer(self, er: dict, act: R.Action, fn: str, params, env: dict, hyps, acc: str,
+                             vt: str) -> Statement:
+        """Invitation's [Read], `answers the matching invitations` (Term matching invitation), each the record whole with
+        its effective status (unit `proof: generated checks for Invitation`): `[Read] MUST answer the effective status
+        PER matching invitation` (Operation 42), every record the read holds that the input matches is answered, with
+        the effective status its Term derives; `[Read] MUST carry the <field> on EVERY answered invitation` (Operation
+        67), every record answered is one the read holds that the input matches, carrying its <field>; `[Read] MUST
+        answer the matching invitations in <instant> order, earliest first, then by <field> ascending` (Operation 66),
+        no record answered before another that comes earlier by the two."""
+        sh = er["shapes"]
+        objs = sh[[x["shape"] for x in sh].index("effect") + 1:]
+        verb = sh[[x["shape"] for x in sh].index("effect")]["detail"]["verb"]
+        short = vt.split(".")[-1]
+        m = re.search(rf"^Record {short} : Type := \w+ \{{\n(.*?)^\}}\.", self.pr.text[f"{self.atom}_seam"], re.M | re.S)
+        if not m:
+            raise Unstated(f"the printed modules define no record {short}")
+        pre = short[:1].lower() + short[1:] + "_"
+        by_code = {lower_camel(c): f for f, c in self.lx.fields.items()}
+        va = {by_code[a[len(pre):]]: f"{self.seam}.{a}" for a in re.findall(r"^(\w+) :", m.group(1), re.M)
+              if a[len(pre):] in by_code}
+        inp = lower_camel(act.inputs[0])
+        if inp not in env["params"] or self.key not in va or er["cond"]:
+            raise Unstated(f"an answer of the matching {self.lx.records} in no form the printer reads")
+        mt = f"{self.rt(inp + 'Matches')} rt {inp}"
+        ans = f"({acc} out)"
+        od = (objs[0].get("detail") or {}) if len(objs) == 1 else {}
+        k = va[self.key]
+        if verb == "answer" and len(objs) == 1 and objs[0]["shape"] == "field" and od.get("field") in va \
+                and R.never_stored(self.lx, od["field"]) and (ev := self.effective_value(od["field"], "t")):
+            concl = [f"(forall t : {self.rec_t}, In t ({self.records()}) -> {mt} t = true -> exists a : {vt}, In a {ans} /\\ "
+                     f"{k} a = {self.fld(self.key, 't')} /\\ {va[od['field']]} a = {ev})"]
+            what = (f"every {self.lx.record} the read holds that the {act.inputs[0]} matches is answered, carrying the "
+                    f"{od['field']} its Term derives")
+        elif verb == "carry" and len(objs) == 1 and objs[0]["shape"] == "fields" and od.get("each answered") \
+                and len(od.get("fields") or []) == 1 and od["fields"][0] in va:
+            f = od["fields"][0]
+            concl = [f"(forall a : {vt}, In a {ans} -> exists t : {self.rec_t}, In t ({self.records()}) /\\ {mt} t = true /\\ "
+                     f"{k} a = {self.fld(self.key, 't')} /\\ {va[f]} a = {self.fld(f, 't')})"]
+            what = (f"every {self.lx.record} answered is one the read holds that the {act.inputs[0]} matches, carrying "
+                    f"its {f}")
+        elif verb == "answer" and len(objs) == 1 and objs[0]["shape"] == "order" and od.get("ascending") \
+                and len(od.get("by") or []) == 2 and all(b in va for b in od["by"]) and "instant" in od["by"][0]:
+            ia, ka = va[od["by"][0]], va[od["by"][1]]
+            key = self.rt("instantKey")
+            ia_, ib_ = f"({key} rt ({ia} a))", f"({key} rt ({ia} b))"
+            concl = [f"(forall (before rest : list {vt}) (a : {vt}), {ans} = before ++ a :: rest -> forall b : {vt}, "
+                     f"In b rest -> hydra.core.lib.ordering.lt {ib_} {ia_} = false /\\ "
+                     f"({ia_} = {ib_} -> hydra.core.lib.ordering.lt ({ka} b) ({ka} a) = false))"]
+            what = (f"no {self.lx.record} answered comes before one with an earlier {od['by'][0]}, or with the same and "
+                    f"{'an' if od['by'][1][:1] in 'aeiou' else 'a'} {od['by'][1]} before its own")
+        else:
+            raise Unstated(f"an answer of {', '.join(o.get('text', '') for o in objs)!r}")
+        return self.emit(er, act, fn, params, False, list(hyps), concl, what, "admitted", env=env)
 
     def view_list_answer(self, er: dict, act: R.Action, fn: str, params, env: dict, hyps, acc: str, vt: str) -> Statement:
         """An answer the printed function gives as a list of a record of the seam's own, each the atom's record less
@@ -3140,7 +3484,7 @@ class Printer:
             # generated checks for Credential`)
             concl, what = [f"{ws} = nil"], "the call writes nothing"
         elif verb == "answer" and len(objs) == 1 and objs[0]["shape"] == "member" \
-                and objs[0]["detail"].get("member") in act.refuses:
+                and objs[0]["detail"].get("member") in self.refusals(act):
             mem = objs[0]["detail"]["member"]
             rej = self.pr.need(f"{self.seam}.{camel(act.name)}Rejection_{camel(mem)}")
             concl, what, shape = [f"r <> ({rej} tt)"], f"the call is not refused {mem}", "refusal"
@@ -3181,6 +3525,36 @@ class Printer:
             # atom keeps none)
             raise Unstated(f"no field holds {objs[0].get('text')} (Term {objs[0]['detail']['term']}: the atom keeps "
                            "none), so no printed code can require one: kept by construction")
+        elif verb == "write" and len(objs) == 1 and objs[0]["shape"] == "lookup" \
+                and (objs[0].get("detail") or {}).get("every") and objs[0]["detail"].get("record") == self.lx.record \
+                and (mem := (objs[0]["detail"].get("except") or {}).get("stood in")) and (sw := self.sweep_set(act, mem, env)):
+            # `[Revoke List Invitations] MUST NOT write an invitation other than one Operation 53 stands in revoked`
+            # (Invitation Operation 56): every record the call writes is one the read holds in the set the stand rule
+            # names, under its key (unit `proof: generated checks for Invitation`)
+            rec, w = self.write_ctor("record"), "w"
+            concl = [f"(forall {w} : {self.rec_t}, In ({rec} {w}) ({ws}) -> exists r : {self.rec_t}, In r ({self.records()}) /\\ "
+                     f"{self.fld(self.key, 'r')} = {self.fld(self.key, w)} /\\ {sw('r')})"]
+            what = (f"every {self.lx.record} the call writes is one the read holds that the call stands in {mem}, under its "
+                    f"{self.key}")
+        elif verb == "record" and len(objs) == 1 and objs[0]["shape"] == "fields" and (objs[0].get("detail") or {}).get("except") \
+                and all(f in self.lx.fields for f in objs[0]["detail"].get("fields") or []) and objs[0]["detail"].get("fields") \
+                and self.sweep_set(act, None, env):
+            # `[Revoke List Invitations] MUST NOT record a resolution field but revocation instant` (Invitation
+            # Operation 55): every record the call writes carries each of those fields as the record of its key the
+            # read holds (unit `proof: generated checks for Invitation`)
+            fs = objs[0]["detail"]["fields"]
+            rec, w = self.write_ctor("record"), "w"
+            concl = [f"(forall {w} : {self.rec_t}, In ({rec} {w}) ({ws}) -> exists r : {self.rec_t}, In r ({self.records()}) /\\ "
+                     f"{self.fld(self.key, 'r')} = {self.fld(self.key, w)} /\\ "
+                     + " /\\ ".join(f"{self.fld(f, w)} = {self.fld(f, 'r')}" for f in fs) + ")"]
+            what = (f"every {self.lx.record} the call writes carries the {', '.join(fs)} the {self.lx.record} of its "
+                    f"{self.key} had")
+        elif verb == "refuse" and len(objs) == 1 and objs[0]["shape"] == "input" and not act.refuses \
+                and lower_camel((objs[0].get("detail") or {}).get("input", "")) in env["params"] \
+                and self.pr.field_type.get(f"{self.seam}.{lower_camel(act.name)}Outcome_answer"):
+            # `[Read] MUST NOT refuse a filter` (Invitation Operation 44): the refuses line is empty, and the call answers
+            # its right side whatever it carries (unit `proof: generated checks for Invitation`)
+            concl, what, shape = ["True"], f"the call answers, whatever {objs[0].get('text')} it carries", "answers"
         elif verb == "stamp" and len(objs) == 1 and objs[0]["shape"] == "field":
             f0 = objs[0]["detail"]["field"]
             # the record the call addresses is the one the field is read from
@@ -3200,6 +3574,62 @@ class Printer:
         # code answers before any other test, and otherwise it tests the window it takes, as the statement reads it
         env["laws"] = [x for x in env.get("laws", []) if x[0] != "blank_not_malformed"]
         return self.emit(er, act, fn, params, bound, hyps, concl, what, shape, head="every call", env=env)
+
+    def journal_carry(self, r: dict) -> bool:
+        """`A <record> events record an admitted [A], ... appends MUST carry the action AND the <record> as the call
+        leaves the <record>`, where one of the actions it names stands a set of records in a member (Invitation
+        Operation 68, which names [Revoke List Invitations]; the earlier atoms' rules of this wording name no such
+        action, and their statements are as they were) (unit `proof: generated checks for Invitation`)."""
+        sh = r["shapes"]
+        objs = sh[[x["shape"] for x in sh].index("effect") + 1:]
+        e = sh[[x["shape"] for x in sh].index("effect")]["detail"]
+        if not (e.get("verb") == "carry" and e.get("modal") == "Must" and bool(e.get("record type")) and not r.get("cond")
+                and len(objs) == 2 and (objs[0].get("detail") or {}).get("constant") == "action name"
+                and objs[1]["shape"] == "lookup" and (objs[1].get("detail") or {}).get("which") == "left"):
+            return False
+        for a in r["acts"]:
+            try:
+                params = {n for n, _ in self.pr.params(lower_camel(a.name))}
+            except Unstated:
+                continue      # an action the printed service defines no function for (Task's [Move], printed before it)
+            if self.sweep_set(a, None, {"params": params}):
+                return True
+        return False
+
+    def sweep_set(self, act: R.Action, mem: str | None, env: dict):
+        """The set a change over a set stands in a member (`[A] MUST stand in <member> EVERY <state> <record> that
+        carries the <input> AND reads <window>`, Invitation Operation 53): a function from a record's name to what it
+        is to be in the set, or None where the action has no such rule (unit `proof: generated checks for
+        Invitation`)."""
+        for e in self.effects:
+            if act.name not in [a.name for a in e["acts"]] or e.get("cond"):
+                continue
+            sh = e["shapes"]
+            if not (len(sh) == 3 and sh[0]["shape"] == "effect" and sh[0]["detail"].get("verb") == "stand"
+                    and sh[1]["shape"] == "lookup" and sh[2]["shape"] == "member"):
+                continue
+            d = sh[1].get("detail") or {}
+            f = d.get("filter") or {}
+            carry = f.get("carrying") or {}
+            cd = carry.get("detail") or {}
+            if d.get("quant") != "every" or f.get("state") not in self.lx.members or (mem and sh[2]["detail"]["member"] != mem) \
+                    or cd.get("field") not in self.lx.fields or lower_camel(cd.get("input", "")) not in env["params"]:
+                continue
+            wt = self.window_term(f["window"]) if f.get("window") else None
+            if f.get("window") and not wt:
+                continue
+            st = f["state"]
+            sf = self.lx.members[st]
+
+            def inset(r: str, st=st, sf=sf, cd=cd, wt=wt) -> str:
+                parts = [f"{self.fld(cd['field'], r)} = {lower_camel(cd['input'])}"]
+                if not (wt and wt[0] == st):      # the window's own reading names the state (Term live: a pending one)
+                    parts.append(f"{self.fld(sf, r)} = ({self.member({'member': st, 'of': sf})})")
+                if wt:
+                    parts.append(self.window(wt, r))
+                return " /\\ ".join(parts)
+            return inset
+        return None
 
     def empty_laws(self, act: R.Action, mem: str, cond: dict | None, env: dict) -> None:
         """`IF <input> is empty THEN [A] MUST NOT answer <refusal>`, the input a sequence of bytes: the printed code
@@ -3654,7 +4084,14 @@ class Invariants:
             pr.fresh_hyp()
             own = True
         except Unstated:
-            own = False
+            # a page whose key the seam computes (Invitation's token digest), as no earlier page's is (unit `proof:
+            # generated checks for Invitation`)
+            own = bool(pr.seam_key)
+        if pr.seam_key and (m := re.fullmatch(rf"An? ([\w ]+) MUST resolve to EXACTLY ONE {rec}\.", text)) \
+                and m.group(1) == lx.key:
+            # `A token digest MUST resolve to EXACTLY ONE invitation` (Invitation Invariant 11.1): no two records of the
+            # read carry one key (unit `proof: generated checks for Invitation`)
+            return self.unique(lab, text, m.group(1), [])
         if own and (m := re.fullmatch(rf"EVERY (\w+) {rec} MUST carry an? ([\w ]+?)( that DOES NOT EQUAL blank)?\.", text)) \
                 and lx.members.get(m.group(1)) == lx.state and m.group(2) in lx.fields:
             return self.state_carries(lab, text, m.group(1), m.group(2), bool(m.group(3)))

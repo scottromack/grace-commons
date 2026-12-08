@@ -517,6 +517,13 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
         # `a record of the destroyed pattern` (Deletion Record Operation 11): a record of the pattern the input
         # names, another pattern's, which this atom keeps none of
         return Res("foreign", phrase, {"record of": " ".join(strip_det(core[2:])[0])})
+    # `the matching invitations in initiation instant order , earliest first , then by invitation id ascending`
+    # (Invitation Operation 66): the records a Term names `matching <record>` (Term matching invitation: an invitation
+    # the read's filter matches), in the same order
+    if (m := re.fullmatch(rf"matching {re.escape(lx.records)} in ([a-z ]+?) order , earliest first , then by ([a-z ]+?) "
+                          rf"ascending", s)) \
+            and f"matching {lx.record}" in lx.terms and m.group(1) in lx.fields and m.group(2) in lx.fields:
+        return Res("order", phrase, {"record": lx.record, "by": [m.group(1), m.group(2)], "ascending": True})
     if len(core) > 1 and core[0] == "matching" and core[1] == lx.records and f"matching {lx.record}" in lx.terms:
         # `the matching deletion records with the earliest listing keys , up to the page size` (Deletion Record
         # Operation 15): every record of the page's Term `matching <record>`, the first ones by a Term's key, as many

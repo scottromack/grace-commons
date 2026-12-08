@@ -674,7 +674,20 @@ def main() -> int:
     acode = [r for r in ares.values() if r["kind"] == "code"]
     check("Assignment resolves every code-bearing rule", [r["label"] for r in acode if r["verdict"] != "resolved"] == [],
           [(r["label"], r.get("phrase")) for r in acode if r["verdict"] != "resolved"])
-    n_tests = 182
+    # Invitation (unit `proof: generated checks for Invitation`): the matching records in one instant's order, then by
+    # a field ascending (Operation 66)
+    ipage = ROOT / "library" / "atoms" / "invitation.idd"
+    ires = {r["label"]: r for r in R.run(ipage, json.loads(subprocess.run(
+        [sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(ipage)],
+        capture_output=True, text=True, check=True).stdout))}
+    check("the matching <records> in <instant> order, earliest first, then by <field> ascending",
+          ires["Operation 66"]["shapes"][-1]["detail"] == {"record": "invitation", "by": ["initiation instant",
+                                                                                         "invitation id"], "ascending": True},
+          ires["Operation 66"])
+    icode = [r for r in ires.values() if r["kind"] == "code"]
+    check("Invitation resolves every code-bearing rule", [r["label"] for r in icode if r["verdict"] != "resolved"] == [],
+          [(r["label"], r.get("phrase")) for r in icode if r["verdict"] != "resolved"])
+    n_tests = 184
     print(f"test_resolve: {n_tests - len(problems)} of {n_tests} pass")
     for p in problems:
         print("  " + p)

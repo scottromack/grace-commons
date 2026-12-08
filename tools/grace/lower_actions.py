@@ -2916,10 +2916,24 @@ class Lowering:
         env: dict = {"lets": {}, "inputs": act.inputs, "addressed": t}
         labels: list[str] = []
         carried: list[str] = []
+        # `[Read] MUST carry the invitation id on EVERY answered invitation` (Invitation Operation 67), the read's one
+        # carry rule, of one stored field, where the signature answers the matching records themselves (`answers the
+        # matching invitations`): the field is the record's own, so the answer is each record whole and the rule is
+        # held by it (unit `proof: generated checks for Invitation`)
+        one_stored = bool(self.carries_of(act)) and act.answers == [f"the matching {self.lx.records}"] \
+            and all(len(objs) == 1 and len(objs[0]["detail"]["fields"]) == 1 and not objs[0]["detail"].get("state")
+                    and objs[0]["detail"]["fields"][0] in self.lx.fields
+                    and objs[0]["detail"]["fields"][0] not in self.lx.field_of
+                    and not R.never_stored(self.lx, objs[0]["detail"]["fields"][0])
+                    and objs[0]["detail"]["fields"][0] not in self.unstored
+                    for _, objs in self.carries_of(act))
         for lab, objs in self.carries_of(act):
             fs = [f for o in objs for f in o["detail"]["fields"]]
             if any(f not in self.lx.fields for f in fs):
                 raise NoForm(lab, "a carried field the record does not hold")
+            if one_stored:
+                labels.append(f"{lab} (carry: {fs[0]}, a field of the {self.lx.record}, which the answer holds whole)")
+                continue
             st = [o["detail"].get("state") for o in objs if o["detail"].get("state")]
             carried += [f for f in fs if f not in carried]
             labels.append(f"{lab} (carry: {', '.join(fs)}" + (f", each set only on a {st[0]} {self.lx.record}, so "
@@ -2929,7 +2943,7 @@ class Lowering:
             return len(sh) == 2 and sh[0]["detail"].get("verb") == "order" and sh[1]["shape"] == "order"
         if len(self.carries_of(act)) + sum(1 for e in g["effect"] if is_order(e)) != len(g["effect"]):
             raise NoForm(name, "an effect of a filter read other than a carry or the order")
-        whole = not self.carries_of(act)
+        whole = not self.carries_of(act) or one_stored
         withheld_here: list[str] = []
         admitted = None
         empty: list[str] = []
@@ -3232,6 +3246,7 @@ class Lowering:
                 and list(pd.get("where") or {}) == [fld] and pd.get("window") == window
         stamps: dict[str, tuple[dict, str]] = {}
         journal = None
+        carry_lab = None
 
         def own_branch(pd: dict) -> bool:
             # `IF [Recall For Task] stands an assignment in recalled` (Assignment Operation 50, 53): the branch where
@@ -3285,8 +3300,21 @@ class Lowering:
                 journal = e["label"]
                 labels.append(f"{e['label']} (effect: one journal record for each {self.lx.record} the call stands in "
                               f"{mem}, holding the record as the call leaves it)")
+            elif eff.get("verb") == "carry" and sh[i]["detail"].get("record type") and len(objs) == 2 \
+                    and (objs[0].get("detail") or {}).get("constant") == "action name" \
+                    and objs[1]["shape"] == "lookup" and (objs[1].get("detail") or {}).get("which") == "left" \
+                    and not r.get("cond"):
+                # `An invitation events record an admitted [Initiate], ... and [Revoke List Invitations] appends MUST
+                # carry the action AND the invitation as the call leaves the invitation` (Invitation Operation 68): each
+                # journal record the call appends holds the action's name and the record it stood, as it leaves it
+                # (unit `proof: generated checks for Invitation`); held only where the call appends one (below)
+                carry_lab = e["label"]
+                labels.append(f"{e['label']} (effect, carry: each journal record holds the action's name and the "
+                              f"{self.lx.record} as the call leaves it)")
             else:
                 raise NoForm(e["label"], "an effect of a change over a set in no form the lowering reads")
+        if carry_lab and not journal:
+            raise NoForm(carry_lab, "a carry of a journal record a change over a set appends none of")
         for f in g["frame"]:
             r = self.resolved[f["label"]]
             sh = r["shapes"]
@@ -3318,7 +3346,15 @@ class Lowering:
                 raise NoForm(f["label"], "a frame of a change over a set the lowering does not place")
         for a in g["answer"]:
             r = self.resolved[a["label"]]
-            if r.get("cond") or self.answer_member(a["label"]) != act.answers[0]:
+            if self.answer_member(a["label"]) != act.answers[0]:
+                raise NoForm(a["label"], "an answer of a change over a set other than its one member")
+            if r.get("cond") and len(act.answers) == 1 and len(g["answer"]) > 1:
+                # `IF the context is malformed THEN [Revoke List Invitations] MUST answer ok` (Invitation Operation 64):
+                # the action's one member under a condition, which the call answers on every input (unit `proof:
+                # generated checks for Invitation`)
+                labels.append(f"{a['label']} (answer: {act.answers[0]}, the one answer, whatever the condition)")
+                continue
+            if r.get("cond"):
                 raise NoForm(a["label"], "an answer of a change over a set other than its one member")
             labels.append(f"{a['label']} (answer: {act.answers[0]})")
         t = "r"

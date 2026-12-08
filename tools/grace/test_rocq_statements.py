@@ -29,7 +29,11 @@ field stands in, exactly one of a set of fields, and an instant rule closing on 
 eleventh (unit `proof: generated checks for Assignment`: a record of one member EXISTS for an input, the old record a
 call writes and the new, under the host's fresh key, the stand and stamp a call names under its own writes, the one
 record of a member carrying a field, owed, a list of the records carrying an input and its order, and two records of a
-member that share no field).
+member that share no field); and Invitation, the twelfth (unit `proof: generated checks for Invitation`: a key the seam
+computes from the call's token, a refusal carrying the status it names, a set Term of members, the window a Term reads,
+the expiry bound with its default, a fresh key and a field never stored the seam allocates, an answer arm of an input and
+a field, a journal record carrying the action and the record, a change over a set's frames, and the matching records
+answered with a derived status, their order and a field each carries).
 
     python3 tools/grace/test_rocq_statements.py
 """
@@ -874,6 +878,70 @@ def main() -> int:
            ap_.module(aans, RS.ANSWER) == (aproof / "assignment_answer_statements.v").read_text(),
            ap_.module(anots, RS.FRAME) == (aproof / "assignment_frame_statements.v").read_text(),
            amod == (aproof / "assignment_invariant_statements.v").read_text()) == (True,) * 5, "differs")
+
+    # Invitation, the twelfth (unit `proof: generated checks for Invitation`): the token digest the seam computes for the
+    # call (Term token digest), Operation 16's set Term and Operation 17's status on the refusal, Operation 20's window,
+    # Operation 8 and 14 from the seam's allocation, Operation 12's expiry bound and its default, Operation 61's arm,
+    # Operation 68 on the bulk revoke, Operation 54 to 56 over the set Operation 53 stands, and [Read]'s matching records
+    ipage = ROOT / "library" / "atoms" / "invitation.idd"
+    iproof = ROOT / "demos" / "todo" / "invitation" / "proof"
+    ip_ = RS.Printer(ipage, pretest(ipage), iproof / "printed")
+    ist, iun = ip_.run()
+    ieff, ieff_un = ip_.run_effects()
+    ians, ians_un = ip_.run_form(ip_.answers, ip_.answer_statement)
+    inots, inots_un = ip_.run_form(ip_.nots, ip_.frame_statement)
+    iinv = RS.Invariants(ip_)
+    ikept, ikept_un = iinv.run({n for s in ians for n in s.owed})
+    itext = {s.name: s.text for s in ist + ieff + ians + inots}
+    check("Invitation: 22 refusals, 25 effects, 7 answers, 5 frames, 15 invariants kept",
+          (len(ist), len(ieff), len(ians), len(inots), len(ikept)) == (22, 25, 7, 5, 15)
+          and not (iun or ieff_un or ians_un) and [u["label"] for u in inots_un] == ["Operation 7", "Operation 27"],
+          (len(ist), len(ieff), len(ians), len(inots), len(ikept), iun + ieff_un + ians_un + inots_un))
+    check("Invitation: the key the seam computes; Operation 16's stored terminals and the status the refusal names",
+          "grace.invitation.invitation_tokenDigest invitation = (grace.invitation_seam.read_tokenDigest reads) ->"
+          in itext["operation_16_accept"]
+          and "(grace.invitation.invitation_status invitation = (grace.invitation.InvitationState_Accepted tt) \\/ "
+              "grace.invitation.invitation_status invitation = (grace.invitation.InvitationState_Declined tt) \\/ "
+              "grace.invitation.invitation_status invitation = (grace.invitation.InvitationState_Revoked tt)) ->"
+              in itext["operation_16_accept"]
+          and "= inl (grace.invitation_seam.AcceptRejection_AlreadyResolved (grace.invitation.invitation_status "
+              "invitation))." in itext["operation_16_accept"]
+          and "grace.invitation_seam.DeclineRejection_Expired tt" in itext["operation_20_decline"], itext["operation_16_accept"])
+    check("Invitation: Operation 8 and 14 from the seam's allocation; Operation 12's expiry bound with its default",
+          "grace.invitation.invitation_tokenDigest w = grace.invitation_seam.read_allocatedTokenDigest reads)."
+          in itext["operation_8"]
+          and "grace.invitation_seam.initiateOutcome_answer out = grace.invitation_seam.read_allocatedInvitationToken "
+              "reads." in itext["operation_14"]
+          and "grace.invitation.invitation_expiresAt w = grace.invitation_seam.runtime_instantPlusSeconds rt "
+              "(grace.invitation.invitation_initiatedAt w) (if grace.invitation_seam.runtime_isBlankInt rt lifespan then "
+              "grace.invitation_seam.runtime_defaultLifespan rt else lifespan))." in itext["operation_12"], itext["operation_12"])
+    check("Invitation: Operation 61's arm; Operation 68 on the bulk revoke; Operation 56 over Operation 53's set",
+          "(grace.invitation_seam.AcceptAnswer_Accepted (grace.invitation_seam.Build_AcceptAccepted acceptingIdentityRef "
+          "(grace.invitation.invitation_offeredScope invitation)))." in itext["operation_61"]
+          and "grace.invitation_seam.event_action e = \"Revoke List Invitations\"%string /\\ In "
+              "(grace.invitation_seam.Write_Record (grace.invitation_seam.event_invitation e))"
+              in itext["operation_68_revoke_list_invitations"]
+          and "grace.invitation.invitation_context r = context /\\ grace.invitation.invitation_status r = "
+              "(grace.invitation.InvitationState_Pending tt) /\\ hydra.core.lib.ordering.lt" in itext["operation_56"]
+          and "grace.invitation.invitation_revokedAt w = Some (grace.invitation_seam.read_now reads))."
+              in itext["operation_54"], itext["operation_56"][-600:])
+    check("Invitation: [Read]'s matching records, their effective status and their order",
+          "then \"pending\"%string else \"expired\"%string | grace.invitation.InvitationState_Accepted _ => "
+          "\"accepted\"%string" in itext["operation_42"]
+          and "hydra.core.lib.ordering.lt (grace.invitation_seam.readInvitation_invitationId b) "
+              "(grace.invitation_seam.readInvitation_invitationId a) = false))." in itext["operation_66"]
+          and "grace.invitation_seam.readInvitation_invitationId a = grace.invitation.invitation_invitationId t)"
+              in itext["operation_67"], itext["operation_42"][-500:])
+    imod = iinv.module(ikept)
+    check("Invitation: Invariant 11.1, no two records of one key, kept by every writer",
+          "grace.invitation.invitation_tokenDigest a = grace.invitation.invitation_tokenDigest b -> a = b." in imod
+          and "Definition invariant_11_1_kept_by_revoke_list_invitations" in imod, imod[:800])
+    check("Invitation: the proof folder's five modules print again",
+          (ip_.module(ist) == (iproof / "invitation_statements.v").read_text(),
+           ip_.module(ieff, RS.EFFECT) == (iproof / "invitation_effect_statements.v").read_text(),
+           ip_.module(ians, RS.ANSWER) == (iproof / "invitation_answer_statements.v").read_text(),
+           ip_.module(inots, RS.FRAME) == (iproof / "invitation_frame_statements.v").read_text(),
+           imod == (iproof / "invitation_invariant_statements.v").read_text()) == (True,) * 5, "differs")
 
     print(f"{len(problems)} problem(s)")
     for p in problems:
