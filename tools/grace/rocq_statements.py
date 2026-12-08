@@ -1057,7 +1057,7 @@ class Printer:
         <field> to the last with none missing`, Ordering 1) as a whole number, in the forms lower_actions.py's
         run_value reads: `the <field> <n>`; `the <field> equal to the number of <records> a <group> holds` (the records
         of the read carrying the call's <group key>); `the <field> one after the <term>`."""
-        m = re.search(r"^(\w[\w ]*? \d+): For each \w+, the atom MUST hold ONE (\w+), the (\w+)s running from the first "
+        m = re.search(r"^(\w[\w ]*? \d+): For each \w[\w ]*?, the atom MUST hold ONE (\w+), the (\w+)s running from the first "
                       r"\3 to the last with none missing\.$", self.page_text, re.M)
         if not m:
             raise Unstated(f"Term {term}: no run of a field the page holds")
@@ -1413,7 +1413,7 @@ class Printer:
     def run_field(self) -> str | None:
         """The field of the page's run (`For each <x>, the atom MUST hold ONE <group>, the <field>s running from the
         first <field> to the last with none missing`, Ordering 1), which every write renumbers (lower_actions.py)."""
-        m = re.search(r"^\w[\w ]*? \d+: For each \w+, the atom MUST hold ONE \w+, the (\w+)s running from the first "
+        m = re.search(r"^\w[\w ]*? \d+: For each \w[\w ]*?, the atom MUST hold ONE \w+, the (\w+)s running from the first "
                       r"\1 to the last with none missing\.$", self.page_text, re.M)
         return m.group(1) if m else None
 

@@ -2512,6 +2512,12 @@ def call_args(call: Call, ws: list[str], lx: AppLexicon, rec: str | None = None)
     for p in parts:
         core, _ = strip_det(p)
         s = " ".join(core)
+        # `of the list id the call carries as the sequence key` (unit `app: lists keep the person's order, a new list at
+        # the bottom`, 2026-12-08: task Ordering's Read Order, whose one input is Ordering's sequence key): the call's
+        # own value, named by the app's word, bound to the input `as` names
+        if (m := re.fullmatch(r"(.+?) the call carries as the (.+)", s)) and m.group(2) in act.inputs:
+            args[m.group(2)] = {"from": "the call", "value": m.group(1)}
+            continue
         if s.endswith(" the call carries") and s[:-len(" the call carries")] in act.inputs:
             args[s[:-len(" the call carries")]] = {"from": "the call"}
         elif s == "caller" and "actor id" in act.inputs:

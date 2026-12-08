@@ -122,7 +122,7 @@ def structured_examples(lx: R.Lexicon, text: str, act: R.Action) -> dict:
 def read_run(text: str, lx: R.Lexicon) -> dict | None:
     """The run (lower_actions.Lowering.read_run): `For each <x>, the atom MUST hold ONE <group>, the <field>s running
     from the first <field> to the last with none missing`, the group record's key, and Term first <field>."""
-    m = re.search(r"^\w[\w ]*? \d+: For each \w+, the atom MUST hold ONE (\w+), the (\w+)s running from the first \2 to "
+    m = re.search(r"^\w[\w ]*? \d+: For each \w[\w ]*?, the atom MUST hold ONE (\w+), the (\w+)s running from the first \2 to "
                   r"the last with none missing\.$", text, re.M)
     if not m:
         return None

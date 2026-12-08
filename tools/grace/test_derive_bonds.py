@@ -237,19 +237,50 @@ class DeriveTest(unittest.TestCase):
         self.assertEqual(sum(1 for r in data["compared"]["rows"] if r["sort"] == "exact"), 3)
         self.assertIsInstance(data["seconds"], float)
 
+    def test_an_atom_listed_twice_is_two_instances_each_with_its_own_needs(self):
+        # unit `app: lists keep the person's order, a new list at the bottom` (bonds.md Term atom instance, Term
+        # instance name): an app lists an atom twice under two instance names, and each instance's needs are its own
+        self.page.write_text(APP.replace("- **[Due](../../atoms/due.md)** — due days.",
+                                         "- **[first Due](../../atoms/due.md)** — due days.\n"
+                                         "- **[second Due](../../atoms/due.md)** — due days again.")
+                             .replace("Bond instance 1: Task's key offer of task id MUST serve Due's key need",
+                                      "Bond instance 1: Task's key offer of task id MUST serve first Due's key need")
+                             .replace("Bond instance 2: Task's key offer of task id MUST serve Heart's key need that pairs hearts",
+                                      "Bond instance 3: List's key offer of list id MUST serve second Due's key need that pairs dues"
+                                      " (Bonds Bond 7).\nBond instance 2: Task's key offer of task id MUST serve Heart's key need of opaque that pairs hearts"))
+        names = [n for n, _ in db.atom_list(self.page)]
+        self.assertEqual(names, ["Task", "List", "Actor", "first Due", "second Due", "Heart", "After"])
+        d = self.derive()
+        self.assertEqual(self.sorts(d)["first Due's key need of opaque that pairs dues"], "ambiguous")
+        self.assertEqual(self.sorts(d)["second Due's key need of opaque that pairs dues"], "ambiguous")
+        rows = {r["page"]["source"]: r for r in db.compare(d, self.page)["rows"]}
+        self.assertEqual(rows["Bond instance 1"]["need"]["atom"], "first Due")
+        self.assertEqual(rows["Bond instance 3"]["need"]["atom"], "second Due")
+        self.assertIn("the page picks List's key offer of list id", rows["Bond instance 3"]["note"])
+        self.assertIn("the page picks Task's key offer of task id", rows["Bond instance 1"]["note"])
+
     def test_shared_todo_from_its_atoms_alone(self):
         root = Path(HERE).parents[1]
         page = root / "library" / "apps" / "shared-todo" / "index.md"
         d = db.derive(page)
-        self.assertEqual(len(d["atoms"]), 17)
+        # unit `app: lists keep the person's order, a new list at the bottom` (Scott 2026-12-08 3:48 PM Central, shape
+        # A): seventeen atoms, Ordering listed twice, as task Ordering and list Ordering, so eighteen atom instances
+        self.assertEqual(len(d["atoms"]), 18)
+        self.assertEqual([n for n, _ in d["atoms"]].count("task Ordering"), 1)
+        self.assertEqual([n for n, _ in d["atoms"]].count("list Ordering"), 1)
         c = db.compare(d, page)
         instances = [r for r in c["rows"] if r["page"]["source"].startswith("Bond instance")]
-        # unit `vocabulary: every reference gets a kind — item and party` (Scott 2026-12-08 10:16 AM Central): the
-        # four needs keyed on opaque now key on item or party, each meets one offer, and the page writes no bond
-        # instance (Bonds Bond 4); every one of its 23 bonds derives exactly
-        self.assertEqual(instances, [])
-        self.assertEqual(len(c["rows"]), 23)
-        self.assertTrue(all(r["sort"] == "exact" for r in c["rows"]))
+        # unit `vocabulary: every reference gets a kind — item and party` (Scott 2026-12-08 10:16 AM Central) made
+        # every need derive exactly; the list id's kind item (unit `app: lists keep the person's order`) makes the item
+        # needs of both Ordering instances, Due Date and Favorite meet task id and list id, and each Ordering
+        # instance's sequence need, keyed on opaque, meets every key offer: six bond instances, each picking one offer
+        # the need meets, and the other 19 bonds derive exactly
+        self.assertEqual(len(instances), 6)
+        self.assertTrue(all(r["sort"] == "ambiguous" and "the page picks" in r["note"] for r in instances))
+        self.assertEqual({r["need"]["atom"] for r in instances},
+                         {"task Ordering", "list Ordering", "Due Date", "Favorite"})
+        self.assertEqual(len(c["rows"]), 25)
+        self.assertTrue(all(r["sort"] == "exact" for r in c["rows"] if r not in instances))
         self.assertEqual([r for r in c["rows"] if r["sort"] == "missed"], [])
         self.assertEqual(c["extra"], [])
         self.assertEqual(sum(1 for n in d["needs"] if n["sort"] == "ambiguous"), len(instances))

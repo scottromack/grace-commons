@@ -142,9 +142,9 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints observation id. Needs key actor id. Offers key observation id.
 
-**[Ordering](./atoms/ordering.idd)** (443 lines). Ordering keeps the sequence of one list's items: each new item enters at the bottom, one item moves to a new place at a time, and the order reads back, first place to last.
+**[Ordering](./atoms/ordering.idd)** (457 lines). Ordering keeps the sequence of one holder's items, named by a sequence key the app supplies, such as one list's tasks or one person's lists: each new item enters at the bottom, one item moves to a new place at a time, and the order reads back, first place to last.
 
-- Needs key item; key list id.
+- Needs key item; key opaque.
 
 **[Owed Record](./atoms/owed-record.idd)** (762 lines). Owed Record keeps the durable record that something is owed.
 
@@ -246,16 +246,16 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 - Assignment needs key actor id: met by Actor Identity.
 - Assignment needs journal assignment events: met by Event Log.
 - Credential needs key actor id: met by Actor Identity.
-- Due Date needs key item: met by Task.
+- Due Date needs key item: met by List, Task.
 - Favorite needs key actor id: met by Actor Identity.
-- Favorite needs key item: met by Task.
+- Favorite needs key item: met by List, Task.
 - Invitation needs key list id: met by List.
 - Invitation needs key actor id: met by Actor Identity.
 - Invitation needs journal invitation events: met by Event Log.
 - List needs key actor id: met by Actor Identity.
 - Notification needs key party: met by Actor Identity.
-- Ordering needs key item: met by Task.
-- Ordering needs key list id: met by List.
+- Ordering needs key item: met by List, Task.
+- Ordering needs key opaque: met by Actor Identity, Actor Identity, Assignment, Calendar Time, Credential, Event Log, Invitation, List, Notification, Permissions, Session, Task.
 - Permissions needs key actor id: met by Actor Identity.
 - Permissions needs follow-up Grant: met by Invitation.
 - Profile needs key actor id: met by Actor Identity.
@@ -272,8 +272,8 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 - Credential needs key actor id: met by Actor Identity.
 - List needs key actor id: met by Actor Identity.
 - Notification needs key party: met by Actor Identity.
-- Ordering needs key item: met by Task.
-- Ordering needs key list id: met by List.
+- Ordering needs key item: met by List, Task.
+- Ordering needs key opaque: met by Actor Identity, Actor Identity, Credential, Event Log, List, Notification, Permissions, Session, Task.
 - Permissions needs key actor id: met by Actor Identity.
 - Permissions needs follow-up Grant: met by no offer of the app's atoms.
 - Profile needs key actor id: met by Actor Identity.

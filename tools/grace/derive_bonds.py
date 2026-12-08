@@ -56,7 +56,11 @@ def find_root(page: Path) -> Path:
 
 def atom_list(page: Path, seen: set | None = None) -> list[tuple[str, Path]] | None:
     """The atoms a page names in its `## Atoms` or `## Composes` section, as (name, path), in the page's order.
-    A composition named there is read for its own list, each page once. None where the page has no such section."""
+    A composition named there is read for its own list, each page once. An atom the page lists twice is kept twice,
+    once for each atom instance, its name the link text, the instance name (bonds.md Term atom instance, Term instance
+    name; unit `app: lists keep the person's order, a new list at the bottom`, Scott 2026-12-08 3:48 PM Central, shape
+    A: the to-do apps list Ordering twice, as task Ordering and list Ordering). None where the page has no such
+    section."""
     seen = set() if seen is None else seen
     seen.add(page.resolve())
     m = LIST_SECTION.search(page.read_text(encoding="utf-8"))
@@ -69,11 +73,14 @@ def atom_list(page: Path, seen: set | None = None) -> list[tuple[str, Path]] | N
             continue
         name, href = b.group(1).strip("*").strip(), b.group(2)
         target = (page.parent / href).resolve()
-        if not target.exists() or target in seen:
+        if not target.exists():
             continue
         if target.parent.name == "atoms":
-            seen.add(target)
-            out.append((name, target))
+            if (name, target) not in out:
+                out.append((name, target))
+            continue
+        if target in seen:
+            continue
         elif target.parent.name == "compositions":
             inner = atom_list(target, seen)
             out += inner or []
@@ -193,8 +200,11 @@ def derive(page: Path, root: Path | None = None) -> dict:
         return {"page": str(page), "atoms": None, "error": "the page has no `## Atoms` or `## Composes` section"}
     kinds = check.bond_kinds(root)
     words, types = check.declared_words(root)
-    name_of = {p: n for n, p in atoms}
-    lines = [b for _, p in atoms for b in check.bond_lines(p, kinds) if b["kind"] in kinds]
+    name_of = {}
+    for n, p in atoms:
+        name_of.setdefault(p, n)
+    # each atom instance's lines its own: an atom the page lists twice brings its need and offer lines twice
+    lines = [dict(b, instance=n) for n, p in atoms for b in check.bond_lines(p, kinds) if b["kind"] in kinds]
     offers = [b for b in lines if b["side"] == "offer"]
     needs = []
     for need in (b for b in lines if b["side"] == "need"):
@@ -207,17 +217,17 @@ def derive(page: Path, root: Path | None = None) -> dict:
             sort = "unmet, allowed"
         else:
             sort = "unmet"
-        needs.append({"atom": name_of[need["path"]], "line": need, "offers": met, "sort": sort,
+        needs.append({"atom": need["instance"], "line": need, "offers": met, "sort": sort,
                       "deciders": deciders(need, offers, words, types) if sort == "ambiguous" else []})
-    served = {(o["path"], o["line"]) for n in needs if n["sort"] == "exact" for o in n["offers"]}
-    candidate = {(o["path"], o["line"]) for n in needs if n["sort"] == "ambiguous" for o in n["offers"]}
-    idle = [o for o in offers if (o["path"], o["line"]) not in served | candidate]
-    candidate_only = [o for o in offers if (o["path"], o["line"]) in candidate - served]
+    served = {(o["instance"], o["line"]) for n in needs if n["sort"] == "exact" for o in n["offers"]}
+    candidate = {(o["instance"], o["line"]) for n in needs if n["sort"] == "ambiguous" for o in n["offers"]}
+    idle = [o for o in offers if (o["instance"], o["line"]) not in served | candidate]
+    candidate_only = [o for o in offers if (o["instance"], o["line"]) in candidate - served]
     names = [n for n, _ in atoms]
-    exact_edges = [(name_of[n["offers"][0]["path"]], n["atom"], describe(n["line"], n["atom"]))
+    exact_edges = [(n["offers"][0]["instance"], n["atom"], describe(n["line"], n["atom"]))
                    for n in needs if n["sort"] == "exact"]
-    every_edge = exact_edges + [(name_of[o["path"]], n["atom"], describe(n["line"], n["atom"]) + " (if served by "
-                                 + describe(o, name_of[o["path"]]) + ")")
+    every_edge = exact_edges + [(o["instance"], n["atom"], describe(n["line"], n["atom"]) + " (if served by "
+                                 + describe(o, o["instance"]) + ")")
                                 for n in needs if n["sort"] == "ambiguous" for o in n["offers"]]
     return {"page": str(page), "root": str(root), "atoms": atoms, "needs": needs, "idle offers": idle,
             "candidate-only offers": candidate_only, "name of": name_of, "cycles": cycle_check(names, exact_edges),
@@ -292,7 +302,7 @@ def compare(derived: dict, page: Path) -> dict:
                     + "; ".join(describe(n["line"], n["atom"]) for n in cands))
 
         def offered(o: dict) -> bool:
-            return name_of[o["path"]] == pb["offer atom"] and (pb["offer key"] is None
+            return o["instance"] == pb["offer atom"] and (pb["offer key"] is None
                                                                 or o["fields"].get("key") == pb["offer key"])
 
         hit = [n for n in cands if any(offered(o) for o in n["offers"])]
@@ -326,7 +336,7 @@ def mermaid(derived: dict) -> str:
     for k, n in enumerate(derived["needs"]):
         label = f"{n['line']['kind']} {word(n['line'])}".strip()
         if n["sort"] == "exact":
-            out.append(f'  {node[name_of[n["offers"][0]["path"]]]} -->|"{label}"| {node[n["atom"]]}')
+            out.append(f'  {node[n["offers"][0]["instance"]]} -->|"{label}"| {node[n["atom"]]}')
         elif n["sort"] == "ambiguous":
             out.append(f'  q{k}(("? {len(n["offers"])} offers")) -.->|"{label}"| {node[n["atom"]]}')
     out.append("```")
@@ -345,7 +355,7 @@ def report(derived: dict, compared: dict | None = None) -> str:
     out.append(f"Needs: {len(derived['needs'])}; " + "; ".join(f"{k} {v}" for k, v in sorted(counts.items())))
     out += ["", "## Derived bonds", "", "| Need | Sort | Offer(s) it meets |", "|---|---|---|"]
     for n in derived["needs"]:
-        met = ", ".join(describe(o, name_of[o["path"]]) for o in n["offers"]) or "none"
+        met = ", ".join(describe(o, o["instance"]) for o in n["offers"]) or "none"
         out.append(f"| {describe(n['line'], n['atom'])} | {n['sort']} | {met} |")
     amb = [n for n in derived["needs"] if n["sort"] == "ambiguous"]
     if amb:
@@ -355,16 +365,16 @@ def report(derived: dict, compared: dict | None = None) -> str:
             for d in n["deciders"]:
                 by_field.setdefault(d["field"], []).append(d)
             said = [f"{f}: a declared word in place of `{ds[0]['from']}` decides it, each of these meeting one offer "
-                    "alone: " + ", ".join(f"`{d['word']}` ({name_of[d['offer']['path']]})" for d in ds)
+                    "alone: " + ", ".join(f"`{d['word']}` ({d['offer']['instance']})" for d in ds)
                     for f, ds in by_field.items()]
             out.append(f"- {describe(n['line'], n['atom'])} meets {len(n['offers'])} offers. "
                        + ("; ".join(said) or "no single typed word decides it") + ".")
     if derived["idle offers"]:
         out += ["", "## Offers no need meets", ""]
-        out += [f"- {describe(o, name_of[o['path']])}" for o in derived["idle offers"]]
+        out += [f"- {describe(o, o['instance'])}" for o in derived["idle offers"]]
     if derived["candidate-only offers"]:
         out += ["", "## Offers met only as one candidate of an ambiguous need", ""]
-        out += [f"- {describe(o, name_of[o['path']])}" for o in derived["candidate-only offers"]]
+        out += [f"- {describe(o, o['instance'])}" for o in derived["candidate-only offers"]]
     out += ["", "## One-way flow: the graph from offer to need", "", mermaid(derived), ""]
     for key, title in (("cycles", "the exact bonds"), ("cycles with every candidate",
                                                        "the exact bonds and every offer an ambiguous need meets")):
@@ -396,12 +406,12 @@ def as_json(derived: dict, compared: dict | None = None) -> dict:
     name_of = derived["name of"]
     out = {"page": derived["page"], "atoms": [n for n, _ in derived["atoms"]],
            "needs": [{"need": describe(n["line"], n["atom"]), "sort": n["sort"],
-                      "offers": [describe(o, name_of[o["path"]]) for o in n["offers"]],
+                      "offers": [describe(o, o["instance"]) for o in n["offers"]],
                       "deciders": [{"field": d["field"], "word": d["word"],
-                                    "offer": describe(d["offer"], name_of[d["offer"]["path"]])} for d in n["deciders"]]}
+                                    "offer": describe(d["offer"], d["offer"]["instance"])} for d in n["deciders"]]}
                      for n in derived["needs"]],
-           "idle offers": [describe(o, name_of[o["path"]]) for o in derived["idle offers"]],
-           "candidate-only offers": [describe(o, name_of[o["path"]]) for o in derived["candidate-only offers"]],
+           "idle offers": [describe(o, o["instance"]) for o in derived["idle offers"]],
+           "candidate-only offers": [describe(o, o["instance"]) for o in derived["candidate-only offers"]],
            "cycles": derived["cycles"], "cycles with every candidate": derived["cycles with every candidate"],
            "seconds": derived["seconds"]}
     if compared is not None:

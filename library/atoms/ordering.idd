@@ -14,12 +14,14 @@ audience: common
 
 ## What it is
 
-Ordering keeps the sequence of one list's items: each new item enters at the bottom, one item moves to a new place at a time, and the order reads back, first place to last. It holds the order and nothing about what an item is, who may move it or what the order means.
+Ordering keeps the sequence of one holder's items, named by a sequence key the app supplies, such as one list's tasks or one person's lists: each new item enters at the bottom, one item moves to a new place at a time, and the order reads back, first place to last. It holds the order and nothing about what an item is, who may move it or what the order means.
 
 <details markdown="block">
 <summary>WHY</summary>
 
 A list people arrange by hand needs one answer, the same for every reader and every build, to which item comes before which. The items are made and deleted by other atoms, so this atom holds the sequence and nothing else: who may move an item is the app's permission, what the order means is the author's, and who wins a race is the Execution Contract's commit order (Scott, 2026-11-24 3:23 and 3:25 PM Central: the order is per list, a new item goes at the bottom, only the author reorders, and the order is the author's priority).
+
+A sequence is named by a key of the app's choosing and not by a list id, so one app may keep each list's tasks in one instance of the atom and each person's lists in a second (Scott, 2026-12-08 3:48 PM Central, ruling shape A).
 
 </details>
 
@@ -27,14 +29,14 @@ A list people arrange by hand needs one answer, the same for every reader and ev
 
 ### The sequence
 
-Term sequence: the entries of one list, in order — a [Sequence].
+Term sequence: the entries carrying one sequence key, in order — a [Sequence].
 
 #### Sequence
 
 Kind: Type
 
 ```
-Identity 1: The atom MUST identify a sequence by the sequence's list id.
+Identity 1: The atom MUST identify a sequence by the sequence's sequence key.
 ```
 
 Term entry: one item's position in one sequence — an [Entry].
@@ -44,7 +46,7 @@ Term entry: one item's position in one sequence — an [Entry].
 Kind: Type
 
 ```
-Identity 2: The atom MUST identify an entry by the entry's list id and item id.
+Identity 2: The atom MUST identify an entry by the entry's sequence key and item id.
 ```
 
 Term item id: the value naming an item an entry orders, minted by another atom — an [Item Id].
@@ -63,6 +65,14 @@ Kind:       Field
 Field of:   Entry
 Projection: place
 
+Term sequence key: the one value naming whose sequence it is, which the app supplies, such as a list's list id for the order of the list's tasks or a person's actor id for the order of the person's lists — a [Sequence Key].
+
+#### Sequence Key
+
+Kind:       Field
+Field of:   Entry
+Projection: sequence_key
+
 Term first place: the place 1, where the first entry of a sequence stands.
 
 Term last place: the place equal to the number of entries a sequence holds, and 0 where it holds none.
@@ -70,7 +80,7 @@ Term last place: the place equal to the number of entries a sequence holds, and 
 Term bottom: the place one after the last place.
 
 ```
-State 1: EVERY entry MUST carry list id, item id and place.
+State 1: EVERY entry MUST carry sequence key, item id and place.
 ```
 
 ### Ordering
@@ -78,11 +88,11 @@ State 1: EVERY entry MUST carry list id, item id and place.
 The six rules of the sequence, each cited by the action that carries it.
 
 ```
-Ordering 1: For each list, the atom MUST hold ONE sequence, the places running from the first place to the last with none missing.
+Ordering 1: For each sequence key, the atom MUST hold ONE sequence, the places running from the first place to the last with none missing.
 Ordering 2: IF the item holds no entry in the sequence THEN [Place Item] MUST record ONE entry, the entry carrying the bottom.
 Ordering 3: IF the destination DOES NOT EQUAL the entry's place THEN [Move Item] MUST replace the entry's place with the destination.
 Ordering 4: [Remove Item] MUST take out the item's entry.
-Ordering 5: The atom MUST NOT judge whether a list id names a real list.
+Ordering 5: The atom MUST NOT judge what a sequence key names.
 Ordering 6: The atom MUST NOT judge whether an item id names a real item.
 ```
 
@@ -91,8 +101,8 @@ Ordering 6: The atom MUST NOT judge whether an item id names a real item.
 ### Every action
 
 ```
-Operation 1: IF a list id OR an item id a writing action is given EQUALS blank THEN the writing action MUST answer invalid-id.
-Operation 13: IF an action given a list id reads OR writes an entry THEN the entry MUST carry the action's list id.
+Operation 1: IF a sequence key OR an item id a writing action is given EQUALS blank THEN the writing action MUST answer invalid-id.
+Operation 13: IF an action given a sequence key reads OR writes an entry THEN the entry MUST carry the action's sequence key.
 ```
 
 The case space, and the rule that owns each case:
@@ -100,10 +110,10 @@ The case space, and the rule that owns each case:
 | Call | Case | Answer | Effect on the sequences |
 |---|---|---|---|
 | a writing action | an input the page declares no type for is no string | invalid-request | none (Execution Contract Input 3) |
-| a writing action | list id or item id blank | [Invalid Id] | none (Operation 1) |
+| a writing action | sequence key or item id blank | [Invalid Id] | none (Operation 1) |
 | any writing call | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
 | any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
-| any call given a list id | the item holds an entry carrying another list id | the call answers as if that entry were absent | none to that entry (Operation 13) |
+| any call given a sequence key | the item holds an entry carrying another sequence key | the call answers as if that entry were absent | none to that entry (Operation 13) |
 | any call | more than one refusal applies | the refusal listed first on the action's refuses line | none (Execution Contract Refusal 1) |
 
 #### Invalid Id
@@ -125,7 +135,7 @@ Projection: storage-failure
 Kind: Operation
 
 ```
-place_item(list_id, item_id)
+place_item(sequence_key, item_id)
   answers place
   refuses invalid-request | invalid-id | storage-failure
 ```
@@ -147,7 +157,7 @@ Operation 9: IF the item holds an entry in the sequence THEN [Place Item] MUST N
 Kind: Operation
 
 ```
-move_item(list_id, item_id, destination)
+move_item(sequence_key, item_id, destination)
   answers place
   refuses invalid-request | invalid-id | unknown-item | invalid-place | storage-failure
 ```
@@ -192,7 +202,7 @@ Projection: invalid-place
 Kind: Operation
 
 ```
-remove_item(list_id, item_id)
+remove_item(sequence_key, item_id)
   answers ok
   refuses invalid-request | invalid-id | storage-failure
 ```
@@ -204,7 +214,7 @@ Operation 11: IF the item holds no entry in the sequence THEN [Remove Item] MUST
 
 NOTE: why Operation 11 — the caller is the deletion path, where an earlier call may already have removed the item.
 
-NOTE: Ordering 4 takes out the item's entry in the call's own sequence only: Operation 13 holds the call to the entry carrying its list id.
+NOTE: Ordering 4 takes out the item's entry in the call's own sequence only: Operation 13 holds the call to the entry carrying its sequence key.
 
 | Call | Case | Answer | Effect on the sequences |
 |---|---|---|---|
@@ -237,28 +247,28 @@ Operation 16: IF no entry carries the item id THEN [Remove Item Everywhere] MUST
 Kind: Operation
 
 ```
-remove_list_sequence(list_id)
+remove_list_sequence(sequence_key)
   answers ok
   refuses invalid-request | invalid-id | storage-failure
 ```
 
 ```
-Operation 17: [Remove List Sequence] MUST take out EVERY entry that carries the list id.
+Operation 17: [Remove List Sequence] MUST take out EVERY entry that carries the sequence key.
 Operation 18: [Remove List Sequence] MUST answer ok.
-Operation 19: IF no entry carries the list id THEN [Remove List Sequence] MUST NOT write.
+Operation 19: IF no entry carries the sequence key THEN [Remove List Sequence] MUST NOT write.
 ```
 
 | Call | Case | Answer | Effect on the sequences |
 |---|---|---|---|
-| [Remove List Sequence] | the list's sequence holds entries | ok | every entry of the list is gone; no other list's sequence changes (Operation 17, Operation 13, Operation 18) |
-| [Remove List Sequence] | the list's sequence holds no entry | ok | none, no write (Operation 19, Operation 18) |
+| [Remove List Sequence] | the sequence holds entries | ok | every entry carrying the sequence key is gone; no other sequence changes (Operation 17, Operation 13, Operation 18) |
+| [Remove List Sequence] | the sequence holds no entry | ok | none, no write (Operation 19, Operation 18) |
 
 ### Read Order
 
 Kind: Operation
 
 ```
-read_order(list_id)
+read_order(sequence_key)
   answers items(item_id)
 ```
 
@@ -266,16 +276,16 @@ Term items: the item ids of one sequence, one for each entry, in place order fro
 
 ```
 Operation 6: [Read Order] MUST answer EVERY entry's item id, first place to last.
-Operation 7: [Read Order] MUST answer an empty list for a list id whose sequence holds no entry.
+Operation 7: [Read Order] MUST answer an empty list for a sequence key whose sequence holds no entry.
 Operation 8: [Read Order] MUST NOT write.
 ```
 
-NOTE: why Operation 7 reaches a blank or malformed list id — [Read Order] refuses nothing, and no entry carries such a list id, since every writing action refuses one (Operation 1, Execution Contract Input 3), so Operation 7 is the page's own answer for that value, in place of Execution Contract Query 5.
+NOTE: why Operation 7 reaches a blank or malformed sequence key — [Read Order] refuses nothing, and no entry carries such a sequence key, since every writing action refuses one (Operation 1, Execution Contract Input 3), so Operation 7 is the page's own answer for that value, in place of Execution Contract Query 5.
 
 | Call | Case | Answer | Effect on the sequences |
 |---|---|---|---|
 | [Read Order] | the sequence holds entries | their item ids, first place to last | none (Operation 6, Operation 8) |
-| [Read Order] | no entry, a blank list id among the cases | an empty list | none (Operation 7) |
+| [Read Order] | no entry, a blank sequence key among the cases | an empty list | none (Operation 7) |
 
 #### Items
 
@@ -298,7 +308,7 @@ Kind: Type
 
 ### Concurrency
 
-Two calls for one list are ordered in the commit order (Execution Contract Database 2, Order 2, Order 1): where two calls write one record or compete for one place in the line, the later reads what the earlier committed, so two moves to one destination leave the sequence as the later one carries it. The rules above hold for calls arriving one at a time in that order, and the rules above do not restate it.
+Two calls for one sequence are ordered in the commit order (Execution Contract Database 2, Order 2, Order 1): where two calls write one record or compete for one place in the line, the later reads what the earlier committed, so two moves to one destination leave the sequence as the later one carries it. The rules above hold for calls arriving one at a time in that order, and the rules above do not restate it.
 
 ### What undoes a write
 
@@ -316,7 +326,9 @@ The bonds this atom needs, of a bond kind [Bonds](../bonds.md) states; which ato
 
 Term need key: key item; pairs entries; on end Remove Item Everywhere.
 
-Term need key: key list id; pairs sequences; on end Remove List Sequence.
+Term need key: key opaque; pairs sequences; on end Remove List Sequence.
+
+NOTE: why the sequence need keys on opaque and on no kind — a sequence key names whose sequence it is, a list in one instance and a person in another, and no one kind holds both; the app's bond instance names, for each instance, the offer that serves the need (Bonds Bond 4, Bond 7). Scott's ruling of 2026-12-08 3:48 PM Central, shape A, keys this one need on opaque and sets aside for it alone his ruling of 10:16 AM that a general atom's need keys on a kind.
 
 ## Left to others
 
@@ -325,10 +337,10 @@ Non-goal 1: The atom MUST NOT tell who may change a sequence.
 Non-goal 2: The atom MUST NOT hold what an item is.
 Non-goal 3: The atom MUST NOT detect that an item is deleted elsewhere.
 Non-goal 4: The atom MUST NOT give an order a meaning.
-Non-goal 5: The atom MUST NOT keep one list's order per person.
+Non-goal 5: The atom MUST NOT keep one sequence's order per person.
 ```
 
-NOTE: the owners — the app's permission, gated before the call (Non-goal 1); the atom that holds the items (Non-goal 2); the item key need's on end, which the app calls when an action the meeting offer's ends names ends an item (Non-goal 3); the author of the list (Non-goal 4, Non-goal 5).
+NOTE: the owners — the app's permission, gated before the call (Non-goal 1); the atom that holds the items (Non-goal 2); the item key need's on end, which the app calls when an action the meeting offer's ends names ends an item (Non-goal 3); whoever arranges the sequence, such as the author of a list (Non-goal 4); the app, which gives each person a sequence of their own under a sequence key of their own where it keeps one order per person (Non-goal 5).
 
 ```
 Deleted: Composition note 1. The item key need's on end owns it: the app calls [Remove Item Everywhere] when an action the meeting offer's ends names ends the item (Bonds Key 3).
@@ -339,13 +351,13 @@ NOTE: composing patterns — none yet.
 
 ## Example
 
-An author sets up a list `l1` and adds three tasks: `place_item("l1", "buy-milk")` answers 1, `place_item("l1", "call-bank")` answers 2, `place_item("l1", "book-trip")` answers 3. The author decides the trip comes first: `move_item("l1", "book-trip", 1)` answers 1, and `read_order("l1")` is answered book-trip, buy-milk, call-bank. When buy-milk is deleted, the app calls `remove_item_everywhere("buy-milk")` in the same transaction, which answers ok, and the order reads book-trip, call-bank with places 1 and 2. A later `move_item("l1", "buy-milk", 1)` is rejected as unknown-item, since buy-milk holds no entry in `l1` any more (Operation 3).
+An author sets up a list whose list id `l1` the app supplies as the sequence key, and adds three tasks: `place_item("l1", "buy-milk")` answers 1, `place_item("l1", "call-bank")` answers 2, `place_item("l1", "book-trip")` answers 3. The author decides the trip comes first: `move_item("l1", "book-trip", 1)` answers 1, and `read_order("l1")` is answered book-trip, buy-milk, call-bank. When buy-milk is deleted, the app calls `remove_item_everywhere("buy-milk")` in the same transaction, which answers ok, and the order reads book-trip, call-bank with places 1 and 2. A later `move_item("l1", "buy-milk", 1)` is rejected as unknown-item, since buy-milk holds no entry in `l1` any more (Operation 3). A second instance of the atom, in the same app, keeps a person's lists under the person's actor id: `place_item("p1", "l1")` answers 1 and `place_item("p1", "l2")` answers 2, so `read_order("p1")` is answered l1, l2, a new list at the bottom.
 
 ## Source
 
 Ordering is a primitive with no regulatory anchor. It inherits from:
 
-- **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design; the order of a list is its own concept.
+- **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design; the order of a holder's items is its own concept.
 
 ## Proof
 
@@ -356,15 +368,15 @@ Acceptable when the checks below are provable to an external auditor from the en
 #### Conformance checks
 
 ```
-Check 1.1: An auditor MUST find EVERY entry carrying list id, item id AND place (State 1).
-Check 1.2: An auditor MUST find no two entries sharing a list id and an item id (Invariant 1.1).
-Check 1.3: An auditor MUST find the places of each list's entries running from the first place to the last with none missing (Ordering 1).
+Check 1.1: An auditor MUST find EVERY entry carrying sequence key, item id AND place (State 1).
+Check 1.2: An auditor MUST find no two entries sharing a sequence key and an item id (Invariant 1.1).
+Check 1.3: An auditor MUST find the places of each sequence's entries running from the first place to the last with none missing (Ordering 1).
 Deleted: Check 1.4. One app action may commit a [Place Item] and a [Move Item] on one list together, so an entry's first version need not stand at the bottom; Ordering 2 holds per call.
 Deleted: Check 2.1. One app action may commit two [Move Item] calls on one list together, so two successive versions need not differ by one move; Invariant 2.1 holds per call.
 Deleted: Check 2.2. One app action may commit a [Move Item] and a [Remove Item] on one list together, so two successive versions need not differ by one remove; Invariant 2.2 holds per call.
 ```
 
-NOTE: Ordering 2, Invariant 2.1 and Invariant 2.2 hold for each call, and no check from the entries alone can tell one call's version from another's where an app commits several calls on one list together (Execution Contract Database 1), so the tests the operations compile to test them.
+NOTE: Ordering 2, Invariant 2.1 and Invariant 2.2 hold for each call, and no check from the entries alone can tell one call's version from another's where an app commits several calls on one sequence together (Execution Contract Database 1), so the tests the operations compile to test them.
 
 NOTE: EVERY check names the rule the check tests.
 
@@ -374,7 +386,7 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; an auditor.
 
-Term records: entry — one item's position in one sequence, carrying list id, item id and place; sequence — the entries of one list, in order.
+Term records: entry — one item's position in one sequence, carrying sequence key, item id and place; sequence — the entries carrying one sequence key, in order.
 
 Term record verbs: identify, carry, hold, keep, share, tell, give, remove, place, move, read, answer, write, change, supply, find, name, close, enter, take, leave, judge, decide, detect, record, replace.
 
@@ -386,9 +398,10 @@ Term cadences: empty.
 
 Term qualifiers: migrated — drafted in GRACE lang v0.73 (2026-11-24) from GLM's Ordering draft.
 
-Term terms: sequence, entry, item id, place, first place, last place, bottom, destination, items.
+Term terms: sequence, entry, sequence key, item id, place, first place, last place, bottom, destination, items.
 
-Term cited: list id: Shared vocabulary.
+Term cited: list id, actor id: Shared vocabulary.
+
 
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above. -->
@@ -401,6 +414,7 @@ Term cited: list id: Shared vocabulary.
 [Read Order]: #read-order
 [Sequence]: #sequence
 [Entry]: #entry
+[Sequence Key]: #sequence-key
 [Item Id]: #item-id
 [Place]: #place
 [Invalid Id]: #invalid-id

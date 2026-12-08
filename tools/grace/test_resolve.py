@@ -141,11 +141,13 @@ def main() -> int:
     e51 = R.resolve("EVERY landed event of the supplied stream the read 's query matches".split(), elx, [])
     check("a qualified record of the supplied value, matching an input", e51.detail["filter"].get("qualifiers") == ["landed"]
           and e51.detail["filter"]["carrying"]["field"] == "stream" and e51.detail["filter"].get("matches") == "query", e51)
-    # Ordering: a key of two parts, another record's key, the writing action, a key part's owner
+    # Ordering: a key of two parts, another record's key, the writing action, a key part's owner (since the unit `app:
+    # lists keep the person's order, a new list at the bottom`, 2026-12-08, Ordering names a sequence by its own sequence
+    # key, where it named it by the shared list id: the fixture's words follow the page)
     opage = ROOT / "library" / "atoms" / "ordering.idd"
     olx = R.build_lexicon(opage)
-    check("a key of two parts", olx.keys == ["list id", "item id"] and olx.records == "entries"
-          and olx.identities == {"sequence": "list id"} and olx.writing == "storage-failure", (olx.keys, olx.identities))
+    check("a key of two parts", olx.keys == ["sequence key", "item id"] and olx.records == "entries"
+          and olx.identities == {"sequence": "sequence key"} and olx.writing == "storage-failure", (olx.keys, olx.identities))
     writing = R.subject_actions("the writing action".split(), olx)
     check("the writing action", sorted(a.name for a in writing) == ["Move Item", "Place Item", "Remove Item",
                                                                    "Remove Item Everywhere", "Remove List Sequence"],
@@ -158,13 +160,13 @@ def main() -> int:
     po = R.resolve("the place of the item 's entry".split(), olx, [olx.actions["Place Item"]])
     check("a field of the record a key part's owner holds", po.shape == "field" and po.detail.get("owner") == "item id", po)
     ie = R.resolve("the item 's entry".split(), olx, [olx.actions["Remove Item"]])
-    check("the record a key part's owner holds", ie.shape == "lookup" and ie.detail.get("by") == ["list id", "item id"], ie)
+    check("the record a key part's owner holds", ie.shape == "lookup" and ie.detail.get("by") == ["sequence key", "item id"], ie)
     hp = R.resolve_pred("the item holds no entry in the sequence".split(), olx, [olx.actions["Remove Item"]])
     check("holds no entry in the sequence", hp.detail.get("predicate") == "exists" and hp.detail.get("negated") is True
-          and set(hp.detail["where"]) == {"list id", "item id"}, hp)
+          and set(hp.detail["where"]) == {"sequence key", "item id"}, hp)
     ins = R.resolve("the item in the sequence".split(), olx, mv)
     check("a key part's owner in the other record", ins.detail.get("input") == "item id"
-          and ins.detail.get("in") == {"record": "sequence", "field": "list id"}, ins)
+          and ins.detail.get("in") == {"record": "sequence", "field": "sequence key"}, ins)
     rg = R.resolve("the whole numbers from the first place to the last".split(), olx, mv)
     check("a range between two Terms", rg.detail.get("range") == {"from": "first place", "to": "last place"}, rg)
     nw = R.resolve("the entry 's new place".split(), olx, mv)
@@ -173,14 +175,14 @@ def main() -> int:
     ev6 = R.resolve("EVERY entry 's item id , first place to last".split(), olx, ro)
     check("every record's field in a Term's order", ev6.detail.get("which") == "every"
           and ev6.detail.get("order") == {"field": "place", "dir": "rising"}, ev6)
-    e7 = R.resolve("an empty list for a list id whose sequence holds no entry".split(), olx, ro)
-    check("an empty list for an unmatched input", e7.detail == {"constant": "empty", "unmatched": "list id"}, e7)
+    e7 = R.resolve("an empty list for a sequence key whose sequence holds no entry".split(), olx, ro)
+    check("an empty list for an unmatched input", e7.detail == {"constant": "empty", "unmatched": "sequence key"}, e7)
     ores = R.run(opage, json.loads(subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest",
                                                   str(opage)], capture_output=True, text=True, check=True).stdout))
     op1 = next(r for r in ores if r["label"] == "Operation 1")
     check("a bare noun phrase shares the comparison after it", op1["verdict"] == "resolved"
           and [c["cmp"] for c in op1["cond"]["or"]] == ["Equals", "Equals"]
-          and [c["left"]["detail"]["input"] for c in op1["cond"]["or"]] == ["list id", "item id"], op1)
+          and [c["left"]["detail"]["input"] for c in op1["cond"]["or"]] == ["sequence key", "item id"], op1)
     code = [r for r in ores if r["kind"] == "code"]
     check("Ordering resolves every code-bearing rule", len(code) == 21 and all(r["verdict"] == "resolved" for r in code),
           [(r["label"], r.get("phrase")) for r in code if r["verdict"] != "resolved"])
@@ -289,10 +291,15 @@ def main() -> int:
     ad = [(c.atom, c.action) for c in alx.actions["add task"].calls]
     check("an app's actions are its table's rows, each with its atom calls in the row's order",
           len(names) == 19 and names[0] == "make list" and dl == [("List", "Delete List")]
-          and ad == [("Task", "Add"), ("Ordering", "Place Item")], (names, dl, ad))
-    rc, _ = R.row_calls("Ordering's Move Item (App check 1), counted in the sequence Ordering's Read Order gives", alx.atoms)
+          and ad == [("Task", "Add"), ("task Ordering", "Place Item"), ("list Ordering", "Place Item")], (names, dl, ad))
+    # an atom the page lists twice is two atom instances, each named by its instance name (unit `app: lists keep the
+    # person's order, a new list at the bottom`, 2026-12-08: task Ordering and list Ordering)
+    check("an atom listed twice is two instances, each by its instance name",
+          [a for a in alx.atoms if a.endswith("Ordering")] == ["task Ordering", "list Ordering"], list(alx.atoms))
+    rc, _ = R.row_calls("task Ordering's Move Item (App check 1), counted in the sequence task Ordering's Read Order gives",
+                        alx.atoms)
     check("a call named in a noun's relative clause is no call of the row", [(c.atom, c.action) for c in rc]
-          == [("Ordering", "Move Item")], rc)
+          == [("task Ordering", "Move Item")], rc)
     rs = alx.actions["request sign up"].calls
     rr = alx.actions["request reset"].calls
     check("a branch on a call's answer: `where it answers none,` puts the calls after it under the last call's answer, "
@@ -358,18 +365,21 @@ def main() -> int:
           and alx.actions["finish sign up"].inputs[-1] == {"name": "user name", "optional": True}
           and alx.actions["sign out"].inputs == [], (alx.actions["edit task"].inputs, alx.actions["sign out"].inputs))
     check("a row naming one atom action twice is two calls", [(c.atom, c.action) for c in alx.actions["make list"].calls]
-          == [("List", "Make List"), ("Permissions", "Grant"), ("Permissions", "Grant")], alx.actions["make list"].calls)
+          == [("List", "Make List"), ("Permissions", "Grant"), ("Permissions", "Grant"), ("list Ordering", "Place Item")],
+          alx.actions["make list"].calls)
     c6, c13 = ares["App check 6"], ares["App check 13"]
     check("EVERY <record> whose <key> an active grant of the caller names AND whose <call> answers found",
           c6.get("form") == "answer every" and c6["where"][0]["named by"]["scope"]["standing"] == "member"
           and c6["where"][0]["named by"]["state"]["member"] == "active" and c6["where"][1]["answers"] == {"arm": "found"}, c6)
     check("EVERY <record> that <call> answers AND whose <key> <call> answers",
           c13.get("form") == "answer every" and c13["where"][0]["source"]["call"] == {"atom": "Task", "action": "Read"}
-          and c13["where"][1]["in answer of"]["call"] == {"atom": "Ordering", "action": "Read Order"}, c13)
+          and c13["where"][1]["in answer of"]["call"] == {"atom": "task Ordering", "action": "Read Order"}, c13)
     c10, c11, c15 = ares["App check 10"], ares["App check 11"], ares["App check 15"]
     check("none outside, and the order by a field or by a call's answer",
           c10.get("form") == "none outside" and c10["of"] == "App check 6"
-          and c11["by"] == {"field": "list id", "projection": "list_id", "direction": "ascending"}
+          # App check 11 reads the caller's order of lists (unit `app: lists keep the person's order`), a form the
+          # resolver does not read yet: it stops and names it, where it read the order of the list ids
+          and c11["verdict"] == "stop" and c11["phrase"] == "the lists in the caller 's order of lists"
           and c15["by"]["answer of"]["call"]["action"] == "Read Order" and c15["by"]["field"] == "task id", (c10, c11, c15))
     c12, c16 = ares["App check 12"], ares["App check 16"]
     check("carry: the record's fields, a Term of a field with the calls its definition names, a field of a call's answer",

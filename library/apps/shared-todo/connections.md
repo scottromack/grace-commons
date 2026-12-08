@@ -14,7 +14,7 @@ How the atoms of [Shared Todo as an app](./index.md) connect, drawn from their o
 
 ```mermaid
 ---
-title: atomic weight 17 · lines written 1
+title: atomic weight 17 · lines written 7
 ---
 %%{init: {"theme": "dark", "flowchart": {"htmlLabels": true}} }%%
 flowchart LR
@@ -36,17 +36,25 @@ flowchart LR
   c_session["Session<br/><small>actor id</small>"]
   c_task["Task<br/><small>actor id · journal</small>"]
   c_assignment -->|"task id"| c_task
-  c_due_date -->|"item"| c_task
-  c_favorite -->|"item"| c_task
   c_invitation -->|"list id"| c_list
-  c_ordering -->|"item"| c_task
-  c_ordering -->|"list id"| c_list
   c_permissions -->|"follow-up: Grant after Accept"| c_invitation
   c_session -->|"credential id"| c_credential
   c_session -->|"follow-up: Issue after Verify"| c_credential
   c_task -->|"list id"| c_list
-  linkStyle 6 stroke:#5fb878,stroke-width:2px,color:#5fb878
-  linkStyle 8 stroke:#5fb878,stroke-width:2px,color:#5fb878
+  c_ordering -->|"instance 5: task id (task Ordering)"| c_task
+  c_ordering -->|"instance 6: list id (task Ordering)"| c_list
+  c_ordering -->|"instance 7: list id (list Ordering)"| c_list
+  c_ordering -->|"instance 8: actor id (list Ordering)"| c_actor_identity
+  c_due_date -->|"instance 9: task id"| c_task
+  c_favorite -->|"instance 10: task id"| c_task
+  linkStyle 2 stroke:#5fb878,stroke-width:2px,color:#5fb878
+  linkStyle 4 stroke:#5fb878,stroke-width:2px,color:#5fb878
+  linkStyle 6 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
+  linkStyle 7 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
+  linkStyle 8 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
+  linkStyle 9 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
+  linkStyle 10 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
+  linkStyle 11 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
 ```
 
 - **Solid arrow:** a key bond that wires itself; the needing atom points at the atom whose offer meets it.
@@ -56,7 +64,7 @@ flowchart LR
 
 ## Tally
 
-**23 bonds**: 2 follow-up arrows, 8 key arrows, 13 tags (actor id 10, journal 3), and 0 bond instances. **1 glue line**, which is not a bond: claim.
+**25 bonds**: 2 follow-up arrows, 4 key arrows, 13 tags (actor id 10, journal 3), and 6 bond instances. **1 glue line**, which is not a bond: claim.
 
 The app page's own need, no atom's bond and not counted above: permission actor id, met by Permissions.
 
@@ -65,11 +73,7 @@ The app page's own need, no atom's bond and not counted above: permission actor 
 | From | To | Kind | Word | Drawn as |
 |---|---|---|---|---|
 | Assignment | Task | key | task id | arrow |
-| Due Date | Task | key | item | arrow |
-| Favorite | Task | key | item | arrow |
 | Invitation | List | key | list id | arrow |
-| Ordering | Task | key | item | arrow |
-| Ordering | List | key | list id | arrow |
 | Permissions | Invitation | follow-up | Grant | arrow |
 | Session | Credential | key | credential id | arrow |
 | Session | Credential | follow-up | Issue | arrow |
@@ -87,4 +91,10 @@ The app page's own need, no atom's bond and not counted above: permission actor 
 | Session | Actor Identity | key | actor id | tag |
 | Task | Actor Identity | key | actor id | tag |
 | Task | Event Log | journal | task events | tag |
+| Ordering | Task | key | task id (task Ordering) | bond instance 5 |
+| Ordering | List | key | list id (task Ordering) | bond instance 6 |
+| Ordering | List | key | list id (list Ordering) | bond instance 7 |
+| Ordering | Actor Identity | key | actor id (list Ordering) | bond instance 8 |
+| Due Date | Task | key | task id | bond instance 9 |
+| Favorite | Task | key | task id | bond instance 10 |
 | Assignment | — | glue | claim (bond candidate) | tag |

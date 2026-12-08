@@ -262,6 +262,8 @@ ORDERING = ROOT / "library/atoms/ordering.idd"
 
 
 class OrderingTimeModel(unittest.TestCase):
+    # since the unit `app: lists keep the person's order, a new list at the bottom` (2026-12-08) Ordering names a
+    # sequence by its own sequence key, where it named it by the shared list id: the model's names follow the page
     """A record keyed by two fields and kept in a run (unit `proof: generated checks for Ordering`): build_run."""
     @classmethod
     def setUpClass(cls):
@@ -271,8 +273,8 @@ class OrderingTimeModel(unittest.TestCase):
         cls.plants = {plant: AT.Printer(ORDERING).build(plant, 8, 4) for plant in cls.against}
 
     def test_the_record_is_the_entry_keyed_by_two_fields(self):
-        self.assertIn("sig Entry {\n  var list_id: lone ListId,\n  var item_id: lone ItemId,\n  var place: lone Int\n}", self.model)
-        self.assertEqual(self.p.report["record"], "entry, keyed by list id and item id, kept in a run of place per "
+        self.assertIn("sig Entry {\n  var sequence_key: lone SequenceKey,\n  var item_id: lone ItemId,\n  var place: lone Int\n}", self.model)
+        self.assertEqual(self.p.report["record"], "entry, keyed by sequence key and item id, kept in a run of place per "
                                                   "sequence (Ordering 1)")
 
     def test_states_every_rule_over_time(self):
@@ -287,14 +289,14 @@ class OrderingTimeModel(unittest.TestCase):
     def test_every_writing_action_is_a_step_that_keeps_the_run(self):
         for fn in ("place_item", "move_item", "remove_item", "remove_item_everywhere", "remove_list_sequence"):
             self.assertIn(f"pred {fn}[", self.model)
-        self.assertIn("r.place' = plus[#group[in_list_id], 1]", self.model)          # Ordering 2: the bottom
-        self.assertIn("in_destination >= 1 and in_destination =< #group[in_list_id]", self.model)   # Operation 4
-        self.assertIn("close[Entries - e, in_list_id, in_list_id, in_destination]", self.model)
-        self.assertIn("close[Entries - taken, taken.list_id, none, 0]", self.model)
+        self.assertIn("r.place' = plus[#group[in_sequence_key], 1]", self.model)          # Ordering 2: the bottom
+        self.assertIn("in_destination >= 1 and in_destination =< #group[in_sequence_key]", self.model)   # Operation 4
+        self.assertIn("close[Entries - e, in_sequence_key, in_sequence_key, in_destination]", self.model)
+        self.assertIn("close[Entries - taken, taken.sequence_key, none, 0]", self.model)
 
     def test_the_new_forms(self):
-        self.assertIn("assert Ordering1 { always all g: ListId | (all e: group[g] | e.place >= 1", self.model)
-        self.assertIn("assert Invariant11 { always all a, b: Entries | (a != b and a.list_id = b.list_id) implies "
+        self.assertIn("assert Ordering1 { always all g: SequenceKey | (all e: group[g] | e.place >= 1", self.model)
+        self.assertIn("assert Invariant11 { always all a, b: Entries | (a != b and a.sequence_key = b.sequence_key) implies "
                       "a.item_id != b.item_id }", self.model)
         self.assertIn("assert Invariant21 { always (Done' in MoveItem implies all a, b: (Entries & Entries') - Carried'",
                       self.model)

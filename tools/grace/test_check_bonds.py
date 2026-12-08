@@ -276,6 +276,34 @@ class BondTest(unittest.TestCase):
         self.assertEqual(instance_codes(active.replace("key need that", "key need of opaque that")), [])
         self.assertNotIn("B-app-instance", check.ADVISORY)
 
+    def test_a_bond_instance_names_the_atom_instance_it_settles(self):
+        # unit `app: lists keep the person's order, a new list at the bottom` (Scott 2026-12-08 3:48 PM Central, shape
+        # A): an app that lists an atom twice names each instance (bonds.md Term atom instance, Term instance name),
+        # and a bond instance names the instance whose need it settles (Term bond instance and its form NOTE)
+        (self.root / "library" / "apps" / "pair").mkdir(parents=True)
+        app = self.root / "library" / "apps" / "pair" / "index.md"
+        self.write("key-needer", atom("Key Needer", "Term need key: key opaque; pairs entries.\n"))
+        self.write("key-offerer", atom("Key Offerer", "Term offer key: key invocation id; carried by intent record; calls exists.\n"))
+        self.write("section-offerer", atom("Section Offerer", "Term offer key: key section key; carried by sections; calls exists.\n"))
+        head = ("# Pair\n\n## Atoms\n\n- **[first Key Needer](../../atoms/key-needer.md)** — one.\n"
+                "- **[second Key Needer](../../atoms/key-needer.md)** — two.\n"
+                "- **[Key Offerer](../../atoms/key-offerer.md)** — ids.\n- **[Section Offerer](../../atoms/section-offerer.md)** — keys.\n"
+                "\n## Bonds\n\n```\n")
+
+        def instance_codes(*lines):
+            app.write_text(head + "\n".join(lines) + "\n```\n")
+            return [f.message for f in check.bond_findings(self.root) if f.code == "B-app-instance"]
+
+        first = "Bond instance 1: Key Offerer's key offer of invocation id MUST serve first Key Needer's key need that pairs entries (Bonds Bond 7)."
+        second = "Bond instance 2: Section Offerer's key offer of section key MUST serve second Key Needer's key need that pairs entries (Bonds Bond 7)."
+        self.assertEqual(instance_codes(first, second), [])
+        # the atom's own name no longer names one need: the line names the instance
+        self.assertIn("names the need's atom instance by its instance name",
+                      instance_codes(first.replace("first Key Needer", "Key Needer"))[0])
+        # two lines that settle one need of one instance
+        self.assertIn("Bond instance 1 already settles this need of first Key Needer",
+                      instance_codes(first, second.replace("second Key Needer", "first Key Needer"))[0])
+
     def test_an_offers_own_existence_read_may_hold_its_title(self):
         # unit `atom: Waitlist, converted`: `calls Read Waitlist` names the offering atom's own read (Key 26)
         self.write("key-offerer", atom("Key Offerer", "Term offer key: key invocation id; carried by intent record; calls Read Key Offerer.\n"))

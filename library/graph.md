@@ -26,7 +26,7 @@ flowchart TB
   layer1["Layer 1: 5 atoms<br/>Durable Intent, Invitation, Notification, Session, Task"]
   layer0["Layer 0: 6 atoms<br/>Comment, Credential, Lease, List, Medication Order, Party Identity"]
   layer2 -->|"7 bonds"| layer1
-  layer2 -->|"9 bonds"| layer0
+  layer2 -->|"11 bonds"| layer0
   layer1 -->|"6 bonds"| layer0
 ```
 
@@ -52,17 +52,19 @@ flowchart LR
   class b2_comment,b2_durable_intent,b2_invitation,b2_lease,b2_list,b2_medication_order,b2_task lower
   b2_assignment -->|"task id"| b2_task
   b2_due_date -->|"item"| b2_comment
+  b2_due_date -->|"item"| b2_list
   b2_due_date -->|"item"| b2_medication_order
   b2_due_date -->|"item"| b2_task
   b2_escalation -->|"critical section key"| b2_lease
   b2_escalation -->|"invocation id"| b2_durable_intent
   b2_favorite -->|"item"| b2_comment
+  b2_favorite -->|"item"| b2_list
   b2_favorite -->|"item"| b2_medication_order
   b2_favorite -->|"item"| b2_task
   b2_ordering -->|"item"| b2_comment
+  b2_ordering -->|"item"| b2_list
   b2_ordering -->|"item"| b2_medication_order
   b2_ordering -->|"item"| b2_task
-  b2_ordering -->|"list id"| b2_list
   b2_permissions -->|"Grant"| b2_invitation
   b2_sweep -->|"critical section key"| b2_lease
   b2_sweep -->|"invocation id"| b2_durable_intent
@@ -120,16 +122,18 @@ flowchart TB
   b0_task["Task<br/><small>actor id · journal</small>"]
   class b0_due_date,b0_durable_intent,b0_escalation,b0_favorite,b0_invitation,b0_notification,b0_ordering,b0_session,b0_sweep,b0_task lower
   b0_due_date -->|"item"| b0_comment
+  b0_due_date -->|"item"| b0_list
   b0_due_date -->|"item"| b0_medication_order
   b0_durable_intent -->|"critical section key"| b0_lease
   b0_escalation -->|"critical section key"| b0_lease
   b0_favorite -->|"item"| b0_comment
+  b0_favorite -->|"item"| b0_list
   b0_favorite -->|"item"| b0_medication_order
   b0_invitation -->|"list id"| b0_list
   b0_notification -->|"party"| b0_party_identity
   b0_ordering -->|"item"| b0_comment
+  b0_ordering -->|"item"| b0_list
   b0_ordering -->|"item"| b0_medication_order
-  b0_ordering -->|"list id"| b0_list
   b0_session -->|"credential id"| b0_credential
   b0_session -->|"Issue"| b0_credential
   b0_sweep -->|"critical section key"| b0_lease
@@ -141,7 +145,7 @@ Layer 0: [Comment](./atoms/comment.idd), [Credential](./atoms/credential.idd), [
 
 A tag in an atom's box names a need met by an offer so many atoms need that it is drawn as no node and no arrows: Actor Identity's actor id and Event Log's journal. An app names the atom that meets it.
 
-Category, Comment, Reaction and Tag hold a key need typed opaque, which any atom that offers a key meets, so it is drawn as no arrows; an app names which atom's key (a bond instance).
+Category, Comment, Ordering, Reaction and Tag hold a key need typed opaque, which any atom that offers a key meets, so it is drawn as no arrows; an app names which atom's key (a bond instance).
 
 ## Reverse leverage — atoms by fan-in
 

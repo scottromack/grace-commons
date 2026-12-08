@@ -14,7 +14,7 @@ How the atoms of [Todo as an app](./index.md) connect, drawn from their own need
 
 ```mermaid
 ---
-title: atomic weight 11 · lines written 0
+title: atomic weight 11 · lines written 4
 ---
 %%{init: {"theme": "dark", "flowchart": {"htmlLabels": true}} }%%
 flowchart LR
@@ -29,12 +29,18 @@ flowchart LR
   c_profile["Profile<br/><small>actor id</small>"]
   c_session["Session<br/><small>actor id</small>"]
   c_task["Task<br/><small>actor id · journal</small>"]
-  c_ordering -->|"item"| c_task
-  c_ordering -->|"list id"| c_list
   c_session -->|"credential id"| c_credential
   c_session -->|"follow-up: Issue after Verify"| c_credential
   c_task -->|"list id"| c_list
-  linkStyle 3 stroke:#5fb878,stroke-width:2px,color:#5fb878
+  c_ordering -->|"instance 3: task id (task Ordering)"| c_task
+  c_ordering -->|"instance 4: list id (task Ordering)"| c_list
+  c_ordering -->|"instance 5: list id (list Ordering)"| c_list
+  c_ordering -->|"instance 6: actor id (list Ordering)"| c_actor_identity
+  linkStyle 1 stroke:#5fb878,stroke-width:2px,color:#5fb878
+  linkStyle 3 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
+  linkStyle 4 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
+  linkStyle 5 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
+  linkStyle 6 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
 ```
 
 - **Solid arrow:** a key bond that wires itself; the needing atom points at the atom whose offer meets it.
@@ -44,7 +50,7 @@ flowchart LR
 
 ## Tally
 
-**13 bonds**: 1 follow-up arrow, 4 key arrows, 8 tags (actor id 7, journal 1), and 0 bond instances. **No glue lines.**
+**15 bonds**: 1 follow-up arrow, 2 key arrows, 8 tags (actor id 7, journal 1), and 4 bond instances. **No glue lines.**
 
 The app page's own need, no atom's bond and not counted above: permission actor id, met by Permissions.
 
@@ -54,8 +60,6 @@ Needs no offer of the app's atoms meets: Permissions (follow-up Grant).
 
 | From | To | Kind | Word | Drawn as |
 |---|---|---|---|---|
-| Ordering | Task | key | item | arrow |
-| Ordering | List | key | list id | arrow |
 | Session | Credential | key | credential id | arrow |
 | Session | Credential | follow-up | Issue | arrow |
 | Task | List | key | list id | arrow |
@@ -67,3 +71,7 @@ Needs no offer of the app's atoms meets: Permissions (follow-up Grant).
 | Session | Actor Identity | key | actor id | tag |
 | Task | Actor Identity | key | actor id | tag |
 | Task | Event Log | journal | task events | tag |
+| Ordering | Task | key | task id (task Ordering) | bond instance 3 |
+| Ordering | List | key | list id (task Ordering) | bond instance 4 |
+| Ordering | List | key | list id (list Ordering) | bond instance 5 |
+| Ordering | Actor Identity | key | actor id (list Ordering) | bond instance 6 |

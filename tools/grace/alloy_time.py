@@ -2317,7 +2317,7 @@ class Printer:
         holds, or the field of one of them, renumbers the group so the run holds, keeping the others' order, as
         lower_actions.py's read_run reads it: one form, read once."""
         run = next(((lab, m.group(1), m.group(2)) for lab, t in self.rules.items()
-                    if (m := re.match(r"For each \w+, the atom MUST hold ONE (\w+), the (\w+)s running from the first "
+                    if (m := re.match(r"For each \w[\w ]*?, the atom MUST hold ONE (\w+), the (\w+)s running from the first "
                                       r"\2 to the last with none missing\.$", t))), None)
         if not run:
             return None
@@ -2371,7 +2371,7 @@ class Printer:
         self.report["record"] = f"{record}, keyed by {' and '.join(keys)}, kept in a run of {fld} per {grp} ({rlab})"
         forms = [
             ("carry every", rf"EVERY {record} MUST carry (.+)\.$"),
-            ("run", r"For each \w+, the atom MUST hold ONE \w+, the \w+s running from the first \w+ to the last with none missing\.$"),
+            ("run", r"For each \w[\w ]*?, the atom MUST hold ONE \w+, the \w+s running from the first \w+ to the last with none missing\.$"),
             ("share", rf"Two {rs} one (\w+) carries MUST NOT share an? (.+?)\.$"),
             ("order kept", rf"An? (\w+) MUST NOT change the relative order of the {rs} the \1 (does not carry|leaves)\.$"),
             ("own group", rf"IF an action given an? {re.escape(gkey)} reads OR writes an? {record} THEN the {record} MUST "
@@ -3228,7 +3228,7 @@ class Printer:
         stated = [x.split(":")[0] for x in self.report["stated"]]
         self.report = json.loads(saved)
         run = self.read_run()
-        kinds = {"carry every": r"EVERY \w+ MUST carry ", "run": r"For each \w+, the atom MUST hold ONE ",
+        kinds = {"carry every": r"EVERY \w+ MUST carry ", "run": r"For each \w[\w ]*?, the atom MUST hold ONE ",
                  "share": r"Two \w+ one \w+ carries MUST NOT share ", "order kept": r"An? \w+ MUST NOT change the relative order",
                  "own group": r"IF an action given an? "}
         out = []

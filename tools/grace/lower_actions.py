@@ -598,7 +598,9 @@ class Lowering:
         record by its key) runs from the value Term first <field> gives (`the place 1`) up by one, none missing. Every
         write that changes which records a group holds, or the field of one of them, renumbers the group so the run
         holds, keeping the others' relative order (Ordering's Invariant 2.1, 2.2): one form, read once."""
-        m = re.search(r"^(\w[\w ]*? \d+): For each \w+, the atom MUST hold ONE (\w+), the (\w+)s running from the first "
+        # `For each sequence key, ...` (Ordering 1 since unit `app: lists keep the person's order, a new list at the
+        # bottom`, 2026-12-08): the <x> may be a phrase of several words
+        m = re.search(r"^(\w[\w ]*? \d+): For each \w[\w ]*?, the atom MUST hold ONE (\w+), the (\w+)s running from the first "
                       r"\3 to the last with none missing\.$", self.text, re.M)
         if not m:
             return None

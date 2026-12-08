@@ -2037,12 +2037,30 @@ def instance_need_key(line: str) -> str | None:
     return m.group(7) if m else None
 
 
+APP_ATOMS_SECTION = re.compile(r"^## Atoms[ \t]*\n(.*?)(?=^## |\Z)", re.S | re.M)
+APP_ATOM_BULLET = re.compile(r"^\s*[-*]\s+\**\[([^\]]+)\]\((?:\.\./)+atoms/([\w-]+)\.(?:md|idd)\)", re.M)
+
+
+def app_instances(text: str) -> list[tuple[str, str]]:
+    """The atom instances an app lists under `## Atoms`, as (instance name, atom slug), in the page's order: each
+    bullet's link text and target (bonds.md Term atom instance, Term instance name)."""
+    m = APP_ATOMS_SECTION.search(text)
+    return APP_ATOM_BULLET.findall(m.group(1)) if m else []
+
+
 def instance_findings(app: Path, text: str, mine: list[dict], words: dict[str, str], types: set[str]) -> list[Finding]:
-    """B-app-instance: each `Bond instance N:` line of an app names a need of one of the app's atoms that is an
-    ambiguous need (bonds.md Bond 4, Term ambiguous need) and an offer of the app's atoms the need meets (Term bond
-    instance)."""
+    """B-app-instance: each `Bond instance N:` line of an app names a need of one of the app's atom instances that is
+    an ambiguous need (bonds.md Bond 4, Term ambiguous need) and an offer of the app's atoms the need meets (Term bond
+    instance). Where the app lists an atom more than once, the line names the need's atom instance by its instance
+    name, and no two lines settle one need of one instance (Term bond instance and its form NOTE; unit `app: lists
+    keep the person's order, a new list at the bottom`, Scott 2026-12-08 3:48 PM Central, shape A)."""
     out: list[Finding] = []
     slug = {t.strip("*"): s for t, s in APP_ATOM_TITLE.findall(text)}
+    listed = app_instances(text)
+    slug.update({n.strip("*"): s for n, s in listed})
+    times = {s: sum(1 for _, x in listed if x == s) for _, s in listed}
+    instance_names = {n.strip("*") for n, _ in listed}
+    settled: dict[tuple, str] = {}
     for i, line in enumerate(text.splitlines(), 1):
         if not line.startswith("Bond instance "):
             continue
@@ -2053,6 +2071,14 @@ def instance_findings(app: Path, text: str, mine: list[dict], words: dict[str, s
             continue
         label, n_atom, n_kind, pairs, o_atom, o_kind, key = g
         n_key = instance_need_key(line)
+        # the atom's own name, where the app lists it only under instance names (`Ordering`, for `task Ordering`)
+        bare = {s for n, s in listed if n.strip("*").endswith(" " + n_atom)}
+        if n_atom not in slug and len(bare) == 1:
+            slug[n_atom] = next(iter(bare))
+        if times.get(slug.get(n_atom), 0) > 1 and n_atom not in instance_names:
+            out.append(Finding(app, i, "B-app-instance", f"Bond instance {label}: the app lists {n_atom} more than once, "
+                               "so the line names the need's atom instance by its instance name (bonds.md Term bond instance)"))
+            continue
         needs = [b for b in mine if b["side"] == "need" and b["kind"] == n_kind and b["path"].stem == slug.get(n_atom)
                  and b["path"].parent.name == "atoms" and (pairs is None or pairs in b["fields"].get("pairs", set()))
                  and (n_key is None or b["fields"].get("key") == n_key)]
@@ -2061,6 +2087,12 @@ def instance_findings(app: Path, text: str, mine: list[dict], words: dict[str, s
                                f"with exactly one {n_kind} need" + (f" that pairs {pairs}" if pairs else "")
                                + f" ({len(needs)} found)"))
             continue
+        where = (n_atom, needs[0]["path"], needs[0]["line"])
+        if where in settled:
+            out.append(Finding(app, i, "B-app-instance", f"Bond instance {label}: {settled[where]} already settles "
+                               f"this need of {n_atom} (bonds.md Bond 7: one bond instance for the need)"))
+            continue
+        settled[where] = f"Bond instance {label}"
         served = [o for o in mine if o["side"] == "offer" and bond_meets(needs[0], o, words, types)]
         if len(served) < 2:
             out.append(Finding(app, i, "B-app-instance", f"Bond instance {label}: the need meets {len(served)} offer(s) "

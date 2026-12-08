@@ -298,12 +298,19 @@ def app_connections(text: str, mine: list[Path], lines: dict, meets: dict, title
                               "as": "tag" if hub else "arrow", "tag": tag if hub else None, "label": w})
             elif not met:
                 unmet.append((p, need))
+    # an atom the app lists twice is named by each atom instance's instance name (bonds.md Term instance name; unit
+    # `app: lists keep the person's order, a new list at the bottom`, 2026-12-08): task Ordering, list Ordering
+    by_name = dict(by_title)
+    by_name.update({n.strip("*"): p for n, s in check.app_instances(text) for p in mine if p.stem == s})
     for line in text.splitlines():
         g = check.bond_instance(line)
-        if g and g[1] in by_title and g[4] in by_title:
+        if g and g[1] in by_name and g[4] in by_name:
             label, n_atom, n_kind, pairs, o_atom, o_kind, key = g
-            instances.append({"label": label, "from": by_title[n_atom], "to": by_title[o_atom], "kind": n_kind,
-                              "word": key or pairs or n_kind})
+            w = key or pairs or n_kind
+            if n_atom not in by_title:
+                w = f"{w} ({n_atom})"
+            instances.append({"label": label, "from": by_name[n_atom], "to": by_name[o_atom], "kind": n_kind,
+                              "word": w})
     glue_block = re.search(r"^## Glue\s*\n(.*?)(?=^## )", text, re.S | re.M)
     for line in (glue_block.group(1).splitlines() if glue_block else []):
         m = GLUE_LINE.match(line.strip())

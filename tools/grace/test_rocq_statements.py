@@ -397,7 +397,10 @@ def main() -> int:
 
     # Ordering, the fourth (unit `proof: generated checks for Ordering`): a key of two fields, a run of places, a
     # whole-number input, a take out that carries the record, and an OR arm on an input the action is not given
-    opage = ROOT / "library" / "atoms" / "ordering.idd"
+    # Ordering as its demo was built from it, the pin ordering.sdd names (built_page): the unit `app: lists keep the
+    # person's order, a new list at the bottom` (2026-12-08) renamed its list id the sequence key, and the proof folder
+    # follows the next build of Ordering
+    opage = built_page.page("ordering")
     oproof = ROOT / "demos" / "todo" / "ordering" / "proof"
     op = RS.Printer(opage, pretest(opage), oproof / "printed")
     ost, oun = op.run()
