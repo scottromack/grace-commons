@@ -142,7 +142,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints observation id. Needs key actor id. Offers key observation id.
 
-**[Ordering](./atoms/ordering.idd)** (432 lines). Ordering keeps the sequence of one list's items: each new item enters at the bottom, one item moves to a new place at a time, and the order reads back, first place to last.
+**[Ordering](./atoms/ordering.idd)** (443 lines). Ordering keeps the sequence of one list's items: each new item enters at the bottom, one item moves to a new place at a time, and the order reads back, first place to last.
 
 - Needs key item; key list id.
 
