@@ -7,7 +7,7 @@ nav_order: 2
 
 ## What it is
 
-The shared vocabulary: the words two or more atoms use, declared once and owned by no atom (Scott, 2026-11-23 5:23 PM Central: "I have no problems with some sort of global shared vocabulary"; 5:26 PM: "it is a pattern not a 'page'"). An atom may use a word declared here, as it uses a word the Execution Contract declares. Each declared word's declaration is a name, a type and one line of meaning, in the corpus's own `Term` form, and the gate reads this page as it reads a pattern (`tools/grace/check.py`). It holds the words the Needs and Offers lines of the atoms use as a field's value, every id an atom mints ([Bonds](./bonds.md) Key 18), the kind types that say whether an id names an item or a party, so that a general atom's need keys on a kind and not on any value at all (Scott, 2026-12-08 10:16 AM Central), and the record types an atom appends to a journal, which one atom alone may append (Scott's to-do design, 2026-11-24 2:03 PM Central, "Declarations owed"); it holds too the adverbs no rephrase keeps and the predicates that test an input. A word only a contract's rules use is that contract's, stated on [Contracts](./contracts.md), as the pairing datum is. It is not [the glossary](../how/glossary.md), which defines English words for readers.
+The shared vocabulary: the words two or more atoms use, declared once and owned by no atom (Scott, 2026-11-23 5:23 PM Central: "I have no problems with some sort of global shared vocabulary"; 5:26 PM: "it is a pattern not a 'page'"). An atom may use a word declared here, as it uses a word the Execution Contract declares. Each declared word's declaration is a name, a type and one line of meaning, in the corpus's own `Term` form, and the gate reads this page as it reads a pattern (`tools/grace/check.py`). It holds the words the Needs and Offers lines of the atoms use as a field's value, every id an atom mints ([Bonds](./bonds.md) Key 18), the kind types that say whether an id names an item or a party, so that a general atom's need keys on a kind and not on any value at all (Scott, 2026-12-08 10:16 AM Central), and the record types appended to a journal: each atom's events type, which that atom alone may append (Scott's to-do design, 2026-11-24 2:03 PM Central, "Declarations owed"), and the closing record, which the atom that closes an invocation appends; it holds too the adverbs no rephrase keeps and the predicates that test an input. A word only a contract's rules use is that contract's, stated on [Contracts](./contracts.md), as the pairing datum is. It is not [the glossary](../how/glossary.md), which defines English words for readers.
 
 ## Shared vocabulary
 
@@ -18,7 +18,9 @@ Shared vocabulary 3: A specification other than this page MUST NOT give a declar
 Deleted: Shared vocabulary 4. Bonds Key 2 and Bonds Key 14 own it: one atom of an app offers a key and mints it, an ambiguous need's bond instance excepted (Bonds Bond 7).
 ```
 
-Term declared word: a word the section titled The words declares; a declaration type is no declared word, and a typed field names one as its type (Bonds Term typed field).
+Term declared word: a word the section titled The words declares; a declaration type is no declared word, and a typed field's value is a declared word or a declaration type (Bonds Term typed field).
+
+Term cited line: a specification's line `Term cited:`, the line its vocabulary carries for GRACE-lang's category cited (GRACE-lang Term category, Closed vocabulary 2), which lists each word the specification borrows and closes each list with the name of the words' owner, as `Term cited: task id, actor id: Shared vocabulary.` does.
 
 Term declaration type: opaque | duration | adverb | predicate | item | party.
 
@@ -38,23 +40,23 @@ Term party: a value naming who acts or is told, such as a person.
 
 ### The words
 
-An id below that is minted and never reused is supplied fresh at the minting atom's seam (Bonds Key 15) and never reused by that atom (Bonds Key 16), within one instance of it (Execution Contract Logic confinement 16).
+An id below whose line says it is minted and never reused is supplied fresh at the minting atom's seam (Bonds Key 15) and never reused by that atom (Bonds Key 16), within one instance of it (Execution Contract Logic confinement 16).
 
 Term sealed: opaque — the tamper evidence a record carries when a seal covers it, so that a change to the record shows when the seal is checked.
 
-Term closing record: opaque — the record type of a record that closes an invocation: an outcome record `<kind>.<outcome>`, a `<kind>.refused`, a `<kind>.abandoned` or a `<kind>.escalated`, where `<kind>` is the act's kind (Durable Intent Term kind); a `<kind>.recovery_intended` is none.
+Term closing record: opaque — the record type of a record that closes an invocation: an outcome record `<kind>.<outcome>` (Durable Intent Term state projection), a `<kind>.refused`, a `<kind>.abandoned` or a `<kind>.escalated`, where `<kind>` is the act's kind (Durable Intent Term kind); a `<kind>.recovery_intended` is none.
 
 Term invocation journal: opaque — the stream of a journal that holds every record of an invocation's act, its intent and every closing of it, whoever writes them.
 
 Term invocation id: opaque — injected at the adopter's seam alongside now (Execution Contract Logic confinement 11), fresh per invocation, unique across every node of the instance for the journal's lifetime; every record written for the invocation carries it.
 
-Term act key: opaque — the key an adopter gives an act, adopter-typed: the field or tuple by which the atom holding the act tells two invocations of one act from invocations of two acts; the critical section key carries it, the pre-check reads by it, and a finding names it.
+Term act key: opaque — the key an adopter gives an act, adopter-typed: the field or tuple by which the atom holding the act tells two invocations of one act from invocations of two acts; the critical section key carries it.
 
 Term critical section key: opaque — the act's kind (Durable Intent Term kind) and its act key as one key of a guard, in an encoding that gives two different pairs two different values, the same on every node of the instance.
 
 Term critical section holder: opaque — the value naming one take of an act's critical section, so that no two takes carry one value; which value a take carries is the taking atom's.
 
-Term actor id: party — the one value naming a party who acts, the same in every record that names that party.
+Term actor id: party — the one value naming one actor, a party who acts, minted by the host when the actor is made and never reused, the same in every record that names that actor.
 
 Term task id: item — the one value naming a task, minted when the task is made and never reused.
 
@@ -100,7 +102,7 @@ Term notification id: opaque — the one value naming one delivery record, minte
 
 Term tenure id: opaque — the one value naming one person's time in one role, minted by the host when the tenure begins and never reused.
 
-Term hold id: opaque — the one value naming one legal hold, minted when the hold is placed and never reused.
+Term hold id: opaque — the one value naming one legal hold, minted when the legal hold is placed and never reused.
 
 Term waitlist id: opaque — the one value naming one waitlist, minted when the waitlist is started and never reused.
 
@@ -110,7 +112,7 @@ Term evidence id: opaque — the one value naming one sealed evidence, minted wh
 
 Term communication id: opaque — the one value naming one recorded exchange, minted by the host when the communication is recorded and never reused.
 
-Term commitment id: opaque — the one value naming one provisional commitment, minted when the hold is placed and never reused.
+Term commitment id: opaque — the one value naming one provisional commitment, minted when the provisional commitment's hold is placed and never reused.
 
 Term series id: opaque — the one value naming one repeat over calendar dates, minted when the series is opened and never reused.
 
@@ -122,7 +124,7 @@ Term step id: opaque — the one value naming one approval step, minted when the
 
 Term consent id: opaque — the one value naming one consent record, minted when the consent is granted and never reused.
 
-Term order id: item — the one value naming one medication order, minted when the order is placed or amended and never reused.
+Term order id: item — the one value naming one medication order, minted when the order is placed, or when an amendment makes it as the successor of another, and never reused.
 
 Term assignment id: opaque — the one value naming one assignment of a unit of work to an actor, minted when the assignment is made and never reused.
 
@@ -164,11 +166,11 @@ Term idempotency key: opaque — the value a caller sends with a request so that
 
 Term malformed: predicate — of an input a call carries, malformed as the Execution Contract judges an input: holding a value of a type other than the one its specification declares for it (Execution Contract Input 1, Input 3), over a cap (Input 2), or as another rule of the Execution Contract calls malformed, as Query 5 and Logic confinement 23 do; a blank input a call of a writing action carries is not malformed (Input 1).
 
-Term omitted: predicate — of an input of a call, absent from the call; an optional input the call leaves blank reads as omitted, the test `the input EQUALS blank` writes (GRACE-lang Earned vocabulary 7, Earned vocabulary 22).
+Term omitted: predicate — of an input of a call, required or optional, absent from the call or left blank by it, which a rule tests as `the input EQUALS blank` (GRACE-lang Earned vocabulary 7, Earned vocabulary 22).
 
 ## Status
 
-`doing` — written by the unit `bonds: the fifty` (2026-11-23); passed Scott's design review with the bond shape (2026-11-23 6:39 and 6:40 PM Central). Final Critique 1 (2026-11-24), a full round of three readers in a scratch slot, frozen at ca124ecf, under the unit `pressure test: bonds, contracts, declarations, glue`: three foundational cured (Declaration 1 binds a word's declaration, Declaration 2 and 3 bind every specification, the critical section key's encoding keeps two pairs apart), one held for Scott (the meanings use words the page does not declare). The unit `bonds: the fixes` (2026-11-25, ruled by Scott 10:48 AM Central) declared `closing record` and `invocation journal`, which three atoms' need lines use. The unit `bonds: every atom mints its id` (2026-11-25, ruled by Scott 3:22 PM Central) made the page hold every id an atom mints (Bonds Key 18); the scope line owes a delta round. The unit `composition: Login dissolved, the first dissolve` (2026-11-28) declared credential id, the key Credential offers and Session pairs on, and action scope, the value Invitation's accept carries and Permissions' grant takes, so the two follow-up bonds of the to-do app meet only their own offers. The unit `vocabulary: every reference gets a kind — item and party` (2026-12-08, ruled by Scott 10:16 AM Central: "YES ... Give every reference a kind (item, party, etc.)", option 2 of the bonds-derived report) turned the page's direction: it declared the kind types item and party, each narrowing opaque, and gave the task id, the comment id and the order id the kind item and the actor id and the party id the kind party, so that Ordering's, Due Date's and Favorite's item needs and Notification's recipient need key on a kind and meet the one offer of that kind in an app that holds one; the general atoms keep their reuse, a need keyed on opaque still meets every id, and where an app holds two things of one kind the choice stays the app's, written as a bond instance (Bonds Bond 4). The other ids carry no kind, none fitting item or party as the page defines them; the list id among them names where items stand and is no item, as Ordering's two needs keep a list and its items apart. Final Critique 2 (2026-12-08), a delta round of three readers, frozen at 7cf5be21: seven foundational cured (a declared word is a word the section titled The words declares, so Shared vocabulary 1 to 3 bind those words and no declaration type; Shared vocabulary 2 names where a word is used; Shared vocabulary 3 binds every specification but this page; the key-offer rule retired, Bonds Key 2 and Key 14 holding its obligation with the bond-instance exception it lacked; malformed is the Execution Contract's; the critical section key carries the act key; act key and critical section holder trimmed to what is true across atoms, as Scott ruled 2026-11-24 7:10 AM Central), the page `doing` and its next round a delta round.
+`doing` — written by the unit `bonds: the fifty` (2026-11-23); passed Scott's design review with the bond shape (2026-11-23 6:39 and 6:40 PM Central). Final Critique 1 (2026-11-24), a full round of three readers in a scratch slot, frozen at ca124ecf, under the unit `pressure test: bonds, contracts, declarations, glue`: three foundational cured (Declaration 1 binds a word's declaration, Declaration 2 and 3 bind every specification, the critical section key's encoding keeps two pairs apart), one held for Scott (the meanings use words the page does not declare). The unit `bonds: the fixes` (2026-11-25, ruled by Scott 10:48 AM Central) declared `closing record` and `invocation journal`, which three atoms' need lines use. The unit `bonds: every atom mints its id` (2026-11-25, ruled by Scott 3:22 PM Central) made the page hold every id an atom mints (Bonds Key 18); the scope line owes a delta round. The unit `composition: Login dissolved, the first dissolve` (2026-11-28) declared credential id, the key Credential offers and Session pairs on, and action scope, the value Invitation's accept carries and Permissions' grant takes, so the two follow-up bonds of the to-do app meet only their own offers. The unit `vocabulary: every reference gets a kind — item and party` (2026-12-08, ruled by Scott 10:16 AM Central: "YES ... Give every reference a kind (item, party, etc.)", option 2 of the bonds-derived report) turned the page's direction: it declared the kind types item and party, each narrowing opaque, and gave the task id, the comment id and the order id the kind item and the actor id and the party id the kind party, so that Ordering's, Due Date's and Favorite's item needs and Notification's recipient need key on a kind and meet the one offer of that kind in an app that holds one; the general atoms keep their reuse, a need keyed on opaque still meets every id, and where an app holds two things of one kind the choice stays the app's, written as a bond instance (Bonds Bond 4). The other ids carry no kind, none fitting item or party as the page defines them; the list id among them names where items stand and is no item, as Ordering's two needs keep a list and its items apart. Final Critique 2 (2026-12-08), a delta round of three readers, frozen at 7cf5be21: seven foundational cured (a declared word is a word the section titled The words declares, so Shared vocabulary 1 to 3 bind those words and no declaration type; Shared vocabulary 2 names where a word is used; Shared vocabulary 3 binds every specification but this page; the key-offer rule retired, Bonds Key 2 and Key 14 holding its obligation with the bond-instance exception it lacked; malformed is the Execution Contract's; the critical section key carries the act key; act key and critical section holder trimmed to what is true across atoms, as Scott ruled 2026-11-24 7:10 AM Central), the page `doing` and its next round a delta round. Final Critique 3 (2026-12-08), a delta round of three readers, frozen at 5a9fa173: one foundational cured (omitted read two ways for a required input left blank, so Event Log's append could refuse a blank data or record it; omitted now reaches a required input and an optional one alike), with refining cures (the cited line declared; a typed field's value named as Bonds names it; the id line reaches the ids whose lines say they are minted, and the actor, hold, commitment and order ids say when each is minted; act key trimmed to what is true across atoms; the journal record types' appenders named), the page `doing` and its next round a delta round.
 
 retired labels: Declaration 1 to Declaration 4, retired 2026-11-30 for Shared vocabulary 1 to Shared vocabulary 4 when the page took its name (Scott, 2026-11-28 10:50 AM Central: "Declaration to 'Shared vocabulary'"); Shared vocabulary 4, retired 2026-12-08 at Final Critique 2: Bonds Key 2 and Key 14 hold its obligation, with the bond-instance exception (Bonds Bond 7) it lacked.
 
