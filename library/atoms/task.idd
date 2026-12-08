@@ -14,7 +14,7 @@ audience: common
 
 ## What it is
 
-Task keeps the tasks of a list: it records a task in one list, with a note beside its words where the person gives one, edits it while it is still open, marks it done and saves who did it, opens a done task again, removes it and gives a removed task back as it was, moves it to another list, and deletes every task of a list when the list ends. Every task gets a permanent task id that never changes, so editing the wording of a task, or moving it to another list, does not change which task it is. Each task is always in exactly one state — open (Pending) or finished (Done) — until its list ends; a removed task keeps its state and stays among the tasks, its words with it, until its list is deleted. No two open tasks in one list, leaving removed ones aside, can share the same wording (adding an open task's wording again answers the task already there, and a finished task's wording may be added anew), ignoring whitespace at either end but not a difference of capital letters (*Buy milk* and *buy milk* are two tasks), and the same text typed two different ways (an accented letter entered as one character, or as a plain letter followed by an accent mark) still counts as a match. Reading a list answers its open tasks and the tasks finished within a window back from now, a week where the call names none, leaving removed ones aside. The atom is given a list id and makes none, and it is given the completer and judges no one.
+Task keeps the tasks of a list: it records a task in one list, with a note beside its words where the person gives one, edits it while it is still open, marks it done and saves who did it, opens a done task again, removes it and gives a removed task back as it was, moves it to another list, and deletes every task of a list when the list ends. Every task gets a permanent task id that never changes, so editing the wording of a task, or moving it to another list, does not change which task it is. Each task is always in exactly one state — open (Pending) or finished (Done) — until its list ends; a removed task keeps its state and stays among the tasks, its words with it, until its list ends. No two open tasks in one list, leaving removed ones aside, can share the same wording (adding an open task's wording again answers the task already there, and a finished task's wording may be added anew), ignoring whitespace at either end but not a difference of capital letters (*Buy milk* and *buy milk* are two tasks), and the same text typed two different ways (an accented letter entered as one character, or as a plain letter followed by an accent mark) still counts as a match. Reading a list answers its open tasks and the tasks finished within a window back from now, a week where the call names none, leaving removed ones aside. The atom is given a list id and makes none, and it is given the completer and judges no one.
 
 <details markdown="block">
 <summary>WHY</summary>
@@ -169,7 +169,7 @@ The case space, and the rule that owns each case:
 | any | the database read fails | state-unavailable | none (Execution Contract Read 1, Execution Contract Read 3) |
 | any admitted call of [Add], [Edit], [Complete], [Reopen], [Delete], [Restore] or [Move], a matched add excepted | the database accepts | the call's answer | one task events record appended (Operation 48, Operation 75) |
 
-A call that meets a row above and a row of its action's own table answers the refusal listed first on its action's refuses line (Execution Contract Refusal 1): a removed task answers [Not Known] in [Edit], [Complete], [Reopen] and [Move] whatever its state, since each lists not-known ahead of the refusals its state meets, and [Complete] lists invalid-completer first, so a blank or malformed completer answers [Invalid Completer] whatever the task id names.
+A call that meets a row above and a row of its action's own table answers the refusal listed first on its action's refuses line (Execution Contract Refusal 1): a removed task answers [Not Known] in [Edit], [Reopen], [Delete] and [Move] whatever its state, since each lists not-known ahead of the refusals its state meets, and in [Complete] where the completer is neither blank nor malformed, since [Complete] lists invalid-completer first, so a blank or malformed completer answers [Invalid Completer] whatever the task id names, the rows above included.
 
 #### Not Known
 
@@ -452,7 +452,7 @@ Operation 74: [Restore] MUST leave EVERY field of the task other than removal in
 
 - `restore("t1")` while `t1` is removed — answers ok: `t1` stands done again, its completer and completion instant as they were, and `read("l1")` answers it while its week lasts.
 - `restore("t1")` again — rejected as [Not Removed].
-- With `t2` pending and removed, `add("l1", "buy milk")` answers a new task id `t4`, since `t2` is in no active set; then `restore("t2")` — rejected as [Duplicate Active] while `t4` is pending, and `t2` stays removed.
+- With `t2` pending and removed, `add("l2", "buy milk")` answers a new task id `t4`, since `t2` is in no active set; then `restore("t2")` — rejected as [Duplicate Active] while `t4` is pending, and `t2` stays removed.
 
 #### Not Removed
 
@@ -553,7 +553,7 @@ Term window start: (now - the window) — the instant that lies the window befor
 
 | Call | Case | Answer | Effect on the tasks |
 |---|---|---|---|
-| [Read] | the database answers the read and the window is not malformed | the list's pending tasks and its done tasks inside the window, with their stored fields, earliest added first | none (Operation 28 through 30, Operation 45, Operation 46, Operation 85) |
+| [Read] | the database answers the read and the window is not malformed | the list's pending tasks and its done tasks inside the window, each with the fields Operation 29 names, earliest added first | none (Operation 28 through 30, Operation 45, Operation 46, Operation 85) |
 | [Read] | the call omits the window | as above, the window the default window | none (Operation 44) |
 | [Read] | a done task's completion instant lies before the window start | the task is left out | none (Operation 46) |
 | [Read] | a task is removed | the task is left out | none (Operation 68) |
@@ -703,9 +703,9 @@ Kind:         Parameter
 Parameter of: Add, Edit, Complete, Delete and Read
 Projection:   now
 
-Term description cap: the bound on a description's length as the call carries it, before it is normalized (Execution Contract Input 2); 1024 codepoints where a deployment declares none.
+Term description cap: the bound on a description's length as the call carries it, before it is normalized, which is its length as the seam leaves it too, since the atom and not the seam normalizes a description (Execution Contract Input 2, Execution Contract Logic confinement 13), so the normalized description a task holds may run longer than the cap, and Execution Contract Input 2 counts a value a record holds on that form; 1024 codepoints where a deployment declares none.
 
-Term note cap: the bound on a note's length as the call carries it, before it is normalized (Execution Contract Input 2); 4096 codepoints where a deployment declares none.
+Term note cap: the bound on a note's length as the call carries it, before it is normalized, which is its length as the seam leaves it too, since the atom and not the seam normalizes a note (Execution Contract Input 2, Execution Contract Logic confinement 13), so the normalized note a task holds may run longer than the cap, and Execution Contract Input 2 counts a value a record holds on that form; 4096 codepoints where a deployment declares none.
 
 NOTE: watch the cap's measure (Term description cap, Term note cap, Term bounds).
 
@@ -753,7 +753,7 @@ Composition note 5: A composing pattern needing a shared list MUST decide who ma
 Composition note 6: A composing pattern needing a recency guard MUST NOT call [Delete] BEFORE the guard's record of the task's description.
 ```
 
-NOTE: composing patterns — none yet.
+NOTE: composing patterns — an app names the atoms it composes; this pattern names none.
 
 ## Example
 
@@ -904,7 +904,7 @@ Term cited: malformed, omitted, task id, list id, actor id, task events: Shared 
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-07` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -912,10 +912,9 @@ Term cited: malformed, omitted, task id, list id, actor id, task events: Shared 
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-07
 formal: verified — task.als + 18 twins (the static data model: State 1, 2 and 4 through 7, Identity 5, Invariant 6.1 and 7.1 through 7.3, Description 1, 2, 4 and 5 checked on every state a sequence of admitted calls leaves, Identity 4 and 6 caught by the Identity 5 check, Operation 9 and Description 7 by the Invariant 6.1 check, Operation 8 by the Invariant 7.3 check, Operation 32 and 33 by the Description 4 and 5 checks); task.tla + 11 twins (across steps, as the clock moves: Invariant 2.1, 3.1, 4.1, 5.2, 8.2 and 8.3, State 9, Operation 4 (Description 6, Re-adding 1), 12 and 30); the vote no of 2026-06-03 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; owed rows: Operation 28 and 29, Description 3, 2026-11-11; model redraw deferred to Rocq: task.als, Invariant 6.1, State 11 and State 12; task.tla, Operation 4, Operation 9, Operation 17 and Operation 38 through 49 (the models check the one-list case, which the rules still hold), 2026-11-25; model redraw deferred to Rocq: task.als, Invariant 6.1 and Operation 4 and Operation 60 (the active set is now the pending tasks alone, and an add that matches answers the task there and writes nothing; task-buggy-add-pending-only.als models what the rules now say); task.tla, Operation 4 and Operation 48, 2026-11-29; model redraw deferred to Rocq: task.tla, Invariant 2.1, the deleted State 9 and Operation 61 through 67 (a done task opened again by [Reopen]; the model still checks a task that is never reopened), 2026-12-02; model redraw deferred to Rocq: task.tla, State 10, Invariant 2.1, 3.1 and 4.1, Operation 18 through 20, 50, 51 and 68 through 74 (a deleted task is removed and kept, and [Restore] gives it back; the model still takes a deleted task out), 2026-12-03; model redraw deferred to Rocq: task.als, State 14 and State 15 (a completion instant or a completer stands only on a done task), 2026-12-03; model redraw deferred to Rocq: task.als and task.tla, State 16, Operation 77 through 82, Note 1, Invariant 5.2 and Operation 4 and Operation 10 (a task's optional note, given by [Add] and replaced by [Edit]; the models carry no note), 2026-12-04; model redraw deferred to Rocq: task.als and task.tla, Invariant 9.1 and Operation 86 through 92 (a task moved to another list by [Move]; the models keep a task in one list), 2026-12-07
-last gate: 2026-12-07 — Final Critique 34, a delta round, frozen at 9a4512b7 — foundational count 1, not clean
-foundational: 2026-12-07 — Final Critique 34 — Check 2.5 excused a change of list id by any [Move] in the task's history carrying the later list id, so a faulty write back to a list the task had once been moved to passed the check that names Invariant 9.1, and two auditors read which [Move] the clause meant two ways
+last gate: 2026-12-07 — Final Critique 35, a delta round, frozen at 1382c67a — foundational count 0, clean
 
 retired labels: 37, listed in [the history](task.hist.md)
 open: none
