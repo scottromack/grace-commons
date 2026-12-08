@@ -1527,6 +1527,17 @@ class Lowering:
             # `answers task ids` (Task's Delete List Tasks, since Restore): the key of each record a take out over a set
             # takes, in the order its answer rule states (Operation 51)
             return "taken keys", {"list": S}
+        states = sorted(x for x, of in self.lx.members.items() if of == self.lx.state)
+        if self.lx.key_term and len(act.answers) > 1 and sorted(act.answers) == states:
+            # `answers marked | unmarked` (Favorite's Look Up): the members of the state, the one the record its key
+            # looks up stands in (unit `proof: generated checks for Favorite`)
+            return "state verdict", S
+        if self.lx.key_term and m and len(act.answers) == 1 \
+                and self.lx.members.get(m.group(1)) == f"{act.name} answer" \
+                and all(x.strip() in self.lx.fields.values() for x in m.group(2).split(",")):
+            # `answers favorites(item_reference, first_marked_instant)` (Favorite's List): a list of the answer's member,
+            # each carrying the fields it names, in a record type of its own (unit `proof: generated checks for Favorite`)
+            return "member list", {"list": V(f"{self.seam}.{camel(act.name)}{camel(m.group(1))}")}
         raise NoForm(act.name, f"an admitted answer of {a!r}, which the lowering does not build yet")
 
     def sorted_by(self, order: tuple[list[dict], str], records):
@@ -1645,6 +1656,10 @@ class Lowering:
             return self.lower_field_list(name)
         if self.answer_kind(act)[0] == "verdict":
             return self.lower_verdict(name)
+        if self.answer_kind(act)[0] == "state verdict":
+            return self.lower_state_verdict(name)
+        if self.answer_kind(act)[0] == "member list":
+            return self.lower_member_list(name)
         if self.answer_kind(act)[0] == "union":
             return self.lower_union(name)
         if self.answer_kind(act)[0] == "chosen union":
@@ -1773,6 +1788,18 @@ class Lowering:
             env.setdefault("taken", set()).add(bd["input"])
             labels.append(f"{b['label']} (binding: a blank {bd['input']} takes the {bd['default']})")
         every = self.every_set(g, env)  # (field phrase, input, let name, label) of a take out over a set, or None
+        if not every and not bound and kind == "member" and (tg := self.toggle_of(act, g)):
+            # Favorite's [Mark] and [Unmark] (Operation 3 to 12): the call's writes split by the lookup by key, the
+            # absent branch and each member of the state under its own rules (unit `proof: generated checks for
+            # Favorite`)
+            final = self.lower_toggle(act, tg, env, labels)
+            body = self.chain(steps, final, env["lets"], rej_t)
+            doc = f"{act.name} ({act.sig}): " + "; ".join(labels)
+            params = [("rt", V(self.rt_t)), ("reads", V(self.read_t))] + [(lower_camel(i), self.input_type(i))
+                                                                          for i in act.inputs]
+            result = {"either": {"left": V(rej_t) if members else "unit", "right": V(out_t)}}
+            fn_def = term_def(f"{self.svc}.{lower_camel(act.sig)}", params, result, body, doc)
+            return ([self.rejection_type(act, members)] if members else []) + self.outcome_type(act) + [fn_def], labels, []
 
         # an answer under a condition that gives the same member as an unconditional answer splits nothing
         uncond = {self.answer_member(a["label"]) for a in g["answer"] if not self.resolved[a["label"]].get("cond")}
@@ -2781,6 +2808,293 @@ class Lowering:
         fn_def = term_def(f"{self.svc}.{lower_camel(act.sig)}", params, result, body, doc)
         return ([self.rejection_type(act, members)] if members else []) + \
             (self.carrying_types(act) if kind == "carrying" else []) + self.outcome_type(act) + [fn_def], labels, []
+
+    # ---- a write split by the lookup by key and the state the record stands in (Favorite's Mark, Unmark) -------------
+    def toggle_of(self, act: R.Action, g: dict) -> dict | None:
+        """`IF no favorite EXISTS for the pair THEN [Mark] MUST record ...`, `IF the favorite's status EQUALS unmarked THEN
+        [Mark] MUST stand the favorite in marked`, `IF the favorite's status EQUALS marked THEN [Mark] MUST NOT write`
+        (Favorite Operation 3 to 7, 9 to 11): every effect and every conditional frame of the action is under the absence
+        of the record its key (a Term pair naming two fields, resolve's key_term) looks up, or under the record standing
+        in one member of its state; the absence and each member are each owned by effects or by a frame writing nothing,
+        never both and never neither. Answers {"absent": (effects, frame), member: (effects, frame), ...} or None."""
+        if not self.lx.key_term or len(act.answers) != 1 or g["bind"] or g["stopped"] \
+                or not g["effect"]:
+            return None
+        if any(self.resolved[a["label"]].get("cond") or self.answer_member(a["label"]) != act.answers[0]
+               for a in g["answer"]):
+            return None
+        fld = next((f for f, p in self.lx.fields.items() if p == self.lx.state_proj), None)
+        members = [m for m, of in self.lx.members.items() if of == self.lx.state]
+
+        def owner(c: dict | None) -> str | None:
+            if not c:
+                return None
+            if self.key_exists(c) is True:
+                return "absent"
+            ld, rd = (c.get("left") or {}).get("detail") or {}, (c.get("right") or {}).get("detail") or {}
+            if c.get("cmp") == "Equals" and ld.get("field") == fld and ld.get("which") == "addressed" \
+                    and ld.get("record") == self.lx.record and rd.get("member") in members:
+                return rd["member"]
+            return None
+        out: dict[str, tuple[list[str], list[str]]] = {k: ([], []) for k in ["absent"] + members}
+        for e in g["effect"]:
+            o = owner(self.resolved[e["label"]].get("cond"))
+            if o is None:
+                return None
+            out[o][0].append(e["label"])
+        for f in g["frame"]:
+            fr = self.resolved[f["label"]]
+            i = [s["shape"] for s in fr["shapes"]].index("effect")
+            d = fr["shapes"][i]["detail"]
+            o = owner(fr.get("cond"))
+            if o is None or d.get("verb") != "write" or d.get("modal") != "MustNot" or fr["shapes"][i + 1:]:
+                return None
+            out[o][1].append(f["label"])
+        if any(bool(es) == bool(fs) for es, fs in out.values()):
+            return None
+        return out
+
+    def lower_toggle(self, act: R.Action, tg: dict, env: dict, labels: list[str]) -> dict:
+        """The lowering toggle_of reads: the lookup by key; where it finds none, the new record the absence's effects
+        record (each field from the rule giving it, Execution Contract Input 4 for an input of its name) or no write;
+        where it finds one, for each member of the state in order, the record standing in that member changed by its
+        effects (a stand, the other fields as they stand) or no write."""
+        out_t = f"{self.seam}.{camel(act.name)}Outcome"
+        addressed = lower_camel(self.lx.record)
+        lk = "lookup" + camel(self.lx.record)
+        env["lets"][lk] = self.lookup_by_key()
+        fld = next(f for f, p in self.lx.fields.items() if p == self.lx.state_proj)
+        ans = {"literal": {"string": act.answers[0]}}
+
+        def outcome(writes: list[dict]) -> dict:
+            return right(record(out_t, [("answer", ans), ("writes", {"list": writes})]))
+        es, fs = tg["absent"]
+        if fs:
+            absent = outcome([])
+            labels += [f"{x} (frame: where the lookup by key finds no {self.lx.record}, the call writes nothing)"
+                       for x in fs]
+        else:
+            given: dict[str, tuple[dict, str]] = {}
+            for lab in es:
+                sh = self.resolved[lab]["shapes"]
+                i = [s["shape"] for s in sh].index("effect")
+                verb, objs = sh[i]["detail"]["verb"], sh[i + 1:]
+                if verb == "record" and objs and objs[0]["shape"] == "lookup" and objs[0]["detail"].get("new") \
+                        and all(o["shape"] == "input" and o["detail"]["input"] in act.inputs
+                                and o["detail"]["input"] in self.lx.fields for o in objs[1:]):
+                    for o in objs[1:]:
+                        given[o["detail"]["input"]] = (V(lower_camel(o["detail"]["input"])), lab)
+                    labels.append(f"{lab} (effect, record: where the lookup by key finds none, one new {self.lx.record} "
+                                  f"carrying the {' and the '.join(o['detail']['input'] for o in objs[1:])} of the call)")
+                elif verb == "stamp" and len(objs) == 2 and objs[0]["shape"] == "field" \
+                        and objs[0]["detail"].get("field") in self.lx.fields:
+                    given[objs[0]["detail"]["field"]] = (self.value(objs[1], lab, env), lab)
+                    labels.append(f"{lab} (effect, stamp: the new {self.lx.record}'s {objs[0]['detail']['field']})")
+                elif verb == "stand" and objs and objs[-1]["shape"] == "member":
+                    given[fld] = (inject(self.state_t, objs[-1]["detail"]["member"]), lab)
+                    labels.append(f"{lab} (effect, stand: the new {self.lx.record} in {objs[-1]['detail']['member']})")
+                else:
+                    raise NoForm(lab, f"an effect where no {self.lx.record} is found in no form: {verb}")
+            rec_fields = []
+            for phrase, proj in self.lx.fields.items():
+                if phrase in given:
+                    t = given[phrase][0]
+                    rec_fields.append((lower_camel(proj), t if self.is_required(phrase) else {"optional": t}))
+                elif self.is_required(phrase):
+                    raise NoForm(act.name, f"no effect gives the new {self.lx.record}'s required field {phrase!r}")
+                else:
+                    rec_fields.append((lower_camel(proj), {"optional": None}))
+            rec_name = "new" + camel(self.lx.record)
+            absent = let([(rec_name, record(self.rec_t, rec_fields))],
+                         outcome([inject(self.write_t, "record", V(rec_name))]))
+        branches = []
+        for m, (es, fs) in tg.items():
+            if m == "absent":
+                continue
+            c = self.cond({"cmp": "Equals", "left": {"shape": "field", "detail": {
+                "record": self.lx.record, "field": fld, "which": "addressed"}},
+                "right": {"shape": "member", "detail": {"member": m, "of": fld}}}, act.name, {**env, "addressed": addressed})
+            if fs:
+                branches.append((c, outcome([])))
+                labels += [f"{x} (frame: where the {self.lx.record} stands in {m}, the call writes nothing)" for x in fs]
+                continue
+            to = None
+            for lab in es:
+                sh = self.resolved[lab]["shapes"]
+                i = [s["shape"] for s in sh].index("effect")
+                verb, objs = sh[i]["detail"]["verb"], sh[i + 1:]
+                if verb != "stand" or not objs or objs[-1]["shape"] != "member" or to:
+                    raise NoForm(lab, f"an effect on a {self.lx.record} standing in {m} other than one stand")
+                to = objs[-1]["detail"]["member"]
+                labels.append(f"{lab} (effect, stand: where the {self.lx.record} stands in {m}, it stands in {to}, every "
+                              "other field as it stands)")
+            cname = "changed" + camel(self.lx.record)
+            cf = [(lower_camel(proj), inject(self.state_t, to) if phrase == fld
+                   else project(self.rec_t, lower_camel(proj), V(addressed))) for phrase, proj in self.lx.fields.items()]
+            branches.append((c, let([(cname, record(self.rec_t, cf))], outcome([inject(self.write_t, "record", V(cname))]))))
+        found = branches[-1][1]  # the members are every one the state holds, so the last is where no other is
+        for c, b in reversed(branches[:-1]):
+            found = if_else(c, b, found)
+        labels += [f"{a['label']} (answer: {act.answers[0]}, in every branch)" for a in self.groups[act.name]["answer"]]
+        labels.append(f"answer: {act.answers[0]} ({act.name}'s signature block)")
+        return prim("optionals.match", V(lk), absent, lam(addressed, V(self.rec_t), found))
+
+    def lower_state_verdict(self, name: str) -> tuple[list[dict], list[str], list[dict]]:
+        """`answers marked | unmarked` (Favorite's Look Up): a read answering a member of the state, carrying nothing.
+        The answers under an IF condition on the inputs first, in page order (Operation 22, 23); then the lookup by key:
+        the member a rule answers ONLY IF a record standing in it EXISTS for the key (Operation 14) where the record found
+        stands in it, and the other member, the arms rule's other arm (Operation 13), everywhere else, which the Term
+        entries say (Term marked: `[Look Up]'s answer for one`; Term unmarked: `... and for a pair with no favorite`)."""
+        act = self.lx.actions[name]
+        g = self.groups[name]
+        if g["guard"] or g["effect"] or g["bind"] or g["stopped"] or len(act.answers) != 2 \
+                or sorted(act.inputs) != sorted(self.key_inputs.values()):
+            raise NoForm(name, "a state verdict with guards, effects, binds or stopped rules, or not one key's inputs")
+        env: dict = {"lets": {}, "inputs": act.inputs}
+        labels: list[str] = []
+        firsts: list[tuple[dict, str, str]] = []
+        found_m = found_lab = None
+        for a in g["answer"]:
+            r = self.resolved[a["label"]]
+            sh = r["shapes"]
+            objs = sh[[x["shape"] for x in sh].index("effect") + 1:]
+            last = objs[-1] if objs else {}
+            d = last.get("detail") or {}
+            oi = (r.get("only if") or {}).get("exists") or []
+            if last.get("shape") == "arms" and set(d.get("one of", [])) == set(act.answers) and not r.get("cond"):
+                labels.append(f"{a['label']} (the answer is one of {', '.join(act.answers)}: its type)")
+            elif last.get("shape") == "member" and r.get("cond") and d.get("member") in act.answers:
+                firsts.append((r["cond"], d["member"], a["label"]))
+            elif last.get("shape") == "member" and d.get("member") in act.answers and not r.get("cond") and len(oi) == 2 \
+                    and oi[0].get("shape") == "lookup" and (oi[0].get("detail") or {}).get("record") == self.lx.record \
+                    and (oi[0]["detail"].get("filter") or {}) == {"state": d["member"]} and oi[1].get("shape") == "key" \
+                    and sorted((oi[1].get("detail") or {}).get("parts") or {}) == sorted(self.keys) \
+                    and all((v.get("detail") or {}).get("input") == self.key_inputs[k]
+                            for k, v in oi[1]["detail"]["parts"].items()):
+                if found_m:
+                    raise NoForm(a["label"], "two ONLY IF answers")
+                found_m, found_lab = d["member"], a["label"]
+            else:
+                raise NoForm(a["label"], "an answer of a state verdict in no form the lowering builds")
+        if not found_m:
+            raise NoForm(name, "a state verdict with no ONLY IF member")
+        other = next(x for x in act.answers if x != found_m)
+        labels.append(f"{found_lab} (answer: {found_m} where the lookup by key finds a {self.lx.record} standing in "
+                      f"{found_m}, Term {found_m}; {other} everywhere else, the other arm, Term {other})")
+        for f in g["frame"]:
+            r = self.resolved[f["label"]]
+            fsh = r["shapes"][[x["shape"] for x in r["shapes"]].index("effect")]["detail"]
+            if r.get("cond") or fsh.get("verb") != "write" or fsh.get("modal") != "MustNot":
+                raise NoForm(f["label"], "a frame of a state verdict other than MUST NOT write")
+            labels.append(f"{f['label']} (frame: the action writes nothing)")
+        out_t = f"{self.seam}.{camel(act.name)}Outcome"
+        fld = next(f for f, p in self.lx.fields.items() if p == self.lx.state_proj)
+        addressed = lower_camel(self.lx.record)
+
+        def out(m: str) -> dict:
+            return right(record(out_t, [("answer", {"literal": {"string": m}}), ("writes", {"list": []})]))
+        lk = "lookup" + camel(self.lx.record)
+        stands = prim("equality.equal", project(self.rec_t, lower_camel(self.lx.fields[fld]), V(addressed)),
+                      inject(self.state_t, found_m))
+        body = let([(lk, self.lookup_by_key())], prim("optionals.match", V(lk), out(other), lam(
+            addressed, V(self.rec_t), if_else(stands, out(found_m), out(other)))))
+        for c, m, lab in reversed(firsts):
+            body = if_else(self.cond(c, lab, env), out(m), body)
+            labels.insert(0, f"{lab} (answer: {m} where it holds, before the lookup)")
+        labels.append(f"answer: {' | '.join(act.answers)} ({act.name}'s signature block)")
+        params = [("rt", V(self.rt_t)), ("reads", V(self.read_t))] + [(lower_camel(i), self.input_type(i))
+                                                                      for i in act.inputs]
+        doc = f"{act.name} ({act.sig}): " + "; ".join(labels)
+        fn_def = term_def(f"{self.svc}.{lower_camel(act.sig)}", params, {"either": {"left": "unit", "right": V(out_t)}},
+                          body, doc)
+        return self.outcome_type(act) + [fn_def], labels, []
+
+    def lower_member_list(self, name: str) -> tuple[list[dict], list[str], list[dict]]:
+        """`answers favorites(item_reference, first_marked_instant)` (Favorite's List): every record standing in a member
+        and carrying the call's one input (Operation 16), each as the fields the answer names (Operation 17), in the
+        order a rule names (Operation 25); an empty list where an IF condition on the input holds (Operation 24), and,
+        by form, where no record the filter admits carries it (Operation 18)."""
+        act = self.lx.actions[name]
+        g = self.groups[name]
+        if g["guard"] or g["effect"] or g["bind"] or g["stopped"] or len(act.inputs) != 1 \
+                or act.inputs[0] not in self.lx.fields:
+            raise NoForm(name, "a member list with guards, effects, binds or stopped rules, or not one field's input")
+        inp = act.inputs[0]
+        mem, names = re.fullmatch(r"([a-z]+)\(([a-z_, ]+)\)", act.answers[0]).groups()
+        flds = [next(f for f, p in self.lx.fields.items() if p == x.strip()) for x in names.split(",")]
+        env: dict = {"lets": {}, "inputs": act.inputs}
+        labels: list[str] = []
+        firsts: list[tuple[dict, str]] = []
+        state = order = None
+        named: list[str] = []
+        empty_lab = None
+        for a in g["answer"]:
+            r = self.resolved[a["label"]]
+            sh = r["shapes"]
+            objs = sh[[x["shape"] for x in sh].index("effect") + 1:]
+            d = (objs[0].get("detail") or {}) if len(objs) == 1 else {}
+            lab = a["label"]
+            if len(objs) == 1 and objs[0]["shape"] == "lookup" and d.get("record") == self.lx.record \
+                    and d.get("quant") == "every" and not r.get("cond") \
+                    and set(d.get("filter") or {}) == {"state", "carrying"} \
+                    and (d["filter"]["carrying"].get("detail") or {}).get("input") == inp \
+                    and self.lx.members.get(d["filter"]["state"]) == self.lx.state:
+                state = d["filter"]["state"]
+                labels.append(f"{lab} (answer: every {self.lx.record} standing in {state} carrying the {inp} the call "
+                              "carries)")
+            elif objs and not r.get("cond") and all(o["shape"] == "field" and (o.get("detail") or {}).get("field") in flds
+                                                    for o in objs):
+                named += [o["detail"]["field"] for o in objs]
+                labels.append(f"{lab} (answer: each one's {' and '.join(o['detail']['field'] for o in objs)})")
+            elif len(objs) == 1 and objs[0]["shape"] == "order" and not r.get("cond") and d.get("ascending") \
+                    and all(f in self.lx.fields for f in d.get("by", [])):
+                order = ([{"field": f, "dir": "rising"} for f in d["by"]], lab)
+                labels.append(f"{lab} (answer: by {', then by '.join(d['by'])}, each rising; instants as instants)")
+            elif len(objs) == 1 and d.get("constant") == "empty" and r.get("cond"):
+                firsts.append((r["cond"], lab))
+            elif len(objs) == 1 and d.get("constant") == "empty" and not r.get("cond") and d.get("unmatched") == inp:
+                empty_lab = (lab, d.get("state"))
+            else:
+                raise NoForm(lab, "a rule of a member list in no form the lowering reads")
+        if not state or sorted(named) != sorted(flds) or not order:
+            raise NoForm(name, "a member list with no rule naming its records, each field it answers, or its order")
+        if empty_lab:
+            if empty_lab[1] != state:
+                raise NoForm(empty_lab[0], "an empty list where no record in another member carries the input")
+            labels.append(f"{empty_lab[0]} (answer: an empty list where no {state} {self.lx.record} carries the {inp}, "
+                          "by form: the filter answers none)")
+        for f in g["frame"]:
+            r = self.resolved[f["label"]]
+            fsh = r["shapes"][[x["shape"] for x in r["shapes"]].index("effect")]["detail"]
+            if r.get("cond") or fsh.get("verb") != "write" or fsh.get("modal") != "MustNot":
+                raise NoForm(f["label"], "a frame of a member list other than MUST NOT write")
+            labels.append(f"{f['label']} (frame: the read writes nothing)")
+        fld = next(f for f, p in self.lx.fields.items() if p == self.lx.state_proj)
+        t = "t"
+        scoped = prim("lists.filter", lam(t, V(self.rec_t), prim("logic.and", prim(
+            "equality.equal", project(self.rec_t, lower_camel(self.lx.fields[fld]), V(t)), inject(self.state_t, state)),
+            prim("equality.equal", project(self.rec_t, lower_camel(self.lx.fields[inp]), V(t)), V(lower_camel(inp))))),
+            project(self.read_t, lower_camel(self.lx.records), V("reads")))
+        item_t = f"{self.seam}.{camel(act.name)}{camel(mem)}"
+        answered = prim("lists.map", lam(t, V(self.rec_t), record(item_t, [
+            (lower_camel(self.lx.fields[f]), project(self.rec_t, lower_camel(self.lx.fields[f]), V(t))) for f in flds])),
+            self.sorted_by(order, scoped))
+        out_t = f"{self.seam}.{camel(act.name)}Outcome"
+        body = right(record(out_t, [("answer", answered), ("writes", {"list": []})]))
+        for c, lab in reversed(firsts):
+            body = if_else(self.cond(c, lab, env), right(record(out_t, [("answer", {"list": []}), ("writes", {"list": []})])),
+                           body)
+            labels.insert(0, f"{lab} (answer: an empty list where it holds, before the filter)")
+        labels.append(f"answer: {act.answers[0]} ({act.name}'s signature block)")
+        params = [("rt", V(self.rt_t)), ("reads", V(self.read_t))] + [(lower_camel(i), self.input_type(i))
+                                                                      for i in act.inputs]
+        doc = f"{act.name} ({act.sig}): " + "; ".join(labels)
+        fn_def = term_def(f"{self.svc}.{lower_camel(act.sig)}", params, {"either": {"left": "unit", "right": V(out_t)}},
+                          body, doc)
+        item = type_def(item_t, annotated({"record": [{"name": lower_camel(self.lx.fields[f]),
+                                                       "type": LT.field_type(self.lx, f)} for f in flds]},
+                                          f"Term value sets: {mem}, the {act.name} answer, each carrying {names}"))
+        return [item] + self.outcome_type(act) + [fn_def], labels, []
 
     # ---- a read of one record by its key: `answers found(<fields>) | none` -------------------------------------
     def lower_verdict(self, name: str) -> tuple[list[dict], list[str], list[dict]]:

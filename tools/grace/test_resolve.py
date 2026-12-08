@@ -687,7 +687,35 @@ def main() -> int:
     icode = [r for r in ires.values() if r["kind"] == "code"]
     check("Invitation resolves every code-bearing rule", [r["label"] for r in icode if r["verdict"] != "resolved"] == [],
           [(r["label"], r.get("phrase")) for r in icode if r["verdict"] != "resolved"])
-    n_tests = 184
+    # Favorite (unit `proof: generated checks for Favorite`): the key a Term names as two fields (Term pair), `for the
+    # pair` as that key, a record carrying the call's two inputs (Operation 3), an order by two fields (Operation 25),
+    # and the empty lists of a list of the action's own member (Operation 18, 24)
+    fpage = ROOT / "library" / "atoms" / "favorite.idd"
+    flx = R.build_lexicon(fpage)
+    check("a key a Term names as two fields: Term pair's person reference and item reference",
+          (flx.key_term, flx.keys) == ("pair", ["person reference", "item reference"]) and "pair" not in flx.fields,
+          (flx.key_term, flx.keys))
+    fres = {r["label"]: r for r in R.run(fpage, json.loads(subprocess.run(
+        [sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(fpage)],
+        capture_output=True, text=True, check=True).stdout))}
+    check("record EXACTLY ONE <record> carrying the <a> AND the <b> of the call: one new record, the call's two inputs",
+          [(x["shape"], (x.get("detail") or {}).get("input")) for x in fres["Operation 3"]["shapes"][-3:]]
+          == [("lookup", None), ("input", "person reference"), ("input", "item reference")]
+          and sorted(fres["Operation 3"]["cond"]["exists"][1]["detail"]["parts"]) == ["item reference", "person reference"],
+          fres["Operation 3"])
+    check("<records> by <instant>, earliest first, then by <field>",
+          fres["Operation 25"]["shapes"][-1]["detail"] == {"record": "favorite", "by": ["first marked instant",
+                                                                                     "item reference"], "ascending": True},
+          fres["Operation 25"])
+    check("an empty list, and one for a <input> no <member> <record> carries",
+          fres["Operation 24"]["shapes"][-1]["detail"] == {"constant": "empty"}
+          and fres["Operation 18"]["shapes"][-1]["detail"] == {"constant": "empty", "unmatched": "person reference",
+                                                                "state": "marked"},
+          (fres["Operation 18"], fres["Operation 24"]))
+    fcode = [r for r in fres.values() if r["kind"] == "code"]
+    check("Favorite resolves every code-bearing rule", [r["label"] for r in fcode if r["verdict"] != "resolved"] == [],
+          [(r["label"], r.get("phrase")) for r in fcode if r["verdict"] != "resolved"])
+    n_tests = 189
     print(f"test_resolve: {n_tests - len(problems)} of {n_tests} pass")
     for p in problems:
         print("  " + p)

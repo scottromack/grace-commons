@@ -33,7 +33,11 @@ member that share no field); and Invitation, the twelfth (unit `proof: generated
 computes from the call's token, a refusal carrying the status it names, a set Term of members, the window a Term reads,
 the expiry bound with its default, a fresh key and a field never stored the seam allocates, an answer arm of an input and
 a field, a journal record carrying the action and the record, a change over a set's frames, and the matching records
-answered with a derived status, their order and a field each carries).
+answered with a derived status, their order and a field each carries); and Favorite, the thirteenth (unit `proof:
+generated checks for Favorite`: a key a Term names as two fields, the branch where the lookup by key finds none, a frame
+on the record it would find left out there, an answer one of two arms and one ONLY IF a record of a member EXISTS for
+the key, a list of the action's own member with its fields, its empty lists and its order by two fields, and two records
+that share no key).
 
     python3 tools/grace/test_rocq_statements.py
 """
@@ -942,6 +946,63 @@ def main() -> int:
            ip_.module(ians, RS.ANSWER) == (iproof / "invitation_answer_statements.v").read_text(),
            ip_.module(inots, RS.FRAME) == (iproof / "invitation_frame_statements.v").read_text(),
            imod == (iproof / "invitation_invariant_statements.v").read_text()) == (True,) * 5, "differs")
+
+    # Favorite, the thirteenth (unit `proof: generated checks for Favorite`): the key Term pair names, [Mark]'s branch
+    # where no favorite carries it (Operation 3 to 5) with Operation 7 left out, [Unmark]'s frame there (Operation 11),
+    # [Look Up]'s arms and its ONLY IF (Operation 13, 14), [List]'s member list (Operation 16 to 18, 24, 25) and
+    # Invariant 1.1 over the key's two fields
+    fpage = ROOT / "library" / "atoms" / "favorite.idd"
+    fproof = ROOT / "demos" / "todo" / "favorite" / "proof"
+    fp_ = RS.Printer(fpage, pretest(fpage), fproof / "printed")
+    fst, fun_ = fp_.run()
+    feff, feff_un = fp_.run_effects()
+    fans, fans_un = fp_.run_form(fp_.answers, fp_.answer_statement)
+    fnots, fnots_un = fp_.run_form(fp_.nots, fp_.frame_statement)
+    finv = RS.Invariants(fp_)
+    fkept, fkept_un = finv.run({n for s in fans for n in s.owed})
+    ftext = {s.name: s.text for s in fst + feff + fans + fnots}
+    check("Favorite: 8 refusals, 5 effects, 11 answers, 5 frames, 2 invariants kept",
+          (len(fst), len(feff), len(fans), len(fnots), len(fkept)) == (8, 5, 11, 5, 2)
+          and not (fun_ or feff_un or fans_un or fnots_un),
+          (len(fst), len(feff), len(fans), len(fnots), len(fkept), fun_ + feff_un + fans_un + fnots_un))
+    nofav = ("~ (exists o : grace.favorite.Favorite, In o (grace.favorite_seam.read_favorites reads) /\\ "
+             "grace.favorite.favorite_personReference o = personReference /\\ grace.favorite.favorite_itemReference o = "
+             "itemReference) ->")
+    check("Favorite: [Mark] where no favorite carries the pair, Operation 7 left out; [Unmark] writes nothing there",
+          nofav in ftext["operation_3"] and "Operation 7" not in ftext["operation_3"]
+          and "grace.favorite.favorite_personReference w = personReference /\\ grace.favorite.favorite_itemReference w = "
+              "itemReference)." in ftext["operation_3"]
+          and "grace.favorite.favorite_firstMarkedInstant w = grace.favorite_seam.read_now reads)." in ftext["operation_4"]
+          and nofav in ftext["operation_11"] and "grace.favorite_seam.unmarkOutcome_writes out = nil" in ftext["operation_11"],
+          ftext["operation_3"])
+    check("Favorite: [Look Up] answers one of its arms, and marked only where a marked favorite carries the pair",
+          '(grace.favorite_seam.lookUpOutcome_answer out = "marked"%string \\/ grace.favorite_seam.lookUpOutcome_answer '
+          'out = "unmarked"%string).' in ftext["operation_13"]
+          and "-> (exists o : grace.favorite.Favorite, In o (grace.favorite_seam.read_favorites reads) /\\ "
+              "grace.favorite.favorite_personReference o = personReference /\\ grace.favorite.favorite_itemReference o = "
+              "itemReference /\\ grace.favorite.favorite_status o = (grace.favorite.FavoriteState_Marked tt)))."
+              in ftext["operation_14"], ftext["operation_14"])
+    check("Favorite: [List]'s marked favorites both ways, their fields, empty lists and order",
+          "exists a : grace.favorite_seam.ListFavorites, In a (grace.favorite_seam.listOutcome_answer out) /\\ "
+          "grace.favorite_seam.listFavorites_itemReference a = grace.favorite.favorite_itemReference t" in ftext["operation_16"]
+          and "(forall a : grace.favorite_seam.ListFavorites, In a (grace.favorite_seam.listOutcome_answer out) -> exists t"
+              in ftext["operation_16"] and "not Operation 24" in ftext["operation_16"]
+          and "(grace.favorite_seam.listOutcome_answer out) = nil." in ftext["operation_18"]
+          and "(grace.favorite_seam.listOutcome_answer out) = nil." in ftext["operation_24"]
+          and "hydra.core.lib.ordering.lt (grace.favorite_seam.listFavorites_itemReference b) "
+              "(grace.favorite_seam.listFavorites_itemReference a) = false))." in ftext["operation_25"],
+          ftext["operation_16"][-700:])
+    fmod = finv.module(fkept)
+    check("Favorite: Invariant 1.1, no two records of one pair, kept by [Mark] and [Unmark]",
+          "grace.favorite.favorite_personReference a = grace.favorite.favorite_personReference b -> "
+          "grace.favorite.favorite_itemReference a = grace.favorite.favorite_itemReference b -> a = b." in fmod
+          and "Definition invariant_1_1_kept_by_unmark" in fmod, fmod[:800])
+    check("Favorite: the proof folder's five modules print again",
+          (fp_.module(fst) == (fproof / "favorite_statements.v").read_text(),
+           fp_.module(feff, RS.EFFECT) == (fproof / "favorite_effect_statements.v").read_text(),
+           fp_.module(fans, RS.ANSWER) == (fproof / "favorite_answer_statements.v").read_text(),
+           fp_.module(fnots, RS.FRAME) == (fproof / "favorite_frame_statements.v").read_text(),
+           fmod == (fproof / "favorite_invariant_statements.v").read_text()) == (True,) * 5, "differs")
 
     print(f"{len(problems)} problem(s)")
     for p in problems:

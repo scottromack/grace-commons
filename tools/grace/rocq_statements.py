@@ -776,6 +776,17 @@ class Printer:
                 pos = self.matches(d, env)
                 return (f"~ ({pos})", pos) if d.get("negated") else (pos, f"~ ({pos})")
             raise Unstated(f"no statement form for the predicate {p.get('text')!r}")
+        if (kx := self.key_parts_exists(c)):
+            # (unit `proof: generated checks for Favorite`)
+            o = "o"
+            for k in self.lx.keys:
+                if not self.has_kp(k, env):
+                    raise Unstated(f"the printed function takes no parameter {self.kp(k)}")
+            parts = [f"In {o} ({self.records()})"] + [f"{self.fld(k, o)} = {self.kp(k)}" for k in self.lx.keys]
+            if kx[1]:
+                parts.append(f"{self.fld(self.lx.state, o)} = ({self.member({'member': kx[1], 'of': self.lx.state})})")
+            pos = f"(exists {o} : {self.rec_t}, " + " /\\ ".join(parts) + ")"
+            return (f"~ {pos}", pos) if kx[0] else (pos, f"~ {pos}")
         if self.class_exists(c):
             # (unit `proof: generated checks for Credential`)
             return self.class_clause(c, env)
@@ -1206,6 +1217,16 @@ class Printer:
                 if not self.has_kp(k, env):
                     raise Unstated(f"the printed function takes no parameter {self.kp(k)}")
             return True
+        parts = kd.get("parts") or {}
+        if self.lx.key_term and rec and rec["text"] == f"no {self.lx.record}" and (key or {}).get("shape") == "key" \
+                and sorted(parts) == sorted(self.lx.keys) \
+                and all((v.get("detail") or {}).get("input") == k for k, v in parts.items()):
+            # `no favorite EXISTS for the pair` (Favorite Operation 3 to 5, 11; Term pair names the key's two fields):
+            # the call carries every part of the key (unit `proof: generated checks for Favorite`)
+            for k in self.lx.keys:
+                if not self.has_kp(k, env):
+                    raise Unstated(f"the printed function takes no parameter {self.kp(k)}")
+            return True
         if self.class_exists(c):
             return False     # no record of a class (Credential's), the clause's own form
         if self.state_exists(c):
@@ -1216,6 +1237,25 @@ class Printer:
         if not self.has_kp(self.key, env):
             raise Unstated(f"the printed function takes no parameter {self.kp(self.key)}")
         return True
+
+    def key_parts_exists(self, c: dict) -> tuple[bool, str | None] | None:
+        """`no favorite EXISTS for the pair`, `a marked favorite EXISTS for the pair` (Favorite Operation 3 to 5, 11, 14;
+        Term pair names the key's two fields, resolve's key_term): a record the read holds carrying every part of the
+        key the call carries, standing in the member where one is named. Answers (negated, member) or None (unit
+        `proof: generated checks for Favorite`)."""
+        ex = c.get("exists") or []
+        if not self.lx.key_term or len(ex) != 2 or ex[1].get("shape") != "key":
+            return None
+        parts = (ex[1].get("detail") or {}).get("parts") or {}
+        if sorted(parts) != sorted(self.lx.keys) or any((v.get("detail") or {}).get("input") != k for k, v in parts.items()):
+            return None
+        rd = ex[0].get("detail") or {}
+        if ex[0].get("text") == f"no {self.lx.record}":
+            return True, None
+        if ex[0].get("shape") == "lookup" and rd.get("record") == self.lx.record and not rd.get("quant") \
+                and set(rd.get("filter") or {}) == {"state"} and self.lx.members.get(rd["filter"]["state"]) == self.lx.state:
+            return False, rd["filter"]["state"]
+        return None
 
     def optional(self, phrase: str) -> bool:
         """A field the printed record holds as an option."""
@@ -2113,6 +2153,10 @@ class Printer:
         refused: no equation unfolds `hydra_fix`, and Rocq proves False from it (`hydra_fix (fun x : False => x)`),
         so nothing may rest on it."""
         fn = lower_camel(act.name)
+        if f"{self.svc}.{fn}" not in self.pr.names and f"{self.svc}.{fn}_" in self.pr.names and fn == "list":
+            # Favorite's [List]: Hydra's coder prints `list_`, `list` being Rocq's own (unit `proof: generated checks
+            # for Favorite`)
+            fn += "_"
         self.pr.need(f"{self.svc}.{fn}")
         t = self.pr.text[f"{self.atom}_service"]
         m = re.search(rf"^Definition {re.escape(fn)} :.*?:=\s*(\w+)\.$", t, re.M | re.S)
@@ -2228,6 +2272,10 @@ class Printer:
         for fr in self.frames if frames else []:
             if act.name not in [a.name for a in fr["acts"]]:
                 continue
+            if env.get("absent") and '"which": "addressed"' in json.dumps(fr["cond"]):
+                # a frame on the record the lookup by key finds, where it finds none (Favorite Operation 7 beside 3 to
+                # 5): no record for it to speak of (unit `proof: generated checks for Favorite`)
+                continue
             cs = [self.clause(c, env) for c in self.conjuncts(fr["cond"])]
             neg = cs[0][1] if len(cs) == 1 else "~ (" + " /\\ ".join(p for p, _ in cs) + ")"
             hyps.append((f"not {fr['label']}: {self.cond_text(fr)}", neg))
@@ -2261,6 +2309,11 @@ class Printer:
         env: dict = {"params": set(names), "types": dict(params)}
         out_t = self.pr.need(f"{self.seam}.{camel(act.name)}Outcome")
         ws = f"{self.pr.need(f'{self.seam}.{lower_camel(act.name)}Outcome_writes')} out"
+        if er["cond"] and (self.key_parts_exists(er["cond"]) or (None,))[0]:
+            # `IF no favorite EXISTS for the pair THEN [Mark] MUST ...` (Favorite Operation 3 to 5): the branch where the
+            # lookup by key finds none, so no frame on the record it would find speaks (unit `proof: generated checks
+            # for Favorite`)
+            env["absent"] = True
         hyps, bound = self.admitted(act, env)
         sh = er["shapes"]
         i = [x["shape"] for x in sh].index("effect")
@@ -2276,7 +2329,7 @@ class Printer:
             # generated checks for Assignment`)
             pass
         elif er["cond"]:
-            if "exists" in er["cond"] and not self.state_exists(er["cond"]):
+            if "exists" in er["cond"] and not self.state_exists(er["cond"]) and not self.key_parts_exists(er["cond"]):
                 raise Unstated("an EXISTS condition on an effect")
             for k, c in enumerate(self.conjuncts(er["cond"])):
                 own.append((f"{er['label']}: {self.cond_text(er)}" if k == 0 else "", self.clause(c, env)[0]))
@@ -2483,6 +2536,18 @@ class Printer:
                 concl = [f"{self.count('record', ws)} = 1",
                          every(" /\\ ".join(f"{self.fld(f, w)} = {p_}" for f, p_ in fs))]
                 what = f"the call writes exactly one {self.lx.record}, carrying the {sd['term']} it is given"
+                base = None
+            elif self.lx.key_term and objs[0]["shape"] == "lookup" and (objs[0].get("detail") or {}).get("new") \
+                    and len(objs) > 2 and all(o["shape"] == "input" and (o.get("detail") or {}).get("input") in self.lx.fields
+                                              for o in objs[1:]):
+                # `record EXACTLY ONE favorite carrying the person reference AND the item reference of the call` (Favorite
+                # Operation 3): one record, carrying each input in the field of its name (unit `proof: generated checks
+                # for Favorite`)
+                fs = [o["detail"]["input"] for o in objs[1:]]
+                concl = [f"{self.count('record', ws)} = 1",
+                         every(" /\\ ".join(f"{self.fld(f, w)} = {self.wrap(self.fld(f, w), self.value(o, env))}"
+                                             for f, o in zip(fs, objs[1:])))]
+                what = f"the call writes exactly one {self.lx.record}, carrying the {' and the '.join(fs)} it is given"
                 base = None
             elif src["shape"] == "lookup" and sd.get("in all"):
                 raise Unstated(f"{src.get('text')!r}: a count over the calls together, a rule over time")
@@ -2971,6 +3036,12 @@ class Printer:
                                  ("", f"{self.fld(cf, 'o')} = {self.value(cv, env)}")]
             concl = [f"{acc} out = ({ctor} o)"]
             what = f"the call answers {ctor.rsplit('_', 1)[1].lower()}, carrying that {self.lx.record}"
+        elif len(objs) == 1 and objs[0]["shape"] == "arms" and self.lx.key_term and atype == "string" \
+                and sorted((objs[0].get("detail") or {}).get("one of") or []) == sorted(act.answers) and not c0:
+            # `[Look Up] MUST answer EXACTLY ONE OF marked, unmarked` (Favorite Operation 13): the printed answer is a
+            # string, so the rule says it is one of the arms (unit `proof: generated checks for Favorite`)
+            concl = ["(" + " \\/ ".join(f'{acc} out = "{x}"%string' for x in objs[0]["detail"]["one of"]) + ")"]
+            what = f"the call answers one of {', '.join(objs[0]['detail']['one of'])}"
         else:
             raise Unstated(f"an answer of {', '.join(o.get('text', '') for o in objs)!r}")
         if env.get("reads_addressed") and not bound and not env.get("any_bound") and not self.guards_of(act) \
@@ -2987,7 +3058,12 @@ class Printer:
         # Before, both were printed as an answer to every call, true of no code that answers two ways (unit `proof:
         # generated checks for Permissions`)
         wd = (objs[-1].get("detail") or {}).get("where") or {} if objs else {}
-        if er.get("only if"):
+        if er.get("only if") and (kx := self.key_parts_exists(er["only if"])) and not kx[0]:
+            # `[Look Up] MUST answer marked ONLY IF a marked favorite EXISTS for the pair` (Favorite Operation 14): where
+            # the call answers it, the read holds such a record (unit `proof: generated checks for Favorite`)
+            concl = [f"({' /\\ '.join(concl)} -> {self.clause(er['only if'], env)[0]})"]
+            what += f", only where a {kx[1]} {self.lx.record} carrying the {self.lx.key_term} the call carries stands"
+        elif er.get("only if"):
             pc = er["only if"]
             if "pred" not in pc and "cmp" not in pc:
                 raise Unstated("an ONLY IF condition other than one predicate or comparison")
@@ -3072,6 +3148,8 @@ class Printer:
         atype = self.pr.field_type.get(acc, "")
         if atype == "(list) (string)" and self.key:
             return self.key_list_answer(er, act, fn, params, env, hyps, acc)
+        if (vt := self.member_list(act)):
+            return self.member_list_answer(er, act, fn, params, env, hyps, acc, vt)
         if (vt := self.view_list(act)):
             return self.view_list_answer(er, act, fn, params, env, hyps, acc, vt)
         if (vt := self.matching_list(act)):
@@ -3214,6 +3292,100 @@ class Printer:
                 f"{lower_camel(self.lx.record)}{camel(act.inputs[0])}Matches" not in self.pr.names:
             return None
         return m.group(1)
+
+    def member_list(self, act: R.Action) -> str | None:
+        """The seam's own record an action answers a list of, where the signature answers a member of its own answer
+        carrying fields (`answers favorites(item_reference, first_marked_instant)`, Favorite's [List]; Term value sets:
+        the List answer), as lower_actions.py builds it: its type, or None (unit `proof: generated checks for
+        Favorite`)."""
+        t = self.pr.field_type.get(f"{self.seam}.{lower_camel(act.name)}Outcome_answer", "")
+        m = re.fullmatch(rf"\(list\) \(({re.escape(self.seam)}\.\w+)\)", t)
+        a = re.fullmatch(r"([a-z]+)\(([a-z_, ]+)\)", act.answers[0]) if len(act.answers) == 1 else None
+        if not m or not a or not self.lx.key_term \
+                or self.lx.members.get(a.group(1)) != f"{act.name} answer" \
+                or m.group(1) != f"{self.seam}.{camel(act.name)}{camel(a.group(1))}":
+            return None
+        return m.group(1)
+
+    def member_list_answer(self, er: dict, act: R.Action, fn: str, params, env: dict, hyps, acc: str, vt: str) -> Statement:
+        """`[List] MUST answer EVERY marked favorite carrying the person reference` (Favorite Operation 16): the records
+        the read holds in the member carrying the call's input, both ways, each by the fields the answer carries;
+        `... a favorite's item reference AND first marked instant` (17): each answered one carries those fields of one
+        the read holds; `... an empty list for a person reference no marked favorite carries` (18) and `IF <the input
+        is malformed, blank or over the cap> THEN ... an empty list` (24): nil; `... by first marked instant, earliest
+        first, then by item reference` (25): no record answered before one earlier by the two, the instant in the
+        runtime's instant keys and the string by Hydra's lt (Execution Contract Logic confinement 10). A rule other than
+        24 is stated where 24's condition does not hold, as lower_actions.py splits the call there (unit `proof:
+        generated checks for Favorite`)."""
+        sh = er["shapes"]
+        objs = sh[[x["shape"] for x in sh].index("effect") + 1:]
+        short = vt.split(".")[-1]
+        m = re.search(rf"^Record {short} : Type := \w+ \{{\n(.*?)^\}}\.", self.pr.text[f"{self.atom}_seam"], re.M | re.S)
+        if not m:
+            raise Unstated(f"the printed modules define no record {short}")
+        pre = short[:1].lower() + short[1:] + "_"
+        by_code = {lower_camel(c): f for f, c in self.lx.fields.items()}
+        pairs = []
+        for x in re.findall(r"^(\w+) :", m.group(1), re.M):
+            f = by_code.get(x[len(pre):])
+            if not f:
+                raise Unstated(f"{x}: no field of the {self.lx.record}")
+            pairs.append((f"{self.seam}.{x}", f))
+        ans = f"({acc} out)"
+        own = list(hyps)
+        if not er["cond"]:
+            for other in self.answers:
+                o1 = next((x for x in other["shapes"][[y["shape"] for y in other["shapes"]].index("effect") + 1:]), {})
+                if act.name in [a.name for a in other["acts"]] and other["cond"] and "or" in other["cond"] \
+                        and (o1.get("detail") or {}).get("constant") == "empty":
+                    own += [(f"not {other['label']}: {self.cond_text(other)}" if k == 0 else "", self.clause(c, env)[1])
+                            for k, c in enumerate(self.or_arms(other["cond"], env))]
+        od = (objs[0].get("detail") or {}) if len(objs) == 1 else {}
+        same = lambda a, t: " /\\ ".join(f"{x} {a} = {self.fld(f, t)}" for x, f in pairs)
+        if er["cond"] and "or" in er["cond"] and od.get("constant") == "empty":
+            own.append((f"{er['label']}: {self.cond_text(er)}",
+                        " \\/ ".join(f"({self.clause(c, env)[0]})" for c in self.or_arms(er["cond"], env))))
+            concl, what = [f"{ans} = nil"], "the call answers an empty list"
+        elif er["cond"]:
+            raise Unstated(f"an answer of {self.lx.records} under {self.cond_text(er)!r}")
+        elif objs and objs[0]["shape"] == "lookup" and od.get("quant") == "every" and set(od.get("filter") or {}) == {"state", "carrying"} \
+                and self.lx.members.get(od["filter"]["state"]) == self.lx.state \
+                and (cf := (od["filter"]["carrying"].get("detail") or {}).get("input")) in self.lx.fields:
+            st = od["filter"]["state"]
+            p_ = (f"{self.fld(self.lx.state, 't')} = ({self.member({'member': st, 'of': self.lx.state})}) /\\ "
+                  f"{self.fld(cf, 't')} = {self.value(od['filter']['carrying'], env)}")
+            concl = [f"(forall t : {self.rec_t}, In t ({self.records()}) -> {p_} -> exists a : {vt}, In a {ans} /\\ {same('a', 't')})",
+                     f"(forall a : {vt}, In a {ans} -> exists t : {self.rec_t}, In t ({self.records()}) /\\ {p_} /\\ {same('a', 't')})"]
+            what = (f"the {self.lx.records} answered are those the read holds in {st} carrying the {cf} the call carries, "
+                    f"every one, each by its {' and '.join(f for _, f in pairs)}")
+        elif objs and all(o["shape"] == "field" and (o.get("detail") or {}).get("field") in [f for _, f in pairs] for o in objs) \
+                and len(objs) == len(pairs):
+            concl = [f"(forall a : {vt}, In a {ans} -> exists t : {self.rec_t}, In t ({self.records()}) /\\ {same('a', 't')})"]
+            what = f"every {self.lx.record} the call answers carries the {' and the '.join(f for _, f in pairs)} of one the read holds"
+        elif od.get("constant") == "empty" and od.get("unmatched") and od.get("state") in self.lx.members:
+            u, st = od["unmatched"], od["state"]
+            if lower_camel(u) not in env["params"] or u not in self.lx.fields:
+                raise Unstated(f"the printed function takes no parameter {lower_camel(u)}")
+            own.append((f"{er['label']}: no {st} {self.lx.record} the read holds carries the {u} the call carries",
+                        f"~ (exists t : {self.rec_t}, In t ({self.records()}) /\\ "
+                        f"{self.fld(self.lx.state, 't')} = ({self.member({'member': st, 'of': self.lx.state})}) /\\ "
+                        f"{self.fld(u, 't')} = {lower_camel(u)})"))
+            concl, what = [f"{ans} = nil"], "the call answers an empty list"
+        elif objs and objs[0]["shape"] == "order" and od.get("ascending") and len(od.get("by") or []) == 2 \
+                and all(any(f == b for _, f in pairs) for b in od["by"]) and "instant" in od["by"][0] \
+                and "instant" not in od["by"][1]:
+            ia = next(a for a, f in pairs if f == od["by"][0])
+            ka = next(a for a, f in pairs if f == od["by"][1])
+            key = self.rt("instantKey")
+            ia_, ib_ = f"({key} rt ({ia} a))", f"({key} rt ({ia} b))"
+            concl = [f"(forall (before rest : list {vt}) (a : {vt}), {ans} = before ++ a :: rest -> forall b : {vt}, "
+                     f"In b rest -> hydra.core.lib.ordering.lt {ib_} {ia_} = false /\\ "
+                     f"({ia_} = {ib_} -> hydra.core.lib.ordering.lt ({ka} b) ({ka} a) = false))"]
+            what = (f"no {self.lx.record} answered comes before one with an earlier {od['by'][0]}, or with the same and "
+                    f"an {od['by'][1]} before its own")
+        else:
+            raise Unstated(f"an answer of {', '.join(o.get('text', '') for o in objs)!r}")
+        return self.emit(er, act, fn, params, False, own, concl, what, "admitted", env=env)
 
     def matching_list(self, act: R.Action) -> str | None:
         """The seam's own record an action answers a list of, where the signature answers `the matching <records>`, a
@@ -4127,6 +4299,11 @@ class Invariants:
                     raise Unstated(f"a condition {c!r} the instant form does not read")
                 conds.append(cm.group(1))
             return self.instants(lab, text, conds, m.group(2), m.group(3))
+        if lx.key_term and text == f"Two {lx.records} MUST NOT share a {lx.key_term}." \
+                and len(lx.keys) > 1:
+            # `Two favorites MUST NOT share a pair` (Favorite Invariant 1.1; Term pair names the key's two fields): no two
+            # records of the read carry every part of one key (unit `proof: generated checks for Favorite`)
+            return self.unique(lab, text, lx.keys[-1], lx.keys[:-1])
         # the reason the form gives, for a rule this form does not take
         if re.search(r"MUST NOT change|between two versions|MUST remain|MUST NOT remove", text):
             raise Unstated("a rule between two versions of the records (a transition), not about one read")

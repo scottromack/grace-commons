@@ -32,6 +32,9 @@ twelve twins. It reads Invitation's page (unit `proof: generated checks for Invi
 write resolves at most once to a stored terminal, and states its thirty-four rules over time with [Initiate], [Accept],
 [Decline], [Revoke] and [Revoke List Invitations] as steps, the window read off one clock, the never-stored expired among
 the status's values, and a plant, from Invitation's own table, for each of the twelve twins the time model can carry.
+It reads Favorite's page (unit `proof: generated checks for Favorite`), whose favorite a person marks and lets go by the
+pair the call names, and states its eleven rules over time with [Mark] and [Unmark] as steps, the first marked instant
+read off one clock, and a plant, from Favorite's own table, for each of the eight twins the time model can carry.
 Running the models is Alloy's
 (demos/todo/task/proof/alloy-time/REPORT.md; for List and Event Log, run-alloy-time.sh in each one's
 demos/todo/<atom>/proof/checks, and each unit's commit);
@@ -783,6 +786,56 @@ class InvitationTimeModel(unittest.TestCase):
             AT.Printer(INVITATION).build("old-left-active", 6, 3)
         with self.assertRaises(SystemExit):
             AT.Printer(ASSIGNMENT).build("token-folded", 6, 3)
+
+
+FAVORITE = ROOT / "library/atoms/favorite.idd"
+
+
+class FavoriteTimeModel(unittest.TestCase):
+    """Added by `proof: generated checks for Favorite`: build_toggle, a record marked and let go by the pair a Term names
+    as two of its fields, each step printed by branch, and a plant table of the page's own."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.p = AT.Printer(FAVORITE)
+        cls.model = cls.p.build(None, 6, 3)
+        cls.against = plants_of(FAVORITE)
+        cls.plants = {plant: AT.Printer(FAVORITE).build(plant, 6, 3) for plant in cls.against}
+
+    def test_states_every_rule_over_time_it_has_a_form_for(self):
+        stated = [s.split(":")[0] for s in self.p.report["stated"]]
+        self.assertEqual(stated, ["Identity 2", "Identity 3", "Identity 4", "Identity 5", "State 1", "State 2", "State 3",
+                                  "Invariant 1.1", "Invariant 2.1", "Invariant 2.2", "Invariant 2.3"])
+        self.assertEqual(self.p.report["unstated"], [])
+
+    def test_the_steps(self):
+        self.assertIn("one sig Marked, Unmarked extends Status {}", self.model)
+        self.assertIn("((no p: Favorites | p.person_reference = Call.person_reference and p.item_reference = "
+                      "Call.item_reference) implies", self.model)
+        self.assertIn("r.first_marked_instant' = Clock.now and\n        r.status' = Marked and", self.model)
+        self.assertIn("(((p.status = Unmarked and\n          p.status' = Marked and", self.model)
+        self.assertIn("(((p.status = Marked and\n          p.status' = Unmarked and", self.model)
+        self.assertIn("assert Invariant11 { always all a, b: Favorites | a != b implies not (a.person_reference = "
+                      "b.person_reference and a.item_reference = b.item_reference) }", self.model)
+        self.assertNotIn("pred look_up", self.model)
+        self.assertNotIn("pred list", self.model)
+        self.assertNotIn("Allocated", self.model)
+
+    def test_each_plant_breaks_its_rule(self):
+        self.assertEqual(len(self.against), 8)
+        for plant, rule in self.against.items():
+            m = self.plants[plant]
+            self.assertIn(f"PLANTED FAULT: {plant} (against {rule}", m)
+            self.assertNotEqual(m.split("\n", 5)[5], self.model.split("\n", 4)[4], plant)
+        self.assertIn("Fold.item_reference[Call.item_reference]", self.plants["mark-normalizes-item"])
+        self.assertIn("p.status' = p.status + Unmarked", self.plants["unmark-adds-status"])
+        self.assertIn("Favorites' = Favorites - p", self.plants["unmark-removes"])
+
+    def test_the_plant_table_is_the_pages_own(self):
+        with self.assertRaises(SystemExit):
+            AT.Printer(FAVORITE).build("token-folded", 6, 3)
+        with self.assertRaises(SystemExit):
+            AT.Printer(INVITATION).build("unmark-removes", 6, 3)
 
 
 if __name__ == "__main__":

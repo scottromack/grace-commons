@@ -157,6 +157,7 @@ class Lexicon:
     state_proj: str = "state"       # the state field's projection: state, or status
     field_sets: set[str] = field(default_factory=set)           # value sets whose members are the record's fields
     state_adjs: dict[str, list[str]] = field(default_factory=dict)  # `terminal` -> the states whose entry says so
+    key_term: str = ""              # a Term naming the key's two fields (Favorite's pair), where the key is that Term
 
 
 def never_stored(lx: "Lexicon", f: str) -> bool:
@@ -288,6 +289,13 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
         lx.keys = lx.key.split(" and ") if " and " in lx.key else [lx.key]
         # (Deletion Record Identity 1: `by the destroyed pattern and the destroyed id`, each part with its article)
         lx.keys = [re.sub(r"^the ", "", k) for k in lx.keys]
+        # a key a Term of the page names as two fields the record carries (Favorite Identity 1: `a favorite by the
+        # favorite's pair`, Term pair: `the person reference and the item reference a favorite carries, or a call
+        # names`): the key is those two fields, and no field of its own (unit `proof: generated checks for Favorite`)
+        if len(lx.keys) == 1 and (mp := re.match(rf"the ([a-z ]+?) and the ([a-z ]+?) an? {re.escape(lx.record)} "
+                                                 rf"carries\b", lx.terms.get(lx.keys[0], ""))) \
+                and all(x in lx.fields for x in mp.groups()):
+            lx.key_term, lx.keys = lx.keys[0], list(mp.groups())
         lx.key = " and ".join(lx.keys)
         for k in lx.keys:
             lx.fields.setdefault(k, k.replace(" ", "_"))
@@ -547,6 +555,11 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
         names = [" ".join(x) for x in sides]
         if sorted(names) == sorted(lx.keys) and all(n in inputs for n in names):
             return Res("key", phrase, {"parts": {n: {"shape": "input", "text": n, "detail": {"input": n}} for n in names}})
+    if len(lx.keys) > 1 and core == [lx.key_term] and all(n in inputs for n in lx.keys):
+        # `for the pair` (Favorite Operation 3 to 5, 11, 14; Term pair names the key's two fields): the key's parts,
+        # each the input of its name, as one key (unit `proof: generated checks for Favorite`)
+        return Res("key", phrase, {"parts": {n: {"shape": "input", "text": n, "detail": {"input": n}}
+                                             for n in lx.keys}})
     # `the actor id as the profile's owner` (Profile Operation 4, 6, 10): a value read as a field of the record under
     # the field's own name, the Term the value fills naming the field (Term owner: `the actor id of the person the
     # profile belongs to`); the value resolves as itself and carries the field it stands for
@@ -754,6 +767,12 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     if (m := re.fullmatch(rf"{re.escape(lx.records)} in ([a-z ]+?) order , earliest first , then by ([a-z ]+?) ascending", s)) \
             and m.group(1) in lx.fields and m.group(2) in lx.fields:
         return Res("order", phrase, {"record": lx.record, "by": [m.group(1), m.group(2)], "ascending": True})
+    # `favorites by first marked instant , earliest first , then by item reference` (Favorite Operation 25, citing
+    # Execution Contract Logic confinement 10 for the string's order): the records the action answers, by the two fields
+    # the page names, each rising (unit `proof: generated checks for Favorite`)
+    if lx.key_term and (m := re.fullmatch(rf"{re.escape(lx.records)} by ([a-z ]+?) , earliest first , then by "
+                                          rf"([a-z ]+?)", s)) and m.group(1) in lx.fields and m.group(2) in lx.fields:
+        return Res("order", phrase, {"record": lx.record, "by": [m.group(1), m.group(2)], "ascending": True})
     # `the token digest of the call` (Invitation Operation 15): a Term the page says is computed at the seam (Term token
     # digest: `the digest of an invitation token, computed at the seam`), of the token the call carries: a value the
     # seam supplies for the call (Execution Contract Logic confinement 8)
@@ -774,6 +793,19 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     if s == "empty list" and acts and all(re.match(r"the \[[^\]]+\] values of every\b", lx.terms.get(a.answers[0], ""))
                                           for a in acts if a.answers):
         return Res("constant", phrase, {"constant": "empty"})
+    # `an empty list` (Favorite Operation 24): the empty answer of an action answering a list of its own answer's
+    # member, carrying fields (`answers favorites(item_reference, first_marked_instant)`, Term value sets: the List
+    # answer) (unit `proof: generated checks for Favorite`)
+    if s == "empty list" and lx.key_term and acts and all(
+            len(a.answers) == 1 and (m := re.fullmatch(r"([a-z]+)\(([a-z_, ]+)\)", a.answers[0]))
+            and lx.members.get(m.group(1)) == f"{a.name} answer" for a in acts):
+        return Res("constant", phrase, {"constant": "empty"})
+    # `an empty list for a person reference no marked favorite carries` (Favorite Operation 18): the records answer,
+    # empty, where no record standing in the member carries the input (unit `proof: generated checks for Favorite`)
+    if lx.key_term and (m := re.fullmatch(rf"empty list for (?:a |an |the )?([a-z ]+?) no ([a-z]+) "
+                                          rf"{re.escape(lx.record)} carries", s)) \
+            and m.group(1) in inputs and lx.members.get(m.group(2)) == lx.state:
+        return Res("constant", phrase, {"constant": "empty", "unmatched": m.group(1), "state": m.group(2)})
     # `an empty list for a <input> whose <record> holds no <record>` (Ordering Operation 7): the records answer, empty,
     # where no record carries the input; the filter answers none by form
     if (m := re.fullmatch(r"empty list for (?:a |an |the )?([a-z ]+?) whose ([a-z]+) holds no ([a-z]+)", s)):
@@ -1453,6 +1485,14 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
             rl = role_of(["new", lx.record], lx, acts) or {}
             return [Res("lookup", " ".join(head), {"record": lx.record, "new": True, "quant": q, **rl}),
                     Res("member", core[0], {"member": core[0], "sets": lx.state}), val]
+        if lx.key_term and (m := re.fullmatch(rf"EXACTLY ONE {re.escape(lx.record)} carrying the ([a-z ]+?) , the "
+                                              rf"([a-z ]+?) of the call", phrase)) \
+                and sorted(m.groups()) == sorted(lx.keys):
+            # `record EXACTLY ONE favorite carrying the person reference AND the item reference of the call` (Favorite
+            # Operation 3, its AND read as a comma): one new record carrying the call's two inputs, the key's two parts
+            # (Term pair) (unit `proof: generated checks for Favorite`)
+            return [Res("lookup", f"EXACTLY ONE {lx.record}", {"record": lx.record, "new": True, "quant": "one"})] \
+                + [Res("input", f, {"input": f}) for f in m.groups()]
         admitted = [["per", "admitted", "call"]] + [["per", "admitted"] + a.name.lower().split() for a in acts]
         if core and core[0] in lx.identities and core[0] != lx.record and core[1:] in ([], *admitted):
             return [Res("lookup", parts[0], {"record": core[0], "new": True, "quant": q})]
