@@ -14,4 +14,5 @@ The dated record of how [Due Date](./due-date.idd) got here, moved out of the sp
 
 ## Gate history
 
+- last gate: 2026-12-07 — Final Critique 1, a full round, frozen at ebc2cceb — foundational count 0, clean
 - last gate: none
