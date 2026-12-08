@@ -80,6 +80,7 @@ from lower_types import camel, lower_camel  # noqa: E402
 from lower_actions import NUMBERS  # noqa: E402
 
 FORM = "IF <condition> THEN [Action] MUST answer <refusal>"
+R_CMP = {"Equals": "EQUALS", "NotEquals": "DOES NOT EQUAL"}
 EFFECT = "[Action] MUST <effect>"
 ANSWER = "[Action] MUST answer <its answer or fields>"
 FRAME = "[Action] MUST NOT <verb>"
@@ -407,8 +408,26 @@ class Printer:
                 v = self.fld(ld["field"], env["this"]) if env.get("this") else self.value(left, env)
                 pos, neg = f"{v} = None", f"{v} <> None"
                 return (pos, neg) if op == "Equals" else (neg, pos)
+            if op in ("Equals", "NotEquals") and left["shape"] == "field" and ld.get("which") == "addressed" \
+                    and ld.get("record") == self.lx.record and right["shape"] == "member" \
+                    and (em := self.effective_form(ld.get("field", ""))) and rd.get("of") == self.lx.members[em[1][0]]:
+                # `the session's effective status EQUALS active` (Session Operation 18; Term effective status: `expired
+                # where the session is lapsed, and the stored status otherwise`): derived at the read, never the stored
+                # field, so the stored status and the lapse, as lower_actions.py derives it (unit `proof: generated
+                # checks for Session`)
+                env["reads_addressed"] = True
+                lapsed = self.lapsed(em[1], self.addressed)
+                if rd.get("member") == em[0]:
+                    pos = lapsed
+                else:
+                    pos = f"{self.fld(rd['of'], self.addressed)} = ({self.member(rd)}) /\\ ~ ({lapsed})"
+                return (pos, f"~ ({pos})") if op == "Equals" else (f"~ ({pos})", pos)
             if op in ("Equals", "NotEquals") and right["shape"] == "constant" and rd.get("constant") == "blank":
-                t = f"{self.rt('isBlank')} rt {self.value(left, env)}"
+                # a whole-number input the call may leave out (Session's session duration): the runtime's isBlankInt,
+                # as lower_actions.py tests it (blank_int; unit `proof: generated checks for Session`)
+                wn = left["shape"] == "input" and env.get("types", {}).get(lower_camel(ld.get("input", ""))) == "Z" \
+                    and f"{self.seam}.runtime_isBlankInt" in self.pr.names
+                t = f"{self.rt('isBlankInt' if wn else 'isBlank')} rt {self.value(left, env)}"
                 pos, neg = f"{t} = true", f"{t} = false"
                 return (pos, neg) if op == "Equals" else (neg, pos)
             if op in ("Equals", "NotEquals"):
@@ -433,10 +452,22 @@ class Printer:
                 pos, neg = f"({a} > {b})%Z", f"({a} <= {b})%Z"
                 return (pos, neg) if op == "Exceeds" else (neg, pos)
             if op in ("Exceeds", "NotExceeds") and right["shape"] == "constant" and rd.get("bound") \
-                    and re.search(r"\blength\b", rd.get("term", "")):
+                    and (re.search(r"\blength\b", rd.get("term", ""))
+                         or re.search(r"\blength\b", rd["bound"]) and re.search(r"\bcode points\b", rd.get("term", ""))):
+                # a cap on a string's length; Session's `the maximum length`, whose Term counts code points as the call
+                # supplies the value (unit `proof: generated checks for Session`), as lower_actions.py counts it
                 a = f"Z.of_nat (String.length {self.value(left, env)})"
                 b = self.value(right, env)
                 pos, neg = f"({a} > {b})%Z", f"({a} <= {b})%Z"
+                return (pos, neg) if op == "Exceeds" else (neg, pos)
+            if op in ("Exceeds", "NotExceeds") and right["shape"] == "constant" and rd.get("constant") \
+                    and self.lx.terms.get(rd["constant"]) == "a duration of no length" \
+                    and env.get("types", {}).get(lower_camel((ld.get("input") or ""))) == "Z":
+                # `the session duration DOES NOT EXCEED the zero duration` (Session Operation 8; Term zero duration: `a
+                # duration of no length`): a whole-number input against 0, as lower_actions.py compares it (unit `proof:
+                # generated checks for Session`)
+                v = self.value(left, env)
+                pos, neg = f"({v} > 0)%Z", f"({v} <= 0)%Z"
                 return (pos, neg) if op == "Exceeds" else (neg, pos)
             if op in ("Precedes", "NotPrecedes"):
                 return self.precedes(op, left, right, env)
@@ -520,11 +551,81 @@ class Printer:
                     v = self.fld(d["field"], self.addressed)
                 pos, neg = f"{v} <> None", f"{v} = None"
                 return (neg, pos) if d.get("negated") else (pos, neg)
+            if d.get("predicate") == "term" and d.get("which") == "addressed" and d.get("record") == self.lx.record \
+                    and (lm := self.lapse_form(d.get("definition", ""))):
+                # `the session is lapsed` (Session Operation 16; Term lapsed: `the session's status EQUALS active and now
+                # is no earlier than the session's expiry instant`): the addressed record in that state, and now not
+                # before its instant, in the runtime's instant keys and Hydra's order (`lt`; Execution Contract Logic
+                # confinement 10), as lower_actions.py reads it (unit `proof: generated checks for Session`)
+                env["reads_addressed"] = True
+                pos = self.lapsed(lm, self.addressed)
+                return (f"~ ({pos})", pos) if d.get("negated") else (pos, f"~ ({pos})")
             if d.get("predicate") == "matches":
                 pos = self.matches(d, env)
                 return (f"~ ({pos})", pos) if d.get("negated") else (pos, f"~ ({pos})")
             raise Unstated(f"no statement form for the predicate {p.get('text')!r}")
         raise Unstated(f"no statement form for the clause {json.dumps(c)[:80]}")
+
+    def plus_seconds(self, definition: str, env: dict) -> tuple[str, str] | None:
+        """A Term defined by the declared sum, in the page's code names, of an instant field and a whole-number input
+        (Session's `Term expiry deadline: \\`(issued_at + session_duration)\\``): the field, and the input as the call
+        carries it, or, where the page binds a blank one to a default (`IF <input> EQUALS blank THEN [A] MUST apply the
+        <default>`, Session Operation 6), the default in its place, as lower_actions.py takes it."""
+        m = re.match(r"`\(([a-z_]+) \+ ([a-z_]+)\)`", definition or "")
+        if not m:
+            return None
+        fld = next((f for f, c in self.lx.fields.items() if c == m.group(1) and "instant" in f), None)
+        inp = m.group(2).replace("_", " ")
+        x = lower_camel(inp)
+        if not fld or env.get("types", {}).get(x) != "Z":
+            return None
+        b = re.search(rf"^[A-Z][\w ]*? \d+: IF {re.escape(inp)} EQUALS blank THEN \[\w[\w ]*\] MUST apply the "
+                      r"([\w ]+)\.$", self.page_text, re.M)
+        if b:
+            x = f"(if {self.rt('isBlankInt')} rt {x} then {self.rt(lower_camel(b.group(1)))} rt else {x})"
+        return fld, x
+
+    def lapse_form(self, definition: str) -> tuple[str, str] | None:
+        """A Term of the form `the <record>'s status EQUALS <member> and now is no earlier than the <record>'s
+        <instant>` (Session's Term lapsed): (member, instant field), or None."""
+        m = re.fullmatch(rf"the {re.escape(self.lx.record)}'s (\w[\w ]*?) EQUALS (\w+) and now is no earlier than the "
+                         rf"{re.escape(self.lx.record)}'s (\w[\w ]*)", definition)
+        if not (m and self.lx.members.get(m.group(2)) == m.group(1) and m.group(3) in self.lx.fields):
+            return None
+        return m.group(2), m.group(3)
+
+    @property
+    def code_fields(self) -> dict[str, str]:
+        """The record's fields by their code names (the page's projections)."""
+        return {c: f for f, c in self.lx.fields.items()}
+
+    def nested_arm(self, atype: str, mem: str | None) -> tuple[str, str] | None:
+        """The arm of an answer type whose one argument is a type of its own with a member that carries nothing: (the
+        arm's constructor, the member's)."""
+        for ctor in self.pr.ctors.get(atype, []):
+            argt = self.pr.ctor_arg.get(ctor, "")
+            inner = f"{argt}_{camel(mem or '')}"
+            if mem and inner in self.pr.ctors.get(argt, []) and self.pr.ctor_arg.get(inner) == "unit":
+                return ctor, inner
+        return None
+
+    def effective_form(self, phrase: str) -> tuple[str, tuple[str, str]] | None:
+        """A field whose Term derives it: `<member> where the <record> is <term>, and the stored <field> otherwise`,
+        <term> of the lapse form (Session's Term effective status): (member, the lapse form), or None."""
+        m = re.match(rf"(\w+) where the {re.escape(self.lx.record)} is (\w+), and the stored (\w+) otherwise",
+                     self.lx.terms.get(phrase, ""))
+        if not m or phrase not in self.lx.fields:
+            return None
+        lm = self.lapse_form(self.lx.terms.get(m.group(2), ""))
+        return (m.group(1), lm) if lm and self.lx.members.get(lm[0]) == m.group(3) else None
+
+    def lapsed(self, lm: tuple[str, str], var: str) -> str:
+        mem, inst = lm
+        sf = self.lx.members[mem]
+        key = self.rt("instantKey")
+        now = f"({self.pr.need(self.seam + '.read_now')} {self.read_var})"
+        return (f"{self.fld(sf, var)} = ({self.member({'member': mem, 'of': sf})}) /\\ "
+                f"hydra.core.lib.ordering.lt ({key} rt {now}) ({key} rt ({self.fld(inst, var)})) = false")
 
     def bytes_input(self, sh: dict) -> bool:
         """An input whose field is a sequence of bytes (lower_types.field_type), which the lowering tests and counts
@@ -898,6 +999,19 @@ class Printer:
         env: dict = {"params": set(names), "types": dict(params)}
         rej = self.pr.need(f"{self.seam}.{camel(act.name)}Rejection_{camel(rule.member)}")
         earlier = self.guards_of(act, before=rule.member)
+        if "exists" in (rule.cond or {}) and not rule.arm and self.absence(rule.cond, dict(env)):
+            # `no <record> EXISTS for the <key>` (Session Operation 22): a guard listed before it that reads the record
+            # the call addresses cannot hold where the key finds none (the lowering reads it as false on no record),
+            # so it is no hypothesis; binding the record for it would contradict the rule's own (unit `proof:
+            # generated checks for Session`)
+            def reads_record(g) -> bool:
+                e = {"params": env["params"], "types": env["types"]}
+                try:
+                    self.negated(g, e)
+                except Unstated:
+                    return False
+                return bool(e.get("reads_addressed"))
+            earlier = [g for g in earlier if self.or_absence(g.cond, dict(env)) is None and not reads_record(g)]
         hyps: list[tuple[str, str]] = []
         bound = False
         for g in earlier:
@@ -1159,6 +1273,13 @@ class Printer:
             src = objs[1]
             if (src.get("detail") or {}).get("constant") == "injected now":
                 v = f"{self.pr.need(f'{self.seam}.read_now')} {self.read_var}"  # Term now: the clock reading the host injects
+            elif src["shape"] == "derived" and (ps := self.plus_seconds(src["detail"].get("definition", ""), env)):
+                # `stamp expiry instant from the expiry deadline` (Session Operation 10; Term expiry deadline:
+                # `(issued_at + session_duration)`, the default taking a blank duration's place, Operation 6): the
+                # instant the record written carries, that many seconds after, as lower_actions.py sums it (unit
+                # `proof: generated checks for Session`)
+                fld, x = ps
+                v = f"({self.rt('instantPlusSeconds')} rt ({self.fld(fld, w)}) {x})"
             else:
                 v = self.value(src, env)
             acc = self.fld(f0["field"], w)
@@ -1448,6 +1569,15 @@ class Printer:
             elif ctor in self.pr.ctors.get(atype, []) and not arms[mem] and self.pr.ctor_arg.get(ctor) == "unit":
                 # an answer of several arms, printed as a type of its own: the arm that carries nothing
                 concl, what = [f"{acc} out = ({atype}_{camel(mem)} tt)"], f"the call answers {mem}"
+            elif ctor in self.pr.ctors.get(atype, []) and arms[mem] and \
+                    all(n in self.code_fields for n in arms[mem]):
+                # an arm carrying fields of the record the call addresses (Session's `valid(principal_ref,
+                # expires_at)`, Operation 18 with Operation 19): that arm, carrying them (unit `proof: generated checks
+                # for Session`)
+                fs = [self.code_fields[n] for n in arms[mem]]
+                concl = [f"{acc} out = ({ctor} ({self.arm_record(act, mem, fs)}))"]
+                env["reads_addressed"] = True
+                what = f"the call answers {mem}, carrying the {', '.join(fs)} of the {self.lx.record} the call addresses"
             else:
                 raise Unstated(f"the answer {mem!r} where the printed answer is {atype}")
         elif fields and len(fields) == len(objs) and atype in self.pr.ctors and \
@@ -1507,8 +1637,21 @@ class Printer:
             raise Unstated("two readings, true of different code: `that task` is a task the condition finds, or every "
                            "such task; the printed lookup answers the first it finds, so the two differ where the read "
                            "holds two tasks of the set that match")
+        elif len(objs) == 1 and objs[0]["shape"] == "member" and (nest := self.nested_arm(atype, objs[0]["detail"].get("member"))):
+            # a member inside an arm (Session's `invalid(validation failure)`, whose members not-known, revoked and
+            # expired Operation 14 to 17 answer): that arm, carrying the member (unit `proof: generated checks for
+            # Session`)
+            concl = [f"{acc} out = ({nest[0]} ({nest[1]} tt))"]
+            what = f"the call answers {nest[0].rsplit('_', 1)[1].lower()}, carrying {objs[0]['detail']['member']}"
         else:
             raise Unstated(f"an answer of {', '.join(o.get('text', '') for o in objs)!r}")
+        if env.get("reads_addressed") and not bound and not env.get("any_bound") and not self.guards_of(act) \
+                and self.call_carries_key(env) and not (c0 and "exists" in c0):
+            # an action that refuses nothing and looks its record up by the key the call carries (Session's
+            # [Validate]): the record the call addresses, bound by the lookup (unit `proof: generated checks for
+            # Session`)
+            hyps = self.bind() + list(hyps)
+            bound = True
         if env.get("reads_addressed") and not bound and not env.get("any_bound"):
             raise Unstated("an answer of the addressed record with no lookup by key")
         # `[A] MUST answer <m> ONLY IF <p>` (Permissions Operation 17): where the call answers <m>, <p> holds; and `[A]
@@ -1518,10 +1661,17 @@ class Printer:
         wd = (objs[-1].get("detail") or {}).get("where") or {} if objs else {}
         if er.get("only if"):
             pc = er["only if"]
-            if "pred" not in pc:
-                raise Unstated("an ONLY IF condition other than one predicate")
+            if "pred" not in pc and "cmp" not in pc:
+                raise Unstated("an ONLY IF condition other than one predicate or comparison")
             concl = [f"({' /\\ '.join(concl)} -> {self.clause(pc, env)[0]})"]
-            what += f", only where {pc['pred'].get('text', '')}"
+            # (one comparison: Session Operation 17, `answer expired ONLY IF the session's status EQUALS active`; unit
+            # `proof: generated checks for Session`)
+            what += f", only where {pc['pred'].get('text', '')}" if "pred" in pc else \
+                f", only where {pc['left'].get('text', '')} {R_CMP.get(pc['cmp'], pc['cmp'])} {pc['right'].get('text', '')}"
+            if env.get("reads_addressed") and not bound and not env.get("any_bound") and not self.guards_of(act) \
+                    and self.call_carries_key(env):
+                hyps = self.bind() + list(hyps)
+                bound = True
         elif wd.get("none") and wd.get("matches"):
             lk = {"shape": "lookup", "detail": {**wd["none"], "quant": "none"}}
             pc = {"pred": {"shape": "predicate", "text": f"no {wd['none'].get('record')} matches the {wd['matches']}",
@@ -1878,6 +2028,7 @@ class Invariants:
     Every other invariant is reported unstated with the reason its form gives."""
 
     def __init__(self, pr: "Printer"):
+        self.unique_of: dict[str, str] = {}   # an invariant of one field's uniqueness: that field
         self.pr = pr
         lx = pr.lx
         seam = pr.seam
@@ -1962,6 +2113,8 @@ class Invariants:
              f"Definition {name} (rt : {pr.pr.need(pr.seam + '.Runtime')}) ({pr.read_var} : {pr.pr.need(pr.seam + '.Read')}) : Prop :=\n"
              f"  forall {a} {b} : {pr.rec_t}, " + " -> ".join(parts) + f" -> {a} = {b}.\n")
         self.defs[name] = (lab, d)
+        if not same:
+            self.unique_of[name] = field
         return name
 
     def instants(self, lab: str, text: str, conds: list[str], left: str, right: str) -> str:
@@ -2075,15 +2228,36 @@ class Invariants:
         binders = " ".join(f"({n} : {ty})" for n, ty in params)
         args = " ".join(n for n, _ in params)
         sname = f"{name}_kept_by_{act.name.lower().replace(' ', '_')}"
+        fresh = ""
+        if (f := self.unique_of.get(name)) and (h := self.host_fresh(f, fn)):
+            # a field the host allocates for the call, which the page has it supply as one no record has carried
+            # (Session Invariant 7.3 under Capability requirement 14): what the host owes, a hypothesis (unit `proof:
+            # generated checks for Session`)
+            fresh = f"    (* {h[0]} *)\n    {h[1]} ->\n"
         txt = (f"(* {lab}, kept by [{act.name}]: {text} *)\n"
                f"Definition {sname} : Prop :=\n"
                f"  forall {binders} (out : {outcome}),\n"
                f"    (* the invariant holds of the read *)\n"
-               f"    {name} rt {pr.read_var} ->\n"
+               f"    {name} rt {pr.read_var} ->\n" + fresh +
                f"    {pr.svc}.{fn} {args} = inr out ->\n"
                f"    (* it holds of the read after the call's writes *)\n"
                f"    {name} rt (after {pr.read_var} ({ws} out)).")
         return Statement(lab, sname, txt, act.name, "")
+
+    def host_fresh(self, field: str, fn: str) -> tuple[str, str] | None:
+        """`... supply at the seam, for each [<Action>] call, a <field> no <record> has carried` (Session Capability
+        requirement 14), where the printed call reads the <field> the host allocated: (the rule, the hypothesis)."""
+        pr, lx = self.pr, self.pr.lx
+        acc = f"{pr.seam}.read_allocated{camel(field)}"
+        m = re.search(rf"^([A-Z][\w ]*? \d+): The (?:deployment|host) MUST supply at the seam, for each \[[\w ]+\] "
+                      rf"call, an? {re.escape(field)} no {re.escape(lx.record)} has carried\b", pr.page_text, re.M)
+        body = re.search(rf"^Definition {re.escape(fn)} :.*$", pr.pr.text[f"{pr.atom}_service"], re.M)
+        if field == lx.key:
+            return None   # the key: the store's put by key keeps it whatever the host supplies (Permissions' grant id)
+        if not (m and acc in pr.pr.names and body and f"read_allocated{camel(field)}" in body.group(0)):
+            return None
+        return (f"{m.group(1)}: the host supplies a {field} no {lx.record} has carried",
+                f"Forall (fun r : {pr.rec_t} => {pr.fld(field, 'r')} <> {acc} {pr.read_var}) ({pr.records()})")
 
     def run(self, owed_names: set[str]) -> tuple[list[Statement], list[dict]]:
         out, unstated = [], []

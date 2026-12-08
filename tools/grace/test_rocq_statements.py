@@ -10,7 +10,9 @@ with Reopen`); and the invariant form, each invariant kept by each action that w
 kept by every action`); and Ordering, the fourth (unit `proof: generated checks for Ordering`: a key of two fields, a run
 of places, a whole-number input, a take out carrying the record); and Permissions, the fifth (unit `proof: generated
 checks for Permissions`: a match against the call's pair, `a string input`, ONLY IF, the seam's guard beside the page's,
-an answer under OR, a pair held once).
+an answer under OR, a pair held once); and Session, the sixth (unit `proof: generated checks for Session`: the maximum
+length, the zero duration, Term lapsed and the derived effective status, an answer's nested member, the expiry deadline,
+a refusal of no record, the host's fresh id).
 
     python3 tools/grace/test_rocq_statements.py
 """
@@ -476,6 +478,56 @@ def main() -> int:
            pp.module(pans, RS.ANSWER) == (pproof / "permissions_answer_statements.v").read_text(),
            pp.module(pnots, RS.FRAME) == (pproof / "permissions_frame_statements.v").read_text(),
            pmod == (pproof / "permissions_invariant_statements.v").read_text()) == (True,) * 5, "differs")
+
+    # Session, the sixth (unit `proof: generated checks for Session`): `the maximum length` counted in code points, a
+    # whole-number input against the zero duration and tested blank by isBlankInt, Term lapsed and Term effective
+    # status derived (never the stored field), a member inside an answer's arm and an arm carrying the record's fields,
+    # ONLY IF on one comparison, the expiry deadline's declared sum, a refusal of no record free of the guards that
+    # read one, and the host's fresh session id under Invariant 7.3
+    spage = ROOT / "library" / "atoms" / "session.idd"
+    sproof = ROOT / "demos" / "todo" / "session" / "proof"
+    sp = RS.Printer(spage, pretest(spage), sproof / "printed")
+    sst, sun = sp.run()
+    seff, seff_un = sp.run_effects()
+    sans, sans_un = sp.run_form(sp.answers, sp.answer_statement)
+    snots, _ = sp.run_form(sp.nots, sp.frame_statement)
+    sinv = RS.Invariants(sp)
+    skept, _ = sinv.run({n for s in sans for n in s.owed})
+    stext = {s.name: s.text for s in sst + seff + sans + snots}
+    check("Session: String 7, 9, 10 over the maximum length; Operation 8 against 0; a blank duration by isBlankInt",
+          "(Z.of_nat (String.length principalRef) > (grace.session_seam.runtime_maximumLength rt))%Z" in stext["string_7"]
+          and "(sessionDuration <= 0)%Z" in stext["operation_8"]
+          and "runtime_isBlankInt rt sessionDuration = false" in stext["operation_8"]
+          and {u["label"] for u in sun} == {"Operation 76"}, [u["label"] for u in sun])
+    lapse = ("grace.session.session_status session = (grace.session.SessionState_Active tt) /\\ hydra.core.lib.ordering.lt "
+             "(grace.session_seam.runtime_instantKey rt (grace.session_seam.read_now reads)) "
+             "(grace.session_seam.runtime_instantKey rt (grace.session.session_expiresAt session)) = false")
+    check("Term lapsed; the effective status derived, not the stored field; members inside the invalid arm",
+          lapse in stext["operation_16"] and "session_effectiveStatus" not in stext["operation_18"]
+          and "(grace.session_seam.ValidateAnswer_Invalid (grace.session_seam.ValidationFailure_NotKnown tt))"
+          in stext["operation_14"]
+          and "(grace.session_seam.ValidateAnswer_Valid (grace.session_seam.Build_ValidateValid "
+              "(grace.session.session_principalRef session) (grace.session.session_expiresAt session)))" in stext["operation_18"]
+          and "-> grace.session.session_status session = (grace.session.SessionState_Active tt))." in stext["operation_17"],
+          stext.get("operation_16", "")[-500:])
+    check("the expiry deadline: the written record's issuance instant plus the duration, the default where blank",
+          "grace.session.session_expiresAt w = (grace.session_seam.runtime_instantPlusSeconds rt "
+          "(grace.session.session_issuedAt w) (if grace.session_seam.runtime_isBlankInt rt sessionDuration then "
+          "grace.session_seam.runtime_defaultSessionDuration rt else sessionDuration))" in stext["operation_10"],
+          stext["operation_10"][-400:])
+    check("no session for the digest: no guard that reads a session; Invariant 7.3 takes the host's fresh session id",
+          "session_status" not in stext["operation_22"] and "before after" not in stext["operation_22"]
+          and "Capability requirement 14: the host supplies a session id no session has carried"
+          in next(s.text for s in skept if s.name == "invariant_7_3_kept_by_issue")
+          and "Capability requirement" not in next(s.text for s in skept if s.name == "invariant_7_1_kept_by_issue"),
+          stext["operation_22"][-400:])
+    smod = sinv.module(skept)
+    check("Session's five modules are the proof folder's",
+          (sp.module(sst) == (sproof / "session_statements.v").read_text(),
+           sp.module(seff, RS.EFFECT) == (sproof / "session_effect_statements.v").read_text(),
+           sp.module(sans, RS.ANSWER) == (sproof / "session_answer_statements.v").read_text(),
+           sp.module(snots, RS.FRAME) == (sproof / "session_frame_statements.v").read_text(),
+           smod == (sproof / "session_invariant_statements.v").read_text()) == (True,) * 5, "differs")
 
     print(f"{len(problems)} problem(s)")
     for p in problems:

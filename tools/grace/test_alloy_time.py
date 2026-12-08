@@ -14,7 +14,11 @@ one step, and each plant breaks its own rule. It reads Ordering's page, whose en
 a run, and states its six rules over time (State 1, Ordering 1, Operation 13, Invariant 1.1, 2.1, 2.2) with its five
 writing actions as steps that renumber the run. It reads Permissions' page, whose grant stands in active or revoked,
 and states its eighteen rules over time with [Grant] and [Revoke] as steps, the instants read off one clock, and a
-plant for each twin the time model can carry. Running the models is Alloy's
+plant for each twin the time model can carry. It reads Session's page (unit `proof: generated checks for Session`),
+whose session stands in active or revoked, and states its thirty-five rules over time with [Issue], [Revoke] and
+[Revoke Sessions For Credential] (every active session of a credential, in one step) as steps, the inputs a guard
+refuses blank read as none, which action stood a session in revoked kept as the model's history, and a plant, from
+Session's own table, for each twin the time model can carry. Running the models is Alloy's
 (demos/todo/task/proof/alloy-time/REPORT.md; for List and Event Log, run-alloy-time.sh in each one's
 demos/todo/<atom>/proof/checks, and each unit's commit);
 no Java runs here.
@@ -371,6 +375,79 @@ class PermissionsTimeModel(unittest.TestCase):
             self.assertIsNone(AT.Printer(page).read_lifecycle())
             with self.assertRaises(SystemExit):
                 AT.Printer(page).build("revoke-deletes", 8, 4)
+
+
+SESSION = ROOT / "library/atoms/session.idd"
+
+
+class SessionTimeModel(unittest.TestCase):
+    """Added by `proof: generated checks for Session`: build_lifecycle grown to Session's rules over time."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.p = AT.Printer(SESSION)
+        cls.model = cls.p.build(None, 6, 3)
+        cls.against = plants_of(SESSION)
+        cls.plants = {plant: AT.Printer(SESSION).build(plant, 6, 3) for plant in cls.against}
+
+    def test_states_every_rule_over_time(self):
+        stated = [s.split(":")[0] for s in self.p.report["stated"]]
+        self.assertEqual(len(stated), 35)
+        for lab in ("Identity 5", "Identity 13", "State 4", "State 10", "State 17", "Expiry 2", "Operation 58",
+                    "Invariant 1.2", "Invariant 7.2", "Invariant 8.2", "Invariant 9.2", "Invariant 12.1",
+                    "Invariant 12.3", "Concurrency 4", "Non-goal 14"):
+            self.assertIn(lab, stated)
+        self.assertEqual(self.p.report["unstated"], [])
+        self.assertEqual(self.p.report["effects left out"], [])
+        nf = [x.split(":")[0] for x in self.p.report["no form"]]
+        for lab in ("Invariant 3.1", "Invariant 6.1", "Invariant 11.1", "Invariant 12.4"):
+            self.assertIn(lab, nf)                       # one call's answers: QuickChick's
+
+    def test_the_steps(self):
+        self.assertIn("enum Status { active, revoked, expired }", self.model)
+        self.assertIn("enum StoodBy { by_revoke, by_revoke_sessions_for_credential }", self.model)
+        self.assertIn("  var in_revocation_reason: lone RevocationReason", self.model)
+        self.assertIn("pred issue {\n  (some Call.in_principal_reference and some Call.in_credential_id and "
+                      "some Call.in_issued_by_reference) implies (some r: Session - Sessions |", self.model)
+        self.assertIn("(some j: SessionId | r.session_id' = j and not (once some q: Sessions | q.session_id = j))",
+                      self.model)
+        self.assertIn("r.revoked_by_reference' = Call.in_revoked_by_reference and "
+                      "r.revocation_reason' = Call.in_revocation_reason", self.model)
+        self.assertIn("pred revoke_sessions_for_credential[in_credential_id: CredentialId] {", self.model)
+        self.assertIn("(all t: Session | (t in Sessions and t.status = active and t.credential_id = in_credential_id) "
+                      "implies", self.model)
+
+    def test_the_new_forms(self):
+        for line in (
+                "assert Identity5 { always all r: Sessions' - Sessions, i: SessionTokenDigest | "
+                "r.session_token_digest' = i implies not (once some q: Sessions | q.session_token_digest = i) }",
+                "assert State4 { always all r: Sessions | (r.status = revoked and r.stood_by = by_revoke) implies "
+                "some r.revocation_instant and some r.revoked_by_reference and some r.revocation_reason }",
+                "assert State17 { always all r: Sessions | (r.status = revoked and "
+                "r.stood_by = by_revoke_sessions_for_credential) implies some r.revocation_instant and "
+                "no r.revoked_by_reference and no r.revocation_reason }",
+                "assert State10 { always all r: Sessions & Sessions' | r.status = revoked implies r.status' = revoked }",
+                "assert Invariant92 { always #Sessions' >= #Sessions }",
+                "assert Invariant121 { always all r: Sessions | expired not in r.status }",
+                "assert Invariant72 { always all r: Sessions' - Sessions | no q: Sessions | "
+                "q.session_token_digest = r.session_token_digest' }"):
+            self.assertIn(line, self.model)
+
+    def test_each_plant_is_named_for_its_twin_and_breaks_its_rule(self):
+        self.assertEqual(len(self.against), 21)
+        models = ROOT / "library/atoms/models"
+        for plant, rule in self.against.items():
+            twin = f"session-buggy-{plant}"
+            self.assertTrue((models / f"{twin}.als").exists() or (models / f"{twin}.tla").exists(), plant)
+            m = self.plants[plant]
+            self.assertIn(f"PLANTED FAULT: {plant} (against {rule})", m)
+            self.assertNotEqual(m.split("\n", 5)[5], self.model.split("\n", 4)[4], plant)
+
+    def test_the_plant_tables_are_each_pages_own(self):
+        self.assertNotIn("issue-drops-issuer", plants_of(PERMISSIONS))
+        self.assertNotIn("grant-reactivates", self.against)
+        with self.assertRaises(SystemExit):
+            AT.Printer(SESSION).build("grant-reactivates", 6, 3)
 
 
 if __name__ == "__main__":
