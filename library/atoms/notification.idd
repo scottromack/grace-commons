@@ -14,12 +14,12 @@ audience: common
 
 ## What it is
 
-Notification records whether a single piece of information was accepted by the transport for a single recipient. Where a subscription pattern records who wants to know about a class of events, Notification records the outcome of one delivery. It creates a permanent record of one notification, whose recipient, payload and creation instant never change, and tracks it to one of three end states: [Delivered] (the transport layer confirmed receipt), [Failed] (a composing pattern ended it as failed under the deployment's declared fail-versus-expire policy, as when the transport returned a definite error), or [Expired] (a composing pattern ended it as expired under the deployment's declared fail-versus-expire policy, as when the delivery window ran out with no recorded outcome). These are kept as three distinct states because each answers a different question and is handled by a different part of the system — the delivery layer, the failure handler, the expiry scheduler. The pattern does not decide who should be notified or how to reach them; by the time it is asked to create a record, the recipient and the content are already settled. Nothing is ever deleted, so the full delivery history of any notification is always recoverable. This is what underlies delivery audit trails in regulated settings, and it is the substrate for retry logic, which records each retry as a new notification rather than altering the failed one.
+Notification records what became of one message sent to one recipient, as the part of the system that sends it reports back. A pattern is one reusable piece of a system's rules; where a subscription pattern records who wants to know about a class of events, Notification records the outcome of one delivery, and the pattern that uses it (the composing pattern) owns the transport, the channel such as email that carries the message, and tells Notification what happened. It creates a permanent record of one notification, whose recipient, payload and creation instant never change, and keeps it pending until the composing pattern ends it in one of three end states: [Delivered] (the transport confirmed receipt), [Failed] (a composing pattern ended it as failed under the deployment's declared fail-versus-expire policy, as when the transport returned a definite error), or [Expired] (a composing pattern ended it as expired under the deployment's declared fail-versus-expire policy, as when the delivery window ran out with no recorded outcome); an outcome the policy names for neither leaves it pending for good. These are kept as three distinct states because each answers a different question and is handled by a different part of the system — the delivery layer, the failure handler, the expiry scheduler. The pattern does not decide who should be notified or how to reach them; by the time it is asked to create a record, the recipient and the content are already settled. No record is ever deleted, so the delivery history of any notification is always recoverable, though a retention pattern may destroy a payload's content by shredding the keys that unlock it. This is what underlies delivery audit trails in regulated settings, and it is the ground for retry logic, which records each retry as a new notification rather than altering the failed one.
 
 <details markdown="block">
 <summary>WHY</summary>
 
-A notification is a promise to tell somebody something, and the interesting part is not the telling — it is the record of whether it happened. Systems that skip this concept end up asking their transport layer what happened weeks ago, which is a question no transport layer can answer. The atom holds the delivery record: who it was for, what it said, when it was made, and exactly one outcome — reached, failed, or ran out of time. It sends nothing. It does not know what a webhook is, does not retry, does not decide whether a bounced email is a failure or an expiry. What it guarantees is that every attempt is one record with one terminal answer and a timestamp, so *did we tell them* is answered from the database rather than from a log nobody kept.
+A notification is a promise to tell somebody something, and the interesting part is not the telling — it is the record of whether it happened. Systems that skip this concept end up asking their transport layer what happened weeks ago, which is a question no transport layer can answer. The atom holds the delivery record: who it was for, what it said, when it was made, and, once it ends, exactly one outcome — reached, failed, or ran out of time. It sends nothing. It does not know what a webhook is, does not retry, does not decide whether a bounced email is a failure or an expiry. What it guarantees is that every attempt is one record with one terminal answer and a timestamp, so *did we tell them* is answered from the database rather than from a log nobody kept.
 
 </details>
 
@@ -40,11 +40,13 @@ NOTE: watch the allocation ban (Execution Contract Logic confinement 3 owns it).
 
 Term notification: one delivery record — one recipient, one payload, one status — a [Notification Record].
 
-Term recipient reference: the opaque string naming who the notification is for — a [Recipient Reference]; malformed where it is no string.
+Term recipient reference: the opaque string naming who the notification is for — a [Recipient Reference].
 
 Term payload: the opaque content the notification carries — a [Payload]. The atom sets no cap on its size: a payload the database refuses to write answers storage-failure (Operation 7).
 
-Term delivery outcome: what a delivery attempt — the composing pattern's own, as it owns the transport (Composition note 4) — ended in, as that pattern's records hold it for a pending notification, or none where its delivery window ended with none recorded (Operation 13, Operation 14b); each such value is one the deployment's declared fail-versus-expire policy names for failing, for expiring or for neither (Non-goal 5, Capability requirement 8); the atom keeps none (State 2).
+Term delivery outcome: what a delivery attempt — the composing pattern's own, as it owns the transport (Composition note 4) — ended in, as that pattern's records hold it for a pending notification, or none where its delivery window ended with none recorded (Operation 13, Operation 14b); each such value other than confirmed receipt is one the deployment's declared fail-versus-expire policy names for failing, for expiring or for neither (Non-goal 5, Capability requirement 8); the atom keeps none (State 2).
+
+Term confirmed receipt: the delivery outcome a composing pattern's records hold where its transport confirmed the payload's receipt, the one outcome a composing pattern calls [Deliver] for (Composition note 11) and the fail-versus-expire policy names for none of failing, expiring and neither (Capability requirement 8).
 
 NOTE: watch the seam citation (Term seam, Term transition, Term business caller).
 
@@ -149,7 +151,7 @@ Kind:      Member
 Member of: the notification status
 Role:      Outcome
 
-Term notification id: the opaque string naming one notification — a [Notification Id]; malformed where it is no string.
+Term notification id: the opaque string naming one notification — a [Notification Id].
 
 ## What people do
 
@@ -240,7 +242,7 @@ The case space, and the rule that owns each case:
 |---|---|---|---|
 | [Create] | recipient present, database accepts | notification id | one notification lands in [Pending] (Operation 1, Operation 2, Execution Contract Input 4) |
 | [Create] | blank or malformed recipient, or over the cap | [Invalid Request] | none (Operation 4, Operation 31, String 6) |
-| [Create] | empty payload | notification id | one notification lands — the payload is the caller's business (Operation 5, Operation 6) |
+| [Create] | blank payload — absent, empty or only white space | notification id | one notification lands, holding the payload as the call carries it — the payload is the caller's business (Operation 5, Operation 6, Non-goal 10, Execution Contract Input 1, Execution Contract Input 4) |
 
 #### Invalid Request
 
@@ -427,7 +429,7 @@ Bulk expiry 3: A composing pattern MUST NOT read one [Expire] call as the expiry
 
 ```
 Deliver persistence 1: A caller MUST read storage-failure from [Deliver] as the notification whose status EQUALS pending as the call found the notification.
-Deliver persistence 2: A caller MUST retry a terminal transition that answered storage-failure, and the caller owns the interval and every retry past the first.
+Deliver persistence 2: A caller MUST retry a terminal transition that answered storage-failure, and the caller owns the interval (Composition note 8, Composition note 11).
 Deliver persistence 3: A caller MUST NOT deliver the payload a second time on that retry, nor on a repeat of a terminal transition whose reply was lost (Deliver persistence 5).
 Deliver persistence 4: A high-assurance deployment MUST raise an alert on storage-failure from [Deliver] to the receiver the deployment declares.
 Deliver persistence 5: A caller whose reply to a terminal transition was lost MUST read [Status Of] for the notification (Execution Contract Error model 1).
@@ -470,11 +472,11 @@ String 9: [Pending For] MUST read a blank recipient reference as matching nothin
 
 ```
 Capability requirement 1: The deployment MUST supply now at the seam.
-Capability requirement 4: The deployment MUST supply the notification records PER Execution Contract Database 1 through 5, Execution Contract Read 1 through 4 and Execution Contract Refusal 1.
+Capability requirement 4: The deployment MUST supply the notification records PER Execution Contract Database 1 through 5, Execution Contract Read 1 through 5 and Execution Contract Refusal 1.
 Capability requirement 5: The deployment MAY declare the string cap PER Execution Contract Input 2.
 Capability requirement 6: The deployment MUST NOT change the string cap for the life of the instance, a restart included, this rule standing in place of the change Execution Contract Input 2 lets a cap take at a later start (Execution Contract Logic confinement 17).
 Capability requirement 7: The deployment MUST declare which composing patterns the deployment wired in PER Execution Contract Conformance 9.
-Capability requirement 8: The deployment MUST declare the deployment's fail-versus-expire policy, naming the delivery outcomes a composing pattern calls [Fail] for and the delivery outcomes a composing pattern calls [Expire] for, and naming no delivery outcome for both (Execution Contract Logic confinement 15, Execution Contract Logic confinement 17).
+Capability requirement 8: The deployment MUST declare the deployment's fail-versus-expire policy, naming EVERY delivery outcome other than confirmed receipt for failing, for expiring or for neither, naming no delivery outcome for two of the three, and naming confirmed receipt for none of the three (Execution Contract Logic confinement 15, Execution Contract Logic confinement 17).
 Capability requirement 9: The deployment MUST supply at the seam a notification id no notification has carried PER Execution Contract Logic confinement 3 and Execution Contract Logic confinement 16.
 Capability requirement 10: The deployment MAY declare the deployment high-assurance.
 Capability requirement 11: A high-assurance deployment MUST declare the receiver of the alert Deliver persistence 4 raises.
@@ -494,7 +496,7 @@ Term transition: the evaluation of one call against the notification records, as
 
 Term business caller: the business caller per Execution Contract Logic confinement 14.
 
-Term now: the deployment's clock reading at the call — a [Now], as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance, since Invariant 8.1 through 8.3 compare a terminal stamp a call writes from now only with the creation instant an earlier call stamped from the deployment's one clock, whose monotonicity and agreement across nodes the deployment owns (Execution Contract Logic confinement 7 and Execution Contract Logic confinement 18).
+Term now: the deployment's clock reading at the call — a [Now], as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance: [Deliver], [Fail] and [Expire] are the operations that compare, since Invariant 8.1 through 8.3 compare the terminal stamp each writes from now only with the creation instant an earlier call stamped from the deployment's one clock, whose monotonicity and agreement across nodes the deployment owns (Execution Contract Logic confinement 7 and Execution Contract Logic confinement 18).
 
 Term high-assurance deployment: a deployment that declares itself so (Capability requirement 10).
 
@@ -534,7 +536,7 @@ Non-goal 15: The atom MUST NOT expire notifications in bulk.
 Non-goal 16: A deployment needing a defensible timeline MUST compose a trusted time-stamping pattern.
 ```
 
-NOTE: the owners — a subscription pattern and a fanout pattern (Non-goal 1, Non-goal 2; the library holds them as Subscription and Notification Fanout); a retention pattern (Non-goal 13, Payload retention 3; the library's Defensible Retention); an idempotency pattern (Non-goal 12, Composition note 5; the library's Duplicate Prevention); the composing pattern that retries (Non-goal 3, Non-goal 4); an attestation pattern, which says who created a notification (Non-goal 11, External check 3).
+NOTE: the owners — a subscription pattern and a fanout pattern (Non-goal 1, Non-goal 2; the library holds them as Subscription and Notification Fanout); a retention pattern (Non-goal 13, Payload retention 3; the library's Defensible Retention); an idempotency pattern (Non-goal 12, Composition note 5; the library's Duplicate Prevention); the composing pattern that retries (Non-goal 3, Non-goal 4); an attestation pattern, which says who created a notification (Non-goal 11, External check 3; the library's Actor Identity).
 
 Where the atom breaks down: when *delivered* is not a single observable event — a multi-hop transport with partial acknowledgement; when the same notification must be retried in place, which this atom refuses on purpose; when the payload cannot be stored at all, which needs a reference rather than content.
 
@@ -545,7 +547,9 @@ Composition note 5: A composing pattern needing at-most-once notification MUST g
 Composition note 6: A composing pattern MUST own a payload's retention.
 Composition note 8: A composing pattern MUST call [Fail] for each delivery outcome the deployment's declared fail-versus-expire policy names for failing, and [Expire] for each delivery outcome the declared policy names for expiring (State 1, Operation 14, Capability requirement 8).
 Composition note 9: A composing pattern MUST NOT call [Fail] or [Expire] for a delivery outcome the declared fail-versus-expire policy names for neither, which leaves the notification pending (State 1, Operation 14, Capability requirement 8).
-Composition note 10: A composing pattern MUST NOT retry a delivery attempt of a pending notification, a second attempt beside the first included, and MUST create a second notification to retry (Non-goal 4, State 12, Term delivery outcome, Composition note 8, Composition note 9).
+Composition note 10: A composing pattern MUST NOT retry a delivery attempt of a pending notification, a second attempt beside the first included (Non-goal 4, State 12, Term delivery outcome, Composition note 8, Composition note 9).
+Composition note 11: A composing pattern MUST call [Deliver] for a pending notification whose delivery outcome EQUALS confirmed receipt (Composition note 4, Operation 10).
+Composition note 12: A composing pattern retrying a pending notification's delivery MUST create a second notification (Non-goal 4, Composition note 10).
 ```
 
 NOTE: composing patterns — a fanout pattern and a preference-aware fanout pattern.
@@ -562,11 +566,11 @@ The three outcomes of `notif_77` are alternatives, one of them recorded and neve
 
 If dev_d is offline, the push attempt produces a connection error: `fail(notif_77)` → [Failed]. The composing system may create a retry notification: `create(dev_d, {same payload}) → notif_78` — a new [Pending] record, distinct id, independent outcome.
 
-If neither delivery nor failure is recorded within the expiry window: `expire(notif_77)` → [Expired]. `status_of(notif_77)` returns [Lapse Instant].
+If neither delivery nor failure is recorded within the delivery window: `expire(notif_77)` → [Expired]. `status_of(notif_77)` returns [Lapse Instant].
 
 ### Support queue — escalation alert
 
-When queue 9 escalates, the fanout pattern creates one notification per subscribed supervisor: `create(supervisor_s, {type: "escalation", queue: 9, ticket: t22}) → notif_33`. Email delivery succeeds: `deliver(notif_33)` → [Delivered]. `status_of(notif_33)` returns `status = delivered`, [Delivery Instant]. Elapsed delivery time is `delivered_at − created_at`.
+When queue 9 escalates, the fanout pattern creates one notification per subscribed supervisor: `create(supervisor_s, {type: "escalation", queue: 9, ticket: t22}) → notif_33`. Email delivery succeeds: `deliver(notif_33)` → [Delivered]. `status_of(notif_33)` returns `status = delivered`, [Delivery Instant]. The time from the notification's creation to its recorded delivery is `delivered_at − created_at`; the transport's own delivery time is the delivery layer's record (External check 4).
 
 Supervisor_s later asks *"was I notified about the queue-9 escalation?"* — `pending_for(supervisor_s)` returns an empty list (nothing pending), and `status_of(notif_33)` returns `status = delivered` with [Delivery Instant]. The delivery record answers the question provably, from stored fields.
 
@@ -591,10 +595,10 @@ Three scenarios the notification records must survive in regulated contexts:
 ## Source
 
 - **Observer pattern** (GoF — the Gang of Four, the four authors of *Design Patterns*) — the subject-and-observer side is the library's Subscription and Notification Fanout (Non-goal 1, Non-goal 2); Notification records only the outcome of one message to one recipient, the delivery itself being the transport's (Non-goal 5).
-- **SMTP / RFC 5321** — SMTP (Simple Mail Transfer Protocol, defined in the Internet standard RFC (Request for Comments) 5321) email delivery as the canonical push transport. Two of the three terminal states map to an SMTP disposition: 2xx success (Delivered) and 5xx permanent failure (Failed); timeout without delivery (Expired) maps to none, since SMTP has no terminal disposition for it and the composing pattern owns the delivery window (Operation 14b).
-- **HTTP (HyperText Transfer Protocol — the request/response protocol of the web) webhooks** — the delivery model standard in web systems, an HTTP `POST` (the request that sends data) to a URL. [Deliver] records a 2xx response; [Fail] records a 4xx/5xx or connection failure.
+- **SMTP / RFC 5321** — SMTP (Simple Mail Transfer Protocol, defined in the Internet standard RFC (Request for Comments) 5321) email delivery as the canonical push transport. A 2xx success is the confirmed receipt a composing pattern calls [Deliver] for (Composition note 11); a 5xx permanent failure is an outcome the deployment's fail-versus-expire policy names (Capability requirement 8); SMTP has no disposition for a delivery window's end, which the composing pattern owns (Operation 14b).
+- **HTTP (HyperText Transfer Protocol — the request/response protocol of the web) webhooks** — the delivery model standard in web systems, an HTTP `POST` (the request that sends data) to a URL. A 2xx response is the confirmed receipt a composing pattern calls [Deliver] for (Composition note 11); a 4xx or 5xx response, a connection failure and a timeout are outcomes the deployment's fail-versus-expire policy names (Capability requirement 8).
 - **W3C (World Wide Web Consortium — the web standards body) Activity Streams 2.0** — semantic vocabulary for describing social and messaging events. Notification payloads in web deployments often conform to Activity Streams objects.
-- **Apple Push Notification Service / Firebase Cloud Messaging** — platform push notification services where [Deliver] corresponds to accepted delivery and [Fail] corresponds to a rejected or unregistered token.
+- **Apple Push Notification Service / Firebase Cloud Messaging** — platform push notification services, where an accepted delivery is the confirmed receipt a composing pattern calls [Deliver] for (Composition note 11), and a rejected or unregistered token an outcome the deployment's fail-versus-expire policy names (Capability requirement 8).
 - **Daniel Jackson, *The Essence of Software*** — freestanding-atom posture; [Payload] as an opaque reference whose semantics are defined by the composing system.
 - **Eiffel's design-by-contract** — preconditions on [Deliver], [Fail], and [Expire]; named rejection reasons.
 
@@ -610,7 +614,7 @@ This atom's acceptance is provable: an external auditor clears it from the notif
 
 ```
 Check 1.1: An auditor MUST read EVERY notification's notification id, recipient reference, payload, creation instant and status from the database (State 2).
-Check 2.1: An auditor MUST reconstruct whether a notification is pending at an instant from creation instant and the terminal stamp (Invariant 2.2, Invariant 2.3).
+Check 2.1: An auditor MUST reconstruct whether a notification is pending at an instant from creation instant and the terminal stamp (State 6, Invariant 2.4, Invariant 3.1).
 Check 2.2: An auditor MUST read the reconstruction as deterministic on stored fields (Invariant 1.1, Invariant 1.2).
 Check 2.3: An auditor MUST read the reconstruction's wall-clock truth as best-effort (Invariant 8.1 through 8.3, Execution Contract Logic confinement 7).
 Check 3.1: An auditor MUST find EVERY notification whose status DOES NOT EQUAL pending carrying EXACTLY ONE terminal stamp (Invariant 3.1).
@@ -653,7 +657,7 @@ Term cadences: empty — a delivery window is the composing pattern's (Operation
 
 Term qualifiers: migrated — rewritten in GRACE lang v0.35 (2026-09-12).
 
-Term terms: notification, notification id, recipient reference, payload, seam, transition, business caller, now, string cap, status, terminal stamp, creation instant, terminal transition, delivery outcome, pending at an instant, committed version, notification set, notification ids, high-assurance deployment, offer key.
+Term terms: notification, notification id, recipient reference, payload, seam, transition, business caller, now, string cap, status, terminal stamp, creation instant, terminal transition, delivery outcome, confirmed receipt, pending at an instant, committed version, notification set, notification ids, high-assurance deployment, offer key.
 
 Term cited: malformed: Shared vocabulary.
 
@@ -691,7 +695,7 @@ Term cited: malformed: Shared vocabulary.
 
 ## Status
 
-`done — 2026-11-28` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -699,9 +703,11 @@ Term cited: malformed: Shared vocabulary.
 </summary>
 
 ```
-status: done — 2026-11-28
+status: doing
 formal: verified — notification.als + 5 twins (the static data model: Invariant 2, 3 and 4, and the terminal transitions' fields and statuses, 2026-06-03); notification.tla + 30 twins (2026-11-11; across steps: Invariant 1.1, 1.2, 2.2, 2.3, 2.4 (at the read), 5.1, 6.1, 8.1 through 8.3, 9.1 through 9.3, State 7, 8, Operation 1, 3, 4, 5, 7 through 13, 15 through 20, 22, 23, String 6, 8, 9; and, by way of those checks, Identity 5 through 7 (Invariant 6.1 and Operation 1), State 10 (Invariant 9.1) and Operation 14 (Operation 11 and 12)); the expiry WITHIN the 2026-11-10 note owed is no rule of the page, Operation 14a and 14b giving the delivery window to a composing pattern; owed rows: Operation 33 (a malformed recipient reference answers an empty list; the call reads and adds no state), 2026-11-20; model redraw deferred to Rocq: notification.tla, Invariant 2.4 (the model checks the read at the call's instant, which the rule no longer names; its check is the stronger one and still holds), 2026-11-27
-last gate: 2026-11-28 — Final Critique 22, a delta round, frozen at 829c0c94 — foundational count 0, clean
+last gate: 2026-12-08 — Final Critique 23, a delta round, frozen at b6e0e8a9 — foundational count 2, not clean
+foundational: 2026-12-08 — Final Critique 23 — no rule obliged a composing pattern to call [Deliver] when its transport confirmed receipt, so one conforming pattern recorded the notification delivered and another left it pending or expired it; cured by Composition note 11 and Term confirmed receipt
+foundational: 2026-12-08 — Final Critique 23 — Capability requirement 8 did not oblige the fail-versus-expire policy to name every delivery outcome, so an outcome it named nowhere was neither owed nor forbidden a [Fail] call and two conforming patterns ended one notification failed and pending
 
 retired labels: 32, listed in [the history](notification.hist.md)
 open: none
