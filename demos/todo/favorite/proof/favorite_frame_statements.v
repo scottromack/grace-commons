@@ -70,3 +70,23 @@ Definition operation_19 : Prop :=
         grace.favorite_seam.listOutcome_writes out = nil
     | inl _ => True
     end.
+
+(* Operation 27: [List] MUST NOT answer an unmarked favorite. *)
+Definition operation_27 : Prop :=
+  forall (rt : grace.favorite_seam.Runtime) (reads : grace.favorite_seam.Read) (personReference : string),
+    (* every call *)
+    match grace.favorite_service.list_ rt reads personReference with
+    | inr out => (* Operation 27: every favorite answered is, by its fields, one the read holds not standing in unmarked *)
+        (forall a : grace.favorite_seam.ListFavorites, In a (grace.favorite_seam.listOutcome_answer out) -> exists t : grace.favorite.Favorite, In t (grace.favorite_seam.read_favorites reads) /\ grace.favorite.favorite_status t <> (grace.favorite.FavoriteState_Unmarked tt) /\ grace.favorite_seam.listFavorites_itemReference a = grace.favorite.favorite_itemReference t /\ grace.favorite_seam.listFavorites_firstMarkedInstant a = grace.favorite.favorite_firstMarkedInstant t)
+    | inl _ => True
+    end.
+
+(* Operation 28: [List] MUST NOT answer a favorite carrying another person reference. *)
+Definition operation_28 : Prop :=
+  forall (rt : grace.favorite_seam.Runtime) (reads : grace.favorite_seam.Read) (personReference : string),
+    (* every call *)
+    match grace.favorite_service.list_ rt reads personReference with
+    | inr out => (* Operation 28: every favorite answered is, by its fields, one the read holds carrying the person reference the call carries *)
+        (forall a : grace.favorite_seam.ListFavorites, In a (grace.favorite_seam.listOutcome_answer out) -> exists t : grace.favorite.Favorite, In t (grace.favorite_seam.read_favorites reads) /\ grace.favorite.favorite_personReference t = personReference /\ grace.favorite_seam.listFavorites_itemReference a = grace.favorite.favorite_itemReference t /\ grace.favorite_seam.listFavorites_firstMarkedInstant a = grace.favorite.favorite_firstMarkedInstant t)
+    | inl _ => True
+    end.

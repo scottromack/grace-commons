@@ -5,6 +5,10 @@
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.
 Require Import grace.favorite grace.favorite_seam grace.favorite_service.
 
+(* Invariant 1.1: Two favorites MUST NOT share a pair. Owed by the atom's invariants: a later form proves that every action keeps it. *)
+Definition invariant_1_1 (rt : grace.favorite_seam.Runtime) (reads : grace.favorite_seam.Read) : Prop :=
+  forall a b : grace.favorite.Favorite, In a (grace.favorite_seam.read_favorites reads) -> In b (grace.favorite_seam.read_favorites reads) -> grace.favorite.favorite_personReference a = grace.favorite.favorite_personReference b -> grace.favorite.favorite_itemReference a = grace.favorite.favorite_itemReference b -> a = b.
+
 (* Operation 8: [Mark] MUST answer ok. *)
 Definition operation_8 : Prop :=
   forall (rt : grace.favorite_seam.Runtime) (reads : grace.favorite_seam.Read) (personReference : string) (itemReference : string),
@@ -82,6 +86,27 @@ Definition operation_23 : Prop :=
       grace.favorite_service.lookUp rt reads personReference itemReference = inr out /\
       (* Operation 23: the call answers unmarked *)
       grace.favorite_seam.lookUpOutcome_answer out = "unmarked"%string.
+
+(* Operation 26: IF a marked favorite EXISTS for the pair THEN [Look Up] MUST answer marked. *)
+Definition operation_26 : Prop :=
+  forall (rt : grace.favorite_seam.Runtime) (reads : grace.favorite_seam.Read) (personReference : string) (itemReference : string),
+    (* an admitted call *)
+    (* owed by the atom's invariants: Invariant 1.1 *)
+    invariant_1_1 rt reads ->
+    (* not Operation 22: the person reference is malformed OR the person reference EQUALS blank OR the person reference EXCEEDS the string cap *)
+    grace.favorite_seam.runtime_isMalformed rt personReference = false ->
+    grace.favorite_seam.runtime_isBlank rt personReference = false ->
+    (Z.of_nat (String.length personReference) <= (grace.favorite_seam.runtime_stringCap rt))%Z ->
+    (* not Operation 23: the item reference is malformed OR the item reference EQUALS blank OR the item reference EXCEEDS the string cap *)
+    grace.favorite_seam.runtime_isMalformed rt itemReference = false ->
+    grace.favorite_seam.runtime_isBlank rt itemReference = false ->
+    (Z.of_nat (String.length itemReference) <= (grace.favorite_seam.runtime_stringCap rt))%Z ->
+    (* Operation 26: a marked favorite EXISTS for the pair *)
+    (exists o : grace.favorite.Favorite, In o (grace.favorite_seam.read_favorites reads) /\ grace.favorite.favorite_personReference o = personReference /\ grace.favorite.favorite_itemReference o = itemReference /\ grace.favorite.favorite_status o = (grace.favorite.FavoriteState_Marked tt)) ->
+    exists out : grace.favorite_seam.LookUpOutcome,
+      grace.favorite_service.lookUp rt reads personReference itemReference = inr out /\
+      (* Operation 26: the call answers marked *)
+      grace.favorite_seam.lookUpOutcome_answer out = "marked"%string.
 
 (* Operation 16: [List] MUST answer EVERY marked favorite carrying the person reference. *)
 Definition operation_16 : Prop :=

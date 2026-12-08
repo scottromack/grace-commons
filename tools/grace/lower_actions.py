@@ -2946,7 +2946,10 @@ class Lowering:
         The answers under an IF condition on the inputs first, in page order (Operation 22, 23); then the lookup by key:
         the member a rule answers ONLY IF a record standing in it EXISTS for the key (Operation 14) where the record found
         stands in it, and the other member, the arms rule's other arm (Operation 13), everywhere else, which the Term
-        entries say (Term marked: `[Look Up]'s answer for one`; Term unmarked: `... and for a pair with no favorite`)."""
+        entries say (Term marked: `[Look Up]'s answer for one`; Term unmarked: `... and for a pair with no favorite`).
+        Where a rule answers that member IF such a record EXISTS for the key (Operation 26, `IF a marked favorite EXISTS
+        for the pair THEN [Look Up] MUST answer marked`), that rule is the arm's, in place of Term marked (unit
+        `tooling: the printer reads Favorite's Operation 26 to 28`)."""
         act = self.lx.actions[name]
         g = self.groups[name]
         if g["guard"] or g["effect"] or g["bind"] or g["stopped"] or len(act.answers) != 2 \
@@ -2955,7 +2958,7 @@ class Lowering:
         env: dict = {"lets": {}, "inputs": act.inputs}
         labels: list[str] = []
         firsts: list[tuple[dict, str, str]] = []
-        found_m = found_lab = None
+        found_m = found_lab = if_m = if_lab = None
         for a in g["answer"]:
             r = self.resolved[a["label"]]
             sh = r["shapes"]
@@ -2965,14 +2968,18 @@ class Lowering:
             oi = (r.get("only if") or {}).get("exists") or []
             if last.get("shape") == "arms" and set(d.get("one of", [])) == set(act.answers) and not r.get("cond"):
                 labels.append(f"{a['label']} (the answer is one of {', '.join(act.answers)}: its type)")
+            elif last.get("shape") == "member" and d.get("member") in act.answers and r.get("cond") \
+                    and set(r["cond"]) == {"exists"} and self.member_exists_by_key(r["cond"]["exists"]) == d["member"]:
+                # `IF a marked favorite EXISTS for the pair THEN [Look Up] MUST answer marked` (Favorite Operation 26):
+                # the arm where the lookup by key finds a record standing in the member, not a test before the lookup
+                # (unit `tooling: the printer reads Favorite's Operation 26 to 28`)
+                if if_m:
+                    raise NoForm(a["label"], "two IF answers on a record found by key")
+                if_m, if_lab = d["member"], a["label"]
             elif last.get("shape") == "member" and r.get("cond") and d.get("member") in act.answers:
                 firsts.append((r["cond"], d["member"], a["label"]))
-            elif last.get("shape") == "member" and d.get("member") in act.answers and not r.get("cond") and len(oi) == 2 \
-                    and oi[0].get("shape") == "lookup" and (oi[0].get("detail") or {}).get("record") == self.lx.record \
-                    and (oi[0]["detail"].get("filter") or {}) == {"state": d["member"]} and oi[1].get("shape") == "key" \
-                    and sorted((oi[1].get("detail") or {}).get("parts") or {}) == sorted(self.keys) \
-                    and all((v.get("detail") or {}).get("input") == self.key_inputs[k]
-                            for k, v in oi[1]["detail"]["parts"].items()):
+            elif last.get("shape") == "member" and d.get("member") in act.answers and not r.get("cond") \
+                    and self.member_exists_by_key(oi) == d["member"]:
                 if found_m:
                     raise NoForm(a["label"], "two ONLY IF answers")
                 found_m, found_lab = d["member"], a["label"]
@@ -2981,8 +2988,16 @@ class Lowering:
         if not found_m:
             raise NoForm(name, "a state verdict with no ONLY IF member")
         other = next(x for x in act.answers if x != found_m)
-        labels.append(f"{found_lab} (answer: {found_m} where the lookup by key finds a {self.lx.record} standing in "
-                      f"{found_m}, Term {found_m}; {other} everywhere else, the other arm, Term {other})")
+        if if_lab and if_m != found_m:
+            raise NoForm(if_lab, "an IF answer on a record found by key of another member than the ONLY IF's")
+        if if_lab:
+            labels.append(f"{if_lab} (answer: {found_m} where the lookup by key finds a {self.lx.record} standing in "
+                          f"{found_m})")
+            labels.append(f"{found_lab} (answer: {other} everywhere else, the other arm: {found_m} only where one "
+                          f"stands in {found_m}; Term {other})")
+        else:
+            labels.append(f"{found_lab} (answer: {found_m} where the lookup by key finds a {self.lx.record} standing in "
+                          f"{found_m}, Term {found_m}; {other} everywhere else, the other arm, Term {other})")
         for f in g["frame"]:
             r = self.resolved[f["label"]]
             fsh = r["shapes"][[x["shape"] for x in r["shapes"]].index("effect")]["detail"]
@@ -3011,11 +3026,27 @@ class Lowering:
                           body, doc)
         return self.outcome_type(act) + [fn_def], labels, []
 
+    def member_exists_by_key(self, ex: list) -> str | None:
+        """`a marked favorite EXISTS for the pair` (Favorite Operation 14, 26): a record of the atom standing in one
+        member, looked up by every part of the key (a Term naming two fields, resolve's key_term), each the input of
+        its name. The member, or None."""
+        if len(ex) != 2 or ex[0].get("shape") != "lookup" or ex[1].get("shape") != "key" \
+                or (ex[0].get("detail") or {}).get("record") != self.lx.record:
+            return None
+        filt = ex[0]["detail"].get("filter") or {}
+        parts = (ex[1].get("detail") or {}).get("parts") or {}
+        if set(filt) != {"state"} or sorted(parts) != sorted(self.keys) \
+                or not all((v.get("detail") or {}).get("input") == self.key_inputs[k] for k, v in parts.items()):
+            return None
+        return filt["state"]
+
     def lower_member_list(self, name: str) -> tuple[list[dict], list[str], list[dict]]:
         """`answers favorites(item_reference, first_marked_instant)` (Favorite's List): every record standing in a member
         and carrying the call's one input (Operation 16), each as the fields the answer names (Operation 17), in the
         order a rule names (Operation 25); an empty list where an IF condition on the input holds (Operation 24), and,
-        by form, where no record the filter admits carries it (Operation 18)."""
+        by form, where no record the filter admits carries it (Operation 18). `[List] MUST NOT answer an unmarked
+        favorite` and `... a favorite carrying another person reference` (Operation 27, 28) are frames the filter
+        keeps by form (unit `tooling: the printer reads Favorite's Operation 26 to 28`)."""
         act = self.lx.actions[name]
         g = self.groups[name]
         if g["guard"] or g["effect"] or g["bind"] or g["stopped"] or len(act.inputs) != 1 \
@@ -3067,7 +3098,30 @@ class Lowering:
                           "by form: the filter answers none)")
         for f in g["frame"]:
             r = self.resolved[f["label"]]
-            fsh = r["shapes"][[x["shape"] for x in r["shapes"]].index("effect")]["detail"]
+            ei = [x["shape"] for x in r["shapes"]].index("effect")
+            fsh = r["shapes"][ei]["detail"]
+            fo = r["shapes"][ei + 1:]
+            fd = (fo[0].get("detail") or {}) if len(fo) == 1 and fo[0]["shape"] == "lookup" else {}
+            ff = fd.get("filter") or {}
+            if not r.get("cond") and fsh.get("verb") == "answer" and fsh.get("modal") == "MustNot" \
+                    and fd.get("record") == self.lx.record and not fd.get("quant") and set(ff) == {"state"} \
+                    and self.lx.members.get(ff["state"]) == self.lx.state and ff["state"] != state:
+                # `[List] MUST NOT answer an unmarked favorite` (Favorite Operation 27): the filter admits only records
+                # standing in the member the answer rule names (unit `tooling: the printer reads Favorite's Operation 26
+                # to 28`)
+                labels.append(f"{f['label']} (frame: no {ff['state']} {self.lx.record} is answered, by form: the filter "
+                              f"admits only {state} ones)")
+                continue
+            if not r.get("cond") and fsh.get("verb") == "answer" and fsh.get("modal") == "MustNot" \
+                    and fd.get("record") == self.lx.record and not fd.get("quant") and set(ff) == {"carrying"} \
+                    and (ff["carrying"].get("detail") or {}).get("input") == inp \
+                    and ff["carrying"].get("text") == f"another {inp}":
+                # `[List] MUST NOT answer a favorite carrying another person reference` (Favorite Operation 28): the
+                # filter admits only records carrying the call's input (unit `tooling: the printer reads Favorite's
+                # Operation 26 to 28`)
+                labels.append(f"{f['label']} (frame: no {self.lx.record} carrying another {inp} is answered, by form: "
+                              f"the filter admits only those carrying the call's)")
+                continue
             if r.get("cond") or fsh.get("verb") != "write" or fsh.get("modal") != "MustNot":
                 raise NoForm(f["label"], "a frame of a member list other than MUST NOT write")
             labels.append(f"{f['label']} (frame: the read writes nothing)")

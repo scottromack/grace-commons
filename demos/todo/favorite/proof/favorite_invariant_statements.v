@@ -5,6 +5,7 @@
 
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.
 Require Import grace.favorite grace.favorite_seam grace.favorite_service.
+Require Import favorite_answer_statements.   (* the invariants the answers take as owed *)
 
 (* The read after a call's writes, as the store keeps them (demos/todo/store/store.sdd: a put stands the
    record under its key in place of any record the key named, a remove takes out the record the key names;
@@ -18,10 +19,6 @@ Definition put_favorites (rs : list (grace.favorite.Favorite)) (w : grace.favori
   end.
 Definition after (r : grace.favorite_seam.Read) (ws : list grace.favorite_seam.Write) : grace.favorite_seam.Read :=
   grace.favorite_seam.Build_Read (grace.favorite_seam.read_now r) (List.fold_left put_favorites ws (grace.favorite_seam.read_favorites r)).
-
-(* Invariant 1.1: Two favorites MUST NOT share a pair. *)
-Definition invariant_1_1 (rt : grace.favorite_seam.Runtime) (reads : grace.favorite_seam.Read) : Prop :=
-  forall a b : grace.favorite.Favorite, In a (grace.favorite_seam.read_favorites reads) -> In b (grace.favorite_seam.read_favorites reads) -> grace.favorite.favorite_personReference a = grace.favorite.favorite_personReference b -> grace.favorite.favorite_itemReference a = grace.favorite.favorite_itemReference b -> a = b.
 
 (* Invariant 1.1, kept by [Mark]: Two favorites MUST NOT share a pair. *)
 Definition invariant_1_1_kept_by_mark : Prop :=

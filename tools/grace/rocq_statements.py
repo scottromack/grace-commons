@@ -1023,6 +1023,31 @@ class Printer:
         self.owed_defs[name] = (lab, d)
         return name
 
+    def owed_key_unique(self) -> str:
+        """The page's own rule that no two records of the read carry every part of one key a Term names as two fields:
+        `Two <records> MUST NOT share a <key term>.` (Favorite Invariant 1.1, `Two favorites MUST NOT share a pair`),
+        printed once, as owed_unique prints its rule (unit `tooling: the printer reads Favorite's Operation 26 to 28`)."""
+        lab = rec = None
+        for m in re.finditer(r"^\s*([A-Z][\w ]*? \d+(?:\.\d+)?): (.+)$", self.page_text, re.M):
+            if self.lx.key_term and len(self.lx.keys) > 1 \
+                    and m.group(2) == f"Two {self.lx.records} MUST NOT share a {self.lx.key_term}.":
+                lab, rec = m.group(1), m.group(2)
+                break
+        if not lab:
+            raise Unstated(f"two readings, true of different code where two {self.lx.records} share a "
+                           f"{self.lx.key_term or self.key}, and no rule of the page forbids it")
+        name = re.sub(r"\W+", "_", lab.lower())
+        if name in self.owed_defs:
+            return name
+        parts = [f"In a ({self.records()})", f"In b ({self.records()})"] \
+            + [f"{self.fld(k, 'a')} = {self.fld(k, 'b')}" for k in self.lx.keys]
+        d = (f"(* {lab}: {rec} Owed by the atom's invariants: a later form proves that every action keeps it. *)\n"
+             f"Definition {name} (rt : {self.pr.need(f'{self.seam}.Runtime')}) ({self.read_var} : "
+             f"{self.pr.need(f'{self.seam}.Read')}) : Prop :=\n"
+             f"  forall a b : {self.rec_t}, " + " -> ".join(parts) + " -> a = b.\n")
+        self.owed_defs[name] = (lab, d)
+        return name
+
     def owed_pair(self, state: str, fields: list[str], pair: str) -> str:
         """The page's own rule that no two records of one state match one pair: `The <set> MUST NOT hold two <records>
         over one <pair>`, Term <set> the records whose <state field> EQUALS <member> (Permissions Invariant 11.1; unit
@@ -2772,7 +2797,26 @@ class Printer:
         objs0 = er["shapes"][[x["shape"] for x in er["shapes"]].index("effect") + 1:]
         if any((o.get("detail") or {}).get("which") == "that" for o in objs0):
             return self.that_answer(er, act, fn, params, env, hyps, bound, objs0, acc0)
-        if c0 and self.absence(c0, env):
+        if c0 and (kx := self.key_parts_exists(c0)) and not kx[0] and objs0 and objs0[-1]["shape"] == "member":
+            # `IF a marked favorite EXISTS for the pair THEN [Look Up] MUST answer marked` (Favorite Operation 26): any
+            # record the read holds that carries both parts of the key the call carries and stands in the member. The
+            # printed lookup finds the first that carries the key; the two differ only where two records carry one key,
+            # which the page's own rule forbids (Invariant 1.1), so the statement takes it as owed. Stated where the
+            # answer rules of the other member under a condition on the inputs (Operation 22, 23) do not hold, as
+            # lower_actions.py tests them before the lookup (unit `tooling: the printer reads Favorite's Operation 26
+            # to 28`)
+            env.setdefault("owed", []).append(self.owed_key_unique())
+            mem0 = (objs0[-1].get("detail") or {}).get("member")
+            for other in self.answers:
+                o1 = other["shapes"][-1]
+                if other is er or act.name not in [a.name for a in other["acts"]] or not other["cond"] \
+                        or "or" not in other["cond"] or o1.get("shape") != "member" \
+                        or (o1.get("detail") or {}).get("member") == mem0:
+                    continue
+                hyps += [(f"not {other['label']}: {self.cond_text(other)}" if k == 0 else "", self.clause(c, env)[1])
+                         for k, c in enumerate(self.or_arms(other["cond"], env))]
+            hyps.append((f"{er['label']}: {self.cond_text(er)}", self.clause(c0, env)[0]))
+        elif c0 and self.absence(c0, env):
             hyps.append((f"{er['label']}: {self.cond_text(er)}",
                          f"Forall (fun r : {self.rec_t} => {self.key_ne('r')}) ({self.records()})"))
         elif c0 and (extra := self.carries_key_with(c0)) is not None and not bound:
@@ -3307,18 +3351,10 @@ class Printer:
             return None
         return m.group(1)
 
-    def member_list_answer(self, er: dict, act: R.Action, fn: str, params, env: dict, hyps, acc: str, vt: str) -> Statement:
-        """`[List] MUST answer EVERY marked favorite carrying the person reference` (Favorite Operation 16): the records
-        the read holds in the member carrying the call's input, both ways, each by the fields the answer carries;
-        `... a favorite's item reference AND first marked instant` (17): each answered one carries those fields of one
-        the read holds; `... an empty list for a person reference no marked favorite carries` (18) and `IF <the input
-        is malformed, blank or over the cap> THEN ... an empty list` (24): nil; `... by first marked instant, earliest
-        first, then by item reference` (25): no record answered before one earlier by the two, the instant in the
-        runtime's instant keys and the string by Hydra's lt (Execution Contract Logic confinement 10). A rule other than
-        24 is stated where 24's condition does not hold, as lower_actions.py splits the call there (unit `proof:
-        generated checks for Favorite`)."""
-        sh = er["shapes"]
-        objs = sh[[x["shape"] for x in sh].index("effect") + 1:]
+    def member_list_fields(self, vt: str) -> list[tuple[str, str]]:
+        """The member list's record (Favorite's ListFavorites), as the printed seam declares it: each accessor with the
+        field of the record it carries, in the printed order (unit `proof: generated checks for Favorite`;
+        a function of its own since unit `tooling: the printer reads Favorite's Operation 26 to 28`)."""
         short = vt.split(".")[-1]
         m = re.search(rf"^Record {short} : Type := \w+ \{{\n(.*?)^\}}\.", self.pr.text[f"{self.atom}_seam"], re.M | re.S)
         if not m:
@@ -3331,6 +3367,21 @@ class Printer:
             if not f:
                 raise Unstated(f"{x}: no field of the {self.lx.record}")
             pairs.append((f"{self.seam}.{x}", f))
+        return pairs
+
+    def member_list_answer(self, er: dict, act: R.Action, fn: str, params, env: dict, hyps, acc: str, vt: str) -> Statement:
+        """`[List] MUST answer EVERY marked favorite carrying the person reference` (Favorite Operation 16): the records
+        the read holds in the member carrying the call's input, both ways, each by the fields the answer carries;
+        `... a favorite's item reference AND first marked instant` (17): each answered one carries those fields of one
+        the read holds; `... an empty list for a person reference no marked favorite carries` (18) and `IF <the input
+        is malformed, blank or over the cap> THEN ... an empty list` (24): nil; `... by first marked instant, earliest
+        first, then by item reference` (25): no record answered before one earlier by the two, the instant in the
+        runtime's instant keys and the string by Hydra's lt (Execution Contract Logic confinement 10). A rule other than
+        24 is stated where 24's condition does not hold, as lower_actions.py splits the call there (unit `proof:
+        generated checks for Favorite`)."""
+        sh = er["shapes"]
+        objs = sh[[x["shape"] for x in sh].index("effect") + 1:]
+        pairs = self.member_list_fields(vt)
         ans = f"({acc} out)"
         own = list(hyps)
         if not er["cond"]:
@@ -3737,6 +3788,30 @@ class Printer:
             rec, w = self.write_ctor("record"), "w"
             concl = [f"(forall {w} : {self.rec_t}, In ({rec} {w}) ({ws}) -> {self.fld(f0, w)} = {self.fld(f0, self.addressed)})"]
             what = f"every {self.lx.record} the call writes keeps the {f0} the {self.lx.record} had"
+        elif verb == "answer" and len(objs) == 1 and objs[0]["shape"] == "lookup" and (vt := self.member_list(act)) \
+                and (objs[0].get("detail") or {}).get("record") == self.lx.record and not objs[0]["detail"].get("quant") \
+                and ((fl := objs[0]["detail"].get("filter") or {}) and set(fl) == {"state"}
+                     and self.lx.members.get(fl["state"]) == self.lx.state
+                     or set(fl) == {"carrying"} and fl["carrying"].get("shape") == "input"
+                     and fl["carrying"].get("text") == f"another {(fl['carrying'].get('detail') or {}).get('input')}"
+                     and fl["carrying"]["detail"]["input"] in self.lx.fields
+                     and lower_camel(fl["carrying"]["detail"]["input"]) in env["params"]):
+            # `[List] MUST NOT answer an unmarked favorite` (Favorite Operation 27) and `... a favorite carrying another
+            # person reference` (28): the answer carries no record of its own, only fields of one (ListFavorites), so
+            # every one answered is, by those fields, one the read holds not standing in the member, or carrying the
+            # input the call carries (unit `tooling: the printer reads Favorite's Operation 26 to 28`)
+            acc = self.pr.need(f"{self.seam}.{lower_camel(act.name)}Outcome_answer")
+            pairs = self.member_list_fields(vt)
+            same = " /\\ ".join(f"{x} a = {self.fld(f, 't')}" for x, f in pairs)
+            if "state" in fl:
+                p_ = f"{self.fld(self.lx.state, 't')} <> ({self.member({'member': fl['state'], 'of': self.lx.state})})"
+                what = f"every {self.lx.record} answered is, by its fields, one the read holds not standing in {fl['state']}"
+            else:
+                cf = fl["carrying"]["detail"]["input"]
+                p_ = f"{self.fld(cf, 't')} = {self.value(fl['carrying'], env)}"
+                what = f"every {self.lx.record} answered is, by its fields, one the read holds carrying the {cf} the call carries"
+            concl = [f"(forall a : {vt}, In a ({acc} out) -> exists t : {self.rec_t}, In t ({self.records()}) /\\ {p_} /\\ "
+                     f"{same})"]
         else:
             raise Unstated(f"MUST NOT {verb} {', '.join(o.get('text', '') for o in objs)}".strip())
         if env.get("reads_addressed") and not bound:
@@ -4302,7 +4377,12 @@ class Invariants:
         if lx.key_term and text == f"Two {lx.records} MUST NOT share a {lx.key_term}." \
                 and len(lx.keys) > 1:
             # `Two favorites MUST NOT share a pair` (Favorite Invariant 1.1; Term pair names the key's two fields): no two
-            # records of the read carry every part of one key (unit `proof: generated checks for Favorite`)
+            # records of the read carry every part of one key (unit `proof: generated checks for Favorite`). Read from
+            # the answers' module where Operation 26's statement takes it as owed (unit `tooling: the printer reads
+            # Favorite's Operation 26 to 28`)
+            if (name := re.sub(r"\W+", "_", lab.lower())) in owed_names and pr.owed_key_unique() == name:
+                self.read_from_answers.add(name)
+                return name
             return self.unique(lab, text, lx.keys[-1], lx.keys[:-1])
         # the reason the form gives, for a rule this form does not take
         if re.search(r"MUST NOT change|between two versions|MUST remain|MUST NOT remove", text):
