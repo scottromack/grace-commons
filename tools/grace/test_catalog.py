@@ -52,8 +52,16 @@ class Catalog(unittest.TestCase):
         # unit `atoms: held references are key needs, the batch`: the sentence names every atom that holds one
         said = [ln for ln in lines if "a key need typed opaque, which any atom that offers a key meets" in ln]
         self.assertEqual(len(said), 1)
-        for name in ("Category", "Comment", "Favorite", "Notification", "Ordering", "Reaction", "Tag"):
+        for name in ("Category", "Comment", "Reaction", "Tag"):
             self.assertIn(name, said[0])
+        # unit `vocabulary: every reference gets a kind — item and party` (Scott 2026-12-08 10:16 AM Central): Due
+        # Date, Favorite and Ordering key their item need on the kind item and Notification on party, so each is
+        # drawn as an arrow to the atoms whose id is of that kind and none is said among the opaque needs
+        for name in ("Due Date", "Favorite", "Notification", "Ordering"):
+            self.assertNotIn(name, said[0])
+        self.assertTrue(any(ln.startswith("  b") and "_ordering -->|\"item\"|" in ln and ln.endswith("_task") for ln in lines))
+        # Actor Identity's actor id is a hub, drawn as a tag, so Notification's party arrow goes to Party Identity alone
+        self.assertTrue(any("_notification -->|\"party\"|" in ln and ln.endswith("_party_identity") for ln in lines))
 
     def test_bond_graph_hubs_are_tags(self):
         v = catalog.bond_layers(self.data)
@@ -153,28 +161,34 @@ class Connections(unittest.TestCase):
         # unit `app: due dates, important, moving tasks and a completed view` (2026-12-07): Due Date, Favorite and
         # Calendar Time join; Bond instance 3 and 4 serve Due Date's and Favorite's opaque needs with Task's task id,
         # Favorite carries an actor id tag; 5 lines
-        self.assertIn("**23 bonds**: 2 follow-up arrows, 5 key arrows, 12 tags (actor id 9, journal 3), and 4 bond instances. "
+        # unit `vocabulary: every reference gets a kind — item and party` (2026-12-08): the four needs key on item or
+        # party and meet one offer each, so the four bond instances go: three key arrows to Task and Notification's
+        # party tag; 1 line written, the glue line
+        self.assertIn("**23 bonds**: 2 follow-up arrows, 8 key arrows, 13 tags (actor id 10, journal 3), and 0 bond instances. "
                       "**1 glue line**, which is not a bond: claim.", page)
-        self.assertIn('  c_due_date -->|"instance 3: task id"| c_task', page)
-        self.assertIn('  c_favorite -->|"instance 4: task id"| c_task', page)
-        self.assertIn('  c_notification -->|"instance 2: actor id"| c_actor_identity', page)
+        self.assertIn('  c_due_date -->|"item"| c_task', page)
+        self.assertIn('  c_favorite -->|"item"| c_task', page)
+        self.assertIn("| Notification | Actor Identity | key | party | tag |", page)
+        self.assertNotIn('|"instance', page)
         self.assertIn('  c_permissions -->|"follow-up: Grant after Accept"| c_invitation', page)
         self.assertIn('  c_session -->|"follow-up: Issue after Verify"| c_credential', page)
         self.assertIn('  c_session -->|"credential id"| c_credential', page)
         self.assertIn("- **Green arrow:**", page)
-        self.assertIn('  c_ordering -->|"instance 1: task id"| c_task', page)
+        self.assertIn('  c_ordering -->|"item"| c_task', page)
         # unit `app: your account — user name, password, delete account` (2026-12-07): Deletion Record is back, 14
         # unit `app: due dates, important, moving tasks and a completed view` (2026-12-07): Due Date, Favorite and
         # Calendar Time join beside Deletion Record, 17
-        self.assertIn("title: atomic weight 17 · lines written 5", page)
+        self.assertIn("title: atomic weight 17 · lines written 1", page)
         self.assertNotIn("glue: sign in", page)
 
     def test_todo_for_one_person_is_cut_with_no_glue(self):
         # unit `app: Todo for one person, cut from Shared Todo` (Scott 2026-12-01 3:24 PM Central): eleven atoms,
         # no glue, and Permissions' follow-up need meets no offer (Bonds Follow-up 6), so it is listed and no arrow
         page = catalog.connections_page(ROOT / "library" / "apps" / "todo" / "index.md", catalog.corpus(ROOT))
-        self.assertIn("title: atomic weight 11 · lines written 2", page)
-        self.assertIn("**13 bonds**: 1 follow-up arrow, 3 key arrows, 7 tags (actor id 6, journal 1), and 2 bond "
+        # unit `vocabulary: every reference gets a kind — item and party` (2026-12-08): Ordering's item need and
+        # Notification's party need meet one offer each, so the two bond instances go and no line is written
+        self.assertIn("title: atomic weight 11 · lines written 0", page)
+        self.assertIn("**13 bonds**: 1 follow-up arrow, 4 key arrows, 8 tags (actor id 7, journal 1), and 0 bond "
                       "instances. **No glue lines.**", page)
         self.assertIn("Needs no offer of the app's atoms meets: Permissions (follow-up Grant).", page)
         self.assertNotIn("c_assignment", page)

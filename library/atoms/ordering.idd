@@ -306,7 +306,7 @@ Capability requirement 1: The deployment MUST supply the database PER Execution 
 
 The bonds this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom meets each is the app's choice. [Move Item] takes no caller and checks none (Non-goal 1): who may move an item is the app's permission, gated before the call.
 
-Term need key: key opaque; pairs entries; on end Remove Item Everywhere.
+Term need key: key item; pairs entries; on end Remove Item Everywhere.
 
 Term need key: key list id; pairs sequences; on end Remove List Sequence.
 

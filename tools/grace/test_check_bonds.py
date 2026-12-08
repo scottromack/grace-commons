@@ -488,6 +488,33 @@ Term follow-up offer fields: after, the action; answering, the answers; carries,
         self.assertFalse(check.bond_meets(dict(need, fields=dict(need["fields"], takes=["actor id", "session duration"])),
                                           offer, words, types))
 
+    # unit `vocabulary: every reference gets a kind — item and party` (Scott 2026-12-08 10:16 AM Central): a kind type
+    # narrows opaque, so a key need of a kind meets a word of that kind alone, and a need of opaque still meets it
+    def test_a_kind_type_narrows_opaque(self):
+        (self.root / "library" / "shared-vocabulary.md").write_text(
+            "Term declaration type: opaque | duration | item | party.\n\n"
+            "Term kind type: item | party — a declaration type that narrows opaque.\n\n"
+            "Term task id: item — a task.\n\nTerm list id: opaque — a list.\n\nTerm actor id: party — an actor.\n")
+        words, types = check.declared_words(self.root)
+        self.assertEqual(types.narrows, {"item": "opaque", "party": "opaque"})
+
+        def key(side, value, path):
+            return {"path": Path(path), "kind": "key", "side": side, "fields": {"key": value}}
+        task, lst, actor = key("offer", "task id", "t.md"), key("offer", "list id", "l.md"), key("offer", "actor id", "a.md")
+        item, party, any_ = key("need", "item", "n.md"), key("need", "party", "n.md"), key("need", "opaque", "n.md")
+        self.assertEqual([check.bond_meets(item, o, words, types) for o in (task, lst, actor)], [True, False, False])
+        self.assertEqual([check.bond_meets(party, o, words, types) for o in (task, lst, actor)], [False, False, True])
+        self.assertEqual([check.bond_meets(any_, o, words, types) for o in (task, lst, actor)], [True, True, True])
+        # two types meet only where they are one type: a kind is no word of opaque's, and opaque no word of a kind's
+        self.assertFalse(check.bond_meets(item, key("offer", "opaque", "o.md"), words, types))
+        self.assertFalse(check.bond_meets(any_, key("offer", "item", "o.md"), words, types))
+        self.assertTrue(check.bond_meets(item, key("offer", "item", "o.md"), words, types))
+        # a word of a kind still meets the same word, and no other word of the kind
+        self.assertTrue(check.bond_meets(key("need", "task id", "n.md"), task, words, types))
+        self.assertFalse(check.typed_match("task id", "actor id", words, types))
+        # a kind's word in a typed list field (a follow-up's takes) matches opaque in its place
+        self.assertTrue(check.typed_match("opaque", "actor id", words, types))
+
     def test_a_follow_up_action_name_holding_an_atom_title_names_no_atom(self):
         (self.root / "library" / "bonds.md").write_text(self.FOLLOW_BONDS)
         self.write("followed", atom("Followed", self.FOLLOWED.replace("accept(", "accept_follower(")

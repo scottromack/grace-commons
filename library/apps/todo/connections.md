@@ -14,7 +14,7 @@ How the atoms of [Todo as an app](./index.md) connect, drawn from their own need
 
 ```mermaid
 ---
-title: atomic weight 11 · lines written 2
+title: atomic weight 11 · lines written 0
 ---
 %%{init: {"theme": "dark", "flowchart": {"htmlLabels": true}} }%%
 flowchart LR
@@ -23,21 +23,18 @@ flowchart LR
   c_dropped_connection["Dropped Connection"]
   c_event_log["Event Log<br/><small>serves the journal tags</small>"]
   c_list["List<br/><small>actor id</small>"]
-  c_notification["Notification"]
+  c_notification["Notification<br/><small>actor id</small>"]
   c_ordering["Ordering"]
   c_permissions["Permissions<br/><small>actor id</small>"]
   c_profile["Profile<br/><small>actor id</small>"]
   c_session["Session<br/><small>actor id</small>"]
   c_task["Task<br/><small>actor id · journal</small>"]
+  c_ordering -->|"item"| c_task
   c_ordering -->|"list id"| c_list
   c_session -->|"credential id"| c_credential
   c_session -->|"follow-up: Issue after Verify"| c_credential
   c_task -->|"list id"| c_list
-  c_ordering -->|"instance 1: task id"| c_task
-  c_notification -->|"instance 2: actor id"| c_actor_identity
-  linkStyle 2 stroke:#5fb878,stroke-width:2px,color:#5fb878
-  linkStyle 4 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
-  linkStyle 5 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
+  linkStyle 3 stroke:#5fb878,stroke-width:2px,color:#5fb878
 ```
 
 - **Solid arrow:** a key bond that wires itself; the needing atom points at the atom whose offer meets it.
@@ -47,7 +44,7 @@ flowchart LR
 
 ## Tally
 
-**13 bonds**: 1 follow-up arrow, 3 key arrows, 7 tags (actor id 6, journal 1), and 2 bond instances. **No glue lines.**
+**13 bonds**: 1 follow-up arrow, 4 key arrows, 8 tags (actor id 7, journal 1), and 0 bond instances. **No glue lines.**
 
 The app page's own need, no atom's bond and not counted above: permission actor id, met by Permissions.
 
@@ -57,16 +54,16 @@ Needs no offer of the app's atoms meets: Permissions (follow-up Grant).
 
 | From | To | Kind | Word | Drawn as |
 |---|---|---|---|---|
+| Ordering | Task | key | item | arrow |
 | Ordering | List | key | list id | arrow |
 | Session | Credential | key | credential id | arrow |
 | Session | Credential | follow-up | Issue | arrow |
 | Task | List | key | list id | arrow |
 | Credential | Actor Identity | key | actor id | tag |
 | List | Actor Identity | key | actor id | tag |
+| Notification | Actor Identity | key | party | tag |
 | Permissions | Actor Identity | key | actor id | tag |
 | Profile | Actor Identity | key | actor id | tag |
 | Session | Actor Identity | key | actor id | tag |
 | Task | Actor Identity | key | actor id | tag |
 | Task | Event Log | journal | task events | tag |
-| Ordering | Task | key | task id | bond instance 1 |
-| Notification | Actor Identity | key | actor id | bond instance 2 |

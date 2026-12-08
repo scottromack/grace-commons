@@ -342,7 +342,7 @@ The bonds this atom needs, of a bond kind [Bonds](../bonds.md) states; which ato
 
 Term need key: key actor id; pairs favorites.
 
-Term need key: key opaque; pairs favorites.
+Term need key: key item; pairs favorites.
 
 No on end is needed: a favorite names its item by reference only, [Look Up] and [List] answer the reference as recorded, and an app that wants an ended item's favorites gone calls [Unmark] for each.
 

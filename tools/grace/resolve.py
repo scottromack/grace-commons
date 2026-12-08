@@ -358,9 +358,7 @@ def build_lexicon(page: Path, root: Path = ROOT) -> Lexicon:
             a = lx.actions.get(act)
             if a and inp in a.optional and term in lx.terms:
                 lx.defaults[inp] = term
-    decl = (root / "library" / "shared-vocabulary.md").read_text(encoding="utf-8")
-    for m in re.finditer(r"^Term ([^:]+): (opaque|duration|adverb|predicate) —", decl, re.M):
-        lx.declared[m.group(1).strip()] = m.group(2)
+    lx.declared.update(shared_words(root))
     gl = (root / "how" / "GRACE-lang.md").read_text(encoding="utf-8")
     m = re.search(r"^Term effect verbs: .*? — (.*?)\. A specification", gl, re.M)
     if m:
@@ -2383,10 +2381,25 @@ def build_app_lexicon(page: Path, root: Path = ROOT) -> AppLexicon:
         k, _, v = part.strip().partition(" ")
         if k:
             lx.need[k] = [x.strip() for x in re.split(r",\s*", v)] if k in ("actions", "arms", "calls") else v.strip()
-    decl = (root / "library" / "shared-vocabulary.md").read_text(encoding="utf-8")
-    for m in re.finditer(r"^Term ([^:]+): (opaque|duration|adverb|predicate) —", decl, re.M):
-        lx.declared[m.group(1).strip()] = m.group(2)
+    lx.declared.update(shared_words(root))
     return lx
+
+
+
+def shared_words(root: Path) -> dict[str, str]:
+    """Shared vocabulary's words, word -> type. A word of a kind type (`Term kind type: item | party — ...`) is read as
+    a word of opaque, the type the kind narrows (unit `vocabulary: every reference gets a kind — item and party`), so
+    the reader treats a task id as it did before the kind."""
+    decl = (root / "library" / "shared-vocabulary.md").read_text(encoding="utf-8")
+    k = re.search(r"^Term kind type:\s*(.*?) — ", decl, re.M)
+    kinds = [x.strip() for x in k.group(1).split("|")] if k else []
+    out: dict[str, str] = {}
+    for m in re.finditer(r"^Term ([^:]+): (\w+) —", decl, re.M):
+        if m.group(2) in ("opaque", "duration", "adverb", "predicate"):
+            out[m.group(1).strip()] = m.group(2)
+        elif m.group(2) in kinds:
+            out[m.group(1).strip()] = "opaque"
+    return out
 
 
 def app_words(node) -> list[str]:

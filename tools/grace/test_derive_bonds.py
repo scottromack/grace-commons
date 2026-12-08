@@ -244,10 +244,12 @@ class DeriveTest(unittest.TestCase):
         self.assertEqual(len(d["atoms"]), 17)
         c = db.compare(d, page)
         instances = [r for r in c["rows"] if r["page"]["source"].startswith("Bond instance")]
-        self.assertTrue(instances)
-        # a bond instance is written only for an ambiguous need (Bonds Bond 4), so none derives exactly; the page's
-        # pick is always one of the offers the need meets
-        self.assertTrue(all(r["sort"] == "ambiguous" and "the page picks" in r["note"] for r in instances))
+        # unit `vocabulary: every reference gets a kind — item and party` (Scott 2026-12-08 10:16 AM Central): the
+        # four needs keyed on opaque now key on item or party, each meets one offer, and the page writes no bond
+        # instance (Bonds Bond 4); every one of its 23 bonds derives exactly
+        self.assertEqual(instances, [])
+        self.assertEqual(len(c["rows"]), 23)
+        self.assertTrue(all(r["sort"] == "exact" for r in c["rows"]))
         self.assertEqual([r for r in c["rows"] if r["sort"] == "missed"], [])
         self.assertEqual(c["extra"], [])
         self.assertEqual(sum(1 for n in d["needs"] if n["sort"] == "ambiguous"), len(instances))

@@ -253,7 +253,7 @@ NOTE: Capability requirement 3 is the atom's own rule for the canonical form of 
 
 The bond this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom meets it is the app's choice (Bonds Key 27). A due date holds one reference to a record another atom keeps, the item reference.
 
-Term need key: key opaque; pairs due dates; on end Clear.
+Term need key: key item; pairs due dates; on end Clear.
 
 ## Left to others
 

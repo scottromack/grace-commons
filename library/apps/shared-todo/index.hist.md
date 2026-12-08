@@ -22,6 +22,19 @@ The dated record of how [Shared Todo](./index.md) got here, moved out of the app
 
 - **2026-11-26 — Sign-up stays outside, and a reassign goes only to someone the list is shared with.** *Chose:* no sign-up in the first version, so Actor Identity's Mint Actor Id and Credential's Register stay left to no action and the app takes an actor id as given; and a reassign whose new assignee holds no `member` grant on the list is refused `denied` (App check 2) *Over:* sign-up in the app, and a reassign to any actor id the author names, whose standing the app did not check *Because:* Scott's ruling of 2026-11-26 3:59 PM Central ("Yta", yes to the ask of 20:54Z): sign-up stays outside the app for the first version, and a reassign to someone the list is not shared with is refused, one more check of App check 1's kind; the old row left such a task unread by its new assignee until the list was shared.
 
+## Deleted rules
+
+The labels retired since the page was grown from Todo, each reserved so that a citation still names the same rule (GRACE-lang Hard invariant 25 and Hard invariant 27): no rule of [Shared Todo](./index.md) may carry one again.
+
+### Bonds
+
+```
+Deleted: Bond instance 1. Ordering's item need, keyed on the kind item, meets Task's offer alone, so the bond forms with nothing written (Bonds Bond 4, Bond 8).
+Deleted: Bond instance 2. Notification's key need, keyed on the kind party, meets Actor Identity's offer alone, so the bond forms with nothing written (Bonds Bond 4, Bond 8).
+Deleted: Bond instance 3. Due Date's item need, keyed on the kind item, meets Task's offer alone, so the bond forms with nothing written (Bonds Bond 4, Bond 8).
+Deleted: Bond instance 4. Favorite's item need, keyed on the kind item, meets Task's offer alone, so the bond forms with nothing written (Bonds Bond 4, Bond 8).
+```
+
 ## Gate history
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).

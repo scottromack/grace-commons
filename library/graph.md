@@ -22,11 +22,11 @@ The atoms that bond, grouped by layer: an arrow runs from an atom to each atom w
 ```mermaid
 %%{init: {"theme": "dark", "flowchart": {"htmlLabels": true}} }%%
 flowchart TB
-  layer2["Layer 2: 4 atoms<br/>Assignment, Escalation, Permissions, Sweep"]
-  layer1["Layer 1: 5 atoms<br/>Durable Intent, Invitation, Ordering, Session, Task"]
-  layer0["Layer 0: 3 atoms<br/>Credential, Lease, List"]
-  layer2 -->|"4 bonds"| layer1
-  layer2 -->|"2 bonds"| layer0
+  layer2["Layer 2: 7 atoms"]
+  layer1["Layer 1: 5 atoms<br/>Durable Intent, Invitation, Notification, Session, Task"]
+  layer0["Layer 0: 6 atoms<br/>Comment, Credential, Lease, List, Medication Order, Party Identity"]
+  layer2 -->|"7 bonds"| layer1
+  layer2 -->|"9 bonds"| layer0
   layer1 -->|"6 bonds"| layer0
 ```
 
@@ -36,24 +36,40 @@ flowchart TB
 %%{init: {"theme": "dark", "flowchart": {"htmlLabels": true}} }%%
 flowchart LR
   b2_assignment["Assignment<br/><small>actor id · journal</small>"]
+  b2_due_date["Due Date"]
   b2_escalation["Escalation<br/><small>journal</small>"]
+  b2_favorite["Favorite<br/><small>actor id</small>"]
+  b2_ordering["Ordering"]
   b2_permissions["Permissions<br/><small>actor id</small>"]
   b2_sweep["Sweep<br/><small>journal</small>"]
+  b2_comment["Comment<br/><small>actor id</small>"]
   b2_durable_intent["Durable Intent<br/><small>journal</small>"]
   b2_invitation["Invitation<br/><small>actor id · journal</small>"]
   b2_lease["Lease"]
+  b2_list["List<br/><small>actor id</small>"]
+  b2_medication_order["Medication Order<br/><small>actor id · journal</small>"]
   b2_task["Task<br/><small>actor id · journal</small>"]
-  class b2_durable_intent,b2_invitation,b2_lease,b2_task lower
+  class b2_comment,b2_durable_intent,b2_invitation,b2_lease,b2_list,b2_medication_order,b2_task lower
   b2_assignment -->|"task id"| b2_task
+  b2_due_date -->|"item"| b2_comment
+  b2_due_date -->|"item"| b2_medication_order
+  b2_due_date -->|"item"| b2_task
   b2_escalation -->|"critical section key"| b2_lease
   b2_escalation -->|"invocation id"| b2_durable_intent
+  b2_favorite -->|"item"| b2_comment
+  b2_favorite -->|"item"| b2_medication_order
+  b2_favorite -->|"item"| b2_task
+  b2_ordering -->|"item"| b2_comment
+  b2_ordering -->|"item"| b2_medication_order
+  b2_ordering -->|"item"| b2_task
+  b2_ordering -->|"list id"| b2_list
   b2_permissions -->|"Grant"| b2_invitation
   b2_sweep -->|"critical section key"| b2_lease
   b2_sweep -->|"invocation id"| b2_durable_intent
   classDef lower stroke-dasharray: 4 4
 ```
 
-Layer 2: [Assignment](./atoms/assignment.idd), [Escalation](./atoms/escalation.idd), [Permissions](./atoms/permissions.idd), [Sweep](./atoms/sweep.idd). A dashed box is an atom of a lower layer.
+Layer 2: [Assignment](./atoms/assignment.idd), [Due Date](./atoms/due-date.idd), [Escalation](./atoms/escalation.idd), [Favorite](./atoms/favorite.idd), [Ordering](./atoms/ordering.idd), [Permissions](./atoms/permissions.idd), [Sweep](./atoms/sweep.idd). A dashed box is an atom of a lower layer.
 
 ### Layer 1
 
@@ -62,43 +78,57 @@ Layer 2: [Assignment](./atoms/assignment.idd), [Escalation](./atoms/escalation.i
 flowchart LR
   b1_durable_intent["Durable Intent<br/><small>journal</small>"]
   b1_invitation["Invitation<br/><small>actor id · journal</small>"]
-  b1_ordering["Ordering"]
+  b1_notification["Notification<br/><small>actor id</small>"]
   b1_session["Session<br/><small>actor id</small>"]
   b1_task["Task<br/><small>actor id · journal</small>"]
   b1_credential["Credential<br/><small>actor id</small>"]
   b1_lease["Lease"]
   b1_list["List<br/><small>actor id</small>"]
-  class b1_credential,b1_lease,b1_list lower
+  b1_party_identity["Party Identity<br/><small>actor id · journal</small>"]
+  class b1_credential,b1_lease,b1_list,b1_party_identity lower
   b1_durable_intent -->|"critical section key"| b1_lease
   b1_invitation -->|"list id"| b1_list
-  b1_ordering -->|"list id"| b1_list
+  b1_notification -->|"party"| b1_party_identity
   b1_session -->|"credential id"| b1_credential
   b1_session -->|"Issue"| b1_credential
   b1_task -->|"list id"| b1_list
   classDef lower stroke-dasharray: 4 4
 ```
 
-Layer 1: [Durable Intent](./atoms/durable-intent.idd), [Invitation](./atoms/invitation.idd), [Ordering](./atoms/ordering.idd), [Session](./atoms/session.idd), [Task](./atoms/task.idd). A dashed box is an atom of a lower layer.
+Layer 1: [Durable Intent](./atoms/durable-intent.idd), [Invitation](./atoms/invitation.idd), [Notification](./atoms/notification.idd), [Session](./atoms/session.idd), [Task](./atoms/task.idd). A dashed box is an atom of a lower layer.
 
 ### Layer 0
 
 ```mermaid
 %%{init: {"theme": "dark", "flowchart": {"htmlLabels": true}} }%%
 flowchart TB
+  b0_comment["Comment<br/><small>actor id</small>"]
   b0_credential["Credential<br/><small>actor id</small>"]
   b0_lease["Lease"]
   b0_list["List<br/><small>actor id</small>"]
+  b0_medication_order["Medication Order<br/><small>actor id · journal</small>"]
+  b0_party_identity["Party Identity<br/><small>actor id · journal</small>"]
+  b0_due_date["Due Date"]
   b0_durable_intent["Durable Intent<br/><small>journal</small>"]
   b0_escalation["Escalation<br/><small>journal</small>"]
+  b0_favorite["Favorite<br/><small>actor id</small>"]
   b0_invitation["Invitation<br/><small>actor id · journal</small>"]
+  b0_notification["Notification<br/><small>actor id</small>"]
   b0_ordering["Ordering"]
   b0_session["Session<br/><small>actor id</small>"]
   b0_sweep["Sweep<br/><small>journal</small>"]
   b0_task["Task<br/><small>actor id · journal</small>"]
-  class b0_durable_intent,b0_escalation,b0_invitation,b0_ordering,b0_session,b0_sweep,b0_task lower
+  class b0_due_date,b0_durable_intent,b0_escalation,b0_favorite,b0_invitation,b0_notification,b0_ordering,b0_session,b0_sweep,b0_task lower
+  b0_due_date -->|"item"| b0_comment
+  b0_due_date -->|"item"| b0_medication_order
   b0_durable_intent -->|"critical section key"| b0_lease
   b0_escalation -->|"critical section key"| b0_lease
+  b0_favorite -->|"item"| b0_comment
+  b0_favorite -->|"item"| b0_medication_order
   b0_invitation -->|"list id"| b0_list
+  b0_notification -->|"party"| b0_party_identity
+  b0_ordering -->|"item"| b0_comment
+  b0_ordering -->|"item"| b0_medication_order
   b0_ordering -->|"list id"| b0_list
   b0_session -->|"credential id"| b0_credential
   b0_session -->|"Issue"| b0_credential
@@ -107,11 +137,11 @@ flowchart TB
   classDef lower stroke-dasharray: 4 4
 ```
 
-Layer 0: [Credential](./atoms/credential.idd), [Lease](./atoms/lease.idd), [List](./atoms/list.idd). A dashed box is an atom of a higher layer that needs one of them.
+Layer 0: [Comment](./atoms/comment.idd), [Credential](./atoms/credential.idd), [Lease](./atoms/lease.idd), [List](./atoms/list.idd), [Medication Order](./atoms/medication-order.idd), [Party Identity](./atoms/party-identity.idd). A dashed box is an atom of a higher layer that needs one of them.
 
 A tag in an atom's box names a need met by an offer so many atoms need that it is drawn as no node and no arrows: Actor Identity's actor id and Event Log's journal. An app names the atom that meets it.
 
-Category, Comment, Due Date, Favorite, Notification, Ordering, Reaction and Tag hold a key need typed opaque, which any atom that offers a key meets, so it is drawn as no arrows; an app names which atom's key (a bond instance).
+Category, Comment, Reaction and Tag hold a key need typed opaque, which any atom that offers a key meets, so it is drawn as no arrows; an app names which atom's key (a bond instance).
 
 ## Reverse leverage — atoms by fan-in
 

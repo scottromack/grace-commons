@@ -27,7 +27,7 @@ The dated record of how [Todo](./index.md) got here, kept out of the app page be
 
 ## Deleted rules
 
-The labels the cut retired, each reserved so that a citation of Shared Todo still names the same rule (GRACE-lang Hard invariant 25 and Hard invariant 27): no rule of [Todo](./index.md) may carry one again.
+The labels the cut retired, each reserved so that a citation of Shared Todo still names the same rule (GRACE-lang Hard invariant 25 and Hard invariant 27): no rule of [Todo](./index.md) may carry one again. The two bond instances went when every reference got a kind (unit `vocabulary: every reference gets a kind — item and party`, 2026-12-08).
 
 ### The app's permission need
 
@@ -41,6 +41,13 @@ Deleted: App permission 15. Sign in with Google is out of the app; Shared Todo a
 ```
 Deleted: App check 2. Reassign is out of the app; Shared Todo as an app keeps the rule.
 Deleted: App answer 11. Change password and sign in with Google are out of the app; Shared Todo as an app keeps the rule.
+```
+
+### Bonds
+
+```
+Deleted: Bond instance 1. Ordering's item need, keyed on the kind item, meets Task's offer alone, so the bond forms with nothing written (Bonds Bond 4, Bond 8).
+Deleted: Bond instance 2. Notification's key need, keyed on the kind party, meets Actor Identity's offer alone, so the bond forms with nothing written (Bonds Bond 4, Bond 8).
 ```
 
 ## Gate history

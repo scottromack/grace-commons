@@ -1837,14 +1837,28 @@ def bond_kinds(root: Path) -> dict[str, dict[str, list[str]]]:
     return kinds
 
 
+class DeclarationTypes(set):
+    """The declaration types shared-vocabulary.md names, with the kind types each narrowing opaque (`narrows`: kind ->
+    opaque; unit `vocabulary: every reference gets a kind — item and party`, Scott 2026-12-08 10:16 AM Central)."""
+    narrows: dict[str, str]
+
+    def __init__(self, names=(), narrows: dict[str, str] | None = None):
+        super().__init__(names)
+        self.narrows = dict(narrows or {})
+
+
 def declared_words(root: Path) -> tuple[dict[str, str], set[str]]:
-    """The shared vocabulary: word -> type, and the type names, read from shared-vocabulary.md."""
+    """The shared vocabulary: word -> type, and the type names, read from shared-vocabulary.md. A kind type (`Term kind
+    type: item | party — ...`) is a declaration type that narrows opaque: a word of it is a word of opaque too."""
     path = root / "library" / "shared-vocabulary.md"
     if not path.exists():
-        return {}, set()
+        return {}, DeclarationTypes()
     text = path.read_text(encoding="utf-8")
     m = re.search(r"^Term declaration type:\s*(.*?)\.$", text, re.M)
-    types = {t.strip() for t in m.group(1).split("|")} if m else set()
+    k = re.search(r"^Term kind type:\s*(.*?) — ", text, re.M)
+    kinds = [x.strip() for x in k.group(1).split("|")] if k else []
+    types = DeclarationTypes({t.strip() for t in m.group(1).split("|")} if m else set(),
+                             {x: "opaque" for x in kinds})
     words = {}
     for d in re.finditer(r"^Term ([^:]+): (\w+) — ", text, re.M):
         if d.group(2) in types:
@@ -1928,9 +1942,18 @@ def page_answer_values(text: str) -> dict[str, dict[str, int]]:
 
 
 def typed_match(a: str, b: str, words: dict[str, str], types: set[str]) -> bool:
-    """bonds.md Term matches: two typed words name one word, or one names a declaration type and the other a word of it."""
+    """bonds.md Term matches: two typed words name one word, or one names a declaration type and the other a word of it;
+    a word of a kind type is a word of opaque too (Shared vocabulary Term kind type), so `opaque` matches a task id and
+    `item` matches a task id, while `item` matches no actor id."""
     at, bt = words.get(a, a if a in types else None), words.get(b, b if b in types else None)
-    return at is not None and at == bt and not (a in words and b in words and a != b)
+    if at is None or bt is None:
+        return False
+    if a in words and b in words:
+        return a == b
+    if at == bt:
+        return True
+    narrows = getattr(types, "narrows", {})
+    return (a not in words and b in words and narrows.get(bt) == a) or (b not in words and a in words and narrows.get(at) == b)
 
 
 def per_call(value: str) -> dict[str, set[str]] | None:
@@ -1960,8 +1983,7 @@ def bond_meets(need: dict, offer: dict, words: dict[str, str], types: set[str]) 
                 if n_len > o_len:
                     return False
                 continue
-        nt, ot = words.get(nv, nv if nv in types else None), words.get(ov, ov if ov in types else None)
-        if nt is None or nt != ot or (nv in words and ov in words and nv != ov):
+        if not typed_match(nv, ov, words, types):
             return False
     calls = need["fields"].get("calls", set())
     if not calls <= offer["fields"].get("calls", set()):

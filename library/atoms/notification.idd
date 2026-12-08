@@ -504,7 +504,7 @@ Term string cap: the bound on the recipient reference's length, measured in Unic
 
 The bond this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom meets it is the app's choice (Bonds Key 27). The recipient reference is a held reference: an opaque pointer to someone else's record, compared by equality and never interpreted. The payload is content and takes no need.
 
-Term need key: key opaque; pairs notifications.
+Term need key: key party; pairs notifications.
 
 No on end is needed: a notification names its recipient by reference only, [Pending For] answers the reference as recorded, and a notification ends by its own lifecycle.
 

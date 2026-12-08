@@ -76,7 +76,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 **[Due Date](./atoms/due-date.idd)** (389 lines). Due Date keeps the day something is due: a library book, an invoice, a thing to do.
 
-- Needs key opaque.
+- Needs key item.
 
 **[Duplicate Prevention](./atoms/duplicate-prevention.idd)** (396 lines). Duplicate Prevention gives a system a short-term memory of things it has recently seen, so it can spot repeats.
 
@@ -96,7 +96,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 **[Favorite](./atoms/favorite.idd)** (484 lines). Favorite lets a person mark an item so they can find it again later: a product, a recipe, an article, anything the business shows them.
 
-- Needs key actor id; key opaque.
+- Needs key actor id; key item.
 
 **[Gift Card](./atoms/gift-card.idd)** (595 lines). Gift Card is a store gift card: a gift card loaded once with a value in one currency, then spent down, in part or in full, until nothing is left.
 
@@ -136,7 +136,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 **[Notification](./atoms/notification.idd)** (724 lines). Notification records whether a single piece of information was accepted by the transport for a single recipient.
 
-- Mints notification id. Needs key opaque. Offers key notification id.
+- Mints notification id. Needs key party. Offers key notification id.
 
 **[Observation](./atoms/observation.idd)** (861 lines). Observation records a single measurement about a subject — a vital sign, a lab value, a sensor reading, a financial mark — in a permanent, attributed form that cannot be silently edited.
 
@@ -144,7 +144,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 **[Ordering](./atoms/ordering.idd)** (432 lines). Ordering keeps the sequence of one list's items: each new item enters at the bottom, one item moves to a new place at a time, and the order reads back, first place to last.
 
-- Needs key opaque; key list id.
+- Needs key item; key list id.
 
 **[Owed Record](./atoms/owed-record.idd)** (762 lines). Owed Record keeps the durable record that something is owed.
 
@@ -246,15 +246,15 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 - Assignment needs key actor id: met by Actor Identity.
 - Assignment needs journal assignment events: met by Event Log.
 - Credential needs key actor id: met by Actor Identity.
-- Due Date needs key opaque: met by Actor Identity, Actor Identity, Assignment, Calendar Time, Credential, Event Log, Invitation, List, Notification, Permissions, Session, Task.
+- Due Date needs key item: met by Task.
 - Favorite needs key actor id: met by Actor Identity.
-- Favorite needs key opaque: met by Actor Identity, Actor Identity, Assignment, Calendar Time, Credential, Event Log, Invitation, List, Notification, Permissions, Session, Task.
+- Favorite needs key item: met by Task.
 - Invitation needs key list id: met by List.
 - Invitation needs key actor id: met by Actor Identity.
 - Invitation needs journal invitation events: met by Event Log.
 - List needs key actor id: met by Actor Identity.
-- Notification needs key opaque: met by Actor Identity, Actor Identity, Assignment, Calendar Time, Credential, Event Log, Invitation, List, Permissions, Session, Task.
-- Ordering needs key opaque: met by Actor Identity, Actor Identity, Assignment, Calendar Time, Credential, Event Log, Invitation, List, Notification, Permissions, Session, Task.
+- Notification needs key party: met by Actor Identity.
+- Ordering needs key item: met by Task.
 - Ordering needs key list id: met by List.
 - Permissions needs key actor id: met by Actor Identity.
 - Permissions needs follow-up Grant: met by Invitation.
@@ -271,8 +271,8 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Credential needs key actor id: met by Actor Identity.
 - List needs key actor id: met by Actor Identity.
-- Notification needs key opaque: met by Actor Identity, Actor Identity, Credential, Event Log, List, Permissions, Session, Task.
-- Ordering needs key opaque: met by Actor Identity, Actor Identity, Credential, Event Log, List, Notification, Permissions, Session, Task.
+- Notification needs key party: met by Actor Identity.
+- Ordering needs key item: met by Task.
 - Ordering needs key list id: met by List.
 - Permissions needs key actor id: met by Actor Identity.
 - Permissions needs follow-up Grant: met by no offer of the app's atoms.
