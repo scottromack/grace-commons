@@ -47,6 +47,9 @@ Deleted: App answer 11. Change password and sign in with Google are out of the a
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-08 — Final Critique 14, a delta round, frozen at 20cdd49d — foundational count 2, not clean
+  - foundational: 2026-12-08 — Final Critique 14 — an email over Profile's email cap in request sign up was a malformed input once Term malformed input took every over-cap input, so App answer 10 obliged invalid-request while App answer 8 obliged invalid-email for the same call; Term malformed input now leaves that email to App answer 8 (Execution Contract Input 3)
+  - foundational: 2026-12-08 — Final Critique 14 — the same Term made an email over Profile's email cap at sign in a malformed input, answered invalid-request (App answer 10), while App answer 2 obliged failed-verification for the same call, Find By Email answering none, and App answer 7 had the same shape (the settle's own, Shared Todo Final Critique 27's row 1); cured by having App answer 2 and App answer 7 answer after the refusal a malformed input of the call answers, with Job 6 and the order's prose
 - 2026-12-08 — Final Critique 13, a delta round, frozen at c0c8459c — foundational count 0, clean
 - 2026-12-04 — Final Critique 12, a delta round, frozen at be9b1936 — foundational count 0, clean
 - 2026-12-04 — Final Critique 11, a full round, frozen at 6e5e4946 — foundational count 1, not clean
