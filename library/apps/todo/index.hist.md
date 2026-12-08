@@ -47,6 +47,7 @@ Deleted: App answer 11. Change password and sign in with Google are out of the a
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-08 — Final Critique 13, a delta round, frozen at c0c8459c — foundational count 0, clean
 - 2026-12-04 — Final Critique 12, a delta round, frozen at be9b1936 — foundational count 0, clean
 - 2026-12-04 — Final Critique 11, a full round, frozen at 6e5e4946 — foundational count 1, not clean
   - foundational: 2026-12-04 — Final Critique 11 — finish sign up issues two sessions and the host delivers a token for each, while no rule said which of the two the caller's later calls carry, so one build lands the person signed in and another with the revoked token of the link's session
