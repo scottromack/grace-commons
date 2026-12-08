@@ -429,6 +429,13 @@ class Printer:
                 return (pos, neg) if op == "Exceeds" else (neg, pos)
             if op in ("Precedes", "NotPrecedes"):
                 return self.precedes(op, left, right, env)
+            if op in ("In", "NotIn") and right["shape"] == "derived" and rd.get("range"):
+                # `IS NOT IN the whole numbers from the first place to the last` (Ordering Operation 4): both ends are
+                # Terms of the run (Ordering 1), read as lower_actions.py reads them (run_value)
+                v = self.value(left, env)
+                lo, hi = self.run_end(rd["range"]["from"], env), self.run_end(rd["range"]["to"], env)
+                pos, neg = f"({lo} <= {v})%Z /\\ ({v} <= {hi})%Z", f"(({v} < {lo})%Z \\/ ({hi} < {v})%Z)"
+                return (pos, neg) if op == "In" else (neg, pos)
             raise Unstated(f"no statement form for the comparison {op} of {right.get('text')!r}")
         if "pred" in c:
             p = c["pred"]
@@ -466,6 +473,10 @@ class Printer:
                         # malformed one, which the host owes
                         self.law("blank_not_malformed", f"({self.rt('isBlank')} rt) ({self.rt(piece)} rt)",
                                  self.cites_shared("malformed"), env)
+                elif ty == "Z" and f"{self.seam}.runtime_isMalformedInt" in self.pr.names:
+                    # a whole-number input (Ordering's destination): Execution Contract Input 1 by its declared type,
+                    # the runtime's whole-number test, as lower_actions.py tests it
+                    t = f"{self.rt('isMalformedInt')} rt {v}"
                 elif ty != "string":
                     raise Unstated(f"no statement form for a malformed {ty.split('.')[-1]}: the input {inp} is no "
                                    "string, and its Term says nothing of what makes it malformed")
@@ -576,6 +587,28 @@ class Printer:
         self.owed_defs[name] = (lab, d)
         return name
 
+    def run_end(self, term: str, env: dict) -> str:
+        """A Term of the run (`For each <x>, the atom MUST hold ONE <group>, the <field>s running from the first
+        <field> to the last with none missing`, Ordering 1) as a whole number, in the forms lower_actions.py's
+        run_value reads: `the <field> <n>`; `the <field> equal to the number of <records> a <group> holds` (the records
+        of the read carrying the call's <group key>); `the <field> one after the <term>`."""
+        m = re.search(r"^(\w[\w ]*? \d+): For each \w+, the atom MUST hold ONE (\w+), the (\w+)s running from the first "
+                      r"\3 to the last with none missing\.$", self.page_text, re.M)
+        if not m:
+            raise Unstated(f"Term {term}: no run of a field the page holds")
+        grp, fld = m.group(2), m.group(3)
+        gkey, d, f = self.lx.identities.get(grp), self.lx.terms.get(term, ""), re.escape(fld)
+        if (n := re.match(rf"the {f} (\d+)\b", d)):
+            return n.group(1)
+        if re.match(rf"the {f} equal to the number of {re.escape(self.lx.records)} an? {re.escape(grp)} holds\b", d):
+            if gkey not in self.lx.fields or lower_camel(gkey) not in env["params"]:
+                raise Unstated(f"Term {term}: the call names no {grp} by its key")
+            return (f"Z.of_nat (List.length (List.filter (fun r : {self.rec_t} => String.eqb ({self.fld(gkey, 'r')}) "
+                    f"{lower_camel(gkey)}) ({self.records()})))")
+        if (n := re.match(rf"the {f} one after the ([a-z ]+?)(?:,|\.|$)", d)) and n.group(1) in self.lx.terms:
+            return f"({self.run_end(n.group(1), env)} + 1)%Z"
+        raise Unstated(f"Term {term} in no arithmetic form of the run")
+
     def precedes(self, op: str, left: dict, right: dict, env: dict) -> tuple[str, str]:
         """`<a record>'s <instant> [DOES NOT] PRECEDE <the instant Term (now - the <input>)>`, as the lowering reads it:
         the runtime's instant keys in Hydra's order (`lt`; Execution Contract Logic confinement 10), on an optional
@@ -665,8 +698,17 @@ class Printer:
         if "exists" not in c:
             return False
         rec, key = (c["exists"] + [None, None])[:2]
+        kd = (key or {}).get("detail") or {}
+        if len(self.lx.keys) > 1 and rec and rec["text"] == f"no {self.lx.record}" \
+                and {kd.get("input"), (kd.get("in") or {}).get("field")} == set(self.lx.keys):
+            # a key of several fields (Ordering Operation 3: `no entry EXISTS for the item in the sequence`): the
+            # input and the record it stands in (the sequence, by its list id) name every part of the key
+            for k in self.lx.keys:
+                if lower_camel(k) not in env["params"]:
+                    raise Unstated(f"the printed function takes no parameter {lower_camel(k)}")
+            return True
         if not (rec and key and rec["text"] == f"no {self.lx.record}"
-                and (key.get("detail") or {}).get("input") == self.key):
+                and kd.get("input") == self.key):
             raise Unstated(f"an EXISTS clause in no absence form: {json.dumps(c)[:80]}")
         if lower_camel(self.key) not in env["params"]:
             raise Unstated(f"the printed function takes no parameter {lower_camel(self.key)}")
@@ -733,11 +775,35 @@ class Printer:
         return [c]
 
     def bind(self) -> list[tuple[str, str]]:
-        k = self.fld(self.key, "r")
         return [(f"the {self.lx.record} the call addresses: the first of the read's {self.lx.records} that carries "
                  f"the {self.key} the call carries", f"{self.records()} = before ++ {self.addressed} :: after"),
-                ("", f"Forall (fun r : {self.rec_t} => {k} <> {lower_camel(self.key)}) before"),
-                ("", f"{self.fld(self.key, self.addressed)} = {lower_camel(self.key)}")]
+                ("", f"Forall (fun r : {self.rec_t} => {self.key_ne('r')}) before")] + \
+            [("", f"{self.fld(k, self.addressed)} = {lower_camel(k)}") for k in self.lx.keys]
+
+    def taken(self, to: str, x: str) -> str:
+        """The take out of the record x: of its key, or of the record itself where the printed take out carries the
+        record (a key of several fields: Ordering's Write_TakeOut carries the entry)."""
+        if self.pr.ctor_arg.get(to) == self.rec_t:
+            return f"({to} {x})"
+        return f"({to} ({self.fld(self.key, x)}))"
+
+    def run_field(self) -> str | None:
+        """The field of the page's run (`For each <x>, the atom MUST hold ONE <group>, the <field>s running from the
+        first <field> to the last with none missing`, Ordering 1), which every write renumbers (lower_actions.py)."""
+        m = re.search(r"^\w[\w ]*? \d+: For each \w+, the atom MUST hold ONE \w+, the (\w+)s running from the first "
+                      r"\1 to the last with none missing\.$", self.page_text, re.M)
+        return m.group(1) if m else None
+
+    def call_carries_key(self, env: dict) -> bool:
+        """The printed function takes the key: its one field, or every part of a key of several fields."""
+        return all(lower_camel(k) in env["params"] for k in (self.lx.keys if len(self.lx.keys) > 1 else [self.key]))
+
+    def key_ne(self, r: str) -> str:
+        """The record r carries another key than the call's: the one field differs, or, for a key of several fields
+        (Ordering's list id and item id), not every part is the call's."""
+        if len(self.lx.keys) == 1:
+            return f"{self.fld(self.key, r)} <> {lower_camel(self.key)}"
+        return "~ (" + " /\\ ".join(f"{self.fld(k, r)} = {lower_camel(k)}" for k in self.lx.keys) + ")"
 
     # ---- one statement --------------------------------------------------------------------------------
     def statement(self, rule: Rule) -> Statement:
@@ -769,11 +835,10 @@ class Printer:
                         self.clause(rule.cond, env)[0]))
         elif "or" in rule.cond:
             own.append((f"{rule.label}: {self.cond_text(rule)}",
-                        "(" + " \\/ ".join(self.clause(c, env)[0] for c in rule.cond["or"]) + ")"))
+                        "(" + " \\/ ".join(self.clause(c, env)[0] for c in self.or_arms(rule.cond, env)) + ")"))
         elif self.absence(rule.cond, env):
-            k = self.fld(self.key, "r")
             own.append((f"{rule.label}: {self.cond_text(rule)}",
-                        f"Forall (fun r : {self.rec_t} => {k} <> {lower_camel(self.key)}) ({self.records()})"))
+                        f"Forall (fun r : {self.rec_t} => {self.key_ne('r')}) ({self.records()})"))
         else:
             for i, c in enumerate(self.conjuncts(rule.cond)):
                 own.append((f"{rule.label}: {self.cond_text(rule)}" if i == 0 else "", self.clause(c, env)[0]))
@@ -840,11 +905,21 @@ class Printer:
             gs.append(Rule(sg["label"], f"IF {txt} THEN [{act.name}] MUST answer {m}.", act, m, sg["cond"], 0))
         return sorted(gs, key=lambda g: (act.refuses.index(g.member), g.line))
 
+    def or_arms(self, c: dict, env: dict) -> list[dict]:
+        """The arms of a condition joined by OR that can hold of a call of the action: `IF a list id OR an item id a
+        writing action is given EQUALS blank` (Ordering Operation 1), a rule of several actions, has no arm on an input
+        the action is not given (lower_actions.py drops it the same way)."""
+        xs = [x for x in c["or"] if not ("cmp" in x and x["left"].get("shape") == "input"
+                                         and lower_camel(x["left"]["detail"]["input"]) not in env["params"])]
+        if not xs:
+            raise Unstated("no arm of the OR names an input of the action")
+        return xs
+
     def negated(self, g, env: dict) -> list[tuple[str, str]]:
         """A guard's condition, not holding: one hypothesis, or one for each disjunct of a condition joined by OR."""
         why = f"not {g.label}: {self.cond_text(g)}"
         if "or" in g.cond:
-            return [(why if k == 0 else "", self.clause(c, env)[1]) for k, c in enumerate(g.cond["or"])]
+            return [(why if k == 0 else "", self.clause(c, env)[1]) for k, c in enumerate(self.or_arms(g.cond, env))]
         cs = [self.clause(c, env) for c in self.conjuncts(g.cond)]
         return [(why, cs[0][1] if len(cs) == 1 else "~ (" + " /\\ ".join(p for p, _ in cs) + ")")]
 
@@ -969,7 +1044,16 @@ class Printer:
             else:
                 v = self.value(src, env)
             acc = self.fld(f0["field"], w)
-            if verb == "replace" and self.optional(f0["field"]) and src["shape"] in ("input", "derived"):
+            if verb == "replace" and f0["field"] == self.run_field():
+                # the field of a run (Ordering 1: the places running from the first to the last, none missing): the call
+                # renumbers the run so it holds (lower_actions.py, read_run), so it writes the others of the group too;
+                # the record it addresses is written carrying the value, the others are the run's (Invariant 2.1, 2.2)
+                env["reads_addressed"] = True
+                same = " /\\ ".join(f"{self.fld(k, w)} = {self.fld(k, self.addressed)}" for k in self.lx.keys)
+                concl = [f"(exists {w} : {self.rec_t}, In ({rec} {w}) ({ws}) /\\ {same} /\\ {acc} = {self.wrap(acc, v)})"]
+                what = (f"the call writes the {self.lx.record} it addresses carrying the {f0['field']} it is given (the "
+                        f"others it writes are the run's renumbering)")
+            elif verb == "replace" and self.optional(f0["field"]) and src["shape"] in ("input", "derived"):
                 # `[Edit] MUST replace the task's note with the normalized new note` (Task Operation 80): an optional
                 # field takes the value from the call, none where the value is blank (GRACE-lang Term blank; Task Term
                 # note), as lower_actions builds it
@@ -984,13 +1068,23 @@ class Printer:
             sd = src.get("detail") or {}
             if src["shape"] == "field" and sd.get("per") and sd.get("names") in self.lx.fields:
                 base = sd["names"]      # the record's field the row's number names (`the next sequence number of ...`)
+            elif src["shape"] == "derived" and not sd.get("of") and self.run_field() \
+                    and re.match(rf"the {re.escape(self.run_field())} ", self.lx.terms.get(sd.get("term", ""), "")):
+                # `record ONE entry, the entry carrying the bottom` (Ordering 2): a Term of the run, its field's value
+                base = self.run_field()
+                acc = self.fld(base, w)
+                v = self.run_end(sd["term"], env)
+                concl = [f"{self.count('record', ws)} = 1", every(f"{acc} = {v}")]
+                what = f"the call writes exactly one {self.lx.record}, carrying the {base} the {sd['term']} names"
+                base = None
             else:
                 base = (sd.get("of") or {}).get("detail", {}).get("input") if src["shape"] == "derived" else sd.get("input")
-            if base not in self.lx.fields:
-                raise Unstated(f"a record carrying {src.get('text')!r}, no field")
-            acc = self.fld(base, w)
-            concl = [f"{self.count('record', ws)} = 1", every(f"{acc} = {self.wrap(acc, self.value(src, env))}")]
-            what = f"the call writes exactly one {self.lx.record}, carrying the {base} it is given"
+            if base is not None:
+                if base not in self.lx.fields:
+                    raise Unstated(f"a record carrying {src.get('text')!r}, no field")
+                acc = self.fld(base, w)
+                concl = [f"{self.count('record', ws)} = 1", every(f"{acc} = {self.wrap(acc, self.value(src, env))}")]
+                what = f"the call writes exactly one {self.lx.record}, carrying the {base} it is given"
         elif verb == "take out":
             lk = objs[0]["detail"]
             to = self.write_ctor("take out".replace(" ", "_"))
@@ -1010,8 +1104,18 @@ class Printer:
                     raise Unstated(f"a take out of records carrying {cv.get('text')!r}, no field")
                 t = "t"
                 concl = [f"(forall {t} : {self.rec_t}, In {t} ({self.records()}) -> {self.fld(cf, t)} = {self.value(cv, env)} -> "
-                         f"In ({to} ({self.fld(self.key, t)})) ({ws}))"]
+                         f"In {self.taken(to, t)} ({ws}))"]
                 what = f"every {self.lx.record} the read holds that carries the {cf} the call carries is taken out"
+            elif objs[0]["shape"] == "lookup" and lk.get("addressed") and len(self.lx.keys) > 1 \
+                    and sorted(lk.get("by") or []) == sorted(self.lx.keys):
+                # `[Remove Item] MUST take out the item's entry` (Ordering 4): the record the call addresses by every
+                # part of its key
+                for k in self.lx.keys:
+                    if lower_camel(k) not in env["params"]:
+                        raise Unstated(f"a take out of the {self.lx.record}, where the call carries no {k}")
+                env["reads_addressed"] = True
+                concl = [f"In {self.taken(to, self.addressed)} ({ws})"]
+                what = f"the call takes the {self.lx.record} it addresses out"
             elif objs[0]["shape"] == "derived" and lk.get("term") == self.lx.record:
                 # `[A] MUST take out the <record>`: the record the call addresses, the first the read holds carrying the
                 # key the call carries (the Execution Contract's addressed record)
@@ -1156,9 +1260,8 @@ class Printer:
         if any((o.get("detail") or {}).get("which") == "that" for o in objs0):
             return self.that_answer(er, act, fn, params, env, hyps, bound, objs0, acc0)
         if c0 and self.absence(c0, env):
-            k = self.fld(self.key, "r")
             hyps.append((f"{er['label']}: {self.cond_text(er)}",
-                         f"Forall (fun r : {self.rec_t} => {k} <> {lower_camel(self.key)}) ({self.records()})"))
+                         f"Forall (fun r : {self.rec_t} => {self.key_ne('r')}) ({self.records()})"))
         elif c0 and (extra := self.carries_key_with(c0)) is not None and not bound:
             # any record the read holds that carries the key the call carries and the condition's other fields. The
             # printed lookup finds the first that carries the key; the two differ only where two records carry one key,
@@ -1219,7 +1322,7 @@ class Printer:
             env["reads_addressed"] = True
             what = f"the call answers {arm}, carrying the {', '.join(fields)} of the {self.lx.record} the call addresses"
         elif len(fields) == 1 == len(objs) and objs[0]["detail"].get("which") == "addressed" and \
-                lower_camel(self.key) not in env["params"] and \
+                not self.call_carries_key(env) and \
                 atype == self.pr.field_type.get(self.pr.need(f"{self.ns}.{self.addressed}_{lower_camel(self.lx.fields.get(fields[0], ''))}")):
             # the call carries no key, so the record it addresses is the one it records: the answer is that record's field
             ws = f"{self.pr.need(f'{self.seam}.{lower_camel(act.name)}Outcome_writes')} out"
@@ -1227,7 +1330,7 @@ class Printer:
             concl = [f"(exists {w} : {self.rec_t}, In ({rec} {w}) ({ws}))",
                      f"(forall {w} : {self.rec_t}, In ({rec} {w}) ({ws}) -> {acc} out = {self.fld(fields[0], w)})"]
             what = f"the call answers the {fields[0]} of the {self.lx.record} it writes, and it writes one at least"
-        elif len(fields) == 1 == len(objs) and lower_camel(self.key) not in env["params"] and \
+        elif len(fields) == 1 == len(objs) and not self.call_carries_key(env) and \
                 (arm := self.arm_field(atype, fields[0])):
             # the call carries no key, so the record it addresses is the one it records: the answer's arm carries that
             # record's field
@@ -1240,6 +1343,21 @@ class Printer:
                      f"match {acc} out with {ctor} a => {armacc} a = {self.fld(fields[0], w)}{other} end)"]
             what = (f"the call answers {ctor.rsplit('_', 1)[1]}, carrying the {fields[0]} of the {self.lx.record} it "
                     "writes, and it writes one at least")
+        elif len(fields) == 1 == len(objs) and len(self.lx.keys) > 1 and self.call_carries_key(env) and \
+                atype == self.pr.field_type.get(self.fld(fields[0], "").strip()):
+            # a key of several fields the call carries (Ordering's [Place Item], [Move Item]: `the place of the item's
+            # entry`, `the entry's new place`): the field of the record carrying the call's key after the call, the
+            # one it writes under that key, or, where it writes none, the one the read holds. A call may write other
+            # records too (the run's renumbering), so the answer is read off the one its key names
+            ws = f"{self.pr.need(f'{self.seam}.{lower_camel(act.name)}Outcome_writes')} out"
+            rec, w = self.write_ctor("record"), "w"
+            kw = " /\\ ".join(f"{self.fld(k, w)} = {lower_camel(k)}" for k in self.lx.keys)
+            ke = " /\\ ".join(f"{self.fld(k, 'e')} = {lower_camel(k)}" for k in self.lx.keys)
+            concl = [f"((exists {w} : {self.rec_t}, In ({rec} {w}) ({ws}) /\\ {kw} /\\ {acc} out = {self.fld(fields[0], w)}) \\/ "
+                     f"((forall {w} : {self.rec_t}, In ({rec} {w}) ({ws}) -> ~ ({kw})) /\\ "
+                     f"exists e : {self.rec_t}, In e ({self.records()}) /\\ {ke} /\\ {acc} out = {self.fld(fields[0], 'e')}))"]
+            what = (f"the call answers the {fields[0]} of the {self.lx.record} carrying its key after the call: the one it "
+                    f"writes under the key, or, writing none, the one the read holds")
         elif objs and all(o["shape"] == "field" and (o.get("detail") or {}).get("which") == "addressed" for o in objs):
             if atype != self.rec_t:
                 raise Unstated(f"the fields of the {self.lx.record}, where the printed answer is {atype}")
@@ -1395,6 +1513,16 @@ class Printer:
             own.append((f"{er['label']}: {self.cond_text(er)}" if k == 0 else "", self.clause(c, env)[0]))
         if o0.get("shape") == "constant" and od.get("constant") == "empty list" and od.get("of") == self.key:
             concl, what = [f"{ans} = nil"], f"the call answers no {self.key}s"
+        elif o0.get("shape") == "constant" and od.get("constant") == "empty" and od.get("unmatched") in self.lx.fields \
+                and f"{self.seam}.runtime_{lower_camel(od['unmatched'])}Matches" not in self.pr.names:
+            # `an empty list for a list id whose sequence holds no entry` (Ordering Operation 7): no record the read
+            # holds carries the value the call carries, the field itself (no runtime match of a query)
+            u = lower_camel(od["unmatched"])
+            if u not in env["params"]:
+                raise Unstated(f"the printed function takes no parameter {u}")
+            own.append((f"{er['label']}: no {self.lx.record} the read holds carries the {od['unmatched']}",
+                        f"Forall (fun e : {self.rec_t} => {self.fld(od['unmatched'], 'e')} <> {u}) ({self.records()})"))
+            concl, what = [f"{ans} = nil"], "the call answers an empty sequence"
         elif o0.get("shape") == "lookup" and od.get("taken out") and od.get("project") == self.key:
             take = next((e for e in self.effects if act.name in [a.name for a in e["acts"]]
                          and any(x.get("detail", {}).get("verb") == "take out" for x in e["shapes"] if x["shape"] == "effect")), None)
@@ -1591,9 +1719,12 @@ class Invariants:
             raise Unstated("the printed seam has no Read record")
         self.read_ctor = f"{seam}.{m.group(1)}"
         self.read_fields = re.findall(r"^(\w+) : (.+?) ;$", m.group(2), re.M)
-        if len(lx.keys) != 1:
-            raise Unstated(f"a key of {len(lx.keys)} fields: no store write of several key fields is printed yet")
-        self.key_acc = pr.fld(lx.key, "").strip()
+        if not lx.keys:
+            raise Unstated("the record has no key: no store write is printed")
+        # a key of several fields (Ordering Identity 2: `an entry by the entry's list id and item id`): the store puts
+        # and removes by every part of it (store.sdd: a key of several fields), so a write compares each part
+        self.key_accs = [pr.fld(k, "").strip() for k in lx.keys]
+        self.key_acc = self.key_accs[0] if len(self.key_accs) == 1 else self.key_accs
         self.lists: dict[str, tuple[str, str, str]] = {}   # read field -> (record type, write ctor, key accessor)
         rec_list = f"read_{lower_camel(lx.records)}"
         self.lists[rec_list] = (pr.rec_t, pr.write_ctor("record"), self.key_acc)
@@ -1603,6 +1734,7 @@ class Invariants:
             if fname and acc in pr.pr.names:
                 self.lists[fname] = (row["type"], pr.pr.need(f"{seam}.{row['write']}"), acc)
         self.take_out = f"{seam}.Write_TakeOut" if f"{seam}.Write_TakeOut" in pr.pr.names else None
+        self.take_out_arg = pr.pr.ctor_arg.get(self.take_out or "", "")
         self.defs: dict[str, tuple[str, str]] = {}   # name -> (label, Definition), the invariants this module prints
         self.read_from_answers: set[str] = set()     # names the answer module already prints (owed there)
 
@@ -1616,6 +1748,18 @@ class Invariants:
         w = f"{pr.seam}.Write"
         for f, (ty, ctor, acc) in self.lists.items():
             name = f"put_{f.removeprefix('read_')}"
+            if isinstance(acc, list):
+                # a key of several fields: a record of the same key is one whose every part is the same
+                same = lambda x: "(" + " && ".join(f"String.eqb ({a} o) ({a} {x})" for a in acc) + ")"  # noqa: E731
+                arms = [f"  | {ctor} r => r :: List.filter (fun o => negb {same('r')}) rs"]
+                if self.take_out and ctor.endswith("Write_Record"):
+                    if self.take_out_arg != ty:
+                        raise Unstated(f"a take out carrying {self.take_out_arg}, where the key has {len(acc)} fields")
+                    arms.append(f"  | {self.take_out} k => List.filter (fun o => negb {same('k')}) rs")
+                arms.append("  | _ => rs")
+                out.append(f"Definition {name} (rs : list ({ty})) (w : {w}) : list ({ty}) :=\n  match w with\n"
+                           + "\n".join(arms) + "\n  end.")
+                continue
             arms = [f"  | {ctor} r => r :: List.filter (fun o => negb (String.eqb ({acc} o) ({acc} r))) rs"]
             if self.take_out and ctor.endswith("Write_Record"):
                 arms.append(f"  | {self.take_out} k => List.filter (fun o => negb (String.eqb ({acc} o) k)) rs")
@@ -1699,8 +1843,11 @@ class Invariants:
                 self.defs[name] = (lab_, d_.replace(" Owed by the atom's invariants: a later form proves that every "
                                                     "action keeps it.", ""))
             return name
-        if m := re.fullmatch(rf"Two {recs} one [\w ]+ carries MUST NOT share an? ([\w ]+)\.", text):
-            return self.unique(lab, text, m.group(1), [])
+        if m := re.fullmatch(rf"Two {recs} one ([\w ]+) carries MUST NOT share an? ([\w ]+)\.", text):
+            # the carrier is one of the page's other records whose key is a field the record carries (Ordering
+            # Invariant 1.1: one sequence, identified by its list id): two records of one carrier share that field
+            by = lx.identities.get(m.group(1))
+            return self.unique(lab, text, m.group(2), [by] if by in lx.fields else [])
         if m := re.fullmatch(rf"An? ([\w ]+) MUST NOT name two {rec} records\.", text):
             return self.unique(lab, text, m.group(1), [])
         if m := re.fullmatch(rf"Two distinct ((?:\w+ )*?){recs} of one ([\w ]+?) MUST NOT share an? ([\w ]+)\.", text):

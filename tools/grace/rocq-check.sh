@@ -2,7 +2,7 @@
 # Print the atoms' Rocq files again and check every proof file (unit `proof: the statement is generated, tried on
 # Task's refusals`; List added by `proof: Task's forms tried on List, as they stand`, Event Log by `proof: the forms
 # tried on Event Log, as they stand`; the host's laws by `proof: what the host owes is stated; Read's rules; Task with
-# Reopen`). Nothing printed is edited,
+# Reopen`; Ordering by `proof: generated checks for Ordering`). Nothing printed is edited,
 # and the run stops at the first difference or refusal.
 #
 #   tools/grace/rocq-check.sh <hydra> <run dir> [<work dir>] [<atom>...]
@@ -13,8 +13,9 @@
 #            coder generated beside it (hydra/coq/*), and which holds tsx; the driver (hydra-gen-head.ts.txt,
 #            its `coq` target) is copied in for the run and taken out after.
 # <work dir> where the JSON, the printed files and the compile tree go (default: a fresh temporary folder).
-# <atom>     task, list or event-log, or all three (the default): the atoms whose proof folders, demos/todo/<atom>/proof,
-#            are checked.
+# <atom>     task, list, event-log or ordering, or all four (the default): the atoms whose proof folders,
+#            demos/todo/<atom>/proof, are checked.
+# Stand <hydra> and <run dir> up with tools/grace/hydra-run.sh (the recipe, so the run folder cannot be lost again).
 #
 # It: prints the five kernel modules Hydra's library needs as Rocq, once, and checks them against the one copy in
 # Task's proof folder; for each atom, lowers it to Hydra's JSON (lower_types.py, lower_actions.py), prints its three
@@ -30,7 +31,7 @@ set -euo pipefail
 START=$SECONDS
 HERE=$(cd "$(dirname "$0")" && pwd); ROOT=$(cd "$HERE/../.." && pwd)
 HYDRA=$(cd "$1" && pwd); RUN=$(cd "$2" && pwd); WORK=${3:-$(mktemp -d)}; mkdir -p "$WORK"; WORK=$(cd "$WORK" && pwd)
-shift $(( $# < 3 ? $# : 3 )); ATOMS=${*:-task list event-log}
+shift $(( $# < 3 ? $# : 3 )); ATOMS=${*:-task list event-log ordering}
 DEMO=$ROOT/demos/todo; SHARED=$DEMO/task/proof; KJSON=$HYDRA/dist/json/hydra-kernel/src/main/json
 rm -rf "$WORK/kjson" "$WORK/tree"; mkdir -p "$WORK/kjson/hydra/core"
 DRIVER=$RUN/.rocq-check-gen.ts; cp "$HERE/hydra-gen-head.ts.txt" "$DRIVER"; trap 'rm -f "$DRIVER"' EXIT
@@ -63,7 +64,7 @@ for atom in $ATOMS; do
     | sed -E 's/^\(\* ([^:]*):.*/\1/' | sort -u | paste -sd, - | sed 's/,/, /g')
   echo "rocq-check: $atom: the host's laws taken: ${laws:-none}; owed by the atom's invariants: ${owed:-none}"
   kept=$(grep -cE '^Definition [a-z0-9_]+_kept_by_' "$PROOF/${mod}_invariant_statements.v" || true)
-  false_=$(grep -cE '^Theorem [a-z0-9_]+_not_kept_by_' "$PROOF/${mod}_invariants.v" || true)
+  false_=$(cat "$PROOF/${mod}_invariants.v" 2>/dev/null | grep -cE '^Theorem [a-z0-9_]+_not_kept_by_' || true)  # none yet: Ordering
   echo "rocq-check: $atom: $kept statements that an invariant is kept, $false_ of them shown false"
   ROOTS+=("$PRINTED"); HAND+=("$PROOF")
 done

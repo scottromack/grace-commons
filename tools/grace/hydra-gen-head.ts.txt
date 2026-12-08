@@ -103,7 +103,8 @@ const distJsonRootFromKernelDir = (kernelDir: string): string | null => {
 // reuse). Mirrors the dependency order in `heads/haskell/src/exec/
 // bootstrap-from-json/Main.hs` Step 1: baseline packages first
 // (hydra-kernel always loaded; hydra-haskell as baseline coder package).
-const BASELINE_EXTRA_PACKAGES: readonly string[] = ["hydra-haskell", "hydra-typescript"];  // grace: the head coder too
+const BASELINE_EXTRA_PACKAGES: readonly string[] = ["hydra-haskell", "hydra-typescript",  // grace: the head coder too
+  ...(process.env.GRACE_EMIT_COQ ? ["hydra-coq"] : [])];  // grace: and Hydra's Coq coder, for the proofs' print
 
 // Read every .json under <root> and return its (relative-namespace, parsed-JSON) pairs.
 // #727: a JSON number is a scale-preserving decimal ("1.10" keeps scale 2; big integers stay exact), but
@@ -665,6 +666,7 @@ const main = async (): Promise<void> => {
   const emitPkgs = new Set<string>(["hydra-kernel"]);
   if (opts.target === "haskell") emitPkgs.add("hydra-haskell");
   if (process.env.GRACE_EMIT_CODER) emitPkgs.add("hydra-typescript");  // grace: emit the head coder
+  if (process.env.GRACE_EMIT_COQ) emitPkgs.add("hydra-coq");  // grace: emit Hydra's Coq coder, for the proofs' print
   // hydra-build's test modules (hydra.core.test.build.*) ARE emitted alongside the
   // kernel's own test modules, mirroring Python's bootstrap.py where test_mods
   // (kernel + hydra-build test namespaces) are generated together into out_test.

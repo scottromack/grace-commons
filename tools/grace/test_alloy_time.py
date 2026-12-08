@@ -10,7 +10,9 @@ stated, every action that writes is a step, nothing is reported unstated, and ea
 of the rule it breaks. It reads List's page and states its eight rules over time, reports the rules it has no form
 for, and prints [Make List], [Rename List] and [Delete List] as steps. It reads Event Log's page and states its
 seventeen rules over time, with the log's own fields (log name, a next sequence number per stream) and [Append] as the
-one step, and each plant breaks its own rule. Running the models is Alloy's
+one step, and each plant breaks its own rule. It reads Ordering's page, whose entry is keyed by two fields and kept in
+a run, and states its six rules over time (State 1, Ordering 1, Operation 13, Invariant 1.1, 2.1, 2.2) with its five
+writing actions as steps that renumber the run. Running the models is Alloy's
 (demos/todo/task/proof/alloy-time/REPORT.md; for List and Event Log, run-alloy-time.sh in each one's
 demos/todo/<atom>/proof/checks, and each unit's commit);
 no Java runs here.
@@ -231,6 +233,66 @@ class EventLogTimeModel(unittest.TestCase):
             if plant in expect:
                 self.assertIn(expect[plant], m, plant)
                 self.assertNotIn(expect[plant], self.model, plant)
+
+
+ORDERING = ROOT / "library/atoms/ordering.idd"
+
+
+class OrderingTimeModel(unittest.TestCase):
+    """A record keyed by two fields and kept in a run (unit `proof: generated checks for Ordering`): build_run."""
+    @classmethod
+    def setUpClass(cls):
+        cls.p = AT.Printer(ORDERING)
+        cls.model = cls.p.build(None, 8, 4)
+        cls.against = plants_of(ORDERING)
+        cls.plants = {plant: AT.Printer(ORDERING).build(plant, 8, 4) for plant in cls.against}
+
+    def test_the_record_is_the_entry_keyed_by_two_fields(self):
+        self.assertIn("sig Entry {\n  var list_id: lone ListId,\n  var item_id: lone ItemId,\n  var place: lone Int\n}", self.model)
+        self.assertEqual(self.p.report["record"], "entry, keyed by list id and item id, kept in a run of place per "
+                                                  "sequence (Ordering 1)")
+
+    def test_states_every_rule_over_time(self):
+        stated = [s.split(":")[0] for s in self.p.report["stated"]]
+        self.assertEqual(stated, ["State 1", "Ordering 1", "Operation 13", "Invariant 1.1", "Invariant 2.1",
+                                  "Invariant 2.2"])
+        self.assertEqual(self.p.report["unstated"], [])
+        nf = [s.split(":")[0] for s in self.p.report["no form"]]
+        self.assertEqual(nf[:2], ["Ordering 5", "Ordering 6"])
+        self.assertNotIn("Invariant 1.1", nf)
+
+    def test_every_writing_action_is_a_step_that_keeps_the_run(self):
+        for fn in ("place_item", "move_item", "remove_item", "remove_item_everywhere", "remove_list_sequence"):
+            self.assertIn(f"pred {fn}[", self.model)
+        self.assertIn("r.place' = plus[#group[in_list_id], 1]", self.model)          # Ordering 2: the bottom
+        self.assertIn("in_destination >= 1 and in_destination =< #group[in_list_id]", self.model)   # Operation 4
+        self.assertIn("close[Entries - e, in_list_id, in_list_id, in_destination]", self.model)
+        self.assertIn("close[Entries - taken, taken.list_id, none, 0]", self.model)
+
+    def test_the_new_forms(self):
+        self.assertIn("assert Ordering1 { always all g: ListId | (all e: group[g] | e.place >= 1", self.model)
+        self.assertIn("assert Invariant11 { always all a, b: Entries | (a != b and a.list_id = b.list_id) implies "
+                      "a.item_id != b.item_id }", self.model)
+        self.assertIn("assert Invariant21 { always (Done' in MoveItem implies all a, b: (Entries & Entries') - Carried'",
+                      self.model)
+        self.assertIn("Done' in RemoveItem + RemoveItemEverywhere + RemoveListSequence implies", self.model)
+        self.assertIn("assert Operation13 { always (some Given' implies", self.model)
+
+    def test_each_plant_breaks_its_rule(self):
+        self.assertEqual(self.against, {"place-at-top": "Ordering 1", "place-twice": "Invariant 1.1",
+                                        "place-unplaced": "State 1", "no-close": "Ordering 1",
+                                        "move-past-last": "Ordering 1", "move-swaps": "Invariant 2.1",
+                                        "reverse-close": "Invariant 2.2", "take-other-groups": "Operation 13"})
+        for plant, rule in self.against.items():
+            m = self.plants[plant]
+            self.assertIn(f"PLANTED FAULT: {plant} (against {rule})", m)
+            self.assertNotEqual(m.split("\n", 4)[4], self.model.split("\n", 3)[3], plant)
+
+    def test_task_list_and_event_log_take_no_run_plant(self):
+        for page in (PAGE, LIST, EVENT_LOG):
+            self.assertIsNone(AT.Printer(page).read_run())
+            with self.assertRaises(SystemExit):
+                AT.Printer(page).build("no-close", 8, 4)
 
 
 if __name__ == "__main__":

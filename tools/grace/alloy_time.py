@@ -106,6 +106,14 @@ and the page's Term lines for a set an effect's condition names (Term active set
                              surface (no twin; for the form);
     two-per-call             (one per call) the recording step records a second record (no twin; for the form).
   rewrite-key takes a step of its own the same way where no step of the page writes an addressed record.
+
+A page whose record is keyed by several fields and kept in a run (`For each <x>, the atom MUST hold ONE <group>, the
+<field>s running from the first <field> to the last with none missing`: Ordering 1) is printed by build_run instead
+(unit `proof: generated checks for Ordering`): the record and its group by their Identity rules, the run's field an
+Int, each step renumbering the groups it touches by rank, and six forms over time (build_run's docstring). Its plants
+(RUN_PLANTS, each for the form it breaks): place-at-top, no-close and move-past-last (the run); place-twice (share,
+within one group); place-unplaced (carry every); move-swaps and reverse-close (the order a move, or a remove, keeps);
+take-other-groups (a step given a group key writes only that group).
 """
 from __future__ import annotations
 
@@ -138,6 +146,18 @@ PLANTS = {
     "remove-record": "remain",          # event-log-buggy-remove.tla
     "edit-field": "fields fixed",       # no twin: an edit surface (State 9), for the form
     "two-per-call": "one per call",     # no twin: two records in one call (Non-goal 15), for the form
+}
+
+# a plant on a page that keeps its records in a run (build_run): the form of the rule it breaks
+RUN_PLANTS = {
+    "place-at-top": "run",              # a record enters at the first place, the others not moved down
+    "place-twice": "share",             # the record step records again where the call's key has a record
+    "place-unplaced": "carry every",    # the record enters carrying no place
+    "no-close": "run",                  # no step renumbers the rest of a group
+    "move-past-last": "run",            # a move takes a destination one past the last place
+    "move-swaps": "order kept",         # a move swaps the record with the one at the destination
+    "reverse-close": "order kept",      # a take out renumbers the rest of the group in reverse
+    "take-other-groups": "own group",   # a take out by the call's key takes the record of every group
 }
 
 
@@ -387,6 +407,10 @@ class Printer:
 
     # ---- the steps ---------------------------------------------------------------------------------------
     def build(self, plant: str | None, steps: int, scope: int) -> str:
+        if run := self.read_run():
+            return self.build_run(plant, steps, scope, run)
+        if plant in RUN_PLANTS:
+            raise SystemExit(f"--plant {plant}: the page keeps no run")
         record, key, id_rule = self.record_and_key()
         R, K = sig(record), sig(key)
         kf = ident(key)
@@ -977,6 +1001,309 @@ class Printer:
             raise SystemExit(f"--plant {plant}: no step of this page takes it")
         return "\n".join(L) + "\n"
 
+    # ---- a record kept in a run (added by `proof: generated checks for Ordering`) ----------------------------
+    def read_run(self):
+        """`For each <x>, the atom MUST hold ONE <group>, the <field>s running from the first <field> to the last with
+        none missing` (Ordering 1), where the record is keyed by several fields (`Identity N: The atom MUST identify an
+        <record> by the <record>'s <a> and <b>`) and the group by one of them (`... a <group> by the <group>'s <a>`):
+        (label, record, key parts, group, group key, field), or None. Every write that changes which records a group
+        holds, or the field of one of them, renumbers the group so the run holds, keeping the others' order, as
+        lower_actions.py's read_run reads it: one form, read once."""
+        run = next(((lab, m.group(1), m.group(2)) for lab, t in self.rules.items()
+                    if (m := re.match(r"For each \w+, the atom MUST hold ONE (\w+), the (\w+)s running from the first "
+                                      r"\2 to the last with none missing\.$", t))), None)
+        if not run:
+            return None
+        lab, grp, fld = run
+        keyed = {}
+        for t in self.rules.values():
+            if m := re.match(r"The atom MUST identify an? (\w+) by the (?:\1's )?(.+?)\.$", t):
+                keyed[m.group(1)] = [re.sub(r"^the ", "", k) for k in re.split(r"\s+and\s+", m.group(2))]
+        rec = next((r for r, ks in keyed.items() if len(ks) > 1), None)
+        if rec is None or keyed.get(grp, [None])[0] not in keyed[rec]:
+            return None
+        return lab, rec, keyed[rec], grp, keyed[grp][0], fld
+
+    def run_term(self, term: str, fld: str, group_of: str) -> str | None:
+        """A Term of the run as an Alloy integer: `the <field> <n>`; `the <field> equal to the number of <records> a
+        <group> holds` (the group of the call's key); `the <field> one after the <term>`."""
+        d = self.terms.get(term, "")
+        if m := re.match(rf"the {re.escape(fld)} (\d+)\b", d):
+            return m.group(1)
+        if re.match(rf"the {re.escape(fld)} equal to the number of \w+ an? \w+ holds\b", d):
+            return f"#group[{group_of}]"
+        if (m := re.match(rf"the {re.escape(fld)} one after the ([a-z ]+?)(?:,|\.|$)", d)) and m.group(1) in self.terms:
+            inner = self.run_term(m.group(1), fld, group_of)
+            return f"plus[{inner}, 1]" if inner else None
+        return None
+
+    def build_run(self, plant: str | None, steps: int, scope: int, run) -> str:
+        """The time model of a record kept in a run (Ordering): the record keyed by several fields, its group, the run's
+        field an Int; one step per writing action, printed from its effect shapes, each renumbering the groups it
+        touches by rank so the run holds and the others keep their order; and the rules over time. The forms:
+            `EVERY <record> MUST carry <fields>`: in every state each held record carries each;
+            `For each <x>, the atom MUST hold ONE <group>, the <field>s running ...` (the run): in every state the
+              <field>s of each group's records are 1 to the number the group holds, no two the same;
+            `Two <records> one <group> carries MUST NOT share an? <field>`: in every state no two held records of one
+              group share the field (the group by its key);
+            `A <noun> MUST NOT change the relative order of the <records> the <noun> does not carry | leaves`: in a step
+              of an action named for the noun (`move`: [Move Item]; `remove`: [Remove ...]), two records held before
+              and after, of one group, not the one the step carries, keep their order;
+            `IF an action given a <group key> reads OR writes an <record> THEN the <record> MUST carry the action's
+              <group key>`: a step given one records, changes and takes out only records carrying it.
+        The steps: `record ONE <record>, the <record> carrying the <run Term>` where no record carries the call's key;
+        `replace the <record>'s <field> with the <input>` on the record the call's key addresses, under the action's
+        guards the run needs (an absence by key: the record is there; NOT IN the run's range: the input in it) and the
+        effect's own condition; `take out the <record>` the call's key addresses; `take out EVERY <record> that carries
+        the <input>`. Every other guard is left out and reported."""
+        rlab, record, keys, grp, gkey, fld = run
+        rs = record[:-1] + "ies" if record.endswith("y") else record + "s"     # entry: entries
+        R, G, RS = sig(record), sig(gkey), sig(rs)
+        kfs = [ident(k) for k in keys]
+        pf = ident(fld)
+        self.report["record"] = f"{record}, keyed by {' and '.join(keys)}, kept in a run of {fld} per {grp} ({rlab})"
+        forms = [
+            ("carry every", rf"EVERY {record} MUST carry (.+)\.$"),
+            ("run", r"For each \w+, the atom MUST hold ONE \w+, the \w+s running from the first \w+ to the last with none missing\.$"),
+            ("share", rf"Two {rs} one (\w+) carries MUST NOT share an? (.+?)\.$"),
+            ("order kept", rf"An? (\w+) MUST NOT change the relative order of the {rs} the \1 (does not carry|leaves)\.$"),
+            ("own group", rf"IF an action given an? {re.escape(gkey)} reads OR writes an? {record} THEN the {record} MUST "
+                          rf"carry the action's {re.escape(gkey)}\.$"),
+        ]
+        over = []
+        for lab, t in self.rules.items():
+            for kind, pat in forms:
+                if m := re.match(pat, t):
+                    over.append((kind, lab, m.groups(), t))
+                    break
+        matched = {lab for _, lab, _, _ in over}
+        structure = {lab for lab, t in self.rules.items() if re.match(r"The atom MUST identify an? \w+ by ", t)}
+        for lab, t in self.rules.items():
+            sh = self.shapes.get(lab, {})
+            left = sh.get("verdict") == "stop" or (sh.get("kind") in ("test", "contract") and sh.get("verdict") == "not lowered here")
+            if left and lab not in matched and lab not in structure and not lab.startswith("Check"):
+                self.report["no form"].append(f"{lab}: {t}")
+        want = RUN_PLANTS.get(plant or "")
+        if plant and not any(k == want for k, _, _, _ in over):
+            raise SystemExit(f"--plant {plant}: the page has no rule of the form it breaks ({want})")
+        planted = False
+
+        L = [f"-- {self.page.stem}_time.als: generated by tools/grace/alloy_time.py from {self.page}; do not edit.",
+             f"-- The {record} records over time, kept in a run of {fld} per {grp} ({rlab}), one step per action that",
+             "-- writes, and the page's rules over time as temporal assertions. Read build_run's docstring for each form."]
+        if plant:
+            noun = "move" if plant.startswith("move") else "remove"     # the order a move keeps, or a remove
+            against = next(l for k, l, a, _ in over if k == want and (k != "order kept" or a[0] == noun))
+            L.append(f"-- PLANTED FAULT: {plant} (against {against}); not the page.")
+        L += [f"module {ident(self.page.stem)}_time", ""]
+        for k in keys:
+            L.append(f"sig {sig(k)} {{}}")
+        L += ["", f"-- the {rs} the store may hold (slots); which are held is {RS} below",
+              f"sig {R} {{\n" + ",\n".join([f"  var {ident(k)}: lone {sig(k)}" for k in keys] + [f"  var {pf}: lone Int"]) + "\n}",
+              f"var sig {RS} in {R} {{}}                 -- the {rs} the store holds",
+              "abstract sig Action {}",
+              ]
+        actions = []
+        for name, a in self.group.items():
+            m = re.match(r"(\w+)\((.*)\)$", a.get("signature", ""))
+            effects = [(e["label"], self.shapes.get(e["label"], {})) for e in a.get("effect", [])]
+            effects = [(lab, r) for lab, r in effects if any(s["shape"] == "effect" for s in r.get("shapes", []))]
+            if m and effects:
+                actions.append((name, m.group(1), [p.strip() for p in m.group(2).split(",") if p.strip()], effects,
+                                a.get("guard", [])))
+        L.append(f"one sig {', '.join(sig(n) for n, *_ in actions)} extends Action {{}}")
+        L += ["var lone sig Done in Action {}           -- the action of the step into this state (none: no write)",
+              f"var sig Carried in {R} {{}}               -- the {record} that step records or moves (its own effect)",
+              f"var sig Given in {G} {{}}                 -- the {gkey} that step's call is given, if any",
+              "", f"fact init {{ no {RS} and no Done and no Carried and no Given }}", ""]
+        flds = kfs + [pf]
+        L.append(f"pred keep[t: {R}] {{ " + " and ".join(f"t.{x}' = t.{x}" for x in flds) + " }")
+        L.append(f"pred stutter {{ {RS}' = {RS} and no Done' and no Carried' and no Given' and all t: {R} | keep[t] }}")
+        L.append(f"fun group[g: {G}]: set {R} {{ {{ e: {RS} | e.{ident(gkey)} = g }} }}")
+        L.append(f"-- the run ({rlab}): a record's rank among the kept records of its {grp}, by {fld}")
+        L.append(f"fun rank[e: {R}, kept: set {R}]: Int {{ plus[#{{ o: kept | o.{ident(gkey)} = e.{ident(gkey)} and o.{pf} < e.{pf} }}, 1] }}")
+        L.append(f"-- the kept records of the touched {grp}s take their rank, one place left open at `at` in the {grp} `ag`;")
+        L.append(f"-- every other record keeps every field")
+        close = (f"pred close[kept: set {R}, touched: set {G}, ag: set {G}, at: Int] {{ all o: kept | o.{ident(gkey)} in touched implies "
+                 f"({' and '.join(f'o.{x}' + chr(39) + f' = o.{x}' for x in kfs)} and o.{pf}' = "
+                 f"((o.{ident(gkey)} in ag and rank[o, kept] >= at) implies plus[rank[o, kept], 1] else rank[o, kept])) else keep[o] }}")
+        if plant == "no-close":
+            close = (f"pred close[kept: set {R}, touched: set {G}, ag: set {G}, at: Int] {{ all o: kept | keep[o] }}"
+                     f"   -- PLANTED: no record is renumbered")
+            planted = True
+        elif plant == "reverse-close":
+            close = (f"pred close[kept: set {R}, touched: set {G}, ag: set {G}, at: Int] {{ all o: kept | o.{ident(gkey)} in touched implies "
+                     f"({' and '.join(f'o.{x}' + chr(39) + f' = o.{x}' for x in kfs)} and o.{pf}' = "
+                     f"((o.{ident(gkey)} in ag and rank[o, kept] >= at) implies plus[rank[o, kept], 1] else "
+                     f"(no ag implies minus[plus[#{{ q: kept | q.{ident(gkey)} = o.{ident(gkey)} }}, 1], rank[o, kept]] else rank[o, kept]))) else keep[o] }}"
+                     f"   -- PLANTED: a take out renumbers the rest of the group in reverse")
+            planted = True
+        L += [close, ""]
+        trans = ["stutter"]
+        for name, fn, params, effects, guards in actions:
+            pdecl, pn = [], {}
+            for p in params:
+                if p in keys:
+                    pn[p] = f"in_{ident(p)}"
+                    pdecl.append(f"{pn[p]}: {sig(p)}")
+                elif re.match(rf"the {re.escape(fld)}\b|.*— an? \[{sig(fld)}\]", self.terms.get(p, "")) or \
+                        f"[{sig(fld)}]" in self.terms.get(p, ""):
+                    pn[p] = f"in_{ident(p)}"
+                    pdecl.append(f"{pn[p]}: Int")
+            gv = pn.get(gkey)
+            given = f"Given' = {gv}" if gv else "no Given'"
+            addr = " and ".join(f"e.{ident(k)} = {pn[k]}" for k in keys) if all(k in pn for k in keys) else None
+            body, why = None, []
+            for lab, r in effects:
+                sh = r.get("shapes", [])
+                vi = next(i for i, s in enumerate(sh) if s["shape"] == "effect")
+                verb = sh[vi]["detail"]["verb"]
+                objs = sh[vi + 1:]
+                cond = r.get("cond")
+                if verb == "record" and addr and cond and (cond.get("pred") or {}).get("detail", {}).get("negated") \
+                        and set((cond["pred"]["detail"].get("where") or {})) == set(keys):
+                    term = next((o["detail"].get("term") for o in objs if o["shape"] == "derived"), None)
+                    v = self.run_term(term or "", fld, gv) if gv else None
+                    if v is None:
+                        self.report["unstated"].append(f"{name} {lab}: a record carrying {term!r}, no Term of the run")
+                        continue
+                    if plant == "place-at-top":
+                        v, planted = "1", True
+                    unplaced = plant == "place-unplaced"
+                    planted = planted or unplaced
+                    guard = f"(no e: {RS} | {addr})"
+                    if plant == "place-twice":
+                        guard, planted = "(some e: Done + Carried + Given + univ | e = e)", True
+                    body = [f"  {guard} implies (some r: {R} - {RS} |",
+                            f"      {RS}' = {RS} + r and " + " and ".join(f"r.{ident(k)}' = {pn[k]}" for k in keys)
+                            + (f" and no r.{pf}'" if unplaced else f" and r.{pf}' = {v}") + " and",
+                            f"      Done' = {sig(name)} and Carried' = r and {given} and (all t: {R} - r | keep[t]))",
+                            "  else stutter"]
+                    why.append(f"{lab}: records one {record} carrying the {term} where none carries the call's key; "
+                               f"the others keep (the bottom opens no place)")
+                elif verb == "replace" and addr and objs and objs[0]["shape"] == "field" \
+                        and objs[0]["detail"].get("field") == fld and len(objs) > 1 and objs[1]["shape"] == "input":
+                    d = pn.get(objs[1]["detail"]["input"])
+                    conds, left = [addr], []
+                    for g in guards:
+                        gl = g["label"] if isinstance(g, dict) else str(g)
+                        gc = self.shapes.get(gl, {}).get("cond") or {}
+                        if "exists" in gc:
+                            continue      # the absence by key: the addressed record is there (`some e`)
+                        if gc.get("cmp") == "NotIn" and (gc["right"].get("detail") or {}).get("range") \
+                                and pn.get(gc["left"]["detail"].get("input")) == d:
+                            rg = gc["right"]["detail"]["range"]
+                            lo, hi = self.run_term(rg["from"], fld, gv), self.run_term(rg["to"], fld, gv)
+                            if plant == "move-past-last":
+                                hi, planted = f"plus[{hi}, 1]", True
+                            conds.append(f"{d} >= {lo} and {d} =< {hi}")
+                        else:
+                            left.append(gl)
+                    if left:
+                        self.report["guards left out"].append(f"{name}: {', '.join(left)}")
+                    if cond and cond.get("cmp") == "NotEquals" and (cond["right"].get("detail") or {}).get("field") == fld:
+                        conds.append(f"{d} != e.{pf}")
+                    if plant == "move-swaps":
+                        others = (f"(all o: {RS} - e | o.{ident(gkey)} = {gv} and o.{pf} = {d} implies "
+                                  f"({' and '.join(f'o.{x}' + chr(39) + f' = o.{x}' for x in kfs)} and o.{pf}' = e.{pf}) else keep[o])")
+                        planted = True
+                    else:
+                        others = f"close[{RS} - e, {gv}, {gv}, {d}]"
+                    body = (["  -- PLANTED: the record at the destination swaps with the one moved"] if plant == "move-swaps" else []) + [
+                            f"  (some e: {RS} | {' and '.join(conds)}) implies (some e: {RS} | {' and '.join(conds)} and",
+                            f"      {RS}' = {RS} and " + " and ".join(f"e.{x}' = e.{x}" for x in kfs) + f" and e.{pf}' = {d} and",
+                            f"      {others} and (all t: {R} - {RS} | keep[t]) and",
+                            f"      Done' = {sig(name)} and Carried' = e and {given})",
+                            "  else stutter"]
+                    why.append(f"{lab}: the {record} the call's key addresses takes the {objs[1]['detail']['input']}; the rest "
+                               f"of its {grp} renumbered around it")
+                elif verb == "take out" and objs and objs[0]["shape"] == "lookup":
+                    lk = objs[0]["detail"]
+                    if lk.get("addressed") and sorted(lk.get("by") or []) == sorted(keys) and addr:
+                        taken = f"{{ e: {RS} | {addr} }}"
+                    elif lk.get("quant") == "every" and "carrying" in (lk.get("filter") or {}) \
+                            and pn.get(lk["filter"]["carrying"]["detail"].get("input")):
+                        inp = lk["filter"]["carrying"]["detail"]["input"]
+                        taken = f"{{ e: {RS} | e.{ident(inp)} = {pn[inp]} }}"
+                    else:
+                        self.report["unstated"].append(f"{name} {lab}: take out of no form here")
+                        continue
+                    if plant == "take-other-groups" and addr:
+                        taken, planted = f"{{ e: {RS} | e.{ident(keys[-1])} = {pn[keys[-1]]} }}", True
+                    body = [f"  let taken = {taken} | some taken implies (",
+                            f"      {RS}' = {RS} - taken and close[{RS} - taken, taken.{ident(gkey)}, none, 0] and"
+                            f" (all t: {R} - ({RS} - taken) | keep[t]) and",
+                            f"      Done' = {sig(name)} and no Carried' and {given})",
+                            "  else stutter"]
+                    why.append(f"{lab}: takes them out; each {grp} it touched closes")
+                else:
+                    self.report["effects left out"].append(f"{name} {lab}: {verb} (no form beside record, replace of the "
+                                                           f"run's {fld}, take out)")
+            if body is None:
+                continue
+            g_all = [g["label"] if isinstance(g, dict) else str(g) for g in guards]
+            if not any(name in x for x in self.report["guards left out"]) and verb != "replace":
+                self.report["guards left out"].append(f"{name}: {', '.join(g_all)}")
+            self.report["steps"].append(f"{name}: " + "; ".join(why))
+            L.append(f"pred {fn}[{', '.join(pdecl)}] {{")
+            L.extend(body)
+            L.append("}")
+            L.append("")
+            trans.append(f"(some {', '.join(pdecl)} | {fn}[{', '.join(d.split(':')[0] for d in pdecl)}])")
+        L.append("fact transitions { always (" + "\n  or ".join(trans) + ") }")
+        L.append("")
+        checks = []
+        for kind, lab, arg, t in over:
+            L.append(f"-- {lab}: {t}")
+            if kind == "carry every":
+                fs = self.words_list(arg[0])
+                if any(f not in keys + [fld] for f in fs):
+                    L.pop()
+                    self.report["unstated"].append(f"{lab}: a field the model does not carry")
+                    continue
+                L.append(f"-- In every state, every {record} the store holds carries each of these fields.")
+                L.append(f"assert {sig(lab)} {{ always all r: {RS} | " + " and ".join(f"some r.{ident(f)}" for f in fs) + " }")
+            elif kind == "run":
+                lo = self.run_term(f"first {fld}", fld, "g") or "1"
+                L.append(f"-- In every state, the {fld}s of each {grp}'s {rs} run from {lo} to the number it holds, none twice.")
+                L.append(f"assert {sig(lab)} {{ always all g: {G} | (all e: group[g] | e.{pf} >= {lo} and e.{pf} =< minus[plus[#group[g], {lo}], 1]) "
+                         f"and (all a, b: group[g] | a != b implies a.{pf} != b.{pf}) }}")
+            elif kind == "share":
+                carrier, f = arg
+                if self.read_run() and carrier != grp or f not in keys + [fld]:
+                    L.pop()
+                    self.report["unstated"].append(f"{lab}: {carrier} is no group the model keys")
+                    continue
+                L.append(f"-- In every state, no two {rs} the store holds of one {grp} ({gkey}) carry one {f}.")
+                L.append(f"assert {sig(lab)} {{ always all a, b: {RS} | (a != b and a.{ident(gkey)} = b.{ident(gkey)}) implies a.{ident(f)} != b.{ident(f)} }}")
+            elif kind == "order kept":
+                noun, which = arg
+                acts = [sig(n) for n, *_ in actions if n.split()[0].lower() == noun]
+                if not acts:
+                    L.pop()
+                    self.report["unstated"].append(f"{lab}: no action is named for a {noun}")
+                    continue
+                kept = f"({RS} & {RS}') - Carried'" if which == "does not carry" else f"{RS} & {RS}'"
+                L.append(f"-- In a step of {', '.join(acts)}, two {rs} held before and after, of one {grp}"
+                         + (", neither the one it carries," if which == "does not carry" else "") + " keep their order.")
+                L.append(f"assert {sig(lab)} {{ always (Done' in {' + '.join(acts)} implies all a, b: {kept} | "
+                         f"(a.{ident(gkey)} = b.{ident(gkey)} and a.{pf} < b.{pf}) implies a.{pf}' < b.{pf}') }}")
+            elif kind == "own group":
+                L.append(f"-- A step given a {gkey} records, changes and takes out only {rs} carrying it.")
+                L.append(f"assert {sig(lab)} {{ always (some Given' implies all e: ({RS} - {RS}') + ({RS}' - {RS}) + "
+                         f"{{ o: {RS} & {RS}' | not keep[o] }} | e.{ident(gkey)} in Given' or e.{ident(gkey)}' in Given') }}")
+            checks.append(sig(lab))
+            self.report["stated"].append(f"{lab}: {t}")
+            L.append("")
+        bound = f"for {scope} but {max(4, (scope + 2).bit_length() + 1)} Int, {steps} steps"
+        for c in checks:
+            L.append(f"check {c} {bound}")
+        L.append(f"run SomeKeyEntersTwice {{ eventually (some {RS} and eventually (no {RS} and eventually some {RS})) }} {bound}")
+        self.report["checks"] = checks
+        if plant and not planted:
+            raise SystemExit(f"--plant {plant}: no step of this page takes it")
+        return "\n".join(L) + "\n"
+
     def planted_step(self, plant, planted, R, K, kf, flds, inst, logf, L_, keep_log, fields):
         """The step a plant adds, where the twin's fault is a step of its own: a restart that loses the log's rows
         kept per a field (event-log-buggy.tla) or the seam's allocation (event-log-buggy-eid.tla), a remove
@@ -1009,6 +1336,8 @@ class Printer:
 
     def plants(self) -> list[tuple[str, str, list[str]]]:
         """The plants this page takes, each with the label of the rule it breaks and the checks of that rule's form."""
+        if self.read_run():
+            return self.run_plants()
         record, key, _ = self.record_and_key()
         forms, kept = {}, list(self.report["no form"])
         for kind, lab, _, _ in self.over_time(record, key):
@@ -1029,6 +1358,37 @@ class Printer:
         return out
 
 
+    def run_plants(self) -> list[tuple[str, str, list[str]]]:
+        """The plants a page that keeps its records in a run takes (RUN_PLANTS), each with the label of the rule it
+        breaks and the check of that rule."""
+        saved = json.dumps(self.report)
+        self.build(None, 8, 4)
+        stated = [x.split(":")[0] for x in self.report["stated"]]
+        self.report = json.loads(saved)
+        run = self.read_run()
+        kinds = {"carry every": r"EVERY \w+ MUST carry ", "run": r"For each \w+, the atom MUST hold ONE ",
+                 "share": r"Two \w+ one \w+ carries MUST NOT share ", "order kept": r"An? \w+ MUST NOT change the relative order",
+                 "own group": r"IF an action given an? "}
+        out = []
+        for p, f in RUN_PLANTS.items():
+            labs = [lab for lab in stated if re.match(kinds[f], self.rules.get(lab, ""))]
+            if f == "order kept":
+                # a plant breaks the order a move keeps (move-swaps) or a remove does (reverse-close)
+                noun = "move" if p.startswith("move") else "remove"
+                labs = [lab for lab in labs if re.match(rf"An? {noun} ", self.rules[lab])]
+            if not labs or not run:
+                continue
+            try:
+                saved = json.dumps(self.report)
+                self.build(p, 8, 4)
+            except SystemExit:
+                continue
+            finally:
+                self.report = json.loads(saved)
+            out.append((p, labs[0], [sig(x) for x in labs]))
+        return out
+
+
 def main(argv: list[str]) -> int:
     if len(argv) < 2 or argv[1] in ("-h", "--help"):
         print(__doc__)
@@ -1042,8 +1402,8 @@ def main(argv: list[str]) -> int:
         out = Path(argv[argv.index("--out") + 1])
     if "--plant" in argv:
         plant = argv[argv.index("--plant") + 1]
-        if plant not in PLANTS:
-            raise SystemExit(f"--plant: one of {', '.join(PLANTS)}")
+        if plant not in PLANTS and plant not in RUN_PLANTS:
+            raise SystemExit(f"--plant: one of {', '.join(list(PLANTS) + list(RUN_PLANTS))}")
     if "--steps" in argv:
         steps = int(argv[argv.index("--steps") + 1])
     if "--scope" in argv:
