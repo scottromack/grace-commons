@@ -12,7 +12,9 @@ of places, a whole-number input, a take out carrying the record); and Permission
 checks for Permissions`: a match against the call's pair, `a string input`, ONLY IF, the seam's guard beside the page's,
 an answer under OR, a pair held once); and Session, the sixth (unit `proof: generated checks for Session`: the maximum
 length, the zero duration, Term lapsed and the derived effective status, an answer's nested member, the expiry deadline,
-a refusal of no record, the host's fresh id).
+a refusal of no record, the host's fresh id); and Actor Identity, the seventh (unit `proof: generated checks for Actor
+Identity`: values the host reads at the seam, a revocation status as of now, the found record, a cache the build keeps
+none of, a refusal only the runner answers, a record of the page's other record, every field of the record).
 
     python3 tools/grace/test_rocq_statements.py
 """
@@ -528,6 +530,60 @@ def main() -> int:
            sp.module(sans, RS.ANSWER) == (sproof / "session_answer_statements.v").read_text(),
            sp.module(snots, RS.FRAME) == (sproof / "session_frame_statements.v").read_text(),
            smod == (sproof / "session_invariant_statements.v").read_text()) == (True,) * 5, "differs")
+
+    # Actor Identity, the seventh (unit `proof: generated checks for Actor Identity`): a seam value set against its
+    # member (the left Term's, even where the resolver names the other set's), a revocation status named revoked as of
+    # now, `an attestation EXISTS for the attestation id` as the record the call addresses, a cache the build keeps none
+    # of, storage-failure answered by the runner, EXACTLY ONE of either record per admitted call, an input recorded as
+    # the field it is named apart from, the supplied proof, the host's allocated actor id, every field of the record
+    apage = ROOT / "library" / "atoms" / "actor-identity.idd"
+    aproof = ROOT / "demos" / "todo" / "actor-identity" / "proof"
+    ap = RS.Printer(apage, pretest(apage), aproof / "printed")
+    ast, aun = ap.run()
+    aeff, aeff_un = ap.run_effects()
+    aans, aans_un = ap.run_form(ap.answers, ap.answer_statement)
+    anots, _ = ap.run_form(ap.nots, ap.frame_statement)
+    ainv = RS.Invariants(ap)
+    akept, _ = ainv.run({n for s in aans for n in s.owed})
+    atext = {s.name: s.text for s in ast + aeff + aans + anots}
+    check("Actor Identity: 9 refusals, 6 effects, 13 answers, 3 frames, 2 invariants kept",
+          (len(ast), len(aeff), len(aans), len(anots), len(akept)) == (9, 6, 13, 3, 2),
+          (len(ast), len(aeff), len(aans), len(anots), len(akept)))
+    check("Actor Identity: the registry answer and the checks read off the seam; Operation 32 reads the proof check",
+          "grace.actor_identity_seam.read_registryAnswer reads = (grace.actor_identity_seam.RegistryAnswer_Material tt)"
+          in atext["operation_9"]
+          and "grace.actor_identity_seam.read_credentialCheck reads = (grace.actor_identity_seam.CredentialCheck_Failed tt)"
+          in atext["operation_9"]
+          and "-> grace.actor_identity_seam.read_proofCheck reads = (grace.actor_identity_seam.ProofCheck_Held tt))."
+          in atext["operation_32"] and "cached" not in atext["operation_32"].split("*)", 1)[1],
+          atext["operation_32"][-300:])
+    check("Actor Identity: a revocation named as of now; the found attestation bound by the lookup",
+          "(exists from : string, grace.actor_identity_seam.read_revocationStatusRevokedFrom reads = Some from /\\ "
+          "hydra.core.lib.ordering.lt (grace.actor_identity_seam.runtime_instantKey rt (grace.actor_identity_seam.read_now "
+          "reads)) (grace.actor_identity_seam.runtime_instantKey rt from) = false)" in atext["operation_36"]
+          and "grace.actor_identity_seam.read_attestations reads = before ++ attestation :: after ->" in atext["operation_19"],
+          atext["operation_19"][:400])
+    check("Actor Identity: no statement where the cache holds; Mint Actor Id's actor and allocated id; the actor's "
+          "Read Actor unstated",
+          any(u["label"] == "Verification caching 5" for u in aans_un)
+          and "List.length (List.filter (fun w => match w with grace.actor_identity_seam.Write_Actor _ => true"
+          in atext["operation_43"]
+          and "grace.actor_identity_seam.mintActorIdOutcome_answer out = (grace.actor_identity_seam.read_allocatedActorId reads)"
+          in atext["operation_44"]
+          and any(u["label"] == "Operation 46" for u in aun), [u["label"] for u in aun + aans_un])
+    check("Actor Identity: the inputs as their fields, the supplied proof, every field of the record",
+          "grace.actor_identity.attestation_actionRef w = actionRef" in atext["operation_38"]
+          and "grace.actor_identity.attestation_proof w = (grace.actor_identity_seam.read_proof reads)" in atext["operation_1"]
+          and "(grace.actor_identity_seam.ReadAttestationAnswer_Attestation attestation)" in atext["operation_49"]
+          and "grace.actor_identity.attestation_proof t = grace.actor_identity.attestation_proof o" in atext["operation_28"],
+          atext["operation_38"][-300:])
+    amod = ainv.module(akept)
+    check("Actor Identity's five modules are the proof folder's",
+          (ap.module(ast) == (aproof / "actor_identity_statements.v").read_text(),
+           ap.module(aeff, RS.EFFECT) == (aproof / "actor_identity_effect_statements.v").read_text(),
+           ap.module(aans, RS.ANSWER) == (aproof / "actor_identity_answer_statements.v").read_text(),
+           ap.module(anots, RS.FRAME) == (aproof / "actor_identity_frame_statements.v").read_text(),
+           amod == (aproof / "actor_identity_invariant_statements.v").read_text()) == (True,) * 5, "differs")
 
     print(f"{len(problems)} problem(s)")
     for p in problems:

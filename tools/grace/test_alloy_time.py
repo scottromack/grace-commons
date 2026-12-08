@@ -450,5 +450,57 @@ class SessionTimeModel(unittest.TestCase):
             AT.Printer(SESSION).build("grant-reactivates", 6, 3)
 
 
+ACTOR_IDENTITY = ROOT / "library/atoms/actor-identity.idd"
+
+
+class ActorIdentityTimeModel(unittest.TestCase):
+    """Added by `proof: generated checks for Actor Identity`: build grown to Actor Identity's wordings, the page's
+    other record (the actor) left out of the attestation model, and a plant table of the page's own."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.p = AT.Printer(ACTOR_IDENTITY)
+        cls.model = cls.p.build(None, 6, 3)
+        cls.against = plants_of(ACTOR_IDENTITY)
+        cls.plants = {plant: AT.Printer(ACTOR_IDENTITY).build(plant, 6, 3) for plant in cls.against}
+
+    def test_states_every_rule_over_time_it_has_a_form_for(self):
+        stated = [s.split(":")[0] for s in self.p.report["stated"]]
+        self.assertEqual(stated, ["Identity 2", "Identity 4", "Identity 6", "Identity 7", "Identity 8", "State 3",
+                                  "State 6", "Operation 2", "Invariant 5.1", "Invariant 1.1", "Invariant 9.1",
+                                  "Capability requirement 6"])
+        self.assertEqual(self.p.report["unstated"], [])
+        self.assertIn("Mint Actor Id Operation 43: records an actor, a record the model does not carry",
+                      self.p.report["effects left out"])
+        nf = [x.split(":")[0] for x in self.p.report["no form"]]
+        for lab in ("Invariant 7.1", "Invariant 8.2", "Invariant 6.3", "Invariant 10.1", "State 4", "State 7"):
+            self.assertIn(lab, nf)
+
+    def test_the_steps(self):
+        self.assertIn("pred attest[in_action_reference: ActionReference, in_actor_reference: ActorReference, "
+                      "in_supplied_proof: Proof] {", self.model)
+        self.assertIn("r.proof' = in_supplied_proof and some r.attestation_instant' and "
+                      "r.action_reference' = in_action_reference and r.actor_reference' = in_actor_reference", self.model)
+        self.assertNotIn("pred mint_actor_id", self.model)
+
+    def test_each_plant_is_named_for_its_twin_and_breaks_its_rule(self):
+        self.assertEqual(self.against, {"attest-upserts-by-action": "Identity 6", "attest-upserts-by-actor": "Identity 7",
+                                        "attest-upserts-by-instant": "Identity 8", "attest-mints-id": "Identity 2",
+                                        "host-recycles-id": "Capability requirement 6",
+                                        "verify-drops-unknown-actor": "State 6"})
+        models = ROOT / "library/atoms/models"
+        for plant, rule in self.against.items():
+            twin = f"actor-identity-buggy-{plant}"
+            self.assertTrue((models / f"{twin}.als").exists() or (models / f"{twin}.tla").exists(), plant)
+            m = self.plants[plant]
+            self.assertIn(f"PLANTED FAULT: {plant} (against {rule})", m)
+            self.assertNotEqual(m.split("\n", 5)[5], self.model.split("\n", 4)[4], plant)
+
+    def test_the_plant_table_is_the_pages_own(self):
+        self.assertNotIn("attest-mints-id", plants_of(EVENT_LOG))
+        with self.assertRaises(SystemExit):
+            AT.Printer(EVENT_LOG).build("attest-mints-id", 6, 3)
+
+
 if __name__ == "__main__":
     unittest.main()

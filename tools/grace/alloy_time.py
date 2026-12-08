@@ -146,6 +146,17 @@ Invariant 5.1), remain for `remove ... from the database` and `a removal surface
 (Concurrency 4), not propagate (Non-goal 14: a step addressing one record by its key cancels one at most), no lapse
 write (Expiry 2, Invariant 12.3: every step is an action's call or writes nothing) and no stored (Invariant 12.1). Its
 plants are Session's own table (SESSION_PLANTS, LIFE_PLANTS_OF), each named for a session-buggy-<name> twin.
+
+Grown by `proof: generated checks for Actor Identity`, on build's page (an attestation stands in one member and no
+lifecycle), each wording taken only as that page words it, so the earlier pages print as before: the allocation `at the
+atom's seam on [Attest]` (seam), `The business caller MUST NOT supply an <key> to [A]` (caller), `identify ... by
+<field>` with no article (identify), `EVERY <field set> of a recorded <record> MUST NOT change` (fields fixed), `MUST NOT
+delete` and `a deletion surface` (remain), `[A] MUST record EXACTLY ONE <record> per admitted <call>` (one per call),
+`The deployment MUST supply at the seam on [A] an <key> no <record> has carried` (reuse); an input named apart from the
+field it is recorded as (`action ref`, the action reference) and the proof the deployment supplies are the step's
+inputs; a record effect of the page's other record (Mint Actor Id's actor) is left out of the model and reported. Its
+plants are the page's own table (ACTOR_IDENTITY_PLANTS, PLANTS_OF), each named for an actor-identity-buggy-<name>
+twin and mapped to build's plant, with recycle-held-key (the seam may hand out a key a held record carries) its own.
 """
 from __future__ import annotations
 
@@ -244,6 +255,21 @@ SESSION_PLANTS = {
 }
 LIFE_PLANTS_OF = {"session": SESSION_PLANTS}
 
+# Actor Identity's plants (unit `proof: generated checks for Actor Identity`), on build's page (its record stands in one
+# member, attested, and no lifecycle): each named for the twin of that atom whose fault it is
+# (actor-identity-buggy-<name>.tla), as (build's plant, the field it reads or None). recycle-held-key is this table's
+# alone: the seam hands out a key a held record carries.
+ACTOR_IDENTITY_PLANTS = {
+    "attest-upserts-by-action": ("identify-by-description", "action reference"),   # a second attest of an action writes over the first
+    "attest-upserts-by-actor": ("identify-by-description", "actor reference"),     # an actor's second attest writes over the first
+    "attest-upserts-by-instant": ("identify-by-description", "attestation instant"),  # a second attest at one instant writes over
+    "attest-mints-id": ("mint-key", None),               # the step picks its own key, the seam's not taken (the .als twin)
+    "host-recycles-id": ("recycle-held-key", None),      # the seam hands out a key a held attestation carries
+    "verify-drops-unknown-actor": ("remove-record", None),  # [Verify] takes an attestation out
+}
+PLANTS_OF = {"actor-identity": ACTOR_IDENTITY_PLANTS}
+BASE_FORMS = {"recycle-held-key": "reuse"}
+
 
 def ident(words: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", words.lower()).strip("_")
@@ -322,8 +348,10 @@ class Printer:
     def seam_actions(self, key: str):
         out = []
         for lab, t in self.rules.items():
-            m = re.match(rf"The host MUST allocate (?:an?|the) {re.escape(key)} for \[([^\]]+)\] at the atom's seam\.$", t)
+            m = re.match(rf"The host MUST allocate (?:an?|the) {re.escape(key)} for \[([^\]]+)\] at the atom's seam\.$", t) \
+                or re.match(rf"The host MUST allocate (?:an?|the) {re.escape(key)} at the atom's seam on \[([^\]]+)\]\.$", t)
             if m:
+                # (`at the atom's seam on [Attest]`: Actor Identity's Identity 2)
                 out.append((m.group(1), lab))
             elif re.match(rf"The host MUST allocate (?:an?|the) {re.escape(key)} at the atom's seam\.$", t):
                 # naming no action (Event Log's Identity 2): the seam allocates for every action that records one
@@ -429,6 +457,18 @@ class Printer:
         return out, None
 
     @staticmethod
+    def input_field(effects, p: str) -> str | None:
+        """The field a record effect records the call's input p as, where the two are named apart (`action ref`, the
+        action reference), or None."""
+        for _, verb, sh, _ in effects:
+            for s in sh:
+                d = s.get("detail") or {}
+                if verb == "record" and s["shape"] == "input" and d.get("field") and d.get("input") != d.get("field") \
+                        and d.get("input") == p:
+                    return d["field"]
+        return None
+
+    @staticmethod
     def gives_allocated_key(shapes, key: str) -> bool:
         """`give the <record> the <key> the host allocated for the call`: the key, from the seam's allocation."""
         return any(s["shape"] == "constant" and s["detail"].get("constant") == "allocated"
@@ -462,6 +502,15 @@ class Printer:
             ("remain", rf"An? {R} in the (.+?) MUST remain in the .+\.$"),
             ("remain", rf"The atom MUST NOT (?:remove|erase|prune) an? {R}\.$"),
             ("fields fixed", rf"EVERY (.+?) of an? (?:landed )?{R} MUST NOT change\.$"),
+            # added by `proof: generated checks for Actor Identity`, each for its wording there
+            ("seam", rf"The host MUST allocate (?:an?|the) {K} at the atom's seam on \[([^\]]+)\]\.$"),  # Identity 2
+            ("caller", rf"The business caller MUST NOT supply an? {K} to \[([^\]]+)\]\.$"),          # Identity 4
+            ("identify", rf"The atom MUST NOT identify an? {R} by (?!the )(.+?)\.$"),                  # Identity 8
+            ("fields fixed", rf"EVERY (.+?) of a recorded {R} MUST NOT change\.$"),                   # Invariant 1.1
+            ("remain", rf"The atom MUST NOT delete an? {R}\.$"),                                       # Invariant 9.1
+            ("remain", r"The atom MUST NOT offer a deletion surface\.$"),                              # State 6
+            ("one per call", rf"\[([^\]]+)\] MUST record EXACTLY ONE {R} per admitted \w+\.$"),       # Operation 2
+            ("reuse", rf"The deployment MUST supply at the seam on \[[^\]]+\] an? {K} no {R} has carried\b.*\.$"),  # Capability requirement 6
         ]
         log = self.log_type(record)
         if log:
@@ -504,6 +553,10 @@ class Printer:
         R, K = sig(record), sig(key)
         kf = ident(key)
         self.report["record"] = f"{record}, keyed by {key} ({id_rule})"
+        # a page's own plant, named for its twin, is build's plant of that name (ACTOR_IDENTITY_PLANTS)
+        plant_field, named = None, plant
+        if plant in PLANTS_OF.get(self.page.stem, {}):
+            plant, plant_field = PLANTS_OF[self.page.stem][plant]
         allocs = self.seam_actions(key)
         alloc_actions = {a for a, _ in allocs}
 
@@ -511,9 +564,12 @@ class Printer:
         over_time = self.over_time(record, key)
         against = None
         if plant:
-            against = next((x for x in over_time if x[0] == PLANTS[plant]), None)
+            form = PLANTS.get(plant) or BASE_FORMS.get(plant)
+            if form is None:
+                raise SystemExit(f"--plant {plant}: a plant of another page")
+            against = next((x for x in over_time if x[0] == form and (plant_field is None or x[2] == plant_field)), None)
             if against is None:
-                raise SystemExit(f"--plant {plant}: the page has no rule of the form it breaks ({PLANTS[plant]})")
+                raise SystemExit(f"--plant {plant}: the page has no rule of the form it breaks ({form})")
         planted = False
         fields = {}                      # field words -> kind: value | instant | member | number
         log = self.log_type(record)      # the type the record's log fields are fields of (Event Log), or None
@@ -563,6 +619,13 @@ class Printer:
                 sh = r.get("shapes", [])
                 verbs = [s["detail"]["verb"] for s in sh if s["shape"] == "effect"]
                 if not verbs:
+                    continue
+                other = next((s["detail"]["record"] for s in sh if s["shape"] == "lookup" and verbs[0] == "record"
+                              and s["detail"].get("new") and s["detail"].get("record") not in (None, record)), None)
+                if other:
+                    # `[Mint Actor Id] MUST record EXACTLY ONE actor per admitted call` (Actor Identity Operation 43): a
+                    # record of its own, which the model of the page's record does not carry
+                    self.report["effects left out"].append(f"{name} {e['label']}: records an {other}, a record the model does not carry")
                     continue
                 effects.append((e["label"], verbs[0], sh, r.get("cond")))
             if not any(v not in ("append", "carry", "order") for _, v, _, _ in effects):
@@ -617,7 +680,7 @@ class Printer:
         L.append(f"-- The {record} records over time, the seam's allocation of the {key}, one step per action that writes,")
         L.append("-- and the page's rules over time as temporal assertions. Read the printer's docstring for each form.")
         if plant:
-            L.append(f"-- PLANTED FAULT: {plant} (against {against[1]}); not the page.")
+            L.append(f"-- PLANTED FAULT: {named} (against {against[1]}); not the page.")
         L.append(f"module {ident(self.page.stem)}_time")
         L.append("")
         L.append(f"sig {K} {{}}")
@@ -704,6 +767,12 @@ class Printer:
                 elif p.startswith("new ") and p[4:] in fields and fields[p[4:]] == "value":
                     pdecl.append(f"in_{ident(p)}: {sig(p[4:])}")
                     pnames[p] = f"in_{ident(p)}"
+                elif (fi := self.input_field(effects, p)) and fields.get(fi) == "value":
+                    # an input named apart from the field a record effect records it as (Actor Identity's action ref,
+                    # recorded as the action reference: Operation 38, 39; unit `proof: generated checks for Actor
+                    # Identity`): the field's value, under the field's name too
+                    pdecl.append(f"in_{ident(fi)}: {sig(fi)}")
+                    pnames[p] = pnames[fi] = f"in_{ident(fi)}"
                 else:
                     pnames[p] = None
             # a value the seam supplies for the call (`the supplied stream`, Term supplied stream: the app supplies it
@@ -752,6 +821,16 @@ class Printer:
                             used.append(lab2)
                     elif verb2 == "record":
                         for s in sh2:
+                            d2 = s.get("detail") or {}
+                            if s["shape"] == "input" and d2.get("field") in fields and d2.get("field") != d2.get("input") \
+                                    and pnames.get(d2["field"]):
+                                # `[Attest] MUST record the action reference the call carries` (Actor Identity)
+                                new_assign.append(f"r.{ident(d2['field'])}' = {pnames[d2['field']]}")
+                            elif s["shape"] == "constant" and d2.get("constant") == "supplied" and d2.get("field") in fields \
+                                    and pnames.get(f"supplied {d2['field']}"):
+                                # `[Attest] MUST record the proof the deployment supplies at the seam` (Actor Identity
+                                # Operation 1): the step's input for it
+                                new_assign.append(f"r.{ident(d2['field'])}' = {pnames['supplied ' + d2['field']]}")
                             if s["shape"] == "derived" and "normalized" in s["text"]:
                                 inp = s["detail"]["of"]["detail"]["input"]
                                 f = inp
@@ -842,13 +921,17 @@ class Printer:
                     key_line = f"(some i: {K} | r.{kf}' = i) and Allocated' = Allocated"
                     planted = True
                 elif name in alloc_actions:
-                    pool = f"{K} - {R}s.{kf}" if plant == "reuse-freed-key" else f"{K} - Allocated"
-                    planted = planted or plant in ("reuse-freed-key", "identify-by-description")
+                    pool = f"{K} - {R}s.{kf}" if plant == "reuse-freed-key" else f"({K} - Allocated) + {R}s.{kf}" if plant == "recycle-held-key" \
+                        else f"{K} - Allocated"
+                    planted = planted or plant in ("reuse-freed-key", "identify-by-description", "recycle-held-key")
                     key_line = f"(some i: {pool} | r.{kf}' = i and Allocated' = Allocated + i)"
                     if plant == "identify-by-description":
-                        mf = [f for f, k in fields.items() if k == "value"][0]
-                        key_line = (f"((some q: {R}s | q.{ident(mf)} = {pnames.get(mf)}) implies "
-                                    f"(some q: {R}s | q.{ident(mf)} = {pnames.get(mf)} and r.{kf}' = q.{kf} and Allocated' = Allocated) "
+                        mf = plant_field or [f for f, k in fields.items() if k == "value"][0]
+                        # a field no input gives (Actor Identity's attestation instant, the injected now): the value the
+                        # step gives the record
+                        mv = pnames.get(mf) if pnames.get(mf) or not plant_field else f"r.{ident(mf)}'"
+                        key_line = (f"((some q: {R}s | q.{ident(mf)} = {mv}) implies "
+                                    f"(some q: {R}s | q.{ident(mf)} = {mv} and r.{kf}' = q.{kf} and Allocated' = Allocated) "
                                     f"else {key_line})")
                 else:
                     self.report["unstated"].append(f"{name}: records a {record} and no rule says where its {key} comes from")
@@ -2320,10 +2403,28 @@ class Printer:
             return self.life_plants()
         record, key, _ = self.record_and_key()
         forms, kept = {}, list(self.report["no form"])
-        for kind, lab, _, _ in self.over_time(record, key):
+        by = []
+        for kind, lab, arg, _ in self.over_time(record, key):
             forms.setdefault(kind, []).append(lab)
+            by.append((kind, lab, arg))
         self.report["no form"] = kept
         out = []
+        if table := PLANTS_OF.get(self.page.stem):
+            # the page's own plants, each against the rules of the form it breaks (of its field, where it reads one)
+            for p, (base, fld) in table.items():
+                f = PLANTS.get(base) or BASE_FORMS[base]
+                labs = [lab for kind, lab, arg in by if kind == f and (fld is None or arg == fld)]
+                if not labs:
+                    continue
+                saved = json.dumps(self.report)
+                try:
+                    self.build(p, 8, 4)
+                except SystemExit:
+                    continue
+                finally:
+                    self.report = json.loads(saved)
+                out.append((p, labs[0], [sig(x) for x in labs]))
+            return out
         for p, f in PLANTS.items():
             if f not in forms:
                 continue
@@ -2383,8 +2484,9 @@ def main(argv: list[str]) -> int:
     if "--plant" in argv:
         plant = argv[argv.index("--plant") + 1]
         lifes = list(dict.fromkeys(list(LIFE_PLANTS) + [x for t in LIFE_PLANTS_OF.values() for x in t]))
-        if plant not in PLANTS and plant not in RUN_PLANTS and plant not in lifes:
-            raise SystemExit(f"--plant: one of {', '.join(list(PLANTS) + list(RUN_PLANTS) + lifes)}")
+        pages = [x for t in PLANTS_OF.values() for x in t]
+        if plant not in PLANTS and plant not in RUN_PLANTS and plant not in lifes and plant not in pages:
+            raise SystemExit(f"--plant: one of {', '.join(list(PLANTS) + list(RUN_PLANTS) + lifes + pages)}")
     if "--steps" in argv:
         steps = int(argv[argv.index("--steps") + 1])
     if "--scope" in argv:

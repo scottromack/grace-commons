@@ -78,6 +78,7 @@ import group as G  # noqa: E402
 import lower_types as LT  # noqa: E402
 from lower_types import camel, lower_camel  # noqa: E402
 from lower_actions import NUMBERS  # noqa: E402
+import lower_actions as LA  # noqa: E402
 
 FORM = "IF <condition> THEN [Action] MUST answer <refusal>"
 R_CMP = {"Equals": "EQUALS", "NotEquals": "DOES NOT EQUAL"}
@@ -422,6 +423,19 @@ class Printer:
                 else:
                     pos = f"{self.fld(rd['of'], self.addressed)} = ({self.member(rd)}) /\\ ~ ({lapsed})"
                 return (pos, f"~ ({pos})") if op == "Equals" else (f"~ ({pos})", pos)
+            if op in ("Equals", "NotEquals") and right["shape"] == "member" and (t := self.seam_set(left)):
+                # a value the host reads at the seam, a Term defined as a value set (Actor Identity's `registry answer
+                # EQUALS material`, Operation 9, 16 to 19, 31, 33, 40, 41), against one of its members: the Read's field
+                # of the seam union, as lower_actions.py reads it (seam_sets). The member is the left Term's: the
+                # resolver names `held` of credential check in Operation 32, a member both value sets carry (unit
+                # `proof: generated checks for Actor Identity`)
+                mem = rd.get("member", "")
+                if mem not in LA.Lowering.value_set(self.lx.terms[t]):
+                    raise Unstated(f"{mem!r} is no member of Term {t}")
+                ctor = self.pr.need(f"{self.seam}.{camel(t)}_{camel(mem)}")
+                v = f"{self.pr.need(f'{self.seam}.read_{lower_camel(t)}')} {self.read_var}"
+                pos, neg = f"{v} = ({ctor} tt)", f"{v} <> ({ctor} tt)"
+                return (pos, neg) if op == "Equals" else (neg, pos)
             if op in ("Equals", "NotEquals") and right["shape"] == "constant" and rd.get("constant") == "blank":
                 # a whole-number input the call may leave out (Session's session duration): the runtime's isBlankInt,
                 # as lower_actions.py tests it (blank_int; unit `proof: generated checks for Session`)
@@ -560,11 +574,97 @@ class Printer:
                 env["reads_addressed"] = True
                 pos = self.lapsed(lm, self.addressed)
                 return (f"~ ({pos})", pos) if d.get("negated") else (pos, f"~ ({pos})")
+            if d.get("predicate") == "names" and d.get("as") and (od.get("term") or "") not in self.lx.fields \
+                    and f"{self.seam}.read_{lower_camel(f'{od.get('term')} {d['as']} from')}" in self.pr.names:
+                # `a revocation status names the credential revoked` (Actor Identity Operation 36; its Term: `names
+                # the credential revoked as of an instant where the revocation's effective instant is no later than
+                # that instant`, and [Attest] reads it as of now): the instant the host injects it names it so from is
+                # given and now is not before it, in the runtime's instant keys and Hydra's lt, as lower_actions.py
+                # reads it (seam_names; unit `proof: generated checks for Actor Identity`)
+                acc = self.pr.need(f"{self.seam}.read_{lower_camel(f'{od['term']} {d['as']} from')}")
+                at = self.value(d["as of"], env) if d.get("as of") else \
+                    f"({self.pr.need(self.seam + '.read_now')} {self.read_var})"
+                key = self.rt("instantKey")
+                pos = (f"(exists from : string, {acc} {self.read_var} = Some from /\\ "
+                       f"hydra.core.lib.ordering.lt ({key} rt {at}) ({key} rt from) = false)")
+                return (f"~ {pos}", pos) if d.get("negated") else (pos, f"~ {pos}")
             if d.get("predicate") == "matches":
                 pos = self.matches(d, env)
                 return (f"~ ({pos})", pos) if d.get("negated") else (pos, f"~ ({pos})")
             raise Unstated(f"no statement form for the predicate {p.get('text')!r}")
+        if self.found(c, env):
+            # `an attestation EXISTS for the attestation id` (Actor Identity Operation 16 to 19, 41): the record the
+            # call addresses, bound by the lookup by key; it carries the key (unit `proof: generated checks for Actor
+            # Identity`)
+            env["reads_addressed"] = True
+            pos = f"{self.fld(self.key, self.addressed)} = {lower_camel(self.key)}"
+            return pos, f"~ ({pos})"
         raise Unstated(f"no statement form for the clause {json.dumps(c)[:80]}")
+
+    def whole_fields(self, objs: list[dict]) -> list[str]:
+        """The record's fields an answer names, each a field of it, or a member of a Term whose value set is the
+        record's fields (Actor Identity's Term attestation field: `proof` resolved as its member)."""
+        out = []
+        for o in objs:
+            d = o.get("detail") or {}
+            if o["shape"] == "field" and d.get("record") == self.lx.record and d.get("field") in self.lx.fields:
+                out.append(d["field"])
+            elif o["shape"] == "member" and d.get("member") in self.lx.fields \
+                    and {x.strip() for x in re.split(r" — |\.$", self.lx.terms.get(d.get("of") or "", ""))[0].split("|")} \
+                    == set(self.lx.fields) - self.other_fields():
+                out.append(d["member"])
+        return out
+
+    @staticmethod
+    def field_as_member(objs: list[dict]) -> bool:
+        """An answer of the record's fields one of which the resolver reads as a member of a Term of the fields (Actor
+        Identity's Operation 28, 49). The whole-record forms take only these for now: they would reach Permissions'
+        Operation 27 and 36 too, whose statements print as before until a unit reprints its proof folder."""
+        return any(o["shape"] == "member" for o in objs)
+
+    def other_fields(self) -> set[str]:
+        """The fields of the page's other records (Actor Identity's actor id, the actor's)."""
+        return {f for o, (_, fs) in LT.other_records(self.lx).items() for f in fs}
+
+    def seam_set(self, sh: dict) -> str | None:
+        """A Term the host reads at the seam, defined as a value set and no field of the record (Actor Identity's
+        registry answer, credential check, proof check), that the printed Read carries: its name, else None."""
+        t = (sh.get("detail") or {}).get("term")
+        if sh.get("shape") != "derived" or not t or t in self.lx.fields \
+                or not LA.Lowering.value_set(self.lx.terms.get(t, "")) \
+                or f"{self.seam}.read_{lower_camel(t)}" not in self.pr.names:
+            return None
+        return t
+
+    def found(self, c: dict, env: dict) -> bool:
+        """`a(n) <record> EXISTS for the <key>`, the key the call carries."""
+        ex = c.get("exists") or []
+        return len(ex) == 2 and ex[0].get("text") in (f"an {self.lx.record}", f"a {self.lx.record}") \
+            and (ex[1].get("detail") or {}).get("input") == self.key and lower_camel(self.key) in env["params"]
+
+    @staticmethod
+    def no_cache(c: dict) -> bool | None:
+        """`no cached <result> EXISTS for ...` / `a cached <result> EXISTS ...`, where the page lets an implementation
+        cache it (Actor Identity's Verification caching 1): the build keeps none (lower_actions.py, no_cache), so the
+        first holds of every call and the second of none. True or False for such a clause, None for any other."""
+        ex = c.get("exists") or []
+        if ex and (ex[0].get("detail") or {}).get("cache") and (ex[0]["detail"].get("may") or ""):
+            return ex[0]["text"].startswith("no ")
+        return None
+
+    def drop_no_cache(self, c: dict | None) -> dict | None:
+        """A condition with its clauses on a cache the build keeps none of taken out where they hold of every call;
+        one that holds of no call stops the statement."""
+        if not c:
+            return c
+        parts = c.get("and") or [c]
+        if not any(self.no_cache(x) is not None for x in parts):
+            return c
+        if any(self.no_cache(x) is False for x in parts):
+            raise Unstated("a clause on a cached result, which holds of no call: the build keeps none (Verification "
+                           "caching 1 lets it keep one or not)")
+        kept = [x for x in parts if self.no_cache(x) is None]
+        return None if not kept else kept[0] if len(kept) == 1 else {"and": kept}
 
     def plus_seconds(self, definition: str, env: dict) -> tuple[str, str] | None:
         """A Term defined by the declared sum, in the page's code names, of an instant field and a whole-number input
@@ -1094,6 +1194,12 @@ class Printer:
         for m in act.refuses[:upto]:
             if f"{self.seam}.{camel(act.name)}Rejection_{camel(m)}" not in self.pr.names:
                 continue
+            if m == "storage-failure" and not any(g.member == m for g in gs) \
+                    and f"Rejection_{camel(m)}" not in self.pr.text.get(f"{self.atom}_service", ""):
+                # the failure of a commit, which the runner answers (Execution Contract Read 4), never the printed
+                # function: Actor Identity's [Mint Actor Id], whose one refusal the lowering prints and never answers
+                # (unit `proof: generated checks for Actor Identity`)
+                continue
             if any(g.member == m for g in gs):
                 # the page's rules answer it, and the seam's guard takes what they leave (group.py: Permissions'
                 # [Grant], whose rules refuse a blank or over-long ref, and the seam a malformed one; unit `proof:
@@ -1327,8 +1433,25 @@ class Printer:
                 base = None
             elif src["shape"] == "lookup" and sd.get("in all"):
                 raise Unstated(f"{src.get('text')!r}: a count over the calls together, a rule over time")
+            elif src["shape"] == "lookup" and sd.get("new") and sd.get("quant") == "one" and len(objs) == 1 \
+                    and re.search(r" per admitted \w+\.$", er["text"]) \
+                    and f"{self.seam}.Write_{'Record' if sd.get('record') == self.lx.record else camel(sd.get('record', ''))}" \
+                    in self.pr.names:
+                # `[Attest] MUST record EXACTLY ONE attestation per admitted attest` (Actor Identity Operation 2, and
+                # Operation 43 of its actor, a record of its own): the admitted call, as every statement here takes
+                # it, writes one of that record (unit `proof: generated checks for Actor Identity`)
+                concl = [f"{self.count('record' if sd['record'] == self.lx.record else sd['record'], ws)} = 1"]
+                what = f"the call writes exactly one {sd['record']}"
+                base = None
             else:
                 base = (sd.get("of") or {}).get("detail", {}).get("input") if src["shape"] == "derived" else sd.get("input")
+                if base not in self.lx.fields and src["shape"] in ("input", "constant") \
+                        and (sd.get("field") in self.lx.fields and (src["shape"] == "input" or sd.get("constant") == "supplied")):
+                    # an input whose field the resolver names (`the action reference the call carries`, the input action
+                    # ref: Actor Identity Operation 38, 39), or a value the deployment supplies at the seam for a field
+                    # (`the proof the deployment supplies at the seam`, Operation 1) (unit `proof: generated checks for
+                    # Actor Identity`)
+                    base = sd["field"]
             if base is not None:
                 if base not in self.lx.fields:
                     raise Unstated(f"a record carrying {src.get('text')!r}, no field")
@@ -1504,7 +1627,7 @@ class Printer:
         fn, params = self.function(act)
         env: dict = {"params": {n for n, _ in params}, "types": dict(params)}
         hyps, bound = self.admitted(act, env, frames=False)
-        c0 = er["cond"]
+        c0 = self.drop_no_cache(er["cond"])
         acc0 = self.pr.need(f"{self.seam}.{lower_camel(act.name)}Outcome_answer")
         if self.pr.field_type.get(acc0, "").startswith("(list)"):
             return self.list_answer(er, act, fn, params, env, hyps, acc0)
@@ -1626,6 +1749,22 @@ class Printer:
                      f"exists e : {self.rec_t}, In e ({self.records()}) /\\ {ke} /\\ {acc} out = {self.fld(fields[0], 'e')}))"]
             what = (f"the call answers the {fields[0]} of the {self.lx.record} carrying its key after the call: the one it "
                     f"writes under the key, or, writing none, the one the read holds")
+        elif len(objs) == 1 and objs[0]["shape"] == "constant" and objs[0]["detail"].get("constant") == "allocated" \
+                and atype == "string":
+            # `[Mint Actor Id] MUST answer the actor id the host allocated for the call` (Actor Identity Operation 44):
+            # the value the host allocates at the seam, into the read (unit `proof: generated checks for Actor Identity`)
+            concl = [f"{acc} out = {self.value(objs[0], env)}"]
+            what = f"the call answers the {objs[0]['detail']['field']} the host allocated"
+        elif objs and len(objs) == len(self.whole_fields(objs)) and self.field_as_member(objs) \
+                and set(self.whole_fields(objs)) == set(self.lx.fields) - self.other_fields() \
+                and (ctor := next((c for c in self.pr.ctors.get(atype, []) if self.pr.ctor_arg.get(c) == self.rec_t), None)):
+            # every field of the record (Actor Identity Operation 49: `the attestation's attestation id, action reference,
+            # actor reference, proof AND attestation instant`; the resolver reads `proof` as a member of Term
+            # attestation field, whose members are the fields) where an arm carries the record itself: that arm,
+            # carrying the record the call addresses (unit `proof: generated checks for Actor Identity`)
+            concl = [f"{acc} out = ({ctor} {self.addressed})"]
+            env["reads_addressed"] = True
+            what = f"the call answers {ctor.rsplit('_', 1)[1].lower()}, carrying the {self.lx.record} the call addresses, every field"
         elif objs and all(o["shape"] == "field" and (o.get("detail") or {}).get("which") == "addressed" for o in objs):
             if atype != self.rec_t:
                 raise Unstated(f"the fields of the {self.lx.record}, where the printed answer is {atype}")
@@ -1737,6 +1876,17 @@ class Printer:
         objs = sh[[x["shape"] for x in sh].index("effect") + 1:]
         c0 = er["cond"]
         d0 = ((c0.get("pred") or {}).get("detail") or {}) if c0 else {}
+        if not c0 and objs and len(self.whole_fields(objs)) == len(objs) and self.field_as_member(objs) \
+                and set(self.whole_fields(objs)) == set(self.lx.fields) - self.other_fields():
+            # `[Read] MUST answer an attestation's attestation id, action reference, actor reference, proof AND
+            # attestation instant` (Actor Identity Operation 28): every record the call answers carries every field of
+            # one the read holds (unit `proof: generated checks for Actor Identity`)
+            fs = self.whole_fields(objs)
+            concl = [f"(forall t : {self.rec_t}, In t {ans} -> exists o : {self.rec_t}, In o ({self.records()}) /\\ "
+                     + " /\\ ".join(f"{self.fld(f, 't')} = {self.fld(f, 'o')}" for f in fs) + ")"]
+            return self.emit(er, act, fn, params, False, [], concl,
+                             f"every {self.lx.record} the call answers carries the {', '.join(fs)} of one the read holds",
+                             "every", head="every call", env=env)
         if d0.get("predicate") == "answers":
             fs = []
             for o in objs:
@@ -1771,7 +1921,14 @@ class Printer:
         o0 = objs[0] if len(objs) == 1 else {}
         od = o0.get("detail") or {}
         sts = [o["detail"]["member"] for o in objs[1:] if o["shape"] == "member" and (o.get("detail") or {}).get("of") == self.lx.state]
-        if not c0 and len(objs) > 2 and objs[0]["shape"] == "member" and objs[0].get("text") == self.lx.record \
+        if not c0 and len(objs) == 1 and objs[0]["shape"] == "member" and od.get("member") == self.lx.record \
+                and objs[0].get("text") == f"EVERY {self.lx.record}":
+            # `[Read] MUST answer EVERY attestation` (Actor Identity Operation 27; the resolver reads it as a member of
+            # Term attestation field): every record the read holds is among those answered (unit `proof: generated
+            # checks for Actor Identity`)
+            concl = [f"(forall t : {self.rec_t}, In t ({self.records()}) -> In t {ans})"]
+            what = f"every {self.lx.record} the read holds is among the {self.lx.records} the call answers"
+        elif not c0 and len(objs) > 2 and objs[0]["shape"] == "member" and objs[0].get("text") == self.lx.record \
                 and len(sts) == len(objs) - 1 and f"answer EVERY {self.lx.record}, {' AND '.join(sts)}" in er["text"]:
             # `[Read] MUST answer EVERY grant, active AND revoked` (Permissions Operation 26; unit `proof: generated
             # checks for Permissions`): every record the read holds in one of the states named is among those answered
