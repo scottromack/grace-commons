@@ -254,6 +254,12 @@ class Printer:
         self.guard_conds: dict[str, list[dict]] = {}   # every page guard's condition, by action (group.py's seam)
         self.owed_defs: dict[str, tuple[str, str]] = {}  # a hypothesis owed by the atom's invariants: its rule, its Definition
         self.laws_wanted: list[dict] = []                 # a host law a statement wanted whose rule the page does not carry
+        self.chosen_rules: list[tuple[str, list]] = []    # a rule naming the record a check runs against (Credential's)
+        for row in pretest["rows"]:
+            r = resolved.get(row["label"])
+            if r and r.get("kind") == "code" and r.get("verdict") == "resolved" \
+                    and any(x["shape"] == "lookup" and (x.get("detail") or {}).get("latest") for x in r["shapes"]):
+                self.chosen_rules.append((row["label"], r["shapes"]))
         for row in pretest["rows"]:
             lab = row["label"]
             r = resolved.get(lab)
@@ -310,6 +316,17 @@ class Printer:
             return f"{cond}[Action] MUST NOT {verb}"
         if modal == "Must" and verb in EFFECT_VERBS and acts:
             return EFFECT
+        # Credential's (unit `proof: generated checks for Credential`): `assign a fresh <key>` an effect on the record
+        # written (Operation 9, 58); `check` against the record chosen, `carry` in an arm and `order` the answer, each
+        # a rule of the action's answer (Operation 21, 70, 84, 69)
+        if modal == "Must" and verb == "assign" and acts and any((o.get("detail") or {}).get("as") == self.key
+                                                                 and o["shape"] == "derived" for o in objs):
+            return EFFECT
+        if modal == "Must" and len(acts) == 1 and (
+                verb == "check" and self.checks({"cond": r.get("cond"), "shapes": sh})
+                or verb == "carry" and objs and objs[0]["shape"] == "member" and (objs[0].get("detail") or {}).get("carries")
+                or verb == "order" and len(objs) == 1 and objs[0]["shape"] == "order" and self.view_list(acts[0])):
+            return ANSWER
         return f"{cond}[Action] MUST {verb} <effect>"
 
     # ---- values ---------------------------------------------------------------------------------------
@@ -424,6 +441,29 @@ class Printer:
             op, left, right = c["cmp"], c["left"], c["right"]
             rd = right.get("detail") or {}
             ld = left.get("detail") or {}
+            if op == "IsIn":
+                # `credential material IS IN the empty materials` (Credential Operation 2, 31): the grammar's IS IN, the
+                # positive of IS NOT IN, as lower_actions.py reads it (unit `proof: generated checks for Credential`)
+                op = "In"
+            if op in ("Equals", "NotEquals") and (a := self.asked(right)) and left["shape"] == "input":
+                # `expiry instant EQUALS no expiry` (Credential Operation 85, 86): the input carries the Term's value
+                v = self.value({"shape": "input", "text": left.get("text"), "detail": {"input": ld["input"]}}, env)
+                pos, neg = f"{v} = {a}", f"{v} <> {a}"
+                return (pos, neg) if op == "Equals" else (neg, pos)
+            if op in ("Equals", "NotEquals") and rd.get("constant") == "unbounded" and (u := self.unbounded(left)):
+                # `the default validity EQUALS unbounded` (Credential Operation 13, 71): the deployment declared none
+                pos, neg = f"{u} = None", f"{u} <> None"
+                return (pos, neg) if op == "Equals" else (neg, pos)
+            if op in ("Precedes", "NotPrecedes") and left["shape"] == "constant" and ld.get("constant") == "now" \
+                    and right["shape"] == "input" and rd.get("supplied") and rd.get("optional"):
+                # `now DOES NOT PRECEDE a supplied expiry instant` (Credential Operation 5, 63): the call carries one, and
+                # now is not before it in the runtime's instant keys and Hydra's lt, as lower_actions.py reads it
+                key = self.rt("instantKey")
+                v = self.value({"shape": "input", "text": right.get("text"), "detail": {"input": rd["input"]}}, env)
+                now = f"({self.pr.need(self.seam + '.read_now')} {self.read_var})"
+                pos = " /\\ ".join(self.supplied(right, env) + [
+                    f"hydra.core.lib.ordering.lt ({key} rt {now}) ({key} rt {v}) = {'false' if op == 'NotPrecedes' else 'true'}"])
+                return pos, f"~ ({pos})"
             if op in ("Equals", "NotEquals") and right["shape"] == "constant" and rd.get("constant") == "blank" \
                     and left["shape"] == "field" and ld.get("which") == "addressed" and ld.get("record") == self.lx.record \
                     and ld.get("field") in self.lx.fields and self.optional(ld["field"]):
@@ -536,6 +576,21 @@ class Printer:
             p = c["pred"]
             d = p.get("detail") or {}
             od = d.get("of", {}).get("detail") or {}
+            if d.get("function") and d.get("predicate") in ("declares", "refuses", "answers") and self.seam_fn(d["function"]):
+                # the deployment's function at the seam (Credential Operation 4, 22, 23, 66, 67, 68): the host's
+                # answer, one of its members (unit `proof: generated checks for Credential`)
+                return self.seam_fn_clause(d, env)
+            if d.get("predicate") == "exists" and d.get("record") == self.lx.record and d.get("except") == "addressed" \
+                    and self.class_form(d.get("term", "")) and self.pair_of(d.get("for", "")):
+                # `a credential beside the credential id is effective-active for the pair` (Credential Operation 65):
+                # another record the read holds, of the addressed record's pair, of the class
+                env["reads_addressed"] = True
+                fs = self.pair_of(d["for"])
+                pos = (f"(exists o : {self.rec_t}, In o ({self.records()}) /\\ {self.fld(self.key, 'o')} <> "
+                       f"{self.fld(self.key, self.addressed)} /\\ " + " /\\ ".join(
+                           f"{self.fld(f, 'o')} = {self.fld(f, self.addressed)}" for f in fs)
+                       + f" /\\ {self.in_class(d['term'], 'o')})")
+                return (f"~ {pos}", pos) if d.get("negated") else (pos, f"~ {pos}")
             if d.get("predicate") in ("malformed", "omitted") and self.bytes_input(d["of"]):
                 # the byte layer's tests, where the input is a sequence of bytes (lower_actions.py)
                 piece = "isMalformedBytes" if d["predicate"] == "malformed" else "isOmittedBytes"
@@ -631,6 +686,9 @@ class Printer:
                 pos = self.matches(d, env)
                 return (f"~ ({pos})", pos) if d.get("negated") else (pos, f"~ ({pos})")
             raise Unstated(f"no statement form for the predicate {p.get('text')!r}")
+        if self.class_exists(c):
+            # (unit `proof: generated checks for Credential`)
+            return self.class_clause(c, env)
         if self.found(c, env):
             # `an attestation EXISTS for the attestation id` (Actor Identity Operation 16 to 19, 41): the record the
             # call addresses, bound by the lookup by key; it carries the key (unit `proof: generated checks for Actor
@@ -1032,6 +1090,8 @@ class Printer:
                 if self.kp(k) not in env["params"]:
                     raise Unstated(f"the printed function takes no parameter {self.kp(k)}")
             return True
+        if self.class_exists(c):
+            return False     # no record of a class (Credential's), the clause's own form
         if not (rec and key and rec["text"] == f"no {self.lx.record}"
                 and kd.get("input") == self.key):
             raise Unstated(f"an EXISTS clause in no absence form: {json.dumps(c)[:80]}")
@@ -1194,6 +1254,425 @@ class Printer:
         if len(self.lx.keys) == 1:
             return f"{self.fld(self.key, r)} <> {self.kp(self.key)}"
         return "~ (" + " /\\ ".join(f"{self.fld(k, r)} = {self.kp(k)}" for k in self.lx.keys) + ")"
+
+    # ---- Credential's forms (unit `proof: generated checks for Credential`) -------------------------------------
+    # Each reads a wording only Credential's page has so far, as lower_actions.py lowers it: a class of records a Term
+    # defines by a state and a window reading (Term effective-active credential, Term live), EXISTS for a pair of fields
+    # (Term pair) or for the key; the deployment's functions at the seam (Term derivation function, Term check
+    # function); a supplied optional input (Term supplied expiry instant) and the value a call carries to ask for
+    # none (Term no expiry); a bound the deployment may declare unbounded (Term default validity); the record a choice
+    # picks (Operation 70); and the two records one call writes, the prior and its successor (Operation 35 to 39).
+    def class_form(self, term: str) -> tuple[str, str] | None:
+        """Term <class>: `a <record> whose <state> EQUALS <member> that reads <window>`, Term <window> `the window
+        reading of an <member> <record> whose <field> EQUALS blank, OR now PRECEDES <field>`, the field optional
+        (Credential's effective-active credential and live): (member, the instant field), or None."""
+        rec = re.escape(self.lx.record)
+        m = re.fullmatch(rf"an? {rec} whose ([\w ]+?) EQUALS (\w+) that reads (\w+)\.?", self.lx.terms.get(term, ""))
+        if not m or self.lx.members.get(m.group(2)) != m.group(1):
+            return None
+        n = re.fullmatch(rf"the window reading of an? {re.escape(m.group(2))} {rec} whose ([\w ]+?) EQUALS blank, OR "
+                         r"now PRECEDES (?:the )?([\w ]+?)\.?", self.lx.terms.get(m.group(3), ""))
+        if not n or n.group(1) != n.group(2) or n.group(1) not in self.lx.fields or not self.optional(n.group(1)):
+            return None
+        return m.group(2), n.group(1)
+
+    def in_class(self, term: str, var: str) -> str:
+        """The record var is of the class: in its state, and live (no instant, or now before it, in the runtime's
+        instant keys and Hydra's lt, as lower_actions.py reads it)."""
+        mem, inst = self.class_form(term)
+        sf = self.lx.members[mem]
+        key = self.rt("instantKey")
+        now = f"({self.pr.need(self.seam + '.read_now')} {self.read_var})"
+        acc = self.fld(inst, var)
+        return (f"{self.fld(sf, var)} = ({self.member({'member': mem, 'of': sf})}) /\\ ({acc} = None \\/ exists e : string, "
+                f"{acc} = Some e /\\ hydra.core.lib.ordering.lt ({key} rt {now}) ({key} rt e) = true)")
+
+    def pair_of(self, term: str) -> list[str] | None:
+        """Term <pair>: `<field> and <field> together`, both fields of the record (Credential's pair)."""
+        m = re.match(r"([\w ]+?) and ([\w ]+?) together\b", self.lx.terms.get(term, ""))
+        if not m or not all(f in self.lx.fields for f in m.groups()):
+            return None
+        return list(m.groups())
+
+    def pair_eqs(self, fs: list[str], var: str, env: dict) -> str:
+        """var carries the call's pair: each field the parameter its projection names, or, where the call carries
+        none (Credential's [Rotate], which names a credential id), the field of the record the call addresses."""
+        out = []
+        for f in fs:
+            p = self.kp(f)
+            if p in env["params"]:
+                out.append(f"{self.fld(f, var)} = {p}")
+            else:
+                env["reads_addressed"] = True
+                out.append(f"{self.fld(f, var)} = {self.fld(f, self.addressed)}")
+        return " /\\ ".join(out)
+
+    def class_exists(self, c: dict) -> tuple[bool, str, str] | None:
+        """`an <class> EXISTS for the <pair>` / `no <class> EXISTS for the <key>` (Credential Operation 6, 18, 28,
+        29): (negated, the class Term, `pair` or `key`), or None."""
+        ex = c.get("exists") or []
+        if len(ex) != 2 or ex[0].get("shape") != "derived":
+            return None
+        t = (ex[0].get("detail") or {}).get("term", "")
+        if not self.class_form(t) or not re.match(rf"(an?|no) {re.escape(t)}$", ex[0].get("text", "")):
+            return None
+        d1 = ex[1].get("detail") or {}
+        if ex[1].get("shape") == "derived" and self.pair_of(d1.get("term", "")):
+            by = d1["term"]
+        elif ex[1].get("shape") == "input" and d1.get("input") == self.key:
+            by = "key"
+        else:
+            return None
+        return ex[0]["text"].startswith("no "), t, by
+
+    def class_clause(self, c: dict, env: dict) -> tuple[str, str]:
+        neg, t, by = self.class_exists(c)
+        if by == "key":
+            if self.kp(self.key) not in env["params"]:
+                raise Unstated(f"the printed function takes no parameter {self.kp(self.key)}")
+            env["reads_addressed"] = True
+            pos = self.in_class(t, self.addressed)
+        else:
+            pos = (f"(exists o : {self.rec_t}, In o ({self.records()}) /\\ {self.pair_eqs(self.pair_of(by), 'o', env)} /\\ "
+                   f"{self.in_class(t, 'o')})")
+        return (f"~ ({pos})", pos) if neg else (pos, f"~ ({pos})")
+
+    def seam_fn(self, fn: str) -> tuple[str, str] | None:
+        """The deployment's function the printed Read carries (Credential's derivation function, a member the host
+        injects; check function, a function the host runs on a record's field): (`value` or `function`, the type of
+        its answer), or None."""
+        t = self.pr.field_type.get(f"{self.seam}.read_{lower_camel(fn)}", "")
+        if t in self.pr.ctors:
+            return "value", t
+        m = re.fullmatch(r"forall \(_ : string\) , ([\w.]+)", t)
+        if m and m.group(1) in self.pr.ctors:
+            return "function", m.group(1)
+        return None
+
+    def checked_field(self, fn: str) -> str:
+        """The field the check function is run on: `... matches a recorded <field>` (Term check function)."""
+        m = re.search(r"\bmatches an? recorded ([\w ]+?)(?:[,.;]|$)", self.lx.terms.get(fn, ""))
+        if not m or m.group(1) not in self.lx.fields:
+            raise Unstated(f"Term {fn} names no field of the {self.lx.record} it is run on")
+        return m.group(1)
+
+    def seam_fn_clause(self, d: dict, env: dict) -> tuple[str, str]:
+        fn = d["function"]
+        kind, t = self.seam_fn(fn)
+        mem = "no function" if d["predicate"] == "declares" and d.get("negated") else "refused" \
+            if d["predicate"] == "refuses" else ("no " + d.get("answer", "") if d.get("negated") else d.get("answer", ""))
+        ctor = f"{t}_{camel(mem)}"
+        if ctor not in self.pr.ctors[t]:
+            raise Unstated(f"Term {fn}: the printed {t} has no member {mem!r}")
+        acc = self.pr.need(f"{self.seam}.read_{lower_camel(fn)}")
+        if kind == "value":
+            v = f"{acc} {self.read_var}"
+        elif env.get("checked"):
+            v = f"{acc} {self.read_var} ({self.fld(self.checked_field(fn), env['checked'])})"
+        else:
+            raise Unstated(f"the {fn}'s answer, where no clause names the {self.lx.record} it is run on")
+        return f"{v} = ({ctor} tt)", f"{v} <> ({ctor} tt)"
+
+    def asked(self, sh: dict) -> str | None:
+        """The runtime's value for a Term an input carries to ask for something (Term no expiry), or None."""
+        d = sh.get("detail") or {}
+        if sh.get("shape") == "constant" and d.get("constant") == "asked value" and d.get("term"):
+            return f"({self.rt(lower_camel(d['term']))} rt)"
+        return None
+
+    def supplied(self, sh: dict, env: dict) -> list[str]:
+        """`a supplied <input>` (Term supplied <field>: `... that DOES NOT EQUAL blank AND DOES NOT EQUAL <term>`): the
+        call carries one, not blank, and not the value it carries to ask for none, as lower_actions.py reads it."""
+        d = sh.get("detail") or {}
+        v = self.value({"shape": "input", "text": sh.get("text"), "detail": {"input": d["input"]}}, env)
+        out = [f"{self.rt('isBlank')} rt {v} = false"]
+        for t in re.findall(r"DOES NOT EQUAL ([a-z][\w ]*?)(?= AND |$|\.)", self.lx.terms.get(f"supplied {d.get('field')}", "")):
+            if t != "blank":
+                out.append(f"{v} <> ({self.rt(lower_camel(t))} rt)")
+        return out
+
+    def unbounded(self, sh: dict) -> str | None:
+        """A bound whose Term lets it be unbounded (Term default validity), printed as an optional whole number."""
+        d = sh.get("detail") or {}
+        b = d.get("bound") or ""
+        if sh.get("shape") == "constant" and "EQUALS unbounded" in self.lx.terms.get(b, "") \
+                and self.pr.field_type.get(f"{self.seam}.runtime_{lower_camel(b)}", "").startswith("(option)"):
+            return f"({self.rt(lower_camel(b))} rt)"
+        return None
+
+    def chosen_rule(self) -> dict | None:
+        """The rule that names the record a check is run against: `... MUST check against the <record> carrying the
+        latest <instant> among the <pair>'s <records> <class> ..., and ... the one whose <key> comes first in ascending
+        order` (Credential Operation 70)."""
+        for lab, sh in self.chosen_rules:
+            ch = next(x for x in sh if x["shape"] == "lookup")
+            d = ch["detail"]
+            if d.get("record") == self.lx.record and d.get("latest") in self.lx.fields and d.get("tie") == self.key \
+                    and d.get("ascending") and self.class_form(d.get("among", "")) and self.pair_of(d.get("for", "")):
+                return {"label": lab, **d}
+        return None
+
+    def checked_hyps(self, act: R.Action, env: dict) -> list[tuple[str, str]]:
+        """The record a proceeding call checks against, bound as `c`: one the read holds, of the pair the call carries
+        and of the class, carrying the latest instant among them and the first key of those that share it (the rule
+        chosen_rule finds), and no other record the read holds carrying its key (the page's `Two <records> MUST NOT
+        share a <key>`); and every input within the length bound, which another answer rule of the action reads first
+        (Credential String 11)."""
+        ch = self.chosen_rule()
+        if not ch:
+            raise Unstated("no rule names the record the call checks against")
+        idr = re.search(rf"^(Identity \d+): Two {re.escape(self.lx.records)} MUST NOT share an? {re.escape(self.key)}\.$",
+                        self.page_text, re.M)
+        if not idr:
+            raise Unstated(f"two readings, true of different code where two {self.lx.records} share a {self.key}, and "
+                           "no rule of the page forbids it")
+        c, o = "c", "o"
+        env["checked"] = c
+        env.setdefault("binders", []).append(f"({c} : {self.rec_t})")
+        fs = self.pair_of(ch["for"])
+        key = self.rt("instantKey")
+        inst = lambda v: f"({key} rt ({self.fld(ch['latest'], v)}))"  # noqa: E731
+        kf = lambda v: f"({self.fld(self.key, v)})"  # noqa: E731
+        hyps: list[tuple[str, str]] = []
+        for other in self.answers:
+            oc = other.get("cond") or {}
+            if act.name in [a.name for a in other["acts"]] and "cmp" in oc and oc["left"].get("shape") == "inputs":
+                hyps.append((f"not {other['label']}: {self.cond_text(other)}", self.clause(oc, env)[1]))
+        hyps += [(f"the {self.lx.record} a proceeding [{act.name}] checks against ({ch['label']}): one the read holds, of "
+                  f"the {ch['for']} the call carries, {ch['among']}", f"In {c} ({self.records()})"),
+                 ("", self.pair_eqs(fs, c, env)),
+                 ("", self.in_class(ch["among"], c)),
+                 (f"the latest {ch['latest']} of them, and the first {self.key} of those that share it",
+                  f"(forall {o} : {self.rec_t}, In {o} ({self.records()}) -> {self.pair_eqs(fs, o, env)} -> "
+                  f"{self.in_class(ch['among'], o)} -> hydra.core.lib.ordering.lt {inst(c)} {inst(o)} = false /\\ "
+                  f"({inst(o)} = {inst(c)} -> hydra.core.lib.ordering.lt {kf(o)} {kf(c)} = false))"),
+                 (f"{idr.group(1)}: no other {self.lx.record} the read holds carries its {self.key}",
+                  f"(forall {o} : {self.rec_t}, In {o} ({self.records()}) -> {kf(o)} = {kf(c)} -> {o} = {c})")]
+        return hyps
+
+    def checks(self, er: dict) -> bool:
+        """A rule of the check function's answer (`IF the check function answers ...`, Operation 22, 23, 68) or one
+        naming the record checked against (Operation 21, 70, 84)."""
+        def walk(x) -> bool:
+            if isinstance(x, dict):
+                if x.get("function") and self.seam_fn(x["function"]) and self.seam_fn(x["function"])[0] == "function":
+                    return True
+                if x.get("which") == "checked":
+                    return True
+                return any(walk(v) for v in x.values())
+            if isinstance(x, list):
+                return any(walk(v) for v in x)
+            return False
+        return walk(er.get("cond")) or walk(er["shapes"])
+
+    def checked_answer(self, er: dict, act: R.Action, fn: str, params, env: dict, hyps) -> Statement:
+        """The answer rules of a call that checks material against a record's field at the seam (Credential's [Verify]):
+        each under the record checked against (checked_hyps), but Operation 21, of any record of the class."""
+        sh = er["shapes"]
+        i = [x["shape"] for x in sh].index("effect")
+        verb, objs = sh[i]["detail"]["verb"], sh[i + 1:]
+        acc = self.pr.need(f"{self.seam}.{lower_camel(act.name)}Outcome_answer")
+        atype = self.pr.field_type.get(acc, "")
+        arms = {a.split("(")[0].strip(): [x.strip() for x in a.split("(", 1)[1].rstrip(")").split(",")] if "(" in a else []
+                for a in act.answers}
+        ok = next((a for a, ns in arms.items() if ns and all(n in self.code_fields or lower_camel(n.replace("_", " "))
+                                                              in env["params"] for n in ns)), None)
+        cfn = next((t for t in self.lx.terms if self.seam_fn(t) and self.seam_fn(t)[0] == "function"), None)
+        if not ok or not cfn:
+            raise Unstated("no answer arm carrying the checked record's fields, or no check function")
+        okc = f"{atype}_{camel(ok)}"
+        okt = self.pr.ctor_arg.get(okc, "")
+        own: list[tuple[str, str]] = []
+        if verb == "check" and objs and objs[0]["shape"] == "input" and not any(
+                (o.get("detail") or {}).get("latest") for o in objs):
+            # Operation 21: a verified answer rests on a match against a record of the class the call's pair holds
+            ch = self.chosen_rule()
+            if not ch:
+                raise Unstated("no rule names the class of records checked against")
+            fs = self.pair_of(ch["for"])
+            env2 = dict(env)
+            cv = self.fld(self.checked_field(cfn), "o")
+            mt = self.seam_fn_clause({"function": cfn, "predicate": "answers", "answer": "match"}, {**env2, "checked": "o"})[0]
+            concl = [f"match {acc} out with {okc} _ => exists o : {self.rec_t}, In o ({self.records()}) /\\ "
+                     f"{self.pair_eqs(fs, 'o', env)} /\\ {self.in_class(ch['among'], 'o')} /\\ {mt} | _ => True end"]
+            what = (f"the call answers {ok} only where the {cfn} answers a match on the {cv.split(' ')[0].split('_')[-1]} "
+                    f"of a {self.lx.record} of the {ch['for']}, {ch['among']}")
+            return self.emit(er, act, fn, params, False, list(hyps), concl, what, "admitted", env=env)
+        own += self.checked_hyps(act, env)
+        c = env["checked"]
+        self.pr.need(okt)
+        rec_fields = re.findall(r"^(\w+) :", re.search(rf"^Record {okt.split('.')[-1]} : Type := \w+ \{{\n(.*?)^\}}\.",
+                                                       self.pr.text[f"{self.atom}_seam"], re.M | re.S).group(1), re.M)
+        if [f.split("_", 1)[1] for f in rec_fields] != [lower_camel(n.replace("_", " ")) for n in arms[ok]]:
+            raise Unstated(f"the arm {ok}'s printed fields are not its signature's")
+        mm = None
+        for o in objs:
+            if o["shape"] == "member" and (o.get("detail") or {}).get("member") in arms:
+                mm = o["detail"]["member"]
+        if er["cond"]:
+            own.append((f"{er['label']}: {self.cond_text(er)}", self.clause(er["cond"], env)[0]))
+        if verb == "answer" and mm == ok:
+            concl, what = [f"match {acc} out with {okc} _ => True | _ => False end"], f"the call answers {ok}"
+        elif verb == "answer" and len(objs) == 1 and (nest := self.nested_arm(atype, objs[0]["detail"].get("member"))):
+            concl = [f"{acc} out = ({nest[0]} ({nest[1]} tt))"]
+            what = f"the call answers {nest[0].rsplit('_', 1)[1].lower()}, carrying {objs[0]['detail']['member']}"
+        elif verb == "carry" and objs and (objs[0].get("detail") or {}).get("member") == ok:
+            # Operation 84: a verified answer carries the principal reference and the checked record's key
+            vals = [f"({self.fld(self.code_fields[n], c)})" if n in self.code_fields and
+                    lower_camel(n.replace('_', ' ')) not in env["params"] else lower_camel(n.replace("_", " ")) for n in arms[ok]]
+            eqs = " /\\ ".join(f"{self.seam}.{f} v = {x}" for f, x in zip(rec_fields, vals))
+            concl = [f"match {acc} out with {okc} v => {eqs} | _ => True end"]
+            what = (f"a {ok} answer carries the {', '.join(n.replace('_', ' ') for n in arms[ok])} of the call and the "
+                    f"{self.lx.record} it checks against")
+        elif verb == "check" and any((o.get("detail") or {}).get("latest") for o in objs):
+            # Operation 70: the answer is the check function's on the field of the record chosen
+            mt, nmt = self.seam_fn_clause({"function": cfn, "predicate": "answers", "answer": "match"}, env)
+            vals = [lower_camel(n.replace("_", " ")) if lower_camel(n.replace("_", " ")) in env["params"]
+                    else f"({self.fld(self.code_fields[n], c)})" for n in arms[ok]]
+            mism = next((m for m in self.lx.members if self.lx.members[m] == self.lx.members.get("material-mismatch")
+                         and "mismatch" in m), None)
+            nest = self.nested_arm(atype, mism)
+            if not nest:
+                raise Unstated("no arm for a mismatch")
+            concl = [f"({mt} -> {acc} out = ({okc} ({self.seam}.Build_{okt.split('.')[-1]} {' '.join(vals)})))",
+                     f"({nmt} -> {acc} out = ({nest[0]} ({nest[1]} tt)))"]
+            what = (f"the call answers what the {cfn} answers on the {self.checked_field(cfn)} of the {self.lx.record} "
+                    f"chosen: {ok} carrying it on a match, {mism} otherwise")
+        else:
+            raise Unstated(f"{verb} {', '.join(o.get('text', '') for o in objs)}: no form for a checked answer")
+        return self.emit(er, act, fn, params, False, list(hyps) + own, concl, what, "admitted", env=env)
+
+    def roles(self, objs: list[dict]) -> str | None:
+        """The record of a call's writes a rule names by its role (Credential's [Rotate]: the prior credential, the one
+        the call addresses, and its successor, the one it records): `prior`, `successor` or None."""
+        for o in objs:
+            d = o.get("detail") or {}
+            if o["shape"] == "lookup" and d.get("role"):
+                return d["role"]
+        for o in objs:
+            d = o.get("detail") or {}
+            if (d.get("on") or {}).get("role"):
+                return d["on"]["role"]
+        return None
+
+    def fresh_hyp(self) -> tuple[str, str]:
+        """`The deployment MUST supply id material naming no <record> of the database instance` (Credential Capability
+        requirement 34): the key the host allocated for the call is no record's the read holds."""
+        m = re.search(rf"^(Capability requirement \d+): The deployment MUST supply id material naming no "
+                      rf"{re.escape(self.lx.record)} of the database instance\.$", self.page_text, re.M)
+        acc = f"{self.seam}.read_allocated{camel(self.key)}"
+        if not m or acc not in self.pr.names:
+            raise Unstated(f"the {self.lx.record} a call records apart from the one it addresses, where no rule of the "
+                           f"page has the host supply a {self.key} no {self.lx.record} carries")
+        return (f"{m.group(1)}: the host supplies id material naming no {self.lx.record}",
+                f"Forall (fun r : {self.rec_t} => {self.fld(self.key, 'r')} <> {acc} {self.read_var}) ({self.records()})")
+
+    def role_sel(self, role: str, w: str, env: dict) -> str:
+        env["reads_addressed"] = True
+        op = "=" if role == "prior" else "<>"
+        return f"{self.fld(self.key, w)} {op} {self.fld(self.key, self.addressed)}"
+
+    def record_props(self, objs: list[dict], w: str, env: dict, ws: str, own: list) -> list[str] | None:
+        """What a record the call writes carries, one proposition for each object of a record, assign, give or stand
+        rule in Credential's wordings; None where an object is in none of them (the earlier forms then read it)."""
+        out = []
+        names = env.setdefault("carried", [])
+        rec = self.write_ctor("record")
+        for o in objs:
+            d = o.get("detail") or {}
+            s = o["shape"]
+            if s == "lookup" and d.get("role"):
+                continue
+            if s == "member" and d.get("member") == self.lx.record:
+                continue
+            if s == "member" and d.get("sets") in self.lx.fields:
+                names.append(d["sets"])
+                out.append(f"{self.fld(d['sets'], w)} = ({self.member({'member': d['member'], 'of': d['sets']})})")
+            elif s == "input" and (d.get("as") or d.get("field") or d.get("input")) in self.lx.fields:
+                f = d.get("as") or d.get("field") or d.get("input")
+                v = self.value({"shape": "input", "text": o.get("text"), "detail": {"input": d["input"]}}, env)
+                if d.get("supplied"):
+                    own += [(f"a supplied {f}" if k == 0 else "", h) for k, h in enumerate(self.supplied(o, env))]
+                acc = self.fld(f, w)
+                names.append(f)
+                out.append(f"{acc} = {self.wrap(acc, v)}")
+            elif s == "constant" and d.get("constant") == "now" and d.get("as") in self.lx.fields:
+                acc = self.fld(d["as"], w)
+                names.append(d["as"])
+                out.append(f"{acc} = {self.wrap(acc, self.pr.need(self.seam + '.read_now') + ' ' + self.read_var)}")
+            elif s == "derived" and d.get("by") == "derive" and d.get("field") in self.lx.fields:
+                acc = self.fld(d["field"], w)
+                names.append(d["field"])
+                dv = self.pr.need(f"{self.seam}.read_derived{camel(d['field'])}")
+                v = f"{dv} {self.read_var}"
+                out.append(f"{acc} = {self.wrap(acc, v)}")
+            elif s == "derived" and d.get("as") == self.key and re.search(
+                    rf"\bthe id material the seam supplies assigned as the {re.escape(self.key)}\b",
+                    self.lx.terms.get(d.get("term", ""), "")):
+                acc = self.fld(self.key, w)
+                names.append(self.key)
+                out.append(f"{acc} = {self.pr.need(f'{self.seam}.read_allocated{camel(self.key)}')} {self.read_var}")
+            elif s == "field" and d.get("absent") and d.get("field") in self.lx.fields and self.optional(d["field"]):
+                names.append(f"no {d['field']}")
+                out.append(f"{self.fld(d['field'], w)} = None")
+            elif s == "constant" and d.get("bound") and (m := re.match(r"\(now \+ ([a-z ]+)\) — the ([\w ]+?) an admitted",
+                                                                       self.lx.terms.get(d["bound"], ""))) \
+                    and m.group(2) in self.lx.fields and self.unbounded({"shape": "constant", "detail": {"bound": m.group(1)}}):
+                acc = self.fld(m.group(2), w)
+                names.append(m.group(2))
+                now = f"{self.pr.need(self.seam + '.read_now')} {self.read_var}"
+                out.append(f"(exists d : Z, {self.unbounded({'shape': 'constant', 'detail': {'bound': m.group(1)}})} = "
+                           f"Some d /\\ {acc} = Some ({self.rt('instantPlusSeconds')} rt ({now}) d))")
+            elif s == "fields" and d.get("which") == "addressed" and all(f in self.lx.fields for f in d.get("fields") or []) \
+                    and d.get("fields"):
+                env["reads_addressed"] = True
+                names += d["fields"]
+                out += [f"{self.fld(f, w)} = {self.fld(f, self.addressed)}" for f in d["fields"]]
+            elif s == "field" and d.get("role") and d.get("as") in self.lx.fields and d.get("field") == self.key \
+                    and self.optional(d["as"]):
+                # the successor's key as the prior's field (Operation 39)
+                names.append(d["as"])
+                sel = self.role_sel(d["role"], "s", env)
+                out.append(f"(exists s : {self.rec_t}, In ({rec} s) ({ws}) /\\ {sel} /\\ "
+                           f"{self.fld(d['as'], w)} = Some ({self.fld(self.key, 's')}))")
+            else:
+                return None
+        return out or None
+
+    @staticmethod
+    def carried(env: dict) -> str:
+        ns = env.get("carried") or []
+        return ", ".join(n if n.startswith("no ") else f"the {n}" for n in ns) + " the rule names"
+
+    def cred_effect(self, er: dict, act: R.Action, verb: str, objs: list[dict], env: dict, ws: str,
+                    own: list) -> tuple[list[str], str] | None:
+        """An effect in Credential's wordings: every record the call writes (of the role a rule names, where it names
+        one) carries what record_props reads; None where the rule is in none of them."""
+        if verb not in ("record", "assign", "stand"):
+            return None
+        role = self.roles(objs)
+        if verb == "stand" and not role:
+            return None
+        if not role and len(objs) == 1 and objs[0]["shape"] == "input" and not (objs[0].get("detail") or {}).get("supplied"):
+            return None     # one input recorded: the record form's own (Actor Identity Operation 38, 39)
+        n0 = len(own)
+        w = "w"
+        props = self.record_props(objs, w, env, ws, own)
+        if not props:
+            del own[n0:]
+            return None
+        rec = self.write_ctor("record")
+        prop = " /\\ ".join(props)
+        if role:
+            own.insert(0, self.fresh_hyp())
+            sel = self.role_sel(role, w, env)
+            return ([f"(exists {w} : {self.rec_t}, In ({rec} {w}) ({ws}) /\\ {sel})",
+                     f"(forall {w} : {self.rec_t}, In ({rec} {w}) ({ws}) -> {sel} -> {prop})"],
+                    f"the call writes the {role} {self.lx.record}" + (", under the key it addresses" if role == "prior"
+                                                                      else ", under another key than the one it addresses")
+                    + f", and it carries {self.carried(env)}")
+        return ([f"{self.count('record', ws)} = 1", f"(forall {w} : {self.rec_t}, In ({rec} {w}) ({ws}) -> {prop})"],
+                f"the call writes exactly one {self.lx.record}, carrying {self.carried(env)}")
 
     # ---- one statement --------------------------------------------------------------------------------
     def statement(self, rule: Rule) -> Statement:
@@ -1439,7 +1918,10 @@ class Printer:
         concl: list[str] = []
         what = ""
         ld0 = (objs[0].get("detail") or {}) if objs else {}
-        if verb == "leave" and len(objs) == 1 and objs[0]["shape"] == "lookup" and ld0.get("record") == self.lx.record \
+        ce = self.cred_effect(er, act, verb, objs, env, ws, own)
+        if ce:
+            concl, what = ce
+        elif verb == "leave" and len(objs) == 1 and objs[0]["shape"] == "lookup" and ld0.get("record") == self.lx.record \
                 and ld0.get("every") and ld0.get("except") == "addressed" and ld0.get("by") == [self.key] \
                 and self.kp(self.key) in env["params"]:
             # `[A] MUST leave EVERY <record> other than the <record> the <key> identifies` (Permissions Identity 8; unit
@@ -1762,6 +2244,10 @@ class Printer:
         fn, params = self.function(act)
         env: dict = {"params": {n for n, _ in params}, "types": dict(params)}
         hyps, bound = self.admitted(act, env, frames=False)
+        if self.chosen_rules and self.checks(er):
+            # a rule of a call that checks material at the seam (Credential's [Verify]; unit `proof: generated checks
+            # for Credential`)
+            return self.checked_answer(er, act, fn, params, env, hyps)
         c0 = self.drop_no_cache(er["cond"])
         acc0 = self.pr.need(f"{self.seam}.{lower_camel(act.name)}Outcome_answer")
         if self.pr.field_type.get(acc0, "").startswith("(list)"):
@@ -1831,6 +2317,23 @@ class Printer:
         objs = sh[[x["shape"] for x in sh].index("effect") + 1:]
         acc = self.pr.need(f"{self.seam}.{lower_camel(act.name)}Outcome_answer")
         atype = self.pr.field_type.get(acc, "")
+        if len(objs) == 1 and objs[0]["shape"] == "field" and (objs[0].get("detail") or {}).get("role") \
+                and objs[0]["detail"].get("field") in self.lx.fields \
+                and atype == self.pr.field_type.get(self.fld(objs[0]["detail"]["field"], "").strip()):
+            # `[Rotate] MUST answer the successor's credential id` (Credential Operation 41): the field of the record
+            # of that role the call writes (unit `proof: generated checks for Credential`)
+            role, f = objs[0]["detail"]["role"], objs[0]["detail"]["field"]
+            ws = f"{self.pr.need(f'{self.seam}.{lower_camel(act.name)}Outcome_writes')} out"
+            rec = self.write_ctor("record")
+            hyps = [self.fresh_hyp()] + list(hyps)
+            sel = self.role_sel(role, "w", env)
+            if not bound:
+                hyps += self.bind()
+                bound = True
+            concl = [f"(exists w : {self.rec_t}, In ({rec} w) ({ws}) /\\ {sel})",
+                     f"(forall w : {self.rec_t}, In ({rec} w) ({ws}) -> {sel} -> {acc} out = {self.fld(f, 'w')})"]
+            return self.emit(er, act, fn, params, bound, hyps, concl,
+                             f"the call answers the {f} of the {role} {self.lx.record} it writes", "admitted", env=env)
         arms = {a.split("(")[0].strip(): [x.strip() for x in a.split("(", 1)[1].rstrip(")").split(",")] if "(" in a else []
                 for a in act.answers}
         fields = [o["detail"]["field"] for o in objs if o["shape"] == "field" and o["detail"].get("which") == "addressed"]
@@ -2034,6 +2537,8 @@ class Printer:
         atype = self.pr.field_type.get(acc, "")
         if atype == "(list) (string)" and self.key:
             return self.key_list_answer(er, act, fn, params, env, hyps, acc)
+        if (vt := self.view_list(act)):
+            return self.view_list_answer(er, act, fn, params, env, hyps, acc, vt)
         if atype != f"(list) ({self.rec_t})":
             raise Unstated(f"an answer of {atype}, no list of {self.lx.records}")
         ans = f"({acc} out)"
@@ -2137,6 +2642,79 @@ class Printer:
             raise Unstated(f"an answer of {', '.join(o.get('text', '') for o in objs)!r}")
         return self.emit(er, act, fn, params, False, list(hyps) + own, concl, what, "admitted", env=env)
 
+    def view_list(self, act: R.Action) -> str | None:
+        """The seam's own record an action answers a list of, where the runtime decides which records the call's input
+        matches (`runtime_<record><Input>Matches`, Credential's [Read]): its type, or None."""
+        t = self.pr.field_type.get(f"{self.seam}.{lower_camel(act.name)}Outcome_answer", "")
+        m = re.fullmatch(rf"\(list\) \(({re.escape(self.seam)}\.\w+)\)", t)
+        if not m or m.group(1) == self.rec_t or len(act.inputs) != 1 or f"{self.seam}.runtime_" \
+                f"{lower_camel(self.lx.record)}{camel(act.inputs[0])}Matches" not in self.pr.names:
+            return None
+        return m.group(1)
+
+    def view_list_answer(self, er: dict, act: R.Action, fn: str, params, env: dict, hyps, acc: str, vt: str) -> Statement:
+        """An answer the printed function gives as a list of a record of the seam's own, each the atom's record less
+        some fields (Credential's [Read], `ReadCredential`, the verifier left out: Operation 53): `[A] MUST answer EVERY
+        matching <record>` (Operation 51), every record the read holds that the call's <input> matches (the runtime's
+        <record><Input>Matches, as lower_actions.py reads Term filter) among those answered, each field it carries;
+        `[A] MUST order the answer by <instant>, earliest first, and ... by <key> ascending` (Operation 69), no record
+        answered before another that comes earlier by the two (unit `proof: generated checks for Credential`)."""
+        sh = er["shapes"]
+        objs = sh[[x["shape"] for x in sh].index("effect") + 1:]
+        short = vt.split(".")[-1]
+        m = re.search(rf"^Record {short} : Type := \w+ \{{\n(.*?)^\}}\.", self.pr.text[f"{self.atom}_seam"], re.M | re.S)
+        if not m:
+            raise Unstated(f"the printed modules define no record {short}")
+        vacc = [f"{self.seam}.{a}" for a in re.findall(r"^(\w+) :", m.group(1), re.M)]
+        pre = short[:1].lower() + short[1:] + "_"
+        by_code = {lower_camel(c): f for f, c in self.lx.fields.items()}
+        pairs = []
+        for a in vacc:
+            f = by_code.get(a.split(".")[-1][len(pre):])
+            if not f:
+                raise Unstated(f"{a}: no field of the {self.lx.record}")
+            pairs.append((a, f))
+        ans = f"({acc} out)"
+        od = (objs[0].get("detail") or {}) if len(objs) == 1 else {}
+        if er["cond"]:
+            ci = (er["cond"].get("left") or {}).get("detail") or {}
+            if ci.get("on field"):
+                ft = re.search(rf"^Definition {camel(ci.get('input', ''))} : Type := (\w+)\.$",
+                               self.pr.text[f"{self.atom}_seam"], re.M)
+                raise Unstated(f"what a {ci.get('input')} names, where the printed {camel(ci.get('input', ''))} is "
+                               f"{ft.group(1) if ft else 'a type of the seam'} and the runtime decides what it matches: "
+                               "no field of it to compare")
+            raise Unstated(f"an answer of {self.lx.records} under {self.cond_text(er)!r}")
+        if objs and objs[0]["shape"] == "lookup" and od.get("every") and od.get("matches input") and not od.get("project"):
+            inp = lower_camel(od["matches input"])
+            if inp not in env["params"]:
+                raise Unstated(f"the printed function takes no parameter {inp}")
+            mt = self.rt(f"{lower_camel(self.lx.record)}{camel(od['matches input'])}Matches")
+            concl = [f"(forall t : {self.rec_t}, In t ({self.records()}) -> {mt} rt {inp} t = true -> exists a : {vt}, "
+                     f"In a {ans} /\\ " + " /\\ ".join(f"{a} a = {self.fld(f, 't')}" for a, f in pairs) + ")"]
+            what = (f"every {self.lx.record} the read holds that the {od['matches input']} matches is among those the call "
+                    f"answers, each field it carries")
+        elif objs and objs[0]["shape"] == "lookup" and od.get("project"):
+            if not any(f == od["project"] for _, f in pairs):
+                raise Unstated(f"the {od['project']} of each {self.lx.record}, where the printed {short} carries no "
+                               f"{od['project']}: the build answers {', '.join(f for _, f in pairs)}")
+            raise Unstated(f"an answer of the {od['project']}")
+        elif od.get("by") and objs[0]["shape"] == "order" and od.get("ascending") and len(od["by"]) == 2 \
+                and all(any(f == b for _, f in pairs) for b in od["by"]) and od["by"][1] == self.key \
+                and "instant" in od["by"][0]:
+            ia = next(a for a, f in pairs if f == od["by"][0])
+            ka = next(a for a, f in pairs if f == od["by"][1])
+            key = self.rt("instantKey")
+            ia_, ib_ = f"({key} rt ({ia} a))", f"({key} rt ({ia} b))"
+            concl = [f"(forall (before rest : list {vt}) (a : {vt}), {ans} = before ++ a :: rest -> forall b : {vt}, "
+                     f"In b rest -> hydra.core.lib.ordering.lt {ib_} {ia_} = false /\\ "
+                     f"({ia_} = {ib_} -> hydra.core.lib.ordering.lt ({ka} b) ({ka} a) = false))"]
+            what = (f"no {self.lx.record} answered comes before one with an earlier {od['by'][0]}, or with the same and "
+                    f"a {self.key} before its own")
+        else:
+            raise Unstated(f"an answer of {', '.join(o.get('text', '') for o in objs)!r}")
+        return self.emit(er, act, fn, params, False, list(hyps), concl, what, "admitted", env=env)
+
     def key_list_answer(self, er: dict, act: R.Action, fn: str, params, env: dict, hyps, acc: str) -> Statement:
         """An answer of the keys of the records a take out over a set takes (Task's Delete List Tasks, `answers task
         ids`): `no <key>s` under a condition is the empty list (Operation 59); `the <key> of EVERY <record> the call takes
@@ -2204,6 +2782,12 @@ class Printer:
         bound = False
         shape = "every"
         if verb == "write" and not objs:
+            concl, what = [f"{ws} = nil"], "the call writes nothing"
+        elif verb == "record" and len(objs) == 1 and objs[0]["shape"] == "fields" \
+                and (objs[0].get("detail") or {}).get("every") and objs[0]["detail"].get("any") \
+                and objs[0]["detail"].get("record") == self.lx.record:
+            # `[Verify] MUST NOT record a field` (Credential Operation 26, 54): the call writes nothing (unit `proof:
+            # generated checks for Credential`)
             concl, what = [f"{ws} = nil"], "the call writes nothing"
         elif verb == "answer" and len(objs) == 1 and objs[0]["shape"] == "member" \
                 and objs[0]["detail"].get("member") in act.refuses:
@@ -2380,6 +2964,8 @@ class Invariants:
         self.erase = f"{seam}.Write_Erase" if pr.pr.ctor_arg.get(f"{seam}.Write_Erase") == pr.rec_t else None
         self.defs: dict[str, tuple[str, str]] = {}   # name -> (label, Definition), the invariants this module prints
         self.read_from_answers: set[str] = set()     # names the answer module already prints (owed there)
+        self.fresh_names: set[str] = set()            # an invariant a record written under a reused key would break
+        self.chain_of: dict[str, list[str]] = {}       # an invariant of those, and the one its field naming a record is
 
     # ---- the store's writes --------------------------------------------------------------------------
     def store_text(self) -> str:
@@ -2514,6 +3100,45 @@ class Invariants:
         self.defs[name] = (lab, d)
         return name
 
+    def state_carries(self, lab: str, text: str, mem: str, f: str, not_blank: bool) -> str:
+        """`EVERY <member> <record> MUST carry a <field> [that DOES NOT EQUAL blank]` (Credential Invariant 9.1 to 9.3):
+        every record the read holds in that state holds the optional field, not blank where the rule says so."""
+        pr = self.pr
+        if not pr.optional(f):
+            raise Unstated(f"what every {mem} {pr.lx.record} carries of the required {f}")
+        name = re.sub(r"\W+", "_", lab.lower())
+        st = f"{pr.fld(pr.lx.state, 't')} = ({pr.member({'member': mem, 'of': pr.lx.state})})"
+        acc = pr.fld(f, "t")
+        concl = f"exists x : string, {acc} = Some x /\\ {pr.rt('isBlank')} rt x = false" if not_blank else f"{acc} <> None"
+        d = (f"(* {lab}: {text} *)\n"
+             f"Definition {name} (rt : {pr.pr.need(pr.seam + '.Runtime')}) ({pr.read_var} : {pr.pr.need(pr.seam + '.Read')}) : Prop :=\n"
+             f"  forall t : {pr.rec_t}, In t ({pr.records()}) -> {st} -> {concl}.\n")
+        self.defs[name] = (lab, d)
+        return name
+
+    def names_one(self, lab: str, text: str, mem: str, f: str, pair: list[str] | None) -> str:
+        """`EVERY <member> <record>'s <field> MUST name a <record>` (Credential Invariant 7.1): the key the field holds
+        is a record's the read holds; `EVERY <member> <record>'s <role> MUST carry the <member> <record>'s <pair>`
+        (Invariant 7.2): every record the read holds under that key carries the pair's fields."""
+        pr = self.pr
+        if not pr.optional(f):
+            raise Unstated(f"the required {f}")
+        name = re.sub(r"\W+", "_", lab.lower())
+        st = f"{pr.fld(pr.lx.state, 't')} = ({pr.member({'member': mem, 'of': pr.lx.state})})"
+        k = lambda v: pr.fld(pr.lx.key, v)  # noqa: E731
+        if pair is None:
+            concl = f"exists x : string, {pr.fld(f, 't')} = Some x /\\ exists o : {pr.rec_t}, In o ({pr.records()}) /\\ {k('o')} = x"
+        else:
+            concl = (f"forall x : string, {pr.fld(f, 't')} = Some x -> forall o : {pr.rec_t}, In o ({pr.records()}) -> "
+                     f"{k('o')} = x -> " + " /\\ ".join(f"{pr.fld(p, 'o')} = {pr.fld(p, 't')}" for p in pair))
+            self.fresh_names.add(name)
+            self.chain_of[name] = [n for n, (_, dd) in self.defs.items() if f"{pr.fld(f, 't')} = Some x /\\ exists o" in dd]
+        d = (f"(* {lab}: {text} *)\n"
+             f"Definition {name} (rt : {pr.pr.need(pr.seam + '.Runtime')}) ({pr.read_var} : {pr.pr.need(pr.seam + '.Read')}) : Prop :=\n"
+             f"  forall t : {pr.rec_t}, In t ({pr.records()}) -> {st} -> {concl}.\n")
+        self.defs[name] = (lab, d)
+        return name
+
     def read(self, lab: str, text: str, owed_names: set[str]) -> str:
         """The invariant's Definition name, or Unstated with the reason its form gives."""
         pr, lx = self.pr, self.pr.lx
@@ -2568,6 +3193,27 @@ class Invariants:
         if m := re.fullmatch(rf"(?:IF an? {rec} carries an? ([\w ]+?) THEN the {rec}|EVERY {rec}) MUST carry an? ([\w ]+?) "
                              r"(that .+|with .+)\.", text):
             return self.carries(lab, text, m.group(1), m.group(2), m.group(3))
+        # added by `proof: generated checks for Credential`: what EVERY record in one state carries (Invariant 9.1 to
+        # 9.3), and what the record its field names carries (Invariant 7.1, 7.2). Held for now to a page that has the
+        # host supply id material naming no record (Credential's Capability requirement 34): without it the first would
+        # reach Session's Invariant 8.1 too, whose proof folder this unit does not reprint
+        try:
+            pr.fresh_hyp()
+            own = True
+        except Unstated:
+            own = False
+        if own and (m := re.fullmatch(rf"EVERY (\w+) {rec} MUST carry an? ([\w ]+?)( that DOES NOT EQUAL blank)?\.", text)) \
+                and lx.members.get(m.group(1)) == lx.state and m.group(2) in lx.fields:
+            return self.state_carries(lab, text, m.group(1), m.group(2), bool(m.group(3)))
+        if own and (m := re.fullmatch(rf"EVERY (\w+) {rec}'s ([\w ]+?) MUST name an? {rec}\.", text)) \
+                and lx.members.get(m.group(1)) == lx.state and m.group(2) in lx.fields:
+            return self.names_one(lab, text, m.group(1), m.group(2), None)
+        if own and (m := re.fullmatch(rf"EVERY (\w+) {rec}'s (\w+) MUST carry the \1 {rec}'s (\w+)\.", text)) \
+                and lx.members.get(m.group(1)) == lx.state and pr.pair_of(m.group(3)):
+            f = next((x for x in lx.fields if x == f"{m.group(2)} {lx.key}"), None)
+            if not f:
+                raise Unstated(f"no field names the {m.group(2)}")
+            return self.names_one(lab, text, m.group(1), f, pr.pair_of(m.group(3)))
         if m := re.fullmatch(rf"Two distinct ((?:\w+ )*?){recs} of one ([\w ]+?) MUST NOT share an? ([\w ]+)\.", text):
             for q in m.group(1).split():
                 if not re.fullmatch(rf"an? {rec} a successful \[\w[\w ]*\] wrote\.?", lx.terms.get(q, "")):
@@ -2613,6 +3259,18 @@ class Invariants:
             # (Session Invariant 7.3 under Capability requirement 14): what the host owes, a hypothesis (unit `proof:
             # generated checks for Session`)
             fresh = f"    (* {h[0]} *)\n    {h[1]} ->\n"
+        elif name in self.fresh_names and f"read_allocated{camel(pr.lx.key)}" in \
+                (re.search(rf"^Definition {re.escape(fn)} :.*$", pr.pr.text[f"{pr.atom}_service"], re.M) or [""])[0]:
+            # a call that records under the key the host allocates (Credential's [Register], [Rotate]), which the page
+            # has name no record (Capability requirement 34): put by key would otherwise replace the record another's
+            # field names (unit `proof: generated checks for Credential`)
+            h = pr.fresh_hyp()
+            fresh = f"    (* {h[0]} *)\n    {h[1]} ->\n"
+            for other, (olab, _) in self.defs.items():
+                if other in self.chain_of.get(name, ()):
+                    # the invariant that every such field names a held record (Invariant 7.1): else a key the host
+                    # allocates may be one a field already names, and the record put under it would carry another pair
+                    fresh += f"    (* {olab} holds of the read too *)\n    {other} rt {pr.read_var} ->\n"
         txt = (f"(* {lab}, kept by [{act.name}]: {text} *)\n"
                f"Definition {sname} : Prop :=\n"
                f"  forall {binders} (out : {outcome}),\n"

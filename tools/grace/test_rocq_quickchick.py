@@ -5,7 +5,8 @@ read; the binders a statement pins take their range (the addressed record's spli
 equation), the others are generated, the runtime through the harness's spec; a record no hypothesis pins ranges over
 the read's records; a host law is recorded and not decided; the invariants become boolean predicates; and a
 construct the reading does not decide is reported unstated, never guessed. QuickChick itself is not needed here:
-demos/todo/task/proof/quickchick/run.sh compiles and runs what this writes.
+demos/todo/task/proof/quickchick/run.sh compiles and runs what this writes. Credential's Read, which carries a
+function, is built from its fields (unit `proof: generated checks for Credential`).
 
     python3 tools/grace/test_rocq_quickchick.py
 """
@@ -133,6 +134,20 @@ def main() -> int:
           list(el_built))
     check("Event Log's 21 statements are all made tests", sum(bool(x.test) for x in el_st) == 21,
           [(x.name, x.why) for x in el_st if not x.test])
+
+    # Credential's Read carries the check function, a function from a verifier to its answer (unit `proof: generated
+    # checks for Credential`): built from its fields, the function as a table of answers, and no equality decided
+    CR = PROOF.parents[1] / "credential" / "proof"
+    cr_st, _, cr_decls, cr_built = RQ.build("credential", CR, CR / "printed")
+    cr_text = RQ.module_text("credential", cr_st, [], cr_decls, cr_built)
+    check("Credential's Read, which carries a function, is built from its fields; no equality of it is decided",
+          list(cr_built) == ["grace.credential_seam.Read"]
+          and "#[global] Instance qc_gen_Read : Gen grace.credential_seam.Read" in cr_text
+          and "match List.find (fun p_ => qc_eqb (fst p_) k_) a5_t with Some p_ => snd p_ | None => a5_d end" in cr_text
+          and "qc_dec_Read :" not in cr_text and "QCDerive (Arbitrary, Show) for grace.credential_seam.Read." not in cr_text,
+          list(cr_built))
+    check("Credential's 74 statements are all made tests", sum(bool(x.test) for x in cr_st) == 74,
+          [(x.name, x.why) for x in cr_st if not x.test])
 
     print(f"{len(problems)} problem(s)")
     for p in problems:

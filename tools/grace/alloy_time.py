@@ -170,6 +170,15 @@ recording step that carries it records under it, no seam allocating one; its ref
 <record>` takes the addressed record out. Its plants are the page's own table (PROFILE_PLANTS, PLANTS_OF): Profile has no
 twin, so faults of its own stand in, mapped to build's plants, with drop-guard (the recording step leaves out one of
 those refusals) its own.
+
+A page one of whose actions replaces the record it addresses by a successor it records (the action's effect rules name
+the prior and the successor: Credential's [Rotate], Operation 35 to 39) is printed by build_chain instead (unit `proof:
+generated checks for Credential`): the record by its Identity rule, its key the id material the seam supplies, its
+member field the members Term <field> lists, with a member a rule forbids storing (State 6: expired), every other field a
+value; the recording, replacing and addressed steps; and the forms over time chain_forms reads, each for its wording on
+that page (build_chain's docstring). No clock is kept, so a window reading (Term live, lapsed) is left out of a guard and
+reported, and a rule that reads one (Invariant 2.1) is reported under no form. Its plants are the page's own table
+(CREDENTIAL_PLANTS, CHAIN_PLANTS_OF), each named for a credential-buggy-<name> twin.
 """
 from __future__ import annotations
 
@@ -292,6 +301,24 @@ PROFILE_PLANTS = {
     "name-rekeys": ("rewrite-key", None),                            # [Set User Name] writes the profile under another owner
 }
 PLANTS_OF = {"actor-identity": ACTOR_IDENTITY_PLANTS, "profile": PROFILE_PLANTS}
+# Credential's plants (unit `proof: generated checks for Credential`), on build_chain's page (a credential replaced by a
+# successor): each named for the twin of that atom whose fault it is (credential-buggy-<name>.als, or .tla; `buggy` the
+# plain credential-buggy.tla), as the forms of the rules it breaks and, where one form holds several of the page's
+# rules, the rules of it the fault breaks (by label: the page's own table).
+CREDENTIAL_PLANTS = {
+    "id-reused": ("share",),                                   # the successor takes the prior's key, the link the fresh one
+    "revoke-rotated": ("terminal kept",),                      # [Revoke] reads no stored member: a rotated one revoked
+    "revoke-unstamped": ("member carries", "Invariant 9.3"),   # [Revoke] stamps no revocation instant
+    "revoke-unstood": ("member carries no",),                  # [Revoke] records the revocation, the member kept
+    "rotation-unstamped": ("member carries", "State 3"),       # [Rotate] stamps no rotation instant on the prior
+    "successor-pair-unset": ("successor carries",),            # the successor's pair left free
+    "successor-unrecorded": ("names one",),                    # no successor recorded, the link written
+    "blank-reason": ("member carries not blank", "Invariant 9.2"),   # [Revoke] admits a blank reason
+    "blank-revoker": ("member carries not blank", "Invariant 9.1"),  # [Revoke] admits a blank revoked by reference
+    "buggy": ("member carries", "names one", "State 3", "Invariant 7.1"),  # [Rotate] writes no link on the prior
+    "stored-expiry": ("no stored",),                           # a sweep stores expired on a lapsed credential
+}
+CHAIN_PLANTS_OF = {"credential": CREDENTIAL_PLANTS}
 BASE_FORMS = {"recycle-held-key": "reuse", "drop-guard": "share"}
 
 
@@ -618,6 +645,8 @@ class Printer:
             raise SystemExit(f"--plant {plant}: the page keeps no run")
         if life := self.read_lifecycle():
             return self.build_lifecycle(plant, steps, scope, life)
+        if chain := self.read_chain():
+            return self.build_chain(plant, steps, scope, chain)
         if plant in LIFE_PLANTS or any(plant in t for t in LIFE_PLANTS_OF.values()):
             raise SystemExit(f"--plant {plant}: the page's records stand in no lifecycle")
         record, key, id_rule = self.record_and_key()
@@ -2506,6 +2535,8 @@ class Printer:
             return self.run_plants()
         if self.read_lifecycle():
             return self.life_plants()
+        if self.read_chain():
+            return self.chain_plants()
         record, key, _ = self.record_and_key()
         forms, kept = {}, list(self.report["no form"])
         by = []
@@ -2543,6 +2574,531 @@ class Printer:
             out.append((p, forms[f][0], [sig(x) for x in forms[f]]))
         return out
 
+
+    # ---- a record replaced by a successor (added by `proof: generated checks for Credential`) ------------------
+    def read_chain(self):
+        """An action whose effect rules name the record it addresses as the prior and the one it records as the
+        successor (Credential's [Rotate], Operation 35 to 39): (action, the record's member field, its members), the
+        members Term <field> lists (`Term status: active | rotated | revoked`), else None."""
+        try:
+            record, key, _ = self.record_and_key()
+        except SystemExit:
+            return None
+        act = None
+        for name, a in self.group.items():
+            for e in a.get("effect", []):
+                for x in self.shapes.get(e["label"], {}).get("shapes", []):
+                    if x["shape"] == "lookup" and (x.get("detail") or {}).get("role") == "successor":
+                        act = name
+        if not act:
+            return None
+        mfield = None
+        for a in self.group.values():
+            for e in a.get("effect", []):
+                for x in self.shapes.get(e["label"], {}).get("shapes", []):
+                    if x["shape"] == "member" and (x.get("detail") or {}).get("sets"):
+                        mfield = x["detail"]["sets"]
+        members = [m.strip() for m in re.split(r" — ", self.terms.get(mfield or "", ""))[0].split("|")] if mfield else []
+        if not members or not all(re.fullmatch(r"[a-z]+", m) for m in members):
+            return None
+        return act, mfield, members
+
+    def chain_forms(self, record: str, key: str, mfield: str, members: list[str]) -> list:
+        """The forms over time of a record replaced by a successor, each for its wording on Credential's page
+        (build_chain's docstring)."""
+        R, K, F = re.escape(record), re.escape(key), re.escape(mfield)
+        M = "|".join(re.escape(x) for x in members)
+        return [
+            ("seam", rf"The atom MUST assign the id material the seam supplies as the {K}\.$"),            # Identity 2
+            ("seam", rf"The atom MUST NOT generate an? {K}\.$"),                                           # Identity 3
+            ("key fixed", rf"The atom MUST NOT change an? {R}'s {K}\.$"),                                  # Identity 4
+            ("share", rf"Two {R}s MUST NOT share an? {K}\.$"),                                             # Identity 5
+            ("identify", rf"The atom MUST NOT identify an? {R} by the (\w+)\.$"),                          # Identity 6
+            ("carry every", rf"EVERY {R} MUST carry (.+)\.$"),                                             # State 1
+            ("member carries", rf"EVERY ({M}) {R} MUST carry (?!an? [\w ]+ that )(.+)\.$"),               # State 3, Invariant 9.3
+            ("member carries not blank", rf"EVERY ({M}) {R} MUST carry an? (.+?) that DOES NOT EQUAL blank\.$"),  # Invariant 9.1, 9.2
+            ("member carries no", rf"An? ({M}) {R} MUST NOT carry an? (\w[\w ]*)\.$"),                     # State 5
+            ("no stored", rf"The atom MUST NOT store (\w+) as an? {F}\.$"),                                # State 6
+            ("no reactivate", r"The atom MUST NOT offer a reactivate surface\.$"),                         # State 11
+            ("remain", rf"The atom MUST NOT offer an? {R} removal surface\.$"),                            # State 13
+            ("remain", rf"The atom MUST NOT remove an? {R} from the database\.$"),                         # Invariant 10.1
+            ("write fixed", r"A transitioning write MUST NOT change an? (\w+)\.$"),                       # Invariant 1.1
+            ("write fixed found", r"A transitioning write MUST NOT change an? (.+?) the write found\.$"),  # Invariant 1.2
+            ("terminal kept", rf"An? {R} whose {F} IS IN the (.+?) MUST NOT leave the stored terminal\.$"),  # Invariant 5.1
+            ("prior fixed", r"An admitted (\w+) MUST NOT change the prior \w+'s (\w[\w ]*)\.$"),           # Invariant 6.1
+            ("prior fixed beside", r"An admitted (\w+) MUST NOT change a field of the prior \w+ beside (.+)\.$"),  # Invariant 6.2
+            ("names one", rf"EVERY ({M}) {R}'s (.+?) MUST name an? {R}\.$"),                               # Invariant 7.1
+            ("successor carries", rf"EVERY ({M}) {R}'s (\w+) MUST carry the \1 {R}'s (\w+)\.$"),           # Invariant 7.2
+        ]
+
+    def build_chain(self, plant: str | None, steps: int, scope: int, chain) -> str:
+        """The time model of a record a call replaces by a successor (Credential: a credential active, rotated or
+        revoked, [Rotate] recording its successor): the record by its Identity rule, each field the rules over time
+        name a value (an instant too: no rule over time here orders two), the member field one of the members Term
+        <field> lists, with a member a rule says the atom MUST NOT store beside them (State 6: expired); one step per
+        action that writes, printed from its effect shapes:
+            the recording step (an effect `record` of the pair, Credential's [Register]): one record under a key the
+            seam supplies and has supplied to no call before (`MUST assign the id material the seam supplies`,
+            Capability requirement 34, 35), carrying the call's pair, `stand ... in <member>`, a value for each field an
+            effect records from the seam (the derived verifier, now), no terminal field (Term terminal field), and a
+            field no effect gives left free (the expiry instant);
+            the replacing step (the action whose rules name the prior and the successor, [Rotate]): the record the key
+            addresses, under its member guard (`IF no effective-active <record> EXISTS for the <key> THEN ...`, read
+            as its stored member: no clock is kept, so the window reading is left out and reported), stands in the
+            member its rule names, records the instant and the successor's key on it, every other field kept, and
+            records the successor under a key the seam supplies, carrying the prior's pair, in the member its rule
+            names, with the fields the successor's rules record;
+            the addressed step ([Revoke]): the record the key addresses, under the same guard, stands in the member,
+            records the instant, and gives each field its input, an input a guard `IF <input> EQUALS blank THEN ...
+            answer` refuses read as none where blank, carried on one Call each step, and the step writes only where it
+            is carried; every other field kept.
+        A call whose key addresses no record writes nothing; every other guard is left out and reported.
+        The forms over time (chain_forms), each a temporal assertion:
+            seam (`MUST assign the id material the seam supplies as the <key>`, `MUST NOT generate a <key>`): the key
+              of a record that enters is one the seam supplies in that step;
+            key fixed: a record held in two states one after the other carries one key in both;
+            share (`Two <records> MUST NOT share a <key>`): in every state no two held records carry one key;
+            identify (`MUST NOT identify a <record> by the <pair>`): a record that enters does not take the key of a
+              record held before that carries its pair;
+            carry every: in every state each held record carries each field the rule lists;
+            member carries (`EVERY <member> <record> MUST carry <fields>`), and not blank (`... that DOES NOT EQUAL
+              blank`, blank read as none): in every state each held record in the member carries each field;
+            member carries no (`A <member> <record> MUST NOT carry a <term>`, Term <term> a list of fields): in every
+              state no held record in the member carries one;
+            no stored (`The atom MUST NOT store <member> as a <field>`): in every state no held record stands in it;
+            no reactivate (`MUST NOT offer a reactivate surface`): a held record in another member than the recording
+              step's never stands in that member again;
+            remain: no held record leaves the store;
+            write fixed (`A transitioning write MUST NOT change a <term>`), and found (`... a <term> the write found`):
+              a record held in two states one after the other keeps each field of the Term, where it carried one;
+            terminal kept (`... whose <field> IS IN the <set> MUST NOT leave the stored terminal`): a held record in
+              a member of the set stands in the same member in the next state;
+            prior fixed (`An admitted <action> MUST NOT change the prior <record>'s <field>`), and beside (`... a field
+              of the prior <record> beside <fields>`): a held record the step takes from the recording member to the
+              member the action stands its prior in keeps the field, or every field but those;
+            names one (`EVERY <member> <record>'s <field> MUST name a <record>`): in every state the field of each
+              held record in the member is the key of a held record;
+            successor carries (`EVERY <member> <record>'s <successor> MUST carry the <member> <record>'s <pair>`): in
+              every state each held record whose key the field names carries the pair's fields.
+        Its plants (CHAIN_PLANTS_OF) are the page's own table, each named for a twin of the page whose fault it is."""
+        act_rep, mfield, members = chain
+        record, key, id_rule = self.record_and_key()
+        R, K, kf, mf = sig(record), sig(key), ident(key), ident(mfield)
+        RS = f"{R}s"
+        self.report["record"] = f"{record}, keyed by {key} ({id_rule}); stands in {' or '.join(members)}"
+        table = CHAIN_PLANTS_OF.get(self.page.stem, {})
+        if plant and plant not in table:
+            raise SystemExit(f"--plant {plant}: one of {', '.join(table)}")
+        over_time = self.over_time(record, key, self.chain_forms(record, key, mfield, members))
+        against = None
+        if plant:
+            against = next((x for x in over_time if x[0] in table[plant] and self.chain_hit(table[plant], x[1])), None)
+            if against is None:
+                raise SystemExit(f"--plant {plant}: the page has no rule of the form it breaks ({table[plant][0]})")
+        planted = False
+        no_stored = [arg for kind, _, arg, _ in over_time if kind == "no stored" and arg not in members]
+        mems = members + no_stored
+
+        def list_term(t: str) -> list[str]:
+            return [x.strip() for x in re.split(r" — ", self.terms.get(t, ""))[0].split("|")]
+
+        props = list_term("property")
+        terminals = list_term("terminal field")
+        pair = [x.strip() for x in re.match(r"([\w ]+?) and ([\w ]+?) together", self.terms.get("pair", "") + " together").groups()] \
+            if re.match(r"([\w ]+?) and ([\w ]+?) together", self.terms.get("pair", "")) else []
+        fields: list[str] = []
+
+        def add(f: str):
+            if f != key and f != mfield and f not in fields and f in self.field_owners():
+                fields.append(f)
+        for kind, lab, arg, t in over_time:
+            if kind in ("carry every", "member carries"):
+                for f in self.words_list(arg if kind == "carry every" else arg[1]):
+                    add(re.sub(r"^an? ", "", f))
+            elif kind in ("member carries not blank", "names one"):
+                add(arg[1])
+            elif kind == "successor carries":
+                for f in pair:
+                    add(f)
+                add(f"{arg[1]} {key}")
+            elif kind == "write fixed":
+                for f in list_term(arg):
+                    add(f)
+            elif kind in ("write fixed found", "member carries no"):
+                for f in list_term(arg[1] if kind == "member carries no" else arg):
+                    add(f)
+        for f in pair + terminals:
+            add(f)
+        succ_f = next((f for f in fields if f.endswith(f" {key}") and f != key), None)
+        F = {f: ident(f) for f in fields}
+        L = [f"-- {self.page.stem.replace('-', '_')}_time.als: generated by tools/grace/alloy_time.py from {self.page}; do not edit.",
+             f"-- The {record} records over time, the seam's supply of the {key}, one step per action that writes, and",
+             "-- the page's rules over time as temporal assertions. Read the printer's docstring (build_chain) for each form."]
+        if plant:
+            L.append(f"-- PLANTED FAULT: {plant} (against {against[1]}); not the page.")
+        L += [f"module {self.page.stem.replace('-', '_')}_time", "", f"sig {K} {{}}"]
+        for f in fields:
+            if f != succ_f:
+                L.append(f"sig {sig(f)} {{}}")
+        L.append(f"abstract sig {sig(mfield)} {{}}")
+        L.append(f"one sig {', '.join(sig(m) for m in mems)} extends {sig(mfield)} {{}}")
+        L += ["", f"-- the {record}s the store may hold (slots); which are held is {RS} below", f"sig {R} {{",
+              f"  var {kf}: lone {K},", f"  var {mf}: lone {sig(mfield)},"]
+        L += [f"  var {F[f]}: lone {K if f == succ_f else sig(f)}," for f in fields]
+        L[-1] = L[-1].rstrip(",")
+        L.append("}")
+        L.append(f"var sig {RS} in {R} {{}}                 -- the {record}s the store holds")
+        L.append(f"var sig Allocated in {K} {{}}          -- the {key}s the seam has supplied (Capability requirement 34, 35)")
+        L += ["", f"fact init {{ no {RS} and no Allocated }}", ""]
+        allf = [kf, mf] + [F[f] for f in fields]
+        L.append(f"pred keep[t: {R}] {{ " + " and ".join(f"t.{x}' = t.{x}" for x in allf) + " }")
+        L.append(f"pred stutter {{ {RS}' = {RS} and Allocated' = Allocated and all t: {R} | keep[t] }}")
+        L.append("")
+
+        # the steps, from the effect shapes
+        def member_of(sh) -> str | None:
+            return next(((x.get("detail") or {})["member"] for x in sh if x["shape"] == "member"
+                         and (x.get("detail") or {}).get("sets") == mfield), None)
+
+        def role_of(sh) -> str | None:
+            for x in sh:
+                d = x.get("detail") or {}
+                if x["shape"] == "lookup" and d.get("role"):
+                    return d["role"]
+            for x in sh:
+                d = x.get("detail") or {}
+                if (d.get("on") or {}).get("role"):
+                    return d["on"]["role"]
+            return None
+
+        def given(sh) -> list[str]:
+            """The fields an effect gives a value from the seam or the clock (any value: the model's values are
+            free), and the inputs it records."""
+            out = []
+            ks = [x["shape"] for x in sh]
+            for x in sh[ks.index("effect") + 1:] if "effect" in ks else []:
+                d = x.get("detail") or {}
+                if x["shape"] == "constant" and d.get("constant") == "now" and d.get("as") in fields:
+                    out.append(("some", d["as"]))
+                elif x["shape"] == "derived" and d.get("by") == "derive" and d.get("field") in fields:
+                    out.append(("some", d["field"]))
+                elif x["shape"] == "input" and (d.get("as") or d.get("field") or d.get("input")) in fields \
+                        and not d.get("supplied"):
+                    # an input recorded as a field (a supplied optional one, the expiry instant, is left free: Operation
+                    # 12, 13, 71 and 85 give it the input, a default or none by the call, and no rule over time reads it)
+                    out.append(("input", d.get("as") or d.get("field") or d.get("input"), d["input"]))
+            return out
+
+        steps_txt, trans = [], ["stutter"]
+        rec_act = None
+        writers = []
+        for name, a in self.group.items():
+            effects = [(e["label"], self.shapes.get(e["label"], {}).get("shapes", []), self.shapes.get(e["label"], {}).get("cond"))
+                       for e in a.get("effect", [])]
+            verbs = [next(((x.get("detail") or {}).get("verb") for x in sh if x["shape"] == "effect"), None) for _, sh, _ in effects]
+            if not any(v in ("record", "stand", "assign") for v in verbs):
+                continue
+            writers.append((name, effects, verbs))
+        call_fields: list[tuple[str, str, str]] = []     # (step, field, input) read off the Call, blank read as none
+        for name, effects, verbs in writers:
+            guards = self.group.get(name, {}).get("guard", [])
+            glabs = [g["label"] if isinstance(g, dict) else str(g) for g in guards]
+            blank_inputs = set()
+            for gl in glabs:
+                c = self.shapes.get(gl, {}).get("cond") or {}
+                if c.get("cmp") == "Equals" and (c.get("right", {}).get("detail") or {}).get("constant") == "blank" \
+                        and c.get("left", {}).get("shape") == "input":
+                    blank_inputs.add(c["left"]["detail"]["input"])
+            if any(role_of(sh) for _, sh, _ in effects):
+                kind_ = "replace"
+            elif key in self.input_names(name):
+                kind_ = "addressed"
+            else:
+                kind_ = "record"
+            # the member each role stands in, and what it records
+            stand: dict[str, str] = {}
+            gives: dict[str, list] = {"prior": [], "successor": [], None: []}
+            for lab, sh, cond in effects:
+                r = role_of(sh)
+                m = member_of(sh)
+                if m:
+                    stand[r] = m
+                for g in given(sh):
+                    gives[r].append(g)
+                for x in sh:
+                    d = x.get("detail") or {}
+                    if x["shape"] == "field" and d.get("as") == succ_f and d.get("role") == "successor":
+                        gives["prior"].append(("link", succ_f))
+                    if x["shape"] == "fields" and d.get("role") == "prior" and d.get("fields") == pair:
+                        gives["successor"].append(("pair", None))
+            pdecl, pnames = [], {}
+            not_blank = {arg[1] for kind, _, arg, _ in over_time if kind == "member carries not blank"}
+            for g in gives[None] + gives["successor"]:
+                if g[0] == "input" and g[2] not in pnames:
+                    if g[2] in blank_inputs and g[1] in not_blank:
+                        call_fields.append((name, g[1], g[2]))
+                        pnames[g[2]] = f"Call.{ident(g[2])}"
+                    else:
+                        pnames[g[2]] = f"in_{ident(g[2])}"
+                        pdecl.append(f"in_{ident(g[2])}: {sig(g[1])}")
+            fn = ident(name)
+            def assigns(var: str, gl: list, keep_rest: bool, src: str | None) -> list[str]:
+                out, done = [], set()
+                for g in gl:
+                    if g[0] == "some":
+                        out.append(f"some {var}.{F[g[1]]}'"); done.add(g[1])
+                    elif g[0] == "input":
+                        out.append(f"{var}.{F[g[1]]}' = {pnames[g[2]]}"); done.add(g[1])
+                    elif g[0] == "pair":
+                        for f in pair:
+                            out.append(f"{var}.{F[f]}' = {src}.{F[f]}"); done.add(f)
+                    elif g[0] == "link":
+                        out.append(f"{var}.{F[succ_f]}' = n"); done.add(succ_f)
+                for f in fields:
+                    if f in done:
+                        continue
+                    if keep_rest:
+                        out.append(f"{var}.{F[f]}' = {var}.{F[f]}")
+                    elif f in terminals:
+                        out.append(f"no {var}.{F[f]}'")
+                    else:
+                        self.report["fields left free"].append(f"{name}: {f}")
+                return out
+            if kind_ == "record":
+                rec_act = name
+                m = stand.get(None)
+                body = [f"{RS}' = {RS} + r", f"Allocated' = Allocated + k", f"r.{kf}' = k", f"r.{mf}' = {sig(m)}"] + \
+                    assigns("r", gives[None], False, None) + [f"(all t: {R} - r | keep[t])"]
+                head = ", ".join(pdecl)
+                steps_txt.append(f"pred {fn}[{head}] {{\n  some r: {R} - {RS}, k: {K} - Allocated |\n      "
+                                 + " and\n      ".join(body) + "\n}")
+                self.report["steps"].append(f"{name}: records one {record} under a {key} the seam supplies")
+            else:
+                mp = stand.get("prior") if kind_ == "replace" else stand.get(None)
+                guard_m = sig(members[0])
+                live_guard = next((gl for gl in glabs if re.search(r"no effective-active \w+ EXISTS for the", self.rules.get(gl, ""))), None)
+                guard = f"p.{mf} = {guard_m}"
+                if plant == "revoke-rotated" and kind_ == "addressed":
+                    guard = "some p." + mf; planted = True
+                need = [f"some {pnames[i]}" for st_, f_, i in call_fields if st_ == name and
+                        not (plant == "blank-reason" and f_ == "revocation reason" or plant == "blank-revoker" and f_ == "revoked by reference")]
+                if plant in ("blank-reason", "blank-revoker") and kind_ == "addressed":
+                    planted = True
+                g_all = " and ".join([f"p.{kf} = k", guard] + need)
+                body = []
+                if kind_ == "replace":
+                    sgives = list(gives["successor"])
+                    pgives = list(gives["prior"])
+                    pm = mp
+                    if plant == "rotation-unstamped":
+                        pgives = [g for g in pgives if not (g[0] == "some" and g[1] == "rotation instant")]; planted = True
+                    if plant == "buggy":
+                        pgives = [g for g in pgives if g[0] != "link"]; planted = True
+                    if plant == "successor-pair-unset":
+                        sgives = [g for g in sgives if g[0] != "pair"]; planted = True
+                    sk = "p." + kf if plant == "id-reused" else "n"
+                    planted = planted or plant == "id-reused"
+                    held = f"{RS}' = {RS}" if plant == "successor-unrecorded" else f"{RS}' = {RS} + s"
+                    planted = planted or plant == "successor-unrecorded"
+                    body = [held, "Allocated' = Allocated + n", f"p.{kf}' = p.{kf}", f"p.{mf}' = {sig(pm)}"] + \
+                        assigns("p", pgives, True, None) + \
+                        [f"s.{kf}' = {sk}", f"s.{mf}' = {sig(stand.get('successor'))}"] + \
+                        assigns("s", sgives, False, "p") + [f"(all t: {R} - p - s | keep[t])"]
+                    q = f"some p: {RS}, s: {R} - {RS}, n: {K} - Allocated | {g_all} and\n      "
+                    self.report["steps"].append(f"{name}: the {record} the {key} addresses stands in {pm}, and a successor "
+                                                f"is recorded under a {key} the seam supplies")
+                else:
+                    pm = mp
+                    pgives = list(gives[None])
+                    if plant == "revoke-unstamped":
+                        pgives = [g for g in pgives if not (g[0] == "some")]; planted = True
+                    if plant == "revoke-unstood":
+                        pm = None; planted = True
+                    body = [f"{RS}' = {RS}", "Allocated' = Allocated", f"p.{kf}' = p.{kf}",
+                            f"p.{mf}' = {sig(pm)}" if pm else f"p.{mf}' = p.{mf}"] + \
+                        assigns("p", pgives, True, None) + [f"(all t: {R} - p | keep[t])"]
+                    q = f"some p: {RS} | {g_all} and\n      "
+                    self.report["steps"].append(f"{name}: the {record} the {key} addresses stands in {mp}")
+                if live_guard:
+                    self.report["guards left out"].append(f"{name}: {live_guard}'s window reading (no clock is kept; its "
+                                                          f"stored {mfield} is read)")
+                head = ", ".join(["k: " + K] + pdecl)
+                steps_txt.append(f"pred {fn}[{head}] {{\n  ({q}" + " and\n      ".join(body)
+                                 + f")\n  or ((no p: {RS} | {g_all}) and stutter)\n}}")
+            left = [gl for gl in glabs if not (kind_ != "record" and (gl == live_guard or re.search(
+                r"no \w+ EXISTS for the", self.rules.get(gl, "")))) and not (self.shapes.get(gl, {}).get("cond") or {}).get("left", {}).get(
+                "detail", {}).get("input") in {i for st_, _, i in call_fields if st_ == name}]
+            if left:
+                self.report["guards left out"].append(f"{name}: {', '.join(left)}")
+            args = ", ".join(["k: " + K] * (kind_ != "record") + pdecl)
+            call = ", ".join((["k"] if kind_ != "record" else []) + [p.split(":")[0] for p in pdecl])
+            trans.append(f"(some {args} | {fn}[{call}])" if args else f"{fn}[]")
+        if call_fields:
+            L += [f"one sig Call {{ " + ", ".join(f"var {ident(i)}: lone {sig(f)}" for _, f, i in
+                                                    dict.fromkeys(call_fields)) + " }",
+                  "-- the inputs a blank guard refuses, read as none where blank, carried on one Call each step", ""]
+        if plant == "stored-expiry":
+            # a step of its own: a sweep that stores the member the page forbids on a record lapsed at now
+            st = no_stored[0] if no_stored else None
+            if not st:
+                raise SystemExit("--plant stored-expiry: no member the page forbids storing")
+            steps_txt.append(f"pred sweep {{\n  some p: {RS} | p.{mf} = {sig(members[0])} and p.{mf}' = {sig(st)} and "
+                             f"{RS}' = {RS} and Allocated' = Allocated and\n      "
+                             + " and ".join(f"p.{x}' = p.{x}" for x in [kf] + [F[f] for f in fields])
+                             + f" and (all t: {R} - p | keep[t])\n}}")
+            trans.append("sweep")
+            planted = True
+        L += steps_txt
+        L.append("")
+        L.append("fact transitions { always (" + "\n  or ".join(trans) + ") }")
+        L.append("")
+        checks = []
+        for kind, lab, arg, t in over_time:
+            L.append(f"-- {lab}: {t}")
+            a = None
+            if kind == "seam":
+                L.append(f"-- The {key} of a {record} that enters the store is one the seam supplies in that step.")
+                a = f"always all r: {RS}' - {RS} | r.{kf}' in Allocated' - Allocated"
+            elif kind == "key fixed":
+                L.append(f"-- A {record} the store holds in two states one after the other carries one {key} in both.")
+                a = f"always all r: {RS} & {RS}' | r.{kf}' = r.{kf}"
+            elif kind == "share":
+                L.append(f"-- In every state, no two {record}s the store holds carry one {key}.")
+                a = f"always all a, b: {RS} | a != b implies a.{kf} != b.{kf}"
+            elif kind == "identify":
+                fs = [x.strip() for x in re.match(r"([\w ]+?) and ([\w ]+?) together", self.terms.get(arg, "")).groups()] \
+                    if re.match(r"([\w ]+?) and ([\w ]+?) together", self.terms.get(arg, "")) else [arg] if arg in fields else []
+                if not fs or any(f not in fields for f in fs):
+                    L.pop(); self.report["unstated"].append(f"{lab}: the {arg} is no field the model carries"); continue
+                L.append(f"-- A {record} that enters the store takes no {key} a {record} held before carries with its {arg}.")
+                a = (f"always all r: {RS}' - {RS} | no q: {RS} | q.{kf} = r.{kf}' and "
+                     + " and ".join(f"q.{F[f]} = r.{F[f]}'" for f in fs))
+            elif kind == "carry every":
+                fs = [re.sub(r"^an? ", "", x) for x in self.words_list(arg)]
+                fs = [mf if f == mfield else kf if f == key else F.get(f) for f in fs]
+                if None in fs:
+                    L.pop(); self.report["unstated"].append(f"{lab}: a field the model does not carry"); continue
+                L.append(f"-- In every state, every {record} the store holds carries each of these fields.")
+                a = f"always all r: {RS} | " + " and ".join(f"some r.{x}" for x in fs)
+            elif kind in ("member carries", "member carries not blank"):
+                m, fl = arg
+                fs = [F.get(re.sub(r"^an? ", "", x)) for x in (self.words_list(fl) if kind == "member carries" else [fl])]
+                if None in fs:
+                    L.pop(); self.report["unstated"].append(f"{lab}: a field the model does not carry"); continue
+                L.append(f"-- In every state, every {m} {record} the store holds carries each of these fields"
+                         + (" (blank read as none)." if kind == "member carries not blank" else "."))
+                a = f"always all r: {RS} | r.{mf} = {sig(m)} implies " + " and ".join(f"some r.{x}" for x in fs)
+            elif kind == "member carries no":
+                m, term = arg
+                fs = [F.get(x) for x in list_term(term)]
+                if None in fs:
+                    L.pop(); self.report["unstated"].append(f"{lab}: Term {term} is no list of fields the model carries"); continue
+                L.append(f"-- In every state, no {m} {record} the store holds carries a {term} (Term {term}).")
+                a = f"always all r: {RS} | r.{mf} = {sig(m)} implies " + " and ".join(f"no r.{x}" for x in fs)
+            elif kind == "no stored":
+                if arg not in mems:
+                    L.pop(); self.report["unstated"].append(f"{lab}: {arg} is no member"); continue
+                L.append(f"-- In every state, no {record} the store holds stands in {arg}.")
+                a = f"always no r: {RS} | r.{mf} = {sig(arg)}"
+            elif kind == "no reactivate":
+                first = sig(members[0])
+                L.append(f"-- A held {record} in another {mfield} than {members[0]} never stands in {members[0]} again.")
+                a = f"always all r: {RS} & {RS}' | r.{mf} != {first} implies r.{mf}' != {first}"
+            elif kind == "remain":
+                L.append(f"-- No {record} the store holds leaves it.")
+                a = f"always {RS} in {RS}'"
+            elif kind in ("write fixed", "write fixed found"):
+                fs = [F.get(x) for x in list_term(arg)]
+                if None in fs or not fs:
+                    L.pop(); self.report["unstated"].append(f"{lab}: Term {arg} is no list of fields the model carries"); continue
+                found = kind == "write fixed found"
+                L.append(f"-- A {record} the store holds in two states one after the other keeps each {arg}"
+                         + (" it carried." if found else "."))
+                a = f"always all r: {RS} & {RS}' | " + " and ".join(
+                    (f"(some r.{x} implies r.{x}' = r.{x})" if found else f"r.{x}' = r.{x}") for x in fs)
+            elif kind == "terminal kept":
+                ms = [sig(x) for x in list_term(re.sub(r"s$", "", arg)) if x in mems] or \
+                     [sig(x) for x in list_term(arg) if x in mems]
+                if not ms:
+                    L.pop(); self.report["unstated"].append(f"{lab}: Term {arg} is no list of members"); continue
+                L.append(f"-- A held {record} in a member of the {arg} stands in the same member in the next state.")
+                a = f"always all r: {RS} & {RS}' | r.{mf} in {' + '.join(ms)} implies r.{mf}' = r.{mf}"
+            elif kind in ("prior fixed", "prior fixed beside"):
+                an, rest = arg
+                pm = next((m for nm, effects, verbs in writers if nm.lower() == an for lab_, sh, _ in effects
+                           if (m := member_of(sh)) and role_of(sh) == "prior"), None)
+                if not pm:
+                    L.pop(); self.report["unstated"].append(f"{lab}: no step stands a prior {record}"); continue
+                if kind == "prior fixed":
+                    fs = [F.get(rest)]
+                else:
+                    ex = [re.sub(r"^an? ", "", x) for x in self.words_list(rest)]
+                    fs = [kf] + [F[f] for f in fields if f not in ex]
+                if None in fs:
+                    L.pop(); self.report["unstated"].append(f"{lab}: a field the model does not carry"); continue
+                L.append(f"-- A held {record} a step takes from {members[0]} to {pm} keeps "
+                         + (f"its {rest}." if kind == "prior fixed" else f"every field but {rest}."))
+                a = (f"always all r: {RS} & {RS}' | (r.{mf} = {sig(members[0])} and r.{mf}' = {sig(pm)}) implies "
+                     + " and ".join(f"r.{x}' = r.{x}" for x in fs))
+            elif kind == "names one":
+                m, f = arg
+                if f not in F:
+                    L.pop(); self.report["unstated"].append(f"{lab}: no field {f}"); continue
+                L.append(f"-- In every state, the {f} of every {m} {record} the store holds is the {key} of one it holds.")
+                a = f"always all r: {RS} | r.{mf} = {sig(m)} implies some q: {RS} | q.{kf} = r.{F[f]}"
+            elif kind == "successor carries":
+                m, role, pr_ = arg
+                f = f"{role} {key}"
+                if f not in F or not pair:
+                    L.pop(); self.report["unstated"].append(f"{lab}: no field {f}"); continue
+                L.append(f"-- In every state, every held {record} the {f} of a held {m} {record} names carries its {pr_}.")
+                a = (f"always all r, q: {RS} | (r.{mf} = {sig(m)} and q.{kf} = r.{F[f]}) implies "
+                     + " and ".join(f"q.{F[x]} = r.{F[x]}" for x in pair))
+            if a is None:
+                L.pop(); self.report["unstated"].append(f"{lab}: no form"); continue
+            L.append(f"assert {sig(lab)} {{ {a} }}")
+            checks.append(sig(lab))
+            self.report["stated"].append(f"{lab}: {t}")
+            L.append("")
+        bound = f"for {scope} but {steps} steps"
+        for c in checks:
+            L.append(f"check {c} {bound}")
+        L.append(f"run SomeReplaced {{ eventually some r: {RS} | r.{mf} != {sig(members[0])} }} {bound}")
+        self.report["checks"] = checks
+        if plant and not planted:
+            raise SystemExit(f"--plant {plant}: no step of this page takes it")
+        return "\n".join(L) + "\n"
+
+    def input_names(self, action: str) -> list[str]:
+        """The inputs of an action's signature line, as the page writes them (`rotate(credential_id, ...)`)."""
+        m = re.search(rf"^{re.escape(ident(action))}\(([^)]*)\)", self.text, re.M)
+        return [re.sub(r"^optional ", "", x.strip()).replace("_", " ") for x in m.group(1).split(",")] if m else []
+
+    def chain_plants(self) -> list[tuple[str, str, list[str]]]:
+        """The plants a page whose records are replaced by a successor takes (CHAIN_PLANTS_OF), each with the label of
+        the first rule it breaks and the checks of the forms it breaks."""
+        out = []
+        act, mfield, members = self.read_chain()
+        record, key, _ = self.record_and_key()
+        for p, kinds in CHAIN_PLANTS_OF.get(self.page.stem, {}).items():
+            saved = json.dumps(self.report)
+            try:
+                self.build(p, 8, 4)
+            except SystemExit:
+                continue
+            finally:
+                self.report = json.loads(saved)
+            ot = self.over_time(record, key, self.chain_forms(record, key, mfield, members))
+            self.report = json.loads(saved)
+            labs = [lab for kind, lab, _, _ in ot if kind in kinds and self.chain_hit(kinds, lab)]
+            out.append((p, labs[0], [sig(x) for x in labs]))
+        return out
+
+    @staticmethod
+    def chain_hit(kinds: tuple, lab: str) -> bool:
+        """A plant's entry names the rules it breaks by label where one form holds several (CREDENTIAL_PLANTS)."""
+        labels = [k for k in kinds if re.match(r"[A-Z]\w* \d", k)]
+        return not labels or lab in labels
 
     def run_plants(self) -> list[tuple[str, str, list[str]]]:
         """The plants a page that keeps its records in a run takes (RUN_PLANTS), each with the label of the rule it
@@ -2589,7 +3145,7 @@ def main(argv: list[str]) -> int:
     if "--plant" in argv:
         plant = argv[argv.index("--plant") + 1]
         lifes = list(dict.fromkeys(list(LIFE_PLANTS) + [x for t in LIFE_PLANTS_OF.values() for x in t]))
-        pages = [x for t in PLANTS_OF.values() for x in t]
+        pages = [x for t in list(PLANTS_OF.values()) + list(CHAIN_PLANTS_OF.values()) for x in t]
         if plant not in PLANTS and plant not in RUN_PLANTS and plant not in lifes and plant not in pages:
             raise SystemExit(f"--plant: one of {', '.join(list(PLANTS) + list(RUN_PLANTS) + lifes + pages)}")
     if "--steps" in argv:

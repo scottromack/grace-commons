@@ -490,6 +490,14 @@ def build(atom: str, proof: Path, printed: Path):
                 ctors.append((c.group(1), re.findall(r"forall \(_ : ([^)]+)\) ,", c.group(2))))
             if any(a != name and a.split(".")[-1] == name for _, args in ctors for a in args):
                 built[f"{src}.{name}"] = ctors
+        # a record one of whose fields is a function (Credential's Read carries the check function the host runs at the
+        # seam, string -> its answer; unit `proof: generated checks for Credential`): derivation draws no function and
+        # decides no equality of one, so its generator, shrinker and printer are built here from its fields, the
+        # function drawn as a table of answers with an answer for every other argument
+        for m in re.finditer(r"^Record (\w+) : Type := (\w+) \{\n(.*?)^\}\.", text, re.M | re.S):
+            fields = re.findall(r"^(\w+) : (.+?) ;$", m.group(3), re.M)
+            if m.group(1) != "Runtime" and any(t.startswith("forall (_ :") for _, t in fields):
+                built[f"{src}.{m.group(1)}"] = ("record", m.group(2), fields)
     statements: list[Statement] = []
     preds: dict[str, tuple[str, str, str]] = {}
     for form in FORMS:
@@ -527,6 +535,40 @@ def instance_name(d: str, decls: list[str]) -> str:
     if sum(x.split(".")[-1] == short for x in decls) > 1:
         return f"{d.split('.')[-2].split('_')[-1]}_{short}"
     return short
+
+
+def built_record(d: str, ctor: str, fields: list[tuple[str, str]], name: str) -> list[str]:
+    """A generator, a shrinker and a printer for a record with a function field (built in build()): each field drawn
+    by its own type's generator, a function `forall (_ : A) , B` as a list of (A, B) answers and an answer for every
+    other argument; no shrinking; the function printed by its answers on the strings the harness draws (qc_pool)."""
+    owner = d.rsplit(".", 1)[0]
+    xs = [f"a{i}" for i in range(len(fields))]
+    args, g = [], None
+    for x, (_, t) in zip(xs, fields):
+        fm = re.fullmatch(r"forall \(_ : ([^)]+)\) , (.+)", t)
+        args.append(f"(fun k_ => match List.find (fun p_ => qc_eqb (fst p_) k_) {x}_t with Some p_ => snd p_ | None => {x}_d end)"
+                    if fm else x)
+    g = f"returnGen ({owner}.{ctor} {' '.join(args)})"
+    for x, (_, t) in reversed(list(zip(xs, fields))):
+        fm = re.fullmatch(r"forall \(_ : ([^)]+)\) , (.+)", t)
+        if fm:
+            g = (f"bindGen (@arbitrary (list ({fm.group(1)} * {fm.group(2)})) _) (fun {x}_t => "
+                 f"bindGen (@arbitrary ({fm.group(2)}) _) (fun {x}_d => {g}))")
+        else:
+            g = f"bindGen (@arbitrary ({t}) _) (fun {x} => {g})"
+    shows = []
+    for f, t in fields:
+        fm = re.fullmatch(r"forall \(_ : ([^)]+)\) , (.+)", t)
+        v = f"(List.map (fun s_ => (s_, {owner}.{f} x s_)) qc_pool)" if fm and fm.group(1) == "string" else \
+            '"<fun>"%string' if fm else f"({owner}.{f} x)"
+        shows.append(f'"{f} " ++ show {v}' if not (fm and fm.group(1) != "string") else f'"{f} <fun>"')
+    return [
+        f"(* {d}: built from its fields, since derivation draws no function and decides no equality of one. *)",
+        f"#[global] Instance qc_gen_{name} : Gen {d} := {{| arbitrary := {g} |}}.",
+        f"#[global] Instance qc_shrink_{name} : Shrink {d} := {{| shrink := fun _ => [] |}}.",
+        f"#[global] Instance qc_show_{name} : Show {d} := {{| show := fun x => (\"{{\" ++ "
+        + ' ++ "; " ++ '.join(shows) + ' ++ "}")%string |}.',
+    ]
 
 
 def built_instances(d: str, ctors: list[tuple[str, list[str]]], name: str) -> list[str]:
@@ -571,6 +613,8 @@ def module_text(atom: str, statements: list[Statement], pred_defs: list[str], de
         "   generator is the harness's own, in the gen module): QuickChick's derivation. *)",
     ]
     for d in decls:
+        if isinstance(built.get(d), tuple):
+            continue     # a record with a function field: no equality is decided
         lines.append(f"#[global] Instance qc_dec_{instance_name(d, decls)} : Dec_Eq {d}. Proof. dec_eq. Defined.")
     lines += [
         "(* unit, the argument of a constructor that carries none: QuickChick ships no generator for it, and its one",
@@ -588,13 +632,21 @@ def module_text(atom: str, statements: list[Statement], pred_defs: list[str], de
         if clash and owner != current:
             lines.append(f"Import {owner}.   (* its constructors' names, unqualified, are this module's *)")
             current = owner
+        if isinstance(built.get(d), tuple):
+            continue     # built after the derived ones, whose instances its fields draw on
         if d in built:
             lines += built_instances(d, built[d], instance_name(d, decls))
             continue
         lines.append(f"QCDerive (Arbitrary, Show) for {d}.")
+    fun_recs = [d for d in decls if isinstance(built.get(d), tuple)]
+    if fun_recs:
+        lines.append("Definition qc_eqb {A} `{Dec_Eq A} (x y : A) : bool := (x = y)?.")
+    for d in fun_recs:
+        _, ctor, fields = built[d]
+        lines += built_record(d, ctor, fields, instance_name(d, decls))
     lines += [
         "",
-        "Definition qc_eqb {A} `{Dec_Eq A} (x y : A) : bool := (x = y)?.",
+    ] + ([] if fun_recs else ["Definition qc_eqb {A} `{Dec_Eq A} (x y : A) : bool := (x = y)?."]) + [
         "Definition qc_mem {A} `{Dec_Eq A} (x : A) (l : list A) : bool := List.existsb (qc_eqb x) l.",
         "Fixpoint qc_splits {A} (l : list A) : list (list A * A * list A) :=",
         "  match l with",

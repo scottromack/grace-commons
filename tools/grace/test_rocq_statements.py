@@ -18,7 +18,10 @@ none of, a refusal only the runner answers, a record of the page's other record,
 Profile, the eighth (unit `proof: generated checks for Profile`: the page's own normalized and trimmed inputs, a set an
 outside standard defines, a key the calls carry under another name, an optional field against a value, clear, erase,
 an arm carrying a Term derived from the fields, a lookup by a field another Identity rule names, what every record
-carries).
+carries); and Credential, the ninth (unit `proof: generated checks for Credential`: a class of records by a state and a
+window reading, EXISTS for a pair or the key, the deployment's functions at the seam, a supplied optional input and the
+value asked for none, an unbounded bound, the record a check runs against, the prior and its successor, a list of the
+seam's own records, what every record in one state carries and the record its field names).
 
     python3 tools/grace/test_rocq_statements.py
 """
@@ -647,6 +650,90 @@ def main() -> int:
            pp.module(pans, RS.ANSWER) == (pproof / "profile_answer_statements.v").read_text(),
            pp.module(pnots, RS.FRAME) == (pproof / "profile_frame_statements.v").read_text(),
            pmod == (pproof / "profile_invariant_statements.v").read_text()) == (True,) * 5, "differs")
+
+    # Credential, the ninth (unit `proof: generated checks for Credential`): the effective-active class and its window, EXISTS
+    # for the pair and for the credential id, the derivation and check functions at the seam, a supplied expiry instant and
+    # no expiry, the unbounded default validity, the credential Verify checks against, Rotate's prior and successor,
+    # Read's list of ReadCredential, and what every revoked or rotated credential carries
+    cpage = ROOT / "library" / "atoms" / "credential.idd"
+    cproof = ROOT / "demos" / "todo" / "credential" / "proof"
+    cp = RS.Printer(cpage, pretest(cpage), cproof / "printed")
+    cst, cun = cp.run()
+    ceff, ceff_un = cp.run_effects()
+    cans, cans_un = cp.run_form(cp.answers, cp.answer_statement)
+    cnots, cnots_un = cp.run_form(cp.nots, cp.frame_statement)
+    cinv = RS.Invariants(cp)
+    ckept, ckept_un = cinv.run({n for s in cans for n in s.owed})
+    ctext = {s.name: s.text for s in cst + ceff + cans + cnots}
+    check("Credential: 21 refusals, 23 effects, 13 answers, 2 frames, 15 invariants kept",
+          (len(cst), len(ceff), len(cans), len(cnots), len(ckept)) == (21, 23, 13, 2, 15) and not (cun or ceff_un),
+          (len(cst), len(ceff), len(cans), len(cnots), len(ckept), cun + ceff_un))
+    check("Credential: the answers and frames unstated, each with why",
+          [u["label"] for u in cans_un] == ["Operation 52", "Operation 73", "Operation 83"]
+          and "carries no effective status" in cans_un[0]["why"] and "unit" in cans_un[1]["why"]
+          and [u["label"] for u in cnots_un] == ["Operation 17", "Operation 19", "Operation 20", "Operation 25",
+                                                 "Operation 64", "Operation 53"],
+          (cans_un, cnots_un))
+    ea = ("grace.credential.credential_status o = (grace.credential.CredentialState_Active tt) /\\ "
+          "(grace.credential.credential_expiresAt o = None \\/ exists e : string, grace.credential.credential_expiresAt o "
+          "= Some e /\\ hydra.core.lib.ordering.lt (grace.credential_seam.runtime_instantKey rt "
+          "(grace.credential_seam.read_now reads)) (grace.credential_seam.runtime_instantKey rt e) = true)")
+    check("Credential: an effective-active credential for the pair; none for the credential id; one beside it",
+          f"grace.credential.credential_principalRef o = principalRef /\\ grace.credential.credential_credentialType o = "
+          f"credentialType /\\ {ea}) ->" in ctext["operation_6"]
+          and "~ (grace.credential.credential_status credential = (grace.credential.CredentialState_Active tt) /\\ "
+              in ctext["operation_28"]
+          and "grace.credential.credential_credentialId o <> grace.credential.credential_credentialId credential /\\ "
+              in ctext["operation_65"], ctext["operation_6"][-700:])
+    check("Credential: the seam's functions, a supplied expiry instant, no expiry, an unbounded default",
+          "grace.credential_seam.read_derivationFunction reads = (grace.credential_seam.DerivationFunction_NoFunction tt) ->"
+          in ctext["operation_4"]
+          and "grace.credential_seam.runtime_isBlank rt expiresAt = false /\\ expiresAt <> "
+              "(grace.credential_seam.runtime_noExpiry rt) /\\ hydra.core.lib.ordering.lt" in ctext["operation_5"]
+          and "expiresAt = (grace.credential_seam.runtime_noExpiry rt) ->" in ctext["operation_85"]
+          and "(grace.credential_seam.runtime_defaultValidity rt) <> None ->" in ctext["operation_13"]
+          and "(exists d : Z, (grace.credential_seam.runtime_defaultValidity rt) = Some d /\\ "
+              "grace.credential.credential_expiresAt w = Some (grace.credential_seam.runtime_instantPlusSeconds rt "
+              "(grace.credential_seam.read_now reads) d))" in ctext["operation_13"], ctext["operation_13"][-600:])
+    check("Credential: the credential Verify checks against, and the check function's answer on its verifier",
+          "(* the latest registration instant of them, and the first credential id of those that share it *)"
+          in ctext["operation_70"]
+          and "(forall o : grace.credential.Credential, In o (grace.credential_seam.read_credentials reads) -> "
+              "(grace.credential.credential_credentialId o) = (grace.credential.credential_credentialId c) -> o = c) ->"
+          in ctext["operation_70"]
+          and "grace.credential_seam.read_checkFunction reads (grace.credential.credential_verifier c) = "
+              "(grace.credential_seam.CheckFunction_NoMatch tt) ->" in ctext["operation_22"]
+          and "match grace.credential_seam.verifyOutcome_answer out with grace.credential_seam.VerifyAnswer_Verified v => "
+              "grace.credential_seam.verifyVerified_principalRef v = principalRef" in ctext["operation_84"],
+          ctext["operation_70"][-900:])
+    check("Credential: Rotate's prior and successor, apart by key, the host's id material naming no credential",
+          "Forall (fun r : grace.credential.Credential => grace.credential.credential_credentialId r <> "
+          "grace.credential_seam.read_allocatedCredentialId reads) (grace.credential_seam.read_credentials reads) ->"
+          in ctext["operation_37"]
+          and "grace.credential.credential_credentialId w = grace.credential.credential_credentialId credential -> "
+              "grace.credential.credential_status w = (grace.credential.CredentialState_Rotated tt))" in ctext["operation_37"]
+          and "grace.credential.credential_credentialId w <> grace.credential.credential_credentialId credential -> "
+              "grace.credential.credential_principalRef w = grace.credential.credential_principalRef credential" in ctext["operation_35"]
+          and "grace.credential_seam.rotateOutcome_answer out = grace.credential.credential_credentialId w)"
+          in ctext["operation_41"], ctext["operation_37"][-700:])
+    check("Credential: Read's list of ReadCredential: every matching credential, in order; Verify and Read write nothing",
+          "grace.credential_seam.runtime_credentialFilterMatches rt filter t = true -> exists a : "
+          "grace.credential_seam.ReadCredential" in ctext["operation_51"]
+          and "grace.credential_seam.readOutcome_answer out) = before ++ a :: rest -> forall b" in ctext["operation_69"]
+          and "grace.credential_seam.verifyOutcome_writes out = nil" in ctext["operation_26"], ctext["operation_69"][-500:])
+    cmod = cinv.module(ckept)
+    check("Credential: what every revoked or rotated credential carries; 7.2 kept takes 7.1 and the host's id material",
+          "grace.credential.credential_status t = (grace.credential.CredentialState_Revoked tt) -> exists x : string, "
+          "grace.credential.credential_revokedByRef t = Some x /\\ grace.credential_seam.runtime_isBlank rt x = false."
+          in cmod
+          and "(* Invariant 7.1 holds of the read too *)\n    invariant_7_1 rt reads ->" in cmod
+          and [u["label"] for u in ckept_un][:3] == ["Invariant 2.1", "Invariant 3.1", "Invariant 1.1"], cmod[:1500])
+    check("Credential: the proof folder's five modules print again",
+          (cp.module(cst) == (cproof / "credential_statements.v").read_text(),
+           cp.module(ceff, RS.EFFECT) == (cproof / "credential_effect_statements.v").read_text(),
+           cp.module(cans, RS.ANSWER) == (cproof / "credential_answer_statements.v").read_text(),
+           cp.module(cnots, RS.FRAME) == (cproof / "credential_frame_statements.v").read_text(),
+           cmod == (cproof / "credential_invariant_statements.v").read_text()) == (True,) * 5, "differs")
 
     print(f"{len(problems)} problem(s)")
     for p in problems:

@@ -18,7 +18,10 @@ plant for each twin the time model can carry. It reads Session's page (unit `pro
 whose session stands in active or revoked, and states its thirty-five rules over time with [Issue], [Revoke] and
 [Revoke Sessions For Credential] (every active session of a credential, in one step) as steps, the inputs a guard
 refuses blank read as none, which action stood a session in revoked kept as the model's history, and a plant, from
-Session's own table, for each twin the time model can carry. Running the models is Alloy's
+Session's own table, for each twin the time model can carry. It reads Credential's page (unit `proof: generated checks
+for Credential`), whose credential [Rotate] replaces by a successor, and states its twenty-two rules over time with
+[Register], [Rotate] (the prior and its successor in one step) and [Revoke] as steps, and a plant, from Credential's own
+table, for each twin the time model can carry. Running the models is Alloy's
 (demos/todo/task/proof/alloy-time/REPORT.md; for List and Event Log, run-alloy-time.sh in each one's
 demos/todo/<atom>/proof/checks, and each unit's commit);
 no Java runs here.
@@ -545,6 +548,59 @@ class ProfileTimeModel(unittest.TestCase):
         self.assertNotIn("create-twice", plants_of(EVENT_LOG))
         with self.assertRaises(SystemExit):
             AT.Printer(EVENT_LOG).build("create-twice", 6, 3)
+
+
+CREDENTIAL = ROOT / "library/atoms/credential.idd"
+
+
+class CredentialTimeModel(unittest.TestCase):
+    """Added by `proof: generated checks for Credential`: build_chain, a record a call replaces by a successor, the key
+    the seam supplies, the member a rule forbids storing, the blank inputs Revoke refuses read as none, and a plant table
+    of the page's own."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.p = AT.Printer(CREDENTIAL)
+        cls.model = cls.p.build(None, 6, 3)
+        cls.against = plants_of(CREDENTIAL)
+        cls.plants = {plant: AT.Printer(CREDENTIAL).build(plant, 6, 3) for plant in cls.against}
+
+    def test_states_every_rule_over_time_it_has_a_form_for(self):
+        stated = [s.split(":")[0] for s in self.p.report["stated"]]
+        self.assertEqual(stated, ["Identity 2", "Identity 3", "Identity 4", "Identity 5", "Identity 6", "State 1",
+                                  "State 3", "State 5", "State 6", "State 11", "State 13", "Invariant 7.1",
+                                  "Invariant 7.2", "Invariant 9.1", "Invariant 9.2", "Invariant 9.3", "Invariant 1.1",
+                                  "Invariant 1.2", "Invariant 5.1", "Invariant 6.1", "Invariant 6.2", "Invariant 10.1"])
+        self.assertEqual(self.p.report["unstated"], [])
+        self.assertEqual(self.p.report["fields left free"], ["Register: expiry instant", "Rotate: expiry instant"])
+        nf = [x.split(":")[0] for x in self.p.report["no form"]]
+        for lab in ("Invariant 2.1", "Invariant 12.1", "State 7"):
+            self.assertIn(lab, nf)
+
+    def test_the_steps(self):
+        self.assertIn("one sig Active, Rotated, Revoked, Expired extends Status {}", self.model)
+        self.assertIn("pred register[in_principal_ref: PrincipalReference, in_credential_type: CredentialType] {\n"
+                      "  some r: Credential - Credentials, k: CredentialId - Allocated |", self.model)
+        self.assertIn("p.successor_credential_id' = n and", self.model)
+        self.assertIn("s.principal_reference' = p.principal_reference and", self.model)
+        self.assertIn("p.credential_id = k and p.status = Active and some Call.revoked_by_ref and some Call.reason", self.model)
+        self.assertNotIn("pred verify", self.model)
+
+    def test_each_plant_breaks_its_rule(self):
+        self.assertEqual(self.against, {"id-reused": "Identity 5", "revoke-rotated": "Invariant 5.1",
+                                        "revoke-unstamped": "Invariant 9.3", "revoke-unstood": "State 5",
+                                        "rotation-unstamped": "State 3", "successor-pair-unset": "Invariant 7.2",
+                                        "successor-unrecorded": "Invariant 7.1", "blank-reason": "Invariant 9.2",
+                                        "blank-revoker": "Invariant 9.1", "buggy": "State 3", "stored-expiry": "State 6"})
+        for plant, rule in self.against.items():
+            m = self.plants[plant]
+            self.assertIn(f"PLANTED FAULT: {plant} (against {rule})", m)
+            self.assertNotEqual(m.split("\n", 5)[5], self.model.split("\n", 4)[4], plant)
+
+    def test_the_plant_table_is_the_pages_own(self):
+        self.assertNotIn("id-reused", plants_of(PROFILE))
+        with self.assertRaises(SystemExit):
+            AT.Printer(PROFILE).build("id-reused", 6, 3)
 
 
 if __name__ == "__main__":
