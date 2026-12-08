@@ -193,14 +193,17 @@ Term gated action: an action a permission need names under actions.
 
 Term permission check: one permitted call, asked for one gated action under one scope.
 
+Term known caller: of a call of a gated action, the caller the needing atom holds for the call ahead of every permission check: for an atom, the caller the call carries; for an app's page, the actor id the page's Term caller gives the call, a call to which that Term gives none having no known caller.
+
 Where a permission need stands: on an atom that gates an action of another atom, which is the check the paragraph after Term admission check lets cross the edge, and on an app's page, for an action the app gates before it calls an atom's action. An atom whose own call is gated declares no permission need: that check is its admission check, a rule of its offer, and the answer the atom lacks is an input the call takes (Direction 4). An app's gate is no atom's admission check: the app's page offers nothing (Bond 13), so its need runs down and nothing runs back to it.
 
 ```
 permission 1: An offer MUST answer permitted ONLY IF the offer's records hold the check's subject with the check's scope in force AND MUST answer denied where the offer's records hold none.
-permission 2: A needing atom MUST ask, ahead of EVERY call of a gated action, a permission check for EVERY scope the action is gated on AND MUST NOT take the action where a permission check answers denied.
-permission 3: A needing atom MUST ask a permission check with, as the subject, the caller of the action the check is asked for.
+permission 2: A needing atom MUST ask, ahead of EVERY call of a gated action that has a known caller, a permission check for EVERY scope the action is gated on AND MUST NOT take the action where a permission check answers denied.
+permission 3: A needing atom MUST ask a permission check with, as the subject, the known caller of the call the check is asked for.
 permission 4: A needing atom MUST NOT read a permission check's answer for a later call of the action AND MUST NOT read one check's answer under a second scope.
 permission 5: IF a permission check answers no answer THEN the needing atom MUST NOT take the action the check was asked for.
+permission 6: A needing atom MUST NOT take a call of a gated action that has no known caller.
 ```
 
 ## Follow-up

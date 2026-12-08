@@ -99,6 +99,8 @@ The app's gate is one rule set, stated as the app's own need line (Bonds Bond 13
 
 Term need permission: subject actor id; scope opaque; actions rename list, delete list, add task, edit task, move task, delete task, restore task, recall, reassign, invite, move to list, set due date, clear due date, read list, read completed, claim, complete, reopen task, mark important, unmark important, issue agent key, revoke agent key, add agent, remove agent; calls permitted; arms permitted, denied.
 
+Term caller: of a call of an action called with a session, the actor id Session's Validate answers for the session; a call whose session Session's Validate answers invalid has no caller (Bonds Term known caller, Bonds permission 6).
+
 Term scope length: the length of the scope `member` of a list (`<list id>:member`) in Unicode code points, counted PER Execution Contract Input 2, so the list id's length plus 7, the suffix `:member` being 7 code points; the scope `author` of the list (`<list id>:author`, a suffix of 7 code points too) has the same length; of an agent, the scope `keeper` (`<actor id>:keeper`) is the actor id's length plus 7, the suffix `:keeper` being 7 code points, and the scope `is-agent` (`<actor id>:is-agent`) the actor id's length plus 9, the suffix `:is-agent` being 9 code points.
 
 ```
