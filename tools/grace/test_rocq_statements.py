@@ -14,7 +14,11 @@ an answer under OR, a pair held once); and Session, the sixth (unit `proof: gene
 length, the zero duration, Term lapsed and the derived effective status, an answer's nested member, the expiry deadline,
 a refusal of no record, the host's fresh id); and Actor Identity, the seventh (unit `proof: generated checks for Actor
 Identity`: values the host reads at the seam, a revocation status as of now, the found record, a cache the build keeps
-none of, a refusal only the runner answers, a record of the page's other record, every field of the record).
+none of, a refusal only the runner answers, a record of the page's other record, every field of the record); and
+Profile, the eighth (unit `proof: generated checks for Profile`: the page's own normalized and trimmed inputs, a set an
+outside standard defines, a key the calls carry under another name, an optional field against a value, clear, erase,
+an arm carrying a Term derived from the fields, a lookup by a field another Identity rule names, what every record
+carries).
 
     python3 tools/grace/test_rocq_statements.py
 """
@@ -584,6 +588,65 @@ def main() -> int:
            ap.module(aans, RS.ANSWER) == (aproof / "actor_identity_answer_statements.v").read_text(),
            ap.module(anots, RS.FRAME) == (aproof / "actor_identity_frame_statements.v").read_text(),
            amod == (aproof / "actor_identity_invariant_statements.v").read_text()) == (True,) * 5, "differs")
+
+    # Profile, the eighth (unit `proof: generated checks for Profile`): the page's own normalized email and trimmed user
+    # name, the valid emails as the runtime's set, the owner carried as the actor id, the trimmed user name against the
+    # optional user name, clear and erase, the display name of an answer's arm, Find By Email's lookup by the email, and
+    # what every profile carries
+    ppage = ROOT / "library" / "atoms" / "profile.idd"
+    pproof = ROOT / "demos" / "todo" / "profile" / "proof"
+    pp = RS.Printer(ppage, pretest(ppage), pproof / "printed")
+    pst, pun = pp.run()
+    peff, peff_un = pp.run_effects()
+    pans, pans_un = pp.run_form(pp.answers, pp.answer_statement)
+    pnots, pnots_un = pp.run_form(pp.nots, pp.frame_statement)
+    pinv = RS.Invariants(pp)
+    pkept, pkept_un = pinv.run({n for s in pans for n in s.owed})
+    ptext = {s.name: s.text for s in pst + peff + pans + pnots}
+    check("Profile: 9 refusals, 8 effects, 8 answers, 5 frames, 18 invariants kept, none unstated",
+          (len(pst), len(peff), len(pans), len(pnots), len(pkept)) == (9, 8, 8, 5, 18)
+          and not (pun or peff_un or pans_un or pnots_un or pkept_un),
+          (len(pst), len(peff), len(pans), len(pnots), len(pkept), pun + peff_un + pans_un + pnots_un + pkept_un))
+    check("Profile: the normalized email, the valid emails and the trimmed user name are the runtime's",
+          "grace.profile_seam.runtime_inValidEmails rt (grace.profile_seam.runtime_normalizeEmail rt email) = false"
+          in ptext["operation_2"]
+          and "(Z.of_nat (String.length (grace.profile_seam.runtime_trim rt userName)) > "
+              "(grace.profile_seam.runtime_userNameCap rt))%Z" in ptext["operation_3_create"],
+          ptext["operation_2"][-400:])
+    check("Profile: the owner the call carries as the actor id addresses the profile; the user name an option",
+          "grace.profile.profile_actorId profile = actorId ->" in ptext["operation_15"]
+          and "(Some (grace.profile_seam.runtime_trim rt userName)) = grace.profile.profile_userName profile ->"
+          in ptext["operation_13"]
+          and "grace.profile.profile_userName profile = None ->" in ptext["operation_23"],
+          ptext["operation_23"][:600])
+    check("Profile: clear, erase, no user name recorded, the owner recorded",
+          "grace.profile.profile_userName w = None)" in ptext["operation_12"]
+          and "In (grace.profile_seam.Write_Erase profile) (grace.profile_seam.destroyOutcome_writes out)" in ptext["profile_6"]
+          and "grace.profile.profile_userName w = None)" in ptext["operation_8"]
+          and "grace.profile.profile_actorId w = actorId)" in ptext["operation_6"], ptext["profile_6"][-300:])
+    check("Profile: the display name of the found arm; Find By Email's lookup by the normalized email, a string",
+          "(match grace.profile.profile_userName profile with Some x => x | None => grace.profile.profile_email profile end)"
+          in ptext["operation_18"]
+          and "grace.profile_seam.runtime_isMalformed rt email = false ->" in ptext["operation_18"]
+          and "Forall (fun r : grace.profile.Profile => grace.profile.profile_email r <> "
+              "(grace.profile_seam.runtime_normalizeEmail rt email)) before ->" in ptext["operation_18"],
+          ptext["operation_18"][:700])
+    pmod = pinv.module(pkept)
+    check("Profile: what every profile carries; an erase takes the record out of the read after",
+          "forall (t : grace.profile.Profile) (x : string), In t (grace.profile_seam.read_profiles reads) -> "
+          "grace.profile.profile_userName t = Some x -> (Z.of_nat (String.length x) <= "
+          "grace.profile_seam.runtime_userNameCap rt)%Z." in pmod
+          and "grace.profile_seam.runtime_normalizeEmail rt (grace.profile.profile_email t) = "
+              "(grace.profile.profile_email t)." in pmod
+          and "| grace.profile_seam.Write_Erase k => List.filter" in pmod
+          and "| grace.profile_seam.Write_TakeOut k => List.filter (fun o => negb (String.eqb "
+              "(grace.profile.profile_actorId o) (grace.profile.profile_actorId k))) rs" in pmod, pmod[:1500])
+    check("Profile: the proof folder's five modules print again",
+          (pp.module(pst) == (pproof / "profile_statements.v").read_text(),
+           pp.module(peff, RS.EFFECT) == (pproof / "profile_effect_statements.v").read_text(),
+           pp.module(pans, RS.ANSWER) == (pproof / "profile_answer_statements.v").read_text(),
+           pp.module(pnots, RS.FRAME) == (pproof / "profile_frame_statements.v").read_text(),
+           pmod == (pproof / "profile_invariant_statements.v").read_text()) == (True,) * 5, "differs")
 
     print(f"{len(problems)} problem(s)")
     for p in problems:

@@ -157,6 +157,19 @@ field it is recorded as (`action ref`, the action reference) and the proof the d
 inputs; a record effect of the page's other record (Mint Actor Id's actor) is left out of the model and reported. Its
 plants are the page's own table (ACTOR_IDENTITY_PLANTS, PLANTS_OF), each named for an actor-identity-buggy-<name>
 twin and mapped to build's plant, with recycle-held-key (the seam may hand out a key a held record carries) its own.
+
+Grown by `proof: generated checks for Profile`, on build's page, each wording taken only as that page words it, so the
+earlier pages print as before: `An action MUST NOT change a <record>'s <field>` for a field other than the key (field
+fixed: Profile 3, 5), `Two <record> records MUST NOT share an <field>` (share: Invariant 1.1, 1.2), a list joined by AND
+in capitals (`owner, email AND creation instant`, State 1); `EVERY <record> MUST carry an <field> that ... | with ...`
+is what a value is, which the model's values do not hold, and is reported under no form (the one-call printer states
+it). The key the calls carry under another name (`the actor id as the profile's owner`) is the step's key, and a
+recording step that carries it records under it, no seam allocating one; its refusals `IF a <record> carries the
+<input> ...` (Operation 4, 5) are the step's guard, the model's values standing for normalized forms; `give the
+<record> the normalized <input>` gives the input; `[A] MUST identify` is a lookup, no write; `erase EVERY version of the
+<record>` takes the addressed record out. Its plants are the page's own table (PROFILE_PLANTS, PLANTS_OF): Profile has no
+twin, so faults of its own stand in, mapped to build's plants, with drop-guard (the recording step leaves out one of
+those refusals) its own.
 """
 from __future__ import annotations
 
@@ -267,8 +280,19 @@ ACTOR_IDENTITY_PLANTS = {
     "host-recycles-id": ("recycle-held-key", None),      # the seam hands out a key a held attestation carries
     "verify-drops-unknown-actor": ("remove-record", None),  # [Verify] takes an attestation out
 }
-PLANTS_OF = {"actor-identity": ACTOR_IDENTITY_PLANTS}
-BASE_FORMS = {"recycle-held-key": "reuse"}
+# Profile's plants (unit `proof: generated checks for Profile`): Profile has no buggy twin, so faults of its own stand in,
+# each named for the QuickChick plant of the same fault where there is one (demos/todo/profile/proof/checks/plants.py),
+# as (build's plant, the field it reads or None). drop-guard is this table's alone: the recording step leaves out the
+# page's refusal of a call whose input a held record carries in that field (Operation 4, 5).
+PROFILE_PLANTS = {
+    "create-twice": ("drop-guard", "owner"),                         # [Create] makes a second profile for one owner
+    "create-email-taken-unchecked": ("drop-guard", "email"),         # [Create] takes an email a held profile carries
+    "name-changes-email": ("change-fixed-field", "email"),           # [Set User Name] changes the email
+    "name-restamps": ("change-fixed-field", "creation instant"),     # [Set User Name] stamps the creation instant again
+    "name-rekeys": ("rewrite-key", None),                            # [Set User Name] writes the profile under another owner
+}
+PLANTS_OF = {"actor-identity": ACTOR_IDENTITY_PLANTS, "profile": PROFILE_PLANTS}
+BASE_FORMS = {"recycle-held-key": "reuse", "drop-guard": "share"}
 
 
 def ident(words: str) -> str:
@@ -345,6 +369,43 @@ class Printer:
                 return m.group(1), re.sub(rf"^{re.escape(m.group(1))}'s ", "", m.group(2)), lab
         raise SystemExit("no `The atom MUST identify a <record> by the <key>` rule: nothing to print")
 
+    def key_inputs(self, key: str) -> set[str]:
+        """The inputs the page names as the key (`the actor id as the profile's owner`, Profile Operation 4, 6, 10, 21:
+        the calls carry the owner as the actor id), each the key's input wherever a call takes it (unit `proof:
+        generated checks for Profile`)."""
+        out = set()
+
+        def walk(x):
+            if isinstance(x, dict):
+                if x.get("as") == key and x.get("input"):
+                    out.add(x["input"])
+                for v in x.values():
+                    walk(v)
+            elif isinstance(x, list):
+                for v in x:
+                    walk(v)
+        for r in self.shapes.values():
+            walk(r.get("shapes"))
+        return out
+
+    def held_guards(self, name: str, record: str, key: str, fields: dict, pnames: dict) -> list[tuple[str, str, str]]:
+        """The action's refusals of the form `IF a <record> carries the <input> [as the <record>'s <field>] THEN [A]
+        MUST answer <refusal>` (Profile Operation 4, 5), each (rule, field, the step's input), where the model carries
+        the field and the step the input; a normalized input stands for its value, as the model's values do."""
+        out = []
+        for g in self.group.get(name, {}).get("guard", []):
+            lab = g["label"] if isinstance(g, dict) else str(g)
+            d = ((self.shapes.get(lab, {}).get("cond") or {}).get("pred") or {}).get("detail") or {}
+            where = d.get("where") or {}
+            if d.get("predicate") != "exists" or d.get("negated") or d.get("record") != record or len(where) != 1:
+                continue
+            f, v = next(iter(where.items()))
+            vd = v.get("detail") or {}
+            inp = vd.get("input") or ((vd.get("of") or {}).get("detail") or {}).get("input") if vd.get("by") in (None, "normalize") else None
+            if (f == key or f in fields) and pnames.get(inp):
+                out.append((lab, f, pnames[inp]))
+        return out
+
     def seam_actions(self, key: str):
         out = []
         for lab, t in self.rules.items():
@@ -401,7 +462,8 @@ class Printer:
 
     @staticmethod
     def words_list(t: str) -> list[str]:
-        return [x.strip() for x in re.split(r",\s*(?:and\s+)?|\s+and\s+", t) if x.strip()]
+        # (`owner, email AND creation instant`: Profile State 1, the list's AND in capitals)
+        return [x.strip() for x in re.split(r",\s*(?:(?:and|AND)\s+)?|\s+(?:and|AND)\s+", t) if x.strip()]
 
     def deployment_supplies(self, log: str) -> set[str]:
         """`The deployment MUST supply the <field> of EVERY <log> instance`: a field a fresh log carries."""
@@ -511,6 +573,9 @@ class Printer:
             ("remain", r"The atom MUST NOT offer a deletion surface\.$"),                              # State 6
             ("one per call", rf"\[([^\]]+)\] MUST record EXACTLY ONE {R} per admitted \w+\.$"),       # Operation 2
             ("reuse", rf"The deployment MUST supply at the seam on \[[^\]]+\] an? {K} no {R} has carried\b.*\.$"),  # Capability requirement 6
+            # added by `proof: generated checks for Profile`, each for its wording there
+            ("field fixed", rf"An action MUST NOT change an? {R}'s (?!{K}\.)(.+?)\.$"),                # Profile 3, 5
+            ("share", rf"Two {R} records MUST NOT share an? (.+?)\.$"),                              # Invariant 1.1, 1.2
         ]
         log = self.log_type(record)
         if log:
@@ -526,7 +591,13 @@ class Printer:
             for kind, pat in forms:
                 if m := re.match(pat, t):
                     g = m.groups()
-                    out.append((kind, lab, (g[0] if len(g) == 1 else g) if g else None, t))
+                    arg = (g[0] if len(g) == 1 else g) if g else None
+                    if kind == "carry every" and re.search(r" (?:that|with) ", arg or ""):
+                        # `EVERY profile MUST carry an email that IS IN the valid emails` (Profile Invariant 2.1, 3.1,
+                        # 3.2): what a value is, which the model's values do not hold; the one-call printer states it
+                        # (rocq_statements.py, the invariant form)
+                        break
+                    out.append((kind, lab, arg, t))
                     break
         matched = {lab for _, lab, _, _ in out}
         structure = {lab for lab, t in self.rules.items()
@@ -628,7 +699,9 @@ class Printer:
                     self.report["effects left out"].append(f"{name} {e['label']}: records an {other}, a record the model does not carry")
                     continue
                 effects.append((e["label"], verbs[0], sh, r.get("cond")))
-            if not any(v not in ("append", "carry", "order") for _, v, _, _ in effects):
+            if not any(v not in ("append", "carry", "order", "identify") for _, v, _, _ in effects):
+                # (`[Find By Email] MUST identify a profile by the profile's email`, Profile Identity 2: a lookup, no
+                # write)
                 continue
             actions.append((name, fn, params, effects))
 
@@ -636,7 +709,7 @@ class Printer:
         conds = {}
         for name, fn, params, effects in actions:
             for lab, verb, sh, cond in effects:
-                if verb == "record" and cond:
+                if verb == "record" and cond and "pred" in cond:
                     d = cond["pred"]["detail"]
                     rt = d.get("right", {}).get("detail", {})
                     setname = (rt.get("filter") or {}).get("in")
@@ -755,10 +828,11 @@ class Printer:
         L.append("")
 
         trans = ["stutter"]
+        stated_guards: dict[str, set] = {}   # an action's guards the recording step states (held_guards)
         for name, fn, params, effects in actions:
             pdecl, pnames = [], {}
             for p in params:
-                if p == key:
+                if p == key or p in self.key_inputs(key):
                     pdecl.append(f"k: {K}")
                     pnames[p] = "k"
                 elif p in fields and fields[p] in ("value", "number"):
@@ -787,6 +861,10 @@ class Printer:
             lines, used = [], []
             record_eff = [e for e in effects if e[1] == "record"]
             takeout_eff = [e for e in effects if e[1] == "take out"]
+            if not takeout_eff and not any(e[1] == "record" for e in effects):
+                # `IF a profile carries the actor id as the profile's owner THEN [Destroy] MUST erase EVERY version of
+                # the profile` (Profile 6): the store takes the addressed record out, every version of it
+                takeout_eff = [e for e in effects if e[1] == "erase"]
             # `[Make List] MUST give the list the list id the host allocated for the call`: an action the seam
             # allocates a key for, giving the record that key, records one record (Identity 2's action)
             alloc_give = [e for e in effects if e[1] == "give" and self.gives_allocated_key(e[2], key)]
@@ -804,8 +882,15 @@ class Printer:
                         inp = next((s["detail"]["input"] for s in sh2 if s["shape"] == "input"), None)
                         sup = next((s["detail"]["field"] for s in sh2 if s["shape"] == "constant"
                                     and s["detail"].get("constant") == "supplied"), None)
+                        nin = next((s["detail"]["of"]["detail"].get("input") for s in sh2 if s["shape"] == "derived"
+                                    and s["detail"].get("by") == "normalize" and s["detail"].get("of")), None)
                         if f in fields and pnames.get(inp):
                             new_assign.append(f"r.{ident(f)}' = {pnames[inp]}")
+                            used.append(lab2)
+                        elif f in fields and not inp and nin and pnames.get(nin):
+                            # `[Create] MUST give the profile the normalized email` (Profile 1): the model's values
+                            # stand for normalized forms, as for Task's matched description
+                            new_assign.append(f"r.{ident(f)}' = {pnames[nin]}")
                             used.append(lab2)
                         elif f in fields and sup and pnames.get(f"supplied {sup}"):
                             # `[Append] MUST give the event the supplied stream`
@@ -911,8 +996,20 @@ class Printer:
                     match_field = of
                     parts.append(f"t.{ident(match_field)} = {pnames.get(of)}")
                     guard = f"(no t: {R}s | " + " and ".join(parts) + ")"
-                elif cond:
+                elif cond and "pred" in cond:
                     self.report["unstated"].append(f"{name} {lab}: condition `{cond['pred']['text']}` has no form here")
+                # the action's refusals of a call whose input a held record carries (`IF a profile carries the actor
+                # id as the profile's owner THEN [Create] MUST answer profile-exists`, Profile Operation 4, 5): the
+                # step writes nothing where one holds (unit `proof: generated checks for Profile`)
+                held = self.held_guards(name, record, key, fields, pnames) if self.key_inputs(key) else []
+                if held:
+                    hparts = [f"(no t: {R}s | t.{ident(f)} = {v})" for _, f, v in held
+                              if not (plant == "drop-guard" and f == plant_field)]
+                    planted = planted or plant == "drop-guard" and any(f == plant_field for _, f, _ in held)
+                    if hparts:
+                        guard = " and ".join(([guard] if guard != "none" else []) + hparts)
+                    self.report["steps"].append(f"{name}: writes nothing where {', '.join(lab_ for lab_, _, _ in held)} refuses")
+                    stated_guards[name] = {lab_ for lab_, _, _ in held}
                 # the key
                 if planted_caller:
                     key_line = f"r.{kf}' = in_caller_{kf} and Allocated' = Allocated"
@@ -933,6 +1030,11 @@ class Printer:
                         key_line = (f"((some q: {R}s | q.{ident(mf)} = {mv}) implies "
                                     f"(some q: {R}s | q.{ident(mf)} = {mv} and r.{kf}' = q.{kf} and Allocated' = Allocated) "
                                     f"else {key_line})")
+                elif "k" in pnames.values() and any(s["shape"] == "input" and s["detail"].get("as") == key
+                                                    for _, v_, sh_, _ in record_eff for s in sh_):
+                    # `[Create] MUST record EXACTLY ONE profile, carrying the actor id as the profile's owner` (Profile
+                    # Operation 6): the key is the one the call carries
+                    key_line = f"r.{kf}' = k and Allocated' = Allocated"
                 else:
                     self.report["unstated"].append(f"{name}: records a {record} and no rule says where its {key} comes from")
                     continue
@@ -960,7 +1062,9 @@ class Printer:
                 lab, verb, sh, cond = takeout_eff[0]
                 look = next((s for s in sh if s["shape"] == "lookup"), None)
                 carr = (look or {}).get("detail", {}).get("filter", {}).get("carrying", {}).get("detail", {}).get("input")
-                addressed = not look and "k" in pnames.values() and any(
+                erased = verb == "erase" and look and look["detail"].get("which") == "addressed" \
+                    and look["detail"].get("versions") == "every" and "k" in pnames.values()
+                addressed = erased or not look and "k" in pnames.values() and any(
                     s["shape"] == "derived" and s["detail"].get("term") == record or strip_the(s["text"]) == record
                     for s in sh if s["shape"] in ("derived", "field"))
                 if look and look["detail"].get("quant") == "every" and carr in fields and pnames.get(carr):
@@ -1058,7 +1162,8 @@ class Printer:
 
         # the guards left out
         for name, fn, params, effects in actions:
-            g = self.group[name].get("guard", [])
+            g = [x for x in self.group[name].get("guard", [])
+                 if (x["label"] if isinstance(x, dict) else str(x)) not in stated_guards.get(name, set())]
             if g:
                 self.report["guards left out"].append(f"{name}: {', '.join(x['label'] if isinstance(x, dict) else str(x) for x in g)}")
 

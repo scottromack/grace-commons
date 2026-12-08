@@ -502,5 +502,50 @@ class ActorIdentityTimeModel(unittest.TestCase):
             AT.Printer(EVENT_LOG).build("attest-mints-id", 6, 3)
 
 
+PROFILE = ROOT / "library/atoms/profile.idd"
+
+
+class ProfileTimeModel(unittest.TestCase):
+    """Added by `proof: generated checks for Profile`: build grown to Profile's wordings, a key the calls carry as the
+    actor id, the recording step's refusals of a held owner or email, erase, and a plant table of the page's own."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.p = AT.Printer(PROFILE)
+        cls.model = cls.p.build(None, 6, 3)
+        cls.against = plants_of(PROFILE)
+        cls.plants = {plant: AT.Printer(PROFILE).build(plant, 6, 3) for plant in cls.against}
+
+    def test_states_every_rule_over_time_it_has_a_form_for(self):
+        stated = [s.split(":")[0] for s in self.p.report["stated"]]
+        self.assertEqual(stated, ["State 1", "Profile 3", "Profile 4", "Profile 5", "Invariant 1.1", "Invariant 1.2"])
+        self.assertEqual(self.p.report["unstated"], [])
+        self.assertEqual(self.p.report["fields left free"], [])
+        nf = [x.split(":")[0] for x in self.p.report["no form"]]
+        for lab in ("Invariant 2.1", "Invariant 3.1", "Invariant 3.2", "Invariant 3.3"):
+            self.assertIn(lab, nf)
+
+    def test_the_steps(self):
+        self.assertIn("pred create[k: Owner, in_email: Email] {", self.model)
+        self.assertIn("(no t: Profiles | t.owner = k) and (no t: Profiles | t.email = in_email) implies", self.model)
+        self.assertIn("r.owner' = k and Allocated' = Allocated", self.model)
+        self.assertIn("pred destroy[k: Owner] {\n  (some r: Profiles | r.owner = k and Profiles' = Profiles - r", self.model)
+        self.assertNotIn("pred find_by_email", self.model)
+
+    def test_each_plant_breaks_its_rule(self):
+        self.assertEqual(self.against, {"create-twice": "Invariant 1.1", "create-email-taken-unchecked": "Invariant 1.2",
+                                        "name-changes-email": "Profile 3", "name-restamps": "Profile 5",
+                                        "name-rekeys": "Profile 4"})
+        for plant, rule in self.against.items():
+            m = self.plants[plant]
+            self.assertIn(f"PLANTED FAULT: {plant} (against {rule})", m)
+            self.assertNotEqual(m.split("\n", 5)[5], self.model.split("\n", 4)[4], plant)
+
+    def test_the_plant_table_is_the_pages_own(self):
+        self.assertNotIn("create-twice", plants_of(EVENT_LOG))
+        with self.assertRaises(SystemExit):
+            AT.Printer(EVENT_LOG).build("create-twice", 6, 3)
+
+
 if __name__ == "__main__":
     unittest.main()
