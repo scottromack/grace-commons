@@ -220,8 +220,11 @@ def main() -> int:
         check(f"{lab}: what a task events record carries", by[lab]["verdict"] == "resolved"
               and [s["shape"] for s in by[lab]["shapes"]] == want, by[lab])
     o28 = [s for s in by["Operation 28"]["shapes"] if s["shape"] == "lookup"]
-    check("Operation 28: a second relative clause, a field held none of", len(o28) == 1
-          and o28[0]["detail"]["filter"].get("absent") == "removal instant", o28)
+    # Final Critique 34 (1382c67a) reworded Operation 28 to read Term active set, so the page no longer carries the
+    # second relative clause ("AND carries no removal instant") this check once read; the lookup now filters on the Term
+    check("Operation 28: the active set of the list id the call carries", len(o28) == 1
+          and o28[0]["detail"]["filter"].get("in") == "active set"
+          and o28[0]["detail"]["filter"].get("of", {}).get("detail", {}).get("input") == "list id", o28)
     tcode = [r for r in res if r.get("kind") == "code"]
     check("Task resolves every code-bearing rule but the seam rule", len(tcode) == 87
           and [r["label"] for r in tcode if r["verdict"] != "resolved"] == ["Identity 4"],
