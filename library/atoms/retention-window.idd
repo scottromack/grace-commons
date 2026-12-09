@@ -63,7 +63,7 @@ Term overshoot: `(purge instant - purge deadline)` where positive, for a purged 
 
 Term active overdue: `(now - purge deadline)` where positive, for a retained retention — an [Active Overdue]; a reader derives it, the atom does not store it and [Read] does not answer it.
 
-Term retention period: the duration the policy carries, resolved to an elapsed length at the seam (Operation 24a) — a [Retention Period]; positive. How a calendar period resolves to an elapsed length — the instant it counts from, the place whose calendar it counts in and where a month's end falls — is the policy's (Non-goal 7), and the host resolves it as the policy counts it (Operation 24a).
+Term retention period: the duration the policy carries, resolved to an elapsed length at the seam (Operation 24a) — a [Retention Period]; positive. How a calendar period resolves to an elapsed length — the instant it counts from, the place whose calendar it counts in and where a month's end falls — is the policy's (Non-goal 7), and the host resolves it as the policy counts it (Operation 24a). A period the policy carries no counting rule for the host resolves to no elapsed length (Operation 24a).
 
 Term latest database instant: the last instant the deployment's database can hold, a multiple of the time resolution (Capability requirement 5, Capability requirement 19) — a deadline later than it is invalid-policy (Operation 8c).
 
@@ -117,7 +117,7 @@ Projection: retained_at
 
 #### Retention Deadline
 
-The earliest time purge is permitted — the end of the retention period, derived once as [Retention Instant] + [Retention Period], rounded up to the time resolution, on [Place Under Retention] and immutable thereafter. The [Purge] guard admits a purge only while [Now] ≥ [Retention Deadline].
+The earliest time purge is permitted — the end of the retention period, derived once as [Retention Instant] + [Retention Period], rounded up to the time resolution, on [Place Under Retention] and immutable thereafter. The [Purge] guard admits a purge only while [Now] ≥ [Retention Deadline] (Operation 16, Simultaneous retention 2).
 
 Kind:       Field
 Field of:   Retention Window
@@ -210,7 +210,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the retention records |
 |---|---|---|---|
-| *a retention crossing retention deadline* | — | *nothing* | nothing is written; eligibility is read (Invariant 11.1, Invariant 11.2, Invariant 11.3) |
+| *the injected now reaching a retention deadline* | — | *nothing* | nothing is written, since no call is made; eligibility is read when a question is asked (Invariant 11.1, Invariant 11.2, Invariant 11.3) |
 
 Where two cases of one action hold at once, the refusal listed first on the action's refuses line answers (Execution Contract Refusal 1).
 
@@ -320,7 +320,7 @@ Projection: policy-not-found
 
 #### Invalid Policy
 
-The refusal [Place Under Retention] returns when the resolved policy is invalid — its [Retention Period] is not positive or could not be resolved, its [Max Purge Delay] is negative or could not be resolved, or a deadline it would set falls outside the instants the database holds. Distinct from [Policy Not Found] (the policy could not be resolved at all). A guard rejection; no retention is recorded.
+The refusal [Place Under Retention] returns when the resolved policy is invalid — its [Retention Period] is not positive or could not be resolved, its [Max Purge Delay] is negative or could not be resolved, or a deadline it would set falls outside the instants the database holds. Distinct from [Policy Not Found] (no policy stands under the reference). A guard rejection; no retention is recorded.
 
 Kind:       Member
 Member of:  the Place Under Retention rejection
@@ -513,8 +513,8 @@ Projection: invalid-query
 - **Invariant 11 — Purge-eligibility is derived, never stored.**
   ```
   Invariant 11.1: The atom MUST NOT store purge eligibility.
-  Invariant 11.2: A reader MUST NOT derive purge eligible from a value other than the retention's state, retention deadline and the injected now.
-  Invariant 11.3: The atom MUST NOT write when a retention crosses retention deadline.
+  Invariant 11.2: A reader MUST NOT derive purge eligible from a value other than the retention's state, retention deadline and the clock reading the reader judges against (the injected now at the atom's seam, the reader's own clock elsewhere; Clock semantics 3).
+  Invariant 11.3: The atom MUST write ONLY IF a call of [Place Under Retention] or [Purge] writes.
   ```
 
 Membership exclusivity and terminal absorption give the *audit-friendly* property — once purged, the obligation is closed for good, with durable evidence that the purge was lawful. No early purge gives the *retention-honored* property. Timestamp consistency makes overshoot provable, as honest as the clock that stamped the records. Derived eligibility is what lets readiness be read without a scheduler and without a flag that drifts.
@@ -561,7 +561,7 @@ Simultaneous retention 3: [Purge] MUST NOT read a sibling retention over one rec
 Simultaneous retention 4: IF the purge eligible of a retained retention over the record EQUALS no THEN a composing pattern MUST NOT destroy the record.
 Simultaneous retention 4a: IF no composing pattern owns the destruction AND the purge eligible of a retained retention over the record EQUALS no THEN a composing pattern MUST NOT purge a retention over the record.
 Simultaneous retention 5: A deployment that places two retentions over one record MUST compose a pattern that owns joint enforcement.
-Simultaneous retention 6: The pattern that owns joint enforcement MUST serialize a placement, the sibling read, a purge and a destruction over one record reference.
+Simultaneous retention 6: The pattern that owns joint enforcement MUST serialize a placement, a read of a sibling retention, a purge and a destruction over one record reference.
 Simultaneous retention 6a: IF a composing pattern owns the destruction THEN that pattern MUST own joint enforcement (Simultaneous retention 5).
 Simultaneous retention 7: A deployment that places two retentions over one record MUST place through the pattern that owns joint enforcement alone.
 Simultaneous retention 8: A deployment that places two retentions over one record MUST purge through the pattern that owns joint enforcement alone.
@@ -613,7 +613,7 @@ Kind:         Parameter
 Parameter of: Place Under Retention, Purge and Read
 Projection:   now
 
-Term seam: the atom's I/O boundary as Execution Contract Logic confinement 14 declares it; the host injects here the clock reading and, at a placement, the retention id, the policy registry's answer for the policy reference — that the host could not read the registry, that the registry holds no policy under the reference, or the policy's retention period and max purge delay as the host resolved them (Operation 24a) — and the latest database instant (Capability requirement 19).
+Term seam: the atom's I/O boundary as Execution Contract Logic confinement 14 declares it; the host injects here the clock reading and, at a placement, the retention id, the policy registry's answer for the policy reference — that the host could not read the registry, that the registry holds no policy under the reference, or the policy's retention period and max purge delay as the host resolved them (Operation 24a) — and, at a purge, whether a composing pattern owns the destruction (Term owns the destruction, Capability requirement 18), and the latest database instant (Capability requirement 19).
 
 Term transition: the atom's evaluation of one call against the retention records, as Execution Contract Logic confinement 14 declares it.
 
@@ -655,7 +655,7 @@ Non-goal 17: The atom MUST NOT destroy a record outside the database.
 Non-goal 18: A deployment that keeps a record a retention names outside the database MUST compose a pattern that owns the destruction.
 ```
 
-NOTE: the owners — a storage tier (State 10); a legal-hold pattern (Non-goal 2, Non-goal 3); a pattern that chooses the destruction technique (Non-goal 4); an erasure pattern (Non-goal 5, Non-goal 6); a policy registry (Non-goal 7, Non-goal 8); an attestation pattern (Non-goal 10); the composing pattern that owns joint enforcement (Non-goal 12, Simultaneous retention 5); a trusted timestamping pattern (Non-goal 13); a pattern that answers a retried placement once (Non-goal 14); the composing pattern that owns the destruction (Non-goal 16 through 18, Record divergence 6), which destroys, confirms and retries — the destruction's lifecycle, a standing record, a withheld record and a confirmation, is that pattern's (Record divergence 4a through 6); a tombstone pattern keeps the permanent record that a record was destroyed, and confirms no destruction.
+NOTE: the owners — a storage tier (State 10); a legal-hold pattern (Non-goal 2, Non-goal 3); a pattern that chooses the destruction technique (Non-goal 4); an erasure pattern (Non-goal 5, Non-goal 6); a policy registry, which also owns how a calendar period is counted (Non-goal 7, Non-goal 8, Term retention period); an attestation pattern (Non-goal 10); the composing pattern that owns joint enforcement (Non-goal 12, Simultaneous retention 5); a trusted timestamping pattern (Non-goal 13); a pattern that answers a retried placement once (Non-goal 14); the composing pattern that owns the destruction (Non-goal 16 through 18, Record divergence 6), which destroys, confirms and retries — the destruction's lifecycle, a standing record, a withheld record and a confirmation, is that pattern's (Record divergence 4a through 6); a tombstone pattern keeps the permanent record that a record was destroyed, and confirms no destruction.
 
 Where the atom breaks down: when the obligation is a function of the record's content — records about a minor retained until majority, which needs a policy lookup against the record itself; when the regulatory clock and the deployment's clock are far apart, which breaks every wall-time deadline at once.
 
@@ -838,7 +838,7 @@ Term cited: idempotency key: Shared vocabulary.
 
 ## Status
 
-`done — 2026-11-28` — see the Ledger.
+`done — 2026-12-09` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -846,9 +846,9 @@ Term cited: idempotency key: Shared vocabulary.
 </summary>
 
 ```
-status: done — 2026-11-28
+status: done — 2026-12-09
 formal: verified — retention-window.als + 18 twins (the static data model: Invariant 1.1, 4.1, 6.1, 6.2, 8.1, 9.1 and 11.1, State 2 through 6 with 4a and 6a, State 10, Identity 1, Operation 4, 5, 7, 8c and 13 checked on every version an ordered sequence of admitted calls leaves, with Identity 6 and Operation 8 checked through them); retention-window.tla + 23 twins (across steps, while the clock moves and [Read] carries a query: Invariant 2.1, 2.2, 3.1, 4.2, 5.1 through 5.3, 7.1, 8.3, 9.1, 10.2, 11.2 and 11.3, Identity 10, Capability requirement 8 and 9, Operation 1, 13b, 15, 20, 29, 32, 37, 38 and 39, Simultaneous retention 2, with Invariant 3.2 and 10.1, State 9 and Simultaneous retention 3 checked through them); the vote no of 2026-06-03 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; Operation 11, 21 and 26, Record divergence 3, Capability requirement 17 and Simultaneous retention 4 through 8 (joint enforcement, the composing pattern's) cannot be stated; owed rows: Operation 6, 14, 24b and 30, Capability requirement 18, 2026-11-12, re-derived 2026-11-21; model redraw deferred to Rocq: the retention-window models, Operation 7a and Operation 8b (deleted), 2026-11-27
-last gate: 2026-11-28 — Final Critique 17, a delta round, frozen at c7f52a81 — foundational count 0, clean
+last gate: 2026-12-09 — Final Critique 18, a delta round, frozen at 63f32253 — foundational count 0, clean
 
 retired labels: 50, listed in [the history](retention-window.hist.md)
 open: none
