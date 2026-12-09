@@ -54,3 +54,7 @@ _site/
 vendor/bundle/
 # measure.py writes flipped copies of a page here (grammar.py reads only pages under the repo) and removes them
 .measure-flip/
+
+# CQL (tools/cql/README.md): the release jar is fetched, not committed (over GitHub's file limit)
+tools/cql/cql.jar
+tools/cql/*.class

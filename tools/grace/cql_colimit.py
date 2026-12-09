@@ -1,0 +1,436 @@
+#!/usr/bin/env python3
+"""tools/grace/cql_colimit.py — an app as a CQL schema colimit over its atoms and the shared vocabulary.
+
+Unit `proof: Shared Todo as a CQL colimit — the solo half` (Scott, 2026-12-08 1:24 PM Central, "Yes"). The question
+it asks of category theory: if each atom is a schema and the shared vocabulary is the schema they share, does the
+colimit of that diagram glue the atoms where the bonds say they join? derive_bonds.py is the answer key.
+
+What it prints, and nothing written by hand:
+  - one typeside: the base types (String, Integer, Binary, Instant), the kind types (item, party, opaque) and one
+    type per id word the atoms' key lines use, each carrying its kind as a function `<word>_as_<kind>` (Shared
+    vocabulary: a word's declaration type; a kind type narrows opaque, `item_as_opaque`);
+  - one schema per atom instance: its records as entities and their fields as attributes (lower_types.py, which reads
+    the page through resolve.py's lexicon and the grammar trees), a field named for an id word typed by that word;
+    for each key need of an id word, an entity standing for the referent (`Ref_<word>`) with a foreign key from the
+    record its `pairs` names; for each key need of a kind word, an entity `Ref_<kind>_<pairs>` whose value is of
+    that kind; for each journal need, an entity `Journal_<records>`;
+  - the shared vocabulary as one schema: an entity per id word the atoms bond on, and `journal`;
+  - the app as a schema colimit (CQL `schema_colimit ... = literal <graph>`) over a graph with a node per atom
+    instance, the vocabulary node, and one glue node per use of a word: a one-entity schema mapped into the
+    vocabulary (to the word) and into the atom (to the record whose `carried by` offers it, or to the need's
+    referent). A kind word is never glued: it names a type several records share, and gluing on it would identify
+    those records with one another (a colimit is transitive).
+
+The need and offer lines are read by check.bond_lines, the reader the gate and derive_bonds use: the IR keeps one
+term per name, so an atom's second `Term need key:` line is not in it.
+
+Then it runs CQL (tools/cql, CqlPrint) and reads the bonds back from CQL's own answer, the mapping of each atom into
+the colimit: a need is identified with every offer whose entity lands on the entity its referent lands on. A kind
+need is read from the typeside instead: the stated offers whose word's type reaches the kind. What CQL cannot state
+(a follow-up, a permission, an outcome, which are acts and screens, not data) is listed, not filled.
+
+Usage:
+  python3 tools/grace/cql_colimit.py <app page> [--out <dir>] [--json] [--no-run]
+Writes <dir>/<app>.cql (default build/cql/) and, unless --no-run, <dir>/<app>.out; prints the comparison with
+derive_bonds. Exit 0; 2 where the page names no atom list; 3 where CQL fails or is not installed.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import check  # noqa: E402
+import derive_bonds  # noqa: E402
+import lower_types  # noqa: E402
+
+CQL_DIR = HERE.parent / "cql"
+KINDS = ("item", "party", "opaque")
+STATED = ("key", "journal")          # the bond kinds a schema can state: a reference, a journal of records
+BASE = {"string": "String", "binary": "Binary", "instant": "Instant"}
+
+
+def ident(s: str) -> str:
+    """A CQL name: letters, digits and underscores, starting with a letter."""
+    s = re.sub(r"[^A-Za-z0-9]+", "_", s).strip("_")
+    return s if s[:1].isalpha() else "N_" + s
+
+
+def camel(s: str) -> str:
+    parts = re.split(r"[^A-Za-z0-9]+", s.strip())
+    return parts[0].lower() + "".join(p[:1].upper() + p[1:] for p in parts[1:]) if parts else s
+
+
+def first(v) -> str:
+    """A line field's one value: bond_lines gives list fields as sets of words."""
+    if isinstance(v, (set, list, tuple)):
+        return sorted(v)[0] if v else ""
+    return v or ""
+
+
+def singular(word: str) -> str:
+    w = word.strip()
+    if w.endswith("ies"):
+        return w[:-3] + "y"
+    if w.endswith("s") and not w.endswith("ss"):
+        return w[:-1]
+    return w
+
+
+def field_type(t) -> str:
+    """lower_types' Hydra type to a typeside base type; an optional field keeps its inner type."""
+    if isinstance(t, dict):
+        if "optional" in t:
+            return field_type(t["optional"])
+        if "annotated" in t:
+            ann = json.dumps(t["annotated"].get("annotation", {}))
+            return "Instant" if '"instant"' in ann else field_type(t["annotated"]["body"])
+        if "literal" in t:
+            lit = t["literal"]
+            if isinstance(lit, dict) and "integer" in lit:
+                return "Integer"
+            return BASE.get(lit, "String") if isinstance(lit, str) else "String"
+    return "String"
+
+
+def records(page: Path) -> list[tuple[str, list[tuple[str, str]]]]:
+    """The atom's record types as (entity, [(field, base type)]), from lower_types (state unions are not records)."""
+    out = []
+    for d in lower_types.lower(page)["definitions"]:
+        t = d["type"]
+        body = t["body"]["body"]
+        body = body.get("annotated", {}).get("body", body)
+        if "record" in body and t["name"].split(".")[-1] != "None":     # an atom with no record (a screen's) lowers to `None()`
+            out.append((t["name"].split(".")[-1], [(f["name"], field_type(f["type"])) for f in body["record"]]))
+    return out
+
+
+def entity_named(ents: list[str], plural: str) -> str | None:
+    """The entity a `pairs` or `carried by` value names: `tasks` is Task, `due dates` is DueDate."""
+    want = singular(plural).replace(" ", "").lower()
+    return next((e for e in ents if e.lower() == want), None)
+
+
+def build(page: Path, root: Path | None = None) -> dict:
+    """The CQL program for the page's atoms, and what it states and leaves unstated."""
+    root = root or derive_bonds.find_root(page)
+    atoms = derive_bonds.atom_list(page)
+    if atoms is None:
+        return {"page": str(page), "error": "the page has no `## Atoms` or `## Composes` section"}
+    kinds = check.bond_kinds(root)
+    words, types = check.declared_words(root)
+    narrows = getattr(types, "narrows", {})
+    lines = [dict(b, instance=n) for n, p in atoms for b in check.bond_lines(p, kinds) if b["kind"] in kinds]
+
+    id_words = sorted({b["fields"]["key"] for b in lines
+                       if b["kind"] == "key" and b["fields"].get("key") and b["fields"]["key"] not in types})
+    camel_word = {camel(w): w for w in id_words}
+    unstated, notes = [], []
+    nodes, glues = {}, []          # node -> {"atom", "entities", "fks", "attrs"}; glue: (node, entity, word)
+    stated_needs, stated_offers = [], []
+
+    for n, p in atoms:
+        node = ident(n)
+        recs = records(p)
+        ents = [e for e, _ in recs]
+        fks, attrs = [], []
+        for e, fields in recs:
+            for f, base in fields:
+                attrs.append((f"{e}_{f}", e, ident(camel_word[f].replace(" ", "_")) if f in camel_word else base))
+        extra = []
+        for b in (x for x in lines if x["instance"] == n):
+            f = b["fields"]
+            if b["kind"] not in STATED:
+                unstated.append(b)
+                continue
+            if b["kind"] == "key" and b["side"] == "offer":
+                carrier = entity_named(ents, first(f.get("carried by")))
+                if carrier is None:
+                    carrier = f"Offer_{ident(f['key'])}"
+                    extra.append(carrier)
+                    notes.append(f"{n}'s key offer of {f['key']}: its `carried by` names no record; stated as {carrier}")
+                glues.append((node, carrier, ident(f["key"])))
+                stated_offers.append(dict(b, entity=carrier, node=node))
+            elif b["kind"] == "key":
+                key = f.get("key", "")
+                pairs = first(f.get("pairs"))
+                if key in types:
+                    ref = f"Ref_{ident(key)}_{ident(pairs)}"
+                    extra.append(ref)
+                    attrs.append((f"{ref}_value", ref, ident(key)))
+                else:
+                    ref = f"Ref_{ident(key)}"
+                    if ref not in extra:
+                        extra.append(ref)
+                        glues.append((node, ref, ident(key)))
+                holder = entity_named(ents, pairs)
+                if holder:
+                    fks.append((f"{holder}_{ident(key)}_{ident(pairs)}", holder, ref))
+                else:
+                    notes.append(f"{n}'s key need of {key}: `pairs {pairs}` names no record; {ref} stands alone")
+                stated_needs.append(dict(b, entity=ref, node=node, glued=key not in types))
+            elif b["side"] == "need":           # journal need
+                ref = f"Journal_{ident(first(f.get('records')) or 'records')}"
+                extra.append(ref)
+                glues.append((node, ref, "journal"))
+                stated_needs.append(dict(b, entity=ref, node=node, glued=True))
+            else:                               # journal offer: no record named as carrying it
+                ref = "Offer_journal"
+                extra.append(ref)
+                glues.append((node, ref, "journal"))
+                stated_offers.append(dict(b, entity=ref, node=node))
+                notes.append(f"{n}'s journal offer: the line names no record that carries it; stated as {ref}")
+        nodes[node] = {"atom": n, "path": str(p), "entities": ents + extra, "fks": fks, "attrs": attrs}
+
+    vocab = sorted({w for _, _, w in glues})
+    # the typeside: every id word carries its kind; item and party narrow opaque
+    fns = []
+    for w in id_words:
+        t = words.get(w)
+        if t in KINDS:
+            fns.append((f"{ident(w)}_as_{t}", ident(w), t))
+    for k, v in narrows.items():
+        if k in KINDS:
+            fns.append((f"{k}_as_{v}", k, v))
+    tys = ["String", "Integer", "Binary", "Instant", *KINDS, *[ident(w) for w in id_words]]
+
+    out = ["# Generated by tools/grace/cql_colimit.py from " + str(page.resolve().relative_to(root)) + "; nothing here is written by hand.",
+           "typeside Ty = literal {", "\ttypes " + " ".join(dict.fromkeys(tys))]
+    if fns:
+        out.append("\tfunctions " + "  ".join(f"{a} : {b} -> {c}" for a, b, c in fns))
+    out += ["}", "", "schema Vocabulary = literal : Ty {", "\tentities " + " ".join(vocab)]
+    va = [(f"{w}_value", w, w) for w in vocab if w != "journal"]
+    if va:
+        out.append("\tattributes " + "  ".join(f"{a} : {e} -> {t}" for a, e, t in va))
+    out.append("}")
+    for node, s in nodes.items():
+        out += ["", f"schema {node} = literal : Ty {{"]
+        if s["entities"]:
+            out.append("\tentities " + " ".join(s["entities"]))
+        if s["fks"]:
+            out.append("\tforeign_keys " + "  ".join(f"{a} : {e} -> {t}" for a, e, t in s["fks"]))
+        if s["attrs"]:
+            out.append("\tattributes " + "  ".join(f"{a} : {e} -> {t}" for a, e, t in s["attrs"]))
+        out.append("}")
+    edges = []
+    for i, (node, ent, w) in enumerate(glues, 1):
+        g = f"G{i}"
+        out += ["", f"schema {g} = literal : Ty {{ entities W }}",
+                f"mapping {g}_v = literal : {g} -> Vocabulary {{ entity W -> {w} }}",
+                f"mapping {g}_a = literal : {g} -> {node} {{ entity W -> {ent} }}"]
+        edges += [(f"{g}v", g, "Vocabulary", f"{g}_v"), (f"{g}a", g, node, f"{g}_a")]
+    gnodes = ["Vocabulary", *nodes, *[f"G{i}" for i in range(1, len(glues) + 1)]]
+    out += ["", "graph D = literal {", "\tnodes " + " ".join(gnodes),
+            "\tedges " + "  ".join(f"{e} : {a} -> {b}" for e, a, b, _ in edges), "}", "",
+            "schema_colimit App = literal D : Ty {", "\tnodes " + "  ".join(f"{x} -> {x}" for x in gnodes),
+            "\tedges " + "  ".join(f"{e} -> {m}" for e, _, _, m in edges), "\toptions simplify_names=false", "}",
+            "", "schema AppSchema = getSchema App"]
+    out += [f"mapping into_{x} = getMapping App {x}" for x in ["Vocabulary", *nodes]]
+    return {"page": str(page), "root": str(root), "atoms": atoms, "program": "\n".join(out) + "\n",
+            "nodes": nodes, "glues": glues, "typeside functions": fns, "needs": stated_needs,
+            "offers": stated_offers, "unstated": unstated, "notes": notes}
+
+
+def java(tool: str = "java") -> str | None:
+    """`java` or `javac` from JAVA_HOME, else Homebrew's openjdk@17 (the Mac's), else the PATH's."""
+    for home in (os.environ.get("JAVA_HOME"), "/opt/homebrew/opt/openjdk@17"):
+        if home and (Path(home) / "bin" / tool).exists():
+            return str(Path(home) / "bin" / tool)
+    found = shutil.which(tool)
+    if found and subprocess.run([found, "-version"], capture_output=True).returncode == 0:
+        return found
+    return None
+
+
+def run_cql(program: Path) -> tuple[int, str, float]:
+    """Run CQL on the program through CqlPrint; (exit code, its output, seconds)."""
+    jar = CQL_DIR / "cql.jar"
+    if not jar.exists():
+        return 3, f"{jar} is missing: run tools/cql/fetch.sh", 0.0
+    if java() is None or java("javac") is None:
+        return 3, "no Java 17: set JAVA_HOME (tools/cql/README.md)", 0.0
+    if not (CQL_DIR / "CqlPrint.class").exists():
+        done = subprocess.run([java("javac"), "-cp", str(jar), "-d", str(CQL_DIR), str(CQL_DIR / "CqlPrint.java")],
+                              capture_output=True, text=True)
+        if done.returncode:
+            return 3, done.stderr, 0.0
+    t0 = time.perf_counter()
+    done = subprocess.run([java(), "-Dpolyglot.engine.WarnInterpreterOnly=false", "-cp", f"{jar}:{CQL_DIR}",
+                           "CqlPrint", str(program)], capture_output=True, text=True)
+    return (0 if done.returncode == 0 else 3), done.stdout + (done.stderr if done.returncode else ""), \
+        time.perf_counter() - t0
+
+
+def mappings(out: str) -> dict[str, dict[str, str]]:
+    """Each `mapping into_<node>` CQL printed: the node's entities to the colimit's."""
+    maps, cur, section = {}, None, None
+    for line in out.splitlines():
+        if line.startswith("== "):
+            m = re.match(r"== mapping into_(\S+)$", line)
+            cur = m.group(1) if m else None
+            if cur:
+                maps[cur] = {}
+            section = None
+            continue
+        if cur is None:
+            continue
+        if not line.startswith("\t"):
+            section = line.strip()
+            continue
+        if section == "entity" and " -> " in line:
+            a, b = line.strip().split(" -> ", 1)
+            maps[cur][a] = b
+    return maps
+
+
+def colimit_schema(out: str) -> dict[str, list[str]]:
+    """The colimit's entities and foreign keys as CQL printed them."""
+    m = re.search(r"^== schema AppSchema\n(.*?)(?=^== |\Z)", out, re.S | re.M)
+    res, section = {"entities": [], "foreign_keys": []}, None
+    for line in (m.group(1).splitlines() if m else []):
+        if not line.startswith("\t"):
+            section = line.strip()
+        elif section == "entities":
+            res["entities"] += line.split()
+        elif section == "foreign_keys":
+            res["foreign_keys"].append(line.strip())
+    return res
+
+
+def read_bonds(b: dict, maps: dict) -> list[dict]:
+    """Every stated need with the offers the colimit identifies with it, or, for a kind need, the typeside's."""
+    reach = {}
+    for f, a, c in b["typeside functions"]:
+        reach.setdefault(a, set()).add(c)
+
+    def kinds_of(t: str) -> set[str]:
+        seen, todo = set(), [t]
+        while todo:
+            x = todo.pop()
+            for y in reach.get(x, ()):
+                if y not in seen:
+                    seen.add(y)
+                    todo.append(y)
+        return seen
+
+    out = []
+    for need in b["needs"]:
+        landed = maps.get(need["node"], {}).get(need["entity"])
+        if need["glued"]:
+            met = [o for o in b["offers"] if o["instance"] != need["instance"] and o["kind"] == need["kind"]
+                   and maps.get(o["node"], {}).get(o["entity"]) == landed]
+            how = "identified"
+        else:
+            k = need["fields"]["key"]
+            met = [o for o in b["offers"] if o["instance"] != need["instance"] and o["kind"] == "key"
+                   and k in kinds_of(ident(o["fields"]["key"]))]
+            how = "typeside"
+        sort = "exact" if len(met) == 1 else "ambiguous" if met else "unmet"
+        out.append({"need": need, "colimit entity": landed, "how": how, "offers": met, "sort": sort})
+    return out
+
+
+def compare(b: dict, read: list[dict], derived: dict) -> list[dict]:
+    """Each need derive_bonds sorts, beside what CQL gives: same, missing (CQL does not give it) or differs."""
+    mine = {(r["need"]["instance"], r["need"]["line"]): r for r in read}
+    rows = []
+    for n in derived["needs"]:
+        key = (n["atom"], n["line"]["line"])
+        d_offers = sorted((o["instance"], o["line"]) for o in n["offers"])
+        r = mine.get(key)
+        if r is None:
+            verdict, cql = "not stated", "—"
+        else:
+            c_offers = sorted((o["instance"], o["line"]) for o in r["offers"])
+            if r["how"] == "identified" and c_offers == d_offers and r["sort"] == n["sort"]:
+                verdict = "same"
+            elif c_offers == d_offers and r["sort"] == n["sort"]:
+                verdict = "same, from the typeside"
+            elif not c_offers:
+                verdict = "missing"
+            else:
+                verdict = "differs"
+            cql = f"{r['sort']} ({r['how']})" + (": " + ", ".join(derive_bonds.describe(o, o["instance"])
+                                                                   for o in r["offers"]) if r["offers"] else "")
+        rows.append({"need": derive_bonds.describe(n["line"], n["atom"]), "derived": n["sort"],
+                     "derived offers": [derive_bonds.describe(o, o["instance"]) for o in n["offers"]],
+                     "cql": cql, "verdict": verdict})
+    return rows
+
+
+def extras(b: dict, maps: dict) -> list[str]:
+    """Offers of different atoms the colimit lands on one entity: an identification no bond makes."""
+    by = {}
+    for o in b["offers"]:
+        by.setdefault(maps.get(o["node"], {}).get(o["entity"]), []).append(o)
+    return [" and ".join(derive_bonds.describe(o, o["instance"]) for o in os_) + f" land on {e}"
+            for e, os_ in by.items() if e and len({o["instance"] for o in os_}) > 1]
+
+
+def main(argv: list[str]) -> int:
+    as_json, run = "--json" in argv, "--no-run" not in argv
+    argv = [a for a in argv if a not in ("--json", "--no-run")]
+    out_dir = None
+    if "--out" in argv:
+        i = argv.index("--out")
+        out_dir = Path(argv[i + 1])
+        del argv[i:i + 2]
+    if len(argv) != 1:
+        sys.exit(__doc__)
+    page = Path(argv[0])
+    b = build(page)
+    if "error" in b:
+        print(b["error"], file=sys.stderr)
+        return 2
+    root = Path(b["root"])
+    out_dir = out_dir or root / "build" / "cql"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    name = page.parent.name if page.name == "index.md" else page.stem
+    prog = out_dir / f"{name}.cql"
+    prog.write_text(b["program"], encoding="utf-8")
+    if not run:
+        print(f"wrote {prog}")
+        return 0
+    code, text, secs = run_cql(prog)
+    (out_dir / f"{name}.out").write_text(text, encoding="utf-8")
+    if code:
+        print(text, file=sys.stderr)
+        return code
+    maps = mappings(text)
+    read = read_bonds(b, maps)
+    derived = derive_bonds.derive(page, root)
+    rows = compare(b, read, derived)
+    extra = extras(b, maps)
+    schema = colimit_schema(text)
+    total = len(rows)
+    same = sum(r["verdict"] == "same" for r in rows)
+    res = {"page": str(page), "program": str(prog), "cql seconds": round(secs, 1),
+           "colimit entities": len(schema["entities"]), "colimit foreign keys": len(schema["foreign_keys"]),
+           "same": same, "of": total, "rows": rows, "extra": extra,
+           "unstated": [derive_bonds.describe(x, x["instance"]) for x in b["unstated"]], "notes": b["notes"]}
+    if as_json:
+        print(json.dumps(res, indent=1, default=str))
+        return 0
+    print(f"# {page}: the colimit, against derive_bonds\n")
+    print(f"CQL ran {secs:.1f} s on {prog}: the colimit has {res['colimit entities']} entities and "
+          f"{res['colimit foreign keys']} foreign keys.\n")
+    print(f"Identified by the colimit, the same as derived: {same} of {total}.\n")
+    print("| Need | derive_bonds | CQL | Verdict |\n|---|---|---|---|")
+    for r in rows:
+        print(f"| {r['need']} | {r['derived']}: {', '.join(r['derived offers']) or '—'} | {r['cql']} | {r['verdict']} |")
+    print("\nExtra identifications (offers of two atoms glued): " + ("; ".join(extra) if extra else "none") + ".")
+    print("\nNot stated (a form CQL has no schema for): " + ("; ".join(res["unstated"]) or "none") + ".")
+    if b["notes"]:
+        print("\nNotes:\n" + "\n".join(f"- {x}" for x in b["notes"]))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
