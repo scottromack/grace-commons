@@ -19,7 +19,7 @@ Tag lets a business keep a flat list of named tags — clay, cover-crops, beginn
 <details markdown="block">
 <summary>WHY</summary>
 
-A category says where an item lives; a tag says what an item is about, and an item is about several things at once, so tags are flat and many-to-many and no tag sits under another. A rename keeps every item the tag is on, so fixing a typo never loses anything, and putting a tag on and taking one off are each safe to repeat, so a double click never errors. Tags are never removed, which keeps every item's tags real; a tag no longer wanted is simply taken off its items. Taken in from the Massachusetts Institute of Technology's sync-engine Labeling concept (Daniel Jackson's group), narrowed to one list per deployment and made safe to repeat. Scott, 2026-11-18: a forum gets both categories and tags, and communities graduate a busy tag into a category, which is Tag Promotion's job.
+A category says where an item lives; a tag says what an item is about, and an item is about several things at once, so tags are flat and many-to-many and no tag sits under another. A rename keeps every item the tag is on, so fixing a typo never loses anything, and putting a tag on and taking one off are each safe to repeat, so a double click never errors. Tags are never removed, which keeps every item's tags real; a tag no longer wanted is simply taken off its items. Taken in from the Massachusetts Institute of Technology's sync-engine Labeling concept (Daniel Jackson's group), narrowed to one tag list per instance and made safe to repeat. Scott, 2026-11-18: a forum gets both categories and tags, and communities graduate a busy tag into a category, which is Tag Promotion's *(forthcoming)* job.
 
 </details>
 
@@ -27,7 +27,7 @@ A category says where an item lives; a tag says what an item is about, and an it
 
 ### The record
 
-Term tag: one named tag in the deployment's list — a [Tag].
+Term tag: one named tag in the atom's tag list — a [Tag].
 
 #### Tag
 
@@ -427,7 +427,7 @@ A photo library tags one photo `beach`, `sunset` and `family`; taking `family` o
 Tag is a primitive with no regulatory anchor. It inherits from:
 
 - **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design, and its Label concept.
-- **The Massachusetts Institute of Technology's sync-engine, Labeling concept** (github.com/mit-sdg/sync-engine) — the taken-in source: several stable names on one item, a rename that keeps assignments. This atom keeps one list per deployment and makes putting a tag on and taking it off safe to repeat.
+- **The Massachusetts Institute of Technology's sync-engine, Labeling concept** (github.com/mit-sdg/sync-engine) — the taken-in source: several stable names on one item, a rename that keeps assignments. This atom keeps one tag list per instance and makes putting a tag on and taking it off safe to repeat.
 
 ## Proof
 
@@ -510,7 +510,7 @@ Term cited: malformed: Shared vocabulary.
 ```
 status: done — 2026-11-27
 formal: pending — no model yet
-last gate: 2026-11-28 — Final Critique 6, a delta round, frozen at 71adf950 — foundational count 0, clean
+last gate: 2026-12-09 — Final Critique 7, a delta round, frozen at 1032a507 — foundational count 0, clean
 
 retired labels: 0
 open: none
