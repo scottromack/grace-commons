@@ -775,7 +775,7 @@ Term cited: malformed: Shared vocabulary.
 
 ## Status
 
-`done — 2026-11-27` — see the Ledger.
+`done — 2026-12-09` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -783,9 +783,9 @@ Term cited: malformed: Shared vocabulary.
 </summary>
 
 ```
-status: done — 2026-11-27
+status: done — 2026-12-09
 formal: pending — no model yet
-last gate: 2026-11-28 — Final Critique 7, a delta round, frozen at 99f2dd54 — foundational count 0, clean
+last gate: 2026-12-09 — Final Critique 8, a delta round, frozen at 2cdd6c1d — foundational count 0, clean
 
 retired labels: 2, listed in [the history](category.hist.md)
 open: none
