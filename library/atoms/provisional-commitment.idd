@@ -60,7 +60,7 @@ State 2: EVERY confirmed commitment MUST carry confirmation instant.
 State 3: EVERY released commitment MUST carry release instant.
 State 4: EVERY expired commitment MUST carry lapse instant.
 State 5: A held commitment MUST NOT carry a terminal instant.
-State 6: The atom MUST NOT record the window length under the window length's own name.
+State 6: The atom MUST NOT record the window length under the window length's own name, in a commitment or in a commitment events record.
 State 7: The atom MUST NOT hold a state for a resource carrying no commitment.
 State 8: The atom MUST NOT offer a surface that reverses a confirm.
 State 9: The atom MUST NOT offer a reactivate surface.
@@ -293,7 +293,7 @@ Projection:   window_length
 
 #### Invalid Request
 
-The refusal [Place Hold] returns when [Resource], [Requester] or [Window Length] is absent, [Window Length] is not a whole number of seconds (Execution Contract Input 1), [Window Length] is not in the duration bounds, or a string input exceeds the string cap (Execution Contract Input 2). No commitment is recorded.
+The refusal [Place Hold] returns when [Resource], [Requester] or [Window Length] is blank, [Window Length] is not a whole number of seconds (Execution Contract Input 1), [Window Length] is not in the duration bounds, or a string input exceeds the string cap (Execution Contract Input 2). No commitment is recorded.
 
 Kind:       Member
 Member of:  the Place Hold rejection
@@ -499,8 +499,8 @@ Capability requirement 33: The deployment MUST supply id material that is not bl
 Capability requirement 30: IF an [Expire] call answered storage-failure for a lapsed commitment THEN a deployment firing [Expire] on a cadence MUST call [Expire] on the lapsed commitment at the expire cadence's next firing.
 Capability requirement 15: The deployment MUST supply the commitment records PER Execution Contract Database 1 through 7, Execution Contract Read 4, Execution Contract Refusal 1 and Execution Contract Conformance 9.
 Capability requirement 21: The deployment MAY declare the string cap PER Execution Contract Input 2.
-Capability requirement 22: The deployment MAY declare the duration bounds PER Execution Contract Input 2.
-Capability requirement 27: The duration bounds a deployment declares MUST admit only durations exceeding zero.
+Capability requirement 22: The deployment MAY declare a cap on the window length PER Execution Contract Input 2.
+Capability requirement 27: The deployment MAY declare a cap on the window length ONLY IF the cap EXCEEDS 0.
 Capability requirement 23: The deployment MUST supply id material naming no commitment of the database instance in the state the call's hold write commits against.
 Capability requirement 24: A deployment firing [Expire] on a cadence MUST declare the expire run bound.
 Capability requirement 25: IF the reclamation sum EXCEEDS the reclamation window THEN a deployment MUST NOT declare the reclamation window.
@@ -535,7 +535,7 @@ Term now: the deployment's clock reading at the call, as Execution Contract Logi
 
 Term window length: the duration a [Place Hold] call supplies — a whole number of seconds; consumed to compute the window bound, never stored under its own name (State 6).
 
-Term duration bounds: the set of durations the deployment admits; where a deployment declares none, every duration exceeding zero IS IN the duration bounds (Capability requirement 22).
+Term duration bounds: the set of durations the deployment admits, every duration exceeding zero and not exceeding the cap the deployment declares on the window length (Capability requirement 22); where a deployment declares none, every duration exceeding zero IS IN the duration bounds (Capability requirement 22).
 
 Term lapsed: the window reading of a held commitment whose expiry instant does not exceed now; the boundary instant — expiry instant equal to now — reads lapsed.
 
@@ -666,7 +666,7 @@ What differs across the five: resource semantics, window length, the regulatory 
 
 - **ISO (International Organization for Standardization) 9001:2015 clause 8.5.2 (Identification and traceability)** — the minimum anchor. A resource under provisional commitment must be identifiable and traceable through every transition; the identity model and the per-commitment instants satisfy it directly.
 - **ISO 9001:2015 clause 8.5.4 (Preservation)** — the resource is preserved in its committed state for the window's length; Capability requirement 17 is the operational form.
-- **Basel III liquidity framework (BCBS 238, the Liquidity Coverage Ratio)** — credit-limit holds and intraday liquidity reservations follow this lifecycle. Terminal absorption matches Basel's expectation that settlement events are facts about the past.
+- **Basel III (the third Basel accord) liquidity framework (BCBS 238, the Liquidity Coverage Ratio)** — credit-limit holds and intraday liquidity reservations follow this lifecycle. Terminal absorption matches Basel's expectation that settlement events are facts about the past.
 - **The Joint Commission, *Provision of Care, Treatment, and Services*** — bed-management and capacity coordination require resource encumbrance to be auditable and time-bounded; Invariant 7 is the structural correlate.
 - **International Air Transport Association Resolution 830a and related ticketing-time-limit rules** — airline fare-lock and seat-hold semantics formalize the window contract this atom abstracts; the atom is vocabulary-neutral, International Air Transport Association is one instantiation.
 - **PCI DSS (Payment Card Industry Data Security Standard) Requirement 10 (logging and monitoring)** — for commitments touching cardholder data, every transition must be logged: the journal the atom appends to (Operation 43, Operation 45, Operation 46).
@@ -719,8 +719,8 @@ Term committed version: a record as it stood at the commit that wrote it, as Exe
 ```
 External check 1: A deployment needing the resource of a confirmed commitment returned to availability MUST compose a reversal pattern (Non-goal 10).
 External check 2: A deployment needing the transitions of one commitment ordered MUST read the commitment events the atom appends through the atom's journal need (Operation 43, Operation 45, Operation 46).
-External check 3: A deployment needing a rejection observed MUST read the composing pattern that records a refused action (Non-goal 23).
-External check 4: A deployment needing a requester bound to an actor MUST read the composing attestation pattern (Non-goal 14).
+External check 3: A deployment needing a rejection observed MUST read the record the composing pattern keeps of a refused action (Composition note 4, Non-goal 23).
+External check 4: A deployment needing a requester bound to an actor MUST read the attestation the composing attestation pattern keeps (Composition note 11, Non-goal 14).
 External check 5: A deployment needing the reclamation lag bounded MUST find, against the declared reclamation window, no reclamation lag that EXCEEDS the reclamation window for a commitment with no [Expire] call answering storage-failure (Capability requirement 8, Capability requirement 12).
 ```
 
@@ -786,7 +786,7 @@ Term cited: sequence number: Bonds. The section titled Logic Confinement Princip
 
 ## Status
 
-`done — 2026-11-28` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -794,9 +794,10 @@ Term cited: sequence number: Bonds. The section titled Logic Confinement Princip
 </summary>
 
 ```
-status: done — 2026-11-28
+status: doing
 formal: verified — provisional-commitment.tla + 4 twins (2026-06-04); provisional-commitment.als + 13 twins (the static data model, 2026-11-11: Invariant 1.1, 2.2, 6.1, 7.1 through 7.3, 8.1 and 8.2, State 1 through 5 and Identity 5 checked on every commitment record an admitted [Place Hold], [Confirm], [Release] or [Expire] leaves, built from the version its call found; Invariant 7.1, 8.1 and 8.2 a cross-check with the TLA+ model; Invariant 8.1 and 8.2 resting on the deployment's clock never going backward (Execution Contract Logic confinement 7), Invariant 6.1 on Capability requirement 27 and Execution Contract Logic confinement 9, Identity 5 on fresh id material (Capability requirement 23); nothing testable in Alloy for Invariant 2.1, 3.1, 5.1 or 10.1: each compares a record with a later version of it, which a single state cannot show, so they are the TLA+ model's); coverage 2026-11-10 (unit formal: more coverage for the yes votes): owes TLA+ checks of Invariant 5.1, Invariant 10.1 and Identity 4 (across steps); owed rows: Invariant 5; Invariant 10; Identity 4; 2a: Capability requirement 12 — owed: an invariant under the model clock (a lapsed Held commitment is resolved within the window of a cadence); the confirm-within-window rule (Inv_ConfirmWithinWindow) is held, 2026-11-11
-last gate: 2026-11-28 — Final Critique 23, a delta round, frozen at 19a33fb5 — foundational count 0, clean
+last gate: 2026-12-09 — Final Critique 24, a delta round, frozen at b3bdc70d — foundational count 1, not clean
+foundational: 2026-12-09 — Final Critique 24 — Capability requirement 22 bound the declaration of the duration bounds to Execution Contract Input 2, whose mechanism is one cap, while Term duration bounds was an open set, so one build let a deployment declare a set (a floor of sixty seconds) and refuse a thirty-second hold and another could declare only a cap and admit it, and a declared cap read as replacing the default admitted a length of zero and broke Invariant 6.1; the declaration is now a cap on the window length that exceeds 0, and the duration bounds are every duration exceeding zero up to it
 
 retired labels: 55, listed in [the history](provisional-commitment.hist.md)
 open: none
