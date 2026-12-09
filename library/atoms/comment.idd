@@ -625,7 +625,7 @@ Term cited: malformed, actor id: Shared vocabulary.
 ```
 status: done — 2026-11-27
 formal: pending — no model yet
-last gate: 2026-11-28 — Final Critique 7, a delta round, frozen at 486a3730 — foundational count 0, clean
+last gate: 2026-12-09 — Final Critique 8, a delta round, frozen at 2f1eb262 — foundational count 0, clean
 
 retired labels: 2, listed in [the history](comment.hist.md)
 open: none
