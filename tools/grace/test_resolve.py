@@ -725,7 +725,21 @@ def main() -> int:
     fcode = [r for r in fres.values() if r["kind"] == "code"]
     check("Favorite resolves every code-bearing rule", [r["label"] for r in fcode if r["verdict"] != "resolved"] == [],
           [(r["label"], r.get("phrase")) for r in fcode if r["verdict"] != "resolved"])
-    n_tests = 189
+    # Due Date (unit `proof: generated checks for Due Date`): a record carrying the call's key and another of its fields
+    # (Operation 5, its key of one field, Identity 1), every code-bearing rule resolved
+    dpage = ROOT / "library" / "atoms" / "due-date.idd"
+    dres = {r["label"]: r for r in R.run(dpage, json.loads(subprocess.run(
+        [sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(dpage)],
+        capture_output=True, text=True, check=True).stdout))}
+    check("record EXACTLY ONE <record> carrying the <key> AND the <field> the call carries: one new record, the call's "
+          "two inputs",
+          [(x["shape"], (x.get("detail") or {}).get("input")) for x in dres["Operation 5"]["shapes"][-3:]]
+          == [("lookup", None), ("input", "item reference"), ("input", "due day")]
+          and dres["Operation 5"]["cond"]["exists"][0]["text"] == "no due date", dres["Operation 5"])
+    dcode = [r for r in dres.values() if r["kind"] == "code"]
+    check("Due Date resolves every code-bearing rule", [r["label"] for r in dcode if r["verdict"] != "resolved"] == [],
+          [(r["label"], r.get("phrase")) for r in dcode if r["verdict"] != "resolved"])
+    n_tests = 191
     print(f"test_resolve: {n_tests - len(problems)} of {n_tests} pass")
     for p in problems:
         print("  " + p)

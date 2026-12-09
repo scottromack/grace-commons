@@ -258,6 +258,10 @@ class Lowering:
         self.rows = {k: {"fields": fs, "type": f"{self.ns}.{camel(k[0])}{camel(k[1])}",
                          "tag": lower_camel(f"{k[0]} {k[1]}"), "records": lower_camel(f"{k[0]} {k[1]}") + "s"}
                      for k, fs in LT.per_rows(self.lx).items()}
+        # a bound whose Term is the calendar dates between two, with the page's own Terms for a calendar date, its month
+        # length and the calendar (Due Date's Term date range, calendar date, month length, calendar): a range of dates,
+        # no whole number; membership is generated (date_range_of)
+        self.date_range = self.date_range_of()
 
     @staticmethod
     def value_set(d: str) -> list[str] | None:
@@ -296,7 +300,8 @@ class Lowering:
                                      "(Term description): trim, then normal form C")]
         rt += [(lower_camel(b), {"optional": I32} if self.unbounded_bound(b) else I32,
                 f"Term {b}" + (": none where the deployment declares it unbounded" if self.unbounded_bound(b) else ""))
-               for b in self.bounds if not self.range_bound(b) and not self.computed_bound(b)]
+               for b in self.bounds if not self.range_bound(b) and not self.computed_bound(b)
+               and not (self.date_range and b == self.date_range["bound"])]
         # a bound that is a range the deployment admits (Invitation's Term lifespan bounds: `the deployment's admitted
         # range for a lifespan`): whether a value lies in it, the runtime's, at the page's default or the deployment's
         rt += [("in" + camel(b), fn(I32, B), f"Term {b}: whether the value lies in the range") for b in self.bounds
@@ -304,6 +309,11 @@ class Lowering:
         # a value the call carries with its leading and trailing whitespace taken off (Profile's Term trimmed user
         # name), the page's own normalization of an input (Term normalized email), and a set a Term defines by an
         # outside standard, read as membership (Term valid emails): the runtime's, each named by its Term
+        if self.date_range:
+            # (Due Date's due day: the year, the month and the day it names, read from it as written, the runtime's;
+            # whether they make a date of the date range is generated, date_range_def)
+            rt.append(("readDate", fn(S, V(f"{self.seam}.CalendarDate")), "Term calendar date: the year, the month and "
+                       "the day a value names, read from it as written (Execution Contract Input 1 reads its form)"))
         if self.trimmed:
             rt.append(("trim", fn(S, S), "GRACE-lang Term blank: the value with its leading and trailing White_Space "
                                          "taken off"))
@@ -416,6 +426,11 @@ class Lowering:
                                                                      for m in ("match", "no match", "refused")]},
                    f"Term {t}: match | no match | refused, what the host's run answers"))
                    for t, (k, _) in sorted(self.seam_fns.items()) if k == "check"]
+        if self.date_range:
+            opaque.append(rec(f"{self.seam}.CalendarDate", [(x, I32, d) for x, d in (
+                ("year", "the year"), ("month", "the month, a calendar date's from 1 through 12"),
+                ("day", "the day, a calendar date's from 1 through the month's length"))],
+                f"Term calendar date: {self.lx.terms['calendar date']}"))
         return opaque + [rec(self.rt_t, rt, "The shared runtime pieces, written once per target (lowering-task.md)"),
                 rec(self.read_t, read, "What the transaction read and the host injected for one call"),
                 event, write]
@@ -478,6 +493,84 @@ class Lowering:
         """An input whose Term says it is an instant (Deletion Record's `Term window start: ... — a [Window Start],
         malformed where it is not an instant`)."""
         return bool(re.search(r"\bmalformed where it is not an instant\.?$", self.lx.terms.get(inp, "")))
+
+    DATE_RANGE = re.compile(r"the calendar dates from (\d{4})-(\d{2})-(\d{2}) through (\d{4})-(\d{2})-(\d{2})\.?$")
+
+    def date_range_of(self) -> dict | None:
+        """Due Date's `Term date range: the calendar dates from 0001-01-01 through 9999-12-31`, read with the Terms that say
+        what a calendar date is (`a year, a month from 1 through 12 and a day from 1 through the month's length`), what a
+        month length is (`28, 29, 30 or 31`) and which calendar holds them (`the Gregorian calendar of ISO ... 8601, run
+        back before 1582 as if always in force`): the bound, its two ends as (year, month, day), or None. Only a page
+        carrying all four Terms so worded takes it (unit `proof: generated checks for Due Date`)."""
+        t = self.lx.terms
+        if not (re.match(r"a year, a month from 1 through 12 and a day from 1 through the month's length\b",
+                         t.get("calendar date", ""))
+                and re.match(r"the number of days a month of the calendar holds: 28, 29, 30 or 31\.?$", t.get("month length", ""))
+                and re.match(r"the Gregorian calendar of ISO\b.*\b8601, run back before 1582 as if always in force\.?$",
+                             t.get("calendar", ""))):
+            return None
+        for b in self.bounds:
+            # held to a range a rule tests a value of the record's own field against (Due Date Operation 3: `the due day
+            # IS NOT IN the date range`, the due day a field of the due date), so Calendar Time, whose Terms read the
+            # same and whose range tests dates no record holds, lowers as before
+            if (m := self.DATE_RANGE.match(t.get(b, ""))) and any(
+                    c.get("cmp") in ("In", "NotIn") and (c["right"].get("detail") or {}).get("bound") == b
+                    and c["left"].get("shape") == "input" and (c["left"].get("detail") or {}).get("input") in self.lx.fields
+                    for r in self.resolved.values() for c in self.cmps(r.get("cond") or {})):
+                g = [int(x) for x in m.groups()]
+                return {"bound": b, "from": tuple(g[:3]), "to": tuple(g[3:])}
+        return None
+
+    def date_range_def(self) -> dict:
+        """The generated membership of the date range (date_range_of), over the year, month and day the runtime reads from
+        a value as written (rt.readDate): a calendar date (Term calendar date: a month from 1 through 12, a day from 1
+        through the month's length; Term month length by Term calendar, the Gregorian calendar of ISO 8601 run back:
+        February 29 days in a leap year, one divisible by 4 and not by 100 unless by 400, else 28; April, June,
+        September and November 30; every other month 31) that comes no earlier than the range's first date and no later
+        than its last, year, then month, then day."""
+        dr = self.date_range
+        cd = f"{self.seam}.CalendarDate"
+        y, mo, d = (project(cd, x, V("date")) for x in ("year", "month", "day"))
+
+        def divides(n: int) -> dict:
+            return prim("equality.equal", prim("math.mod", y, int_lit(n)), {"optional": int_lit(0)})
+
+        def eq(a: dict, n: int) -> dict:
+            return prim("equality.equal", a, int_lit(n))
+
+        def ors(xs: list[dict]) -> dict:
+            t = xs[0]
+            for x in xs[1:]:
+                t = prim("logic.or", t, x)
+            return t
+
+        def ands(xs: list[dict]) -> dict:
+            t = xs[0]
+            for x in xs[1:]:
+                t = prim("logic.and", t, x)
+            return t
+        leap = prim("logic.or", prim("logic.and", divides(4), prim("logic.not", divides(100))), divides(400))
+        length = if_else(eq(mo, 2), if_else(leap, int_lit(29), int_lit(28)),
+                         if_else(ors([eq(mo, 4), eq(mo, 6), eq(mo, 9), eq(mo, 11)]), int_lit(30), int_lit(31)))
+        calendar = ands([prim("ordering.gte", mo, int_lit(1)), prim("ordering.lte", mo, int_lit(12)),
+                         prim("ordering.gte", d, int_lit(1)), prim("ordering.lte", d, length)])
+
+        def no_earlier(e: tuple) -> dict:  # (y, m, d) no earlier than e, year, then month, then day
+            return ors([prim("ordering.gt", y, int_lit(e[0])),
+                        ands([eq(y, e[0]), prim("ordering.gt", mo, int_lit(e[1]))]),
+                        ands([eq(y, e[0]), eq(mo, e[1]), prim("ordering.gte", d, int_lit(e[2]))])])
+
+        def no_later(e: tuple) -> dict:
+            return ors([prim("ordering.lt", y, int_lit(e[0])),
+                        ands([eq(y, e[0]), prim("ordering.lt", mo, int_lit(e[1]))]),
+                        ands([eq(y, e[0]), eq(mo, e[1]), prim("ordering.lte", d, int_lit(e[2]))])])
+        body = ands([calendar, no_earlier(dr["from"]), no_later(dr["to"])])
+        f, t = ("-".join(f"{x:0{w}d}" for x, w in zip(e, (4, 2, 2))) for e in (dr["from"], dr["to"]))
+        doc = (f"Term {dr['bound']}: whether a calendar date lies in it, from {f} through {t}; Term calendar date (a month "
+               "from 1 through 12, a day from 1 through the month's length); Term month length by Term calendar, the "
+               "Gregorian calendar of ISO 8601 run back (February 29 days in a year divisible by 4 and not by 100 unless "
+               "by 400, else 28; April, June, September, November 30; every other month 31)")
+        return term_def(f"{self.svc}.in{camel(dr['bound'])}", [("date", V(cd))], B, body, doc)
 
     def range_bound(self, b: str) -> bool:
         """A bound whose Term is a range the deployment admits (Invitation's Term lifespan bounds)."""
@@ -846,6 +939,12 @@ class Lowering:
                 # compared as instants (Execution Contract Logic confinement 10)
                 key = project(self.rt_t, "instantKey", V("rt"))
                 return prim("ordering.lt", app(key, self.value(lt, label, env)), app(key, self.value(rt, label, env)))
+            if c["cmp"] == "In" and rt["shape"] == "constant" and self.date_range \
+                    and (rt.get("detail") or {}).get("bound") == self.date_range["bound"]:
+                # `the due day IS NOT IN the date range` (Due Date Operation 3): the generated membership (date_range_def)
+                # of the year, month and day the runtime reads from the value
+                return app(V(f"{self.svc}.in{camel(self.date_range['bound'])}"),
+                           app(project(self.rt_t, "readDate", V("rt")), self.value(lt, label, env)))
             if c["cmp"] == "In" and rt["shape"] == "constant" and self.range_bound((rt.get("detail") or {}).get("bound", "")):
                 # `the lifespan IS NOT IN the lifespan bounds` (Invitation Operation 3): the deployment's range, the
                 # runtime's
@@ -901,6 +1000,10 @@ class Lowering:
         if "exists" in c and (ke := self.key_exists(c)) is not None:
             # `IF a deletion record EXISTS for the destroyed pattern and the destroyed id` (Deletion Record
             # Operation 4): the lookup by the key's parts finds a record
+            x = prim("optionals.isGiven", self.lookup_by_key())
+            return prim("logic.not", x) if ke else x
+        if "exists" in c and (ke := self.key_input_exists(c)) is not None:
+            # `IF a due date EXISTS for the item reference` (Due Date Operation 6, 7, 13): the lookup by key finds a record
             x = prim("optionals.isGiven", self.lookup_by_key())
             return prim("logic.not", x) if ke else x
         if "exists" in c and (fe := self.field_exists(c)):
@@ -1348,6 +1451,10 @@ class Lowering:
             # of the call's token, computed at the seam (Execution Contract Logic confinement 8), so the lookup by key
             # reads the value the seam supplies (lookup_by_key)
             return lower_camel(self.lx.record)
+        if self.key_input_exists(c) is True and self.key_inputs[self.keys[0]] in act.inputs:
+            # `no due date EXISTS for the item reference` (Due Date Operation 5, 10, 14): the lookup by key, its one
+            # part the input of its name
+            return lower_camel(self.lx.record)
         if not (rec and key and rec["text"].startswith("no ") and (key.get("detail") or {}).get("input") == self.key
                 and self.key in act.inputs):
             raise NoForm(label, f"an EXISTS clause in no absence form: {json.dumps(c)[:100]}")
@@ -1369,6 +1476,20 @@ class Lowering:
                                                      for k, v in parts.items()):
             return None
         return ex[0].get("text", "").startswith("no ")
+
+    def key_input_exists(self, c: dict) -> bool | None:
+        """`(no) due date EXISTS for the item reference` (Due Date Operation 5, 6, 7, 10, 13, 14): the record, by the
+        page's record word, for the key of one field no host allocates, filled by the input of its name. Answers whether
+        it is negated, or None (unit `proof: generated checks for Due Date`)."""
+        ex = c.get("exists") or []
+        if self.key or len(self.keys) != 1 or self.seam_keys or len(ex) != 2 or ex[1].get("shape") != "input":
+            return None
+        if (ex[1].get("detail") or {}).get("input") != self.key_inputs[self.keys[0]] or (ex[1].get("detail") or {}).get("in"):
+            return None
+        m = re.fullmatch(rf"(no|an?) {re.escape(self.lx.record)}", ex[0].get("text", ""))
+        if not m or (ex[0].get("detail") or {}).get("term") != self.lx.record:
+            return None
+        return m.group(1) == "no"
 
     def field_exists(self, c: dict) -> tuple[dict, str, dict, str | None, bool] | None:
         """`an active assignment EXISTS for the task reference`, `no active assignment EXISTS for ...` (Assignment
@@ -1516,7 +1637,8 @@ class Lowering:
             # `answers appended(event_id, sequence_number)`: one member carrying fields of the record the call leaves
             return "carrying", V(f"{self.seam}.{camel(act.name)}Answer")
         if m and (self.lx.members.get(m.group(1)) == f"the {act.name} answer"
-                  or re.search(rf"(?:^|, | and )the {re.escape(act.name)} answer(?:,| and |$)", self.lx.members.get(m.group(1)) or "")):
+                  or re.search(rf"(?:^|, | and )the {re.escape(act.name)} answer(?:,| and |$)", self.lx.members.get(m.group(1)) or "")
+                  or self.lower_answer_of(m.group(1), act)):
             # `answers found(name, author) | none`: the record's named fields, or a member carrying nothing; a member
             # several actions' answers share (Profile's found: `the Read Profile answer and the Find By Email answer`)
             return "found", V(f"{self.seam}.{camel(act.name)}Answer")
@@ -1803,6 +1925,19 @@ class Lowering:
             fn_def = term_def(f"{self.svc}.{lower_camel(act.sig)}", params, result, body, doc)
             return ([self.rejection_type(act, members)] if members else []) + self.outcome_type(act) + [fn_def], labels, []
 
+        if not every and not bound and kind == "member" and (up := self.upsert_of(act, g)):
+            # Due Date's [Set] (Operation 5 to 8): the lookup by its key of one part, a new record where it finds none,
+            # the one field replaced where it holds another value, no write where it holds the call's (unit `proof:
+            # generated checks for Due Date`)
+            final = self.lower_upsert(act, up, env, labels)
+            body = self.chain(steps, final, env["lets"], rej_t)
+            doc = f"{act.name} ({act.sig}): " + "; ".join(labels)
+            params = [("rt", V(self.rt_t)), ("reads", V(self.read_t))] + [(lower_camel(i), self.input_type(i))
+                                                                          for i in act.inputs]
+            result = {"either": {"left": V(rej_t) if members else "unit", "right": V(out_t)}}
+            fn_def = term_def(f"{self.svc}.{lower_camel(act.sig)}", params, result, body, doc)
+            return ([self.rejection_type(act, members)] if members else []) + self.outcome_type(act) + [fn_def], labels, []
+
         # an answer under a condition that gives the same member as an unconditional answer splits nothing
         uncond = {self.answer_member(a["label"]) for a in g["answer"] if not self.resolved[a["label"]].get("cond")}
         uncond.discard(None)
@@ -1861,8 +1996,9 @@ class Lowering:
                 fsh = fr["shapes"][[x["shape"] for x in fr["shapes"]].index("effect")]
                 d = ((fr.get("cond") or {}).get("pred") or {}).get("detail") or {}
                 if fsh["detail"].get("verb") == "write" and fsh["detail"].get("modal") == "MustNot" \
-                        and d.get("predicate") == "exists" and d.get("negated") and d.get("record") == self.lx.record \
-                        and self.is_key_where(d.get("where") or {}):
+                        and (d.get("predicate") == "exists" and d.get("negated") and d.get("record") == self.lx.record
+                             and self.is_key_where(d.get("where") or {})
+                             or self.key_input_exists(fr.get("cond") or {}) is True):
                     env["lets"]["lookup" + camel(self.lx.record)] = self.lookup_by_key()
                     env["addressed"] = addressed
                     bound = True
@@ -2431,6 +2567,14 @@ class Lowering:
             elif verb == "take out" and len(objs) == 1 and objs[0]["shape"] == "lookup" and bound \
                     and (objs[0]["detail"] or {}).get("addressed") and (objs[0]["detail"] or {}).get("by") == self.keys:
                 take_out.add("*")  # `take out the item's entry`: the addressed record, found by every key part
+            elif verb == "take out" and len(objs) == 1 and objs[0]["shape"] == "lookup" and bound \
+                    and not self.key and len(self.keys) == 1 and (objs[0]["detail"] or {}).get("record") == self.lx.record \
+                    and set((objs[0]["detail"].get("filter") or {})) == {"carrying"} \
+                    and ((objs[0]["detail"]["filter"]["carrying"].get("detail") or {}).get("input")
+                         == self.key_inputs[self.keys[0]]):
+                # `take out the due date carrying the item reference` (Due Date Operation 9): the addressed record, found
+                # by its key of one part (unit `proof: generated checks for Due Date`)
+                take_out.add("*")
             elif verb == "take out" and len(objs) == 1 and objs[0]["shape"] == "lookup" and bound:
                 st = ((objs[0]["detail"] or {}).get("filter") or {}).get("state")
                 if st not in self.lx.members:
@@ -2937,6 +3081,94 @@ class Lowering:
         found = branches[-1][1]  # the members are every one the state holds, so the last is where no other is
         for c, b in reversed(branches[:-1]):
             found = if_else(c, b, found)
+        labels += [f"{a['label']} (answer: {act.answers[0]}, in every branch)" for a in self.groups[act.name]["answer"]]
+        labels.append(f"answer: {act.answers[0]} ({act.name}'s signature block)")
+        return prim("optionals.match", V(lk), absent, lam(addressed, V(self.rec_t), found))
+
+    def upsert_of(self, act: R.Action, g: dict) -> dict | None:
+        """`IF no due date EXISTS for the item reference THEN [Set] MUST record EXACTLY ONE due date carrying the item
+        reference AND the due day the call carries`, `IF a due date EXISTS for the item reference AND the due date's due
+        day DOES NOT EQUAL the due day the call carries THEN [Set] MUST replace the due date's due day with the due day
+        the call carries`, `IF a due date EXISTS for the item reference AND the due date's due day EQUALS the due day the
+        call carries THEN [Set] MUST NOT write` (Due Date Operation 5, 6, 7): a key of one field no host allocates, filled
+        by the input of its name; where no record carries it, one new record carrying the call's inputs; where one does, a
+        field that is no key compared with the input of its name, replaced where they differ and written nothing where
+        they are equal; one answer, every rule's. Answers {"absent": label, "replace": label, "same": label, "field":
+        phrase} or None (unit `proof: generated checks for Due Date`)."""
+        if self.lx.key_term or self.key or len(self.keys) != 1 or len(act.answers) != 1 or g["bind"] or g["stopped"] \
+                or len(g["effect"]) != 2 or len(g["frame"]) != 1:
+            return None
+        if any(self.resolved[a["label"]].get("cond") or self.answer_member(a["label"]) != act.answers[0]
+               for a in g["answer"]):
+            return None
+
+        def split(c: dict) -> tuple[bool, dict] | None:
+            # (a <record> EXISTS for the key AND <its field> (DOES NOT) EQUAL(S) the input of its name): (equal, field)
+            xs = c.get("and") or []
+            if len(xs) != 2 or self.key_input_exists(xs[0]) is not False or xs[1].get("cmp") not in ("Equals", "NotEquals"):
+                return None
+            ld, rd = xs[1]["left"].get("detail") or {}, xs[1]["right"].get("detail") or {}
+            if xs[1]["left"].get("shape") != "field" or ld.get("which") != "addressed" or ld.get("record") != self.lx.record \
+                    or ld.get("field") in self.keys or ld.get("field") not in self.lx.fields \
+                    or xs[1]["right"].get("shape") != "input" or rd.get("input") != ld["field"] or rd["input"] not in act.inputs:
+                return None
+            return xs[1]["cmp"] == "Equals", ld["field"]
+        out: dict = {}
+        for e in g["effect"]:
+            r = self.resolved[e["label"]]
+            sh = r["shapes"]
+            i = [x["shape"] for x in sh].index("effect")
+            verb, objs = sh[i]["detail"]["verb"], sh[i + 1:]
+            if self.key_input_exists(r.get("cond") or {}) is True and verb == "record" and objs \
+                    and objs[0]["shape"] == "lookup" and objs[0]["detail"].get("new") and len(objs) == 1 + len(self.lx.fields) \
+                    and {o["detail"].get("input") for o in objs[1:] if o["shape"] == "input"} == set(self.lx.fields) \
+                    and all(f in act.inputs for f in self.lx.fields):
+                out["absent"] = e["label"]
+            elif (sp := split(r.get("cond") or {})) and not sp[0] and verb == "replace" and len(objs) == 2 \
+                    and objs[0]["shape"] == "field" and objs[0]["detail"].get("field") == sp[1] \
+                    and objs[0]["detail"].get("which") == "addressed" \
+                    and objs[1]["shape"] == "input" and objs[1]["detail"].get("input") == sp[1]:
+                out["replace"], out["field"] = e["label"], sp[1]
+            else:
+                return None
+        fr = self.resolved[g["frame"][0]["label"]]
+        i = [x["shape"] for x in fr["shapes"]].index("effect")
+        d = fr["shapes"][i]["detail"]
+        sp = split(fr.get("cond") or {})
+        if not sp or not sp[0] or sp[1] != out.get("field") or d.get("verb") != "write" or d.get("modal") != "MustNot" \
+                or fr["shapes"][i + 1:] or "absent" not in out:
+            return None
+        out["same"] = g["frame"][0]["label"]
+        return out
+
+    def lower_upsert(self, act: R.Action, up: dict, env: dict, labels: list[str]) -> dict:
+        """The lowering upsert_of reads: the lookup by key; where it finds none, one new record carrying each input of a
+        field's name (Execution Contract Input 4: as the call carries it); where it finds one holding the call's value in
+        the field, no write; else the record with that field the call's, every other as it stands."""
+        out_t = f"{self.seam}.{camel(act.name)}Outcome"
+        addressed = lower_camel(self.lx.record)
+        lk = "lookup" + camel(self.lx.record)
+        env["lets"][lk] = self.lookup_by_key()
+        ans = {"literal": {"string": act.answers[0]}}
+
+        def outcome(writes: list[dict]) -> dict:
+            return right(record(out_t, [("answer", ans), ("writes", {"list": writes})]))
+        fld = up["field"]
+        new_name, changed = "new" + camel(self.lx.record), "changed" + camel(self.lx.record)
+        absent = let([(new_name, record(self.rec_t, [(lower_camel(pj), V(lower_camel(ph)))
+                                                     for ph, pj in self.lx.fields.items()]))],
+                     outcome([inject(self.write_t, "record", V(new_name))]))
+        labels.append(f"{up['absent']} (effect, record: where the lookup by key finds none, one new {self.lx.record} "
+                      f"carrying the {' and the '.join(self.lx.fields)} of the call)")
+        same = prim("equality.equal", project(self.rec_t, lower_camel(self.lx.fields[fld]), V(addressed)),
+                    V(lower_camel(fld)))
+        labels.append(f"{up['same']} (frame: where the {self.lx.record} holds the call's {fld}, the call writes nothing)")
+        cf = [(lower_camel(pj), V(lower_camel(fld)) if ph == fld else project(self.rec_t, lower_camel(pj), V(addressed)))
+              for ph, pj in self.lx.fields.items()]
+        labels.append(f"{up['replace']} (effect, replace: where the {self.lx.record} holds another {fld}, the call's, "
+                      "every other field as it stands)")
+        found = if_else(same, outcome([]),
+                        let([(changed, record(self.rec_t, cf))], outcome([inject(self.write_t, "record", V(changed))])))
         labels += [f"{a['label']} (answer: {act.answers[0]}, in every branch)" for a in self.groups[act.name]["answer"]]
         labels.append(f"answer: {act.answers[0]} ({act.name}'s signature block)")
         return prim("optionals.match", V(lk), absent, lam(addressed, V(self.rec_t), found))
@@ -4353,6 +4585,13 @@ class Lowering:
         fn_def = term_def(f"{self.svc}.{lower_camel(act.sig)}", params, result, body, doc)
         return types + self.outcome_type(act) + [fn_def], labels, []
 
+    def lower_answer_of(self, x: str, act: R.Action) -> bool:
+        """A member of the action's answer named in lower case (Due Date's `Member of: the read answer`, `Term value sets:
+        read answer — found | none`, of [Read]), on a page whose key is one field no host allocates (unit `proof: generated
+        checks for Due Date`)."""
+        return not self.key and len(self.keys) == 1 and not self.seam_keys \
+            and self.lx.members.get(x) == f"{act.name.lower()} answer" and act.name != act.name.lower()
+
     def own_none(self, act: R.Action) -> bool:
         """The second arm of `answers <record> | <member>` is a member of this action's answer: the lexicon gives a bare
         arm to the first action that names it (Assignment's `none`, Active For's and Read Assignment's both)."""
@@ -4731,7 +4970,7 @@ class Lowering:
         others (Profile's found: `the Read Profile answer and the Find By Email answer`)."""
         own = rf"(?:^|, | and )the {re.escape(act.name)} answer(?:,| and |$)"
         of = self.lx.members.get(member) or ""
-        if of in (f"the {act.name} answer", f"{act.name} answer") or re.search(own, of):
+        if of in (f"the {act.name} answer", f"{act.name} answer") or re.search(own, of) or self.lower_answer_of(member, act):
             return True
         # the member's own entry (the lexicon keeps one owner per member, so a shared one is read here)
         m = re.search(rf"^Member of:\s+(.*)\n(?:Role:.*\n)?Projection:\s+{re.escape(member)}$", self.text, re.M)
@@ -4812,12 +5051,21 @@ class Lowering:
         env: dict = {"lets": {}, "inputs": act.inputs}
         found_by = none_by = None
         malformed = None
+        before = None  # (Due Date Operation 15) a none rule on the call's inputs alone, tested before the lookup
+
+        def as_pred(x: dict) -> dict:
+            # `(no) due date EXISTS for the item reference` (Due Date Operation 13, 14): the lookup by the key of one
+            # part, read as the absence form's predicate reads it (unit `proof: generated checks for Due Date`)
+            if (neg := self.key_input_exists(x)) is None:
+                return ((x.get("pred") or {}).get("detail")) or {}
+            return {"predicate": "exists", "record": self.lx.record, "negated": neg,
+                    "where": {self.keys[0]: x["exists"][1]}}
         for a in g["answer"]:
             r = self.resolved[a["label"]]
             c, sh = r.get("cond") or {}, r["shapes"]
             last = sh[-1]
             arms = c.get("or") or [c]
-            preds = [((x.get("pred") or {}).get("detail")) or {} for x in arms]
+            preds = [as_pred(x) for x in arms]
             lk = [lookup_of(d) for d in preds]
             if last["shape"] == "member" and last["detail"].get("member") == found_m and len(arms) == 1 and lk[0] \
                     and not preds[0].get("negated"):
@@ -4828,6 +5076,15 @@ class Lowering:
                 found_by, carried_sh = lk[0], carried
                 labels.append(f"{a['label']} (answer: {found_m}, carrying {', '.join(phrases)}, where the lookup by the "
                               f"{lk[0][0]} finds the {self.lx.record})")
+            elif last["shape"] == "member" and last["detail"].get("member") == none_m and not last["detail"].get("carries") \
+                    and before is None and len(arms) > 1 and not any(lk) and "exists" not in json.dumps(c) \
+                    and not self.key and len(self.keys) == 1 and self.lower_answer_of(none_m, act):
+                # `IF the item reference is malformed OR the item reference EQUALS blank OR the item reference EXCEEDS
+                # the string cap THEN [Read] MUST answer none` (Due Date Operation 15, Execution Contract Query 5): a
+                # condition on the call's inputs alone, tested before the lookup
+                before = c
+                labels.append(f"{a['label']} (answer: {none_m}, where the call's value is malformed, blank or over the "
+                              "cap, before the lookup)")
             elif last["shape"] == "member" and last["detail"].get("member") == none_m and not last["detail"].get("carries"):
                 for d, l in zip(preds, lk):
                     if l and d.get("negated"):
@@ -4870,6 +5127,8 @@ class Lowering:
                    prim("optionals.match", V(lookup), none_out, lam(addressed, V(self.rec_t), found_out)))
         if malformed:
             body = if_else(self.cond(malformed, name, {"lets": {}, "inputs": act.inputs}), none_out, body)
+        if before:
+            body = if_else(self.cond(before, name, {"lets": {}, "inputs": act.inputs}), none_out, body)
         labels.append(f"answer: {act.answers[0]} | {none_m} ({act.name}'s signature block)")
         types = [type_def(found_t, annotated({"record": [{"name": lower_camel(p), "type": t}
                                                          for p, (_, t) in zip(projs, shown)]}, f"Term {found_m}")),
@@ -5903,6 +6162,9 @@ class Lowering:
         if '"fieldName": "instantKey"' in json.dumps(terms) and '"instantKey"' not in json.dumps(types[:n_rt]):
             self.instant_order = True
             types = self.runtime_types() + types[n_rt:]
+
+        if self.date_range:
+            terms.insert(0, self.date_range_def())
 
         def mod(name, deps, defs):
             return {"name": name,

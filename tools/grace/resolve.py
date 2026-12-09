@@ -1493,6 +1493,15 @@ def effect_object(v: str, o: list[str], lx: Lexicon, acts: list[Action]) -> list
             # (Term pair) (unit `proof: generated checks for Favorite`)
             return [Res("lookup", f"EXACTLY ONE {lx.record}", {"record": lx.record, "new": True, "quant": "one"})] \
                 + [Res("input", f, {"input": f}) for f in m.groups()]
+        if not lx.key_term and acts and (m := re.fullmatch(rf"EXACTLY ONE {re.escape(lx.record)} carrying the ([a-z ]+?) , "
+                                                       rf"the ([a-z ]+?) the call carries", phrase)) \
+                and m.group(1) in lx.keys and m.group(2) not in lx.keys and all(f in lx.fields for f in m.groups()) \
+                and all(f in a.inputs for f in m.groups() for a in acts):
+            # `record EXACTLY ONE due date carrying the item reference AND the due day the call carries` (Due Date
+            # Operation 5, its AND read as a comma): one new record carrying the call's two inputs, the first its key
+            # (Identity 1) (unit `proof: generated checks for Due Date`)
+            return [Res("lookup", f"EXACTLY ONE {lx.record}", {"record": lx.record, "new": True, "quant": "one"})] \
+                + [Res("input", f, {"input": f}) for f in m.groups()]
         admitted = [["per", "admitted", "call"]] + [["per", "admitted"] + a.name.lower().split() for a in acts]
         if core and core[0] in lx.identities and core[0] != lx.record and core[1:] in ([], *admitted):
             return [Res("lookup", parts[0], {"record": core[0], "new": True, "quant": q})]

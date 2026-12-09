@@ -418,6 +418,17 @@ FAVORITE_PLANTS = {
     "unmark-upsert-case-folded": ("Invariant 2.2", "Invariant 2.3"),          # folded, and the call's spelling written
 }
 TOGGLE_PLANTS_OF = {"favorite": FAVORITE_PLANTS}
+# added by `proof: generated checks for Due Date`, each named for the rule it breaks (Due Date has no buggy twin; the
+# same names as demos/todo/due-date/proof/checks/plants.py where QuickChick plants the same fault)
+DUE_DATE_PLANTS = {
+    "set-normalizes-reference": ("Identity 2",),                              # [Set] records the item reference folded
+    "set-compares-normalized": ("Identity 3",),                               # [Set] finds the due date folded
+    "set-rekeys": ("Invariant 2.1",),                                         # a move gives the due date a folded reference
+    "set-range-unchecked": ("Invariant 3.1",),                                # [Set] admits a day out of the date range
+    "set-records-anew": ("Invariant 1.1",),                                   # [Set] records a second due date for an item
+    "set-moves-to-no-day": ("State 1",),                                      # a move writes no due day
+}
+UPSERT_PLANTS_OF = {"due-date": DUE_DATE_PLANTS}
 BASE_FORMS = {"recycle-held-key": "reuse", "drop-guard": "share"}
 
 
@@ -745,6 +756,8 @@ class Printer:
     def build(self, plant: str | None, steps: int, scope: int) -> str:
         if tog := self.read_toggle():
             return self.build_toggle(plant, steps, scope, tog)
+        if ups := self.read_upsert():
+            return self.build_upsert(plant, steps, scope, ups)
         if run := self.read_run():
             return self.build_run(plant, steps, scope, run)
         if plant in RUN_PLANTS:
@@ -2645,6 +2658,8 @@ class Printer:
         """The plants this page takes, each with the label of the rule it breaks and the checks of that rule's form."""
         if self.read_toggle():
             return self.toggle_plants()
+        if self.read_upsert():
+            return self.upsert_plants()
         if self.read_run():
             return self.run_plants()
         if self.read_resolution():
@@ -5436,6 +5451,295 @@ class Printer:
         return out
 
 
+    # ---- a record set and moved, or taken out, by its key of one field (added by `proof: generated checks for Due Date`) --
+    def read_upsert(self):
+        """A page whose record is identified by one of its own fields (`The atom MUST identify a due date by the item
+        reference`), which no host allocates, and whose every writing action's effect is one of (Due Date Operation 5, 6,
+        9): `IF no <record> EXISTS for the <key> THEN [A] MUST record EXACTLY ONE <record> carrying the <key> AND the
+        <field> the call carries`; `IF a <record> EXISTS for the <key> AND the <record>'s <field> DOES NOT EQUAL the
+        <field> the call carries THEN [A] MUST replace the <record>'s <field> with the <field> the call carries`; `[A] MUST
+        take out the <record> carrying the <key>`. Answers (record, key, field, each writing action's effects by kind, the
+        refusal of a value not in a set of the page's: (input, bound, rule) or None), else None. No earlier page writes
+        so, so they print as before."""
+        idm = next((m for lab, t in self.rules.items() if lab.startswith("Identity")
+                    and (m := re.match(r"The atom MUST identify an? (.+?) by the (.+?)\.$", t))), None)
+        if not idm or "'s " in idm.group(2) or any(re.match(r"The host MUST allocate", t) for t in self.rules.values()):
+            return None
+        record, key = idm.groups()
+        if key not in self.field_owners():
+            return None
+
+        def exists(c: dict) -> bool | None:   # (no) <record> EXISTS for the <key>, the call's own; whether negated
+            ex = c.get("exists") or []
+            if len(ex) != 2 or ex[1].get("shape") != "input" or (ex[1].get("detail") or {}).get("input") != key:
+                return None
+            m = re.fullmatch(rf"(no|an?) {re.escape(record)}", ex[0].get("text", ""))
+            return (m.group(1) == "no") if m else None
+        field, acts = None, {}
+        for a, g in self.group.items():
+            if not isinstance(g, dict) or not g.get("effect"):
+                continue
+            br: dict[str, list[str]] = {}
+            for e in g["effect"]:
+                lab = e["label"] if isinstance(e, dict) else e
+                r = self.shapes.get(lab, {})
+                c = r.get("cond") or {}
+                sh = r.get("shapes") or []
+                i = next((k for k, x in enumerate(sh) if x["shape"] == "effect"), None)
+                if i is None:
+                    return None
+                verb, objs = sh[i]["detail"].get("verb"), sh[i + 1:]
+                xs = c.get("and") or []
+                if exists(c) is True and verb == "record" and objs and objs[0]["shape"] == "lookup" \
+                        and (objs[0].get("detail") or {}).get("new") and len(objs) == 3 \
+                        and [(o["shape"], (o.get("detail") or {}).get("input")) for o in objs[1:2]] == [("input", key)] \
+                        and objs[2]["shape"] == "input":
+                    f = objs[2]["detail"]["input"]
+                    if field not in (None, f):
+                        return None
+                    field = f
+                    br.setdefault("absent", []).append(lab)
+                elif len(xs) == 2 and exists(xs[0]) is False and xs[1].get("cmp") == "NotEquals" and verb == "replace" \
+                        and len(objs) == 2 and objs[0]["shape"] == "field" \
+                        and (objs[0].get("detail") or {}).get("which") == "addressed" \
+                        and objs[1]["shape"] == "input" and objs[1]["detail"].get("input") == objs[0]["detail"].get("field"):
+                    f = objs[0]["detail"]["field"]
+                    if field not in (None, f):
+                        return None
+                    field = f
+                    br.setdefault("replace", []).append(lab)
+                elif not c and verb == "take out" and len(objs) == 1 and objs[0]["shape"] == "lookup" \
+                        and set((objs[0].get("detail") or {}).get("filter") or {}) == {"carrying"} \
+                        and ((objs[0]["detail"]["filter"]["carrying"].get("detail") or {}).get("input") == key):
+                    br.setdefault("take", []).append(lab)
+                else:
+                    return None
+            acts[a] = br
+        if not acts or not field:
+            return None
+        # `IF the <field> ... IS NOT IN the <bound> THEN [A] MUST answer <refusal>` (Due Date Operation 3): the one
+        # refusal the model's values can carry, a set of them (Term date range: the due days that are dates of it)
+        within = None
+        for a in acts:
+            for g in self.group[a].get("guard", []):
+                lab = g["label"] if isinstance(g, dict) else g
+                c = self.shapes.get(lab, {}).get("cond") or {}
+                for arm in (c.get("or") or [c]):
+                    if arm.get("cmp") == "NotIn" and (arm.get("left") or {}).get("shape") == "input" \
+                            and arm["left"]["detail"].get("input") == field \
+                            and (arm.get("right") or {}).get("shape") == "constant" and arm["right"]["detail"].get("bound"):
+                        within = (field, arm["right"]["detail"]["bound"], lab)
+        return record, key, field, acts, within
+
+    def build_upsert(self, plant: str | None, steps: int, scope: int, ups) -> str:
+        """The time model of a record set, moved and taken out by its key of one field (Due Date: a due date by its item
+        reference, its due day set and moved by [Set], the due date taken out by [Clear]): the record by its Identity
+        rule, each field a value, the call each step made (its action and the values it carries), and where a refusal
+        reads a set of the page's (`the due day IS NOT IN the date range`, Operation 3), that set as the values of the
+        field it holds (a subset signature). One step per writing action, printed from its effects (upsert_of in
+        lower_actions.py reads them the same way):
+            where no held record carries the call's key (`IF no <record> EXISTS for the <key> THEN ... record`): one
+              recorded carrying the call's key and field;
+            where the held record carrying it holds another value of the field (`... DOES NOT EQUAL ... THEN ... replace
+              the <record>'s <field> with the <field> the call carries`): the call's, every other field kept; where it
+              holds the call's: nothing (the page's frame, Operation 7);
+            `take out the <record> carrying the <key>`: the held record carrying the call's key leaves the store; where
+              none does, nothing;
+            a call whose field is not in the set its refusal reads writes nothing (Operation 3).
+        Every other refusal is left out (reported): a blank, over-long or malformed value is no value of the model. The
+        reads write nothing and are no step; a step that is no action's call writes nothing (stutter).
+        The forms over time (beside build's carry every and share): field fixed, as carried and compared as carried
+        (build_toggle's), and held in (`The atom MUST NOT hold a <field> that IS NOT IN the <bound>`): in every state
+        every held record's field is in the set. Its plants (UPSERT_PLANTS_OF) are the page's own table, each named for
+        the rule it breaks."""
+        record, key, field, acts, within = ups
+        R, RS = sig(record), f"{sig(record)}s"
+        table = UPSERT_PLANTS_OF.get(self.page.stem, {})
+        if plant and plant not in table:
+            raise SystemExit(f"--plant {plant}: one of {', '.join(table)}")
+        forms = [
+            ("field fixed", rf"The atom MUST NOT change an? {re.escape(record)}'s (.+?)\.$"),                 # Invariant 2.1
+            ("as carried", r"The atom MUST NOT normalize an? ([\w ]+)\.$"),                                # Identity 2
+            ("compared as carried", r"The atom MUST compare two ([\w ]+?)s code point for code point\.$"),  # Identity 3
+            ("held in", r"The atom MUST NOT hold an? ([\w ]+?) that IS NOT IN the ([\w ]+?)\.$"),          # Invariant 3.1
+        ]
+        over_time = self.over_time(record, key, forms)
+        hits = [lab for lab in (table.get(plant) or ()) if any(lab == x[1] for x in over_time)]
+        if plant and not hits:
+            raise SystemExit(f"--plant {plant}: the page has none of the rules it breaks ({', '.join(table[plant])})")
+        planted = False
+        values = [key, field] + [f for f in self.field_owners() if f not in (key, field)]
+        Fd = {f: ident(f) for f in values}
+        allf = [Fd[f] for f in values]
+        AS = {a: f"{sig(a)}Step" for a in acts}
+        WS = sig(within[1]) if within else None
+        self.report["record"] = f"{record}, keyed by {key} (Identity 1); {field} set and moved by the call"
+        fold = plant in ("set-normalizes-reference", "set-compares-normalized", "set-rekeys")
+
+        L = [f"-- {self.page.stem.replace('-', '_')}_time.als: generated by tools/grace/alloy_time.py from {self.page}; do not edit.",
+             f"-- The {record} records over time, each found by its {key}, the call each step made, one step per action",
+             "-- that writes, and the page's rules over time as temporal assertions. Read the printer's docstring",
+             "-- (build_upsert) for each form."]
+        if plant:
+            L.append(f"-- PLANTED FAULT: {plant} (against {', '.join(hits)}); not the page.")
+        L += [f"module {self.page.stem.replace('-', '_')}_time", ""]
+        L += [f"sig {sig(f)} {{}}" for f in values]
+        if within:
+            L.append(f"sig {WS} in {sig(field)} {{}}   -- Term {within[1]}: the {field}s that are in it ({within[2]})")
+        L.append("abstract sig Act {}")
+        L.append(f"one sig {', '.join(AS.values())} extends Act {{}}")
+        L.append("one sig Call {   -- the call each step made: its action and the values it carries")
+        L.append("  var did: lone Act,")
+        L += [f"  var {Fd[f]}: lone {sig(f)}," for f in (key, field)]
+        L[-1] = L[-1].rstrip(",")
+        L.append("}")
+        if fold:
+            L.append(f"one sig Fold {{   -- PLANTED: a normalizer of the {key}, folding two spellings to one")
+            L.append(f"  {Fd[key]}: {sig(key)} -> one {sig(key)}")
+            L.append("}")
+        L += ["", f"-- the {record}s the store may hold (slots); which are held is {RS} below", f"sig {R} {{"]
+        L += [f"  var {Fd[f]}: lone {sig(f)}," for f in values]
+        L[-1] = L[-1].rstrip(",")
+        L += ["}", f"var sig {RS} in {R} {{}}                 -- the {record}s the store holds", "", f"fact init {{ no {RS} }}", ""]
+        L.append(f"pred keep[t: {R}] {{ " + " and ".join(f"t.{x}' = t.{x}" for x in allf) + " }")
+        L.append(f"pred unchanged {{ {RS}' = {RS} and all t: {R} | keep[t] }}")
+        L.append("pred stutter { no Call.did and unchanged }")
+        L.append("")
+        trans = ["stutter"]
+        same = f"p.{Fd[key]} = Call.{Fd[key]}"
+        folded = f"Fold.{Fd[key]}[p.{Fd[key]}] = Fold.{Fd[key]}[Call.{Fd[key]}]"
+        for a, br in acts.items():
+            fn = f"{ident(a)}_call"   # (`set` is Alloy's own word)
+            find = same
+            if plant == "set-compares-normalized" and "absent" in br:
+                find, planted = folded, True
+            carries = [f"some Call.{Fd[key]}"] + ([f"some Call.{Fd[field]}"] if "absent" in br or "replace" in br else [])
+            if "take" in br:
+                body = (f"pred {fn} {{\n  Call.did = {AS[a]} and " + " and ".join(carries)
+                        + f" and\n  ((no p: {RS} | {find}) implies unchanged\n"
+                        + f"   else (some p: {RS} | {find} and {RS}' = {RS} - p and (all t: {R} | keep[t])))\n}}")
+                self.report["steps"].append(f"{a}: the {record} the call's {key} addresses leaves the store "
+                                            f"({', '.join(br['take'])})")
+            else:
+                kv = f"Call.{Fd[key]}"
+                if plant == "set-normalizes-reference":
+                    kv, planted = f"Fold.{Fd[key]}[{kv}]", True
+                rec = [f"r.{Fd[key]}' = {kv}", f"r.{Fd[field]}' = Call.{Fd[field]}"] + \
+                      [f"no r.{Fd[f]}'" for f in values if f not in (key, field)]
+                absent_cond = f"no p: {RS} | {find}"
+                if plant == "set-records-anew":
+                    absent_cond, planted = "some Call.did", True
+                ch = [f"p.{Fd[field]}' = Call.{Fd[field]}"]
+                kept = [x for x in allf if x != Fd[field]]
+                if plant == "set-moves-to-no-day":
+                    ch, planted = [f"no p.{Fd[field]}'"], True
+                if plant == "set-rekeys":
+                    ch.append(f"p.{Fd[key]}' = Fold.{Fd[key]}[Call.{Fd[key]}]")
+                    kept.remove(Fd[key])
+                    planted = True
+                ch += [f"p.{x}' = p.{x}" for x in kept] + [f"{RS}' = {RS}", f"(all t: {R} - p | keep[t])"]
+                moved = f"(p.{Fd[field]} != Call.{Fd[field]} and\n          " + " and\n          ".join(ch) + ")"
+                inner = (f"(({absent_cond}) implies\n      (some r: {R} - {RS} |\n        " + " and\n        ".join(rec)
+                         + f" and\n        {RS}' = {RS} + r and (all t: {R} - r | keep[t]))\n"
+                         + f"   else (some p: {RS} | {find} and\n        ((p.{Fd[field]} = Call.{Fd[field]} and unchanged) or\n         "
+                         + moved + ")))")
+                if within and plant != "set-range-unchecked":
+                    inner = f"((Call.{Fd[field]} not in {WS}) implies unchanged\n   else {inner})"
+                elif within:
+                    planted = True
+                body = f"pred {fn} {{\n  Call.did = {AS[a]} and " + " and ".join(carries) + f" and\n  {inner}\n}}"
+                self.report["steps"].append(f"{a}: where no {record} carries the call's {key}, records one carrying the "
+                                            f"call's {key} and {field} ({', '.join(br.get('absent', []))})")
+                self.report["steps"].append(f"{a}: where the {record} carrying it holds another {field}, the call's "
+                                            f"({', '.join(br.get('replace', []))}); where it holds the call's, nothing")
+                if within:
+                    self.report["steps"].append(f"{a}: a call whose {field} is not in the {within[1]} writes nothing "
+                                                f"({within[2]})")
+            L.append(body)
+            trans.append(fn)
+            gl = [g["label"] if isinstance(g, dict) else g for g in self.group[a].get("guard", [])]
+            gl = [x for x in gl if not within or x != within[2]]
+            if gl:
+                self.report["guards left out"].append(f"{a}: {', '.join(gl)} (a blank, over-long or malformed value "
+                                                      "is no value of the model)")
+        L.append("")
+        L.append("fact transitions { always (" + "\n  or ".join(trans) + ") }")
+        L.append("")
+
+        # the rules over time
+        checks = []
+        for kind, lab, arg, t in over_time:
+            L.append(f"-- {lab}: {t}")
+            a = None
+            if kind == "carry every":
+                fs = [re.sub(r"^an? ", "", f) for f in self.words_list(arg)]
+                xs = [Fd.get(f) for f in fs]
+                if None in xs:
+                    L.pop(); self.report["unstated"].append(f"{lab}: a field the model does not carry"); continue
+                L.append(f"-- In every state, every {record} the store holds carries each of these fields.")
+                a = f"always all r: {RS} | " + " and ".join(f"some r.{x}" for x in xs)
+            elif kind == "share":
+                f = arg if isinstance(arg, str) else arg[-1]
+                if f not in Fd:
+                    L.pop(); self.report["unstated"].append(f"{lab}: {f} is no field the model carries"); continue
+                L.append(f"-- In every state, no two {record}s the store holds carry one {f}.")
+                a = f"always all a, b: {RS} | a != b implies a.{Fd[f]} != b.{Fd[f]}"
+            elif kind == "field fixed":
+                if arg not in Fd:
+                    L.pop(); self.report["unstated"].append(f"{lab}: {arg} is no field the model carries"); continue
+                L.append(f"-- A {record} the store holds in two states one after the other keeps its {arg}.")
+                a = f"always all r: {RS} & {RS}' | r.{Fd[arg]}' = r.{Fd[arg]}"
+            elif kind == "as carried":
+                if arg != key:
+                    L.pop(); self.report["unstated"].append(f"{lab}: {arg} is no field a call carries"); continue
+                L.append(f"-- A {record} that enters the store carries the call's {arg} as the call carries it.")
+                a = f"always all r: {RS}' - {RS} | r.{Fd[arg]}' = Call.{Fd[arg]}"
+            elif kind == "compared as carried":
+                if arg != key:
+                    L.pop(); self.report["unstated"].append(f"{lab}: {arg} is no field a call carries"); continue
+                L.append(f"-- Every {record} a step records or changes carries the call's {arg} itself, no other spelling "
+                         "of it.")
+                a = f"always all r: {RS}' | not (r in {RS} and keep[r]) implies r.{Fd[arg]}' = Call.{Fd[arg]}"
+            elif kind == "held in":
+                f, b = arg
+                if not within or (f, b) != within[:2]:
+                    L.pop(); self.report["unstated"].append(f"{lab}: {b} is no set the model carries"); continue
+                L.append(f"-- In every state, every {record} the store holds carries a {f} in the {b}.")
+                a = f"always all r: {RS} | r.{Fd[f]} in {WS}"
+            if a is None:
+                L.pop(); self.report["unstated"].append(f"{lab}: no form"); continue
+            L.append(f"assert {sig(lab)} {{ {a} }}")
+            checks.append(sig(lab))
+            self.report["stated"].append(f"{lab}: {t}")
+            L.append("")
+        bound_ = f"for {scope} but 5 Int, {steps} steps"
+        for c in checks:
+            L.append(f"check {c} {bound_}")
+        L.append(f"run SomeMovedThenTakenOut {{ eventually (some r: {RS} & {RS}' | r.{Fd[field]}' != r.{Fd[field]} and "
+                 f"eventually r not in {RS}) }} {bound_}")
+        self.report["checks"] = checks
+        if plant and not planted:
+            raise SystemExit(f"--plant {plant}: no step of this page takes it")
+        return "\n".join(L) + "\n"
+
+    def upsert_plants(self) -> list[tuple[str, str, list[str]]]:
+        """The plants a page of build_upsert takes (UPSERT_PLANTS_OF), each with the label of the first rule it breaks
+        and the checks of the rules it breaks that the page's model states."""
+        out = []
+        for p, labs in UPSERT_PLANTS_OF.get(self.page.stem, {}).items():
+            saved = json.dumps(self.report)
+            try:
+                self.build(p, 8, 4)
+                stated = [x.split(":")[0] for x in self.report["stated"]]
+            except SystemExit:
+                continue
+            finally:
+                self.report = json.loads(saved)
+            hit = [lab for lab in labs if lab in stated]
+            if hit:
+                out.append((p, hit[0], [sig(x) for x in hit]))
+        return out
+
 def main(argv: list[str]) -> int:
     if len(argv) < 2 or argv[1] in ("-h", "--help"):
         print(__doc__)
@@ -5452,7 +5756,7 @@ def main(argv: list[str]) -> int:
         lifes = list(dict.fromkeys(list(LIFE_PLANTS) + [x for t in LIFE_PLANTS_OF.values() for x in t]))
         pages = [x for t in list(PLANTS_OF.values()) + list(CHAIN_PLANTS_OF.values()) + list(TERMINAL_PLANTS_OF.values())
                  + list(HANDOFF_PLANTS_OF.values()) + list(RESOLUTION_PLANTS_OF.values())
-                 + list(TOGGLE_PLANTS_OF.values()) for x in t]
+                 + list(TOGGLE_PLANTS_OF.values()) + list(UPSERT_PLANTS_OF.values()) for x in t]
         if plant not in PLANTS and plant not in RUN_PLANTS and plant not in lifes and plant not in pages:
             raise SystemExit(f"--plant: one of {', '.join(list(PLANTS) + list(RUN_PLANTS) + lifes + pages)}")
     if "--steps" in argv:

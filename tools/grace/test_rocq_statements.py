@@ -39,7 +39,10 @@ on the record it would find left out there, an answer one of two arms and one ON
 the key, a list of the action's own member with its fields, its empty lists and its order by two fields, and two records
 that share no key; and, by unit `tooling: the printer reads Favorite's Operation 26 to 28`, an answer IF a record of a
 member EXISTS for the key, owing the key's invariant, and a member list's MUST NOT answer of a member or of another
-input).
+input); and Due Date, the fourteenth (unit `proof: generated checks for Due Date`: a key of one field no host allocates,
+its absence and its found record, a record carrying the call's key and field under the absence, a take out of the record
+carrying the key, a found answer stated where the answer before the lookup does not hold, and the date range the
+generated membership reads, as a refusal and as what every record carries).
 
     python3 tools/grace/test_rocq_statements.py
 """
@@ -1043,6 +1046,56 @@ def main() -> int:
            fp_.module(fans, RS.ANSWER) == (fproof / "favorite_answer_statements.v").read_text(),
            fp_.module(fnots, RS.FRAME) == (fproof / "favorite_frame_statements.v").read_text(),
            fmod == (fproof / "favorite_invariant_statements.v").read_text()) == (True,) * 5, "differs")
+
+    # Due Date, the fourteenth (unit `proof: generated checks for Due Date`): the key of one field (Identity 1), its
+    # absence (Operation 5, 10, 14) and its found record (6, 7, 13), [Set]'s record of the call's key and due day under
+    # the absence (5), [Clear]'s take out of the record carrying the key (9), [Read]'s found answer where Operation 15 does
+    # not hold (13), and the date range read by the generated membership (Operation 3, Invariant 3.1)
+    dpage = ROOT / "library" / "atoms" / "due-date.idd"
+    dproof = ROOT / "demos" / "todo" / "due-date" / "proof"
+    dp_ = RS.Printer(dpage, pretest(dpage), dproof / "printed")
+    dst, dun = dp_.run()
+    deff, deff_un = dp_.run_effects()
+    dans, dans_un = dp_.run_form(dp_.answers, dp_.answer_statement)
+    dnots, dnots_un = dp_.run_form(dp_.nots, dp_.frame_statement)
+    dinv = RS.Invariants(dp_)
+    dkept, dkept_un = dinv.run({n for s in dans for n in s.owed})
+    dtext = {s.name: s.text for s in dst + deff + dans + dnots}
+    check("Due Date: 4 refusals, 3 effects, 6 answers, 3 frames, 4 invariants kept, Invariant 2.1 alone unstated",
+          (len(dst), len(deff), len(dans), len(dnots), len(dkept)) == (4, 3, 6, 3, 4)
+          and not dun + deff_un + dans_un + dnots_un and [u["label"] for u in dkept_un] == ["Invariant 2.1"],
+          f"{(len(dst), len(deff), len(dans), len(dnots), len(dkept))} {dkept_un}")
+    nodue = ("(exists o : grace.due_date.DueDate, In o (grace.due_date_seam.read_dueDates reads) /\\ "
+             "grace.due_date.dueDate_itemReference o = itemReference)")
+    check("Due Date: [Set] where no due date carries the item reference records one of the call's two values",
+          f"~ {nodue} ->" in dtext["operation_5"]
+          and "grace.due_date.dueDate_itemReference w = itemReference /\\ grace.due_date.dueDate_dueDay w = dueDay)."
+              in dtext["operation_5"], dtext["operation_5"])
+    check("Due Date: [Clear] takes out the due date it addresses, where one carries the item reference",
+          f"    {nodue} ->" in dtext["operation_9"]
+          and "In (grace.due_date_seam.Write_TakeOut dueDate) (grace.due_date_seam.clearOutcome_writes out)."
+              in dtext["operation_9"] and f"~ {nodue} ->" in dtext["operation_10"], dtext["operation_9"])
+    check("Due Date: [Read] answers found, the addressed due date's due day, where Operation 15 does not hold",
+          "(* not Operation 15:" in dtext["operation_13"]
+          and "grace.due_date_seam.runtime_isMalformed rt itemReference = false ->" in dtext["operation_13"]
+          and "grace.due_date.dueDate_itemReference dueDate = itemReference ->" in dtext["operation_13"]
+          and "(grace.due_date_seam.ReadAnswer_Found (grace.due_date_seam.Build_ReadFound (grace.due_date.dueDate_dueDay "
+              "dueDate)))." in dtext["operation_13"], dtext["operation_13"])
+    inr = "grace.due_date_service.inDateRange (grace.due_date_seam.runtime_readDate rt dueDay)"
+    check("Due Date: the date range by the generated membership of the due day the runtime reads, refused and kept",
+          f"(grace.due_date_seam.runtime_isBlank rt dueDay = true \\/ {inr} = false) ->" in dtext["operation_3"]
+          and f"    {inr} = true ->" in dtext["operation_6"], dtext["operation_3"])
+    dmod = dinv.module(dkept)
+    check("Due Date: Invariant 3.1, every due date's due day in the date range, kept by [Set] and [Clear]",
+          "-> grace.due_date_service.inDateRange (grace.due_date_seam.runtime_readDate rt (grace.due_date.dueDate_dueDay "
+          "t)) = true." in dmod and "Definition invariant_3_1_kept_by_set" in dmod
+          and "Definition invariant_3_1_kept_by_clear" in dmod, dmod[:800])
+    check("Due Date: the proof folder's five modules print again",
+          (dp_.module(dst) == (dproof / "due_date_statements.v").read_text(),
+           dp_.module(deff, RS.EFFECT) == (dproof / "due_date_effect_statements.v").read_text(),
+           dp_.module(dans, RS.ANSWER) == (dproof / "due_date_answer_statements.v").read_text(),
+           dp_.module(dnots, RS.FRAME) == (dproof / "due_date_frame_statements.v").read_text(),
+           dmod == (dproof / "due_date_invariant_statements.v").read_text()) == (True,) * 5, "differs")
 
     print(f"{len(problems)} problem(s)")
     for p in problems:

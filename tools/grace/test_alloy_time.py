@@ -35,6 +35,10 @@ the status's values, and a plant, from Invitation's own table, for each of the t
 It reads Favorite's page (unit `proof: generated checks for Favorite`), whose favorite a person marks and lets go by the
 pair the call names, and states its eleven rules over time with [Mark] and [Unmark] as steps, the first marked instant
 read off one clock, and a plant, from Favorite's own table, for each of the eight twins the time model can carry.
+It reads Due Date's page (unit `proof: generated checks for Due Date`), whose due date [Set] records or moves and [Clear]
+takes out by the item reference the call carries, and states its six rules over time with [Set] and [Clear] as steps, the
+date range a set of the due days a call may carry, and a plant, from Due Date's own table, for each of six faults (Due
+Date has no twin).
 Running the models is Alloy's
 (demos/todo/task/proof/alloy-time/REPORT.md; for List and Event Log, run-alloy-time.sh in each one's
 demos/todo/<atom>/proof/checks, and each unit's commit);
@@ -838,6 +842,60 @@ class FavoriteTimeModel(unittest.TestCase):
             AT.Printer(FAVORITE).build("token-folded", 6, 3)
         with self.assertRaises(SystemExit):
             AT.Printer(INVITATION).build("unmark-removes", 6, 3)
+
+
+DUE_DATE = ROOT / "library/atoms/due-date.idd"
+
+
+class DueDateTimeModel(unittest.TestCase):
+    """Added by `proof: generated checks for Due Date`: build_upsert, a record set, moved and taken out by its key of one
+    field, the refusal of a value outside a set of the page's a step's own condition, and a plant table of the page's
+    own."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.p = AT.Printer(DUE_DATE)
+        cls.model = cls.p.build(None, 6, 3)
+        cls.against = plants_of(DUE_DATE)
+        cls.plants = {plant: AT.Printer(DUE_DATE).build(plant, 6, 3) for plant in cls.against}
+
+    def test_states_every_rule_over_time_it_has_a_form_for(self):
+        stated = [s.split(":")[0] for s in self.p.report["stated"]]
+        self.assertEqual(stated, ["Identity 2", "Identity 3", "State 1", "Invariant 1.1", "Invariant 2.1", "Invariant 3.1"])
+        self.assertEqual(self.p.report["unstated"], [])
+        self.assertEqual(self.p.report["guards left out"], ["Set: Operation 1, Operation 2, Operation 4 (a blank, "
+                                                            "over-long or malformed value is no value of the model)"])
+
+    def test_the_steps(self):
+        self.assertIn("sig DateRange in DueDay {}", self.model)
+        self.assertIn("((Call.due_day not in DateRange) implies unchanged", self.model)
+        self.assertIn("((no p: DueDates | p.item_reference = Call.item_reference) implies\n      (some r: DueDate - "
+                      "DueDates |\n        r.item_reference' = Call.item_reference and\n        r.due_day' = Call.due_day "
+                      "and", self.model)
+        self.assertIn("((p.due_day = Call.due_day and unchanged) or\n         (p.due_day != Call.due_day and\n"
+                      "          p.due_day' = Call.due_day and\n          p.item_reference' = p.item_reference and",
+                      self.model)
+        self.assertIn("DueDates' = DueDates - p and (all t: DueDate | keep[t])", self.model)
+        self.assertIn("assert Invariant31 { always all r: DueDates | r.due_day in DateRange }", self.model)
+        self.assertIn("pred set_call {", self.model)
+        self.assertNotIn("pred read", self.model)
+        self.assertNotIn("Clock", self.model)
+
+    def test_each_plant_breaks_its_rule(self):
+        self.assertEqual(len(self.against), 6)
+        for plant, rule in self.against.items():
+            m = self.plants[plant]
+            self.assertIn(f"PLANTED FAULT: {plant} (against {rule}", m)
+            self.assertNotEqual(m.split("\n", 5)[5], self.model.split("\n", 4)[4], plant)
+        self.assertIn("r.item_reference' = Fold.item_reference[Call.item_reference]", self.plants["set-normalizes-reference"])
+        self.assertNotIn("not in DateRange", self.plants["set-range-unchecked"])
+        self.assertIn("no p.due_day'", self.plants["set-moves-to-no-day"])
+
+    def test_the_plant_table_is_the_pages_own(self):
+        with self.assertRaises(SystemExit):
+            AT.Printer(DUE_DATE).build("unmark-removes", 6, 3)
+        with self.assertRaises(SystemExit):
+            AT.Printer(FAVORITE).build("set-rekeys", 6, 3)
 
 
 if __name__ == "__main__":

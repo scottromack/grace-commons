@@ -631,6 +631,16 @@ class Printer:
                 t = f"{self.rt('in' + camel(rd['bound']))} rt {self.value(left, env)}"
                 pos, neg = f"{t} = true", f"{t} = false"
                 return (pos, neg) if op == "In" else (neg, pos)
+            if op in ("In", "NotIn") and right["shape"] == "constant" and rd.get("bound") \
+                    and f"{self.svc}.in{camel(rd['bound'])}" in self.pr.names \
+                    and f"{self.seam}.runtime_readDate" in self.pr.names \
+                    and re.match(r"the calendar dates from \d{4}-\d{2}-\d{2} through \d{4}-\d{2}-\d{2}\.?$", rd.get("term", "")):
+                # `the due day IS NOT IN the date range` (Due Date Operation 3; Term date range: `the calendar dates from
+                # 0001-01-01 through 9999-12-31`): the generated membership of the year, month and day the runtime reads
+                # from the value, as lower_actions.py reads it (date_range_def; unit `proof: generated checks for Due Date`)
+                t = f"{self.svc}.in{camel(rd['bound'])} ({self.rt('readDate')} rt {self.value(left, env)})"
+                pos, neg = f"{t} = true", f"{t} = false"
+                return (pos, neg) if op == "In" else (neg, pos)
             if op in ("In", "NotIn") and right["shape"] == "derived" and rd.get("range"):
                 # `IS NOT IN the whole numbers from the first place to the last` (Ordering Operation 4): both ends are
                 # Terms of the run (Ordering 1), read as lower_actions.py reads them (run_value)
@@ -776,6 +786,13 @@ class Printer:
                 pos = self.matches(d, env)
                 return (f"~ ({pos})", pos) if d.get("negated") else (pos, f"~ ({pos})")
             raise Unstated(f"no statement form for the predicate {p.get('text')!r}")
+        if self.key_one_absent(c):
+            # `no due date EXISTS for the item reference` (unit `proof: generated checks for Due Date`)
+            if not self.has_kp(self.key, env):
+                raise Unstated(f"the printed function takes no parameter {self.kp(self.key)}")
+            o = "o"
+            pos = f"(exists {o} : {self.rec_t}, In {o} ({self.records()}) /\\ {self.fld(self.key, o)} = {self.kp(self.key)})"
+            return f"~ {pos}", pos
         if (kx := self.key_parts_exists(c)):
             # (unit `proof: generated checks for Favorite`)
             o = "o"
@@ -1281,6 +1298,24 @@ class Printer:
                 and set(rd.get("filter") or {}) == {"state"} and self.lx.members.get(rd["filter"]["state"]) == self.lx.state:
             return False, rd["filter"]["state"]
         return None
+
+    def key_one_exists(self, c: dict) -> bool | None:
+        """`(no) due date EXISTS for the item reference` (Due Date Operation 5, 6, 7, 10, 13, 14): a record the read holds
+        carrying the call's key, a key of one field no host allocates (Identity 1) and no Term pair names, as
+        lower_actions.py's key_input_exists reads it. Answers whether it is negated, or None (unit `proof: generated
+        checks for Due Date`)."""
+        ex = c.get("exists") or []
+        if not (not self.lx.key_term and self.lx.keys == [self.key] and f"{self.lx.record} id" not in self.lx.fields
+                and not self.seam_key and len(ex) == 2 and (ex[0].get("detail") or {}).get("term") == self.lx.record
+                and ex[1].get("shape") == "input" and (ex[1].get("detail") or {}).get("input") == self.key
+                and not (ex[1].get("detail") or {}).get("in")):
+            return None
+        m = re.fullmatch(rf"(no|an?) {re.escape(self.lx.record)}", ex[0].get("text", ""))
+        return (m.group(1) == "no") if m else None
+
+    def key_one_absent(self, c: dict) -> bool:
+        """`no due date EXISTS for the item reference` (Due Date Operation 5, 10, 14): key_one_exists, negated."""
+        return self.key_one_exists(c) is True
 
     def optional(self, phrase: str) -> bool:
         """A field the printed record holds as an option."""
@@ -2334,7 +2369,7 @@ class Printer:
         env: dict = {"params": set(names), "types": dict(params)}
         out_t = self.pr.need(f"{self.seam}.{camel(act.name)}Outcome")
         ws = f"{self.pr.need(f'{self.seam}.{lower_camel(act.name)}Outcome_writes')} out"
-        if er["cond"] and (self.key_parts_exists(er["cond"]) or (None,))[0]:
+        if er["cond"] and ((self.key_parts_exists(er["cond"]) or (None,))[0] or self.key_one_absent(er["cond"])):
             # `IF no favorite EXISTS for the pair THEN [Mark] MUST ...` (Favorite Operation 3 to 5): the branch where the
             # lookup by key finds none, so no frame on the record it would find speaks (unit `proof: generated checks
             # for Favorite`)
@@ -2354,7 +2389,8 @@ class Printer:
             # generated checks for Assignment`)
             pass
         elif er["cond"]:
-            if "exists" in er["cond"] and not self.state_exists(er["cond"]) and not self.key_parts_exists(er["cond"]):
+            if "exists" in er["cond"] and not self.state_exists(er["cond"]) and not self.key_parts_exists(er["cond"]) \
+                    and not self.key_one_absent(er["cond"]):
                 raise Unstated("an EXISTS condition on an effect")
             for k, c in enumerate(self.conjuncts(er["cond"])):
                 own.append((f"{er['label']}: {self.cond_text(er)}" if k == 0 else "", self.clause(c, env)[0]))
@@ -2562,11 +2598,14 @@ class Printer:
                          every(" /\\ ".join(f"{self.fld(f, w)} = {p_}" for f, p_ in fs))]
                 what = f"the call writes exactly one {self.lx.record}, carrying the {sd['term']} it is given"
                 base = None
-            elif self.lx.key_term and objs[0]["shape"] == "lookup" and (objs[0].get("detail") or {}).get("new") \
+            elif (self.lx.key_term or self.key_one_absent(er["cond"] or {})) and objs[0]["shape"] == "lookup" \
+                    and (objs[0].get("detail") or {}).get("new") \
                     and len(objs) > 2 and all(o["shape"] == "input" and (o.get("detail") or {}).get("input") in self.lx.fields
                                               for o in objs[1:]):
                 # `record EXACTLY ONE favorite carrying the person reference AND the item reference of the call` (Favorite
-                # Operation 3): one record, carrying each input in the field of its name (unit `proof: generated checks
+                # Operation 3; Due Date Operation 5, `... the item reference AND the due day the call carries`, under its
+                # absence form, unit `proof: generated checks for Due Date`): one record, carrying each input in the
+                # field of its name (unit `proof: generated checks
                 # for Favorite`)
                 fs = [o["detail"]["input"] for o in objs[1:]]
                 concl = [f"{self.count('record', ws)} = 1",
@@ -2638,6 +2677,14 @@ class Printer:
                 for k in self.lx.keys:
                     if not self.has_kp(k, env):
                         raise Unstated(f"a take out of the {self.lx.record}, where the call carries no {k}")
+                env["reads_addressed"] = True
+                concl = [f"In {self.taken(to, self.addressed)} ({ws})"]
+                what = f"the call takes the {self.lx.record} it addresses out"
+            elif objs[0]["shape"] == "lookup" and set(filt) == {"carrying"} and not lk.get("quant") \
+                    and lk.get("record") == self.lx.record and self.lx.keys == [self.key] \
+                    and (filt["carrying"].get("detail") or {}).get("input") == self.key and self.has_kp(self.key, env):
+                # `[Clear] MUST take out the due date carrying the item reference` (Due Date Operation 9): the record the
+                # call addresses, by its key of one field (unit `proof: generated checks for Due Date`)
                 env["reads_addressed"] = True
                 concl = [f"In {self.taken(to, self.addressed)} ({ws})"]
                 what = f"the call takes the {self.lx.record} it addresses out"
@@ -2816,6 +2863,24 @@ class Printer:
                 hyps += [(f"not {other['label']}: {self.cond_text(other)}" if k == 0 else "", self.clause(c, env)[1])
                          for k, c in enumerate(self.or_arms(other["cond"], env))]
             hyps.append((f"{er['label']}: {self.cond_text(er)}", self.clause(c0, env)[0]))
+        elif c0 and self.key_one_exists(c0) is False:
+            # `IF a due date EXISTS for the item reference THEN [Read] MUST answer found, ...` (Due Date Operation 13): the
+            # record the call addresses, bound by the lookup by key; stated where the answer rules of the other member
+            # under a condition on the inputs alone (Operation 15) do not hold, as lower_actions.py tests them before
+            # the lookup (unit `proof: generated checks for Due Date`)
+            if not bound:
+                hyps += [(f"{er['label']}: {self.cond_text(er)}; " + hyps_w, h) if i == 0 else (hyps_w, h)
+                         for i, (hyps_w, h) in enumerate(self.bind())]
+                bound = True
+            mem0 = (objs0[-1].get("detail") or {}).get("member")
+            for other in self.answers:
+                o1 = other["shapes"][-1]
+                if other is er or act.name not in [a.name for a in other["acts"]] or not other["cond"] \
+                        or "or" not in other["cond"] or "exists" in json.dumps(other["cond"]) \
+                        or o1.get("shape") != "member" or (o1.get("detail") or {}).get("member") == mem0:
+                    continue
+                hyps += [(f"not {other['label']}: {self.cond_text(other)}" if k == 0 else "", self.clause(c, env)[1])
+                         for k, c in enumerate(self.or_arms(other["cond"], env))]
         elif c0 and self.absence(c0, env):
             hyps.append((f"{er['label']}: {self.cond_text(er)}",
                          f"Forall (fun r : {self.rec_t} => {self.key_ne('r')}) ({self.records()})"))
@@ -4157,6 +4222,12 @@ class Invariants:
         v = "x" if opt else f"({acc})"
         if (m := re.fullmatch(r"that IS IN the ([\w ]+)", what)) and f"{pr.seam}.runtime_in{camel(m.group(1))}" in pr.pr.names:
             concl = f"{pr.rt('in' + camel(m.group(1)))} rt {v} = true"
+        elif (m := re.fullmatch(r"that IS IN the ([\w ]+)", what)) and f"{pr.svc}.in{camel(m.group(1))}" in pr.pr.names \
+                and f"{pr.seam}.runtime_readDate" in pr.pr.names and not opt:
+            # `The atom MUST NOT hold a due day that IS NOT IN the date range` (Due Date Invariant 3.1, read here as
+            # `EVERY due date MUST carry a due day that IS IN the date range`): the generated membership of the year,
+            # month and day the runtime reads from it (unit `proof: generated checks for Due Date`)
+            concl = f"{pr.svc}.in{camel(m.group(1))} ({pr.rt('readDate')} rt {v}) = true"
         elif (m := re.fullmatch(r"that DOES NOT EXCEED the ([\w ]+)", what)) and m.group(1) in pr.lx.terms \
                 and f"{pr.seam}.runtime_{lower_camel(m.group(1))}" in pr.pr.names \
                 and re.search(r"\blength\b", pr.lx.terms[m.group(1)]):
@@ -4323,6 +4394,11 @@ class Invariants:
         if m := re.fullmatch(rf"(?:IF an? {rec} carries an? ([\w ]+?) THEN the {rec}|EVERY {rec}) MUST carry an? ([\w ]+?) "
                              r"(that .+|with .+)\.", text):
             return self.carries(lab, text, m.group(1), m.group(2), m.group(3))
+        if (m := re.fullmatch(r"The atom MUST NOT hold an? ([\w ]+?) that IS NOT IN the ([\w ]+)\.", text)) \
+                and m.group(1) in lx.fields and f"{pr.svc}.in{camel(m.group(2))}" in pr.pr.names:
+            # `The atom MUST NOT hold a due day that IS NOT IN the date range` (Due Date Invariant 3.1): EVERY record
+            # carries one that IS IN it (unit `proof: generated checks for Due Date`)
+            return self.carries(lab, text, None, m.group(1), f"that IS IN the {m.group(2)}")
         # added by `proof: generated checks for Credential`: what EVERY record in one state carries (Invariant 9.1 to
         # 9.3), and what the record its field names carries (Invariant 7.1, 7.2). Held for now to a page that has the
         # host supply id material naming no record (Credential's Capability requirement 34): without it the first would
