@@ -474,7 +474,7 @@ The bonds this atom needs, of a bond kind [Bonds](../bonds.md) states; which ato
 
 Term need key: key actor id; pairs comments.
 
-Term need key: key opaque; pairs comments.
+Term need key: key item; pairs comments.
 
 No on end is needed: a comment names its target by reference only, [List] answers the reference as recorded, and an app that wants an ended item's comments gone calls [Retract] for each.
 

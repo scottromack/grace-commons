@@ -413,7 +413,7 @@ The bonds this atom needs, of a bond kind [Bonds](../bonds.md) states; which ato
 
 Term need key: key actor id; pairs reactions.
 
-Term need key: key opaque; pairs reactions.
+Term need key: key item; pairs reactions.
 
 No on end is needed: a reaction names its item by reference only, [Look Up] and [Count] answer the reference as recorded, and an app that wants an ended item's reactions gone calls [Withdraw] for each person it knows to have reacted (the atom lists none, Non-goal 10).
 

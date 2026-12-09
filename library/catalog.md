@@ -44,11 +44,11 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 **[Category](./atoms/category.idd)** (808 lines). Category lets a business arrange named categories as a tree — Gardening, and under it Soil and Seeds — and file each item in one home category.
 
-- Mints category id. Needs key opaque. Offers key category id.
+- Mints category id. Needs key item. Offers key category id.
 
 **[Comment](./atoms/comment.idd)** (646 lines). Comment lets people answer an item in their own words — a post, a product, a photo — and answer each other, so the comments on an item form a tree of replies.
 
-- Mints comment id. Needs key actor id; key opaque. Offers key comment id.
+- Mints comment id. Needs key actor id; key item. Offers key comment id.
 
 **[Communication](./atoms/communication.idd)** (795 lines). Communication keeps the history of exchanges between a business and people outside the business: a phone call, an email, a meeting, a message, a letter or a visit.
 
@@ -180,7 +180,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 **[Reaction](./atoms/reaction.idd)** (559 lines). Reaction lets a person answer an item with one word from a short list the business offers: "Like" on a post, "Thanks" on an answer, or a small set such as Like, Love and Angry.
 
-- Needs key actor id; key opaque.
+- Needs key actor id; key item.
 
 **[Recurrence](./atoms/recurrence.idd)** (870 lines). Recurrence says which dates a repeating series falls on.
 
@@ -220,7 +220,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 **[Tag](./atoms/tag.idd)** (531 lines). Tag lets a business keep a flat list of named tags — clay, cover-crops, beginners — and put several on one item, so the item is found through any of them.
 
-- Needs key opaque.
+- Needs key item.
 
 **[Tamper Evidence](./atoms/tamper-evidence.idd)** (753 lines). Tamper Evidence answers one question: has this set of records changed since it was sealed?
 

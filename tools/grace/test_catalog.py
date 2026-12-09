@@ -49,11 +49,16 @@ class Catalog(unittest.TestCase):
         self.assertIn('  b1_task -->|"list id"| b1_list', lines)
         # an opaque key need (Ordering's) meets every key offer, so it is drawn as no arrow, and said once
         self.assertFalse(any(ln.startswith("  b1_ordering ") and '"opaque"' in ln for ln in lines))
-        # unit `atoms: held references are key needs, the batch`: the sentence names every atom that holds one
+        # unit `atoms: held references are key needs, the batch`: the sentence names every atom that holds one;
+        # since unit `atom: Category, Comment, Reaction and Tag key their held reference on item` only Ordering's
+        # second need does, and the four are drawn as arrows to the item offers
         said = [ln for ln in lines if "a key need typed opaque, which any atom that offers a key meets" in ln]
         self.assertEqual(len(said), 1)
+        self.assertIn("Ordering", said[0])
         for name in ("Category", "Comment", "Reaction", "Tag"):
-            self.assertIn(name, said[0])
+            self.assertNotIn(name, said[0])
+        for slug in ("category", "comment", "reaction", "tag"):
+            self.assertTrue(any(f"_{slug} -->|\"item\"|" in ln for ln in lines), slug)
         # unit `vocabulary: every reference gets a kind — item and party` (Scott 2026-12-08 10:16 AM Central): Due
         # Date, Favorite and Ordering key their item need on the kind item and Notification on party, so each is
         # drawn as an arrow to the atoms whose id is of that kind and none is said among the opaque needs
