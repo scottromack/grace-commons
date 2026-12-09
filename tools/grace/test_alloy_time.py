@@ -44,6 +44,12 @@ Destruction] records once by the destroyed pattern and destroyed id and nothing 
 twenty-four rules over time with [Record Destruction] as the one step, the destruction instant read off one clock, the
 recognized kinds a set of the authority kinds, the inputs a call supplies beside its six and the database's refusal of a
 write, and a plant, from Deletion Record's own table, for each of the seventeen twins the time model can carry.
+It reads Shared Todo's app page (unit `proof: generated checks for Shared Todo's own rules`), which alloy_time.py hands
+to alloy_app.py: the app as joined, the records its actions write in List, Task, Permissions and Assignment keyed as the
+derived bonds join them, one step per action that writes a joined record or is gated on a list, the gate, the key checks
+in the refusal order, delete list's cascade from the atoms' on end lines, and the app's rules over time; a plant for each
+of the nine hand-written twins of the superseded composition, each breaking the line it names; and no atom page goes
+there, so every atom's model prints as before.
 Running the models is Alloy's
 (demos/todo/task/proof/alloy-time/REPORT.md; for List and Event Log, run-alloy-time.sh in each one's
 demos/todo/<atom>/proof/checks, and each unit's commit);
@@ -958,6 +964,76 @@ class DeletionRecordTimeModel(unittest.TestCase):
             AT.Printer(DELETION_RECORD).build("set-rekeys", 6, 3)
         with self.assertRaises(SystemExit):
             AT.Printer(DUE_DATE).build("purge-tombstone", 6, 3)
+
+
+SHARED_TODO = ROOT / "library/apps/shared-todo/index.md"
+
+
+class SharedTodoAppTimeModel(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import alloy_app as AA
+        cls.AA = AA
+        cls.p = AA.AppPrinter(SHARED_TODO)
+        cls.model = cls.p.build(None, 6, 3)
+        cls.plants = {name: AA.AppPrinter(SHARED_TODO).build(name, 6, 3) for name in AA.APP_PLANTS}
+
+    def test_an_app_page_goes_to_the_app_printer_and_an_atom_page_does_not(self):
+        self.assertTrue(self.AA.is_app(SHARED_TODO))
+        self.assertFalse(self.AA.is_app(PAGE))
+
+    def test_the_joined_records_are_keyed_by_the_derived_bonds(self):
+        self.assertEqual(self.p.report["joined"], ["Permissions", "List", "Task", "Assignment"])
+        self.assertIn("Assignment's key need of task id that pairs assignments <- Task's key offer of task id",
+                      self.p.report["keys"])
+        self.assertIn("Task's key need of list id that pairs tasks <- List's key offer of list id", self.p.report["keys"])
+        self.assertEqual(self.p.on_end, {"List": ("Task", "Delete List Tasks"),
+                                         "Task": ("Assignment", "Recall For Task")})
+        for k, found in self.p.report["writes from"].items():
+            self.assertNotIn("not found", found, k)
+
+    def test_the_gate_and_the_checks_run_in_the_refusal_order(self):
+        self.assertIn("(not holds[c, l, Author]) => refuse[Denied] else (not holds[c, nl, Author]) => refuse[Denied] "
+                      "else (nl = l) => refuse[Refused] else (not onList[t, l]) => refuse[NotKnown] else (t in S.done) "
+                      "=> refuse[NotKnown] else (nl not in S.lists) => refuse[NotKnown] else", self.model)
+        self.assertIn("(not holds[c, l, Author]) => refuse[Denied] else (not onList[t, l]) => refuse[NotKnown] else "
+                      "(t in S.done) => refuse[NotKnown] else (not holds[x, l, Member]) => refuse[Denied] else "
+                      "(no a: S.activeA | a.atask = t) => refuse[NotKnown] else", self.model)
+        self.assertIn("(not holds[c, l, Member]) => refuse[Denied] else (not onList[t, l]) => refuse[NotKnown] else "
+                      "(t in S.done) => refuse[NotKnown] else (some a: S.activeA | a.atask = t) => refuse[Refused]",
+                      self.model)
+
+    def test_delete_list_cascades_by_the_atoms_on_end_calls(self):
+        self.assertIn("S.tasks' = S.tasks - S.tlist.(l)", self.model)
+        self.assertIn("S.activeA' = S.activeA - { a: S.activeA | a.atask in S.tlist.(l) }", self.model)
+
+    def test_the_rules_over_time(self):
+        for a in ("A_App_permission_1", "A_App_permission_2", "A_App_permission_37", "A_App_permission_41",
+                  "A_App_answer_33", "A_App_check_7", "A_App_check_5", "A_App_check_22", "A_App_check_23",
+                  "A_App_check_1_key", "A_Key_3_assignment", "A_Key_3_task", "A_Frame_grants", "A_Grant_taken_back",
+                  "A_App_check_2", "A_Glue_claim", "A_App_check_42", "A_App_check_47", "A_App_check_24"):
+            self.assertIn(f"assert {a} ", self.model)
+            self.assertIn(f"check {a} for 3 but 6 Grant, 4 Assignment, 1..6 steps", self.model)
+        self.assertIn("App permission 42: the scope `keeper` of an agent", self.p.report["gates left out"][0])
+
+    def test_each_plant_breaks_its_line(self):
+        self.assertEqual(len(self.plants), 9)
+        for name, m in self.plants.items():
+            self.assertIn(f"PLANTED FAULT `{name}`", m)
+            self.assertNotEqual(m.split("\n", 2)[2], self.model.split("\n", 1)[1], name)
+        self.assertIn("a: S.asg | k in S.tasks", self.plants["answer-from-history"])
+        self.assertIn("(not holds[c, l, Member]) => refuse[Denied] else (not onList[t, l]) => refuse[NotKnown] else "
+                      "(t in S.done) => refuse[NotKnown] else (not holds[x, l, Member])", self.plants["wrong-scope"])
+        self.assertNotIn("(not holds[c, nl, Author])", self.plants["finer-unchecked"])
+        self.assertIn("(not onList[t, l]) => refuse[NotKnown] else (not holds[c, l, Author]) => refuse[Denied]",
+                      self.plants["read-before-gate"])
+        self.assertNotIn("a.atask in S.tlist.(l) }", self.plants["delete-no-recall"])
+        self.assertEqual(self.plants["delete-no-recall"].split("\n", 2)[2],
+                         self.plants["tla-delete-no-recall"].split("\n", 2)[2])
+
+    def test_an_atom_page_prints_as_before(self):
+        with self.assertRaises(SystemExit):
+            AT.main(["x", str(PAGE), "--plant", "wrong-scope"])
 
 
 if __name__ == "__main__":

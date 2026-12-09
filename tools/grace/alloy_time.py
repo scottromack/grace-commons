@@ -6149,6 +6149,8 @@ def main(argv: list[str]) -> int:
     out = None
     plant = None
     steps, scope = 8, 4
+    if "apps" in page.parts:
+        return app_main(argv, page)
     as_json = "--json" in argv
     if "--out" in argv:
         out = Path(argv[argv.index("--out") + 1])
@@ -6176,6 +6178,30 @@ def main(argv: list[str]) -> int:
     else:
         sys.stdout.write(model)
     if as_json:
+        print(json.dumps(p.report, indent=2), file=sys.stderr)
+    return 0
+
+
+def app_main(argv: list[str], page: Path) -> int:
+    """An app page: the app as joined, printed by alloy_app.py (unit `proof: generated checks for Shared Todo's own
+    rules`); the same options as an atom page's."""
+    import alloy_app
+    plant = argv[argv.index("--plant") + 1] if "--plant" in argv else None
+    if plant and plant not in alloy_app.APP_PLANTS:
+        raise SystemExit(f"--plant: one of {', '.join(alloy_app.APP_PLANTS)}")
+    steps = int(argv[argv.index("--steps") + 1]) if "--steps" in argv else 6
+    scope = int(argv[argv.index("--scope") + 1]) if "--scope" in argv else 3
+    p = alloy_app.AppPrinter(page if page.is_absolute() else ROOT / page)
+    if "--plants" in argv:
+        for name, lab, checks in p.plants():
+            print(f"{name}\t{lab}\t{' '.join(checks)}")
+        return 0
+    model = p.build(plant, steps, scope)
+    if "--out" in argv:
+        Path(argv[argv.index("--out") + 1]).write_text(model)
+    else:
+        sys.stdout.write(model)
+    if "--json" in argv:
         print(json.dumps(p.report, indent=2), file=sys.stderr)
     return 0
 

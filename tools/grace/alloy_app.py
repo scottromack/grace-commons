@@ -1,0 +1,699 @@
+#!/usr/bin/env python3
+"""The time-model printer for an app page, the app as joined (unit `proof: generated checks for Shared Todo's own rules`):
+an Alloy 6 model of the records the app's actions write in its atoms, keyed as the bonds join them, one step per action
+of the Actions table, and the app's own rules over time as temporal assertions. alloy_time.py hands an app page
+(a page under library/apps/) here; an atom page never comes here, so no atom's model changes.
+
+    python3 tools/grace/alloy_time.py library/apps/shared-todo/index.md [--out <file.als>] [--plant <fault>]
+                                      [--steps N] [--scope N] [--json] [--plants]
+
+What it reads, from the page and its atoms alone:
+- the Actions table, as resolve.py's run_app hands it (each row's atom calls, in the row's order, and its inputs);
+- the gate: the resolved `App permission` gate rules (the standing and the list the call carries), and the forms
+  `The app MUST gate <actions> on the scope `<standing>` of the [new] list the call carries`, which resolve.py stops on
+  (App permission 37, App permission 41); a scope of an agent (`keeper`, `is-agent`) is reported, not modeled;
+- the key checks, in the refusal order (Term refusal order): the resolved confirm and refuse-where forms (App check 1
+  and 7, 3 and 8, 5, 17 and 18), and the forms resolve.py stops on: `<action> MUST answer `denied` where Permissions'
+  Permitted of the new assignee on the scope `member` of the list ... does not answer permitted` (App check 22),
+  `... MUST answer `not-known` where Assignment's Active For of the task id the call carries answers none` (App
+  check 23), `... MUST answer `not-known` where List's Read List of the new list id ... answers none` (App check 28),
+  `IF the new list id the call carries EQUALS the list id the call carries THEN move to list MUST answer
+  invalid-request` (App answer 27), and the two calls a check makes (App check 42, App check 47);
+- the joined records: the atoms the gate and the key checks read (Permissions, List, Task, Assignment), each record
+  keyed as its atom's key need is served (derive_bonds.py's exact bonds: Task's list id need by List's offer,
+  Assignment's task id need by Task's), and the on end calls of those needs (`Term need key: ...; on end <Action>`,
+  Bonds Key 3), so delete list's cascade is the atoms' own;
+- each call's writes, from its atom's effect sentences, each form checked against the atom page before it is printed:
+  `record EXACTLY ONE <record>` with `stand the <record> in <member>` and `give the <record> the <field> the call
+  carries`; `stamp <x> instant` and `replace the <x> instant with blank` (Task's removal); `stand the <record> in
+  <member>` (done, pending, recalled, transferred, revoked); `take EVERY <record> carrying the <key> out of the
+  <records>` (Delete List Tasks); `take out the <record>` (Delete List). A sentence not found leaves that call's
+  writes out, and the report names it.
+
+What it leaves out, each reported: the records no stated rule reads (Ordering's two instances, Due Date, Favorite,
+Invitation, Profile, Credential, Session, Notification, Event Log, Deletion Record, Calendar Time); the actions whose
+rows write only those (each still a step where it is gated, writing nothing the model holds); time (Term one week: a
+done task is shown at every step); a description and a note (Task's description policy: an add always records).
+
+The rules over time it states (each named for its page line): the gate (App permission 1, 2, 37, 41: a call that
+is not refused `denied` was made by a caller holding the scope before the step); App answer 33 (a caller without the
+scope is answered `denied`, ahead of every check, the refusal order); the key checks' refusals (App check 7, 8, 5,
+22, 23, 18, 28; App answer 27); the joined key (Bonds Key 24 by App check 1: an assignment enters naming a task the
+list shows; Bonds Key 3: no active assignment names a task id Task no longer carries, and no task a list id List no
+longer carries); the frames of the Actions table (Execution Contract Atom interface 1: a step changes an atom's
+records only where its row calls one of the atom's writing actions, its on end calls included), and the page's `A
+grant is taken back only by <actions>`; App check 2 and the glue line claim (whom an assignment a reassign or a claim
+records names); App check 42 and App check 47 (the claims a move to list and a remove agent recall); App check 24
+(read list answers as a task's active assignment the one Assignment's Active For answers).
+
+`--plant <fault>` prints the model with one planted fault, named for the hand-written twin of the superseded
+composition (library/compositions/models/shared-todo-buggy-<name>.als, shared-todo-buggy.tla) whose fault it is, on
+the app's action that now carries the composition's wiring; `--plants` lists them with the checks each runs.
+"""
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent.parent
+sys.path.insert(0, str(HERE))
+import derive_bonds as DB  # noqa: E402
+
+# Each plant: (its twin, the page line the fault breaks, the checks it runs)
+APP_PLANTS = {
+    "answer-from-history": ("shared-todo-buggy-answer-from-history.als", "App check 24",
+                            ["A_App_check_24"]),
+    "assign-unchecked": ("shared-todo-buggy-assign-unchecked.als", "App check 1",
+                         ["A_App_check_1_key", "A_Key_3_assignment", "A_App_check_7"]),
+    "delete-no-recall": ("shared-todo-buggy-delete-no-recall.als", "Bonds Key 3",
+                         ["A_Key_3_assignment"]),
+    "delete-revokes": ("shared-todo-buggy-delete-revokes.als", "Actions table, delete task",
+                       ["A_Frame_grants", "A_Grant_taken_back"]),
+    "finer-unchecked": ("shared-todo-buggy-finer-unchecked.als", "App permission 37",
+                        ["A_App_permission_37", "A_App_answer_33"]),
+    "read-before-gate": ("shared-todo-buggy-read-before-gate.als", "App answer 33",
+                         ["A_App_answer_33"]),
+    "unassigned-for-unknown": ("shared-todo-buggy-unassigned-for-unknown.als", "App check 7",
+                               ["A_App_check_7"]),
+    "wrong-scope": ("shared-todo-buggy-wrong-scope.als", "App permission 1",
+                    ["A_App_permission_1", "A_App_answer_33"]),
+    "tla-delete-no-recall": ("shared-todo-buggy.tla", "Bonds Key 3",
+                             ["A_Key_3_assignment"]),
+}
+
+# The atom calls whose writes the model holds: (atom, action) -> the effect sentence forms it needs on the atom page.
+# Each is a regex over the atom's rule lines; every one must be found, or the call's writes are left out.
+WRITES = {
+    ("List", "Make List"): [r"\[Make List\] MUST give the list the list id the host allocated for the call\."],
+    ("List", "Delete List"): [r"\[Delete List\] MUST take out the list\."],
+    ("Task", "Add"): [r"\[Add\] MUST record EXACTLY ONE task per successful call", r"\[Add\] MUST stand the task in pending\.",
+                      r"\[Add\] MUST give the task the list id the call carries\."],
+    ("Task", "Delete"): [r"\[Delete\] MUST stamp removal instant from the injected now\."],
+    ("Task", "Restore"): [r"\[Restore\] MUST replace the removal instant with blank\."],
+    ("Task", "Complete"): [r"\[Complete\] MUST stand the task in done\."],
+    ("Task", "Reopen"): [r"\[Reopen\] MUST stand the task in pending\."],
+    ("Task", "Move"): [r"\[Move\] MUST give the task the list id the call carries\."],
+    ("Task", "Delete List Tasks"): [r"\[Delete List Tasks\] MUST take EVERY task carrying the list id out of the tasks"],
+    ("Assignment", "Assign"): [r"\[Assign\] MUST record EXACTLY ONE assignment per successful call\.",
+                               r"\[Assign\] MUST stand the assignment in active\."],
+    ("Assignment", "Recall For Task"): [r"IF an active assignment EXISTS for the task reference THEN \[Recall For Task\] "
+                                        r"MUST stand the assignment in recalled\."],
+    ("Assignment", "Reassign"): [r"\[Reassign\] MUST stand the old assignment in transferred\.",
+                                 r"\[Reassign\] MUST record EXACTLY ONE active assignment for the old assignment's task "
+                                 r"reference\."],
+    ("Assignment", "Recall"): [r"\[Recall\] MUST stand the assignment in recalled"],
+    ("Permissions", "Grant"): [r"IF no active grant matches the pair THEN \[Grant\] MUST record EXACTLY ONE grant per "
+                               r"successful call, the grant carrying the pair\.",
+                               r"IF no active grant matches the pair THEN \[Grant\] MUST stand the grant in active\."],
+    ("Permissions", "Revoke"): [r"\[Revoke\] MUST stand the grant in revoked"],
+}
+# An atom's own refusal the model holds, a guard of the form `IF an active <record> EXISTS for the <input> THEN [A]
+# MUST answer <refusal>` (Assignment Operation 6).
+GUARDS = {("Assignment", "Assign"): r"IF an active assignment EXISTS for the task reference THEN \[Assign\] MUST answer "
+                                    r"already-assigned\."}
+READS = {("Permissions", "Permitted"), ("Permissions", "Read"), ("Assignment", "Active For"), ("Assignment", "History For"),
+         ("Task", "Read"), ("Task", "Read Task"), ("List", "Read List")}
+JOINED = ("Permissions", "List", "Task", "Assignment")
+RELS = ["lists", "minted", "tasks", "tminted", "tlist", "done", "removed", "grants", "activeG", "asg", "activeA"]
+OF_ATOM = {"List": ["lists", "minted"], "Task": ["tasks", "tminted", "tlist", "done", "removed"],
+           "Permissions": ["grants", "activeG"], "Assignment": ["asg", "activeA"]}
+
+
+def ident(name: str) -> str:
+    return "A_" + re.sub(r"\W+", "_", name).strip("_")
+
+
+def lab(label: str) -> str:
+    return "A_" + re.sub(r"\W+", "_", label).strip("_")
+
+
+class AppPrinter:
+    def __init__(self, page: Path):
+        self.page = page
+        self.text = page.read_text(encoding="utf-8")
+        p = subprocess.run([sys.executable, str(HERE / "resolve.py"), str(page), "--json"], capture_output=True,
+                           text=True, check=True, cwd=ROOT)
+        self.app = json.loads(p.stdout)
+        self.rules = {}
+        for line in self.text.splitlines():
+            m = re.match(r"^((?:App permission|App check|App answer|Bond instance) \d+): (.*)$", line)
+            if m:
+                self.rules[m.group(1)] = m.group(2)
+        self.resolved = {r["label"]: r for r in self.app["rules"]}
+        self.atoms = {n: path for n, path in (DB.atom_list(page) or [])}
+        self.atom_rules = {}
+        for a in JOINED:
+            t = self.atoms[a].read_text(encoding="utf-8") if a in self.atoms else ""
+            self.atom_rules[a] = t
+        self.report = {"page": str(page.relative_to(ROOT) if page.is_absolute() else page), "joined": [],
+                       "keys": [], "on end": [], "steps": {}, "calls left out": {}, "writes from": {},
+                       "stated": [], "unstated": [], "gates left out": [], "checks": [], "plants": {}}
+        self._read()
+
+    # ---- what the page and its atoms say ----------------------------------------------------------------------
+    def _atom_has(self, atom: str, pattern: str) -> str | None:
+        for line in self.atom_rules.get(atom, "").splitlines():
+            m = re.match(r"^\s*([A-Z][\w -]*? \d+[a-z]?): (.*)$", line)
+            if m and re.search(pattern, m.group(2)):
+                return m.group(1)
+        return None
+
+    def _read(self):
+        rep = self.report
+        missing = [a for a in JOINED if a not in self.atoms]
+        if missing:
+            raise SystemExit(f"alloy_app: the page lists no {', '.join(missing)}: no joined model to print")
+        rep["joined"] = list(JOINED)
+        # the keys, as the derived bonds serve each joined atom's key need
+        bonds = DB.as_json(DB.derive(self.page))
+        need_lines = {}
+        for a in JOINED:
+            for line in self.atom_rules[a].splitlines():
+                m = re.match(r"^Term need key: key (.+?); pairs (\w+)(?:; on end ([\w ]+?))?\.?$", line.strip())
+                if m:
+                    need_lines[(a, m.group(1))] = (m.group(2), m.group(3))
+        self.on_end = {}
+        for n in bonds["needs"]:
+            m = re.match(r"^(.+?)'s? key need of (.+?) that pairs (\w+)$", n["need"])
+            if not m or n["sort"] != "exact" or m.group(1) not in JOINED:
+                continue
+            offer = re.match(r"^(.+?)'s? key offer of (.+)$", n["offers"][0])
+            if offer.group(1) not in JOINED:
+                continue
+            rep["keys"].append(f"{n['need']} <- {n['offers'][0]}")
+            _, end = need_lines.get((m.group(1), m.group(2)), (None, None))
+            if end:
+                self.on_end[offer.group(1)] = (m.group(1), end)
+                rep["on end"].append(f"{offer.group(1)} ends a {m.group(2)}: {m.group(1)}'s {end} (Bonds Key 3)")
+        # the writes each call's atom page states
+        self.writes_ok = {}
+        for (atom, action), pats in WRITES.items():
+            found = [self._atom_has(atom, p) for p in pats]
+            self.writes_ok[(atom, action)] = all(found)
+            rep["writes from"][f"{atom}'s {action}"] = [f"{atom} {f}" if f else "not found" for f in found]
+        self.guards_ok = {k: self._atom_has(k[0], p) for k, p in GUARDS.items()}
+        # the gate
+        self.gate = {}
+        for a in self.app["actions"]:
+            self.gate[a] = []
+        for labl, r in self.resolved.items():
+            if r.get("verdict") == "resolved" and r.get("form") == "gate":
+                for a in r["actions"]:
+                    self.gate[a].append((labl, r["standing"], "onL"))
+        for labl, t in self.rules.items():
+            m = re.match(r"^The app MUST gate (.+?) on the scope `(\w[\w-]*)` of the (new list|list|agent) the call "
+                         r"carries", t)
+            if not m or self.resolved.get(labl, {}).get("verdict") == "resolved":
+                continue
+            acts = [x.strip() for x in re.split(r", | and ", m.group(1))]
+            if m.group(3) == "agent":
+                rep["gates left out"].append(f"{labl}: the scope `{m.group(2)}` of an agent (a scope over an actor id; "
+                                             f"the model's grants are on lists)")
+                continue
+            for a in acts:
+                if a in self.gate:
+                    self.gate[a].append((labl, m.group(2), "newL" if m.group(3) == "new list" else "onL"))
+        # the checks
+        self.checks = {a: [] for a in self.app["actions"]}
+
+        def acts_of(labl):
+            r = self.resolved.get(labl, {})
+            if r.get("verdict") == "resolved":
+                return r["actions"]
+            m = re.match(r"^(.+?) MUST ", self.rules.get(labl, ""))
+            return [x.strip() for x in re.split(r", | and ", m.group(1))] if m else []
+        forms = [
+            ("App check 7", "shown", "NotKnown", r"MUST answer `not-known` where Task's Read of the list id the call "
+                                                 r"carries with a window of one week does not answer the task id"),
+            ("App check 8", "list", "NotKnown", r"MUST answer `not-known` where List's Read List of the list id the "
+                                                r"call carries answers none"),
+            ("App check 18", "restorable", "NotKnown", r"MUST answer `not-known` where Task's Read Task of the task id "
+                                                       r"the call carries does not answer the list id the call carries"),
+            ("App check 5", "pending", "NotKnown", r"MUST answer `not-known` where the task App check 1's read answers "
+                                                   r"is a done task"),
+            ("App check 22", "assignee member", "Denied", r"MUST answer `denied` where Permissions' Permitted of the new "
+                                                          r"assignee on the scope `member` of the list the call carries "
+                                                          r"does not answer permitted"),
+            ("App check 23", "active", "NotKnown", r"MUST answer `not-known` where Assignment's Active For of the task id "
+                                                   r"the call carries answers none"),
+            ("App check 28", "new list", "NotKnown", r"MUST answer `not-known` where List's Read List of the new list id "
+                                                     r"the call carries answers none"),
+        ]
+        found = {}
+        for labl, kind, ans, pat in forms:
+            t = self.rules.get(labl, "")
+            if re.search(pat, t):
+                for a in acts_of(labl):
+                    if a in self.checks:
+                        found.setdefault(a, []).append((labl, kind, ans))
+                rep["checks"].append(labl)
+            else:
+                rep["unstated"].append(f"{labl}: no form for its words")
+        # App answer 27: decided on the call's inputs alone, after the gate and ahead of every check
+        if re.search(r"^IF the new list id the call carries EQUALS the list id the call carries THEN move to list MUST "
+                     r"answer invalid-request", self.rules.get("App answer 27", "")):
+            found.setdefault("move to list", []).insert(0, ("App answer 27", "distinct", "Refused"))
+            rep["checks"].append("App answer 27")
+        # each action's checks in the order its row names them (the refusal order): the inputs' refusal first
+        for a, cs in found.items():
+            row = self._row(a)
+            def at(c):
+                if c[0] == "App answer 27":
+                    return -1
+                base = {"App check 7": "App check 1", "App check 8": "App check 3", "App check 18": "App check 17",
+                        "App check 22": "App check 2", "App check 28": "App check 27"}.get(c[0], c[0])
+                i = row.find(base + ",") if row.find(base + ",") >= 0 else row.find(base + ")")
+                if i < 0:
+                    i = row.find(base)
+                return i if i >= 0 else 10 ** 6
+            self.checks[a] = sorted(cs, key=at)
+        self.recall_checks = {}
+        if re.search(r"^move to list MUST call Assignment's Recall For Task of the task id the call carries where the task "
+                     r"has an active assignee AND Permissions' Permitted of the task's active assignee on the scope "
+                     r"`member` of the new list does not answer permitted", self.rules.get("App check 42", "")):
+            self.recall_checks["move to list"] = "App check 42"
+        if re.search(r"^remove agent MUST call Assignment's Recall of EVERY active assignment whose assignee is the agent "
+                     r"the call carries AND whose task Task's Read Task answers with the list id the call carries AND "
+                     r"with no completion instant", self.rules.get("App check 47", "")):
+            self.recall_checks["remove agent"] = "App check 47"
+        m = re.search(r"A grant is taken back only by (.+?);", self.text)
+        self.taken_back = []
+        if m:
+            for a in self.app["actions"]:
+                if re.search(rf"\b{re.escape(a)}\b", m.group(1)):
+                    self.taken_back.append(a)
+        self.offered = re.search(r"the scope `(\w+)` of the list \(`<list id>:\w+`\) as its offered scope",
+                                 self._row("invite"))
+
+    def _row(self, action: str) -> str:
+        for line in self.text.splitlines():
+            if line.startswith(f"| {action} |"):
+                return line
+        return ""
+
+    # ---- the steps -----------------------------------------------------------------------------------------
+    def step_of(self, a: str, plant: str | None):
+        """(params, body lines) of the step of action a, or None with why."""
+        calls = self.app["actions"][a]["calls"]
+        row = self._row(a)
+        pairs = []
+        for c in calls:
+            m = re.match(r"^(.+?)'s? (.+)$", c)
+            pairs.append((m.group(1), m.group(2)))
+        written = [(x, y) for x, y in pairs if (x, y) in WRITES]
+        left = [f"{x}'s {y}" for x, y in pairs if x not in JOINED and (x, y) not in READS]
+        if left:
+            self.report["calls left out"][a] = sorted(set(left))
+        gate = self.gate.get(a, [])
+        checks = self.checks.get(a, [])
+        if not written and not gate and not checks and a not in ("read list",):
+            return None, "writes no joined record and is gated on no list"
+        for w in written:
+            if not self.writes_ok.get(w):
+                self.report["unstated"].append(f"{a}: {w[0]}'s {w[1]} writes left out (its atom's sentence not found)")
+        ins = [i["name"] for i in self.app["actions"][a]["inputs"]]
+        P = {"c": "Actor"}
+        if "list id" in ins:
+            P["l"] = "ListId"
+        if "task id" in ins:
+            P["t"] = "TaskId"
+        if "new list id" in ins:
+            P["nl"] = "ListId"
+        if "new assignee" in ins or "agent" in ins:
+            P["x"] = "Actor"
+        upd: dict[str, str] = {}
+        pre: list[str] = []
+        extra: dict[str, str] = {}
+        ok = "Ok"
+        on_l = "l" if "l" in P else "none"
+
+        def w(atom, action):
+            return (atom, action) in written and self.writes_ok.get((atom, action))
+        # the writes, call by call, in the row's order
+        if w("List", "Make List"):
+            P["nl0"] = "ListId"
+            pre.append("nl0 not in S.minted")
+            upd["lists"] = "S.lists + nl0"
+            upd["minted"] = "S.minted + nl0"
+            on_l = "nl0"
+            grants = re.findall(r"Permissions' Grant of `(\w+)` on the new list to the caller", row)
+            gs = []
+            for i, st in enumerate(grants):
+                P[f"g{i}"] = "Grant"
+                gs.append(f"g{i}")
+                pre.append(f"g{i} not in S.grants and g{i}.subject = c and g{i}.glist = nl0 and g{i}.standing = "
+                           f"{st.capitalize()}")
+            if len(gs) == 2:
+                pre.append("g0 != g1")
+            if gs:
+                upd["grants"] = "S.grants + " + " + ".join(gs)
+                upd["activeG"] = "S.activeG + " + " + ".join(gs)
+        if w("List", "Delete List"):
+            upd["lists"] = "S.lists - l"
+            self._cascade("l", upd, plant)
+        if w("Task", "Add"):
+            P["nt"] = "TaskId"
+            pre.append("nt not in S.tminted")
+            upd["tasks"] = "S.tasks + nt"
+            upd["tminted"] = "S.tminted + nt"
+            upd["tlist"] = "S.tlist + nt -> l"
+        if w("Task", "Delete"):
+            upd["removed"] = "S.removed + t"
+            if plant == "delete-revokes":
+                # the twin's fault: delete task also calls Permissions' Revoke of a grant (the caller's on the list)
+                upd["activeG"] = "S.activeG - { g: S.activeG | g.subject = c and g.glist = l }"
+        if w("Task", "Restore"):
+            upd["removed"] = "S.removed - t"
+        if w("Task", "Complete"):
+            upd["done"] = "S.done + t"
+        if w("Task", "Reopen"):
+            upd["done"] = "S.done - t"
+        if w("Task", "Move"):
+            upd["tlist"] = "S.tlist ++ t -> nl"
+            if a in self.recall_checks:
+                upd["activeA"] = ("S.activeA - { a: S.activeA | a.atask = t and not holds[a.assignee, nl, Member] }")
+        if w("Assignment", "Assign"):
+            P["na"] = "Assignment"
+            pre.append("na not in S.asg and na.atask = t and na.assignee = c")
+            upd["asg"] = "S.asg + na"
+            upd["activeA"] = "S.activeA + na"
+            if self.guards_ok.get(("Assignment", "Assign")):
+                extra["guard"] = "some a: S.activeA | a.atask = t"
+        if w("Assignment", "Recall For Task"):
+            upd["activeA"] = "S.activeA - { a: S.activeA | a.atask = t }"
+        if w("Assignment", "Reassign"):
+            P["na"] = "Assignment"
+            pre.append("na not in S.asg and na.atask = t and na.assignee = x")
+            upd["asg"] = "S.asg + na"
+            upd["activeA"] = "(S.activeA - { a: S.activeA | a.atask = t }) + na"
+        st = None
+        if w("Permissions", "Grant") and a not in ("make list",):
+            if a in ("accept", "accept and sign up"):
+                # the follow-up on accept grants the offered scope Accept answers; Invitation's records are left out,
+                # so the scope is that of any list the store holds, the standing the one invite offers
+                st = self.offered.group(1) if self.offered else None
+                if not st:
+                    return None, "the offered scope's standing is not named in invite's row"
+                P["l"] = "ListId"
+                pre.append("l in S.lists")
+                subj = "c"
+                on_l = "l"
+            else:
+                gm = re.search(r"Permissions' Grant of the scope `(\w[\w-]*)` of the (list|new agent)", row)
+                if not gm or gm.group(2) != "list":
+                    self.report["unstated"].append(f"{a}: Permissions' Grant of a scope of an agent (`keeper`, "
+                                                   f"`is-agent`), no list scope: its grants are left out")
+                    gm = None
+                st = gm.group(1) if gm else None
+                subj = "x"
+        if w("Permissions", "Grant") and a not in ("make list",) and st:
+            P["g0"] = "Grant"
+            stc = st.capitalize()
+            pre.append(f"(holds[{subj}, l, {stc}] or (g0 not in S.grants and g0.subject = {subj} and g0.glist = l and "
+                       f"g0.standing = {stc}))")
+            upd["grants"] = f"(holds[{subj}, l, {stc}] => S.grants else S.grants + g0)"
+            upd["activeG"] = f"(holds[{subj}, l, {stc}] => S.activeG else S.activeG + g0)"
+        if a == "remove agent" and w("Permissions", "Revoke"):
+            upd["activeG"] = "S.activeG - { g: S.activeG | g.subject = x and g.glist = l and g.standing = Member }"
+            if w("Assignment", "Recall"):
+                upd["activeA"] = ("S.activeA - { a: S.activeA | a.assignee = x and a.atask in S.tlist.l and "
+                                  "a.atask not in S.done }")
+        if a == "delete account":
+            # List's Delete List of each list an active grant of the caller on a scope `author` names, with its on end
+            # calls; the recall of the caller's claims on the tasks not done of the lists it is a member of; the revoke
+            # of each active grant of the caller (the row's words, read as the model's three writes)
+            own = "{ k: ListId | holds[c, k, Author] }"
+            upd.clear()
+            upd["lists"] = f"S.lists - {own}"
+            self._cascade(own, upd, plant)
+            if w("Assignment", "Recall"):
+                mem = "{ k: ListId | holds[c, k, Member] }"
+                base = upd.get("activeA", "S.activeA")
+                upd["activeA"] = (f"{base} - {{ a: S.activeA | a.assignee = c and a.atask in S.tlist.({mem}) and "
+                                  f"a.atask not in S.done }}")
+            if w("Permissions", "Revoke"):
+                upd["activeG"] = "S.activeG - { g: S.activeG | g.subject = c }"
+        shown = ""
+        if a == "read list":
+            src = "S.asg" if plant == "answer-from-history" else "S.activeA"
+            shown = (f"S.shown' = {{ k: TaskId, a: {src} | k in S.tasks and k.(S.tlist) = l and k not in S.removed and "
+                     f"a.atask = k }}")
+        # the refusal chain: the gate, then the checks in the row's order
+        chain = []
+        gate = list(gate)
+        if plant == "wrong-scope" and a == "reassign":
+            gate = [(g[0], "member", g[2]) for g in gate]
+        if plant == "finer-unchecked" and a == "move to list":
+            gate = [g for g in gate if g[2] != "newL"]
+        for labl, st, on in gate:
+            who = "l" if on == "onL" else "nl"
+            if who not in P:
+                return None, f"{labl}: the call carries no {'new ' if on == 'newL' else ''}list id"
+            chain.append((f"not holds[c, {who}, {st.capitalize()}]", "Denied", labl))
+        cks = []
+        for labl, kind, ans in checks:
+            cond = {"shown": "not onList[t, l]", "list": "l not in S.lists",
+                    "restorable": "not (t in S.tasks and t.(S.tlist) = l)", "pending": "t in S.done",
+                    "assignee member": "not holds[x, l, Member]", "active": "no a: S.activeA | a.atask = t",
+                    "new list": "nl not in S.lists", "distinct": "nl = l"}[kind]
+            if plant == "assign-unchecked" and a == "claim" and labl in ("App check 7", "App check 5"):
+                continue
+            if plant == "unassigned-for-unknown" and a == "recall" and labl in ("App check 7", "App check 5"):
+                continue
+            cks.append((cond, ans, labl))
+        if plant == "read-before-gate" and any(c[2] == "App check 7" for c in cks):
+            # the twin's fault: the existence read runs before the gate
+            first = [c for c in cks if c[2] == "App check 7"]
+            chain = first + chain + [c for c in cks if c[2] != "App check 7"]
+        else:
+            chain = chain + cks
+        if "guard" in extra:
+            chain.append((extra["guard"], "Refused", "Assignment Operation 6"))
+        params = ", ".join(f"{k}: {v}" for k, v in P.items())
+        body = [f"S.act' = {ident(a)}", "S.caller' = c",
+                f"S.onL' = {on_l}" if on_l != "none" else "no S.onL'",
+                "S.onT' = t" if "t" in P else "no S.onT'",
+                "S.newL' = nl" if "nl" in P else "no S.newL'",
+                "S.newA' = x" if "x" in P else "no S.newA'"]
+        frames = [f"S.{r}' = {upd.get(r, 'S.' + r)}" for r in RELS]
+        if shown:
+            text = "(" + " and ".join(frames + pre + [f"S.ans' = {ok}", shown]) + ")"
+            for cond, ans, labl in reversed(chain):
+                text = f"({cond}) => (refuse[{ans}] and no S.shown') else {text}"
+        else:
+            body.append("no S.shown'")
+            text = "(" + " and ".join(frames + pre + [f"S.ans' = {ok}"]) + ")"
+            for cond, ans, labl in reversed(chain):
+                text = f"({cond}) => refuse[{ans}] else {text}"
+        body.append(text)
+        self.report["steps"][a] = {"gate": [g[0] for g in gate], "checks": [c[2] for c in chain if c[2] not in
+                                                                           [g[0] for g in gate]],
+                                   "writes": sorted(upd), "params": params}
+        return (params, body), None
+
+    def _cascade(self, lst: str, upd: dict, plant: str | None):
+        """The on end calls a list id's end makes, as the atoms' need lines name them (Bonds Key 3)."""
+        if self.on_end.get("List") == ("Task", "Delete List Tasks") and self.writes_ok.get(("Task", "Delete List Tasks")):
+            tl = f"S.tlist.({lst})"
+            upd["tasks"] = f"S.tasks - {tl}"
+            upd["tlist"] = f"S.tlist - ({tl} -> ListId)"
+            upd["done"] = f"S.done - {tl}"
+            upd["removed"] = f"S.removed - {tl}"
+            if self.on_end.get("Task") == ("Assignment", "Recall For Task") and \
+                    self.writes_ok.get(("Assignment", "Recall For Task")) and \
+                    plant not in ("delete-no-recall", "tla-delete-no-recall"):
+                upd["activeA"] = f"S.activeA - {{ a: S.activeA | a.atask in {tl} }}"
+
+    # ---- the model -----------------------------------------------------------------------------------------
+    def build(self, plant: str | None, steps: int, scope: int) -> str:
+        acts = list(self.app["actions"])
+        steps_of = {}
+        for a in acts:
+            st, why = self.step_of(a, plant)
+            if st:
+                steps_of[a] = st
+            else:
+                self.report["steps"][a] = {"left out": why}
+        L = []
+        L.append(f"-- Generated from {self.report['page']} by tools/grace/alloy_time.py (alloy_app.py: the app as joined);"
+                 f" never edited.")
+        if plant:
+            twin, line, _ = APP_PLANTS[plant]
+            L.append(f"-- PLANTED FAULT `{plant}`, the fault of {twin}, against {line}. No model of the page.")
+        L.append("-- The joined records: " + ", ".join(f"{a} ({', '.join(OF_ATOM[a])})" for a in JOINED) + ".")
+        L.append("-- Keys: " + "; ".join(self.report["keys"]) + ".")
+        L.append("-- On end calls: " + "; ".join(self.report["on end"]) + ".")
+        L.append("module shared_todo_time" if "shared-todo" in str(self.page) else "module app_time")
+        L += ["", "sig Actor {}", "sig ListId {}", "sig TaskId {}", "abstract sig Standing {}",
+              "one sig Author, Member extends Standing {}",
+              "-- a grant carries the pair, its subject and its scope, the list id and the standing (the app's need line)",
+              "sig Grant { subject: one Actor, glist: one ListId, standing: one Standing }",
+              "-- an assignment carries its task reference, a task id (Assignment's key need, served by Task's offer)",
+              "sig Assignment { atask: one TaskId, assignee: one Actor }",
+              "abstract sig Answer {}", "one sig Ok, Denied, NotKnown, Refused extends Answer {}",
+              "abstract sig Act {}", f"one sig {', '.join(ident(a) for a in steps_of)} extends Act {{}}", "",
+              "one sig S {",
+              "  var lists, minted: set ListId,",
+              "  var tasks, tminted: set TaskId, var tlist: TaskId -> lone ListId, var done, removed: set TaskId,",
+              "  var grants, activeG: set Grant,",
+              "  var asg, activeA: set Assignment,",
+              "  var act: lone Act, var caller: lone Actor, var onL, newL: lone ListId, var onT: lone TaskId,",
+              "  var newA: lone Actor, var ans: lone Answer, var shown: TaskId -> Assignment",
+              "}", "",
+              "pred holds[s: Actor, k: ListId, st: Standing] { some g: S.activeG | g.subject = s and g.glist = k and "
+              "g.standing = st }",
+              "pred onList[k: TaskId, l: ListId] { k in S.tasks and k.(S.tlist) = l and k not in S.removed }",
+              "pred refuse[x: Answer] { " + " and ".join(f"S.{r}' = S.{r}" for r in RELS) + " and S.ans' = x }",
+              "pred stutter { " + " and ".join(f"S.{r}' = S.{r}" for r in RELS) +
+              " and no S.act' and no S.caller' and no S.onL' and no S.newL' and no S.onT' and no S.newA' and no S.ans' "
+              "and no S.shown' }",
+              "pred init { " + " and ".join(f"no S.{r}" for r in RELS + ["act", "caller", "onL", "newL", "onT", "newA",
+                                                                          "ans", "shown"]) + " }", ""]
+        for a, (params, body) in steps_of.items():
+            L.append(f"-- {a}: {self._row(a).split('|')[3].strip()[:150]}")
+            L.append(f"pred step_{ident(a)[2:]}[{params}] {{")
+            for b in body:
+                L.append(f"  {b}")
+            L.append("}")
+        L.append("")
+        disj = []
+        for a, (params, body) in steps_of.items():
+            names = [p.split(":")[0].strip() for p in params.split(", ")]
+            disj.append(f"(some {params} | step_{ident(a)[2:]}[{', '.join(names)}])")
+        L.append("fact { init and always (stutter or " + " or ".join(disj) + ") }")
+        L.append("")
+        asserts = self.assertions(steps_of)
+        for name, labl, body in asserts:
+            L.append(f"-- {labl}: {self.rules.get(labl, '')[:200]}" if labl in self.rules else f"-- {labl}")
+            L.append(f"assert {name} {{ always ({body}) }}")
+        bound = f"for {scope} but {2 * scope} Grant, {scope + 1} Assignment, 1..{steps} steps"
+        L.append("")
+        for name, _, _ in asserts:
+            L.append(f"check {name} {bound}")
+        L.append(f"run Joined {{ eventually (S.act = {ident('delete list')} and S.ans = Ok and some S.asg) }} {bound}")
+        self.report["checks"] = [n for n, _, _ in asserts]
+        self.report["bounds"] = bound
+        return "\n".join(L) + "\n"
+
+    def assertions(self, steps_of) -> list[tuple[str, str, str]]:
+        out = []
+        stated = self.report["stated"]
+        by_gate: dict[tuple, list] = {}
+        for a in steps_of:
+            for labl, st, on in self.gate.get(a, []):
+                by_gate.setdefault((labl, st, on), []).append(a)
+        for (labl, st, on), acts in sorted(by_gate.items()):
+            who = "S.onL'" if on == "onL" else "S.newL'"
+            out.append((lab(labl), labl, f"(some (S.act' & ({' + '.join(ident(a) for a in acts)})) and S.ans' != Denied) "
+                                         f"implies holds[S.caller', {who}, {st.capitalize()}]"))
+            stated.append(f"{labl}: a call of {', '.join(acts)} not answered `denied` was made by a caller holding the "
+                          f"scope `{st}` of the {'new ' if on == 'newL' else ''}list before the step")
+        # App answer 33, in the refusal order: denied ahead of every check
+        if "App answer 33" in self.rules:
+            parts = []
+            for (labl, st, on), acts in sorted(by_gate.items()):
+                who = "S.onL'" if on == "onL" else "S.newL'"
+                parts.append(f"(some (S.act' & ({' + '.join(ident(a) for a in acts)})) and not holds[S.caller', {who}, "
+                             f"{st.capitalize()}])")
+            out.append(("A_App_answer_33", "App answer 33", f"({' or '.join(parts)}) implies S.ans' = Denied"))
+            stated.append("App answer 33 (with Term refusal order, App answer 32): a caller lacking a scope the action "
+                          "is gated on is answered `denied`, ahead of every check")
+        # the key checks
+        def permitted(a):
+            gs = self.gate.get(a, [])
+            return " and ".join(f"holds[S.caller', {'S.onL' if on == 'onL' else 'S.newL'}', {st.capitalize()}]"
+                                for _, st, on in gs) or "true"
+        conds = {"shown": "not onList[S.onT', S.onL']", "list": "S.onL' not in S.lists",
+                 "restorable": "not (S.onT' in S.tasks and S.onT'.(S.tlist) = S.onL')", "pending": "S.onT' in S.done",
+                 "assignee member": "not holds[S.newA', S.onL', Member]",
+                 "active": "no a: S.activeA | a.atask = S.onT'", "new list": "S.newL' not in S.lists",
+                 "distinct": "S.newL' = S.onL'"}
+        per: dict[str, list] = {}
+        for a in steps_of:
+            for i, (labl, kind, ans) in enumerate(self.checks.get(a, [])):
+                earlier = [conds[k] for _, k, _ in self.checks[a][:i]]
+                if "guard" in kind:
+                    continue
+                pre = " and ".join([f"S.act' = {ident(a)}", permitted(a)] + [f"not ({e})" for e in earlier]
+                                   + [conds[kind]])
+                per.setdefault(labl, []).append((pre, ans))
+        for labl, cs in per.items():
+            body = " and ".join(f"(({p}) implies S.ans' = {ans})" for p, ans in cs)
+            name = lab(labl)
+            out.append((name, labl, body))
+            stated.append(f"{labl}: answered `{cs[0][1]}` where the gate admits the call and its check fails, in the "
+                          f"refusal order")
+        # the joined key: App check 1's read is Assignment's key check (Bonds Key 24), and the on end calls (Key 3)
+        if "App check 1" in self.rules and "Assignment" in [x for x, _ in self.on_end.values()]:
+            out.append(("A_App_check_1_key", "App check 1",
+                        "all a: S.asg' - S.asg | a.atask in S.tasks and a.atask not in S.removed"))
+            stated.append("App check 1 (Bonds Key 24, the key check of Assignment's task id need): an assignment enters "
+                          "the store naming a task Task carries and has not removed")
+        if self.on_end.get("Task") == ("Assignment", "Recall For Task"):
+            out.append(("A_Key_3_assignment", "Bonds Key 3", "all a: S.activeA | a.atask in S.tasks"))
+            stated.append("Bonds Key 3 (Assignment's key need of task id, on end Recall For Task): no active assignment "
+                          "names a task id Task no longer carries, a rule only the whole holds")
+        if self.on_end.get("List") == ("Task", "Delete List Tasks"):
+            out.append(("A_Key_3_task", "Bonds Key 3", "all k: S.tasks | k.(S.tlist) in S.lists"))
+            stated.append("Bonds Key 3 (Task's key need of list id, on end Delete List Tasks): no task carries a list "
+                          "id List no longer carries")
+        # the frames of the Actions table (Execution Contract Atom interface 1)
+        for atom, rels in OF_ATOM.items():
+            writers = []
+            for a in steps_of:
+                pairs = [tuple(re.match(r"^(.+?)'s? (.+)$", c).groups()) for c in self.app["actions"][a]["calls"]]
+                if any(x == atom and (x, y) in WRITES for x, y in pairs):
+                    writers.append(a)
+                elif any((x, y) == ("List", "Delete List") for x, y in pairs) and atom in ("Task", "Assignment"):
+                    writers.append(a)       # the on end calls of delete list (Bonds Key 3)
+            frame = " and ".join(f"S.{r}' = S.{r}" for r in rels)
+            nm = {"Permissions": "grants", "List": "lists", "Task": "tasks", "Assignment": "assignments"}[atom]
+            others = f"no (S.act' & ({' + '.join(ident(a) for a in writers)}))" if writers else "true"
+            out.append((f"A_Frame_{nm}", "Execution Contract Atom interface 1", f"({others}) implies ({frame})"))
+            stated.append(f"Actions table (Execution Contract Atom interface 1): only {', '.join(writers) or 'no action'} "
+                          f"change{'s' if len(writers) == 1 else ''} {atom}'s records, by the calls their rows name")
+        if self.taken_back:
+            out.append(("A_Grant_taken_back", "Atoms: A grant is taken back only by ...",
+                        f"(some S.activeG - S.activeG') implies some (S.act' & ("
+                        f"{' + '.join(ident(a) for a in self.taken_back if a in steps_of)}))"))
+            stated.append(f"A grant is taken back only by {' and '.join(self.taken_back)} (the section titled Atoms)")
+        # App check 2 and the glue line claim
+        if "reassign" in steps_of and re.search(r"^reassign MUST confirm", self.rules.get("App check 2", "")):
+            out.append(("A_App_check_2", "App check 2", f"(S.act' = {ident('reassign')} and S.ans' = Ok) implies "
+                                                        f"(all a: S.asg' - S.asg | holds[a.assignee, S.onL', Member])"))
+            stated.append("App check 2: an assignment a reassign records names someone holding `member` of the list")
+        if "claim" in steps_of and re.search(r"claim: claim MUST be Assignment's Assign whose assignee is the caller",
+                                             self.text):
+            out.append(("A_Glue_claim", "Glue, claim", f"(S.act' = {ident('claim')}) implies (all a: S.asg' - S.asg | "
+                                                       f"a.assignee = S.caller')"))
+            stated.append("Glue, claim: an assignment a claim records names the caller")
+        if "move to list" in self.recall_checks and "move to list" in steps_of:
+            out.append(("A_App_check_42", "App check 42", f"(S.act' = {ident('move to list')} and S.ans' = Ok) implies "
+                        f"(no a: S.activeA' | a.atask = S.onT' and not holds[a.assignee, S.newL', Member])"))
+            stated.append("App check 42: after a move to list, no active assignment of the task names someone without "
+                          "`member` of the new list")
+        if "remove agent" in self.recall_checks and "remove agent" in steps_of:
+            out.append(("A_App_check_47", "App check 47", f"(S.act' = {ident('remove agent')} and S.ans' = Ok) implies "
+                        f"(no a: S.activeA' | a.assignee = S.newA' and a.atask in S.tlist.(S.onL') and "
+                        f"a.atask not in S.done)"))
+            stated.append("App check 47: after a remove agent, no active assignment of a task of the list not done "
+                          "names the agent")
+        if "read list" in steps_of and re.search(r"^read list MUST answer, with EVERY task read list answers, the "
+                                                 r"assignment that Assignment's Active For of the task id answers",
+                                                 self.rules.get("App check 24", "")):
+            out.append(("A_App_check_24", "App check 24", f"(S.act' = {ident('read list')} and S.ans' = Ok) implies "
+                        f"(all k: TaskId, a: Assignment | k -> a in S.shown' implies a in S.activeA)"))
+            stated.append("App check 24 (Term active assignee): the assignment read list answers as a task's active one "
+                          "is the one Assignment's Active For answers, an active assignment of the task")
+        return out
+
+    def plants(self) -> list[tuple[str, str, list[str]]]:
+        return [(p, v[1], v[2]) for p, v in APP_PLANTS.items()]
+
+
+def is_app(page: Path) -> bool:
+    return "apps" in page.parts and page.suffix == ".md"
