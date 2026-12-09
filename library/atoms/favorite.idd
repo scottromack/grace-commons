@@ -41,6 +41,8 @@ Identity 1: The atom MUST identify a favorite by the favorite's pair.
 
 Term pair: the person reference and the item reference a favorite carries, or a call names.
 
+Term another person reference: a person reference that does not equal the person reference a call names.
+
 Term person reference: the string naming the person a favorite belongs to, in the deployment's own scheme — a [Person Reference]; the atom reads nothing in it.
 
 #### Person Reference
@@ -362,7 +364,7 @@ Non-goal 7: The atom MUST NOT count the persons marking an item.
 Non-goal 8: The atom MUST NOT hold a save-for-later list.
 ```
 
-NOTE: the owners — the composing pattern that knows the caller, such as one built on [Session](./session.idd) or [Permissions](./permissions.idd) (Non-goal 1, 2); Catalog *(forthcoming)* (Non-goal 3, 4; External check 1); Favorite Sharing *(forthcoming)* (Non-goal 5); the composing pattern that shows the list, in whatever order it sets (Non-goal 6); Reaction *(forthcoming)* (Non-goal 7); Save For Later *(forthcoming)* (Non-goal 8).
+NOTE: the owners — the composing pattern that knows the caller, such as one built on [Session](./session.idd) or [Permissions](./permissions.idd) (Non-goal 1, 2); Catalog *(forthcoming)* (Non-goal 3, 4; External check 1); Favorite Sharing *(forthcoming)* (Non-goal 5); the composing pattern that shows the list, in whatever order it sets (Non-goal 6); [Reaction](./reaction.idd) (Non-goal 7); Save For Later *(forthcoming)* (Non-goal 8).
 
 NOTE: watch the order an atom forbids — [List]'s answer comes in the order Operation 25 states, which stands in place of Execution Contract Read 5's default order, and any other order a page shows is the composing pattern's (Non-goal 6).
 
@@ -432,7 +434,7 @@ Term cadences: empty.
 
 Term qualifiers: migrated — drafted in GRACE lang v0.73 (2026-11-14) through the Grace connector.
 
-Term terms: favorite, favorites, pair, person reference, item reference, string cap, seam, first marked instant, status, marked, unmarked, writing action, version.
+Term terms: favorite, favorites, pair, another person reference, person reference, item reference, string cap, seam, first marked instant, status, marked, unmarked, writing action, version.
 
 Term cited: malformed, actor id: Shared vocabulary.
 
@@ -466,9 +468,8 @@ Term cited: malformed, actor id: Shared vocabulary.
 ```
 status: doing
 formal: verified — favorite.als + 7 twins (the static data model: State 1 and 2, Identity 3 and 5, Operation 3, 4 and 5, Invariant 1.1 checked on every version a sequence of admitted calls leaves, Identity 1 caught by the Invariant 1.1 check, Identity 2 and 4 by the Operation 3 check); favorite.tla + 24 twins (across steps: State 3, Invariant 2.1 through 2.3, Operation 1 through 3 and 6 through 25, Operation 26 checked as LookUpTerm_MarkedAnswersMarked, read from the term Look Up before Final Critique 9 wrote it as a rule, and Operation 27 and 28 checked as ListTerm_OnlyThePersonsMarked, read from the term List before Final Critique 9 wrote them as rules); on the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), neither vetoed, 2026-11-14
-last gate: 2026-12-08 — Final Critique 9, a delta round, frozen at ae9506ee — foundational count 2, not clean
-foundational: 2026-12-08 — Final Critique 9 — no rule obliged [Look Up] to answer marked for a marked favorite (Operation 14 an ONLY IF); Operation 26
-foundational: 2026-12-08 — Final Critique 9 — no rule kept unmarked favorites and other persons' favorites out of [List]'s answer (Operation 16 a floor); Operation 27 and 28
+last gate: 2026-12-09 — Final Critique 10, a delta round, frozen at 8c94f4a2 — foundational count 1, not clean
+foundational: 2026-12-09 — Final Critique 10 — Operation 28's `another person reference` named no person reference for it to be another than, so one build kept every other person's favorite out of [List]'s answer and another read a second reference on one favorite and kept none out; Term another person reference
 
 retired labels: 0
 open: none
