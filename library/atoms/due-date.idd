@@ -118,7 +118,7 @@ Operation 8: [Set] MUST answer ok.
 | [Set] | item reference blank, over the string cap, or not a string | [Invalid Item Reference] | none (Operation 1, Operation 2) |
 | [Set] | item reference valid, due day a range date, no due date for the item, database accepts | ok | one due date lands, carrying the item reference and the due day (Operation 5, Operation 8) |
 | [Set] | item reference valid, due day a range date, a due date for the item on another day | ok | the due date's due day becomes the call's; its item reference stands (Operation 6, Operation 8, Invariant 2.1) |
-| [Set] | item reference valid, the due date for the item already on that day | ok | none, no write (Operation 7, Operation 8) |
+| [Set] | item reference valid, due day a range date, the due date for the item already on that day | ok | none, no write (Operation 7, Operation 8) |
 | [Set] | item reference valid, due day blank, no calendar date, outside the date range, or not a date | [Invalid Date] | none (Operation 3, Operation 4) |
 
 - `set("t2", 2027-03-01)` — answers ok: `t2` is due on March 1, 2027.
@@ -218,7 +218,7 @@ Projection: none
   ```
 - **Invariant 3 — A due day lies in the date range.**
   ```
-  Invariant 3.1: The atom MUST NOT hold a due day outside the date range.
+  Invariant 3.1: The atom MUST NOT hold a due day that IS NOT IN the date range.
   ```
 
 ## When something happens
@@ -229,7 +229,7 @@ Two [Set] calls for one item are serialized (Execution Contract Database 2): the
 
 ### Indeterminate outcome
 
-A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Set] where the first landed and the due date still stands on that day writes nothing and answers ok (Operation 7); a repeated [Clear] where the first landed and no [Set] has recorded the item's due date since writes nothing and answers ok (Operation 10). Where another call wrote the item between the two, the repeat meets what that call left (Execution Contract Error model 1). So a caller repeats either call freely, and a caller needing the truth asks [Read].
+A caller whose answer is lost may call again (Execution Contract Error model 1). A repeated [Set] where the first landed and the due date still stands on that day writes nothing and answers ok (Operation 7); a repeated [Clear] where the first landed and no [Set] has recorded the item's due date since writes nothing and answers ok (Operation 10). A caller needing the truth asks [Read].
 
 ### What undoes a write
 
@@ -304,7 +304,7 @@ Due Date is a primitive with no regulatory anchor. It inherits from:
 
 ### Generation acceptance
 
-Acceptable when the checks below are provable to an external auditor from the due dates the database holds at each commit, each read from its committed versions (Execution Contract Database 5, Execution Contract Database 8, Execution Contract Generation acceptance 1). The atom is not regulated and carries no adversarial scenarios.
+Acceptable when the checks below are provable to an external auditor from the due dates the database holds (Execution Contract Database 5, Execution Contract Database 8, Execution Contract Generation acceptance 1). The atom is not regulated and carries no adversarial scenarios.
 
 #### Conformance checks
 
@@ -358,7 +358,7 @@ Term cited: malformed: Shared vocabulary.
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-08` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -366,10 +366,9 @@ Term cited: malformed: Shared vocabulary.
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-08
 formal: pending — no model; the proof of record is Rocq against the generated code
-last gate: 2026-12-08 — Final Critique 2, a delta round, frozen at 5f470aa2 — foundational count 1, not clean
-foundational: 2026-12-08 — Final Critique 2 — no rule answered a blank due day, which Execution Contract Input 1 leaves to the specification, so one build refused it as invalid-date and another recorded a due date with no due day, breaking State 1
+last gate: 2026-12-08 — Final Critique 3, a delta round, frozen at 2d22c5df — foundational count 0, clean
 
 retired labels: 0
 open: none

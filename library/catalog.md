@@ -74,7 +74,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Offers outcome.
 
-**[Due Date](./atoms/due-date.idd)** (390 lines). Due Date keeps the day something is due: a library book, an invoice, a thing to do.
+**[Due Date](./atoms/due-date.idd)** (389 lines). Due Date keeps the day something is due: a library book, an invoice, a thing to do.
 
 - Needs key item.
 
