@@ -41,6 +41,7 @@ Deleted: Bond instance 4. Favorite's item need, keyed on the kind item, meets Ta
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-09 — Final Critique 34, a delta round, frozen at 67135b5f — foundational count 0, clean
 - 2026-12-09 — Final Critique 33, a delta round, frozen at c6962e13 — foundational count 4, not clean
   foundational: 2026-12-09 — Final Critique 33 — a call of an action called with a session that carried no session had no caller, and no rule gave it an answer, so one build answered `invalid` carrying `not-known` and another refused it as a malformed call or at the gate; cured by App answer 34
   foundational: 2026-12-09 — Final Critique 33 — a permission check whose reply was lost or came after the call pause bound left the gated action forbidden (Bonds permission 5) and answered nothing, so one build answered `denied`, one `state-unavailable` and one returned nothing; cured by App answer 35
