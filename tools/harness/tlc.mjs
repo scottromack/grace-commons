@@ -21,6 +21,7 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import { adaptOne } from "./tla-adapter.mjs";
+import { JAVA_HEADLESS } from "./java-flags.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const TLC_JAR = join(HERE, "../tlc/tla2tools.jar");
@@ -90,7 +91,7 @@ export function runTlc(tlaPath, { cfgText, workers = "auto", limitMs = DEFAULT_L
     }
     // TLC unpacks the standard modules (Naturals.tla and the rest) into java.io.tmpdir; side by
     // side, in the shared system directory, one run rewrites a module another is parsing.
-    const args = ["-XX:+UseParallelGC", `-Djava.io.tmpdir=${work}`, ...(heapMb ? [`-Xmx${heapMb}m`] : []),
+    const args = [...JAVA_HEADLESS, "-XX:+UseParallelGC", `-Djava.io.tmpdir=${work}`, ...(heapMb ? [`-Xmx${heapMb}m`] : []),
       "-cp", TLC_JAR, "tlc2.TLC", "-deadlock", "-workers", String(workers),
       "-metadir", join(work, "states"), basename(tla)];
     const r = spawnSync(java, args, { cwd: work, encoding: "utf8", maxBuffer: 256 * 1024 * 1024, timeout: limitMs });

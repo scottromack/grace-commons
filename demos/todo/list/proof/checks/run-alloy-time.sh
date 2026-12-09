@@ -13,6 +13,7 @@
 set -eu
 ROOT=$(cd "$(dirname "$0")/../../../../.." && pwd)
 JAVA="${JAVA_HOME:-/opt/homebrew/opt/openjdk@17}/bin/java"
+. "$ROOT/tools/java-headless.sh"
 PAGE=${1:-library/atoms/list.idd}; [ $# -gt 0 ] && shift
 STEM=$(basename "$PAGE" .idd | tr - _)
 OUT=$(mktemp -d)
@@ -31,7 +32,7 @@ for m in $MODELS; do
   echo "== $m$(sed -n 's/^-- PLANTED FAULT: \(.*\); not the page\./ (\1)/p' "$OUT/$m.als")"
   for c in $CHECKS $RUN; do
     s=$(date +%s)
-    v=$(cd "$OUT" && "$JAVA" -jar "$ROOT/tools/alloy/alloy.jar" exec -f -c "$c" "$OUT/$m.als" 2>&1 | grep -E ' (UN)?SAT$' | awk '{print $NF}')
+    v=$(cd "$OUT" && "$JAVA" $JAVA_HEADLESS -jar "$ROOT/tools/alloy/alloy.jar" exec -f -c "$c" "$OUT/$m.als" 2>&1 | grep -E ' (UN)?SAT$' | awk '{print $NF}')
     echo "  $c ${v:-?} $(( $(date +%s) - s ))s"
   done
 done

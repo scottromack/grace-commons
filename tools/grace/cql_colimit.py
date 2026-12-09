@@ -60,6 +60,8 @@ import lower_types  # noqa: E402
 
 CQL_DIR = HERE.parent / "cql"
 KINDS = ("item", "party", "opaque")
+# unit `tooling: no Java run takes the window focus` (Scott 2026-12-08 10:03 PM Central): no Dock icon, no focus
+JAVA_HEADLESS = ["-Djava.awt.headless=true", "-Dapple.awt.UIElement=true"]
 STATED = ("key", "journal")          # the bond kinds a schema can state: a reference, a journal of records
 BASE = {"string": "String", "binary": "Binary", "instant": "Instant"}
 
@@ -264,12 +266,12 @@ def run_cql(program: Path) -> tuple[int, str, float]:
     if java() is None or java("javac") is None:
         return 3, "no Java 17: set JAVA_HOME (tools/cql/README.md)", 0.0
     if not (CQL_DIR / "CqlPrint.class").exists():
-        done = subprocess.run([java("javac"), "-cp", str(jar), "-d", str(CQL_DIR), str(CQL_DIR / "CqlPrint.java")],
+        done = subprocess.run([java("javac"), *[f"-J{f}" for f in JAVA_HEADLESS], "-cp", str(jar), "-d", str(CQL_DIR), str(CQL_DIR / "CqlPrint.java")],
                               capture_output=True, text=True)
         if done.returncode:
             return 3, done.stderr, 0.0
     t0 = time.perf_counter()
-    done = subprocess.run([java(), "-Dpolyglot.engine.WarnInterpreterOnly=false", "-cp", f"{jar}:{CQL_DIR}",
+    done = subprocess.run([java(), *JAVA_HEADLESS, "-Dpolyglot.engine.WarnInterpreterOnly=false", "-cp", f"{jar}:{CQL_DIR}",
                            "CqlPrint", str(program)], capture_output=True, text=True)
     return (0 if done.returncode == 0 else 3), done.stdout + (done.stderr if done.returncode else ""), \
         time.perf_counter() - t0

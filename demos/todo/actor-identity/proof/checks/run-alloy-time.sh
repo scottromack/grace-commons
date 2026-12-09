@@ -17,6 +17,7 @@
 set -eu
 ROOT=$(cd "$(dirname "$0")/../../../../.." && pwd)
 JAVA="${JAVA_HOME:-/opt/homebrew/opt/openjdk@17}/bin/java"
+. "$ROOT/tools/java-headless.sh"
 PAGE=${1:-library/atoms/actor-identity.idd}; [ $# -gt 0 ] && shift
 STEM=$(basename "$PAGE" .idd | tr - _)
 OUT=${OUT:-$(mktemp -d)}; mkdir -p "$OUT"
@@ -39,6 +40,6 @@ done
 export JAVA ROOT OUT CAP
 xargs -P "${JOBS:-2}" -L 1 sh -c '
   m=$0; c=$1; s=$(date +%s)
-  v=$(cd "$OUT" && perl -e "alarm shift; exec @ARGV" "$CAP" "$JAVA" -jar "$ROOT/tools/alloy/alloy.jar" exec -f -t text -o "$OUT/sol-$m-$c" -c "$c" "$OUT/$m.als" 2>&1 | grep -E " (UN)?SAT$" | awk "{print \$NF}")
+  v=$(cd "$OUT" && perl -e "alarm shift; exec @ARGV" "$CAP" "$JAVA" $JAVA_HEADLESS -jar "$ROOT/tools/alloy/alloy.jar" exec -f -t text -o "$OUT/sol-$m-$c" -c "$c" "$OUT/$m.als" 2>&1 | grep -E " (UN)?SAT$" | awk "{print \$NF}")
   echo "$m $c ${v:-?} $(( $(date +%s) - s ))s"' < "$OUT/commands"
 echo "models, solutions (sol-<model>-<command>) and the printer's report: $OUT"

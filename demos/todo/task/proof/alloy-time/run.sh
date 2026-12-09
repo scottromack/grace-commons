@@ -6,6 +6,7 @@
 set -eu
 ROOT=$(cd "$(dirname "$0")/../../../../.." && pwd)
 JAVA="${JAVA_HOME:-/opt/homebrew/opt/openjdk@17}/bin/java"
+. "$ROOT/tools/java-headless.sh"
 OUT=$(mktemp -d)
 cd "$ROOT"
 python3 tools/grace/alloy_time.py library/atoms/task.idd --out "$OUT/task_time.als" --json 2> "$OUT/report.json"
@@ -16,7 +17,7 @@ for m in task_time task_time_identify-by-description task_time_take-caller-key t
   echo "== $m"
   for c in Identity4 Identity5 Identity6 SomeKeyEntersTwice; do
     s=$(date +%s)
-    v=$(cd "$OUT" && "$JAVA" -jar "$ROOT/tools/alloy/alloy.jar" exec -f -c "$c" "$OUT/$m.als" 2>&1 | grep -E ' (UN)?SAT$' | awk '{print $NF}')
+    v=$(cd "$OUT" && "$JAVA" $JAVA_HEADLESS -jar "$ROOT/tools/alloy/alloy.jar" exec -f -c "$c" "$OUT/$m.als" 2>&1 | grep -E ' (UN)?SAT$' | awk '{print $NF}')
     echo "  $c ${v:-?} $(( $(date +%s) - s ))s"
   done
 done

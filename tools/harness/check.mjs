@@ -39,6 +39,7 @@ import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { appendLedger } from "./ledger.mjs";
 import { runTlc, findJava as findJavaRaw, DEFAULT_LIMIT_MS } from "./tlc.mjs";
+import { JAVA_HEADLESS } from "./java-flags.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -154,7 +155,7 @@ function checkAls(modelPath, buggy) {
   try {
     // Alloy writes its per-command SAT/UNSAT lines to stderr (slf4j), so we
     // capture both streams unconditionally via spawnSync.
-    const r = spawnSync(java, ["-jar", jar, "exec", "-f", resolve(modelPath)], {
+    const r = spawnSync(java, [...JAVA_HEADLESS, "-jar", jar, "exec", "-f", resolve(modelPath)], {
       cwd: work, encoding: "utf-8", maxBuffer: 64 * 1024 * 1024,
     });
     out = (r.stdout || "") + "\n" + (r.stderr || "");
