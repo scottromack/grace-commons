@@ -417,6 +417,8 @@ Term need key: key item; pairs reactions.
 
 No on end is needed: a reaction names its item by reference only, [Look Up] and [Count] answer the reference as recorded, and an app that wants an ended item's reactions gone calls [Withdraw] for each person it knows to have reacted (the atom lists none, Non-goal 10).
 
+The app's key check (Bonds Key 21 to 24) is made on the recording of a new reaction alone (Operation 5), the one write of the person reference and the item reference: [Withdraw], and a [React] that stands an existing reaction held or stands a rival withdrawn, write neither reference (Invariant 2.2, Invariant 2.3), so a withdrawal of a reaction on an ended item is never refused for its key.
+
 ## Left to others
 
 ```
@@ -528,7 +530,7 @@ Term cited: malformed, actor id: Shared vocabulary.
 
 ## Status
 
-`done — 2026-11-22` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -536,9 +538,10 @@ Term cited: malformed, actor id: Shared vocabulary.
 </summary>
 
 ```
-status: done — 2026-11-22
+status: doing
 formal: verified — reaction.als + 8 twins (the static data model: State 1 and 2, Identity 3, 5 and 7, Operation 4 through 7, Invariant 1.1 checked on every version a sequence of admitted calls leaves, Identity 1 caught by the Invariant 1.1 check, Identity 2, 4 and 6 by the Operation 5 check); reaction.tla + 30 twins (across steps, under either holding rule and a reaction set the deployment may change between calls: State 3, Invariant 2.1 through 2.4, Operation 1 through 5 and 8 through 30, the other half of Operation 17 and 20 read from the terms Look Up and Count); on the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), neither vetoed, 2026-11-15
-last gate: 2026-11-28 — Final Critique 6, a delta round, frozen at 6fc0bc44 — foundational count 0, clean
+last gate: 2026-12-09 — Final Critique 7, a delta round, frozen at 1032a507 — foundational count 1, not clean
+foundational: 2026-12-09 — Final Critique 7 — no rule said which writes of a reaction carry the person reference and the item reference a key need names, so one conforming app made the key check on [Withdraw] too and refused a withdrawal on an ended item with not-known while another made it on the recording alone, which defeats the Needs section's own remedy for an ended item; cured by the Needs paragraph naming the recording (Operation 5) as the one write of either reference
 
 retired labels: 0
 open: none
