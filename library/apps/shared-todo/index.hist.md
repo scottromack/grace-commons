@@ -41,6 +41,11 @@ Deleted: Bond instance 4. Favorite's item need, keyed on the kind item, meets Ta
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-09 — Final Critique 33, a delta round, frozen at c6962e13 — foundational count 4, not clean
+  foundational: 2026-12-09 — Final Critique 33 — a call of an action called with a session that carried no session had no caller, and no rule gave it an answer, so one build answered `invalid` carrying `not-known` and another refused it as a malformed call or at the gate; cured by App answer 34
+  foundational: 2026-12-09 — Final Critique 33 — a permission check whose reply was lost or came after the call pause bound left the gated action forbidden (Bonds permission 5) and answered nothing, so one build answered `denied`, one `state-unavailable` and one returned nothing; cured by App answer 35
+  foundational: 2026-12-09 — Final Critique 33 — App check 43 fired only where the `is-agent` check answered permitted, so an agent's call of an author's action whose check got no answer went through, and Job 12's refusal of every call but the agent's actions failed; cured by App answer 35
+  foundational: 2026-12-09 — Final Critique 33 — App check 8, App check 21 and App check 23 named their answer only where the confirming read answered none, so a read whose reply was lost left reassign calling Reassign with no assignment id and read list and read my email with no answer; cured by App answer 35
 - 2026-12-09 — Final Critique 32, a full round, frozen at ae4c3a6c — foundational count 1, not clean
   foundational: 2026-12-09 — Final Critique 32 — Bonds Term matches and Bond 2 matched two typed fields that name one word, or a declaration type and a word of that type, and said nothing of two fields that both name one declaration type, so the permission need's scope `opaque` met Permissions' permission offer's scope `opaque` on one build and left the need unmet, failing the app's build by Bond 10, on another; cured by a held cure to bonds.md
 - 2026-12-08 — Final Critique 31, a delta round, frozen at 53141fd2 — foundational count 3, not clean
