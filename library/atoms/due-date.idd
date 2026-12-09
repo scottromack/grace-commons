@@ -126,6 +126,7 @@ Operation 8: [Set] MUST answer ok.
 - `set("t1", 2026-02-29)` — rejected as [Invalid Date]: 2026 is not a leap year.
 - `set("", 2026-12-09)` — rejected as [Invalid Item Reference]: the reference is blank.
 - `set("t1", 10000-01-01)` — rejected as [Invalid Date]: the date lies outside the date range.
+- `set("t1", ⟨blank⟩)` — rejected as [Invalid Date]: the due day is blank (Operation 3).
 - `set("t1", "next Tuesday")` — rejected as [Invalid Date]: the due day is not a date (Operation 4).
 - `set("", 2026-02-29)` — rejected as [Invalid Item Reference]: two refusals apply, and the one listed first on [Set]'s refuses line answers (Execution Contract Refusal 1).
 - `set("t1", 2026-12-09)` while the database refuses the write — rejected as [Storage Failure]: nothing is recorded.
