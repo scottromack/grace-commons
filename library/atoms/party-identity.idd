@@ -167,7 +167,7 @@ Projection: state
 
 #### Suspension Mark
 
-The place the party record's most recent [Suspend] stands in the party record's [Verification Event] list: the count of verification events the list held when that suspend was admitted, so a verification event inserted after it follows the suspension by insertion order, and no instant decides it (Ordering 3 through 5). Written by [Suspend] alone; a party record never suspended carries none.
+The place the party record's most recent [Suspend] stands in the party record's [Verification Event] list (Term suspension mark), so a verification event inserted after it follows the suspension by insertion order, and no instant decides it (Ordering 3 through 5). Written by [Suspend] alone; a party record never suspended carries none.
 
 Kind:       Field
 Field of:   Party Record
@@ -291,7 +291,7 @@ Term state: unverified | verified | suspended | closed.
 Term verify answer: verification id and an optional event id — what verify answers, written `verify_answer(verification_id, event_id)` in the signature.
 
 ```
-Operation 1: IF a required string input EQUALS blank THEN a writing action MUST answer invalid-request.
+Operation 1: IF a required string input EQUALS blank THEN a writing action MUST answer invalid-request (Execution Contract Refusal 1).
 Operation 4: An admitted enroll MUST assign a fresh party id.
 Operation 5: An admitted enroll MUST record EVERY enrollment field.
 Operation 6: An admitted enroll MUST record now as enrollment instant.
@@ -317,7 +317,7 @@ Operation 36: An admitted verify MUST NOT record a reason on a transition record
 Operation 37: A transitioning action MUST answer the event id.
 Operation 63: A transition record MUST carry the party id.
 Operation 67: The party events record an admitted enroll appends, and the party events record an admitted verify driving no transition appends, MUST carry the party id, the acting reference and now, and nothing else, the event id apart.
-Operation 68: A transitioning action MUST NOT record a field on the transition record that Operation 34, Operation 35 and Operation 63 do not name.
+Operation 68: A transitioning action MUST NOT record a field on the transition record that Operation 34, Operation 35 and Operation 63 do not name, the event id apart.
 Operation 64: An admitted enroll MUST NOT record a suspension mark.
 Operation 65: An admitted suspend MUST record the party record's verification event list length as the suspension mark.
 Operation 66: A mark-keeping action MUST NOT change the suspension mark.
@@ -329,13 +329,13 @@ Operation 45: The atom MUST NOT offer an event removal surface.
 Operation 46: The atom MUST NOT offer an enrollment field update surface.
 Operation 47: The atom MUST NOT offer a reopen surface.
 Operation 51: An admitted read MUST answer EVERY matching party record.
-Operation 52: An admitted read MUST answer the verification event list PER matching party record in insertion order.
+Operation 52: An admitted read MUST answer, PER matching party record, the verification event list in insertion order.
 Operation 53: An admitted read MUST answer the matching party records in insertion order.
 Operation 54: An admitted read MUST answer an empty sequence where no party record matches.
 Operation 61: An admitted read MUST NOT answer a party record that is not a matching party record.
 ```
 
-NOTE: watch the blank id (Operation 12, Operation 16, Operation 18).
+NOTE: watch the blank id (Operation 10, Operation 12).
 
 NOTE: watch read-order polarity (Operation 52).
 
@@ -361,9 +361,9 @@ Term state check: Operation 11, Operation 13, Operation 14, Operation 15, Operat
 
 Term required string input: name, document type, document reference, verification method, evidence reference, reason, an acting reference OR party id — every string an action refuses when blank.
 
-Term insertion order: the order a database instance appended its records; authoritative for this atom, where a recorded instant is advisory.
+Term insertion order: the order a database instance appended its records, the first appended first; authoritative for this atom, where a recorded instant is advisory.
 
-Term query axes: party id, state and a range over enrollment instant — every filter axis [Read] admits, the party id axis admitting every value that DOES NOT EQUAL blank, one naming no party record or exceeding the length bound among them, the state axis each state, and the range's start and end each an instant (Execution Contract Query 1).
+Term query axes: party id, state and a range over enrollment instant — every filter axis [Read] admits, the party id axis admitting every value that DOES NOT EQUAL blank, one naming no party record or exceeding the length bound among them (the answer this specification states for a filter value, which stands in place of Execution Contract Query 5), the state axis each state, and the range's start and end each an instant, a blank start or end being a missing one (Execution Contract Query 1).
 
 NOTE: watch the blank filter value (Term query axes).
 
@@ -383,7 +383,7 @@ Term admitted read: a [Read] call that Operation 48 and Operation 49 admit.
 
 #### Invalid Request
 
-The refusal returned when a required string input is blank, a [Date Of Birth] parses as no calendar date in the date form or names a day that starts after [Now], a [Verification Result] is neither `passed` nor failed, or — on [Enroll] and a party action only — a string input exceeds the length bound. A blank [Party Id] earns it ahead of [Not Known], which a well-formed one naming no party record earns (Operation 12); every other field fault earns it after every state check passes.
+The refusal returned when a required string input is blank, a [Date Of Birth] parses as no calendar date in the date form or names a day that starts after [Now], a [Verification Result] is neither `passed` nor failed, or — on [Enroll] and a party action only — a string input exceeds the length bound. A blank [Party Id] earns it ahead of [Not Known], which an id that is not blank and names no party record earns (Operation 12); every other field fault earns it after every state check passes.
 
 Kind:       Member
 Member of:  the action rejection
@@ -392,7 +392,7 @@ Projection: invalid-request
 
 #### Not Known
 
-The refusal a party action returns when a well-formed [Party Id] names no party record. Distinct from [Invalid Request] on a blank one: the first says the party record is not there, the second says the caller sent garbage.
+The refusal a party action returns when a [Party Id] that is not blank names no party record. Distinct from [Invalid Request] on a blank one: the first says the party record is not there, the second says the caller sent garbage.
 
 Kind:       Member
 Member of:  the party-action rejection
@@ -550,7 +550,7 @@ close(party_id, closing_actor_ref, reason)
 
 #### Read
 
-The read-only query answering the [Party Record]s matching its [Query] in insertion order, each carrying its enrollment fields and its full [Verification Event] list. Refuses a filter it cannot read ([Invalid Query]) rather than ignoring it.
+The read-only query answering the [Party Record]s matching its [Query] in insertion order, each carrying its enrollment fields, its [Current State], its [Suspension Mark] where it carries one and its full [Verification Event] list. Refuses a filter it cannot read ([Invalid Query]) rather than ignoring it.
 
 Kind: Operation
 
@@ -571,7 +571,7 @@ Operation 60: [Read] MUST NOT answer invalid-request.
 
 #### Query
 
-The filter a [Read] carries, over exactly three axes: [Party Id], [Current State], and a range on [Enrollment Instant]. An axis outside those, or a value its axis does not admit (a blank [Party Id] among them), is [Invalid Query] rather than a silently dropped filter; a well-formed [Party Id] naming no party record, as every one over the length bound does (Execution Contract Input 2), matches nothing.
+The filter a [Read] carries, over exactly three axes: [Party Id], [Current State], and a range on [Enrollment Instant]. An axis outside those, or a value its axis does not admit (a blank [Party Id] among them), is [Invalid Query] rather than a silently dropped filter; a [Party Id] that is not blank and names no party record, as every one over the length bound does (Execution Contract Input 2), matches nothing.
 
 Kind:         Parameter
 Parameter of: Read
@@ -628,7 +628,7 @@ Indeterminate outcome 1: A caller MUST NOT retry an action whose answer the call
 Indeterminate outcome 3: A caller MUST NOT retry a lost [Enroll] BEFORE reading the database (Execution Contract Error model 1).
 ```
 
-NOTE: a caller who lost an [Enroll]'s answer reads the party records without a party id filter (Indeterminate outcome 3): a query carrying no filter matches every party record (Execution Contract Query 4), each party record answered with its enrollment fields (Operation 51, State 1), among them the name, date of birth and document reference the lost call carried, so the read narrows to candidates. The enrolling actor reference narrows them further, and a range over enrollment instant does so only as far as the deployment's clock allows (Execution Contract Logic confinement 7). The atom detects no duplicate (Non-goal 1, Identity 16), so where two identical enrollments remain, the caller treats both as live or closes one with a reason, as the enrollment-in-error example does.
+NOTE: a caller who lost an [Enroll]'s answer reads the party records without a party id filter (Indeterminate outcome 3): a query carrying no filter matches every party record (Execution Contract Query 4), each party record answered with its enrollment fields (Operation 51, State 1), among them the name, date of birth and document reference the lost call carried, so the caller narrows the answer to candidates by those fields. The enrolling actor reference narrows them further, and a range over enrollment instant does so only as far as the deployment's clock allows (Execution Contract Logic confinement 7). The atom detects no duplicate (Non-goal 1, Identity 16), so where two identical enrollments remain, the caller treats both as live or closes one with a reason, as the enrollment-in-error example does.
 
 ## While something is so
 
@@ -645,7 +645,7 @@ String 1: The atom MUST compare a string input byte for byte.
 String 2: The atom MUST NOT trim a string input.
 String 3: The atom MUST NOT normalize a string input.
 String 4: The atom MUST NOT case-fold a string input.
-String 7: IF a string input EXCEEDS the length bound THEN a writing action MUST answer invalid-request.
+String 7: IF a string input EXCEEDS the length bound THEN a writing action MUST answer invalid-request (Execution Contract Refusal 1).
 ```
 
 Term string input: a required string input, date of birth, verification result OR a filter value — every caller-supplied string this atom accepts.
@@ -689,7 +689,7 @@ Term seam: the atom's I/O (input and output) boundary; the host injects the cloc
 
 Term id material: what the seam supplies to one call for the ids it assigns — the party id on an admitted enroll and the verification id on an admitted verify (Operation 4, Operation 22); the event id a transitioning action answers is the journal's append answer, not id material.
 
-Term transition: the atom's evaluation of one call against the party records.
+Term transition: the atom's evaluation of one call against the party records. A transition of one party record, where a rule, a record or an entry of this page says it, is a permitted transition (Term permitted transition), the state change a call may drive, and never this evaluation.
 
 Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it.
 
@@ -779,7 +779,7 @@ A screening pattern flags `party_pk3`. `suspend(party_pk3, compliance_c4, "sanct
 
 ### Regulated adversarial scenarios
 
-- **Regulator audit.** *Show me every party you treat as verified, and the evidence.* Filter to `state = verified`; each record answers with its full verification event list, and Invariant 4.1 is what makes a passed check after the most recent suspend present on every one of them — structurally, rather than by policy.
+- **Regulator audit.** *Show me every party you treat as verified, and the evidence.* Filter to `state = verified`; each record answers with its full verification event list, and Invariant 4.1 is what makes a fresh verification present on every one of them, a passed check after the most recent suspend or, where the party record was never suspended, any passed check — structurally, rather than by policy.
 - **Investigation of a reinstatement.** *Who restored this party, on what basis?* The app's journal carries the reinstatement's transition record, named by the event id the reinstate answered: its actor, instant and reason. The party record's verification event list carries the check that made it admissible, inserted after the suspension mark. The two are separate records because they answer separate questions — what evidence arrived, and who decided it was enough.
 - **Breach investigation.** *Which parties were enrolled in this window?* The enrollment instant range filter answers it, and Ordering 5 says what that answer is worth: instants are advisory, so a reconstruction that must be defensible uses insertion order and the composing trusted time-stamping pattern for wall-time bounds.
 
@@ -927,7 +927,7 @@ Term cited: Execution Contract Database 1 through 7 — one transaction per acti
 
 ## Status
 
-`done — 2026-11-28` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -935,9 +935,11 @@ Term cited: Execution Contract Database 1 through 7 — one transaction per acti
 </summary>
 
 ```
-status: done — 2026-11-28
+status: doing
 formal: verified — party-identity.tla + 4 twins (2026-06-03); party-identity.als + 14 twins (the static data model, 2026-11-11: State 1, 4, 5 and 7, Operation 21 and 36, Invariant 2.1, 3.1, 4.1 and 8.1 and Identity 7, 8 and 9 checked (Identity 5 left the page to Execution Contract Logic confinement 3 at Final Critique 14; the model still checks that every assigned id a record carries is the id material the seam supplied) on every party record an admitted [Enroll], [Verify], [Suspend], [Reinstate] or [Close] leaves, with its verification event list and state change log, insertion order read as the calls' commit order and a recorded instant free of it; Invariant 3.1 and 8.1 read off one record's state change log, Invariant 2.1, 3.1 and 4.1 a cross-check with the TLA+ model, Identity 7 through 9 resting on the deployment's id material, never supplied to two calls (Execution Contract Logic confinement 16, Capability requirement 15); nothing testable in Alloy for Invariant 1.1, 5.1, 6.1 through 6.3 and 8.2, Identity 6 or Non-goal 3: each compares a record with a later version of it, which a single state cannot show, so they are the TLA+ model's); coverage 2026-11-10 (unit formal: more coverage for the yes votes): owes TLA+ checks of Invariant 1.1, 5.1, 6.2, 6.3 and 8.2 and Identity 6 (across steps); owed rows: Invariant 1.1; Invariant 5.1; Invariant 6.2; Invariant 6.3; Invariant 8.2; Identity 6, 2026-11-11; model redraw deferred to Rocq: party-identity.als and party-identity.tla, Identity 3, Identity 9, State 2, State 5, State 6, State 7, Operation 29, Operation 33, Operation 34, Operation 35, Operation 36, Operation 37, Operation 63 through 66, Invariant 3.1, Invariant 4.1, Invariant 8.1, Invariant 8.2, Ordering 3, Capability requirement 15, Check 4.2, Check 4.3, Check 4.5, Check 5.1, Check 5.2 and Check 7.3 (the state change log the models hold is the journal need's, and the fresh verification is read from the suspension mark, unit `atom: Party Identity, the state change log is a journal need`), 2026-11-28
-last gate: 2026-11-28 — Final Critique 20, a full round, frozen at fbfecb18 — foundational count 0, clean
+last gate: 2026-12-09 — Final Critique 21, a delta round, frozen at c6962e13 — foundational count 2, not clean
+foundational: 2026-12-09 — Final Critique 21 — Operation 68 forbade a transitioning action to record any field on the transition record beyond the three rules it names while Operation 67, Check 4.7 and Check 4.8 carry the event id apart, so one build stored the event id on the record and failed Operation 68 and another stored none and failed Check 4.7; cured by the event id apart in Operation 68
+foundational: 2026-12-09 — Final Critique 21 — Term transition named the atom's evaluation of a call while Operation 29, Operation 67 and Term permitted transition use a transition for a state change, so one build read an admitted verify as always driving a transition and left a failed verify's answer and record under no rule; cured by Term transition keeping the two senses apart
 
 retired labels: 74, listed in [the history](party-identity.hist.md)
 open: none
