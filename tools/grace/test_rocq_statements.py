@@ -42,7 +42,11 @@ member EXISTS for the key, owing the key's invariant, and a member list's MUST N
 input); and Due Date, the fourteenth (unit `proof: generated checks for Due Date`: a key of one field no host allocates,
 its absence and its found record, a record carrying the call's key and field under the absence, a take out of the record
 carrying the key, a found answer stated where the answer before the lookup does not hold, and the date range the
-generated membership reads, as a refusal and as what every record carries).
+generated membership reads, as a refusal and as what every record carries); and Deletion Record, the fifteenth (unit
+`proof: generated checks for Deletion Record`: a key of two fields named one by one, its absence and its found record, a
+list of pairs the call supplies, each pair's parts tested on their own, the count of them and two sharing a word, a
+record carrying every input it names, a paged listing's answer, order and frame, and the invariants of two fields, a
+set and a value that is not blank; and the lowering the statements are about, lowered again).
 
     python3 tools/grace/test_rocq_statements.py
 """
@@ -1096,6 +1100,80 @@ def main() -> int:
            dp_.module(dans, RS.ANSWER) == (dproof / "due_date_answer_statements.v").read_text(),
            dp_.module(dnots, RS.FRAME) == (dproof / "due_date_frame_statements.v").read_text(),
            dmod == (dproof / "due_date_invariant_statements.v").read_text()) == (True,) * 5, "differs")
+
+    # Deletion Record, the fifteenth (unit `proof: generated checks for Deletion Record`). The lowering first, gated to its
+    # page's words: the key values a list of the page's KeyValue pairs, each pair's word and value tested on its own
+    # (Operation 28 to 30), two sharing a word and the count of them (31, 32), the list's own malformed test (33), the
+    # continuation key's blank test of its own type (26) and the listing read off Term matching deletion record's wording
+    # since Final Critique 9 (15)
+    rpage = ROOT / "library" / "atoms" / "deletion-record.idd"
+    rproof = ROOT / "demos" / "todo" / "deletion-record" / "proof"
+    with tempfile.TemporaryDirectory() as td:
+        for tool in ("lower_types.py", "lower_actions.py"):
+            subprocess.run([sys.executable, str(HERE / tool), str(rpage), td], capture_output=True, text=True, check=True)
+        rtypes = (Path(td) / "grace" / "deletion_record.json").read_text()
+        rseam = (Path(td) / "grace" / "deletion_record_seam.json").read_text()
+        rsvc = (Path(td) / "grace" / "deletion_record_service.json").read_text()
+    check("Deletion Record's lowering: the key values a list of KeyValue pairs, its own malformed and blank tests",
+          '"name": "grace.deletion_record.KeyValue"' in rtypes
+          and '"list": {\n' in rtypes and '"variable": "grace.deletion_record.KeyValue"' in rtypes
+          and '"name": "isMalformedKeyValues"' in rseam and '"name": "isBlankContinuationKey"' in rseam
+          and '"name": "keyValueCap"' in rseam, rseam[:300])
+    check("Deletion Record's lowering: each pair's part, two sharing a word, the count, and the listing",
+          rsvc.count('"hydra.core.lib.lists.find"') >= 8 and '"hydra.core.lib.lists.length"' in rsvc
+          and '"grace.deletion_record.KeyValue"' in rsvc
+          and '"grace.deletion_record_service.listDestroyed"' in rsvc, rsvc[:300])
+    rp_ = RS.Printer(rpage, pretest(rpage), rproof / "printed")
+    rst, run_ = rp_.run()
+    reff, reff_un = rp_.run_effects()
+    rans, rans_un = rp_.run_form(rp_.answers, rp_.answer_statement)
+    rnots, rnots_un = rp_.run_form(rp_.nots, rp_.frame_statement)
+    rinv = RS.Invariants(rp_)
+    rkept, rkept_un = rinv.run({n for s in rans for n in s.owed})
+    rtext = {s.name: s.text for s in rst + reff + rans + rnots}
+    check("Deletion Record: 18 refusals, 2 effects, 5 answers, 3 frames, 4 invariants kept; Operation 10, 11 and Clock "
+          "dependence 2 unstated",
+          (len(rst), len(reff), len(rans), len(rnots), len(rkept)) == (18, 2, 5, 3, 4)
+          and sorted(u["label"] for u in run_ + reff_un + rans_un + rnots_un)
+          == ["Clock dependence 2", "Operation 10", "Operation 11"],
+          f"{(len(rst), len(reff), len(rans), len(rnots), len(rkept))} {run_ + rnots_un}")
+    pairkey = ("(exists o : grace.deletion_record.DeletionRecord, In o (grace.deletion_record_seam.read_deletionRecords "
+               "reads) /\\ grace.deletion_record.deletionRecord_destroyedPattern o = destroyedPattern /\\ "
+               "grace.deletion_record.deletionRecord_destroyedId o = destroyedId)")
+    check("Deletion Record: the key's two fields, its absence before every invalid-request (Execution Contract Refusal 1)",
+          f"    {pairkey} ->" in rtext["operation_4"] and f"~ {pairkey} ->" in rtext["operation_7"], rtext["operation_4"])
+    check("Deletion Record: a pair's word tested on its own, two pairs sharing a word, the count of them",
+          "(exists p : grace.deletion_record.KeyValue, In p keyValues /\\ grace.deletion_record_seam.runtime_isBlank rt "
+          "(grace.deletion_record.keyValue_keyWord p) = true)" in rtext["operation_29"]
+          and "String.eqb (grace.deletion_record.keyValue_keyWord q) (grace.deletion_record.keyValue_keyWord p)) keyValues)) "
+              "> 1)%Z)" in rtext["operation_31"]
+          and "(Z.of_nat (List.length keyValues) > (grace.deletion_record_seam.runtime_keyValueCap rt))%Z" in rtext["operation_32"],
+          rtext["operation_29"])
+    check("Deletion Record: [Record Destruction] records one carrying each of the call's six inputs",
+          "grace.deletion_record.deletionRecord_actorRef w = actorRef /\\ grace.deletion_record.deletionRecord_keyValues "
+          "w = keyValues)." in rtext["operation_1"], rtext["operation_1"])
+    check("Deletion Record: [Read Deletion Record] answers the record the call addresses",
+          "(grace.deletion_record_seam.ReadDeletionRecordAnswer_DeletionRecord deletionRecord)." in rtext["operation_12"]
+          and "grace.deletion_record.deletionRecord_destroyedId deletionRecord = destroyedId ->" in rtext["operation_12"],
+          rtext["operation_12"])
+    check("Deletion Record: the listing's page, its order, and only matching records answered",
+          "(Z.of_nat (List.length (grace.deletion_record_seam.listDestroyedOutcome_answer out)) <= "
+          "(grace.deletion_record_seam.runtime_pageSize rt))%Z" in rtext["operation_15"]
+          and "grace.deletion_record_seam.runtime_listingKeyAfter rt continuationKey" in rtext["operation_15"]
+          and "Forall (fun b : grace.deletion_record.DeletionRecord => ~ (hydra.core.lib.ordering.lt" in rtext["operation_16"]
+          and "In t (grace.deletion_record_seam.read_deletionRecords reads) /\\ " in rtext["operation_24"]
+          and "runtime_isMalformedInstant rt windowStart = false" in rtext["operation_15"], rtext["operation_16"])
+    rmod = rinv.module(rkept)
+    check("Deletion Record: Invariant 2.1 over the key's two fields, 4.1 by the recognized kinds, 4.2 and 4.3 not blank",
+          "Definition invariant_2_1 " in rmod and "runtime_inRecognizedKinds rt (grace.deletion_record.deletionRecord_"
+          "authorityKind t) = true" in rmod and "runtime_isBlank rt (grace.deletion_record.deletionRecord_actorRef t) = "
+          "false" in rmod, rmod[:600])
+    check("Deletion Record: the proof folder's five modules print again",
+          (rp_.module(rst) == (rproof / "deletion_record_statements.v").read_text(),
+           rp_.module(reff, RS.EFFECT) == (rproof / "deletion_record_effect_statements.v").read_text(),
+           rp_.module(rans, RS.ANSWER) == (rproof / "deletion_record_answer_statements.v").read_text(),
+           rp_.module(rnots, RS.FRAME) == (rproof / "deletion_record_frame_statements.v").read_text(),
+           rmod == (rproof / "deletion_record_invariant_statements.v").read_text()) == (True,) * 5, "differs")
 
     print(f"{len(problems)} problem(s)")
     for p in problems:

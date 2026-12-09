@@ -236,6 +236,11 @@ class Printer:
                 and f"{self.seam}.read_{lower_camel(self.key)}" in self.pr.names and m.group(1) in self.lx.fields:
             self.seam_key = f"{self.seam}.read_{lower_camel(self.key)}"
             self.seam_key_of = lower_camel(self.lx.fields[m.group(1)].replace("_", " "))   # the input it is the digest of
+        # a field the call supplies as a list of pairs (resolve.pair_list: Deletion Record's key values), its element's
+        # printed type (unit `proof: generated checks for Deletion Record`)
+        self.pairs = R.pair_list(self.lx)
+        if self.pairs:
+            self.pairs = {**self.pairs, "type": self.pr.need(f"{self.ns}.{camel(self.pairs['element'])}")}
         text = R.above_status(page.read_text(encoding="utf-8"))
         self.page_text = text
         # the page's own derived inputs, read as lower_actions.py reads them: Term <x>: `a <input> as the call carries
@@ -355,6 +360,11 @@ class Printer:
                 and (objs[0].get("detail") or {}).get("role") in ("old", "new"):
             return EFFECT
         if modal == "Must" and verb == "order" and len(acts) == 1 and len(objs) == 1 and objs[0]["shape"] == "order" \
+                and (ls := self.listing(acts[0])) and (objs[0].get("detail") or {}).get("by") == ls["key"]:
+            # `[List Destroyed] MUST order the answer by destruction instant, then by destroyed id` (Deletion Record
+            # Operation 16): a rule of the paged listing's answer (unit `proof: generated checks for Deletion Record`)
+            return ANSWER
+        if modal == "Must" and verb == "order" and len(acts) == 1 and len(objs) == 1 and objs[0]["shape"] == "order" \
                 and len((objs[0].get("detail") or {}).get("by") or []) == 1 \
                 and self.pr.field_type.get(f"{self.seam}.{lower_camel(acts[0].name)}Outcome_answer") == f"(list) ({self.rec_t})":
             return ANSWER
@@ -397,6 +407,10 @@ class Printer:
     def value(self, sh: dict, env: dict) -> str:
         d = sh.get("detail") or {}
         s = sh["shape"]
+        if s == "input" and d.get("each") and env.get("pair") and self.pairs:
+            # a part of the pair the clause ranges over (Deletion Record Operation 29, 30)
+            acc = self.pr.need(f"{self.ns}.{lower_camel(self.pairs['element'])}_{lower_camel(d['each'])}")
+            return f"({acc} {env['pair']})"
         if s == "input":
             name = lower_camel(d["input"])
             if name not in env["params"]:
@@ -488,6 +502,23 @@ class Printer:
             op, left, right = c["cmp"], c["left"], c["right"]
             rd = right.get("detail") or {}
             ld = left.get("detail") or {}
+            if left["shape"] == "input" and ld.get("each") and self.pairs and ld.get("input") == self.pairs["input"] \
+                    and not env.get("pair"):
+                # `IF a key word EQUALS blank`, `... a key value's value EXCEEDS the reference cap` (Deletion Record
+                # Operation 29, 30): one pair of the list the call supplies, its part tested on its own, as
+                # lower_actions.py reads it (unit `proof: generated checks for Deletion Record`)
+                kvs = self.value({"shape": "input", "text": ld["input"], "detail": {"input": ld["input"]}}, env)
+                inner = self.clause(c, {**env, "pair": "p"})[0]
+                pos = f"(exists p : {self.pairs['type']}, In p {kvs} /\\ {inner})"
+                return pos, f"~ {pos}"
+            if op in ("Exceeds", "NotExceeds") and left["shape"] == "derived" and self.pairs \
+                    and ld.get("count of") == self.pairs["input"] and rd.get("bound"):
+                # `IF the count of the call's key values EXCEEDS the key value cap` (Deletion Record Operation 32): how
+                # many pairs the call supplies, against the bound the runtime carries
+                kvs = self.value({"shape": "input", "text": ld["count of"], "detail": {"input": ld["count of"]}}, env)
+                a, b = f"Z.of_nat (List.length {kvs})", self.value(right, env)
+                pos, neg = f"({a} > {b})%Z", f"({a} <= {b})%Z"
+                return (pos, neg) if op == "Exceeds" else (neg, pos)
             if op == "IsIn":
                 # `credential material IS IN the empty materials` (Credential Operation 2, 31): the grammar's IS IN, the
                 # positive of IS NOT IN, as lower_actions.py reads it (unit `proof: generated checks for Credential`)
@@ -552,6 +583,11 @@ class Printer:
                 wn = left["shape"] == "input" and env.get("types", {}).get(lower_camel(ld.get("input", ""))) == "Z" \
                     and f"{self.seam}.runtime_isBlankInt" in self.pr.names
                 t = f"{self.rt('isBlankInt' if wn else 'isBlank')} rt {self.value(left, env)}"
+                if left["shape"] == "input" and f"{self.seam}.runtime_isBlank{camel(ld.get('input', ''))}" in self.pr.names:
+                    # a structured input with a blank test of its own type (Deletion Record's continuation key, Operation
+                    # 26), as lower_actions.py tests it (blank_structured; unit `proof: generated checks for Deletion
+                    # Record`)
+                    t = f"{self.rt('isBlank' + camel(ld['input']))} rt {self.value(left, env)}"
                 pos, neg = f"{t} = true", f"{t} = false"
                 return (pos, neg) if op == "Equals" else (neg, pos)
             if op in ("Equals", "NotEquals"):
@@ -586,7 +622,10 @@ class Printer:
                 return (pos, neg) if op == "Exceeds" else (neg, pos)
             if op in ("Exceeds", "NotExceeds") and right["shape"] == "constant" and rd.get("bound") \
                     and (re.search(r"\blength\b", rd.get("term", ""))
-                         or re.search(r"\blength\b", rd["bound"]) and re.search(r"\bcode points\b", rd.get("term", ""))):
+                         or re.search(r"\blength\b", rd["bound"]) and re.search(r"\bcode points\b", rd.get("term", ""))
+                         # (Deletion Record's `Term reference cap: 256 Unicode code points (Execution Contract Input 2) —
+                         # the longest ...`: a count of code points; unit `proof: generated checks for Deletion Record`)
+                         or re.match(r"[\d,]+ Unicode code points\b", rd.get("term", ""))):
                 # a cap on a string's length; Session's `the maximum length`, whose Term counts code points as the call
                 # supplies the value (unit `proof: generated checks for Session`), as lower_actions.py counts it
                 a = f"Z.of_nat (String.length {self.value(left, env)})"
@@ -668,6 +707,35 @@ class Printer:
                            f"{self.fld(f, 'o')} = {self.fld(f, self.addressed)}" for f in fs)
                        + f" /\\ {self.in_class(d['term'], 'o')})")
                 return (f"~ {pos}", pos) if d.get("negated") else (pos, f"~ {pos}")
+            if d.get("predicate") == "malformed" and d["of"].get("shape") == "inputs" and od.get("any") and self.pairs:
+                # `IF a string input of the call is malformed` (Deletion Record Operation 14, 19, 28): any one of the
+                # call's string inputs, and a part of any pair of the list it supplies (Term string input names a key
+                # word and a key value's value), each tested on its own, as lower_actions.py reads it (unit `proof:
+                # generated checks for Deletion Record`)
+                arms = [self.clause({"pred": {**p, "detail": {"predicate": "malformed", "of": {
+                    "shape": "input", "text": i, "detail": {"input": i}}}}}, env)[0]
+                    for i in od.get("inputs", []) if lower_camel(i) in env["params"]
+                    and env["types"].get(lower_camel(i)) == "string"]
+                for e in od.get("each") or []:
+                    if lower_camel(e["input"]) in env["params"]:
+                        part = self.value({"shape": "input", "text": e["each"], "detail": e}, {**env, "pair": "p"})
+                        arms.append(f"(exists p : {self.pairs['type']}, In p {lower_camel(e['input'])} /\\ "
+                                    f"{self.rt('isMalformed')} rt {part} = true)")
+                if not arms:
+                    raise Unstated(f"{d['of'].get('text')!r}: the call takes none of the rule's inputs")
+                pos = "(" + " \\/ ".join(f"({a})" for a in arms) + ")"
+                return (f"~ {pos}", pos) if d.get("negated") else (pos, f"~ {pos}")
+            if d.get("predicate") == "share" and self.pairs and od.get("input") == self.pairs["input"] \
+                    and d.get("part") == self.pairs["parts"][0]:
+                # `IF two key values of the call share a key word` (Deletion Record Operation 31): some pair of the list
+                # whose word more than one pair carries, as lower_actions.py counts them (unit `proof: generated checks
+                # for Deletion Record`)
+                kvs = self.value(d["of"], env)
+                w = lambda x: self.value({"shape": "input", "text": d["part"], "detail": {"input": od["input"], "each": d["part"]}},  # noqa: E731
+                                         {**env, "pair": x})
+                pos = (f"(exists p : {self.pairs['type']}, In p {kvs} /\\ (Z.of_nat (List.length (List.filter (fun q : "
+                       f"{self.pairs['type']} => String.eqb {w('q')} {w('p')}) {kvs})) > 1)%Z)")
+                return pos, f"~ {pos}"
             if d.get("predicate") in ("malformed", "omitted") and self.bytes_input(d["of"]):
                 # the byte layer's tests, where the input is a sequence of bytes (lower_actions.py)
                 piece = "isMalformedBytes" if d["predicate"] == "malformed" else "isOmittedBytes"
@@ -708,6 +776,12 @@ class Printer:
                         # malformed one, which the host owes
                         self.law("blank_not_malformed", f"({self.rt('isBlank')} rt) ({self.rt(piece)} rt)",
                                  self.cites_shared("malformed"), env)
+                elif re.search(r"\bmalformed where it is not an instant\.?$", self.lx.terms.get(inp, "")) \
+                        and f"{self.seam}.runtime_isMalformedInstant" in self.pr.names:
+                    # an input whose Term says it is malformed where it is not an instant (Deletion Record Operation 27:
+                    # `window start is malformed`): the runtime's instant test, as lower_actions.py tests it (unit
+                    # `proof: generated checks for Deletion Record`)
+                    t = f"{self.rt('isMalformedInstant')} rt {v}"
                 elif ty == "Z" and f"{self.seam}.runtime_isMalformedInt" in self.pr.names:
                     # a whole-number input (Ordering's destination): Execution Contract Input 1 by its declared type,
                     # the runtime's whole-number test, as lower_actions.py tests it
@@ -1121,6 +1195,16 @@ class Printer:
         the runtime's instant keys in Hydra's order (`lt`; Execution Contract Logic confinement 10), on an optional
         instant a record that carries none being in neither (lower_actions.py, the query's PRECEDES)."""
         ld, rd = left.get("detail") or {}, right.get("detail") or {}
+        if left["shape"] == "input" and right["shape"] == "input" \
+                and all(re.search(r"\bmalformed where it is not an instant\.?$", self.lx.terms.get(x.get("input", ""), ""))
+                        for x in (ld, rd)):
+            # `IF window end PRECEDES window start` (Deletion Record Operation 18): two instants the call carries, in the
+            # runtime's instant keys and Hydra's lt, as lower_actions.py compares them (unit `proof: generated checks for
+            # Deletion Record`)
+            key = self.rt("instantKey")
+            pos = (f"hydra.core.lib.ordering.lt ({key} rt {self.value(left, env)}) ({key} rt {self.value(right, env)}) = "
+                   f"{'true' if op == 'Precedes' else 'false'}")
+            return pos, f"~ ({pos})"
         if left["shape"] != "field" or ld.get("record") != self.lx.record or ld.get("field") not in self.lx.fields:
             raise Unstated(f"a PRECEDES whose left is {left.get('text')!r}")
         if ld.get("which") == "a" and not env.get("this"):
@@ -1269,6 +1353,15 @@ class Printer:
                 if not self.has_kp(k, env):
                     raise Unstated(f"the printed function takes no parameter {self.kp(k)}")
             return True
+        if not self.lx.key_term and (kx := self.key_parts_exists(c)) is not None:
+            # `(no) deletion record EXISTS for the destroyed pattern and the destroyed id` (Deletion Record Operation 4,
+            # 13): the key's two fields named one by one; the absence where negated, the clause's own form where not
+            # (unit `proof: generated checks for Deletion Record`)
+            if kx[0]:
+                for k in self.lx.keys:
+                    if not self.has_kp(k, env):
+                        raise Unstated(f"the printed function takes no parameter {self.kp(k)}")
+            return kx[0]
         if self.class_exists(c):
             return False     # no record of a class (Credential's), the clause's own form
         if self.state_exists(c):
@@ -1286,12 +1379,20 @@ class Printer:
         key the call carries, standing in the member where one is named. Answers (negated, member) or None (unit
         `proof: generated checks for Favorite`)."""
         ex = c.get("exists") or []
-        if not self.lx.key_term or len(ex) != 2 or ex[1].get("shape") != "key":
+        if len(ex) != 2 or ex[1].get("shape") != "key":
             return None
         parts = (ex[1].get("detail") or {}).get("parts") or {}
         if sorted(parts) != sorted(self.lx.keys) or any((v.get("detail") or {}).get("input") != k for k, v in parts.items()):
             return None
         rd = ex[0].get("detail") or {}
+        if not self.lx.key_term:
+            # `(no) deletion record EXISTS for the destroyed pattern and the destroyed id` (Deletion Record Operation 4,
+            # 13): the key's two fields named one by one, each the input of its name (Identity 1), the record by the
+            # page's own Term (unit `proof: generated checks for Deletion Record`)
+            m = re.fullmatch(rf"(no|an?) {re.escape(self.lx.record)}", ex[0].get("text", ""))
+            if ex[0].get("shape") != "derived" or rd.get("term") != self.lx.record or not m:
+                return None
+            return m.group(1) == "no", None
         if ex[0].get("text") == f"no {self.lx.record}":
             return True, None
         if ex[0].get("shape") == "lookup" and rd.get("record") == self.lx.record and not rd.get("quant") \
@@ -2613,6 +2714,24 @@ class Printer:
                                              for f, o in zip(fs, objs[1:])))]
                 what = f"the call writes exactly one {self.lx.record}, carrying the {' and the '.join(fs)} it is given"
                 base = None
+            elif not self.lx.key_term and len(self.lx.keys) > 1 and objs[0]["shape"] == "lookup" \
+                    and (objs[0].get("detail") or {}).get("new") and (objs[0].get("detail") or {}).get("quant") == "one" \
+                    and len(objs) > 2 and all(o["shape"] == "input" and ((o.get("detail") or {}).get("field")
+                                                                         or o["detail"].get("input")) in self.lx.fields
+                                              for o in objs[1:]) \
+                    and set(self.lx.keys) <= {o["detail"].get("field") or o["detail"]["input"] for o in objs[1:]} \
+                    and re.search(r" per successful call, carrying the call's ", er["text"]):
+                # `[Record Destruction] MUST record EXACTLY ONE deletion record per successful call, carrying the call's
+                # destroyed pattern, destroyed id, authority kind, authority reference, actor reference and key values`
+                # (Deletion Record Operation 1): one record, carrying each input in its field, the key's two fields among
+                # them (unit `proof: generated checks for Deletion Record`)
+                fs = [o["detail"].get("field") or o["detail"]["input"] for o in objs[1:]]
+                vs = [self.value({"shape": "input", "text": o.get("text"), "detail": {"input": o["detail"]["input"]}}, env)
+                      for o in objs[1:]]
+                concl = [f"{self.count('record', ws)} = 1",
+                         every(" /\\ ".join(f"{self.fld(f, w)} = {self.wrap(self.fld(f, w), v)}" for f, v in zip(fs, vs)))]
+                what = f"the call writes exactly one {self.lx.record}, carrying the {', the '.join(fs)} it is given"
+                base = None
             elif src["shape"] == "lookup" and sd.get("in all"):
                 raise Unstated(f"{src.get('text')!r}: a count over the calls together, a rule over time")
             elif src["shape"] == "lookup" and sd.get("new") and sd.get("quant") == "one" and len(objs) == 1 \
@@ -3145,6 +3264,21 @@ class Printer:
                                  ("", f"{self.fld(cf, 'o')} = {self.value(cv, env)}")]
             concl = [f"{acc} out = ({ctor} o)"]
             what = f"the call answers {ctor.rsplit('_', 1)[1].lower()}, carrying that {self.lx.record}"
+        elif len(objs) == 1 and objs[0]["shape"] == "lookup" and not c0 and not self.lx.key_term \
+                and (od1 := objs[0].get("detail") or {}).get("record") == self.lx.record and not od1.get("quant") \
+                and not od1.get("filter") and sorted(od1.get("key") or {}) == sorted(self.lx.keys) \
+                and all((v.get("detail") or {}).get("input") == k for k, v in od1["key"].items()) \
+                and self.call_carries_key(env) \
+                and (ctor := next((c for c in self.pr.ctors.get(atype, []) if self.pr.ctor_arg.get(c) == self.rec_t), None)):
+            # `[Read Deletion Record] MUST answer the deletion record the destroyed pattern and the destroyed id
+            # identify` (Deletion Record Operation 12): where the read holds one carrying the key the call carries, the
+            # arm carrying the record the call addresses, bound by the lookup by key (unit `proof: generated checks for
+            # Deletion Record`)
+            if not bound:
+                hyps = list(hyps) + self.bind()
+                bound = True
+            concl = [f"{acc} out = ({ctor} {self.addressed})"]
+            what = f"the call answers {ctor.rsplit('_', 1)[1].lower()}, carrying the {self.lx.record} the call addresses"
         elif len(objs) == 1 and objs[0]["shape"] == "arms" and self.lx.key_term and atype == "string" \
                 and sorted((objs[0].get("detail") or {}).get("one of") or []) == sorted(act.answers) and not c0:
             # `[Look Up] MUST answer EXACTLY ONE OF marked, unmarked` (Favorite Operation 13): the printed answer is a
@@ -3247,6 +3381,75 @@ class Printer:
         return self.emit(er, act, fn, params, bound, list(hyps) + own, concl,
                          f"the call answers that {self.lx.record}'s {f}", "admitted", env=env)
 
+    # ---- Deletion Record's paged listing (unit `proof: generated checks for Deletion Record`) ----------------------
+    def listing(self, act: R.Action) -> dict | None:
+        """The paged listing the page's Terms define (Term matching deletion record, Term window, Term listing key), as
+        lower_actions.py reads it (Lowering.listing_of, the one reading of those Terms), where the printed runtime
+        compares a record's listing key with the continuation key; None elsewhere."""
+        if f"{self.seam}.runtime_listingKeyAfter" not in self.pr.names:
+            return None
+        import types
+        return LA.Lowering.listing_of(types.SimpleNamespace(lx=self.lx), act)
+
+    def listing_match(self, ls: dict, t: str, env: dict) -> str:
+        """Term matching <record>, of the record t: of the call's <by>, its <when> in the half-open window (start
+        included, end excluded, in the runtime's instant keys and Hydra's lt), and, where the call gives a continuation
+        key, its listing key after it (the runtime's listingKeyAfter), as lower_actions.py builds it."""
+        key = self.rt("instantKey")
+        v = lambda x: self.value({"shape": "input", "text": x, "detail": {"input": x}}, env)  # noqa: E731
+        after = v(ls["after"])
+        blank = f"isBlank{camel(ls['after'])}"
+        blank = self.rt(blank) if f"{self.seam}.runtime_{blank}" in self.pr.names else self.rt("isBlank")
+        inst, ident = ls["key"]
+        w = self.fld(ls["when"], t)
+        return (f"{self.fld(ls['by'], t)} = {v(ls['by'])} /\\ "
+                f"hydra.core.lib.ordering.lt ({key} rt ({w})) ({key} rt {v(ls['start'])}) = false /\\ "
+                f"hydra.core.lib.ordering.lt ({key} rt ({w})) ({key} rt {v(ls['end'])}) = true /\\ "
+                f"({blank} rt {after} = true \\/ {self.rt('listingKeyAfter')} rt {after} ({self.fld(inst, t)}) "
+                f"({self.fld(ident, t)}) = true)")
+
+    def listing_before(self, ls: dict, a: str, b: str) -> str:
+        """Term listing key's order, strictly: a's instant before b's in the runtime's instant keys, or the same key and
+        a's id before b's in code point order (Hydra's lt), as the printed sort orders them."""
+        key = self.rt("instantKey")
+        inst, ident = ls["key"]
+        ka, kb = f"({key} rt ({self.fld(inst, a)}))", f"({key} rt ({self.fld(inst, b)}))"
+        return (f"(hydra.core.lib.ordering.lt {ka} {kb} = true \\/ ({ka} = {kb} /\\ "
+                f"hydra.core.lib.ordering.lt ({self.fld(ident, a)}) ({self.fld(ident, b)}) = true))")
+
+    def listing_answer(self, er: dict, act: R.Action, fn: str, params, env: dict, hyps, acc: str, ls: dict) -> Statement:
+        """`[List Destroyed] MUST answer the matching deletion records with the earliest listing keys, up to the page
+        size` (Deletion Record Operation 15): for an admitted call, no more than the page size; no matching record the
+        read holds that is not answered comes before one answered in Term listing key's order; and, where fewer than the
+        page size are answered, every matching record the read holds is. `[List Destroyed] MUST order the answer by
+        destruction instant, then by destroyed id` (Operation 16): no answered record comes before one answered ahead of
+        it. That every answered record is a matching one the read holds is Operation 24's (frame_statement)."""
+        ans = f"({acc} out)"
+        sh = er["shapes"]
+        objs = sh[[x["shape"] for x in sh].index("effect") + 1:]
+        od = (objs[0].get("detail") or {}) if len(objs) == 1 else {}
+        if er["cond"]:
+            raise Unstated("a rule of the listing under a condition")
+        if objs and objs[0]["shape"] == "order" and od.get("by") == ls["key"] and od.get("ascending"):
+            concl = [f"(forall (before after : list {self.rec_t}) (a : {self.rec_t}), {ans} = before ++ a :: after -> "
+                     f"Forall (fun b : {self.rec_t} => ~ {self.listing_before(ls, 'b', 'a')}) after)"]
+            what = (f"no {self.lx.record} the call answers comes, by {ls['key'][0]} then {ls['key'][1]}, before one it "
+                    "answers ahead of it")
+        elif objs and objs[0]["shape"] == "lookup" and od.get("term") == f"matching {self.lx.record}" \
+                and od.get("earliest by") == "listing key" and od.get("up to") in self.lx.bounds:
+            cap = self.value({"shape": "constant", "text": od["up to"], "detail": {"bound": od["up to"]}}, env)
+            m = self.listing_match(ls, "m", env)
+            concl = [f"(Z.of_nat (List.length {ans}) <= {cap})%Z",
+                     f"(forall t : {self.rec_t}, In t {ans} -> forall m : {self.rec_t}, In m ({self.records()}) -> "
+                     f"{m} -> ~ In m {ans} -> ~ {self.listing_before(ls, 'm', 't')})",
+                     f"((Z.of_nat (List.length {ans}) < {cap})%Z -> forall m : {self.rec_t}, In m ({self.records()}) -> "
+                     f"{m} -> In m {ans})"]
+            what = (f"no more than the {od['up to']}, none of the matching {self.lx.records} left out before one answered, "
+                    f"and every one where fewer than the {od['up to']} are answered")
+        else:
+            raise Unstated(f"an answer of the listing: {', '.join(o.get('text', '') for o in objs)!r}")
+        return self.emit(er, act, fn, params, False, hyps, concl, what, "admitted", env=env)
+
     def list_answer(self, er: dict, act: R.Action, fn: str, params, env: dict, hyps, acc: str) -> Statement:
         """An answer the printed function gives as a list of the atom's records (Task's Read, Event Log's Read), as
         membership, since the list's order is no rule's here: EVERY <record> of a lookup is among those answered; the
@@ -3255,6 +3458,8 @@ class Printer:
         every record the read holds). `IF [A] answers a <record> THEN [A] MUST answer the <record>'s <fields>`: every
         record it answers carries those fields of one the read holds."""
         atype = self.pr.field_type.get(acc, "")
+        if (ls := self.listing(act)) and atype == f"(list) ({self.rec_t})":
+            return self.listing_answer(er, act, fn, params, env, hyps, acc, ls)
         if atype == "(list) (string)" and self.key:
             return self.key_list_answer(er, act, fn, params, env, hyps, acc)
         if (vt := self.member_list(act)):
@@ -3765,6 +3970,15 @@ class Printer:
         shape = "every"
         if verb == "write" and not objs:
             concl, what = [f"{ws} = nil"], "the call writes nothing"
+        elif verb == "answer" and len(objs) == 1 and (ls := self.listing(act)) \
+                and (objs[0].get("detail") or {}).get("not") == f"matching {self.lx.record}" and not er["cond"]:
+            # `[List Destroyed] MUST NOT answer a deletion record that is not a matching deletion record` (Deletion
+            # Record Operation 24): every record the call answers is one the read holds, and a matching one (unit
+            # `proof: generated checks for Deletion Record`)
+            acc = self.pr.need(f"{self.seam}.{lower_camel(act.name)}Outcome_answer")
+            concl = [f"(forall t : {self.rec_t}, In t ({acc} out) -> In t ({self.records()}) /\\ "
+                     f"{self.listing_match(ls, 't', env)})"]
+            what = f"every {self.lx.record} the call answers is a matching one the read holds"
         elif verb == "record" and len(objs) == 1 and objs[0]["shape"] == "fields" \
                 and (objs[0].get("detail") or {}).get("every") and objs[0]["detail"].get("any") \
                 and objs[0]["detail"].get("record") == self.lx.record:
@@ -4460,6 +4674,26 @@ class Invariants:
                 self.read_from_answers.add(name)
                 return name
             return self.unique(lab, text, lx.keys[-1], lx.keys[:-1])
+        # added by `proof: generated checks for Deletion Record`: `Two <records> MUST NOT share a <f> and a <g>` (Invariant
+        # 2.1), the key's two fields named one by one (Identity 1): no two records of the read carry both; `The atom MUST
+        # NOT record a <record> whose <field> IS NOT IN the <set>` (Invariant 4.1): EVERY record carries one that IS IN
+        # it (the runtime's membership); `EVERY <record>'s <field> MUST stand as a value that DOES NOT EQUAL blank`
+        # (Invariant 4.2, 4.3): the runtime's blank test is false of every record's field
+        if not lx.key_term and len(lx.keys) == 2 \
+                and (m := re.fullmatch(rf"Two {recs} MUST NOT share an? ([\w ]+?) and an? ([\w ]+)\.", text)) \
+                and sorted(m.groups()) == sorted(lx.keys):
+            return self.unique(lab, text, m.group(2), [m.group(1)])
+        if (m := re.fullmatch(rf"The atom MUST NOT record an? {rec} whose ([\w ]+?) IS NOT IN the ([\w ]+)\.", text)) \
+                and m.group(1) in lx.fields and f"{pr.seam}.runtime_in{camel(m.group(2))}" in pr.pr.names:
+            return self.carries(lab, text, None, m.group(1), f"that IS IN the {m.group(2)}")
+        if (m := re.fullmatch(rf"EVERY {rec}'s ([\w ]+?) MUST stand as a value that DOES NOT EQUAL blank\.", text)) \
+                and m.group(1) in lx.fields and not pr.optional(m.group(1)):
+            name = re.sub(r"\W+", "_", lab.lower())
+            d = (f"(* {lab}: {text} *)\n"
+                 f"Definition {name} (rt : {pr.pr.need(pr.seam + '.Runtime')}) ({pr.read_var} : {pr.pr.need(pr.seam + '.Read')}) : Prop :=\n"
+                 f"  forall t : {pr.rec_t}, In t ({pr.records()}) -> {pr.rt('isBlank')} rt ({pr.fld(m.group(1), 't')}) = false.\n")
+            self.defs[name] = (lab, d)
+            return name
         # the reason the form gives, for a rule this form does not take
         if re.search(r"MUST NOT change|between two versions|MUST remain|MUST NOT remove", text):
             raise Unstated("a rule between two versions of the records (a transition), not about one read")

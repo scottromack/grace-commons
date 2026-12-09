@@ -39,6 +39,11 @@ It reads Due Date's page (unit `proof: generated checks for Due Date`), whose du
 takes out by the item reference the call carries, and states its six rules over time with [Set] and [Clear] as steps, the
 date range a set of the due days a call may carry, and a plant, from Due Date's own table, for each of six faults (Due
 Date has no twin).
+It reads Deletion Record's page (unit `proof: generated checks for Deletion Record`), whose deletion record [Record
+Destruction] records once by the destroyed pattern and destroyed id and nothing changes or takes out, and states its
+twenty-four rules over time with [Record Destruction] as the one step, the destruction instant read off one clock, the
+recognized kinds a set of the authority kinds, the inputs a call supplies beside its six and the database's refusal of a
+write, and a plant, from Deletion Record's own table, for each of the seventeen twins the time model can carry.
 Running the models is Alloy's
 (demos/todo/task/proof/alloy-time/REPORT.md; for List and Event Log, run-alloy-time.sh in each one's
 demos/todo/<atom>/proof/checks, and each unit's commit);
@@ -896,6 +901,63 @@ class DueDateTimeModel(unittest.TestCase):
             AT.Printer(DUE_DATE).build("unmark-removes", 6, 3)
         with self.assertRaises(SystemExit):
             AT.Printer(FAVORITE).build("set-rekeys", 6, 3)
+
+
+DELETION_RECORD = ROOT / "library/atoms/deletion-record.idd"
+
+
+class DeletionRecordTimeModel(unittest.TestCase):
+    """Added by `proof: generated checks for Deletion Record`: build_once, a record recorded once by its key of two fields
+    and never changed or taken out, the refusals the model's values carry a step's own conditions, and a plant table of
+    the page's own."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.p = AT.Printer(DELETION_RECORD)
+        cls.model = cls.p.build(None, 6, 3)
+        cls.against = plants_of(DELETION_RECORD)
+        cls.plants = {plant: AT.Printer(DELETION_RECORD).build(plant, 6, 3) for plant in cls.against}
+
+    def test_states_every_rule_over_time_it_has_a_form_for(self):
+        stated = [s.split(":")[0] for s in self.p.report["stated"]]
+        self.assertEqual(stated, ["Identity 2", "Identity 3", "Identity 4", "Identity 5", "State 1", "State 3", "State 4",
+                                  "Operation 22", "Operation 23", "Operation 10", "Invariant 1.1", "Invariant 1.2",
+                                  "Invariant 2.1", "Invariant 2.2", "Invariant 3.1", "Invariant 3.2", "Invariant 4.1",
+                                  "Invariant 4.2", "Invariant 4.3", "Clock dependence 2", "String 1", "String 2",
+                                  "String 3", "String 4", "Non-goal 13"])
+        self.assertEqual(self.p.report["unstated"], [])
+        self.assertTrue(self.p.report["guards left out"][0].startswith("Record Destruction: Operation 5, Operation 6, "))
+
+    def test_the_step(self):
+        self.assertIn("sig RecognizedKinds in AuthorityKind {}", self.model)
+        self.assertIn("(((some p: DeletionRecords | p.destroyed_pattern = Call.destroyed_pattern and p.destroyed_id = "
+                      "Call.destroyed_id) or Call.authority_kind not in RecognizedKinds or some Call.beside or some "
+                      "Refused) implies unchanged", self.model)
+        self.assertIn("r.destruction_instant' = Clock.now and\n        no r.beside' and", self.model)
+        self.assertIn("assert Invariant21 { always all a, b: DeletionRecords | a != b implies (a.destroyed_pattern != "
+                      "b.destroyed_pattern or a.destroyed_id != b.destroyed_id) }", self.model)
+        self.assertIn("assert Invariant12 { always DeletionRecords in DeletionRecords' }", self.model)
+        self.assertIn("pred record_destruction_call {", self.model)
+        self.assertNotIn("pred read", self.model)
+        self.assertNotIn("pred list", self.model)
+
+    def test_each_plant_breaks_its_rule(self):
+        self.assertEqual(len(self.against), 17)
+        for plant, rule in self.against.items():
+            m = self.plants[plant]
+            self.assertIn(f"PLANTED FAULT: {plant} (against {rule}", m)
+            self.assertNotEqual(m.split("\n", 5)[5], self.model.split("\n", 4)[4], plant)
+        self.assertIn("r.destroyed_id' = Fold.destroyed_id[Call.destroyed_id]", self.plants["id-normalized"])
+        self.assertIn("pred purge_call {", self.plants["purge-tombstone"])
+        self.assertIn("r.beside' = Call.beside", self.plants["payload-kept"])
+        self.assertIn("or some Call.beside) implies unchanged", self.plants["storage-failure-writes"])
+        self.assertNotIn("or some Refused) implies unchanged", self.plants["storage-failure-writes"])
+
+    def test_the_plant_table_is_the_pages_own(self):
+        with self.assertRaises(SystemExit):
+            AT.Printer(DELETION_RECORD).build("set-rekeys", 6, 3)
+        with self.assertRaises(SystemExit):
+            AT.Printer(DUE_DATE).build("purge-tombstone", 6, 3)
 
 
 if __name__ == "__main__":

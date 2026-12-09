@@ -262,6 +262,12 @@ class Lowering:
         # length and the calendar (Due Date's Term date range, calendar date, month length, calendar): a range of dates,
         # no whole number; membership is generated (date_range_of)
         self.date_range = self.date_range_of()
+        # a field the call supplies as a list of pairs (resolve.pair_list: Deletion Record's key values, each a key word
+        # paired with an opaque value): the field, its element's type and its two parts (unit `proof: generated checks
+        # for Deletion Record`)
+        self.pairs = R.pair_list(self.lx)
+        if self.pairs:
+            self.pairs = {**self.pairs, "type": f"{self.ns}.{camel(self.pairs['element'])}"}
 
     @staticmethod
     def value_set(d: str) -> list[str] | None:
@@ -333,7 +339,10 @@ class Lowering:
             if "malformed" in self.lx.terms.get(inp, ""):
                 rt.append(("isMalformed" + camel(inp), fn(q, B), f"Term {inp}: what makes a {inp} malformed"))
             if any((ls := self.listing_of(a)) and ls["after"] == inp for a in self.lx.actions.values()):
-                # (Deletion Record's continuation key: Term listing key's pair, compared with a record's listing key)
+                # (Deletion Record's continuation key: Term listing key's pair, compared with a record's listing key;
+                # and, since the call may leave it out, whether it is blank, GRACE-lang Term blank, of the seam's type:
+                # unit `proof: generated checks for Deletion Record`)
+                rt.append(("isBlank" + camel(inp), fn(q, B), f"GRACE-lang Term blank, of a {inp}: absent from the call"))
                 rt.append(("listingKeyAfter", fn(q, fn(S, fn(S, B))),
                            f"Term listing key: whether a record's listing key (its instant, then its id) comes after the {inp}"))
                 continue
@@ -341,6 +350,11 @@ class Lowering:
                        f"Term {inp}: whether {'an' if self.lx.record[0] in 'aeiou' else 'a'} {self.lx.record} matches "
                        f"the {inp} (each range holds both its ends, "
                        "Execution Contract Query 2)"))
+        if self.pairs and "malformed" in self.lx.terms.get(self.pairs["input"], ""):
+            # (Deletion Record's Term key values: `malformed where it is not such a list`, the runtime's, as a structured
+            # input's is)
+            rt.append(("isMalformed" + camel(self.pairs["input"]), fn({"list": V(self.pairs["type"])}, B),
+                       f"Term {self.pairs['input']}: what makes the {self.pairs['input']} malformed"))
         if any(self.instant_input(i) for a in self.lx.actions.values() for i in a.inputs):
             rt.append(("isMalformedInstant", fn(S, B), "an input whose Term says it is malformed where it is not an "
                                                        "instant: whether it is none (Execution Contract Input 1)"))
@@ -440,6 +454,9 @@ class Lowering:
         text, as every input of Task's and List's."""
         if inp in self.structured:
             return V(f"{self.seam}.{camel(self.structured[inp])}")
+        if self.pairs and inp == self.pairs["input"]:
+            # (Deletion Record's key values: a list of the element's record, empty where the call supplies none)
+            return {"list": V(self.pairs["type"])}
         t = LT.field_type(self.lx, inp) if inp in self.lx.fields else S
         if inp not in self.lx.fields and (m := re.search(r"— an? \[([A-Z][A-Za-z ]*)\]\.?$", self.lx.terms.get(inp, ""))) \
                 and m.group(1).lower() in self.lx.fields:
@@ -761,6 +778,9 @@ class Lowering:
     # ---- values and conditions ------------------------------------------------------------------------
     def value(self, sh: dict, label: str, env: dict) -> dict:
         k, d = sh["shape"], sh.get("detail") or {}
+        if k == "input" and d.get("each") and env.get("pair") and self.pairs:
+            # (a part of the pair the condition is tested on: Deletion Record Operation 29, 30)
+            return project(self.pairs["type"], lower_camel(d["each"]), V(env["pair"]))
         if k == "input":
             return V(lower_camel(d["input"]))
         if k == "member" and d.get("member") in env.get("inputs", []) and d.get("member") in self.lx.fields \
@@ -888,6 +908,20 @@ class Lowering:
                 return self.asked_eq(self.value(lt, label, env), rt["detail"]["term"])
             if c["cmp"].startswith("Not"):
                 return prim("logic.not", self.cond({**c, "cmp": c["cmp"][3:]}, label, env))
+            if lt["shape"] == "input" and (lt.get("detail") or {}).get("each") and self.pairs \
+                    and lt["detail"]["input"] == self.pairs["input"] and not env.get("pair"):
+                # `IF a key word EQUALS blank`, `... a key value's value EXCEEDS the reference cap` (Deletion Record
+                # Operation 29, 30): the comparison holds of one pair of the list the call supplies, its part tested on
+                # its own (value() reads the part of the pair `p`) (unit `proof: generated checks for Deletion Record`)
+                body = self.cond(c, label, {**env, "pair": "p"})
+                return prim("optionals.isGiven", prim("lists.find", lam("p", V(self.pairs["type"]), body),
+                                                      V(lower_camel(lt["detail"]["input"]))))
+            if c["cmp"] == "Exceeds" and lt["shape"] == "derived" and self.pairs \
+                    and (lt.get("detail") or {}).get("count of") == self.pairs["input"] and (rt.get("detail") or {}).get("bound"):
+                # `IF the count of the call's key values EXCEEDS the key value cap` (Deletion Record Operation 32): how
+                # many pairs the call supplies, against the bound
+                return prim("ordering.gt", prim("lists.length", V(lower_camel(self.pairs["input"]))),
+                            self.value(rt, label, env))
             if lt["shape"] == "inputs" and (lt.get("detail") or {}).get("any"):
                 # `IF a string input EXCEEDS the string cap` (Permissions String 6): the comparison holds of any one of
                 # the action's string inputs, each compared on its own
@@ -911,6 +945,9 @@ class Lowering:
                 return prim("logic.not", prim("optionals.isGiven", self.value(lt, label, env)))
             if c["cmp"] == "Equals" and (rt.get("detail") or {}).get("constant") == "blank":
                 piece = "isBlankInt" if lt["shape"] == "input" and self.blank_int(lt["detail"]["input"]) else "isBlank"
+                if lt["shape"] == "input" and self.blank_structured(lt["detail"]["input"]):
+                    # (Deletion Record Operation 26: `continuation key DOES NOT EQUAL blank`, a structured input)
+                    piece = "isBlank" + camel(lt["detail"]["input"])
                 return app(project(self.rt_t, piece, V("rt")), self.value(lt, label, env))
             if c["cmp"] == "Exceeds" and lt["shape"] == "input" and self.input_type(lt["detail"]["input"]) == I32 \
                     and rt["shape"] == "constant" and self.zero(rt.get("detail") or {}):
@@ -1065,7 +1102,29 @@ class Lowering:
             for i in ins:
                 x = self.pred({"detail": {**d, "of": {"shape": "input", "text": i, "detail": {"input": i}}}}, label, env)
                 t = x if t is None else prim("logic.or", t, x)
+            for e in d["of"]["detail"].get("each") or []:
+                # (Deletion Record Operation 28: a key word or a key value's value of one pair the call supplies, each
+                # a string input; unit `proof: generated checks for Deletion Record`)
+                if self.pairs and e["input"] == self.pairs["input"] and e["input"] in env.get("inputs", []):
+                    x = prim("optionals.isGiven", prim("lists.find", lam("p", V(self.pairs["type"]), app(
+                        project(self.rt_t, "isMalformed", V("rt")), project(self.pairs["type"], lower_camel(e["each"]), V("p")))),
+                        V(lower_camel(e["input"]))))
+                    t = prim("logic.or", t, x)
             return prim("logic.not", t) if d.get("negated") else t
+        if d.get("predicate") == "share" and self.pairs and (d.get("of") or {}).get("detail", {}).get("input") == self.pairs["input"] \
+                and d.get("part") == self.pairs["parts"][0] and self.pairs["input"] in env.get("inputs", []):
+            # `IF two key values of the call share a key word` (Deletion Record Operation 31): some pair of the list
+            # whose word more than one pair carries (unit `proof: generated checks for Deletion Record`)
+            kvs = V(lower_camel(self.pairs["input"]))
+            word = lambda x: project(self.pairs["type"], lower_camel(d["part"]), V(x))  # noqa: E731
+            same = prim("lists.filter", lam("q", V(self.pairs["type"]), prim("equality.equal", word("q"), word("p"))), kvs)
+            return prim("optionals.isGiven", prim("lists.find", lam("p", V(self.pairs["type"]),
+                                                                    prim("ordering.gt", prim("lists.length", same), int_lit(1))), kvs))
+        if d.get("predicate") == "malformed" and self.pairs and (d.get("of") or {}).get("shape") == "input" \
+                and (d["of"].get("detail") or {}).get("input") == self.pairs["input"] and not d["of"]["detail"].get("each"):
+            # `IF the call's key values are malformed` (Deletion Record Operation 33): the runtime's test of the list
+            # (Term key values: `malformed where it is not such a list`)
+            return app(project(self.rt_t, "isMalformed" + camel(self.pairs["input"]), V("rt")), V(lower_camel(self.pairs["input"])))
         if d.get("predicate") in ("malformed", "omitted"):
             of = d["of"]
             od = of.get("detail") or {}
@@ -5151,7 +5210,12 @@ class Lowering:
         rec = re.escape(self.lx.record)
         m = re.match(rf"an? {rec} of the ([a-z ]+?) whose ([a-z ]+?) falls in the window, only where the listing key "
                      rf"EXCEEDS the ([a-z ]+?) in Term listing key's order where \3 DOES NOT EQUAL blank\.",
-                     self.lx.terms.get(f"matching {self.lx.record}", ""))
+                     self.lx.terms.get(f"matching {self.lx.record}", "")) \
+            or re.match(rf"an? {rec} of the ([a-z ]+?) whose ([a-z ]+?) falls in the window and, where the ([a-z ]+?) "
+                        rf"DOES NOT EQUAL blank, whose listing key EXCEEDS the \3 in Term listing key's order\.",
+                        self.lx.terms.get(f"matching {self.lx.record}", ""))
+        # (the second wording, Deletion Record's since Final Critique 9, 40813a08, says the same: unit `proof: generated
+        # checks for Deletion Record`)
         w = re.match(r"the half-open span from ([a-z ]+?) to ([a-z ]+?), \1 included and \2 excluded\b",
                      self.lx.terms.get("window", ""))
         k = re.match(rf"an? {rec}'s ([a-z ]+?) paired with its ([a-z ]+?), compared first by instant, then by id in code "
@@ -5165,6 +5229,13 @@ class Lowering:
                 and all(f in self.lx.fields for f in out["key"])):
             return None
         return out
+
+    def blank_structured(self, inp: str) -> bool:
+        """A structured input a paged listing reads after (Deletion Record's continuation key, `optional` on [List
+        Destroyed]'s signature): its blank test is the runtime's, of the seam's type, not the string one (unit `proof:
+        generated checks for Deletion Record`)."""
+        return inp in self.structured and any((ls := self.listing_of(a)) and ls["after"] == inp
+                                              for a in self.lx.actions.values())
 
     def lower_listing(self, name: str, ls: dict) -> tuple[list[dict], list[str], list[dict]]:
         """A paged listing (Deletion Record's List Destroyed, Operation 15, 16, 21, 24): after the guards, the
@@ -5233,7 +5304,8 @@ class Lowering:
                                                 app(key, V(lower_camel(ls["start"]))))),
                          prim("ordering.lt", app(key, fld(ls["when"], "t")), app(key, V(lower_camel(ls["end"]))))))
         # (ifElse, which reads only the arm it takes, so no listing key is compared with a key the call leaves out)
-        body = prim("logic.and", body, if_else(app(project(self.rt_t, "isBlank", V("rt")), V(after)),
+        blank = "isBlank" + camel(ls["after"]) if self.blank_structured(ls["after"]) else "isBlank"
+        body = prim("logic.and", body, if_else(app(project(self.rt_t, blank, V("rt")), V(after)),
                                                {"literal": {"boolean": True}},
                                                app(project(self.rt_t, "listingKeyAfter", V("rt")), V(after),
                                                    fld(inst, "t"), fld(ident, "t"))))

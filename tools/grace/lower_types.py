@@ -82,6 +82,20 @@ def field_type(lx, phrase: str) -> dict:
     return t
 
 
+def pair_list_type(lx, ns: str) -> tuple[str, dict, dict] | None:
+    """A field the call supplies as a list of pairs (resolve.pair_list: Deletion Record's key values, each a key word
+    paired with an opaque value): (the field, its type, a list of the element's record, and the element's type
+    definition, a record of two strings named for the word's Term and `value`), or None (unit `proof: generated checks
+    for Deletion Record`)."""
+    pl = R.pair_list(lx)
+    if not pl:
+        return None
+    el = f"{ns}.{camel(pl['element'])}"
+    d = type_def(el, annotated({"record": [{"name": lower_camel(x), "type": {"literal": "string"}} for x in pl["parts"]]},
+                               f"One {pl['element']} (Term {pl['element']}): {lx.terms[pl['element']]}"))
+    return pl["input"], {"list": {"variable": el}}, d
+
+
 def per_rows(lx) -> dict[tuple[str, str], list[str]]:
     """(owner, noun) -> the owner's fields kept one for each <noun> (Term `of a <noun>, ...`)."""
     out: dict[tuple[str, str], list[str]] = {}
@@ -126,11 +140,16 @@ def lower(page: Path) -> dict:
             f"The {lx.state} (Term {lx.state}): {' | '.join(members)}")))
     fields = []
     never = unstored(text, lx)
+    pairs = pair_list_type(lx, ns)
+    if pairs:
+        defs.append(pairs[2])
     for phrase, proj in lx.fields.items():
         if phrase in lx.field_of or phrase in never:
             continue
         if proj == lx.state_proj:
             t = {"variable": state_name}
+        elif pairs and phrase == pairs[0]:
+            t = pairs[1]
         else:
             t = field_type(lx, phrase)
         if phrase not in req and proj != lx.state_proj:

@@ -429,6 +429,28 @@ DUE_DATE_PLANTS = {
     "set-moves-to-no-day": ("State 1",),                                      # a move writes no due day
 }
 UPSERT_PLANTS_OF = {"due-date": DUE_DATE_PLANTS}
+# added by `proof: generated checks for Deletion Record`, each named for the deletion-record-buggy-<name> twin whose fault
+# it is (the names demos/todo/deletion-record/proof/checks/plants.py gives them)
+DELETION_RECORD_PLANTS = {
+    "actor-ref-case-folded": ("Identity 4", "String 4"),                      # records the actor reference folded
+    "actor-unguarded": ("Invariant 4.3", "State 1"),                          # admits a call carrying no actor reference
+    "actor-unwritten": ("State 1", "Invariant 4.3"),                          # records no actor reference
+    "authority-ref-trimmed": ("Identity 3", "String 2"),                      # records the authority reference trimmed
+    "authority-whitespace": ("Invariant 4.2", "State 1"),                     # admits a call carrying no authority reference
+    "caller-instant": ("Clock dependence 2",),                                # stamps the instant the call carries
+    "duplicate-overwrites": ("Invariant 1.1", "Operation 22"),                # writes the call's values over the record
+    "duplicate-unguarded": ("Invariant 2.1", "Invariant 2.2"),                # records a second for one pair
+    "id-blank-unguarded": ("State 1",),                                       # admits a call carrying no destroyed id
+    "id-normalized": ("Identity 2", "String 3"),                              # records the destroyed id normalized
+    "kind-unchecked": ("Invariant 4.1",),                                     # records a kind not recognized
+    "pattern-case-folded": ("String 4",),                                     # records the destroyed pattern folded
+    "payload-accepted": ("Invariant 3.2",),                                   # records for a call supplying more inputs
+    "payload-kept": ("Invariant 3.1", "State 4", "Invariant 3.2"),            # keeps them on the record
+    "purge-tombstone": ("Invariant 1.2", "State 3", "Operation 23", "Non-goal 13"),  # a purge takes a record out
+    "record-twice": ("Invariant 2.1", "Invariant 2.2"),                       # records a second for one pair
+    "storage-failure-writes": ("Operation 10",),                              # the record lands on a refused write
+}
+ONCE_PLANTS_OF = {"deletion-record": DELETION_RECORD_PLANTS}
 BASE_FORMS = {"recycle-held-key": "reuse", "drop-guard": "share"}
 
 
@@ -758,6 +780,8 @@ class Printer:
             return self.build_toggle(plant, steps, scope, tog)
         if ups := self.read_upsert():
             return self.build_upsert(plant, steps, scope, ups)
+        if once := self.read_once():
+            return self.build_once(plant, steps, scope, once)
         if run := self.read_run():
             return self.build_run(plant, steps, scope, run)
         if plant in RUN_PLANTS:
@@ -2660,6 +2684,8 @@ class Printer:
             return self.toggle_plants()
         if self.read_upsert():
             return self.upsert_plants()
+        if self.read_once():
+            return self.once_plants()
         if self.read_run():
             return self.run_plants()
         if self.read_resolution():
@@ -5740,6 +5766,381 @@ class Printer:
                 out.append((p, hit[0], [sig(x) for x in hit]))
         return out
 
+    # ---- Deletion Record's form (unit `proof: generated checks for Deletion Record`) ---------------------------------
+    def read_once(self):
+        """A page whose record is identified by two of its own fields named one by one (`The atom MUST identify a
+        deletion record by the destroyed pattern and the destroyed id`), which no host allocates, and whose one writing
+        action records it once (`[A] MUST record EXACTLY ONE <record> per successful call, carrying the call's <f>, ...
+        and <f>`, beside `[A] MUST stamp <field> from the injected now`) and refuses a call for a key a record already
+        carries (`IF a <record> EXISTS for the <f1> and the <f2> THEN [A] MUST answer <refusal>`). Answers (record, the
+        key's two fields, the writing action, the carried fields as (field, input), the stamped field, the labels of its
+        record, stamp and duplicate rules, and the refusal of a value not in a set of the page's: (field, set, rule) or
+        None), else None. No earlier page writes so, so they print as before."""
+        idm = next((m for lab, t in self.rules.items() if lab.startswith("Identity")
+                    and (m := re.match(r"The atom MUST identify an? (.+?) by the ([\w ]+?) and the ([\w ]+?)\.$", t))), None)
+        if not idm or any(re.match(r"The host MUST allocate", t) for t in self.rules.values()):
+            return None
+        record, k1, k2 = idm.groups()
+        owners = self.field_owners()
+        if k1 not in owners or k2 not in owners:
+            return None
+        def verbs(g) -> set:
+            out = set()
+            for e in g.get("effect") or []:
+                sh = self.shapes.get(e["label"] if isinstance(e, dict) else e, {}).get("shapes") or []
+                out |= {x["detail"].get("verb") for x in sh if x["shape"] == "effect"}
+            return out
+        # (a read's `order` of its answer, List Destroyed's Operation 16, writes nothing)
+        writers = [(a, g) for a, g in self.group.items() if isinstance(g, dict) and verbs(g) - {"order"}]
+        if len(writers) != 1:
+            return None
+        act, g = writers[0]
+        carried, stamped, rec_lab, stamp_lab = None, None, None, None
+        for e in g["effect"]:
+            lab = e["label"] if isinstance(e, dict) else e
+            r = self.shapes.get(lab, {})
+            sh = r.get("shapes") or []
+            i = next((k for k, x in enumerate(sh) if x["shape"] == "effect"), None)
+            if i is None or r.get("cond"):
+                return None
+            verb, objs = sh[i]["detail"].get("verb"), sh[i + 1:]
+            if verb == "record" and objs and objs[0]["shape"] == "lookup" and (objs[0].get("detail") or {}).get("new") \
+                    and (objs[0]["detail"].get("quant") == "one") and len(objs) > 2 \
+                    and all(o["shape"] == "input" for o in objs[1:]):
+                carried = [((o["detail"].get("field") or o["detail"]["input"]), o["detail"]["input"]) for o in objs[1:]]
+                rec_lab = lab
+            elif verb == "stamp" and len(objs) == 2 and objs[0]["shape"] == "field" \
+                    and (objs[1].get("detail") or {}).get("constant") == "injected now":
+                stamped, stamp_lab = objs[0]["detail"]["field"], lab
+            else:
+                return None
+        if not carried or not stamped or any(f not in owners for f, _ in carried) or {k1, k2} - {f for f, _ in carried}:
+            return None
+        dup = None
+        for x in g.get("guard", []):
+            lab = x["label"] if isinstance(x, dict) else x
+            ex = (self.shapes.get(lab, {}).get("cond") or {}).get("exists") or []
+            parts = ((ex[1].get("detail") or {}).get("parts") or {}) if len(ex) == 2 and ex[1].get("shape") == "key" else {}
+            if ex and re.fullmatch(rf"an? {re.escape(record)}", ex[0].get("text", "")) and sorted(parts) == sorted([k1, k2]):
+                dup = lab
+        if not dup:
+            return None
+        # `IF authority kind IS NOT IN the recognized kinds THEN [A] MUST answer invalid-request` (Operation 7): the one
+        # refusal the model's values can carry, a set of them
+        within = None
+        for x in g.get("guard", []):
+            lab = x["label"] if isinstance(x, dict) else x
+            c = self.shapes.get(lab, {}).get("cond") or {}
+            for arm in (c.get("or") or [c]):
+                if arm.get("cmp") == "NotIn" and (arm.get("left") or {}).get("shape") == "input" \
+                        and (arm.get("right") or {}).get("shape") == "derived" and (arm["right"].get("detail") or {}).get("term"):
+                    f = next((f for f, i in carried if i == arm["left"]["detail"].get("input")), None)
+                    if f:
+                        within = (f, arm["right"]["detail"]["term"], lab)
+        return record, (k1, k2), act, carried, stamped, (rec_lab, stamp_lab, dup), within
+
+    def build_once(self, plant: str | None, steps: int, scope: int, once) -> str:
+        """The time model of a record recorded once and kept forever, by its key of two fields (Deletion Record: a
+        deletion record by its destroyed pattern and destroyed id, recorded by [Record Destruction], changed and taken
+        out by nothing): the record by its Identity rule, each field a value and the stamped one an Int off one clock
+        that never goes back (Term now), the call each step made (its action, the values it carries, an instant a caller
+        may supply beside them, and the inputs it supplies beside the ones its signature names: Invariant 3.2's words),
+        and whether the database refuses the step's write (Operation 10's words, Execution Contract Read 4). One step for
+        the writing action, printed from its rules:
+            where a held record carries the call's two key fields (`IF a <record> EXISTS for the <f1> and the <f2> THEN
+              ... answer duplicate`): nothing;
+            where the call's value is not in the set its refusal reads (`IF <field> IS NOT IN the <set>`): nothing;
+            where the call supplies an input beside the ones Invariant 3.2 names (`IF a [A] call supplies an input beside
+              ... THEN [A] MUST answer invalid-request`): nothing;
+            where the database refuses the write (`IF the database refuses the write THEN [A] MUST answer
+              storage-failure`): nothing;
+            else one record enters carrying each value the call carries in its field (`record EXACTLY ONE <record> ...,
+              carrying the call's ...`), the clock's reading in the stamped one (`stamp <field> from the injected now`),
+              and nothing beside them.
+        Every other refusal is left out (reported): a blank, over-long or malformed value is no value of the model, and a
+        call carrying none of a field writes nothing. The reads write nothing and are no step.
+        The forms over time: carry every (build's); fields fixed (`A recorded <record>'s fields MUST NOT change`, `The
+        atom MUST NOT offer a change action`): a record held in two states one after the other keeps every field;
+        remain (`The atom MUST NOT remove [a recorded] <record> [from the database]`, `... purge ...`, `The atom MUST NOT
+        offer a removal action`): no held record leaves the store; share two (`Two <records> MUST NOT share a <f1> and a
+        <f2>`): no two held records carry both; second (`The database MUST NOT commit a write recording a second <record>
+        for one <f1> and one <f2>`): a record that enters carries a pair no held record carries; as carried (`The atom
+        MUST NOT interpret a <field>`, `The atom MUST NOT trim | normalize | case-fold a string input`): a record that
+        enters carries the call's value itself; compared as carried (`The atom MUST compare a string input byte for
+        byte`): a record that enters carries the call's key fields themselves; held in (`The atom MUST NOT record a
+        <record> whose <field> IS NOT IN the <set>`); carries a value (`EVERY <record>'s <field> MUST stand as a value
+        that DOES NOT EQUAL blank`); the clock's (`[A] MUST NOT accept a caller-supplied <stamped field>`): a record that
+        enters carries the clock's reading; nothing beside (`A <record> MUST NOT carry a field beside ...`, `A <record>
+        MUST NOT carry a payload of the destroyed record`): no held record carries a value beside its fields; refused
+        beside (Invariant 3.2) and refused write (Operation 10): such a step leaves the store as it was. Its plants
+        (ONCE_PLANTS_OF) are the page's own table, each named for its twin and the rules it breaks."""
+        record, keys, act, carried, stamped, (rec_lab, stamp_lab, dup), within = once
+        R, RS = sig(record), f"{sig(record)}s"
+        table = ONCE_PLANTS_OF.get(self.page.stem, {})
+        if plant and plant not in table:
+            raise SystemExit(f"--plant {plant}: one of {', '.join(table)}")
+        Rr = re.escape(record)
+        forms = [
+            ("fields fixed", rf"A recorded {Rr}'s fields MUST NOT change\.$"),                               # Invariant 1.1
+            ("fields fixed", r"The atom MUST NOT offer a change action\.$"),                                  # Operation 22
+            ("remain", rf"The atom MUST NOT (?:remove|purge) an? (?:recorded )?{Rr}(?: from the database)?\.$"),  # Inv 1.2, State 3
+            ("remain", r"The atom MUST NOT offer a removal action\.$"),                                       # Operation 23
+            ("share two", rf"Two {Rr}s MUST NOT share an? ([\w ]+?) and an? ([\w ]+?)\.$"),                    # Invariant 2.1
+            ("second", rf"The database MUST NOT commit a write recording a second {Rr} for one ([\w ]+?) and one ([\w ]+?)\.$"),
+            ("as carried", r"The atom MUST NOT interpret an? ([\w ]+)\.$"),                                   # Identity 2 to 5
+            ("as carried", r"The atom MUST NOT (trim|normalize|case-fold) a string input\.$"),                  # String 2 to 4
+            ("compared as carried", r"The atom MUST compare a string input byte for byte\.$"),                 # String 1
+            ("held in", rf"The atom MUST NOT record an? {Rr} whose ([\w ]+?) IS NOT IN the ([\w ]+?)\.$"),      # Invariant 4.1
+            ("carries a value", rf"EVERY {Rr}'s ([\w ]+?) MUST stand as a value that DOES NOT EQUAL blank\.$"),  # Inv 4.2, 4.3
+            ("clock", rf"\[{re.escape(act)}\] MUST NOT accept a caller-supplied ([\w ]+?)\.$"),                # Clock dependence 2
+            ("nothing beside", rf"An? {Rr} MUST NOT carry a field beside (.+?)\.$"),                           # State 4
+            ("nothing beside", rf"An? {Rr} MUST NOT carry a payload of the destroyed record\.$"),              # Invariant 3.1
+            ("refused beside", rf"IF an? \[{re.escape(act)}\] call supplies an input beside (.+?) THEN \[{re.escape(act)}\] "
+                               r"MUST answer [\w-]+\.$"),                                                       # Invariant 3.2
+            ("refused write", rf"IF the database refuses the write THEN \[{re.escape(act)}\] MUST answer [\w-]+\.$"),  # Operation 10
+        ]
+        over_time = self.over_time(record, keys[0], forms)
+        # (the record's key is its two fields, named one by one, so the key forms of build, which read one key word, do
+        # not apply: `share` is the two fields' `share two`)
+        share2 = rf"Two {Rr}s MUST NOT share an? ([\w ]+?) and an? ([\w ]+?)\.$"
+        over_time = [("share two", lab, re.match(share2, t).groups(), t) if kind == "share" and re.match(share2, t)
+                     else (kind, lab, arg, t) for kind, lab, arg, t in over_time if kind != "share" or re.match(share2, t)]
+        hits = [lab for lab in (table.get(plant) or ()) if any(lab == x[1] for x in over_time)]
+        if plant and not hits:
+            raise SystemExit(f"--plant {plant}: the page has none of the rules it breaks ({', '.join(table[plant])})")
+        planted = False
+        values = [f for f, _ in carried]
+        allfields = [f for f in self.field_owners() if self.field_owners()[f].lower() == record]
+        Fd = {f: ident(f) for f in allfields}
+        if stamped not in Fd or any(f not in Fd for f in values):
+            raise SystemExit("build_once: a carried or stamped field is no field of the record")
+        WS = sig(within[1]) if within else None
+        AS = f"{sig(act)}Step"
+        k1, k2 = keys
+        self.report["record"] = (f"{record}, keyed by the {k1} and the {k2} (Identity 1); recorded once by {act}, "
+                                 f"never changed or taken out")
+        fold_of = {"id-normalized": "destroyed id", "authority-ref-trimmed": "authority reference",
+                   "actor-ref-case-folded": "actor reference", "pattern-case-folded": "destroyed pattern"}
+        fold = fold_of.get(plant) if plant else None
+
+        L = [f"-- {self.page.stem.replace('-', '_')}_time.als: generated by tools/grace/alloy_time.py from {self.page}; do not edit.",
+             f"-- The {record} records over time, each found by its {k1} and {k2}, the call each step made, one step for",
+             "-- the action that writes, and the page's rules over time as temporal assertions. Read the printer's docstring",
+             "-- (build_once) for each form."]
+        if plant:
+            L.append(f"-- PLANTED FAULT: {plant} (against {', '.join(hits)}); not the page.")
+        L += [f"module {self.page.stem.replace('-', '_')}_time", ""]
+        L += [f"sig {sig(f)} {{}}" for f in values]
+        if within:
+            L.append(f"sig {WS} in {sig(within[0])} {{}}   -- Term {within[1]}: the {within[0]}s that are in it ({within[2]})")
+        L.append("sig Beside {}   -- a value of an input or a field beside the ones the page names (Invariant 3.2, State 4)")
+        L.append("abstract sig Act {}")
+        L.append(f"one sig {AS}" + (", PurgeStep" if plant == "purge-tombstone" else "") + " extends Act {}")
+        L.append("one sig Call {   -- the call each step made: its action, the values it carries, an instant a caller may")
+        L.append("                 -- supply beside them, and the inputs it supplies beside the ones its signature names")
+        L.append("  var did: lone Act,")
+        L += [f"  var {Fd[f]}: lone {sig(f)}," for f in values]
+        L.append(f"  var {Fd[stamped]}: lone Int,")
+        L.append("  var beside: set Beside")
+        L.append("}")
+        L.append("var lone sig Refused {}   -- the database refuses the step's write (Execution Contract Read 4)")
+        L.append("one sig Clock { var now: Int }   -- the injected now: one clock, never going back")
+        if fold:
+            L.append(f"one sig Fold {{   -- PLANTED: a normalizer of the {fold}, folding two spellings to one")
+            L.append(f"  {Fd[fold]}: {sig(fold)} -> one {sig(fold)}")
+            L.append("}")
+        L += ["", f"-- the {record}s the store may hold (slots); which are held is {RS} below", f"sig {R} {{"]
+        L += [f"  var {Fd[f]}: lone {sig(f)}," for f in values]
+        L.append(f"  var {Fd[stamped]}: lone Int,")
+        L.append("  var beside: set Beside")
+        L += ["}", f"var sig {RS} in {R} {{}}                 -- the {record}s the store holds", "",
+              f"fact init {{ no {RS} and Clock.now >= 0 }}", "fact clock { always Clock.now' >= Clock.now }", ""]
+        allf = [Fd[f] for f in values] + [Fd[stamped], "beside"]
+        L.append(f"pred keep[t: {R}] {{ " + " and ".join(f"t.{x}' = t.{x}" for x in allf) + " }")
+        L.append(f"pred unchanged {{ {RS}' = {RS} and all t: {R} | keep[t] }}")
+        L.append("pred stutter { no Call.did and unchanged }")
+        L.append("")
+        pair = f"p.{Fd[k1]} = Call.{Fd[k1]} and p.{Fd[k2]} = Call.{Fd[k2]}"
+        carries = [f"some Call.{Fd[f]}" for f in values]
+        if plant == "actor-unguarded" and "actor reference" in Fd:
+            carries.remove(f"some Call.{Fd['actor reference']}"); planted = True
+        if plant == "authority-whitespace" and "authority reference" in Fd:
+            carries.remove(f"some Call.{Fd['authority reference']}"); planted = True
+        if plant == "id-blank-unguarded":
+            carries.remove(f"some Call.{Fd[k2]}"); planted = True
+        rec = []
+        for f in values:
+            v = f"Call.{Fd[f]}"
+            if f == fold:
+                v, planted = f"Fold.{Fd[f]}[{v}]", True
+            if plant == "actor-unwritten" and f == "actor reference":
+                rec.append(f"no r.{Fd[f]}'"); planted = True
+                continue
+            rec.append(f"r.{Fd[f]}' = {v}")
+        if plant == "caller-instant":
+            rec.append(f"r.{Fd[stamped]}' = Call.{Fd[stamped]}"); planted = True
+        else:
+            rec.append(f"r.{Fd[stamped]}' = Clock.now")
+        if plant == "payload-kept":
+            rec.append("r.beside' = Call.beside"); planted = True
+        else:
+            rec.append("no r.beside'")
+        refuse = [f"(some p: {RS} | {pair})"]
+        if plant in ("duplicate-unguarded", "record-twice"):
+            refuse, planted = [], True
+        if within and plant != "kind-unchecked":
+            refuse.append(f"Call.{Fd[within[0]]} not in {WS}")
+        elif within:
+            planted = True
+        if plant not in ("payload-accepted", "payload-kept"):
+            refuse.append("some Call.beside")
+        else:
+            planted = True
+        if plant != "storage-failure-writes":
+            refuse.append("some Refused")
+        else:
+            planted = True
+        enter = (f"(some r: {R} - {RS} |\n        " + " and\n        ".join(rec)
+                 + f" and\n        {RS}' = {RS} + r and (all t: {R} - r | keep[t]))")
+        if plant == "duplicate-overwrites":
+            # PLANTED: where a held record carries the call's pair, the call's values written over it
+            over = [f"p.{Fd[f]}' = Call.{Fd[f]}" for f in values] + [f"p.{Fd[stamped]}' = Clock.now", "p.beside' = p.beside"]
+            inner = (f"((some p: {RS} | {pair}) implies\n      (some p: {RS} | {pair} and " + " and ".join(over)
+                     + f" and {RS}' = {RS} and (all t: {R} - p | keep[t]))\n   else "
+                     + (f"({' or '.join(refuse[1:])}) implies unchanged\n   else " if refuse[1:] else "") + enter + ")")
+            planted = True
+        else:
+            inner = (f"(({' or '.join(refuse)}) implies unchanged\n   else {enter})" if refuse else enter)
+        fn = f"{ident(act)}_call"
+        L.append(f"pred {fn} {{\n  Call.did = {AS} and " + " and ".join(carries) + f" and\n  {inner}\n}}")
+        trans = ["stutter", fn]
+        self.report["steps"].append(f"{act}: where a held {record} carries the call's {k1} and {k2}, nothing ({dup})")
+        if within:
+            self.report["steps"].append(f"{act}: a call whose {within[0]} is not in the {within[1]} writes nothing ({within[2]})")
+        self.report["steps"].append(f"{act}: a call supplying an input beside the ones the page names writes nothing "
+                                    "(Invariant 3.2)")
+        self.report["steps"].append(f"{act}: where the database refuses the write, nothing (Operation 10)")
+        self.report["steps"].append(f"{act}: else one {record} enters carrying the call's {', '.join(values)} "
+                                    f"({rec_lab}), the clock's reading as its {stamped} ({stamp_lab}), and nothing beside")
+        if plant == "purge-tombstone":
+            L.append(f"pred purge_call {{   -- PLANTED: a purge of a held {record}\n  Call.did = PurgeStep and "
+                     f"(some p: {RS} | {RS}' = {RS} - p and (all t: {R} | keep[t]))\n}}")
+            trans.append("purge_call")
+            planted = True
+        gl = [x["label"] if isinstance(x, dict) else x for x in self.group[act].get("guard", [])]
+        gl = [x for x in gl if x != dup and (not within or x != within[2])]
+        if gl:
+            self.report["guards left out"].append(f"{act}: {', '.join(gl)} (a blank, over-long or malformed value is no "
+                                                  "value of the model, and a call carrying none writes nothing)")
+        L.append("")
+        L.append("fact transitions { always (" + "\n  or ".join(trans) + ") }")
+        L.append("")
+
+        checks = []
+        # the string inputs (Term string input: `a destroyed pattern, ..., a key word OR a key value's value — every
+        # caller-supplied string ...`): the carried fields it names, the list whose pairs' word and value it names among
+        # them (Term key values)
+        si = (re.search(r"^Term string input: (.+?)(?: — |$)", self.text, re.M) or [None, ""])[1]
+        strings = [f for f in values if re.search(rf"\b{re.escape(f)}\b", si)
+                   or f.endswith("s") and re.search(rf"\b{re.escape(f[:-1])}'s value\b", si)]
+        art = lambda w: "an" if w[:1] in "aeiou" else "a"  # noqa: E731
+        for kind, lab, arg, t in over_time:
+            L.append(f"-- {lab}: {t}")
+            a = None
+            if kind == "carry every":
+                fs = [re.sub(r"^an? ", "", f) for f in self.words_list(arg)]
+                xs = [Fd.get(f) for f in fs]
+                if None in xs:
+                    L.pop(); self.report["unstated"].append(f"{lab}: a field the model does not carry"); continue
+                L.append(f"-- In every state, every {record} the store holds carries each of these fields.")
+                a = f"always all r: {RS} | " + " and ".join(f"some r.{x}" for x in xs)
+            elif kind == "fields fixed":
+                L.append(f"-- A {record} the store holds in two states one after the other keeps every field.")
+                a = f"always all r: {RS} & {RS}' | keep[r]"
+            elif kind == "remain":
+                L.append(f"-- No {record} the store holds leaves it.")
+                a = f"always {RS} in {RS}'"
+            elif kind == "share two":
+                if sorted(arg) != sorted(keys):
+                    L.pop(); self.report["unstated"].append(f"{lab}: not the key's two fields"); continue
+                L.append(f"-- In every state, no two {record}s the store holds carry one {k1} and one {k2}.")
+                a = f"always all a, b: {RS} | a != b implies (a.{Fd[k1]} != b.{Fd[k1]} or a.{Fd[k2]} != b.{Fd[k2]})"
+            elif kind == "second":
+                if sorted(arg) != sorted(keys):
+                    L.pop(); self.report["unstated"].append(f"{lab}: not the key's two fields"); continue
+                L.append(f"-- A {record} that enters the store carries a {k1} and {k2} no {record} it held carries.")
+                a = (f"always all r: {RS}' - {RS} | no p: {RS} | p.{Fd[k1]} = r.{Fd[k1]}' and p.{Fd[k2]} = r.{Fd[k2]}'")
+            elif kind == "as carried":
+                fs = [f for f in strings] if arg in ("trim", "normalize", "case-fold") else \
+                    [f for f in values if f == arg or f == arg + "s"]
+                if not fs:
+                    L.pop(); self.report["unstated"].append(f"{lab}: {arg} is no field a call carries"); continue
+                L.append(f"-- A {record} that enters the store carries the call's {', '.join(fs)} as the call carries it.")
+                a = f"always all r: {RS}' - {RS} | " + " and ".join(f"r.{Fd[f]}' = Call.{Fd[f]}" for f in fs)
+            elif kind == "compared as carried":
+                L.append(f"-- Every {record} a step records carries the call's {k1} and {k2} themselves, no other spelling.")
+                a = (f"always all r: {RS}' | not (r in {RS} and keep[r]) implies "
+                     f"(r.{Fd[k1]}' = Call.{Fd[k1]} and r.{Fd[k2]}' = Call.{Fd[k2]})")
+            elif kind == "held in":
+                f, b = arg
+                if not within or (f, b) != within[:2]:
+                    L.pop(); self.report["unstated"].append(f"{lab}: {b} is no set the model carries"); continue
+                L.append(f"-- In every state, every {record} the store holds carries {art(f)} {f} in the {b}.")
+                a = f"always all r: {RS} | r.{Fd[f]} in {WS}"
+            elif kind == "carries a value":
+                if arg not in Fd:
+                    L.pop(); self.report["unstated"].append(f"{lab}: {arg} is no field the model carries"); continue
+                L.append(f"-- In every state, every {record} the store holds carries {art(arg)} {arg} (a blank one is no value).")
+                a = f"always all r: {RS} | some r.{Fd[arg]}"
+            elif kind == "clock":
+                if arg != stamped:
+                    L.pop(); self.report["unstated"].append(f"{lab}: {arg} is not the stamped field"); continue
+                L.append(f"-- A {record} that enters the store carries the clock's reading as its {stamped}, whatever the "
+                         "call carries.")
+                a = f"always all r: {RS}' - {RS} | r.{Fd[stamped]}' = Clock.now"
+            elif kind == "nothing beside":
+                L.append(f"-- In every state, no {record} the store holds carries a value beside its fields.")
+                a = f"always all r: {RS} | no r.beside"
+            elif kind == "refused beside":
+                L.append(f"-- A call of [{act}] that supplies an input beside the ones its signature names writes nothing.")
+                a = f"always ((Call.did = {AS} and some Call.beside) implies unchanged)"
+            elif kind == "refused write":
+                L.append(f"-- A step whose write the database refuses leaves the store as it was.")
+                a = f"always ((Call.did = {AS} and some Refused) implies unchanged)"
+            if a is None:
+                L.pop(); self.report["unstated"].append(f"{lab}: no form"); continue
+            L.append(f"assert {sig(lab)} {{ {a} }}")
+            checks.append(sig(lab))
+            self.report["stated"].append(f"{lab}: {t}")
+            L.append("")
+        bound_ = f"for {scope} but 5 Int, {steps} steps"
+        for c in checks:
+            L.append(f"check {c} {bound_}")
+        L.append(f"run TwoRecorded {{ eventually (some disj a, b: {RS} | a.{Fd[k2]} = b.{Fd[k2]}) }} {bound_}")
+        self.report["checks"] = checks
+        if plant and not planted:
+            raise SystemExit(f"--plant {plant}: no step of this page takes it")
+        return "\n".join(L) + "\n"
+
+    def once_plants(self) -> list[tuple[str, str, list[str]]]:
+        """The plants a page of build_once takes (ONCE_PLANTS_OF), each with the label of the first rule it breaks and
+        the checks of the rules it breaks that the page's model states."""
+        out = []
+        for p, labs in ONCE_PLANTS_OF.get(self.page.stem, {}).items():
+            saved = json.dumps(self.report)
+            try:
+                self.build(p, 8, 4)
+                stated = [x.split(":")[0] for x in self.report["stated"]]
+            except SystemExit:
+                continue
+            finally:
+                self.report = json.loads(saved)
+            hit = [lab for lab in labs if lab in stated]
+            if hit:
+                out.append((p, hit[0], [sig(x) for x in hit]))
+        return out
+
+
 def main(argv: list[str]) -> int:
     if len(argv) < 2 or argv[1] in ("-h", "--help"):
         print(__doc__)
@@ -5756,7 +6157,8 @@ def main(argv: list[str]) -> int:
         lifes = list(dict.fromkeys(list(LIFE_PLANTS) + [x for t in LIFE_PLANTS_OF.values() for x in t]))
         pages = [x for t in list(PLANTS_OF.values()) + list(CHAIN_PLANTS_OF.values()) + list(TERMINAL_PLANTS_OF.values())
                  + list(HANDOFF_PLANTS_OF.values()) + list(RESOLUTION_PLANTS_OF.values())
-                 + list(TOGGLE_PLANTS_OF.values()) + list(UPSERT_PLANTS_OF.values()) for x in t]
+                 + list(TOGGLE_PLANTS_OF.values()) + list(UPSERT_PLANTS_OF.values())
+                 + list(ONCE_PLANTS_OF.values()) for x in t]
         if plant not in PLANTS and plant not in RUN_PLANTS and plant not in lifes and plant not in pages:
             raise SystemExit(f"--plant: one of {', '.join(list(PLANTS) + list(RUN_PLANTS) + lifes + pages)}")
     if "--steps" in argv:

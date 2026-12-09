@@ -168,6 +168,24 @@ def never_stored(lx: "Lexicon", f: str) -> bool:
                 or re.search(rf"\bthe {re.escape(f)} is derived at each read and never stored\b", lx.text))
 
 
+def pair_list(lx: "Lexicon") -> dict | None:
+    """A field the call supplies as a list of pairs (Deletion Record's `Term key values: the key values the call supplies,
+    none or more, no two sharing a key word, carried as one structured input of word and value pairs ...`, with `Term key
+    value: one key the destroyed record carried — a key word paired with the opaque value the destroyed record carried
+    under that word`): {"input": the field, "element": the element's Term, "parts": [its word Term, "value"]}, or None.
+    Each element is a pair of strings: its word, the Term the pair names, and its value, `a <element>'s value` (unit
+    `proof: generated checks for Deletion Record`)."""
+    for f in lx.fields:
+        d = lx.terms.get(f, "")
+        if not re.search(r"\bcarried as one structured input of [a-z]+ and value pairs and not as a delimited string\b", d):
+            continue
+        el = f[:-1] if f.endswith("s") else None
+        m = re.search(r"— an? ([a-z ]+?) paired with the opaque value\b", lx.terms.get(el or "", ""))
+        if el and m and m.group(1) in lx.terms:
+            return {"input": f, "element": el, "parts": [m.group(1), "value"]}
+    return None
+
+
 def above_status(text: str) -> str:
     return text.split("\n## Status", 1)[0]
 
@@ -521,6 +539,16 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
     if core[:2] == ["call", "'s"] and len(core) > 2 and " ".join(core[2:]) in inputs:
         # `the call's destroyed pattern` (Deletion Record Operation 1): the input of that name
         return Res("input", phrase, {"input": " ".join(core[2:])})
+    if (pl := pair_list(lx)) and pl["input"] in inputs:
+        # `a key word`, `a key value's value` (Deletion Record Operation 29, 30): a part of any one pair of the list the
+        # call supplies (pair_list), each tested on its own (unit `proof: generated checks for Deletion Record`)
+        if s == pl["parts"][0] or core == pl["element"].split() + ["'s", pl["parts"][1]]:
+            part = pl["parts"][0] if s == pl["parts"][0] else pl["parts"][1]
+            return Res("input", phrase, {"input": pl["input"], "each": part})
+        # `the count of the call's key values` (Deletion Record Operation 32): how many pairs the call supplies
+        if core[:2] == ["count", "of"] and core[2:] in (["the", "call", "'s", *pl["input"].split()],
+                                                         ["the", *pl["input"].split()]):
+            return Res("derived", phrase, {"count of": pl["input"]})
     if core[:2] == ["record", "of"] and len(core) > 2 and " ".join(strip_det(core[2:])[0]) in inputs:
         # `a record of the destroyed pattern` (Deletion Record Operation 11): a record of the pattern the input
         # names, another pattern's, which this atom keeps none of
@@ -655,8 +683,16 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
             narrowed = [i for i in ins if covered(i)]
             if narrowed:
                 ins = narrowed
+        # (Deletion Record's Term string input also names `a key word` and `a key value's value`: the parts of each pair
+        # of the list the call supplies, pair_list, where the action takes it; unit `proof: generated checks for
+        # Deletion Record`)
+        each = []
+        if (ts := lx.terms.get("string input")) and (pl := pair_list(lx)) and any(pl["input"] in a.inputs for a in acts):
+            kinds = [re.sub(r"^(?:an?|the) ", "", x.strip()) for x in re.split(r",\s*|\s+OR\s+", ts.split(" — ")[0])]
+            each = [{"input": pl["input"], "each": p} for p, k in zip(pl["parts"], (pl["parts"][0], f"{pl['element']}'s value"))
+                    if k in kinds]
         if ins:
-            return Res("inputs", phrase, {"inputs": list(dict.fromkeys(ins)), "any": True})
+            return Res("inputs", phrase, {"inputs": list(dict.fromkeys(ins)), "any": True, **({"each": each} if each else {})})
         raise Stop(phrase, "a string input: the action takes none")
     # `none for a task reference with no active assignment` (Assignment Operation 26): an answer member, given where no
     # record the lookup after `with no` names carries the input
@@ -1214,6 +1250,16 @@ def resolve_pred(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
                                          "of": resolve(ws[:-3], lx, acts).__dict__})
     if ws[-2:] == ["is", "malformed"]:
         return Res("predicate", phrase, {"predicate": "malformed", "of": resolve(ws[:-2], lx, acts).__dict__})
+    if (pl := pair_list(lx)) and any(pl["input"] in a.inputs for a in acts):
+        # `the call's key values are malformed` (Deletion Record Operation 33): the list the call supplies is not one
+        # of pairs (Term key values: `malformed where it is not such a list`); `two key values of the call share a key
+        # word` (Operation 31): two pairs of it carry one word (unit `proof: generated checks for Deletion Record`)
+        if ws[-2:] == ["are", "malformed"] and core[:-2] in (["call", "'s", *pl["input"].split()], pl["input"].split()):
+            return Res("predicate", phrase, {"predicate": "malformed", "of": {"shape": "input", "text": " ".join(ws[:-2]),
+                                                                             "detail": {"input": pl["input"]}}})
+        if phrase == f"two {pl['input']} of the call share a {pl['parts'][0]}":
+            return Res("predicate", phrase, {"predicate": "share", "part": pl["parts"][0], "of": {
+                "shape": "input", "text": f"{pl['input']} of the call", "detail": {"input": pl["input"]}}})
     # `the session token digest names no session` (Session Operation 14): whether a record carries the key the call
     # carries, as `no session EXISTS for the session token digest` reads
     if "names" in ws and (i := ws.index("names")) and ws[i + 1:] in (["no", lx.record], ["a", lx.record], ["an", lx.record]):

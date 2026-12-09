@@ -739,7 +739,37 @@ def main() -> int:
     dcode = [r for r in dres.values() if r["kind"] == "code"]
     check("Due Date resolves every code-bearing rule", [r["label"] for r in dcode if r["verdict"] != "resolved"] == [],
           [(r["label"], r.get("phrase")) for r in dcode if r["verdict"] != "resolved"])
-    n_tests = 191
+    # Deletion Record (unit `proof: generated checks for Deletion Record`): a field the call supplies as a list of pairs
+    # (Term key values, Term key value), each pair's word and value tested on its own (Operation 29, 30), the count of
+    # them (32), two sharing a word (31), the list malformed (33), and the string inputs of Term string input that are a
+    # pair's parts (28); every code-bearing rule resolved
+    rpage = ROOT / "library" / "atoms" / "deletion-record.idd"
+    rlx = R.build_lexicon(rpage)
+    check("a field the call supplies as a list of pairs: Term key values, each a key word and a value",
+          R.pair_list(rlx) == {"input": "key values", "element": "key value", "parts": ["key word", "value"]},
+          R.pair_list(rlx))
+    rres = {r["label"]: r for r in R.run(rpage, json.loads(subprocess.run(
+        [sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(rpage)],
+        capture_output=True, text=True, check=True).stdout))}
+    check("`a key word`, `a key value's value`: a part of any one pair of the list",
+          [x["left"]["detail"] for x in rres["Operation 29"]["cond"]["or"]]
+          == [{"input": "key values", "each": "key word"}, {"input": "key values", "each": "value"}], rres["Operation 29"])
+    check("`the count of the call's key values`: how many pairs the call supplies",
+          rres["Operation 32"]["cond"]["left"]["detail"] == {"count of": "key values"}, rres["Operation 32"])
+    check("`two key values of the call share a key word`, `the call's key values are malformed`",
+          rres["Operation 31"]["cond"]["pred"]["detail"]["predicate"] == "share"
+          and rres["Operation 31"]["cond"]["pred"]["detail"]["part"] == "key word"
+          and rres["Operation 33"]["cond"]["pred"]["detail"] == {"predicate": "malformed", "of": {
+              "shape": "input", "text": "the call 's key values", "detail": {"input": "key values"}}},
+          (rres["Operation 31"], rres["Operation 33"]))
+    check("a string input of the call: a pair's word and value too, where the action takes the list",
+          rres["Operation 28"]["cond"]["pred"]["detail"]["of"]["detail"].get("each")
+          == [{"input": "key values", "each": "key word"}, {"input": "key values", "each": "value"}]
+          and "each" not in rres["Operation 14"]["shapes"][-3]["detail"]["of"]["detail"], rres["Operation 28"])
+    rcode = [r for r in rres.values() if r["kind"] == "code"]
+    check("Deletion Record resolves every code-bearing rule", [r["label"] for r in rcode if r["verdict"] != "resolved"] == [],
+          [(r["label"], r.get("phrase")) for r in rcode if r["verdict"] != "resolved"])
+    n_tests = 197
     print(f"test_resolve: {n_tests - len(problems)} of {n_tests} pass")
     for p in problems:
         print("  " + p)
