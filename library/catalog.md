@@ -134,7 +134,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - No bond lines yet.
 
-**[Notification](./atoms/notification.idd)** (730 lines). Notification records what became of one message sent to one recipient, as the part of the system that sends it reports back.
+**[Notification](./atoms/notification.idd)** (739 lines). Notification records what became of one message sent to one recipient, as the part of the system that sends it reports back.
 
 - Mints notification id. Needs key party. Offers key notification id.
 
