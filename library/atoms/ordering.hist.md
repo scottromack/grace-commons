@@ -17,6 +17,8 @@ The dated record of how [Ordering](./ordering.idd) got here. Everything smaller 
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-08 — Final Critique 10, a delta round, frozen at b7876fc0 — foundational count 1, not clean
+  - foundational: 2026-12-08 — Final Critique 10 — the page did not say whether a [Move Item] destination, a whole number, may be negative, so move_item to -1 answered invalid-place in a build reading the number as signed and invalid-request in one reading it as zero or more; the destination's term entry now says either sign
 - 2026-12-08 — Final Critique 9, a delta round, frozen at 7cf5be21 — foundational count 1, not clean
   - foundational: 2026-12-08 — Final Critique 9 — two [Place Item] calls on one list in one app action read the records as committed before the action (Execution Contract Logic confinement 25), not the first call's write, so both entries take one bottom and Ordering 1 breaks; held cure to Execution Contract Logic confinement 25
 - 2026-12-02 — Final Critique 8, a delta round, frozen at be4a29e0 — foundational count 0, clean

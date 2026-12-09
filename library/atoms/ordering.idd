@@ -21,7 +21,7 @@ Ordering keeps the sequence of one holder's items, named by a sequence key the a
 
 A list people arrange by hand needs one answer, the same for every reader and every build, to which item comes before which. The items are made and deleted by other atoms, so this atom holds the sequence and nothing else: who may move an item is the app's permission, what the order means is the author's, and who wins a race is the Execution Contract's commit order (Scott, 2026-11-24 3:23 and 3:25 PM Central: the order is per list, a new item goes at the bottom, only the author reorders, and the order is the author's priority).
 
-A sequence is named by a key of the app's choosing, a list id or any other value, so one app may keep each list's tasks in one instance of the atom and each person's lists in a second (Scott, 2026-12-08 3:48 PM Central, ruling shape A).
+A sequence is named by a key of the app's choosing, a list id or any other value, so one app may keep each list's tasks in one instance of the atom and each person's lists in a second instance, a key naming a sequence only in the instance whose database holds it (Execution Contract Database 7; Scott, 2026-12-08 3:48 PM Central, ruling shape A).
 
 </details>
 
@@ -162,7 +162,7 @@ move_item(sequence_key, item_id, destination)
   refuses invalid-request | invalid-id | unknown-item | invalid-place | storage-failure
 ```
 
-Term destination: the place a [Move Item] call asks the item's entry to be carried to, a whole number of either sign, 0 and the negative ones among them — a [Place].
+Term destination: the place a [Move Item] call asks the item's entry to be carried to, a whole number of either sign, 0 and the negative ones among them.
 
 ```
 Operation 3: IF no entry EXISTS for the item in the sequence THEN [Move Item] MUST answer unknown-item.
@@ -173,12 +173,13 @@ Operation 12: IF the destination EQUALS the entry's place THEN [Move Item] MUST 
 
 | Call | Case | Answer | Effect on the sequences |
 |---|---|---|---|
-| [Move Item] | the item holds an entry in the sequence, the destination lies in the sequence and is not the entry's own place | the new place | the entry stands at the destination, the others keep their order (Ordering 3, Ordering 1, Operation 10, Invariant 2.1) |
+| [Move Item] | the item holds an entry in the sequence, the destination lies in the sequence and is not the entry's own place | the new place | the entry stands at the destination, the others shift to keep their order (Ordering 3, Ordering 1, Operation 10, Invariant 2.1) |
 | [Move Item] | the destination is the entry's own place | the entry's place | none, no write (Operation 12, Operation 10) |
 | [Move Item] | no entry exists for the item in the sequence | [Unknown Item] | none (Operation 3) |
-| [Move Item] | the destination is no whole number from the first place to the last | [Invalid Place] | none (Operation 4) |
+| [Move Item] | the destination is blank or a whole number outside the first place to the last | [Invalid Place] | none (Operation 4) |
+| [Move Item] | the destination is no whole number, as 2.5 or "abc" | invalid-request | none (Execution Contract Input 1, Execution Contract Refusal 1) |
 
-A destination that is no whole number, as 2.5 or "abc", is malformed (Execution Contract Input 1) and answers invalid-request, listed ahead of invalid-place (Execution Contract Refusal 1). A blank destination is not malformed (Execution Contract Input 1), and Operation 4 answers it invalid-place, as it answers a whole number outside the first place to the last, 0 or -1 among them.
+A destination that is no whole number is malformed and answers invalid-request, listed ahead of invalid-place (Execution Contract Input 1, Execution Contract Refusal 1), as the last row says. A blank destination is not malformed (Execution Contract Input 1), and Operation 4 answers it invalid-place, as it answers a whole number outside the first place to the last, 0 or -1 among them.
 
 - `move_item("l1", "b", 1)` over a sequence of a, b — answers 1: b stands first and a second.
 - `move_item("l1", "z", 1)` — rejected as [Unknown Item]: no entry exists for z in the sequence.
@@ -308,7 +309,7 @@ Kind: Type
 
 ### Concurrency
 
-Two calls for one sequence are ordered in the commit order (Execution Contract Database 2, Order 2, Order 1), and two calls in one app action in the action's order (Execution Contract Database 1, Logic confinement 25), so two moves to one destination leave the sequence as the later one carries it. The rules above hold for each call in that order, and the rules above do not restate it.
+Two calls for one sequence of one instance in two app actions are ordered in the commit order (Execution Contract Database 2, Order 2, Order 1), and two calls in one app action in the action's order (Execution Contract Database 1, Logic confinement 25), so two moves to one destination leave the sequence as the later one carries it. The rules above hold for each call in that order, and the rules above do not restate it.
 
 ### What undoes a write
 
@@ -425,7 +426,7 @@ Term cited: list id, actor id: Shared vocabulary.
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-09` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -433,10 +434,9 @@ Term cited: list id, actor id: Shared vocabulary.
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-09
 formal: pending — no model; the proof of record is Rocq against the generated code
-last gate: 2026-12-08 — Final Critique 10, a delta round, frozen at b7876fc0 — foundational count 1, not clean
-foundational: 2026-12-08 — Final Critique 10 — the page did not say whether a [Move Item] destination, a whole number, may be negative, so move_item to -1 answered invalid-place in a build reading the number as signed and invalid-request in one reading it as zero or more; the destination's term entry now says either sign
+last gate: 2026-12-09 — Final Critique 11, a delta round, frozen at 547fc74d — foundational count 0, clean
 
 retired labels: 4, listed in [the history](ordering.hist.md)
 open: none
