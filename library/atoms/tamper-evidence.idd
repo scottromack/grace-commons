@@ -44,8 +44,8 @@ Term evidence: one recorded commitment over a record set — an [Evidence]; carr
 NOTE: watch the seam citation (Term seam, Term transition, Term business caller).
 
 ```
-State 1: EVERY evidence MUST stand in sealed.
-State 2: The atom MUST NOT offer a transition out of sealed.
+State 1: EVERY evidence MUST stand in settled.
+State 2: The atom MUST NOT offer a transition out of settled.
 State 3: EVERY evidence MUST carry evidence id, record set reference, proof and sealing instant.
 State 4: An evidence MAY carry anchoring instant.
 State 5: The atom MUST NOT store the mechanism credential.
@@ -113,7 +113,7 @@ Kind:       Field
 Field of:   Evidence
 Projection: anchored_at
 
-#### Sealed
+#### Settled
 
 The atom's single stable state: an [Evidence] that has been recorded. There are no transitions out of it — the atom has no surface to revoke, invalidate, modify, or re-anchor an [Evidence] once recorded.
 
@@ -124,7 +124,7 @@ Term evidence id: the opaque value naming one evidence — an [Evidence Id].
 
 Term record set reference: the opaque reference naming what was sealed — a [Record Set Reference]; the host owns what a record set is.
 
-Term sealed: the atom's one state — recorded, and nothing further to become.
+Term settled: the atom's one state — recorded, and nothing further to become.
 
 Term proof: the artifact the mechanism produced over the record set — a [Proof]: a hash chain, a Merkle root, a signed root, a timestamp token, a blockchain transaction id, or a composite.
 
@@ -220,7 +220,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the seal records |
 |---|---|---|---|
-| [Seal] | credential and reference well-formed, mechanism computes, database accepts | evidence id | one evidence lands in [Sealed], its id and every field fixed from then on (Operation 1, Operation 2, Invariant 1.1, Invariant 5.2) |
+| [Seal] | credential and reference well-formed, mechanism computes, database accepts | evidence id | one evidence lands in [Settled], its id and every field fixed from then on (Operation 1, Operation 2, Invariant 1.1, Invariant 5.2) |
 | [Seal] | blank reference, blank credential for a keyed mechanism, nonblank credential for an unkeyed mechanism, or a string input over the string cap | [Invalid Request] | none (Operation 6, Operation 7, Operation 36, Operation 34, Execution Contract Input 2) |
 | [Seal] | mechanism cannot compute the proof | [Mechanism Failure] | none (Operation 9) |
 | [Seal] | database refuses the write | [Storage Failure] | none — the proof is discarded (Operation 10, Operation 11) |
@@ -679,7 +679,7 @@ Term records: evidence — one commitment, carrying evidence id, record set refe
 
 Term record verbs: judge, identify, allocate, supply, reuse, carry, stand, order, offer, store, compute, record, stamp, consume, accept, answer, discard, alter, take, read, own, write, change, verify, consult, set, share, hold, delete, shrink, leave, reconstruct, need, confirm, bound, prevent, compose, anchor, choose, bind, vouch, purge, define, present, deduplicate, rest, re-seal, cache, declare, renumber, add, refuse, evaluate.
 
-Term value sets: record set match = yes | no. seal check = held | failed | unavailable | faulted. evidence field = evidence id | record set reference | proof | sealing instant | anchoring instant. evidence state = sealed.
+Term value sets: record set match = yes | no. seal check = held | failed | unavailable | faulted. evidence field = evidence id | record set reference | proof | sealing instant | anchoring instant. evidence state = settled.
 
 Term bounds: string cap.
 
@@ -687,7 +687,7 @@ Term cadences: empty — a seal cadence is the composing pattern's (Non-goal 14)
 
 Term qualifiers: migrated — rewritten in GRACE lang v0.35 (2026-09-11); sound — a mechanism with no known practical collision or forgery attack.
 
-Term terms: now, evidence, evidence id, record set reference, seam, transition, business caller, sealed, proof, sealing instant, anchoring instant, mechanism credential, unkeyed mechanism, evidence field, deletion surface, revocation surface, cryptographic material, record set match, seal check, sealed record set, original record set, verification set, anchor change, external anchor, contract, mechanism failure reason, verification failure, string cap.
+Term terms: now, evidence, evidence id, record set reference, seam, transition, business caller, settled, proof, sealing instant, anchoring instant, mechanism credential, unkeyed mechanism, evidence field, deletion surface, revocation surface, cryptographic material, record set match, seal check, sealed record set, original record set, verification set, anchor change, external anchor, contract, mechanism failure reason, verification failure, string cap.
 
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above (kramdown
@@ -706,7 +706,7 @@ Term terms: now, evidence, evidence id, record set reference, seam, transition, 
 [Mechanism Credential]: #mechanism-credential
 [Original Record Set]: #original-record-set
 [Now]: #now
-[Sealed]: #sealed
+[Settled]: #settled
 [Verified]: #verified
 [Failed Verification]: #failed-verification
 [Not Known]: #not-known

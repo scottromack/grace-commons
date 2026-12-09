@@ -49,11 +49,6 @@ MINT = r"(?:allocate|allocates|allocated|mint|mints|minted|inject|injects|inject
 # Found when the checks landed (2026-12-09), each waiting for the cure unit named (its commit queues the atom's
 # delta round); prints as advisory until then.
 KNOWN = {
-    ("B-shared-word-redefined", "party-identity.idd", "party"): "unit `atom: shared words cited, not defined anew`, page finding 121",
-    ("B-shared-word-redefined", "tamper-evidence.idd", "sealed"): "unit `atom: shared words cited, not defined anew`, page finding 122",
-    ("B-shared-word-redefined", "moderation.idd", "item"): "unit `atom: shared words cited, not defined anew`, page finding 123",
-    ("B-shared-word-redefined", "provisional-commitment.idd", "duration"): "unit `atom: shared words cited, not defined anew`, page finding 124",
-    ("B-shared-word-redefined", "retention-window.idd", "duration"): "unit `atom: shared words cited, not defined anew`, page finding 124",
     # Category and Comment still key their held reference on opaque (rounds/side/bonds-derived/kinds.md), so each
     # meets the other's id among some forty candidates; Category's need closes the cycle
     ("B-candidate-cycle", "category.idd", "Category -> Comment -> Category"): "unit `atom: Category, Comment, Reaction and Tag key their held reference on item`, page finding 125",

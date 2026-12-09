@@ -44,7 +44,7 @@ State 2: EVERY retention MUST carry retention id, record reference, policy refer
 State 3: A purged retention MUST carry purge instant.
 State 4: [Place Under Retention] MUST set retention instant from the injected now.
 State 4a: [Place Under Retention] MUST round retention instant up to the time resolution.
-State 5: [Place Under Retention] MUST set retention deadline from the policy's duration.
+State 5: [Place Under Retention] MUST set retention deadline from the policy's retention period.
 State 6: [Place Under Retention] MUST set purge deadline from the policy's max purge delay.
 State 6a: [Place Under Retention] MUST round retention deadline and purge deadline up to the time resolution.
 State 9: The atom MUST NOT offer a policy-change surface.
@@ -55,7 +55,7 @@ Term retention state: retained | purged — under obligation, or ended by a purg
 
 Term retention instant: the instant the retention was placed, stamped from the injected now — a [Retention Instant].
 
-Term retention deadline: `(retention instant + duration)`, rounded up to the time resolution — a [Retention Deadline]; the instant the obligation ends.
+Term retention deadline: `(retention instant + retention period)`, rounded up to the time resolution — a [Retention Deadline]; the instant the obligation ends.
 
 Term purge deadline: `(retention deadline + max purge delay)`, rounded up to the time resolution — a [Purge Deadline]; the latest the regulator expects destruction.
 
@@ -63,13 +63,13 @@ Term overshoot: `(purge instant - purge deadline)` where positive, for a purged 
 
 Term active overdue: `(now - purge deadline)` where positive, for a retained retention — an [Active Overdue]; a reader derives it, the atom does not store it and [Read] does not answer it.
 
-Term duration: the retention period the policy carries, resolved to an elapsed length at the seam (Operation 24a) — a [Duration]; positive. How a calendar period resolves to an elapsed length — the instant it counts from, the place whose calendar it counts in and where a month's end falls — is the policy's (Non-goal 7), and the host resolves it as the policy counts it (Operation 24a).
+Term retention period: the duration the policy carries, resolved to an elapsed length at the seam (Operation 24a) — a [Retention Period]; positive. How a calendar period resolves to an elapsed length — the instant it counts from, the place whose calendar it counts in and where a month's end falls — is the policy's (Non-goal 7), and the host resolves it as the policy counts it (Operation 24a).
 
 Term latest database instant: the last instant the deployment's database can hold, a multiple of the time resolution (Capability requirement 5, Capability requirement 19) — a deadline later than it is invalid-policy (Operation 8c).
 
-Term zero duration: a duration of no length — the floor a policy's duration must exceed, and the floor a max purge delay must not fall below.
+Term zero duration: a duration of no length — the floor a policy's retention period must exceed, and the floor a max purge delay must not fall below.
 
-Term degenerate duration: the value the host injects in place of a duration it resolved to no elapsed length (Operation 24a) — a value that does not exceed the zero duration.
+Term degenerate duration: the value the host injects in place of a retention period it resolved to no elapsed length (Operation 24a) — a value that does not exceed the zero duration.
 
 Term degenerate max purge delay: the value the host injects in place of a max purge delay it resolved to no elapsed length (Operation 24a) — a value the zero duration EXCEEDS.
 
@@ -101,7 +101,7 @@ Projection: record_ref
 
 #### Policy Reference
 
-The opaque reference to *which* retention rules apply. The policy registry is a separate concept; the atom requires only that the policy expose a [Duration] and a [Max Purge Delay]. Set on [Place Under Retention], immutable thereafter.
+The opaque reference to *which* retention rules apply. The policy registry is a separate concept; the atom requires only that the policy expose a [Retention Period] and a [Max Purge Delay]. Set on [Place Under Retention], immutable thereafter.
 
 Kind:       Field
 Field of:   Retention Window
@@ -117,7 +117,7 @@ Projection: retained_at
 
 #### Retention Deadline
 
-The earliest time purge is permitted — the end of the retention period, derived once as [Retention Instant] + [Duration], rounded up to the time resolution, on [Place Under Retention] and immutable thereafter. The [Purge] guard admits a purge only while [Now] ≥ [Retention Deadline].
+The earliest time purge is permitted — the end of the retention period, derived once as [Retention Instant] + [Retention Period], rounded up to the time resolution, on [Place Under Retention] and immutable thereafter. The [Purge] guard admits a purge only while [Now] ≥ [Retention Deadline].
 
 Kind:       Field
 Field of:   Retention Window
@@ -192,7 +192,7 @@ Term purge instant: the instant the purge was recorded, stamped from the injecte
 ### Every action
 
 ```
-Operation 24a: The host MUST resolve the policy's duration and the policy's max purge delay to elapsed lengths at the atom's seam, the degenerate duration standing in place of a duration resolved to no elapsed length and the degenerate max purge delay in place of a max purge delay resolved to no elapsed length.
+Operation 24a: The host MUST resolve the policy's retention period and the policy's max purge delay to elapsed lengths at the atom's seam, the degenerate duration standing in place of a retention period resolved to no elapsed length and the degenerate max purge delay in place of a max purge delay resolved to no elapsed length.
 Operation 26: The transition MUST NOT read the policy registry.
 ```
 
@@ -243,7 +243,7 @@ Projection: storage-failure
 
 #### Place Under Retention
 
-The behavior the host invokes to record a new retention over a [Record Reference] under a [Policy Reference]. The host resolves the policy at the seam (Operation 24); the action stamps [Retention Instant] from the injected [Now], computes [Retention Deadline] and [Purge Deadline] from the injected [Duration] and [Max Purge Delay], records the retention in [Retained], and returns the fresh [Retention Id].
+The behavior the host invokes to record a new retention over a [Record Reference] under a [Policy Reference]. The host resolves the policy at the seam (Operation 24); the action stamps [Retention Instant] from the injected [Now], computes [Retention Deadline] and [Purge Deadline] from the injected [Retention Period] and [Max Purge Delay], records the retention in [Retained], and returns the fresh [Retention Id].
 
 Kind: Operation
 
@@ -260,7 +260,7 @@ Operation 3: [Place Under Retention] MUST answer retention id.
 Operation 4: IF record reference EQUALS blank THEN [Place Under Retention] MUST answer invalid-request.
 Operation 5: IF policy reference EQUALS blank THEN [Place Under Retention] MUST answer invalid-request.
 Operation 6: IF the policy reference IS NOT IN the policy registry THEN [Place Under Retention] MUST answer policy-not-found.
-Operation 7: IF the policy's duration DOES NOT EXCEED the zero duration THEN [Place Under Retention] MUST answer invalid-policy.
+Operation 7: IF the policy's retention period DOES NOT EXCEED the zero duration THEN [Place Under Retention] MUST answer invalid-policy.
 Deleted: Operation 7a. Operation 7 owns it: the degenerate duration does not exceed the zero duration.
 Operation 8: IF the zero duration EXCEEDS the policy's max purge delay THEN [Place Under Retention] MUST answer invalid-policy.
 Deleted: Operation 8b. Operation 8 owns it: the zero duration EXCEEDS the degenerate max purge delay.
@@ -279,18 +279,18 @@ The case space, and the rule that owns each case:
 | [Place Under Retention] | blank record reference or policy reference, or one that is not a string | [Invalid Request] | none (Operation 4, Operation 5, Execution Contract Input 3) |
 | [Place Under Retention] | policy reference resolves to nothing | [Policy Not Found] | none (Operation 6) |
 | [Place Under Retention] | the host cannot read the policy registry | [Registry Unavailable] | none — the well-formedness checks passed and no policy was read (Operation 24b, Execution Contract Refusal 1) |
-| [Place Under Retention] | the registry was read, then duration not positive or unresolved, delay negative or unresolved, or a deadline later than the latest database instant | [Invalid Policy] | none (Operation 7, Operation 8, Operation 8c) |
+| [Place Under Retention] | the registry was read, then retention period not positive or unresolved, delay negative or unresolved, or a deadline later than the latest database instant | [Invalid Policy] | none (Operation 7, Operation 8, Operation 8c) |
 | [Place Under Retention] | database refuses the write | [Storage Failure] | none (Operation 9) |
 
 **Policy reference not resolvable.** A host system calls [Place Under Retention] with a policy reference that does not resolve to a known policy:
 
-#### Duration
+#### Retention Period
 
 The retention period the policy exposes — the injected scalar from which [Retention Deadline] is computed. The atom requires it to be positive and resolved to an elapsed length (Operation 7). It is resolved from the [Policy Reference] at the seam and consumed by [Place Under Retention]; it is never stored under this name (the stored result is [Retention Deadline]).
 
 Kind:         Parameter
 Parameter of: Place Under Retention
-Projection:   duration
+Projection:   retention_period
 
 #### Max Purge Delay
 
@@ -320,7 +320,7 @@ Projection: policy-not-found
 
 #### Invalid Policy
 
-The refusal [Place Under Retention] returns when the resolved policy is invalid — its [Duration] is not positive or could not be resolved, its [Max Purge Delay] is negative or could not be resolved, or a deadline it would set falls outside the instants the database holds. Distinct from [Policy Not Found] (the policy could not be resolved at all). A guard rejection; no retention is recorded.
+The refusal [Place Under Retention] returns when the resolved policy is invalid — its [Retention Period] is not positive or could not be resolved, its [Max Purge Delay] is negative or could not be resolved, or a deadline it would set falls outside the instants the database holds. Distinct from [Policy Not Found] (the policy could not be resolved at all). A guard rejection; no retention is recorded.
 
 Kind:       Member
 Member of:  the Place Under Retention rejection
@@ -603,7 +603,7 @@ Capability requirement 19: The deployment MUST declare the latest database insta
 
 NOTE: a retention id the retention records already hold, supplied at a placement, breaks Capability requirement 8; the atom has no refusal for it.
 
-NOTE: the deployment's other obligations stand beside the rules that read them — the policy's duration and max purge delay resolved at the seam (Operation 24, Operation 24a, Operation 24b), the wiring of a pattern that owns the destruction (Record divergence 4, Composition note 1), the pattern that owns joint enforcement (Simultaneous retention 5 through 8) and a high-assurance deployment's alert (Purge persistence 3).
+NOTE: the deployment's other obligations stand beside the rules that read them — the policy's retention period and max purge delay resolved at the seam (Operation 24, Operation 24a, Operation 24b), the wiring of a pattern that owns the destruction (Record divergence 4, Composition note 1), the pattern that owns joint enforcement (Simultaneous retention 5 through 8) and a high-assurance deployment's alert (Purge persistence 3).
 
 #### Now
 
@@ -613,7 +613,7 @@ Kind:         Parameter
 Parameter of: Place Under Retention, Purge and Read
 Projection:   now
 
-Term seam: the atom's I/O boundary as Execution Contract Logic confinement 14 declares it; the host injects here the clock reading and, at a placement, the retention id, the policy registry's answer for the policy reference — that the host could not read the registry, that the registry holds no policy under the reference, or the policy's duration and max purge delay as the host resolved them (Operation 24a) — and the latest database instant (Capability requirement 19).
+Term seam: the atom's I/O boundary as Execution Contract Logic confinement 14 declares it; the host injects here the clock reading and, at a placement, the retention id, the policy registry's answer for the policy reference — that the host could not read the registry, that the registry holds no policy under the reference, or the policy's retention period and max purge delay as the host resolved them (Operation 24a) — and the latest database instant (Capability requirement 19).
 
 Term transition: the atom's evaluation of one call against the retention records, as Execution Contract Logic confinement 14 declares it.
 
@@ -674,7 +674,7 @@ The same atom, five regulated domains, identical mechanic.
 
 ### Banking — transaction-record retention under SOX
 
-A bank places every settled transaction under retention with a 7-year policy (`policy_sox_settled_txn`: duration = 7 years, max purge delay = 30 days) via [Place Under Retention]. At the seven-year mark, the records' [Purge Eligible] projection flips to yes (derived from the injected clock, not written); the bank's records-management system lists those records and invokes [Purge] within the 30-day purge window. The bank's records-management system logs each purge for SOX (Sarbanes-Oxley Act — US financial reporting law) section 802 audit. An external auditor querying *"any transaction record purged before its 7-year obligation?"* gets the empty set — Invariant 7 guarantees it.
+A bank places every settled transaction under retention with a 7-year policy (`policy_sox_settled_txn`: retention period = 7 years, max purge delay = 30 days) via [Place Under Retention]. At the seven-year mark, the records' [Purge Eligible] projection flips to yes (derived from the injected clock, not written); the bank's records-management system lists those records and invokes [Purge] within the 30-day purge window. The bank's records-management system logs each purge for SOX (Sarbanes-Oxley Act — US financial reporting law) section 802 audit. An external auditor querying *"any transaction record purged before its 7-year obligation?"* gets the empty set — Invariant 7 guarantees it.
 
 ### Healthcare — medical-record retention under HIPAA and state law
 
@@ -786,13 +786,15 @@ Term record verbs: identify, allocate, supply, reuse, compare, round, carry, sta
 
 Term value sets: retention state = retained | purged. purge eligible = yes | no.
 
-Term bounds: duration (the policy's retention period); max purge delay (the lag the policy allows); retention deadline; purge deadline.
+Term bounds: retention period (the duration the policy keeps a record); max purge delay (the lag the policy allows); retention deadline; purge deadline.
 
 Term cadences: empty — a purge cadence is the composing pattern's.
 
 Term qualifiers: migrated — rewritten in GRACE lang v0.35 (2026-09-12).
 
-Term terms: latest database instant, high-assurance deployment, regulated event log, zero duration, degenerate duration, degenerate max purge delay, now, retention, retention id, record reference, policy reference, seam, transition, business caller, retention state, retention instant, retention deadline, purge deadline, purge instant, overshoot, active overdue, duration, max purge delay, purge eligible, time resolution, well-formedness check, owns the destruction, standing record, withheld record, sibling retention, joint enforcement, retention in place at the destruction, destruction, confirmation, undestroyed, query axes, matching retention, restore surface.
+Term terms: latest database instant, high-assurance deployment, regulated event log, zero duration, degenerate duration, degenerate max purge delay, now, retention, retention id, record reference, policy reference, seam, transition, business caller, retention state, retention instant, retention deadline, purge deadline, purge instant, overshoot, active overdue, retention period, max purge delay, purge eligible, time resolution, well-formedness check, owns the destruction, standing record, withheld record, sibling retention, joint enforcement, retention in place at the destruction, destruction, confirmation, undestroyed, query axes, matching retention, restore surface.
+
+Term cited: duration: Shared vocabulary.
 
 Term cited: idempotency key: Shared vocabulary.
 
@@ -816,7 +818,7 @@ Term cited: idempotency key: Shared vocabulary.
 [Overshoot]: #overshoot
 [Active Overdue]: #active-overdue
 [Now]: #now
-[Duration]: #duration
+[Retention Period]: #retention-period
 [Max Purge Delay]: #max-purge-delay
 [Retained]: #retained
 [Purged]: #purged

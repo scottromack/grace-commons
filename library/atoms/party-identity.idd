@@ -28,34 +28,34 @@ The compliance framing is consistent across regimes. FATF (Financial Action Task
 
 ## What it keeps
 
-### The parties
+### The party records
 
 ```
-Identity 1: The atom MUST identify a party by the party id.
+Identity 1: The atom MUST identify a party record by the party id.
 Identity 2: The atom MUST identify a verification event by the verification id.
 Identity 4: The atom MUST take an assigned id from the id material the seam supplies.
 Deleted: Identity 5. Execution Contract Logic confinement 3 owns it: the host injects every id the atom assigns.
 Identity 6: The atom MUST NOT change an assigned id.
-Identity 7: Two parties MUST NOT share a party id.
+Identity 7: Two party records MUST NOT share a party id.
 Identity 8: Two verification events MUST NOT share a verification id.
-Identity 10: The atom MUST NOT identify a party by an enrollment field.
+Identity 10: The atom MUST NOT identify a party record by an enrollment field.
 Identity 11: The atom MUST compare a reference byte for byte.
 Identity 12: The atom MUST NOT normalize a reference.
 Identity 13: The atom MUST NOT confirm that a document reference names a known document.
 Identity 14: The atom MUST NOT confirm that an evidence reference names a known evidence record.
 Identity 15: The atom MUST NOT confirm that an acting reference names a known actor.
-Identity 16: The atom MUST NOT match two parties as one natural person.
+Identity 16: The atom MUST NOT match two party records as one natural person.
 ```
 
-Term party: the record this atom holds — one external party's enrollment, verification history and current state.
+Term party record: the record this atom holds — one external party's enrollment, verification history and current state.
 
-Term verification event: the record of one identity check — its method, result, evidence and acting reference — appended to a party and never changed.
+Term verification event: the record of one identity check — its method, result, evidence and acting reference — appended to a party record and never changed.
 
-Term transition record: the party events record a transitioning action appends through the atom's journal need (Operation 62) — one transition of one party, carrying the party id, the prior state, the new state, the acting reference, the instant and, for a reasoned action, the reason; the journal keeps it, not the party.
+Term transition record: the party events record a transitioning action appends through the atom's journal need (Operation 62) — one transition of one party record, carrying the party id, the prior state, the new state, the acting reference, the instant and, for a reasoned action, the reason; the journal keeps it, not the party record.
 
 Term journal order: the order the app's journal reads the party events back in, the place each append answered (Bonds journal 2).
 
-Term enrollment field: name | date of birth | document type | document reference | enrollment instant | enrolling actor reference — what a party carries from enrollment and the atom never changes.
+Term enrollment field: name | date of birth | document type | document reference | enrollment instant | enrolling actor reference — what a party record carries from enrollment and the atom never changes.
 
 Term acting reference: enrolling actor reference, verifying actor reference, suspending actor reference, reinstating actor reference OR closing actor reference — the one reference an action's call carries for who acted, which the action records. On the transition record an admitted verify appends, the acting reference is the verifying actor reference.
 
@@ -64,10 +64,10 @@ Term reference: an assigned id, an acting reference, document reference OR evide
 NOTE: watch the seam citation (Term seam, Term transition).
 
 ```
-State 1: EVERY party MUST carry party id, EVERY enrollment field and a state.
-State 3: EVERY party MUST carry a verification event list.
+State 1: EVERY party record MUST carry party id, EVERY enrollment field and a state.
+State 3: EVERY party record MUST carry a verification event list.
 State 4: EVERY verification event MUST carry verification id, verifying actor reference, verification method, verification result, evidence reference and verification instant.
-State 8: A party MAY carry a suspension mark.
+State 8: A party record MAY carry a suspension mark.
 ```
 
 ### Ordering
@@ -81,32 +81,32 @@ Ordering 6: A deployment needing a verifiable time anchor MUST compose a trusted
 
 ---
 
-#### Party
+#### Party Record
 
-The record this atom defines: one external party's enrollment, verification history and current state. Carries [Party Id], [Name], [Date Of Birth], [Document Type], [Document Reference], [Enrollment Instant], [Enrolling Actor Reference], a [Current State], a [Verification Event] list and, once the party has been suspended, a [Suspension Mark]. Its transitions are [Transition Record]s in the app's journal, not fields of the party.
+The record this atom defines: one external party's enrollment, verification history and current state. Carries [Party Id], [Name], [Date Of Birth], [Document Type], [Document Reference], [Enrollment Instant], [Enrolling Actor Reference], a [Current State], a [Verification Event] list and, once the party record has been suspended, a [Suspension Mark]. Its transitions are [Transition Record]s in the app's journal, not fields of the party record.
 
 Kind: Type
 Projection: state
 
 #### Verification Event
 
-The record of one identity check, appended to a party and never changed. Carries [Verification Id], [Verifying Actor Reference], [Verification Method], [Verification Result], [Evidence Reference] and [Verification Instant]. It records that a check was made, by whom, how, and what it found — never that the check was in fact performed.
+The record of one identity check, appended to a party record and never changed. Carries [Verification Id], [Verifying Actor Reference], [Verification Method], [Verification Result], [Evidence Reference] and [Verification Instant]. It records that a check was made, by whom, how, and what it found — never that the check was in fact performed.
 
 Kind: Type
 Projection: verification_event
 
 #### Transition Record
 
-One party events record a transitioning action appends through the atom's journal need (Operation 62): one transition of one party, carrying the [Party Id], the [Prior State], the [New State], the acting reference, the instant and — for a suspend, a reinstate or a close — a [Reason], and named by the event id the journal's append answers. The journal keeps it; the party carries none.
+One party events record a transitioning action appends through the atom's journal need (Operation 62): one transition of one party record, carrying the [Party Id], the [Prior State], the [New State], the acting reference, the instant and — for a suspend, a reinstate or a close — a [Reason], and named by the event id the journal's append answers. The journal keeps it; the party record carries none.
 
 Kind: Type
 
 #### Party Id
 
-The opaque, immutable identity of a [Party], assigned on [Enroll] from the id material the seam supplies. Never a content field, because a legal name changes and a document is renewed without the party becoming a different party.
+The opaque, immutable identity of a [Party Record], assigned on [Enroll] from the id material the seam supplies. Never a content field, because a legal name changes and a document is renewed without the party becoming a different party.
 
 Kind:       Field
-Field of:   Party
+Field of:   Party Record
 Projection: party_id
 
 #### Name
@@ -114,7 +114,7 @@ Projection: party_id
 The party's legal name at enrollment, stored as supplied — no normalization, no case folding, no transliteration. Immutable under the atom's actions; a later legal name change is a composing pattern's event, not an edit here.
 
 Kind:       Field
-Field of:   Party
+Field of:   Party Record
 Projection: name
 
 #### Date Of Birth
@@ -122,7 +122,7 @@ Projection: name
 The party's date of birth at enrollment, as a calendar date in the date form, no later than the day of the party's [Enroll]. Immutable under the atom's actions.
 
 Kind:       Field
-Field of:   Party
+Field of:   Party Record
 Projection: date_of_birth
 
 #### Document Type
@@ -130,7 +130,7 @@ Projection: date_of_birth
 The class of identity document presented — `passport`, `national-id`, `drivers-license`. Opaque to the atom; which values a regime admits is the composing system's.
 
 Kind:       Field
-Field of:   Party
+Field of:   Party Record
 Projection: document_type
 
 #### Document Reference
@@ -138,7 +138,7 @@ Projection: document_type
 The opaque pointer to the identity document record in the composing pattern's document records. Never resolved here.
 
 Kind:       Field
-Field of:   Party
+Field of:   Party Record
 Projection: document_ref
 
 #### Enrollment Instant
@@ -146,7 +146,7 @@ Projection: document_ref
 The instant the party was enrolled, stamped from [Now]. Immutable.
 
 Kind:       Field
-Field of:   Party
+Field of:   Party Record
 Projection: enrolled_at
 
 #### Enrolling Actor Reference
@@ -154,23 +154,23 @@ Projection: enrolled_at
 The opaque reference naming who enrolled the party. Attribution only — binding it to a verifiable actor is the work of a pattern that attests actors.
 
 Kind:       Field
-Field of:   Party
+Field of:   Party Record
 Projection: enrolling_actor_ref
 
 #### Current State
 
-The party's standing — [Unverified], [Verified], [Suspended] or [Closed]. Changes only through a [Verification Event]-driven transition, [Suspend], [Reinstate] or [Close], and never silently.
+The party record's standing — [Unverified], [Verified], [Suspended] or [Closed]. Changes only through a [Verification Event]-driven transition, [Suspend], [Reinstate] or [Close], and never silently.
 
 Kind:       Field
-Field of:   Party
+Field of:   Party Record
 Projection: state
 
 #### Suspension Mark
 
-The place the party's most recent [Suspend] stands in the party's [Verification Event] list: the count of verification events the list held when that suspend was admitted, so a verification event inserted after it follows the suspension by insertion order, and no instant decides it (Ordering 3 through 5). Written by [Suspend] alone; a party never suspended carries none.
+The place the party record's most recent [Suspend] stands in the party record's [Verification Event] list: the count of verification events the list held when that suspend was admitted, so a verification event inserted after it follows the suspension by insertion order, and no instant decides it (Ordering 3 through 5). Written by [Suspend] alone; a party record never suspended carries none.
 
 Kind:       Field
-Field of:   Party
+Field of:   Party Record
 Projection: suspension_mark
 
 #### Verification Id
@@ -199,7 +199,7 @@ Projection: verification_method
 
 #### Verification Result
 
-What the check found: `passed` or failed, and nothing else. A `passed` result against an [Unverified] party drives the transition to [Verified]; against a [Suspended] party it is recorded and lifts nothing.
+What the check found: `passed` or failed, and nothing else. A `passed` result against an [Unverified] party record drives the transition to [Verified]; against a [Suspended] party record it is recorded and lifts nothing.
 
 Kind:       Field
 Field of:   Verification Event
@@ -223,7 +223,7 @@ Projection: verified_at
 
 #### Prior State
 
-The state the party left. Recorded on every transition record.
+The state the party record left. Recorded on every transition record.
 
 Kind:       Field
 Field of:   Transition Record
@@ -231,7 +231,7 @@ Projection: prior_state
 
 #### New State
 
-The state the party entered. Recorded on every transition record.
+The state the party record entered. Recorded on every transition record.
 
 Kind:       Field
 Field of:   Transition Record
@@ -239,14 +239,14 @@ Projection: new_state
 
 #### Fresh Verification
 
-A [Verification Event] carrying `passed` inserted in the party's verification event list after its [Suspension Mark], the place the party's most recent [Suspend] stands in that list — or any such event, where the party was never suspended and carries no mark. What [Reinstate] requires, and what every [Verified] party carries.
+A [Verification Event] carrying `passed` inserted in the party record's verification event list after its [Suspension Mark], the place the party record's most recent [Suspend] stands in that list — or any such event, where the party record was never suspended and carries no mark. What [Reinstate] requires, and what every [Verified] party record carries.
 
 Kind: Type
 Projection: fresh_verification
 
 #### Unverified
 
-The entry state of every enrolled party: no passing check is on record. A party stays here while an asynchronous check runs, because this atom models no pending state.
+The entry state of every enrolled party record: no passing check is on record. A party record stays here while an asynchronous check runs, because this atom models no pending state.
 
 Kind:      Member
 Member of: the party state
@@ -254,7 +254,7 @@ Role:      Outcome
 
 #### Verified
 
-The state a party holds when a [Fresh Verification] is on record and no later suspension or closure has occurred. What a composing system gates regulated activity on.
+The state a party record holds when a [Fresh Verification] is on record and no later suspension or closure has occurred. What a composing system gates regulated activity on.
 
 Kind:      Member
 Member of: the party state
@@ -262,7 +262,7 @@ Role:      Outcome
 
 #### Suspended
 
-The state a party holds while trust in the prior verification is revoked — pending investigation, re-verification, or a preservation order. Checks may still be recorded here; none of them lifts it.
+The state a party record holds while trust in the prior verification is revoked — pending investigation, re-verification, or a preservation order. Checks may still be recorded here; none of them lifts it.
 
 Kind:      Member
 Member of: the party state
@@ -276,11 +276,11 @@ Kind:      Member
 Member of: the party state
 Role:      Outcome
 
-Term fresh verification: a verification event whose verification result EQUALS passed and whose verification place EXCEEDS the party's suspension mark, or, where the party carries no suspension mark, a verification event whose verification result EQUALS passed.
+Term fresh verification: a verification event whose verification result EQUALS passed and whose verification place EXCEEDS the party record's suspension mark, or, where the party record carries no suspension mark, a verification event whose verification result EQUALS passed.
 
-Term suspension mark: the party's verification event list length an admitted suspend found — the place the party's most recent suspend stands in the verification event list, by insertion order; a party no admitted suspend has reached carries none (a [Suspension Mark]).
+Term suspension mark: the party record's verification event list length an admitted suspend found — the place the party record's most recent suspend stands in the verification event list, by insertion order; a party record no admitted suspend has reached carries none (a [Suspension Mark]).
 
-Term verification place: a verification event's position in its party's verification event list, counted from one in insertion order.
+Term verification place: a verification event's position in its party record's verification event list, counted from one in insertion order.
 
 Term state: unverified | verified | suspended | closed.
 
@@ -295,22 +295,22 @@ Operation 1: IF a required string input EQUALS blank THEN a writing action MUST 
 Operation 4: An admitted enroll MUST assign a fresh party id.
 Operation 5: An admitted enroll MUST record EVERY enrollment field.
 Operation 6: An admitted enroll MUST record now as enrollment instant.
-Operation 7: An admitted enroll MUST stand the party in unverified.
+Operation 7: An admitted enroll MUST stand the party record in unverified.
 Operation 8: An admitted enroll MUST answer the party id.
 Operation 10: IF party id EQUALS blank THEN a party action MUST answer invalid-request.
-Operation 11: IF the party id names no party THEN a party action MUST answer not-known.
+Operation 11: IF the party id names no party record THEN a party action MUST answer not-known.
 Operation 12: A party action MUST answer not-known ONLY IF party id DOES NOT EQUAL blank.
-Operation 13: IF the party's state EQUALS closed THEN a party action MUST answer already-closed.
+Operation 13: IF the party record's state EQUALS closed THEN a party action MUST answer already-closed.
 Operation 22: An admitted verify MUST append a verification event carrying a fresh verification id.
 Operation 23: An admitted verify MUST record verifying actor reference, verification method, verification result and evidence reference on the verification event.
 Operation 24: An admitted verify MUST record now as the verification event's verification instant.
-Operation 25: IF the party's state EQUALS unverified AND the verification result EQUALS passed THEN an admitted verify MUST stand the party in verified.
-Operation 26: An admitted verify MUST NOT change the party's state outside the unverified-to-verified transition.
+Operation 25: IF the party record's state EQUALS unverified AND the verification result EQUALS passed THEN an admitted verify MUST stand the party record in verified.
+Operation 26: An admitted verify MUST NOT change the party record's state outside the unverified-to-verified transition.
 Operation 27: An admitted verify MUST answer the verification id.
 Operation 29: An admitted verify driving no transition MUST NOT answer an event id.
-Operation 30: An admitted suspend MUST stand the party in suspended.
-Operation 31: An admitted reinstate MUST stand the party in verified.
-Operation 32: An admitted close MUST stand the party in closed.
+Operation 30: An admitted suspend MUST stand the party record in suspended.
+Operation 31: An admitted reinstate MUST stand the party record in verified.
+Operation 32: An admitted close MUST stand the party record in closed.
 Operation 34: A transitioning action MUST record the prior state, the new state, the acting reference and now on the transition record.
 Operation 35: A reasoned action MUST record reason on the transition record.
 Operation 36: An admitted verify MUST NOT record a reason on a transition record.
@@ -319,55 +319,55 @@ Operation 63: A transition record MUST carry the party id.
 Operation 67: The party events record an admitted enroll appends, and the party events record an admitted verify driving no transition appends, MUST carry the party id, the acting reference and now, and nothing else, the event id apart.
 Operation 68: A transitioning action MUST NOT record a field on the transition record that Operation 34, Operation 35 and Operation 63 do not name.
 Operation 64: An admitted enroll MUST NOT record a suspension mark.
-Operation 65: An admitted suspend MUST record the party's verification event list length as the suspension mark.
+Operation 65: An admitted suspend MUST record the party record's verification event list length as the suspension mark.
 Operation 66: A mark-keeping action MUST NOT change the suspension mark.
-Operation 41: A refused action MUST leave the party as the call found the party.
+Operation 41: A refused action MUST leave the party record as the call found the party record.
 Operation 43: A refused action MUST NOT append an event.
 Operation 62: EVERY admitted enroll, admitted verify, admitted suspend, admitted reinstate and admitted close MUST append one party events record through the atom's journal need.
-Operation 44: The atom MUST NOT offer a party removal surface.
+Operation 44: The atom MUST NOT offer a party record removal surface.
 Operation 45: The atom MUST NOT offer an event removal surface.
 Operation 46: The atom MUST NOT offer an enrollment field update surface.
 Operation 47: The atom MUST NOT offer a reopen surface.
-Operation 51: An admitted read MUST answer EVERY matching party.
-Operation 52: An admitted read MUST answer the verification event list PER matching party in insertion order.
-Operation 53: An admitted read MUST answer the matching parties in insertion order.
-Operation 54: An admitted read MUST answer an empty sequence where no party matches.
-Operation 61: An admitted read MUST NOT answer a party that is not a matching party.
+Operation 51: An admitted read MUST answer EVERY matching party record.
+Operation 52: An admitted read MUST answer the verification event list PER matching party record in insertion order.
+Operation 53: An admitted read MUST answer the matching party records in insertion order.
+Operation 54: An admitted read MUST answer an empty sequence where no party record matches.
+Operation 61: An admitted read MUST NOT answer a party record that is not a matching party record.
 ```
 
 NOTE: watch the blank id (Operation 12, Operation 16, Operation 18).
 
 NOTE: watch read-order polarity (Operation 52).
 
-NOTE: watch the listing page (Operation 51, Operation 61, Term matching party).
+NOTE: watch the listing page (Operation 51, Operation 61, Term matching party record).
 
-Each write is undone by a later act and never by an edit: a reinstate undoes a suspend and a suspend undoes a reinstate (Operation 30, Operation 31); an enroll and a verify stand for good, since no party and no verification event leaves the records or changes (Invariant 1.1, Invariant 5.1, Invariant 6.1), and an enrollment made in error is closed with a reason; a close is final (Invariant 3.1) (Execution Contract Undo 4).
+Each write is undone by a later act and never by an edit: a reinstate undoes a suspend and a suspend undoes a reinstate (Operation 30, Operation 31); an enroll and a verify stand for good, since no party record and no verification event leaves the records or changes (Invariant 1.1, Invariant 5.1, Invariant 6.1), and an enrollment made in error is closed with a reason; a close is final (Invariant 3.1) (Execution Contract Undo 4).
 
 Term date form: four ASCII digits of year from 0001 to 9999, two ASCII digits of month and two of day, joined by hyphens, as `1984-03-02` — the calendar date form of ISO 8601 (the International Organization for Standardization's standard for writing dates and times).
 
 Term date of birth start: the first instant of the calendar date the date of birth names, in the timezone the deployment takes its clock reading in (Execution Contract Logic confinement 7).
 
-Term party action: [Verify] | [Suspend] | [Reinstate] | [Close] — every action naming a party by party id, including a refused one.
+Term party action: [Verify] | [Suspend] | [Reinstate] | [Close] — every action naming a party record by party id, including a refused one.
 
 Term writing action: [Enroll] | [Verify] | [Suspend] | [Reinstate] | [Close] — every action that writes; [Read] is none of them (Operation 55).
 
-Term transitioning action: a party action that changes the party's state — an admitted suspend, an admitted reinstate, an admitted close, OR an admitted verify driving the unverified-to-verified transition.
+Term transitioning action: a party action that changes the party record's state — an admitted suspend, an admitted reinstate, an admitted close, OR an admitted verify driving the unverified-to-verified transition.
 
 Term reasoned action: an admitted suspend, an admitted reinstate OR an admitted close — every transitioning action that carries a caller-supplied reason.
 
 Term mark-keeping action: an admitted verify, an admitted reinstate OR an admitted close — every admitted party action but suspend, none of which writes the suspension mark.
 
-Term state check: Operation 11, Operation 13, Operation 14, Operation 15, Operation 16 and Operation 18 — every check a party action makes on the party's existence and standing before reading the call's remaining inputs.
+Term state check: Operation 11, Operation 13, Operation 14, Operation 15, Operation 16 and Operation 18 — every check a party action makes on the party record's existence and standing before reading the call's remaining inputs.
 
 Term required string input: name, document type, document reference, verification method, evidence reference, reason, an acting reference OR party id — every string an action refuses when blank.
 
 Term insertion order: the order a database instance appended its records; authoritative for this atom, where a recorded instant is advisory.
 
-Term query axes: party id, state and a range over enrollment instant — every filter axis [Read] admits, the party id axis admitting every value that DOES NOT EQUAL blank, one naming no party or exceeding the length bound among them, the state axis each state, and the range's start and end each an instant (Execution Contract Query 1).
+Term query axes: party id, state and a range over enrollment instant — every filter axis [Read] admits, the party id axis admitting every value that DOES NOT EQUAL blank, one naming no party record or exceeding the length bound among them, the state axis each state, and the range's start and end each an instant (Execution Contract Query 1).
 
 NOTE: watch the blank filter value (Term query axes).
 
-Term matching party: a party the query matches — one whose party id EQUALS the filter's party id where the query carries that filter, whose state EQUALS the filter's state where it carries that filter, and whose enrollment instant lies inside the range where it carries that filter (Execution Contract Query 3), every filter the query carries met (Execution Contract Query 4).
+Term matching party record: a party record the query matches — one whose party id EQUALS the filter's party id where the query carries that filter, whose state EQUALS the filter's state where it carries that filter, and whose enrollment instant lies inside the range where it carries that filter (Execution Contract Query 3), every filter the query carries met (Execution Contract Query 4).
 
 Term admitted enroll: an [Enroll] call the action admits (Execution Contract Read 4).
 
@@ -383,7 +383,7 @@ Term admitted read: a [Read] call that Operation 48 and Operation 49 admit.
 
 #### Invalid Request
 
-The refusal returned when a required string input is blank, a [Date Of Birth] parses as no calendar date in the date form or names a day that starts after [Now], a [Verification Result] is neither `passed` nor failed, or — on [Enroll] and a party action only — a string input exceeds the length bound. A blank [Party Id] earns it ahead of [Not Known], which a well-formed one naming no party earns (Operation 12); every other field fault earns it after every state check passes.
+The refusal returned when a required string input is blank, a [Date Of Birth] parses as no calendar date in the date form or names a day that starts after [Now], a [Verification Result] is neither `passed` nor failed, or — on [Enroll] and a party action only — a string input exceeds the length bound. A blank [Party Id] earns it ahead of [Not Known], which a well-formed one naming no party record earns (Operation 12); every other field fault earns it after every state check passes.
 
 Kind:       Member
 Member of:  the action rejection
@@ -392,7 +392,7 @@ Projection: invalid-request
 
 #### Not Known
 
-The refusal a party action returns when a well-formed [Party Id] names no party. Distinct from [Invalid Request] on a blank one: the first says the party is not there, the second says the caller sent garbage.
+The refusal a party action returns when a well-formed [Party Id] names no party record. Distinct from [Invalid Request] on a blank one: the first says the party record is not there, the second says the caller sent garbage.
 
 Kind:       Member
 Member of:  the party-action rejection
@@ -401,7 +401,7 @@ Projection: not-known
 
 #### Already Closed
 
-The refusal a party action returns against a [Closed] party. Closure is absorbing, so this is final for that [Party Id].
+The refusal a party action returns against a [Closed] party record. Closure is absorbing, so this is final for that [Party Id].
 
 Kind:       Member
 Member of:  the party-action rejection
@@ -421,7 +421,7 @@ Projection: storage-failure
 
 #### Enroll
 
-The behavior that records a new [Party] — assigning a fresh [Party Id], recording every enrollment field, stamping [Enrollment Instant], and standing the record in [Unverified]. Refused [Invalid Request] or [Storage Failure]. It creates rather than transitions, which is why a lost answer must not be retried blind.
+The behavior that records a new [Party Record] — assigning a fresh [Party Id], recording every enrollment field, stamping [Enrollment Instant], and standing the record in [Unverified]. Refused [Invalid Request] or [Storage Failure]. It creates rather than transitions, which is why a lost answer must not be retried blind.
 
 Kind: Operation
 
@@ -435,14 +435,14 @@ enroll(name, date_of_birth, document_type, document_ref, enrolling_actor_ref)
 Operation 2: IF the date of birth parses as no calendar date in the date form THEN [Enroll] MUST answer invalid-request.
 Operation 3: IF now PRECEDES the date of birth start THEN [Enroll] MUST answer invalid-request.
 Operation 9: [Enroll] MUST NOT answer not-known.
-Operation 42: A refused [Enroll] MUST NOT record a party.
+Operation 42: A refused [Enroll] MUST NOT record a party record.
 ```
 
 ### Verify
 
 #### Verify
 
-The behavior that records one identity check as a [Verification Event] — its method, result, evidence and acting reference — and, where the party stands in [Unverified] and the result is `passed`, stands the party in [Verified] in the same transition, the party events record it appends then being a transition record. Records a check against a [Suspended] party without lifting the suspension.
+The behavior that records one identity check as a [Verification Event] — its method, result, evidence and acting reference — and, where the party record stands in [Unverified] and the result is `passed`, stands the party record in [Verified] in the same transition, the party events record it appends then being a transition record. Records a check against a [Suspended] party record without lifting the suspension.
 
 Kind: Operation
 
@@ -460,7 +460,7 @@ Operation 21: IF the verification result DOES NOT EQUAL passed AND the verificat
 
 #### Suspend
 
-The transitioning action that stands a [Verified] party in [Suspended], recording the acting reference and a required [Reason]. Refused [Not Verifiable] against an [Unverified] party — there is no verified standing to suspend — and [Already Suspended] against a suspended one.
+The transitioning action that stands a [Verified] party record in [Suspended], recording the acting reference and a required [Reason]. Refused [Not Verifiable] against an [Unverified] party record — there is no verified standing to suspend — and [Already Suspended] against a suspended one.
 
 Kind: Operation
 
@@ -471,15 +471,15 @@ suspend(party_id, suspending_actor_ref, reason)
 ```
 
 ```
-Operation 14: IF the party's state EQUALS unverified THEN [Suspend] MUST answer not-verifiable.
-Operation 15: IF the party's state EQUALS suspended THEN [Suspend] MUST answer already-suspended.
+Operation 14: IF the party record's state EQUALS unverified THEN [Suspend] MUST answer not-verifiable.
+Operation 15: IF the party record's state EQUALS suspended THEN [Suspend] MUST answer already-suspended.
 ```
 
-`suspend(party_qh9, ...)` on the unverified party → not-verifiable — there is no verified standing to suspend. `reinstate(party_pk3, ...)` while verified → not-suspended. `verify(party_closed, ...)` → already-closed. `suspend("", ...)` → invalid-request, answered ahead of not-known (Operation 10, Operation 12); `suspend(party_unknown, ...)` → not-known. `close(party_zz1, officer_o7, "  ")` on the already-closed party → already-closed, not invalid-request: the state checks run first (Execution Contract Refusal 1).
+`suspend(party_qh9, ...)` on the unverified party record → not-verifiable — there is no verified standing to suspend. `reinstate(party_pk3, ...)` while verified → not-suspended. `verify(party_closed, ...)` → already-closed. `suspend("", ...)` → invalid-request, answered ahead of not-known (Operation 10, Operation 12); `suspend(party_unknown, ...)` → not-known. `close(party_zz1, officer_o7, "  ")` on the already-closed party record → already-closed, not invalid-request: the state checks run first (Execution Contract Refusal 1).
 
 #### Not Verifiable
 
-The refusal [Suspend] returns against an [Unverified] party — there is no verified standing to suspend. Distinct from [Already Suspended], because a caller reading this looks at the verification workflow while one reading that looks for a duplicate call.
+The refusal [Suspend] returns against an [Unverified] party record — there is no verified standing to suspend. Distinct from [Already Suspended], because a caller reading this looks at the verification workflow while one reading that looks for a duplicate call.
 
 Kind:       Member
 Member of:  the Suspend rejection
@@ -488,7 +488,7 @@ Projection: not-verifiable
 
 #### Already Suspended
 
-The refusal [Suspend] returns against a [Suspended] party — a duplicate or raced call.
+The refusal [Suspend] returns against a [Suspended] party record — a duplicate or raced call.
 
 Kind:       Member
 Member of:  the Suspend rejection
@@ -499,7 +499,7 @@ Projection: already-suspended
 
 #### Reinstate
 
-The transitioning action that returns a [Suspended] party to [Verified], refused [Not Suspended] against an [Unverified] or a [Verified] one. Admitted only where a [Fresh Verification] exists; otherwise [No Passed Verification Since Suspend]. The rule is the atom's central guarantee — a suspension is revoked trust, and restoring it takes evidence recorded since.
+The transitioning action that returns a [Suspended] party record to [Verified], refused [Not Suspended] against an [Unverified] or a [Verified] one. Admitted only where a [Fresh Verification] exists; otherwise [No Passed Verification Since Suspend]. The rule is the atom's central guarantee — a suspension is revoked trust, and restoring it takes evidence recorded since.
 
 Kind: Operation
 
@@ -510,13 +510,13 @@ reinstate(party_id, reinstating_actor_ref, reason)
 ```
 
 ```
-Operation 16: IF the party's state EQUALS unverified OR the party's state EQUALS verified THEN [Reinstate] MUST answer not-suspended.
-Operation 18: IF the party's state EQUALS suspended AND no fresh verification EXISTS THEN [Reinstate] MUST answer no-passed-verification-since-suspend.
+Operation 16: IF the party record's state EQUALS unverified OR the party record's state EQUALS verified THEN [Reinstate] MUST answer not-suspended.
+Operation 18: IF the party record's state EQUALS suspended AND no fresh verification EXISTS THEN [Reinstate] MUST answer no-passed-verification-since-suspend.
 ```
 
 #### Not Suspended
 
-The refusal [Reinstate] returns against an [Unverified] or a [Verified] party. One answer for two states, deliberately: both mean there is no suspension to lift, and the remedy is the same.
+The refusal [Reinstate] returns against an [Unverified] or a [Verified] party record. One answer for two states, deliberately: both mean there is no suspension to lift, and the remedy is the same.
 
 Kind:       Member
 Member of:  the Reinstate rejection
@@ -525,7 +525,7 @@ Projection: not-suspended
 
 #### No Passed Verification Since Suspend
 
-The refusal [Reinstate] returns against a [Suspended] party carrying no [Fresh Verification]. The atom's one purpose-built rejection arm, and the reason reinstatement cannot be a flag toggle.
+The refusal [Reinstate] returns against a [Suspended] party record carrying no [Fresh Verification]. The atom's one purpose-built rejection arm, and the reason reinstatement cannot be a flag toggle.
 
 Kind:       Member
 Member of:  the Reinstate rejection
@@ -536,7 +536,7 @@ Projection: no-passed-verification-since-suspend
 
 #### Close
 
-The transitioning action that stands any non-closed party in [Closed], recording the acting reference and a required [Reason]. Absorbing: a closed party is refused [Verify], [Suspend] and [Reinstate] thereafter with [Already Closed], and returning needs a fresh [Enroll].
+The transitioning action that stands any non-closed party record in [Closed], recording the acting reference and a required [Reason]. Absorbing: a closed party record is refused [Verify], [Suspend] and [Reinstate] thereafter with [Already Closed], and returning needs a fresh [Enroll].
 
 Kind: Operation
 
@@ -550,13 +550,13 @@ close(party_id, closing_actor_ref, reason)
 
 #### Read
 
-The read-only query answering the [Party] records matching its [Query] in insertion order, each carrying its enrollment fields and its full [Verification Event] list. Refuses a filter it cannot read ([Invalid Query]) rather than ignoring it.
+The read-only query answering the [Party Record]s matching its [Query] in insertion order, each carrying its enrollment fields and its full [Verification Event] list. Refuses a filter it cannot read ([Invalid Query]) rather than ignoring it.
 
 Kind: Operation
 
 ```
 read(query)
-  answers the matching parties
+  answers the matching party records
   refuses invalid-query
 ```
 
@@ -571,7 +571,7 @@ Operation 60: [Read] MUST NOT answer invalid-request.
 
 #### Query
 
-The filter a [Read] carries, over exactly three axes: [Party Id], [Current State], and a range on [Enrollment Instant]. An axis outside those, or a value its axis does not admit (a blank [Party Id] among them), is [Invalid Query] rather than a silently dropped filter; a well-formed [Party Id] naming no party, as every one over the length bound does (Execution Contract Input 2), matches nothing.
+The filter a [Read] carries, over exactly three axes: [Party Id], [Current State], and a range on [Enrollment Instant]. An axis outside those, or a value its axis does not admit (a blank [Party Id] among them), is [Invalid Query] rather than a silently dropped filter; a well-formed [Party Id] naming no party record, as every one over the length bound does (Execution Contract Input 2), matches nothing.
 
 Kind:         Parameter
 Parameter of: Read
@@ -590,19 +590,19 @@ Projection: invalid-query
 
 - **Invariant 1 — Party record permanence.**
   ```
-  Invariant 1.1: The atom MUST NOT remove a party from the database.
+  Invariant 1.1: The atom MUST NOT remove a party record from the database.
   ```
 - **Invariant 2 — State membership exclusivity.**
   ```
-  Invariant 2.1: EVERY party MUST stand in EXACTLY ONE OF unverified, verified, suspended, closed.
+  Invariant 2.1: EVERY party record MUST stand in EXACTLY ONE OF unverified, verified, suspended, closed.
   ```
 - **Invariant 3 — Closed is absorbing.**
   ```
-  Invariant 3.1: A party whose state EQUALS closed MUST NOT leave closed.
+  Invariant 3.1: A party record whose state EQUALS closed MUST NOT leave closed.
   ```
 - **Invariant 4 — Verified rests on recorded evidence.**
   ```
-  Invariant 4.1: EVERY party whose state EQUALS verified MUST carry a fresh verification.
+  Invariant 4.1: EVERY party record whose state EQUALS verified MUST carry a fresh verification.
   ```
 - **Invariant 5 — Verification events are immutable.**
   ```
@@ -612,11 +612,11 @@ Projection: invalid-query
   ```
   Invariant 6.1: The atom MUST NOT remove a verification event.
   Invariant 6.2: The atom MUST NOT append a verification event BEFORE a prior verification event.
-  Invariant 6.3: A party's verification event list length MUST NOT fall.
+  Invariant 6.3: A party record's verification event list length MUST NOT fall.
   ```
 - **Invariant 8 — No transition is silent.**
   ```
-  Invariant 8.1: EVERY party MUST stand in the state a replay of the transition records naming the party reaches from unverified in journal order.
+  Invariant 8.1: EVERY party record MUST stand in the state a replay of the transition records naming the party record reaches from unverified in journal order.
   ```
 
 ## When something happens
@@ -624,11 +624,11 @@ Projection: invalid-query
 ### Indeterminate outcome
 
 ```
-Indeterminate outcome 1: A caller MUST NOT retry an action whose answer the caller lost BEFORE reading the party (Execution Contract Error model 1).
+Indeterminate outcome 1: A caller MUST NOT retry an action whose answer the caller lost BEFORE reading the party record (Execution Contract Error model 1).
 Indeterminate outcome 3: A caller MUST NOT retry a lost [Enroll] BEFORE reading the database (Execution Contract Error model 1).
 ```
 
-NOTE: a caller who lost an [Enroll]'s answer reads the parties without a party id filter (Indeterminate outcome 3): a query carrying no filter matches every party (Execution Contract Query 4), each party answered with its enrollment fields (Operation 51, State 1), among them the name, date of birth and document reference the lost call carried, so the read narrows to candidates. The enrolling actor reference narrows them further, and a range over enrollment instant does so only as far as the deployment's clock allows (Execution Contract Logic confinement 7). The atom detects no duplicate (Non-goal 1, Identity 16), so where two identical enrollments remain, the caller treats both as live or closes one with a reason, as the enrollment-in-error example does.
+NOTE: a caller who lost an [Enroll]'s answer reads the party records without a party id filter (Indeterminate outcome 3): a query carrying no filter matches every party record (Execution Contract Query 4), each party record answered with its enrollment fields (Operation 51, State 1), among them the name, date of birth and document reference the lost call carried, so the read narrows to candidates. The enrolling actor reference narrows them further, and a range over enrollment instant does so only as far as the deployment's clock allows (Execution Contract Logic confinement 7). The atom detects no duplicate (Non-goal 1, Identity 16), so where two identical enrollments remain, the caller treats both as live or closes one with a reason, as the enrollment-in-error example does.
 
 ## While something is so
 
@@ -707,12 +707,12 @@ Term need journal: records party events; calls append; arms event_id.
 
 The bond this atom offers, of a bond kind [Bonds](../bonds.md) states.
 
-Term offer key: key party id; carried by parties; calls Read.
+Term offer key: key party id; carried by party records; calls Read.
 
 ## Left to others
 
 ```
-Non-goal 1: The atom MUST NOT detect a duplicate party.
+Non-goal 1: The atom MUST NOT detect a duplicate party record.
 Non-goal 2: A deployment needing duplicates resolved MUST compose an identity resolution pattern.
 Non-goal 3: The atom MUST NOT change an enrollment field.
 Non-goal 4: A deployment needing an attribute update MUST compose an attribute update pattern.
@@ -724,7 +724,7 @@ Non-goal 9: The atom MUST NOT count a failed verification.
 Non-goal 10: The atom MUST NOT score a party's risk.
 Non-goal 11: The atom MUST NOT model an ownership relationship.
 Non-goal 12: The atom MUST NOT scrub an enrollment field.
-Non-goal 13: The atom MUST NOT bound a party's retention.
+Non-goal 13: The atom MUST NOT bound a party record's retention.
 Deleted: Non-goal 14. Non-goal 13 owns it: the atom bounds no retention, and which pattern does is the app's choice.
 Non-goal 15: The atom MUST NOT bind an acting reference to an actor.
 Deleted: Non-goal 16. Non-goal 15 owns it: the atom binds no acting reference to an actor, and which pattern attests an actor is the app's choice.
@@ -734,7 +734,7 @@ Non-goal 19: The atom MUST NOT record an answer the atom gave.
 Non-goal 20: The atom MUST NOT propagate a state change to a downstream system.
 Non-goal 21: The atom MUST NOT terminate a party's open commitment.
 Non-goal 22: The atom MUST NOT model a pending verification.
-Non-goal 23: The atom MUST NOT guarantee that a party reaches verified.
+Non-goal 23: The atom MUST NOT guarantee that a party record reaches verified.
 Non-goal 24: The atom MUST NOT record a transition history.
 ```
 
@@ -743,7 +743,7 @@ NOTE: the owners — an identity resolution pattern (Non-goal 1, Non-goal 2); an
 ---
 
 ```
-Composition note 1: A composing pattern that opens activity to a party MUST gate the activity opened to a party on the party whose state EQUALS verified.
+Composition note 1: A composing pattern that opens activity to a party MUST gate the activity opened to a party on the party record whose state EQUALS verified.
 Composition note 2: A composing pattern that runs the verification workflow MUST own the verification workflow.
 Composition note 3: A composing pattern that invites a party MUST call [Enroll] ONLY AFTER the invited party accepts.
 Composition note 4: A composing pattern that attests actors MUST attest the actor behind EVERY admitted enroll, EVERY admitted verify, EVERY admitted suspend, EVERY admitted reinstate AND EVERY admitted close.
@@ -763,15 +763,15 @@ Term composing pattern: a pattern an app wires beside this atom — one that att
 
 ### Banking — onboarding under the BSA and anti-money-laundering rules
 
-`enroll("Ada Okafor", 1984-03-02, "passport", doc_p41, officer_o7)` → `party_pk3`, standing unverified. A document check runs elsewhere; its result lands here: `verify(party_pk3, officer_o7, "manual-document-review", passed, ev_c19)` → `(ver_v88, evt_e12)`. The party now stands verified, and both ids come back — one binds an attestation to the check, the other to the transition.
+`enroll("Ada Okafor", 1984-03-02, "passport", doc_p41, officer_o7)` → `party_pk3`, standing unverified. A document check runs elsewhere; its result lands here: `verify(party_pk3, officer_o7, "manual-document-review", passed, ev_c19)` → `(ver_v88, evt_e12)`. The party record now stands verified, and both ids come back — one binds an attestation to the check, the other to the transition.
 
 ### Healthcare — patient enrollment
 
-`enroll("Tomás Rivera", 1971-11-30, "national-id", doc_n07, clerk_c2)` → `party_qh9`. A failed check records and changes nothing: `verify(party_qh9, clerk_c2, "database-check", failed, ev_d21)` → `(ver_v91)` alone, party still unverified. The atom records that a check was attempted, by whom, how, and what it found; whether to retry, escalate or close is the composing system's.
+`enroll("Tomás Rivera", 1971-11-30, "national-id", doc_n07, clerk_c2)` → `party_qh9`. A failed check records and changes nothing: `verify(party_qh9, clerk_c2, "database-check", failed, ev_d21)` → `(ver_v91)` alone, party record still unverified. The atom records that a check was attempted, by whom, how, and what it found; whether to retry, escalate or close is the composing system's.
 
 ### Sanctions match, suspension, and the evidence to come back
 
-A screening pattern flags `party_pk3`. `suspend(party_pk3, compliance_c4, "sanctions-screen match pending review")` → `evt_e31`, standing suspended. A fresh document review runs during the investigation: `verify(party_pk3, analyst_a2, "manual-document-review", passed, ev_c44)` → `(ver_v96)` — recorded, and the party stays suspended, because evidence gathered during an investigation does not clear it. Then `reinstate(party_pk3, compliance_c4, "match resolved as false positive")` → `evt_e37`, standing verified. Had the reinstate been attempted before `ver_v96`, it would have answered no-passed-verification-since-suspend.
+A screening pattern flags `party_pk3`. `suspend(party_pk3, compliance_c4, "sanctions-screen match pending review")` → `evt_e31`, standing suspended. A fresh document review runs during the investigation: `verify(party_pk3, analyst_a2, "manual-document-review", passed, ev_c44)` → `(ver_v96)` — recorded, and the party record stays suspended, because evidence gathered during an investigation does not clear it. Then `reinstate(party_pk3, compliance_c4, "match resolved as false positive")` → `evt_e37`, standing verified. Had the reinstate been attempted before `ver_v96`, it would have answered no-passed-verification-since-suspend.
 
 ### Enrollment in error
 
@@ -780,7 +780,7 @@ A screening pattern flags `party_pk3`. `suspend(party_pk3, compliance_c4, "sanct
 ### Regulated adversarial scenarios
 
 - **Regulator audit.** *Show me every party you treat as verified, and the evidence.* Filter to `state = verified`; each record answers with its full verification event list, and Invariant 4.1 is what makes a passed check after the most recent suspend present on every one of them — structurally, rather than by policy.
-- **Investigation of a reinstatement.** *Who restored this party, on what basis?* The app's journal carries the reinstatement's transition record, named by the event id the reinstate answered: its actor, instant and reason. The party's verification event list carries the check that made it admissible, inserted after the suspension mark. The two are separate records because they answer separate questions — what evidence arrived, and who decided it was enough.
+- **Investigation of a reinstatement.** *Who restored this party, on what basis?* The app's journal carries the reinstatement's transition record, named by the event id the reinstate answered: its actor, instant and reason. The party record's verification event list carries the check that made it admissible, inserted after the suspension mark. The two are separate records because they answer separate questions — what evidence arrived, and who decided it was enough.
 - **Breach investigation.** *Which parties were enrolled in this window?* The enrollment instant range filter answers it, and Ordering 5 says what that answer is worth: instants are advisory, so a reconstruction that must be defensible uses insertion order and the composing trusted time-stamping pattern for wall-time bounds.
 
 ---
@@ -812,22 +812,22 @@ This atom's acceptance is provable: an external auditor clears it from the party
 #### Conformance checks
 
 ```
-Check 1.1: An auditor MUST find no party whose state DOES NOT EQUAL unverified AND DOES NOT EQUAL verified AND DOES NOT EQUAL suspended AND DOES NOT EQUAL closed (Invariant 2.1, State 1).
-Check 1.2: An auditor MUST find no party leaving closed across two committed versions of the party (Invariant 3.1; Execution Contract Generation acceptance 1).
-Check 2.1: An auditor MUST find a fresh verification on EVERY party whose state EQUALS verified (Invariant 4.1).
+Check 1.1: An auditor MUST find no party record whose state DOES NOT EQUAL unverified AND DOES NOT EQUAL verified AND DOES NOT EQUAL suspended AND DOES NOT EQUAL closed (Invariant 2.1, State 1).
+Check 1.2: An auditor MUST find no party record leaving closed across two committed versions of the party record (Invariant 3.1; Execution Contract Generation acceptance 1).
+Check 2.1: An auditor MUST find a fresh verification on EVERY party record whose state EQUALS verified (Invariant 4.1).
 Check 3.1: An auditor MUST find verification id, verifying actor reference, verification method, verification result, evidence reference and verification instant on EVERY verification event (State 4).
-Check 3.2: An auditor MUST find EVERY verification event unchanged across EVERY committed version of the party carrying the verification event (Invariant 5.1; Execution Contract Generation acceptance 1).
-Check 3.3: An auditor MUST find no fall in a party's verification event list length across two committed versions of the party (Invariant 6.3; Execution Contract Generation acceptance 1).
+Check 3.2: An auditor MUST find EVERY verification event unchanged across EVERY committed version of the party record carrying the verification event (Invariant 5.1; Execution Contract Generation acceptance 1).
+Check 3.3: An auditor MUST find no fall in a party record's verification event list length across two committed versions of the party record (Invariant 6.3; Execution Contract Generation acceptance 1).
 Check 3.4: An auditor MUST find no verification event whose verification result DOES NOT EQUAL passed AND DOES NOT EQUAL failed (Operation 21).
-Check 3.5: An auditor MUST find EVERY verification event in the same place in the party's verification event list across EVERY committed version of the party carrying the verification event (Invariant 6.2; Execution Contract Generation acceptance 1).
+Check 3.5: An auditor MUST find EVERY verification event in the same place in the party record's verification event list across EVERY committed version of the party record carrying the verification event (Invariant 6.2; Execution Contract Generation acceptance 1).
 Check 4.5: An auditor MUST find no reason on a transition record in the app's journal an admitted verify appended (Operation 36).
 Check 4.6: An auditor MUST find no transition record in the app's journal recording a transition outside the permitted transitions (Operation 14, Operation 15, Operation 16, Operation 25, Operation 26, Operation 30, Operation 31, Operation 32).
 Check 4.7: An auditor MUST find the party id, the acting reference and now, and nothing else, the event id apart, on EVERY party events record in the app's journal that is no transition record (Operation 67).
 Check 4.8: An auditor MUST find no field on a transition record in the app's journal that Operation 34, Operation 35 and Operation 63 do not name, the event id apart (Operation 68).
-Check 5.1: An auditor MUST replay the transition records naming a party in the app's journal in journal order from unverified to the party's state (Invariant 8.1, Operation 7).
-Check 5.2: An auditor MUST reconstruct EVERY party's enrollment and verification history from one read (State 1, State 3).
-Check 6.4: An auditor MUST find EVERY enrollment field unchanged across EVERY committed version of the party carrying the enrollment field (Non-goal 3; Execution Contract Generation acceptance 1).
-Check 7.1: An auditor MUST find no party id on two parties (Identity 7).
+Check 5.1: An auditor MUST replay the transition records naming a party record in the app's journal in journal order from unverified to the party record's state (Invariant 8.1, Operation 7).
+Check 5.2: An auditor MUST reconstruct EVERY party record's enrollment and verification history from one read (State 1, State 3).
+Check 6.4: An auditor MUST find EVERY enrollment field unchanged across EVERY committed version of the party record carrying the enrollment field (Non-goal 3; Execution Contract Generation acceptance 1).
+Check 7.1: An auditor MUST find no party id on two party records (Identity 7).
 Check 7.2: An auditor MUST find no verification id on two verification events (Identity 8).
 ```
 
@@ -835,7 +835,7 @@ NOTE: Invariant 1.1 owes no check here: Execution Contract Database 6 binds the 
 
 Term permitted transition: unverified-to-verified | verified-to-suspended | suspended-to-verified | unverified-to-closed | verified-to-closed | suspended-to-closed — every transition a transition record may record.
 
-Term cited: party id, actor id, party events, event id: Shared vocabulary.
+Term cited: party, party id, actor id, party events, event id: Shared vocabulary.
 
 Term committed version: a record as it stood at the commit that wrote it, as Execution Contract Generation acceptance 1 declares it.
 
@@ -843,7 +843,7 @@ Term committed version: a record as it stood at the commit that wrote it, as Exe
 
 ```
 External check 1: A deployment needing an identity check performed MUST read the composing verification workflow (Non-goal 5).
-External check 2: A deployment needing two parties resolved as one natural person MUST read the composing identity resolution (Identity 16, Non-goal 1).
+External check 2: A deployment needing two party records resolved as one natural person MUST read the composing identity resolution (Identity 16, Non-goal 1).
 External check 4: A deployment needing an acting reference bound to an actor MUST read the composing pattern's attestation (Identity 15, Non-goal 15, Composition note 4, Composition note 5).
 External check 5: A deployment needing a verifiable time anchor MUST read the composing trusted time-stamping pattern (Ordering 5, Ordering 6).
 External check 6: A deployment needing a document reference resolved MUST read the composing pattern's document records (Identity 13).
@@ -858,9 +858,9 @@ External check 11: A deployment needing an evidence reference resolved MUST read
 
 Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind**.
 
-Term actors: the atom; the deployment; the database; the database instance; the seam; the transition; a composing pattern; a caller; an auditor; a regulator; an investigator; a party; a verification event; a transition record; the journal; an action; a party action; a transitioning action; a reasoned action; an admitted enroll; an admitted verify; an admitted suspend; an admitted reinstate; an admitted close; an admitted read; a writing action; a refused action; a required string input; an assigned id; an opaque reference; a string input; a filter; a filter axis; a filter value; a query; a party's verification event list length.
+Term actors: the atom; the deployment; the database; the database instance; the seam; the transition; a composing pattern; a caller; an auditor; a regulator; an investigator; a party; a verification event; a transition record; the journal; an action; a party action; a transitioning action; a reasoned action; an admitted enroll; an admitted verify; an admitted suspend; an admitted reinstate; an admitted close; an admitted read; a writing action; a refused action; a required string input; an assigned id; an opaque reference; a string input; a filter; a filter axis; a filter value; a query; a party record's verification event list length.
 
-Term records: party — one external party, carrying party id, name, date of birth, document type, document reference, enrollment instant, enrolling actor reference, a state, a verification event list and, once suspended, a suspension mark. verification event — one identity check, carrying verification id, verifying actor reference, verification method, verification result, evidence reference and verification instant. The transition records are party events records in the app's journal, each carrying the party id, the prior state, the new state, an acting reference, an instant and, for a reasoned action, a reason (Operation 34, Operation 35, Operation 63).
+Term records: party record — one external party, carrying party id, name, date of birth, document type, document reference, enrollment instant, enrolling actor reference, a state, a verification event list and, once suspended, a suspension mark. verification event — one identity check, carrying verification id, verifying actor reference, verification method, verification result, evidence reference and verification instant. The transition records are party events records in the app's journal, each carrying the party id, the prior state, the new state, an acting reference, an instant and, for a reasoned action, a reason (Operation 34, Operation 35, Operation 63).
 
 Term record verbs: identify, assign, generate, change, share, carry, stand, read, answer, record, append, remove, leave, admit, offer, hold, refuse, write, find, resolve, name, compare, normalize, confirm, match, route, register, create, pass, attest, cover, call, fall, precede, follow, sample, consume, supply, declare, compose, bind, decide, define, bound, reach, accept, trim, case-fold, compute, reproduce, reconstruct, replay, verify, detect, guarantee, take, derive, expose, store, own, enumerate, distinguish, select, order, deduplicate, scrub, parse, gate, count, schedule, propagate, terminate, link, suspend, reinstate, close, enroll, ignore, partition, retry, exceed, perform, score, model.
 
@@ -872,7 +872,7 @@ Term cadences: empty.
 
 Term qualifiers: migrated — rewritten in GRACE lang v0.40 (2026-09-13).
 
-Term terms: party, verify answer, verification event, transition record, journal order, suspension mark, verification place, mark-keeping action, assigned id, enrollment field, acting reference, reference, database instance, seam, transition, now, date form, date of birth start, party action, transitioning action, state, state check, required string input, fresh verification, insertion order, length bound, reasoned action, evidence reference, query axes, admitted enroll, admitted verify, admitted suspend, admitted reinstate, admitted close, admitted read, string input, blank, verification result, committed version.
+Term terms: party record, verify answer, verification event, transition record, journal order, suspension mark, verification place, mark-keeping action, assigned id, enrollment field, acting reference, reference, database instance, seam, transition, now, date form, date of birth start, party action, transitioning action, state, state check, required string input, fresh verification, insertion order, length bound, reasoned action, evidence reference, query axes, admitted enroll, admitted verify, admitted suspend, admitted reinstate, admitted close, admitted read, string input, blank, verification result, committed version.
 
 Term cited: Execution Contract Database 1 through 7 — one transaction per action, guards read inside it, committed means kept, the database never edits, every committed version stays readable, an atom's no-removal rules bind its own actions, every call goes to one database instance. Execution Contract Error model 1 — a lost answer is none of the three. Execution Contract Generation acceptance 1 — a check comparing a record with an earlier state reads its committed versions. Execution Contract Input 2 — a bound is a default cap. Execution Contract Logic confinement 7 — the clock's guarantees are the deployment's. Execution Contract Logic confinement 11 — now is the clock reading at the call. Execution Contract Order 1 — commits have one order. Execution Contract Query 1 through 4 — a filter carries one value of its axis or a range, a range holds both its ends, a record without the filtered value fails the filter, filters combine as all-of. Execution Contract Read 4 — a rule saying what an action does holds only for a call the action admits. Execution Contract Refusal 1 — the refusal listed first answers.
 
@@ -885,7 +885,7 @@ Term cited: Execution Contract Database 1 through 7 — one transaction per acti
 [Reinstate]: #reinstate
 [Close]: #close
 [Read]: #read
-[Party]: #party
+[Party Record]: #party-record
 [Verification Event]: #verification-event
 [Transition Record]: #transition-record
 [Party Id]: #party-id

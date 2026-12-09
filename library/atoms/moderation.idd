@@ -14,12 +14,12 @@ audience: common
 
 ## What it is
 
-Moderation lets people flag an item that needs a moderator's eye — a post, a comment, a review — and lets a moderator act on it: hide it or show it again, lock its replies or open them, pin it to the top or unpin it, or dismiss the flags. Hiding an item clears its pending flags on its own, so no moderator is left cleaning up a queue for something already dealt with, and a hidden item takes no new flag. A person has one pending flag on an item at a time; flagging again changes nothing. Each item keeps which moderator last changed how it stands, and when. Who counts as a moderator, removing an item for good, the reasons a business offers for a flag, and telling the author each belong to another pattern, which is why one moderation serves a forum, a shop's reviews and a chat alike.
+Moderation lets people flag a posting that needs a moderator's eye — a post, a comment, a review — and lets a moderator act on it: hide it or show it again, lock its replies or open them, pin it to the top or unpin it, or dismiss the flags. Hiding a posting clears its pending flags on its own, so no moderator is left cleaning up a queue for something already dealt with, and a hidden posting takes no new flag. A person has one pending flag on a posting at a time; flagging again changes nothing. Each posting keeps which moderator last changed how it stands, and when. Who counts as a moderator, removing a posting for good, the reasons a business offers for a flag, and telling the author each belong to another pattern, which is why one moderation serves a forum, a shop's reviews and a chat alike.
 
 <details markdown="block">
 <summary>WHY</summary>
 
-Every place people post needs a way to say "look at this" and a way to answer it. This atom is that and nothing more. Three decisions carry the weight. Moderation changes an item's standing, never the item: hiding keeps the item and its history, so a wrong hide is undone by showing it again, and removing for good is a delete pattern's. A moderator's move clears the work it settles: hiding an item clears the item's open flags in the same commit, because making a person clear a queue by hand for something already handled is pure make-work (Scott, 2026-11-18: "We are here to reduce work"). And the three settings — shown or hidden, open or locked, pinned or not — are independent, so a pinned announcement can be locked and a hidden post stays locked when shown again. Who may moderate is a role's question, asked by the composing pattern. Scott's forum sketch named Moderation among the seven a forum cannot open without: "flag, hide, lock, pin."
+Every place people post needs a way to say "look at this" and a way to answer it. This atom is that and nothing more. Three decisions carry the weight. Moderation changes a posting's standing, never the posting: hiding keeps the posting and its history, so a wrong hide is undone by showing it again, and removing for good is a delete pattern's. A moderator's move clears the work it settles: hiding a posting clears the posting's open flags in the same commit, because making a person clear a queue by hand for something already handled is pure make-work (Scott, 2026-11-18: "We are here to reduce work"). And the three settings — shown or hidden, open or locked, pinned or not — are independent, so a pinned announcement can be locked and a hidden post stays locked when shown again. Who may moderate is a role's question, asked by the composing pattern. Scott's forum sketch named Moderation among the seven a forum cannot open without: "flag, hide, lock, pin."
 
 </details>
 
@@ -28,36 +28,36 @@ Every place people post needs a way to say "look at this" and a way to answer it
 ### The standings
 
 ```
-Identity 1: The atom MUST identify a standing by the standing's item reference.
-Identity 2: The atom MUST identify a report by the report's item reference AND reporter reference AND flagged instant.
-Identity 3: The atom MUST NOT normalize an item reference.
-Identity 4: The atom MUST compare two item references code point for code point.
+Identity 1: The atom MUST identify a standing by the standing's posting reference.
+Identity 2: The atom MUST identify a report by the report's posting reference AND reporter reference AND flagged instant.
+Identity 3: The atom MUST NOT normalize a posting reference.
+Identity 4: The atom MUST compare two posting references code point for code point.
 Identity 5: The atom MUST NOT normalize a person reference.
 Identity 6: The atom MUST compare two person references code point for code point.
 ```
 
-Term standing: where one item stands with the moderators — shown or hidden, open or locked, pinned or unpinned — a [Standing].
+Term standing: where one posting stands with the moderators — shown or hidden, open or locked, pinned or unpinned — a [Standing].
 
-Term report: one person's flag on one item, pending or cleared — a [Report].
+Term report: one person's flag on one posting, pending or cleared — a [Report].
 
 Term moderator reference: the person reference of the moderator who made a move — a [Moderator Reference].
 
 ```
-State 1: EVERY standing MUST carry item reference, visibility, replies, placement, moderator reference and moderated instant.
+State 1: EVERY standing MUST carry posting reference, visibility, replies, placement, moderator reference and moderated instant.
 State 2: EVERY standing MUST stand in EXACTLY ONE OF shown, hidden for visibility.
 State 3: EVERY standing MUST stand in EXACTLY ONE OF open, locked for replies.
 State 4: EVERY standing MUST stand in EXACTLY ONE OF unpinned, pinned for placement.
-State 5: EVERY report MUST carry item reference, reporter reference, reason, flagged instant and status.
+State 5: EVERY report MUST carry posting reference, reporter reference, reason, flagged instant and status.
 State 6: EVERY report MUST stand in EXACTLY ONE OF pending, cleared.
 State 7: The atom MUST NOT remove a standing.
 State 8: The atom MUST NOT remove a report.
 ```
 
-Term visibility: whether readers see the item, shown or hidden — the [Visibility].
+Term visibility: whether readers see the posting, shown or hidden — the [Visibility].
 
-Term replies: whether the item takes new replies, open or locked — the [Replies].
+Term replies: whether the posting takes new replies, open or locked — the [Replies].
 
-Term placement: whether the item sits at the top of its list, unpinned or pinned — the [Placement].
+Term placement: whether the posting sits at the top of its list, unpinned or pinned — the [Placement].
 
 Term moderated instant: the instant of the latest [Moderate] call that changed the standing — the [Moderated Instant].
 
@@ -65,13 +65,13 @@ Term flagged instant: the instant of the [Flag] call that recorded the report �
 
 Term status: where a report stands, pending or cleared — the [Status].
 
-Term untouched: an item no standing carries, which stands shown, open and unpinned.
+Term untouched: a posting no standing carries, which stands shown, open and unpinned.
 
-Term stands shown, stands hidden: an item stands shown where it is untouched or its standing stands shown for visibility, and stands hidden where its standing stands hidden for visibility.
+Term stands shown, stands hidden: a posting stands shown where it is untouched or its standing stands shown for visibility, and stands hidden where its standing stands hidden for visibility.
 
 #### Standing
 
-Where one item stands with the moderators: recorded by the first [Moderate] on the item that hides, locks or pins it, changed by later ones that change it; never removed by the atom.
+Where one posting stands with the moderators: recorded by the first [Moderate] on the posting that hides, locks or pins it, changed by later ones that change it; never removed by the atom.
 
 Kind: Type
 
@@ -82,13 +82,13 @@ What [Moderate] asks for: hide, show, lock, unlock, pin or unpin.
 Kind:       Type
 Projection: move
 
-#### Item Reference
+#### Posting Reference
 
-Names the item, in the deployment's own scheme. Stored as supplied and compared codepoint for codepoint.
+Names the posting, in the deployment's own scheme. Stored as supplied and compared codepoint for codepoint.
 
 Kind:       Field
 Field of:   Standing
-Projection: item_reference
+Projection: posting_reference
 
 #### Moderator Reference
 
@@ -100,7 +100,7 @@ Projection: moderator_reference
 
 #### Visibility
 
-Whether readers see the item: shown or hidden.
+Whether readers see the posting: shown or hidden.
 
 Kind:       Field
 Field of:   Standing
@@ -108,7 +108,7 @@ Projection: visibility
 
 #### Replies
 
-Whether the item takes new replies: open or locked.
+Whether the posting takes new replies: open or locked.
 
 Kind:       Field
 Field of:   Standing
@@ -116,7 +116,7 @@ Projection: replies
 
 #### Placement
 
-Whether the item sits at the top of its list: unpinned or pinned.
+Whether the posting sits at the top of its list: unpinned or pinned.
 
 Kind:       Field
 Field of:   Standing
@@ -148,9 +148,9 @@ Projection: cleared
 
 Term move: what [Moderate] asks for — a [Move].
 
-Term item reference: the string naming an item, such as a post or a comment, in the deployment's own scheme — an [Item Reference]; the atom reads no scheme in it.
+Term posting reference: the string naming a posting, such as a post or a comment, in the deployment's own scheme — a [Posting Reference]; the atom reads no scheme in it.
 
-Term reporter reference: the person reference of the person who flagged an item — a [Reporter Reference].
+Term reporter reference: the person reference of the person who flagged a posting — a [Reporter Reference].
 
 Term reason: the words a person gives for a flag — a [Reason].
 
@@ -158,13 +158,13 @@ Term reason: the words a person gives for a flag — a [Reason].
 
 #### Report
 
-One person's flag on one item: recorded by [Flag], cleared by a hide or by [Dismiss]; never removed by the atom.
+One person's flag on one posting: recorded by [Flag], cleared by a hide or by [Dismiss]; never removed by the atom.
 
 Kind: Type
 
 #### Reporter Reference
 
-The person reference of the person who flagged the item; never changed.
+The person reference of the person who flagged the posting; never changed.
 
 Kind:       Field
 Field of:   Report
@@ -199,11 +199,11 @@ Projection: status
 ### Every action
 
 ```
-Operation 1: IF the item reference EQUALS blank OR the item reference EXCEEDS the string cap THEN a writing action MUST answer invalid-item-reference.
+Operation 1: IF the posting reference EQUALS blank OR the posting reference EXCEEDS the string cap THEN a writing action MUST answer invalid-posting-reference.
 Operation 2: IF the person reference of the call EQUALS blank OR the person reference of the call EXCEEDS the string cap THEN a writing action MUST answer invalid-person-reference.
 Operation 20: A writing action MUST answer ok.
 Operation 24: A reading action MUST NOT write.
-Operation 25: IF the item reference is malformed THEN a writing action MUST answer invalid-item-reference (Execution Contract Input 1).
+Operation 25: IF the posting reference is malformed THEN a writing action MUST answer invalid-posting-reference (Execution Contract Input 1).
 Operation 26: IF the person reference of the call is malformed THEN a writing action MUST answer invalid-person-reference (Execution Contract Input 1).
 ```
 
@@ -217,27 +217,27 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect |
 |---|---|---|---|
-| a writing action | item reference blank, over the string cap, or not a string | [Invalid Item Reference] | none (Operation 1, Operation 25) |
+| a writing action | posting reference blank, over the string cap, or not a string | [Invalid Posting Reference] | none (Operation 1, Operation 25) |
 | a writing action | person reference blank, over the string cap, or not a string | [Invalid Person Reference] | none (Operation 2, Operation 26) |
 | any writing call | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
 | any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
 | any call | more than one refusal applies | the refusal listed first on the action's refuses line | none (Execution Contract Refusal 1) |
 
-- `flag("", "ana", "spam")` — rejected as [Invalid Item Reference]: the reference is blank.
+- `flag("", "ana", "spam")` — rejected as [Invalid Posting Reference]: the reference is blank.
 - `flag("p-9", "ana", "")` — rejected as [Invalid Reason]: the reason is blank.
 - `moderate("p-9", "mo", "ban")` — rejected as [Invalid Move]: ban is not one of the six moves; cutting a person off is a suspension pattern's.
 - `moderate("p-9", "", "hide")` — rejected as [Invalid Person Reference].
 
 This covers every refusal but [Storage Failure], which answers when the database refuses a write.
 
-#### Invalid Item Reference
+#### Invalid Posting Reference
 
-The refusal of a blank [Item Reference], one over the string cap, or one that is not a string (Operation 1, Operation 25).
+The refusal of a blank [Posting Reference], one over the string cap, or one that is not a string (Operation 1, Operation 25).
 
 Kind:       Member
 Member of:  the action rejection
 Role:       Outcome
-Projection: invalid-item-reference
+Projection: invalid-posting-reference
 
 #### Invalid Person Reference
 
@@ -279,155 +279,155 @@ Projection: storage-failure
 
 #### Flag
 
-Records a [Report] on an item from a person, with a [Reason], [Pending]; a person with a pending report on the item already is left as they are, and a hidden item takes no report. Answers ok.
+Records a [Report] on a posting from a person, with a [Reason], [Pending]; a person with a pending report on the posting already is left as they are, and a hidden posting takes no report. Answers ok.
 
 Kind: Operation
 
 ```
-flag(item_reference, reporter_reference, reason)
+flag(posting_reference, reporter_reference, reason)
   answers ok
-  refuses invalid-item-reference | invalid-person-reference | invalid-reason | storage-failure
+  refuses invalid-posting-reference | invalid-person-reference | invalid-reason | storage-failure
 ```
 
 ```
 Operation 3: IF the reason EQUALS blank OR the reason EXCEEDS the reason cap THEN [Flag] MUST answer invalid-reason.
-Operation 5: IF no pending report EXISTS for the item reference AND the reporter reference AND the item stands shown THEN [Flag] MUST record EXACTLY ONE report carrying the item reference, the reporter reference AND the reason of the call.
-Operation 6: IF no pending report EXISTS for the item reference AND the reporter reference AND the item stands shown THEN [Flag] MUST stamp flagged instant from the injected now AND stand the report in pending.
-Operation 7: IF a pending report EXISTS for the item reference AND the reporter reference THEN [Flag] MUST NOT write.
+Operation 5: IF no pending report EXISTS for the posting reference AND the reporter reference AND the posting stands shown THEN [Flag] MUST record EXACTLY ONE report carrying the posting reference, the reporter reference AND the reason of the call.
+Operation 6: IF no pending report EXISTS for the posting reference AND the reporter reference AND the posting stands shown THEN [Flag] MUST stamp flagged instant from the injected now AND stand the report in pending.
+Operation 7: IF a pending report EXISTS for the posting reference AND the reporter reference THEN [Flag] MUST NOT write.
 Operation 27: IF the reason is malformed THEN [Flag] MUST answer invalid-reason (Execution Contract Input 1).
-Operation 29: IF the item stands hidden THEN [Flag] MUST NOT write.
+Operation 29: IF the posting stands hidden THEN [Flag] MUST NOT write.
 ```
 
 The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect |
 |---|---|---|---|
-| [Flag] | references and reason valid, the item stands shown, the person has no pending report on the item | ok | one report lands, pending (Operation 5, Operation 6) |
-| [Flag] | the person already has a pending report on the item | ok | none, no write (Operation 7) |
-| [Flag] | references and reason valid, the item stands hidden | ok | none, no write (Operation 29) |
+| [Flag] | references and reason valid, the posting stands shown, the person has no pending report on the posting | ok | one report lands, pending (Operation 5, Operation 6) |
+| [Flag] | the person already has a pending report on the posting | ok | none, no write (Operation 7) |
+| [Flag] | references and reason valid, the posting stands hidden | ok | none, no write (Operation 29) |
 | [Flag] | reason blank, over the reason cap, or not a string | [Invalid Reason] | none (Operation 3, Operation 27) |
 
 ### Moderate
 
 #### Moderate
 
-Applies one [Move] to an item's [Standing], stamping the [Moderator Reference] and [Moderated Instant]; a hide also clears every pending report on the item in the same commit. A move that changes nothing writes nothing. Answers ok.
+Applies one [Move] to a posting's [Standing], stamping the [Moderator Reference] and [Moderated Instant]; a hide also clears every pending report on the posting in the same commit. A move that changes nothing writes nothing. Answers ok.
 
 Kind: Operation
 
 ```
-moderate(item_reference, moderator_reference, move)
+moderate(posting_reference, moderator_reference, move)
   answers ok
-  refuses invalid-item-reference | invalid-person-reference | invalid-move | storage-failure
+  refuses invalid-posting-reference | invalid-person-reference | invalid-move | storage-failure
 ```
 
 ```
 Operation 4: IF the move IS NOT IN hide, show, lock, unlock, pin, unpin THEN [Moderate] MUST answer invalid-move.
-Operation 8: IF the item is untouched AND the move IS IN hide, lock, pin THEN [Moderate] MUST record EXACTLY ONE standing for the item reference, shown, open AND unpinned, ahead of the move.
+Operation 8: IF the posting is untouched AND the move IS IN hide, lock, pin THEN [Moderate] MUST record EXACTLY ONE standing for the posting reference, shown, open AND unpinned, ahead of the move.
 Operation 9: IF the move EQUALS hide THEN [Moderate] MUST stand the visibility in hidden.
-Operation 10: IF a standing carries the item reference AND the move EQUALS show THEN [Moderate] MUST stand the visibility in shown.
+Operation 10: IF a standing carries the posting reference AND the move EQUALS show THEN [Moderate] MUST stand the visibility in shown.
 Operation 11: IF the move EQUALS lock THEN [Moderate] MUST stand the replies in locked.
-Operation 12: IF a standing carries the item reference AND the move EQUALS unlock THEN [Moderate] MUST stand the replies in open.
+Operation 12: IF a standing carries the posting reference AND the move EQUALS unlock THEN [Moderate] MUST stand the replies in open.
 Operation 13: IF the move EQUALS pin THEN [Moderate] MUST stand the placement in pinned.
-Operation 14: IF a standing carries the item reference AND the move EQUALS unpin THEN [Moderate] MUST stand the placement in unpinned.
+Operation 14: IF a standing carries the posting reference AND the move EQUALS unpin THEN [Moderate] MUST stand the placement in unpinned.
 Operation 15: IF the move changes the standing THEN [Moderate] MUST stamp the moderator reference of the call AND moderated instant from the injected now.
 Operation 16: IF the move leaves the standing as the standing was THEN [Moderate] MUST NOT write.
-Operation 17: IF the move EQUALS hide THEN [Moderate] MUST stand EVERY pending report carrying the item reference in cleared, in the same commit.
+Operation 17: IF the move EQUALS hide THEN [Moderate] MUST stand EVERY pending report carrying the posting reference in cleared, in the same commit.
 ```
 
 The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect |
 |---|---|---|---|
-| [Moderate] | the move changes the standing | ok | the setting changed, the moderator and now stamped; a standing recorded first where the item had none (Operation 8 through 15) |
+| [Moderate] | the move changes the standing | ok | the setting changed, the moderator and now stamped; a standing recorded first where the posting had none (Operation 8 through 15) |
 | [Moderate] | the move leaves the standing as it was | ok | none, no write (Operation 16) |
-| [Moderate] | the move is hide | ok | the item hidden, and every pending report on it cleared in the same commit (Operation 9, Operation 17) |
+| [Moderate] | the move is hide | ok | the posting hidden, and every pending report on it cleared in the same commit (Operation 9, Operation 17) |
 | [Moderate] | the move is not one of the six | [Invalid Move] | none (Operation 4) |
 
 ### Dismiss
 
 #### Dismiss
 
-Clears every pending report on an item, leaving the standing as it is. Answers ok.
+Clears every pending report on a posting, leaving the standing as it is. Answers ok.
 
 Kind: Operation
 
 ```
-dismiss(item_reference, moderator_reference)
+dismiss(posting_reference, moderator_reference)
   answers ok
-  refuses invalid-item-reference | invalid-person-reference | storage-failure
+  refuses invalid-posting-reference | invalid-person-reference | storage-failure
 ```
 
 ```
-Operation 18: [Dismiss] MUST stand EVERY pending report carrying the item reference in cleared.
-Operation 19: IF no pending report carries the item reference THEN [Dismiss] MUST NOT write.
+Operation 18: [Dismiss] MUST stand EVERY pending report carrying the posting reference in cleared.
+Operation 19: IF no pending report carries the posting reference THEN [Dismiss] MUST NOT write.
 ```
 
 The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect |
 |---|---|---|---|
-| [Dismiss] | the item has pending reports | ok | every pending report cleared; the standing untouched (Operation 18) |
-| [Dismiss] | the item has none | ok | none, no write (Operation 19) |
+| [Dismiss] | the posting has pending reports | ok | every pending report cleared; the standing untouched (Operation 18) |
+| [Dismiss] | the posting has none | ok | none, no write (Operation 19) |
 
 ### Look Up
 
 #### Look Up
 
-Answers an item's [Visibility], [Replies] and [Placement], and changes nothing; shown, open and unpinned for an item no standing carries.
+Answers a posting's [Visibility], [Replies] and [Placement], and changes nothing; shown, open and unpinned for a posting no standing carries.
 
 Kind: Operation
 
 ```
-look_up(item_reference)
+look_up(posting_reference)
   answers standings(visibility, replies, placement)
 ```
 
 ```
-Operation 21: [Look Up] MUST answer the visibility, replies AND placement of the item reference's standing.
-Operation 22: [Look Up] MUST answer shown, open AND unpinned for an item no standing carries.
-Operation 28: IF the item reference is malformed OR the item reference EQUALS blank OR the item reference EXCEEDS the string cap THEN [Look Up] MUST answer shown, open AND unpinned (Execution Contract Query 5).
+Operation 21: [Look Up] MUST answer the visibility, replies AND placement of the posting reference's standing.
+Operation 22: [Look Up] MUST answer shown, open AND unpinned for a posting no standing carries.
+Operation 28: IF the posting reference is malformed OR the posting reference EQUALS blank OR the posting reference EXCEEDS the string cap THEN [Look Up] MUST answer shown, open AND unpinned (Execution Contract Query 5).
 ```
 
 The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect |
 |---|---|---|---|
-| [Look Up] | any | the item's three settings; shown, open and unpinned where untouched | none (Operation 21, Operation 22, Operation 28) |
+| [Look Up] | any | the posting's three settings; shown, open and unpinned where untouched | none (Operation 21, Operation 22, Operation 28) |
 
 ### List Flagged
 
 #### List Flagged
 
-Answers every item with pending reports, the count and the earliest [Flagged Instant], longest waiting first, and changes nothing.
+Answers every posting with pending reports, the count and the earliest [Flagged Instant], longest waiting first, and changes nothing.
 
 Kind: Operation
 
 ```
 list_flagged()
-  answers items(item_reference, pending_count, flagged_instant)
+  answers postings(posting_reference, pending_count, flagged_instant)
 ```
 
 ```
-Operation 23: [List Flagged] MUST answer EVERY item reference a pending report carries, with the count of pending reports AND the earliest flagged instant among the pending reports, in earliest flagged instant order, then in code point order of item reference (Execution Contract Logic confinement 10).
+Operation 23: [List Flagged] MUST answer EVERY posting reference a pending report carries, with the count of pending reports AND the earliest flagged instant among the pending reports, in earliest flagged instant order, then in code point order of posting reference (Execution Contract Logic confinement 10).
 ```
 
 The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect |
 |---|---|---|---|
-| [List Flagged] | any | every item with pending reports, the longest waiting first | none (Operation 23) |
+| [List Flagged] | any | every posting with pending reports, the longest waiting first | none (Operation 23) |
 
 ## What is and what should never be (Invariants)
 
-- **Invariant 1 — A hidden item waits in no queue.**
+- **Invariant 1 — A hidden posting waits in no queue.**
   ```
-  Invariant 1.1: A pending report MUST NOT carry the item reference of a standing whose visibility EQUALS hidden.
+  Invariant 1.1: A pending report MUST NOT carry the posting reference of a standing whose visibility EQUALS hidden.
   ```
-- **Invariant 2 — One pending flag per person per item, one standing per item.**
+- **Invariant 2 — One pending flag per person per posting, one standing per posting.**
   ```
-  Invariant 2.1: Two pending reports MUST NOT share an item reference AND a reporter reference.
-  Invariant 2.2: Two standings MUST NOT share an item reference.
+  Invariant 2.1: Two pending reports MUST NOT share a posting reference AND a reporter reference.
+  Invariant 2.2: Two standings MUST NOT share a posting reference.
   ```
 - **Invariant 3 — A flag never changes whose it is or what it said.**
   ```
@@ -440,15 +440,15 @@ The case space, and the rule that owns each case:
 
 ### Concurrency
 
-A [Flag] and a hide on one item are serialized (Execution Contract Database 2): a flag that lands first is cleared by the hide; a flag that lands on a hidden item writes nothing and answers ok (Operation 29, Operation 20), so a hidden item never returns to [List Flagged]. Two [Moderate] calls on one item are serialized the same way, and the standing is the later's.
+A [Flag] and a hide on one posting are serialized (Execution Contract Database 2): a flag that lands first is cleared by the hide; a flag that lands on a hidden posting writes nothing and answers ok (Operation 29, Operation 20), so a hidden posting never returns to [List Flagged]. Two [Moderate] calls on one posting are serialized the same way, and the standing is the later's.
 
 ### Indeterminate outcome
 
-A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). Where no other call changed the item in between, a repeated [Flag], [Moderate] or [Dismiss] where the first landed writes nothing and answers ok; where another call did change it, the repeat is decided afresh on what that call left (Execution Contract Database 2), so a flag repeated after a dismiss or a hide has cleared the report records a new report.
+A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). Where no other call changed the posting in between, a repeated [Flag], [Moderate] or [Dismiss] where the first landed writes nothing and answers ok; where another call did change it, the repeat is decided afresh on what that call left (Execution Contract Database 2), so a flag repeated after a dismiss or a hide has cleared the report records a new report.
 
 ### What undoes a write
 
-Each move has its opposite: show undoes hide, unlock undoes lock, unpin undoes pin. The reports a hide cleared stay cleared when the item is shown again, since the moderator saw them; a person who still objects flags again once the item is shown (Execution Contract Undo 4). A flag is undone by a [Dismiss] or a hide, which clear it, and a cleared report is never reopened.
+Each move has its opposite: show undoes hide, unlock undoes lock, unpin undoes pin. The reports a hide cleared stay cleared when the posting is shown again, since the moderator saw them; a person who still objects flags again once the posting is shown (Execution Contract Undo 4). A flag is undone by a [Dismiss] or a hide, which clear it, and a cleared report is never reopened.
 
 ## Optional
 
@@ -457,18 +457,18 @@ Capability requirement 1: The deployment MUST supply the database PER Execution 
 Capability requirement 2: The deployment MUST supply now at the seam PER Execution Contract Logic confinement 11 AND Execution Contract Logic confinement 7.
 Capability requirement 3: The deployment MAY declare the string cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
 Capability requirement 4: The deployment MAY declare the reason cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
-Capability requirement 5: The deployment MUST NOT normalize an item reference at the seam.
+Capability requirement 5: The deployment MUST NOT normalize a posting reference at the seam.
 Capability requirement 6: The deployment MUST NOT normalize a person reference at the seam.
-Capability requirement 7: The deployment MUST NOT supply one now to two calls of [Flag] carrying one item reference AND one reporter reference.
+Capability requirement 7: The deployment MUST NOT supply one now to two calls of [Flag] carrying one posting reference AND one reporter reference.
 ```
 
-Term item: what a person flags and a moderator moves, such as a post, a comment or a review, named by an item reference.
+Term posting: what a person flags and a moderator moves, such as a post, a comment or a review, named by a posting reference.
 
 Term person reference: the string naming a person, in the deployment's own scheme; the atom reads no scheme in it.
 
-NOTE: Capability requirement 5 and Capability requirement 6 are the atom's own rule for the canonical form of the item reference and the person reference, which stands in place of Execution Contract Logic confinement 13 (as that rule's last sentence allows a specification that gives the canonical form another owner), so each is recorded as the call carries it (Execution Contract Input 4; Identity 3, Identity 5).
+NOTE: Capability requirement 5 and Capability requirement 6 are the atom's own rule for the canonical form of the posting reference and the person reference, which stands in place of Execution Contract Logic confinement 13 (as that rule's last sentence allows a specification that gives the canonical form another owner), so each is recorded as the call carries it (Execution Contract Input 4; Identity 3, Identity 5).
 
-Term string cap: the bound on an item reference's length and on a person reference's length in Unicode code points; 1,024 code points where a deployment declares none.
+Term string cap: the bound on a posting reference's length and on a person reference's length in Unicode code points; 1,024 code points where a deployment declares none.
 
 Term reason cap: the bound on a reason's length in Unicode code points; 1,000 code points where a deployment declares none.
 
@@ -479,21 +479,21 @@ Term seam: the atom's input and output boundary as the section titled Logic Conf
 ```
 Non-goal 1: The atom MUST NOT tell who may moderate.
 Non-goal 2: The atom MUST NOT tell who may flag.
-Non-goal 3: The atom MUST NOT remove an item.
+Non-goal 3: The atom MUST NOT remove a posting.
 Non-goal 4: The atom MUST NOT offer a list of reasons.
-Non-goal 5: The atom MUST NOT notify an item's author.
+Non-goal 5: The atom MUST NOT notify a posting's author.
 Non-goal 6: The atom MUST NOT bar a person.
-Non-goal 7: The atom MUST NOT refuse a reply on a locked item.
+Non-goal 7: The atom MUST NOT refuse a reply on a locked posting.
 ```
 
 NOTE: the owners — the composing pattern that asks a role pattern (Non-goal 1, 2; External check 1); a delete pattern (Non-goal 3); the composing pattern that shows the flag form (Non-goal 4); the composing pattern that tells the author, such as one built on a notification pattern (Non-goal 5); a suspension pattern (Non-goal 6); the composing pattern that wires a comment pattern, reading [Look Up] before a reply (Non-goal 7); the composing pattern that attests who dismissed a report, such as an audit pattern, since [Dismiss] validates its moderator reference (Operation 2) and keeps none and State 5 gives a report no clearing field.
 
-Where the atom breaks down: deleting an item, which is a delete pattern's; cutting a person off, which is a suspension pattern's.
+Where the atom breaks down: deleting a posting, which is a delete pattern's; cutting a person off, which is a suspension pattern's.
 
 ```
 Composition note 1: A composing pattern MUST own what this atom declines.
 Composition note 2: A composing pattern MUST supply the moderator reference of a caller the composing pattern authenticated AND found allowed to moderate.
-Composition note 3: A composing pattern MUST hide from readers EVERY item [Look Up] answers hidden.
+Composition note 3: A composing pattern MUST hide from readers EVERY posting [Look Up] answers hidden.
 Composition note 4: A composing pattern MUST supply the reporter reference of a caller the composing pattern authenticated.
 ```
 
@@ -528,11 +528,11 @@ Acceptable when the checks below are provable to an external auditor from the st
 #### Conformance checks
 
 ```
-Check 1.1: An auditor MUST find EVERY standing carrying item reference, visibility, replies, placement, moderator reference AND moderated instant (State 1).
-Check 1.2: An auditor MUST find EVERY report carrying item reference, reporter reference, reason, flagged instant AND status (State 5).
-Check 2.1: An auditor MUST find no pending report carrying the item reference of a hidden standing (Invariant 1.1).
-Check 3.1: An auditor MUST find no two pending reports sharing an item reference AND a reporter reference (Invariant 2.1).
-Check 3.2: An auditor MUST find no two standings sharing an item reference (Invariant 2.2).
+Check 1.1: An auditor MUST find EVERY standing carrying posting reference, visibility, replies, placement, moderator reference AND moderated instant (State 1).
+Check 1.2: An auditor MUST find EVERY report carrying posting reference, reporter reference, reason, flagged instant AND status (State 5).
+Check 2.1: An auditor MUST find no pending report carrying the posting reference of a hidden standing (Invariant 1.1).
+Check 3.1: An auditor MUST find no two pending reports sharing a posting reference AND a reporter reference (Invariant 2.1).
+Check 3.2: An auditor MUST find no two standings sharing a posting reference (Invariant 2.2).
 Check 4.1: An auditor MUST find EVERY version of a report carrying the reporter reference, reason AND flagged instant of the report's first version (Invariant 3.1 through 3.3).
 ```
 
@@ -544,7 +544,7 @@ NOTE: EVERY check names the rule the check tests.
 
 ```
 External check 1: An auditor needing a moderator confirmed as holding the right to moderate MUST read the deployment's roles (Non-goal 1).
-External check 2: An auditor needing the deployment's clock confirmed as never reading one instant for two flags of one item by one person MUST read the deployment's clock declaration (Capability requirement 7).
+External check 2: An auditor needing the deployment's clock confirmed as never reading one instant for two flags of one posting by one person MUST read the deployment's clock declaration (Capability requirement 7).
 ```
 
 ### Vocabulary
@@ -553,19 +553,19 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; a standing; a report; a writing action; a reading action; an auditor.
 
-Term records: standing — where one item stands with the moderators, carrying item reference, visibility, replies, placement, moderator reference and moderated instant; report — one person's flag on one item, carrying item reference, reporter reference, reason, flagged instant and status.
+Term records: standing — where one posting stands with the moderators, carrying posting reference, visibility, replies, placement, moderator reference and moderated instant; report — one person's flag on one posting, carrying posting reference, reporter reference, reason, flagged instant and status.
 
 Term record verbs: identify, normalize, compare, carry, stand, remove, supply, declare, record, stamp, answer, change, write, share, find, read, tell, offer, notify, bar, refuse, hide, own.
 
-Term value sets: writing action and reading action are declared above and cited here (GRACE-lang Closed vocabulary 15); visibility — shown | hidden; replies — open | locked; placement — unpinned | pinned; status — pending | cleared; move — hide | show | lock | unlock | pin | unpin; action rejection — invalid-item-reference | invalid-person-reference | invalid-reason | invalid-move | storage-failure.
+Term value sets: writing action and reading action are declared above and cited here (GRACE-lang Closed vocabulary 15); visibility — shown | hidden; replies — open | locked; placement — unpinned | pinned; status — pending | cleared; move — hide | show | lock | unlock | pin | unpin; action rejection — invalid-posting-reference | invalid-person-reference | invalid-reason | invalid-move | storage-failure.
 
-Term bounds: string cap (the bound on an item reference's length and on a person reference's length in Unicode code points, 1,024 where a deployment declares none); reason cap (the bound on a reason's length in Unicode code points, 1,000 where a deployment declares none).
+Term bounds: string cap (the bound on a posting reference's length and on a person reference's length in Unicode code points, 1,024 where a deployment declares none); reason cap (the bound on a reason's length in Unicode code points, 1,000 where a deployment declares none).
 
 Term cadences: empty.
 
 Term qualifiers: migrated — drafted in GRACE lang (2026-11-18) through the Grace connector, from Scott's forum sketch.
 
-Term terms: standing, standings, report, reports, item reference, reporter reference, moderator reference, reason, string cap, reason cap, seam, item, person reference, visibility, replies, placement, moderated instant, flagged instant, status, untouched, stands shown, stands hidden, writing action, reading action, move, person reference of the call, version.
+Term terms: standing, standings, report, reports, posting reference, reporter reference, moderator reference, reason, string cap, reason cap, seam, posting, person reference, visibility, replies, placement, moderated instant, flagged instant, status, untouched, stands shown, stands hidden, writing action, reading action, move, person reference of the call, version.
 
 Term cited: malformed: Shared vocabulary.
 
@@ -580,7 +580,7 @@ Term cited: malformed: Shared vocabulary.
 [Standing]: #standing
 [Report]: #report
 [Move]: #move
-[Item Reference]: #item-reference
+[Posting Reference]: #posting-reference
 [Reporter Reference]: #reporter-reference
 [Moderator Reference]: #moderator-reference
 [Reason]: #reason
@@ -592,7 +592,7 @@ Term cited: malformed: Shared vocabulary.
 [Status]: #status
 [Pending]: #pending
 [Cleared]: #cleared
-[Invalid Item Reference]: #invalid-item-reference
+[Invalid Posting Reference]: #invalid-posting-reference
 [Invalid Person Reference]: #invalid-person-reference
 [Invalid Reason]: #invalid-reason
 [Invalid Move]: #invalid-move
