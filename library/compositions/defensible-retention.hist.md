@@ -57,6 +57,7 @@ Entries that record a round or a migration rather than a turn the pattern took.
 - **2026-12-06 — The cascade's step 1 calls Audit Trail's Record Destruction as an app action, Retention Window's purge then Deletion Record's record.** *Chose:* this page's half of the second step of Audit Trail's dissolution (rounds/side/audit-trail-dissolve/plan.md, step 2), no meaning of this page moved: purge event step 1.1 cites the action's wiring (Audit Trail Action wiring 7 through 24); the first half's not-retained row cites Audit Trail Action wiring 12 for the retired record destruction step 1.4; Check 8.11 cites Audit Trail Action wiring 15 and Invariant 4.2 for the retired Audit Trail Invariant 4.5; the wiring decision says the destruction is Deletion Record's record. Re-cited as well, three citations of labels the first step retired: purge event 3a and Term abandoned call (Audit Trail Capability requirement 13, to Execution Contract Database 1 through 4) and the wiring decision (Audit Trail Composes 16, to Tamper Evidence Invariant 9.1 and Execution Contract Atom interface 1). *Over:* leaving the retired labels cited. *Because:* the unit `audit trail: destruction`, under Scott's pass of the plan, 2026-12-06 12:53 PM Central: Defensible Retention's purge_event cites the new action.
 
 - **2026-12-07 — Check 8.13 reads the attestation id from the destruction record.** *Chose:* this page's half of the third step of Audit Trail's dissolution (rounds/side/audit-trail-dissolve/plan.md, step 3), no meaning of this page moved: Check 8.13 confirmed event to attestation's entry for a purged event against the destruction record; the index is gone, so the check reads the attestation id the destruction record carries under the key word attestation id (Audit Trail Action wiring 18, Composition state 11). *Over:* leaving the check on the retired index's name, which would cite a rule Audit Trail no longer has. *Because:* the unit `audit trail: indexes`.
+- **2026-12-07 — The first half is the re-drive of an owed cascade; Invariant 12's restart goes.** *Chose:* this page's half of the fifth step of Audit Trail's dissolution (rounds/side/audit-trail-dissolve/plan.md, step 5): a cascade's step 1 records, with its transition, that it owes the event's destroyed outcome (purge event step 1.8), a record of Audit Trail's Owed Record instance, which step 3's destroyed outcome discharges (purge event step 3.13); the first half's enumeration of Purged retentions becomes the re-drive leg, paired with Audit Trail's sweep, re-driving an overdue obligation as an invocation of Durable Intent (Re-drive 1 through 3); the sweep closes the obligation once overdue, discharging it on an outcome and flagging it for a person on an escalation (Re-drive 4 through 9). A hold leaves the obligation as found; nothing restarts, so Invariant 12.1 through 12.3, First half 9 through 11 and Capability requirement 69i go, the late obligation's flag read against the hold's records; the carve-outs for a [Purge Event] re-driven by the first half go with Cascade critical section 5. Boundary one 5 and Check 8.12 read a flagged obligation as the finding against the erasure mechanism. *Over:* keeping the first half as a leg of a scan that no longer exists. *Because:* Scott, 2026-12-06 12:53 PM Central, passing the dissolution plan with its Question 3 answered (a); the unit `audit trail: reconciliation`.
 
 ## Migration notes
 
@@ -113,6 +114,13 @@ Deleted: Capability requirement 19. Execution Contract Database 1 owns it: the s
 Deleted: Capability requirement 18. Execution Contract Database 1 owns it: the sweep this served retired with Reconciliation 1 through 45, the business acts being one transaction (Scott, 2026-11-17 9:19 PM Central, the Login ruling, applied by the map of 2026-11-18).
 Deleted: Capability requirement 17. Execution Contract Database 1 owns it: the sweep this served retired with Reconciliation 1 through 45, the business acts being one transaction (Scott, 2026-11-17 9:19 PM Central, the Login ruling, applied by the map of 2026-11-18).
 Deleted: Capability requirement 65. Execution Contract Database 1, Execution Contract Database 2, Execution Contract Database 3, Execution Contract Database 4 and Execution Contract Read 6 own it.
+Deleted: Capability requirement 69i. nothing owns it: no first-half leg is left for a hold placement to displace; a held cascade's obligation stays as found under the hold (Re-drive 3).
+```
+
+### Composition logic › Capability requirement › Cascade critical section
+
+```
+Deleted: Cascade critical section 5. nothing owns it: the re-drive leg holds no cascade critical section of its own, so a re-driven [Purge Event] takes the section as every cascade does (Cascade critical section 8, purge event step 0.6).
 ```
 
 ### Composition logic › Primitive policy
@@ -220,6 +228,18 @@ Deleted: Reconciliation 32. Atomic writes 10 owns it: no abandoned purge intent 
 ```
 Deleted: First half 4. First half 3 owns it.
 Deleted: First half 8. First half 5 owns it.
+Deleted: First half 1. Re-drive 1 through 11 own it: the cascade owes its destroyed outcome as a cascade obligation, recorded with step 1's transition (purge event step 1.8) and discharged with the destroyed outcome (purge event step 3.13), which the re-drive leg re-drives and Audit Trail's sweep closes once overdue; the leg reads the open and flagged cascade obligations, not the Purged retentions.
+Deleted: First half 2. Re-drive 11 owns it: the leg re-drives an obligation once its due-by instant has passed.
+Deleted: First half 3. Re-drive 5 and 6 own it: the act probe reads erasure outcomes for the event's destroyed outcome.
+Deleted: First half 5. Re-drive 2 owns it.
+Deleted: First half 6. Re-drive 2 and Durable Intent own it: the re-drive is an invocation whose intent lands under its own critical section, and the [Purge Event] takes the cascade's.
+Deleted: First half 7. purge event step 3.11 and 3.12 own it: the re-driven cascade re-reads erasure outcomes under the held critical section before it delegates.
+Deleted: First half 9. Re-drive 3 owns it: a re-drive that lands under-legal-hold leaves the obligation as found, and the sweep flags it once overdue for a person, who reads it against the hold.
+Deleted: First half 10. Re-drive 2 owns it: the leg re-drives a flagged obligation as an open one, so the first run after the release re-drives it.
+Deleted: First half 11. Re-drive 3 and Owed Record Invariant 1.1 own it: no window is counted from a release instant, since the obligation's due-by instant never changes and a late obligation is flagged, its flag instant the sweep's.
+Deleted: First half 12. Sweep Invariant 7.2 owns it: the sweep examines an owed intent only inside its horizon edge.
+Deleted: First half 13. nothing owns it: no audit.reconciliation event is written.
+Deleted: First half 14. Re-drive 4, 8 and 9 own it: an overdue obligation the sweep cannot close is flagged for a person, the finding against the erasure mechanism (Boundary one 5, Check 8.12).
 ```
 
 ### Composition-level invariants › Invariant 1 — Hold-blocks-purge
@@ -239,6 +259,14 @@ Deleted: First half 8. First half 5 owns it.
 ```
   Deleted: Invariant 9.2. Composition state 19 owns it.
 Deleted: Invariant 9.4. Execution Contract Database 1 and Read 4 own it: a purge commits the named retention, every sibling and its outcome together or not at all, so no sibling is left pending (the Login ruling of 2026-11-17 9:19 PM Central, applied by the map of 2026-11-18).
+```
+
+### Composition-level invariants › Invariant 12 — A hold over an open cascade entry
+
+```
+Deleted: Invariant 12.1. Re-drive 3 and Owed Record Invariant 1.1 own it: nothing restarts; a held cascade's obligation stays as found and is flagged once overdue, and the re-drive after the release discharges it.
+Deleted: Invariant 12.2. Durable Intent and Owed Record own it: every run's re-drive is an invocation whose intent and refusal stand with their instants in the invocation journal, and the obligation's flag instant stands on the owed record, beside the hold's own records (Legal Hold).
+Deleted: Invariant 12.3. nothing owns it: no window restarts.
 ```
 
 ### Generation acceptance › Conformance checks

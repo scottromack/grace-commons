@@ -110,6 +110,8 @@ Term subscription id: opaque — the one value naming one standing interest, min
 
 Term disclosure id: opaque — the one value naming one recorded disclosure, minted when the disclosure is recorded and never reused.
 
+Term owed id: opaque — the one value naming one owed record, minted when the owed record is recorded and never reused.
+
 Term category id: opaque — the one value naming one category of a tree, minted when the category is created and never reused.
 
 Term cart id: opaque — the one value naming one cart, minted when the cart is opened and never reused.

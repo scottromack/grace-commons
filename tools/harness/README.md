@@ -59,10 +59,6 @@ The cure is the model's: a fact that should be an action's guard becomes one, a 
 
 `python3 coverage.py --summary` prints one line from the matrices in `coverage/`: the rules, how many a check of a model that holds states, how many another page's model checks, how many are owed, how many no model can state, and how many are the deployment's to meet. Each matrix row opens its Verdict cell with one word in backticks — `checked`, `elsewhere`, `owed`, `unstatable`, `deployment`, or `retired` for a deleted rule, which is not counted — and a `checked` row names the twin that breaks its check. `python3 coverage.py` prints each page's counts and every row with no word or a `checked` row with no twin, and exits `1` on any.
 
-## The closure enumerator
-
-`python3 audit-trail-closure.py` checks Audit Trail's closure arithmetic at conforming constants, which the TLA+ models cannot reach inside the checker's depth cap. It reads the term formulas from `library/compositions/audit-trail.md` (closure sum and closure floor with their conditional parts, closure spend, re-drive spend, record edge, purge edge), enumerates the parameter tuples Instance start admits, walks each scan leg's timeline as the page's rules state it, and reports any admitted tuple on which a conforming leg cannot finish or a finding outlives closure sum with one dead run and, where Legal Hold is composed, one hold placement. Its twins each override one formula and must breach; a twin that holds fails the run. Every rule the timeline transcribes is listed in the script with its label, and a label or a formula the page no longer carries stops the run with *page changed*. `AUDIT_TRAIL_PAGE=<path>` points it at another copy of the page. About a minute.
-
 ## Conventions
 
 - **TLA+ constants** come from a sibling `<base>.constants.json` (e.g. `{ "Actors": ["a1","a2","a3"], "K": 2 }`) when the `.cfg` does not inline them.

@@ -25,12 +25,12 @@ flowchart TB
   layer3["Layer 3: 6 atoms<br/>Category, Due Date, Favorite, Ordering, Reaction, Tag"]
   layer2["Layer 2: 5 atoms<br/>Assignment, Comment, Escalation, Permissions, Sweep"]
   layer1["Layer 1: 5 atoms<br/>Durable Intent, Invitation, Notification, Session, Task"]
-  layer0["Layer 0: 5 atoms<br/>Credential, Lease, List, Medication Order, Party Identity"]
+  layer0["Layer 0: 6 atoms<br/>Credential, Lease, List, Medication Order, Owed Record, Party Identity"]
   layer3 -->|"6 bonds"| layer2
   layer3 -->|"6 bonds"| layer1
   layer3 -->|"12 bonds"| layer0
   layer2 -->|"5 bonds"| layer1
-  layer2 -->|"4 bonds"| layer0
+  layer2 -->|"5 bonds"| layer0
   layer1 -->|"6 bonds"| layer0
 ```
 
@@ -94,8 +94,9 @@ flowchart LR
   b2_lease["Lease"]
   b2_list["List<br/><small>actor id</small>"]
   b2_medication_order["Medication Order<br/><small>actor id · journal</small>"]
+  b2_owed_record["Owed Record"]
   b2_task["Task<br/><small>actor id · journal</small>"]
-  class b2_durable_intent,b2_invitation,b2_lease,b2_list,b2_medication_order,b2_task lower
+  class b2_durable_intent,b2_invitation,b2_lease,b2_list,b2_medication_order,b2_owed_record,b2_task lower
   b2_assignment -->|"task id"| b2_task
   b2_comment -->|"item"| b2_list
   b2_comment -->|"item"| b2_medication_order
@@ -105,6 +106,7 @@ flowchart LR
   b2_permissions -->|"Grant"| b2_invitation
   b2_sweep -->|"critical section key"| b2_lease
   b2_sweep -->|"invocation id"| b2_durable_intent
+  b2_sweep -->|"owed id"| b2_owed_record
   classDef lower stroke-dasharray: 4 4
 ```
 
@@ -145,6 +147,7 @@ flowchart TB
   b0_lease["Lease"]
   b0_list["List<br/><small>actor id</small>"]
   b0_medication_order["Medication Order<br/><small>actor id · journal</small>"]
+  b0_owed_record["Owed Record"]
   b0_party_identity["Party Identity<br/><small>actor id · journal</small>"]
   b0_category["Category"]
   b0_comment["Comment<br/><small>actor id</small>"]
@@ -180,13 +183,14 @@ flowchart TB
   b0_session -->|"credential id"| b0_credential
   b0_session -->|"Issue"| b0_credential
   b0_sweep -->|"critical section key"| b0_lease
+  b0_sweep -->|"owed id"| b0_owed_record
   b0_tag -->|"item"| b0_list
   b0_tag -->|"item"| b0_medication_order
   b0_task -->|"list id"| b0_list
   classDef lower stroke-dasharray: 4 4
 ```
 
-Layer 0: [Credential](./atoms/credential.idd), [Lease](./atoms/lease.idd), [List](./atoms/list.idd), [Medication Order](./atoms/medication-order.idd), [Party Identity](./atoms/party-identity.idd). A dashed box is an atom of a higher layer that needs one of them.
+Layer 0: [Credential](./atoms/credential.idd), [Lease](./atoms/lease.idd), [List](./atoms/list.idd), [Medication Order](./atoms/medication-order.idd), [Owed Record](./atoms/owed-record.idd), [Party Identity](./atoms/party-identity.idd). A dashed box is an atom of a higher layer that needs one of them.
 
 A tag in an atom's box names a need met by an offer so many atoms need that it is drawn as no node and no arrows: Actor Identity's actor id and Event Log's journal. An app names the atom that meets it.
 
@@ -200,10 +204,10 @@ pattern count hides.
 
 | Atom | Fan-in | Composed by |
 |---|---|---|
-| [Durable Intent](./atoms/durable-intent.html) | 9 | capability-backed-sharing, chain-of-custody, customer-onboarding, external-onboarding, immutable-ledger, multi-party-approval, propagate-consent-revocation-downstream, resolve-a-persons-data-rights, verified-repair |
+| [Durable Intent](./atoms/durable-intent.html) | 10 | audit-trail, capability-backed-sharing, chain-of-custody, customer-onboarding, external-onboarding, immutable-ledger, multi-party-approval, propagate-consent-revocation-downstream, resolve-a-persons-data-rights, verified-repair |
+| [Sweep](./atoms/sweep.html) | 10 | audit-trail, capability-backed-sharing, chain-of-custody, customer-onboarding, external-onboarding, immutable-ledger, multi-party-approval, propagate-consent-revocation-downstream, resolve-a-persons-data-rights, verified-repair |
 | [Escalation](./atoms/escalation.html) | 9 | capability-backed-sharing, chain-of-custody, customer-onboarding, external-onboarding, immutable-ledger, multi-party-approval, propagate-consent-revocation-downstream, resolve-a-persons-data-rights, verified-repair |
 | [Permissions](./atoms/permissions.html) | 9 | actor-suspension, attributed-permissions-admin, execute-gated-workflow, multi-party-approval, privileged-access-provisioning, propagate-consent-revocation-downstream, session-gated-authorization, shared-cart, shared-todo |
-| [Sweep](./atoms/sweep.html) | 9 | capability-backed-sharing, chain-of-custody, customer-onboarding, external-onboarding, immutable-ledger, multi-party-approval, propagate-consent-revocation-downstream, resolve-a-persons-data-rights, verified-repair |
 | [Credential](./atoms/credential.html) | 5 | actor-suspension, authenticated-actor, external-onboarding, login, privileged-access-provisioning |
 | [Event Log](./atoms/event-log.html) | 5 | audit-trail, compensable-workflow, preference-aware-notification-fanout, reserve-from-pool, shared-cart |
 | [Actor Identity](./atoms/actor-identity.html) | 4 | attributed-permissions-admin, audit-trail, authenticated-actor, reserve-from-pool |
@@ -223,10 +227,12 @@ pattern count hides.
 | [Subscription](./atoms/subscription.html) | 2 | notification-fanout, preference-aware-notification-fanout |
 | [Capacity Constraint Enforcement](./atoms/capacity-constraint-enforcement.html) | 1 | reserve-from-pool |
 | [Cart](./atoms/cart.html) | 1 | shared-cart |
+| [Condition Register](./atoms/condition-register.html) | 1 | audit-trail |
 | [Deletion Record](./atoms/deletion-record.html) | 1 | audit-trail |
 | [Invitation](./atoms/invitation.html) | 1 | external-onboarding |
 | [Legal Hold](./atoms/legal-hold.html) | 1 | defensible-retention |
 | [Message Preference](./atoms/message-preference.html) | 1 | preference-aware-notification-fanout |
+| [Owed Record](./atoms/owed-record.html) | 1 | audit-trail |
 | [Provenance](./atoms/provenance.html) | 1 | chain-of-custody |
 | [Tamper Evidence](./atoms/tamper-evidence.html) | 1 | audit-trail |
 | [Task](./atoms/task.html) | 1 | shared-todo |
@@ -234,7 +240,6 @@ pattern count hides.
 | [Category](./atoms/category.html) | 0 | *(none yet)* |
 | [Comment](./atoms/comment.html) | 0 | *(none yet)* |
 | [Communication](./atoms/communication.html) | 0 | *(none yet)* |
-| [Condition Register](./atoms/condition-register.html) | 0 | *(none yet)* |
 | [Dropped Connection](./atoms/dropped-connection.html) | 0 | *(none yet)* |
 | [Due Date](./atoms/due-date.html) | 0 | *(none yet)* |
 | [Favorite](./atoms/favorite.html) | 0 | *(none yet)* |
@@ -245,7 +250,6 @@ pattern count hides.
 | [Money](./atoms/money.html) | 0 | *(none yet)* |
 | [Observation](./atoms/observation.html) | 0 | *(none yet)* |
 | [Ordering](./atoms/ordering.html) | 0 | *(none yet)* |
-| [Owed Record](./atoms/owed-record.html) | 0 | *(none yet)* |
 | [Post](./atoms/post.html) | 0 | *(none yet)* |
 | [Profile](./atoms/profile.html) | 0 | *(none yet)* |
 | [Punch Card](./atoms/punch-card.html) | 0 | *(none yet)* |
@@ -317,7 +321,7 @@ flowchart LR
 ## The full graph
 
 <details markdown="block">
-<summary>Every composition → atom edge (93 edges — expand)</summary>
+<summary>Every composition → atom edge (97 edges — expand)</summary>
 
 ```mermaid
 %%{init: {"theme": "dark", "flowchart": {"htmlLabels": true}} }%%
@@ -333,14 +337,14 @@ flowchart LR
     a_category["Category"]
     a_comment["Comment"]
     a_communication["Communication"]
-    a_condition_register["Condition Register"]
+    a_condition_register["Condition Register · 1"]
     a_consent["Consent · 2"]
     a_credential["Credential · 5"]
     a_deletion_record["Deletion Record · 1"]
     a_dropped_connection["Dropped Connection"]
     a_due_date["Due Date"]
     a_duplicate_prevention["Duplicate Prevention · 2"]
-    a_durable_intent["Durable Intent · 9"]
+    a_durable_intent["Durable Intent · 10"]
     a_escalation["Escalation · 9"]
     a_event_log["Event Log · 5"]
     a_favorite["Favorite"]
@@ -356,7 +360,7 @@ flowchart LR
     a_notification["Notification · 2"]
     a_observation["Observation"]
     a_ordering["Ordering"]
-    a_owed_record["Owed Record"]
+    a_owed_record["Owed Record · 1"]
     a_party_identity["Party Identity · 2"]
     a_permissions["Permissions · 9"]
     a_post["Post"]
@@ -373,7 +377,7 @@ flowchart LR
     a_session["Session · 4"]
     a_state_machine["State Machine · 2"]
     a_subscription["Subscription · 2"]
-    a_sweep["Sweep · 9"]
+    a_sweep["Sweep · 10"]
     a_tag["Tag"]
     a_tamper_evidence["Tamper Evidence · 1"]
     a_task["Task · 1"]
@@ -417,6 +421,10 @@ flowchart LR
   c_audit_trail --> a_actor_identity
   c_audit_trail --> a_retention_window
   c_audit_trail --> a_tamper_evidence
+  c_audit_trail --> a_owed_record
+  c_audit_trail --> a_sweep
+  c_audit_trail --> a_durable_intent
+  c_audit_trail --> a_condition_register
   c_audit_trail --> a_deletion_record
   c_authenticated_actor --> a_credential
   c_authenticated_actor --> a_actor_identity

@@ -10,7 +10,7 @@ nav_order: 8
 
 Every atom and app in one page, small enough to keep loaded whole: what each one is, the ids it mints, and what it needs and offers, by bond kind and declared word ([Bonds](./bonds.md), [Shared vocabulary](./shared-vocabulary.md)). Read this first; open a page only for its rules. The [bond graph](./graph.md) draws the same needs and offers.
 
-56 atoms, 47 with bond lines; 2 app(s).
+56 atoms, 48 with bond lines; 2 app(s).
 
 ## Atoms
 
@@ -146,9 +146,9 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs key item; key opaque.
 
-**[Owed Record](./atoms/owed-record.idd)** (762 lines). Owed Record keeps the durable record that something is owed.
+**[Owed Record](./atoms/owed-record.idd)** (748 lines). Owed Record keeps the durable record that something is owed.
 
-- No bond lines yet.
+- Mints owed id. Offers key owed id.
 
 **[Party Identity](./atoms/party-identity.idd)** (960 lines). Party Identity is a lasting, verifiable identity record for an external party — a customer, a patient, a counterparty or a beneficial owner (the person who ultimately owns or controls a company).
 
@@ -214,9 +214,9 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints subscription id. Offers key subscription id.
 
-**[Sweep](./atoms/sweep.idd)** (432 lines). Sweep finishes the account of an act whose invocation died or yielded: a clean-up run, started at every restart and on a set cadence, that looks only at intents whose time limit has passed, takes the same critical section the invocation held, asks the adopter's database whether the act happened, and writes only what it can read back from that database.
+**[Sweep](./atoms/sweep.idd)** (449 lines). Sweep finishes the account of an act whose invocation died or yielded: a clean-up run, started at every restart and on a set cadence, that looks only at intents whose time limit has passed, takes the same critical section the invocation held, asks the adopter's database whether the act happened, and writes only what it can read back from that database.
 
-- Needs guard critical section key; key invocation id; journal closing record, recovery_intended.
+- Needs guard critical section key; key invocation id; key owed id; journal closing record, owed closing, recovery_intended.
 
 **[Tag](./atoms/tag.idd)** (531 lines). Tag lets a business keep a flat list of named tags — clay, cover-crops, beginners — and put several on one item, so the item is found through any of them.
 

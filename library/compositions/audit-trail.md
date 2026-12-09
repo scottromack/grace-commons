@@ -42,10 +42,14 @@ Every regulated system carries the same obligation: when the auditor arrives, th
 - **[Actor Identity](../atoms/actor-identity.idd)** — the verifiable attribution the *who authorized it* answer is read from. The one instance keeps the attestation records.
 - **[Retention Window](../atoms/retention-window.idd)** — the policy-bounded lifetime the *was the retention honored* answer is read from. The one instance, configured with the host's regulatory policy or a policy selector, keeps the retention records.
 - **[Tamper Evidence](../atoms/tamper-evidence.idd)** — the integrity proof the *has the record been altered* answer is read from. The one instance keeps the seal records, sealing ranges of the audit log on a configured cadence.
+- **[Owed Record](../atoms/owed-record.idd)** — the durable record that a write is owed. The one instance keeps the owed records a refused [Record Action] leaves, and those Defensible Retention's cascade leaves.
+- **[Sweep](../atoms/sweep.idd)** — the run that closes an overdue owed record as it closes an intent: it probes, writes only what it reads back, and escalates what it cannot settle to a person.
+- **[Durable Intent](../atoms/durable-intent.idd)** — the intent written before a compensating act and the outcome after it, which the sweep finishes where the leg dies between them.
+- **[Condition Register](../atoms/condition-register.idd)** — what a run of the sweep saw: a sighting once per subject, a standing condition once per span.
 - **[Deletion Record](../atoms/deletion-record.idd)** — the permanent record that an event was lawfully destroyed, and under which retention. The one instance keeps the deletion records [Record Destruction] records, each carrying the event's attestation id, from which a purged event's attribution and a seal's purged events are read.
 
 ```
-Composes 1: EXACTLY ONE Event Log instance MUST serve the composition.
+Composes 1: EXACTLY ONE Event Log instance MUST serve the composition as the audit log.
 Composes 2: EXACTLY ONE Actor Identity instance MUST serve the composition.
 Composes 3: EXACTLY ONE Retention Window instance MUST serve the composition.
 Composes 4: EXACTLY ONE Tamper Evidence instance MUST serve the composition.
@@ -54,16 +58,21 @@ Composes 4b: EXACTLY ONE Deletion Record instance MUST serve the composition, an
 Composes 5: The composition MUST call ActorIdentity.attest at [Record Action] step 2 alone.
 Composes 6: The composition MUST call ActorIdentity.verify at [Verify Record] step 3 alone.
 Composes 7: The composition MUST read an attestation's surviving fields through Actor Identity's declared read.
-Composes 9: The composition MUST call RetentionWindow.place_under_retention at [Record Action] step 4 and at the third half's compensating placement alone.
+Composes 9: The composition MUST call RetentionWindow.place_under_retention at [Record Action] step 4 and at the compensating leg's placement alone.
 Composes 9a: The composition MUST NOT place a retention over an event a retention already stands over.
 Composes 10: The composition MUST call RetentionWindow.purge at [Record Destruction] step 1 alone.
 Composes 10b: The composition MUST call DeletionRecord.record_destruction at [Record Destruction] step 2 alone.
 Composes 10a: The composition MUST call EventLog.append at [Record Action] step 3 alone.
 Composes 13: The composition MUST call TamperEvidence.seal from [Seal Now] alone.
 Composes 14: The composition MUST call TamperEvidence.verify at [Verify Record] step 5 alone.
+Composes 18: EXACTLY ONE Owed Record instance MUST serve the composition and Defensible Retention's cascade over the audit log.
+Composes 19: EXACTLY ONE Sweep instance MUST serve the composition and Defensible Retention's cascade over the audit log.
+Composes 20: EXACTLY ONE Durable Intent instance MUST serve the compensating leg and Defensible Retention's re-drive leg.
+Composes 21: EXACTLY ONE Condition Register instance MUST serve the composition.
+Composes 22: The Durable Intent instance and the Sweep instance MUST NOT append to the audit log (Composes 10a).
 ```
 
-Owning the retention records' purge (Capability requirement 9), the composition owns joint enforcement as well (Retention Window Simultaneous retention 6a), and Composes 4a and 9a leave it nothing to serialize: no record reference of the instance carries two retentions, and the third half places only after the event's retention, read from the retention records, shows none (Third half 2, 6; Composition state 9).
+Owning the retention records' purge (Capability requirement 9), the composition owns joint enforcement as well (Retention Window Simultaneous retention 6a), and Composes 4a and 9a leave it nothing to serialize: no record reference of the instance carries two retentions, and the compensating leg places only after the event's retention, read again under its critical section, shows none (Reconciliation 20, 22; Composition state 9).
 
 Term audit log: the composition's Event Log instance.
 
@@ -75,6 +84,8 @@ Term seal records: the records of the composition's Tamper Evidence instance.
 
 Term deletion records: the records of the composition's Deletion Record instance.
 
+Term owed records: the records of the composition's Owed Record instance.
+
 Term surviving fields: an attestation's attestation id, action reference, actor reference and attestation instant — Actor Identity's five-field record less the proof.
 
 ---
@@ -83,27 +94,13 @@ Term surviving fields: an attestation's attestation id, action reference, actor 
 
 ### Composition state
 
-Three elements, each carrying the Contract classification of the section titled Composition state in [`execution-contract.md`](../execution-contract.md). Two split — compensated attestations and reported beyond horizon are derived for a member taken from an event no destruction record names and extraction-pending for one a destruction record carries. One is wholly extraction-pending — the outage record, against [Condition Register](../atoms/condition-register.idd); erasure outcomes, the cascade's element, moved to [Defensible Retention](./defensible-retention.md) with the cascade. The composition keeps no index of its own: the event, its retention, its attestation id and a seal's range are read where a constituent keeps them (*Read from the constituents*, below). The destruction record is no element of its own: it is the event's deletion record, a constituent's record, from which the purged events and the pair are read, with, for an `audit.compensation` or `audit.reconciliation` event, the reserved-reference facts beside it, which hold what the two markers' rebuilds take (compensated attestations 1a, reported beyond horizon 1a).
-
-Term derived index: an element regenerated from the constituent records by the element's rebuild procedure.
-
-Term extraction-pending: an element carrying truth no constituent's records replay, classified against a named proposed atom.
-
-Term rebuild-on-miss: a read of a derived index that runs the element's rebuild procedure on a missing entry and concludes nothing from the miss itself.
+No element: what the composition once kept beside the constituents' records is now a constituent's — what a refused [Record Action] leaves owed is [Owed Record](../atoms/owed-record.idd)'s, and what a run of the sweep sees is [Condition Register](../atoms/condition-register.idd)'s (*Reconciliation*, below); erasure outcomes, the cascade's element, moved to [Defensible Retention](./defensible-retention.md) with the cascade. The composition keeps no index of its own: the event, its retention, its attestation id and a seal's range are read where a constituent keeps them (*Read from the constituents*, below). The destruction record is no element of its own: it is the event's deletion record, a constituent's record, from which the purged events and the pair are read.
 
 Retention state is Retention Window's, cited and not redeclared (GRACE-lang Closed vocabulary 17), with its two members, retained and purged: an event's retention state is that of the retention whose record reference is the event's event id, and an event no retention covers has none.
 
 Term live: an event whose retention state DOES NOT EQUAL purged, an event no retention covers included.
 
 Term purged: said of an event whose retention state EQUALS purged, Retention Window's member, cited and not redeclared (GRACE-lang Closed vocabulary 15).
-
-What a derived index owes is the Execution Contract's, cited and not restated: the three obligations of the section titled App state in [`execution-contract.md`](../execution-contract.md), and Execution Contract Derived index 1, the read Term rebuild-on-miss names.
-
-```
-Composition state 7: The composition MUST NOT remove an inserted member of a closed-state marker.
-```
-
-Term closed-state marker: compensated attestations and reported beyond horizon.
 
 **Read from the constituents.** What the composition once kept beside the constituents' records as indexes, it reads where a constituent keeps it (the section titled App state in [`execution-contract.md`](../execution-contract.md): a fact a constituent's own read gives is no element).
 ```
@@ -126,34 +123,6 @@ Term sealed through: the maximum sequence number over every seal coverage range,
 
 Term unsealed tail: the events whose sequence number EXCEEDS sealed through.
 
-- **compensated attestations**
-  Term compensated attestations: the set of attestation id values for which an `audit.compensation` event has been recorded; the closed-state marker for orphan reconciliation.
-  ```
-  compensated attestations 1: The composition MUST classify a member taken from an audit.compensation event no destruction record names as derived index.
-  compensated attestations 1a: The composition MUST classify a member taken from the destruction record of a purged audit.compensation event as extraction-pending against Owed Record.
-  compensated attestations 2: The rebuild MUST keep, from the full enumeration, EVERY event no destruction record names whose action reference EQUALS audit.compensation AND whose payload subject EQUALS attestation, and take the attestation id each payload names.
-  compensated attestations 2a: The rebuild MUST take the id the subject names from EVERY destruction record whose action reference EQUALS audit.compensation AND whose subject EQUALS attestation.
-  compensated attestations 3: The rebuild MUST filter on the subject-kind discriminator.
-  compensated attestations 4: The rebuild MUST filter in composition code.
-  compensated attestations 5: A deployment composing Reverse Index MAY filter through Reverse Index as an instance optimization.
-  ```
-  Term reconciled: an orphan whose attestation id is a member of compensated attestations.
-
-- **reported beyond horizon**
-  Term reported beyond horizon: the set of attestation id values for which the scan's second half has recorded a *beyond the horizon* finding; the closed-state marker for that report.
-  ```
-  reported beyond horizon 1: The composition MUST classify a member taken from a beyond-horizon report no destruction record names as derived index.
-  reported beyond horizon 1a: The composition MUST classify a member taken from the destruction record of a purged beyond-horizon report as extraction-pending against Owed Record.
-  reported beyond horizon 2: The rebuild MUST keep, from the full enumeration, EVERY event no destruction record names whose action reference EQUALS audit.reconciliation AND whose payload subject EQUALS attestation AND whose payload disposition EQUALS beyond-horizon, and take the attestation id each names.
-  reported beyond horizon 2a: The rebuild MUST take the id the subject names from EVERY destruction record whose action reference EQUALS audit.reconciliation AND whose subject EQUALS attestation AND whose disposition EQUALS beyond-horizon.
-  ```
-- **outage record**
-  Term outage record: for each dependency outage, the dependency, the outage's start instant and end instant and the rule that joined its failures (Composition-level invariant 1d, 1f); for each suspended entry, the instant of each run that landed the entry under-legal-hold and of the hold-free run after it (Defensible Retention Invariant 12.2) — what an auditor reads a late closure against.
-  ```
-  outage record 1: The composition MUST classify the outage record as extraction-pending against Condition Register.
-  outage record 2: The deployment MUST NOT modify an entry of the outage record once written.
-  ```
-
 ### Capability requirement
 
 ```
@@ -168,7 +137,6 @@ Capability requirement 8: The deployment MUST supply content readable at the sea
 Capability requirement 9: The deployment MUST wire a Retention Window instance whose purge is the state transition alone, the destruction of the content being Defensible Retention's (Defensible Retention Boundary one 2, Retention Window Record divergence 4).
 Capability requirement 10: The deployment MUST supply, at TamperEvidence.verify's seam, the cryptographic material of the mechanism that cut the seal.
 Capability requirement 10a: The deployment MUST record, for EVERY evidence id, the mechanism that cut the seal, for the life of the seal record.
-Capability requirement 11: The deployment MUST supply at start the retention period of the resolved policy for an audit.compensation reference and for an audit.reconciliation reference.
 Capability requirement 12: The deployment MUST supply the alerting surface on which EVERY compliance alert and EVERY deployment fault is surfaced.
 Capability requirement 14: The deployment MUST supply [Record Destruction] to Defensible Retention's purge_event alone (Invariant 3.2).
 ```
@@ -190,7 +158,7 @@ Term composition-built query: the open-upper-bound read and the slice read — q
 <details markdown="block">
 <summary>WHY</summary>
 
-Twenty knobs and two instance capability requirements: the per-act critical section, here, and the sealing lock (Concurrency 1); the knobs of the audit cascade, the erasure mechanism and Legal Hold among them, are Defensible Retention's (Defensible Retention Capability requirement 69 through 72); the reconciliation scan's starter and the seal's, for an interval-based cadence and for a per-event cadence's retry (seal cadence 4, seal cadence 6), are the deployment's by Execution Contract Scheduled leg 1. Each knob carries a type, a default and a setting rule; every default of *none* is deployment-required, and the section titled *Instance start* is the one owner of what an instance refuses to start without. A constituent's own capability requirements bind the deployment that wires its instance, and a requirement above restates one only where it adds to it, as Capability requirement 5 and 10 do at Tamper Evidence's seam (Execution Contract Conformance 8).
+Fifteen knobs and two instance capability requirements: the per-act critical section, here, and the sealing lock (Term need guard); the knobs of the audit cascade, the erasure mechanism and Legal Hold among them, are Defensible Retention's (Defensible Retention Capability requirement 69 through 72); the seal's starter, for an interval-based cadence and for a per-event cadence's retry (seal cadence 4, seal cadence 6), is the deployment's by Execution Contract Scheduled leg 1; the sweep's settings — its cadence, closure window, closure latency, run bound, settling period and clock allowance — are [Sweep](../atoms/sweep.idd)'s, each with its default. Each knob carries a type, a default and a setting rule; every default of *none* is deployment-required, and the section titled *Instance start* is the one owner of what an instance refuses to start without. A constituent's own capability requirements bind the deployment that wires its instance, and a requirement above restates one only where it adds to it, as Capability requirement 5 and 10 do at Tamper Evidence's seam (Execution Contract Conformance 8).
 
 </details>
 
@@ -202,10 +170,9 @@ Twenty knobs and two instance capability requirements: the per-act critical sect
   retention policy 3: EXACTLY ONE retention record MUST govern an audit event and the event's attestation.
   retention policy 4: The composition MUST NOT hold an attestation meta-retention policy.
   retention policy 5: The composition MUST retain a seal indefinitely.
-  retention policy 6: The deployment MUST set retention policy so that retention policy's answer for an audit.compensation reference and for an audit.reconciliation reference does not vary with the payload.
 retention policy 8: The composition MUST NOT bind the destruction of an event to the destruction of a second event, an intent to an outcome and a co-tenant event of the instance included.
   ```
-  A purged event's fact the scan or an auditor needs is read from its destruction record, so no order of destruction is owed (compensated attestations 2a, reported beyond horizon 2a, Compensation 10a).
+  A purged event's fact an auditor needs is read from its destruction record, so no order of destruction is owed (Composition state 11).
 
   Term reconciled policy: the longest applicable retention across every regulation in force, the strictest data-minimization posture, and any conflicting destruction rules reconciled — produced by Policy Reconciliation *(forthcoming)*.
 
@@ -221,9 +188,9 @@ retention policy 8: The composition MUST NOT bind the destruction of an event to
   seal cadence 5: The events arm MUST count the log tail less sealed through.
 seal cadence 5a: The starter MUST count the events arm by the open-upper-bound read beginning at sealed through plus one, sealed through read from the seal records.
 seal cadence 5b: The starter's count MUST NOT stand for the slice: [Seal Now] reads sealed through again under the sealing lock (seal now 17).
-  seal cadence 6: IF seal cadence EQUALS per-event THEN [Seal Now] MUST run PER reconciliation cadence (Execution Contract Scheduled leg 1).
+  seal cadence 6: IF seal cadence EQUALS per-event THEN [Seal Now] MUST run PER sweep cadence (Execution Contract Scheduled leg 1).
   ```
-  Under per-event cadence an event stays in the unsealed tail past its own [Record Action] only where its step-6 seal failed, so the run of seal cadence 6 is the retry that ends the alert of seal cadence 3 on a log that has gone quiet, and on an empty tail it answers [Nothing To Seal]. It runs as a leg of its own, apart from the reconciliation scan, so that a seal never spends a scan leg's lease (Per-act critical section 13a); it borrows the scan's cadence alone, which a per-event deployment sets, that cadence carrying no time arm (reconciliation cadence 3).
+  Under per-event cadence an event stays in the unsealed tail past its own [Record Action] only where its step-6 seal failed, so the run of seal cadence 6 is the retry that ends the alert of seal cadence 3 on a log that has gone quiet, and on an empty tail it answers [Nothing To Seal]. It runs as a leg of its own, apart from the sweep's runs; it borrows the sweep's cadence alone (Sweep Term sweep cadence), a per-event cadence carrying no time arm.
   Term time arm: the every-T-seconds arm of an interval-based seal cadence.
 
   Term forensic window: the interval a detected tampering is bounded to, from the latest seal that verifies to the first seal that fails, read on the seal stamps (Check 4.1).
@@ -272,33 +239,8 @@ seal cadence 5b: The starter's count MUST NOT stand for the slice: [Seal Now] re
 
   Term Event Log's data field: the whole constructed object `{action_ref, actor_ref, attestation_id, data}` [Record Action] step 3 appends; the caller-supplied data is one member inside it.
 
-- **compensation window**
-  Term compensation window: the duration within which the liveness arms of Invariants 1, 2 and 8 close: an orphan attestation, an unretained event or a half-completed cascade is surfaced and reconciled inside it. *Default:* none.
-  ```
-  compensation window 1: The deployment MUST set compensation window from the tightest reconciliation deadline the deployment's regime imposes.
-  compensation window 2: The composition MUST measure compensation window from the finding's creation, a suspended entry's window from the instant Defensible Retention Invariant 12.1 restarts the window.
-  compensation window 3: The composition MUST NOT measure compensation window from the finding's detection.
-  compensation window 4: An auditor MUST read the end of an act's compensation window in Check 2.2 from window span.
-  ```
-  Term finding's creation: the orphan attestation's attestation instant; the unretained event's recording instant; the half-completed cascade's purge instant.
-
-- **reachability bound**
-  Term reachability bound: the deployment's declared maximum for how long an act whose compensation window has elapsed waits for its constituents' records to become reachable, counted from the end of that window as Composition-level invariant 1c runs it on and Defensible Retention Invariant 12.1 restarts it; past it the act is quiescent with its outcome unknown (Term quiescence). *Default:* none.
-  ```
-  reachability bound 1: The deployment MUST set reachability bound from the longest wait for unreachable constituent records the deployment's regime tolerates.
-  ```
-
-- **reconciliation cadence**
-  Term reconciliation cadence: how often the reconciliation scan runs, measured from one run's start to the next's. *Default:* the time arm of seal cadence where that cadence carries one; none otherwise.
-  ```
-  reconciliation cadence 1: The reconciliation scan MUST run PER reconciliation cadence.
-  reconciliation cadence 1a: A run MUST start no later than reconciliation cadence after the previous run's start.
-  reconciliation cadence 3: IF time arm EQUALS blank THEN the deployment MUST set reconciliation cadence.
-  reconciliation cadence 4: IF time arm DOES NOT EQUAL blank AND reconciliation cadence EQUALS blank THEN the instance MUST take the time arm as reconciliation cadence.
-  reconciliation cadence 5: reconciliation cadence MUST govern all three halves of the scan.
-  ```
 - **reconciliation operator**
-  Term reconciliation operator: an actor reference: the deployment's maintenance actor authorized to record under the reserved `audit.*` namespace; the discriminator [Record Action] step 1's namespace gate turns on, and the actor reference of every deletion record [Record Destruction] records (Action wiring 17). *Default:* none.
+  Term reconciliation operator: an actor reference: the deployment's maintenance actor authorized to record under the reserved `audit.*` namespace; the discriminator [Record Action] step 1's namespace gate turns on, the actor reference of every deletion record [Record Destruction] records (Action wiring 17), and the service identity the sweep and the compensating leg write under (Reconciliation 26). *Default:* none.
   ```
   reconciliation operator 1: The deployment MUST provision reconciliation operator as an actor in the actor registry the wired Actor Identity instance reads, with usable credential material.
   reconciliation operator 2: [Record Action] step 1 MUST decide the reconciliation path by actor reference EQUALS reconciliation operator, byte-identity.
@@ -307,7 +249,6 @@ reconciliation operator 3: The deployment MUST keep, for EVERY reconciliation op
 - **reconciliation operator credential**
   Term reconciliation operator credential: opaque credential material for the actor reconciliation operator names. *Default:* none.
   ```
-  reconciliation operator credential 1: The scan MUST hand reconciliation operator credential to ActorIdentity.attest on EVERY reconciliation-path write.
   reconciliation operator credential 2: The composition MUST NOT inspect reconciliation operator credential.
   ```
 - **payload cap**
@@ -372,67 +313,36 @@ purge completion bound 4: A deployment with no cascade MUST set purge completion
   call pause bound 1: The deployment MUST set call pause bound from the observed worst-case latency of a host or constituent call, a read that enumerates excepted (Term no answer), with headroom.
   call pause bound 2: The deployment MUST declare EVERY completion bound as exceeding twice call pause bound.
   ```
-- **compensation closure latency**
-  Term compensation closure latency: the deployment's disclosed bound on one whole closure landing, from the moment a scan run starts to the moment the closure's last record has landed, the run's enumeration before it reaches the act included. *Default:* none.
-  ```
-  compensation closure latency 1: The deployment MUST declare compensation closure latency as the bound on one whole closure.
-  compensation closure latency 2: The deployment MUST include in compensation closure latency the call pause bound.
-  compensation closure latency 3: The deployment MUST include in compensation closure latency EVERY enumeration a run performs before the run reaches an act.
-  compensation closure latency 4: The deployment MUST include in compensation closure latency one record action completion bound for the probe of Invariant 1.10.
-  ```
-  Term whole closure: for the third half, the `audit.reconciliation` intent, the compensating placement and the `audit.compensation` record — three writes, two an attest-append-place across three constituents' records and one a retention placement; for the second half, the intent and the `audit.compensation` record, which is the second half's compensating write (Compensation 4) — two attest-append-places; for the first half, a re-driven cascade, the erasure mechanism's round-trip included.
-
-- **clock offset allowance**
-  Term clock offset allowance: the most the composition's seam clock and any constituent's seam clock may differ. *Default:* none.
-  ```
-  clock offset allowance 1: The deployment MUST set clock offset allowance from the deployment's clock discipline.
-  clock offset allowance 2: The scan MUST widen EVERY comparison of now with a constituent-stamped time by clock offset allowance.
-  clock offset allowance 3: The scan MUST NOT decide a write by a cross-seam comparison alone.
-  ```
-- **Per-act critical section** — an instance capability requirement, not a knob: a per-key mutual exclusion the host supplies, keyed by an act's id — the attestation id [Record Action] step 2 returns for a record action, the event id for a cascade. *Default:* none.
+- **Per-act critical section** — an instance capability requirement, not a knob: a per-key mutual exclusion the host supplies, keyed by an act's id, the event id for a cascade. *Default:* none.
   ```
   Per-act critical section 1: The host MUST supply the per-key critical section as a Lease keyed by the act's id.
   Per-act critical section 1a: The host MUST namespace a critical section's key by the act's kind.
   Per-act critical section 1b: The host MUST share the critical section across EVERY process serving the instance.
   Per-act critical section 1c: A holder MUST present a holder value minted fresh for EVERY attempt.
   NOTE: watch the fresh holder value (Per-act critical section 1c).
-  Per-act critical section 1d: The composition MUST bind Lease Sizing 1 through 9, with call pause bound as Lease's call pause bound and EVERY completion bound and the half's work bound as Lease's work bounds.
-Per-act critical section 1e: The host MUST set a critical section's lease, a scan leg's excepted (13a, 13d), and the sealing lock's lease above the work's bound by at least the time resolution (Lease Sizing 4a).
+  Per-act critical section 1d: The composition MUST bind Lease Sizing 1 through 9, with call pause bound as Lease's call pause bound and EVERY completion bound as Lease's work bounds.
+Per-act critical section 1e: The host MUST set a critical section's lease and the sealing lock's lease above the work's bound by at least the time resolution (Lease Sizing 4a).
   Per-act critical section 2: The host MUST release the critical section ONLY on the holder's release or at the lease's instant.
   Per-act critical section 2b: A holder MUST release the critical section on return WHEN the holder abandoned no call.
   Per-act critical section 3: The host MUST NOT release the critical section on a belief that the holder has died.
   Per-act critical section 4: The host MUST end the critical section at the lease's instant WHEN the holder has not returned.
-  Per-act critical section 5: A leg that finds an act's critical section held MUST skip the act for the rest of the run.
-  Per-act critical section 6: A leg MUST NOT block on a held critical section.
-  Per-act critical section 11: A writer without the critical section MUST NOT read a pre-check BEFORE re-taking the critical section.
-  Per-act critical section 12: A writer MUST re-read the pre-check under the re-taken critical section.
-Per-act critical section 13: The host MUST hold a scan leg's critical section as a lease:
-    Per-act critical section 13a: The host MUST set a scan leg's lease to compensation closure latency less the time the run has spent before the take, measured at the scan's own seam, less call pause bound (Lease Sizing 6).
-    Per-act critical section 13b: IF a leg's lease EQUALS expired THEN the leg MUST NOT issue a further write.
-    Per-act critical section 13c: A leg whose lease EQUALS expired MUST skip the act for the rest of the run.
-    Per-act critical section 13d: IF that remainder DOES NOT EXCEED the half's work bound THEN the leg MUST NOT take the critical section AND MUST skip the act for the rest of the run.
-    Per-act critical section 13e: A skip under 13d, a leg stopped by an expired lease under 13b or a run in which an enumeration took longer than measured enumeration MUST surface a compliance alert as a deployment fault AND the deployment MUST re-declare compensation closure latency AND the instance MUST re-run Instance start 16, 18, 19 and 28.
-    Per-act critical section 13i: IF a re-run of Instance start 16, 18, 19 or 28 fails on a running instance THEN the deployment MUST surface a compliance alert as a deployment fault until a re-declaration passes the failed check AND the instance MUST go on accepting [Record Action].
-Per-act critical section 15: A scan leg MUST take the critical section by Lease's try_take.
-Per-act critical section 15c: The composition MUST declare compensation closure latency as the longest duration of a take on a per-act critical section AND seal completion bound plus the time resolution as the longest on the sealing lock (Per-act critical section 1e; Lease Composition note 5d).
+Per-act critical section 15c: The composition MUST declare purge completion bound plus the time resolution as the longest duration of a take on a per-act critical section AND seal completion bound plus the time resolution as the longest on the sealing lock (Per-act critical section 1e; Lease Composition note 5d).
 Per-act critical section 16: IF a `take`, `try_take`, `remaining` or `release` on a lease this composition takes — the per-act critical section, the sealing lock — answers no answer THEN the holder MUST treat the lease as expired for the rest of the grant (Lease Sizing 7).
 Per-act critical section 17: A holder MUST NOT re-issue, within the holder's lease, a call that answered no answer (Lease Sizing 8).
   ```
-  Term act's kind: a cascade or a record action — the kind Per-act critical section 1a namespaces a key by. A cascade's key is the event id, taken by Defensible Retention's purge event (Defensible Retention purge event step 0.6), by its first half for the cascade it re-drives (Defensible Retention First half 6, Defensible Retention Cascade critical section 5) and by a hold placement (Defensible Retention Capability requirement 69a); a record action's key is the attestation id [Record Action] step 2 returns, taken by the second half for an orphan (Second half 9) and by the third half for an unretained event (Third half 5).
+  Term act's kind: a cascade, or a hold placement over a cascade's event — the kind Per-act critical section 1a namespaces a key by. A cascade's key is the event id, taken by Defensible Retention's purge event (Defensible Retention purge event step 0.6) and by a hold placement (Defensible Retention Capability requirement 69a).
 
   Term lease: live or expired as [Lease](../atoms/lease.idd) Sizing 2 reads it, a remaining that answers none or no answer included.
 
-  Term no answer: as [Lease](../atoms/lease.idd) declares it: a call with neither answer nor refusal inside call pause bound, or, for a blocking take, inside the longest duration declared for the key and call pause bound (Per-act critical section 15c); for a read that enumerates, inside the read's own bound and call pause bound — measured enumeration for the full enumeration, the read of the destruction records and the enumeration of the attestation records and of the retention records, seal completion bound for the read of the seal records that gives sealed through (seal now 17) — a read inside its own bound is answered however long it runs against call pause bound; the lost answer of Execution Contract Error model 1, whose caller cannot tell whether the call landed.
+  Term no answer: as [Lease](../atoms/lease.idd) declares it: a call with neither answer nor refusal inside call pause bound, or, for a blocking take, inside the longest duration declared for the key and call pause bound (Per-act critical section 15c); for a read that enumerates, inside the read's own bound and call pause bound — seal completion bound for the read of the seal records that gives sealed through (seal now 17) — a read inside its own bound is answered however long it runs against call pause bound; the lost answer of Execution Contract Error model 1, whose caller cannot tell whether the call landed.
 
-  Term work bound: closure floor plus one measured enumeration for the second half — the one enumeration under the section of Second half 17 — and two for the third half, the audit-log enumeration that reads narrated and the read of a true miss's retention, which a measured enumeration bounds (Third half 6); purge completion bound for the first half.
+  Term holder: the party the critical section is held by; a cascade, a hold placement, or a [Seal Now].
 
-  Term holder: the party the critical section is held by; a cascade, a hold placement, a scan half, or a [Seal Now].
-
-  Term held critical section: the act's critical section with the invocation as holder, or, for a cascade re-driven by Defensible Retention's first half, with the first half as holder (Defensible Retention Cascade critical section 5).
+  Term held critical section: the act's critical section with the invocation as holder.
 
   Term truth-bearing write: a write to a constituent's records — steps 2–4 of a record action, steps 1–3 of a cascade; the index writes of step 5 are not truth-bearing.
 
-  Term pre-check: the read a writer makes under the critical section before writing — compensated attestations, reported beyond horizon, narrated, the event's retention, the destruction record, a destroyed outcome in erasure outcomes, or the first half's predicate.
+  Term pre-check: the read a writer makes under the critical section before writing — the event's retention, the destruction record, or a destroyed outcome in erasure outcomes.
 
 ### Primitive policy
 
@@ -453,7 +363,7 @@ Primitive policy 10: The composition MUST consume credential through ActorIdenti
 Primitive policy 11: The composition MUST NOT inspect credential.
 Primitive policy 15: The composition MUST NOT apply a length cap to credential.
 Primitive policy 16: The composition MUST NOT read inside a caller's data.
-Primitive policy 17: A policy selector MAY inspect data at [Record Action] step 4's policy resolution and at the third half's.
+Primitive policy 17: A policy selector MAY inspect data at [Record Action] step 4's policy resolution and at the compensating leg's.
 Primitive policy 18: The composition MUST NOT retain what the selector reads.
 Primitive policy 19: The composition MUST NOT log what the selector reads.
 Primitive policy 20: The composition MAY read inside a payload's data member ONLY IF the payload's action reference EQUALS audit.compensation OR the payload's action reference EQUALS audit.reconciliation.
@@ -473,7 +383,7 @@ Term full constructed payload: Event Log's data field — `{action_ref, actor_re
 
 Term reserved namespace: every action reference whose bytes begin with `audit.`; `Audit.` is a different reference and is not reserved.
 
-Term reconciliation path: the scan's own writes — `audit.reconciliation` and `audit.compensation` records — identified by actor reference EQUALS reconciliation operator.
+Term reconciliation path: the writes recorded under the reserved namespace, identified by actor reference EQUALS reconciliation operator; since the scan went (the dissolution plan's step 5) the composition records none there, and what becomes of the reserved namespace is the residue step's.
 
 Term original event payload: original_event_payload — the record set [Verify Record] re-presents to Tamper Evidence: the verify-time presentation of the covering seal's range as [Read Record] reported it, which is the event's own payload as appended where the range is the one event, and never the event's payload alone where the range is wider (Primitive policy 26).
 
@@ -492,7 +402,7 @@ Action wiring 6: [Read Events] MUST return EVERY payload of a passed-through Eve
 
 #### Closure table
 
-Every input an action takes, and every answer a call of the six actions and of the scan's halves can meet — a constituent's action or read, a read or write of this composition's own records, a lease, an action of this composition called inside another — with where the call lands it and the rule that owns the landing. A constituent call meets the answers its signature declares and the state-unavailable a failed read of the database gives every action (Execution Contract Read 1); a call that never answers is the lost answer of Execution Contract Error model 1, written no answer here (Term no answer). The enumeration is exhaustive: an answer a constituent adds is a row this table lacks, and a cell no rule owns is a finding against the pattern.
+Every input an action takes, and every answer a call of the six actions and of the compensating leg can meet — a constituent's action or read, a read or write of this composition's own records, a lease, an action of this composition called inside another — with where the call lands it and the rule that owns the landing. A constituent call meets the answers its signature declares and the state-unavailable a failed read of the database gives every action (Execution Contract Read 1); a call that never answers is the lost answer of Execution Contract Error model 1, written no answer here (Term no answer). The enumeration is exhaustive: an answer a constituent adds is a row this table lacks, and a cell no rule owns is a finding against the pattern.
 
 **Inputs.** [Seal Now] takes none.
 
@@ -511,7 +421,7 @@ Every input an action takes, and every answer a call of the six actions and of t
 | [Read Events] | a query by sequence-number range or by wall-time range | passed through to EventLog.read unchanged, its answer and its refusal back unchanged, invalid-query included | Action wiring 1, 2, 5 |
 | [Read Events] | a query by payload field | not served here; a deployment composes Reverse Index | Action wiring 3, 4 |
 
-**[Record Action]: steps 2 to 4.** The writes of these steps commit together (Execution Contract Database 1): a call that is refused or gives no answer commits nothing but the evidence a non-storage refusal keeps (record action step 7.11), and a [Record Action] whose own commit gives no answer has none to give, its caller unable to tell whether the call landed (Execution Contract Error model 1).
+**[Record Action]: steps 2 to 4.** The writes of these steps commit together (Execution Contract Database 1): a call that is refused or gives no answer commits nothing but the evidence a non-storage refusal keeps and the owed record it leaves (record action step 7.11, 7.18, 7.19), and a [Record Action] whose own commit gives no answer has none to give, its caller unable to tell whether the call landed (Execution Contract Error model 1).
 
 | Answer | ActorIdentity.attest, step 2 | EventLog.append, step 3 | RetentionWindow.place_under_retention, step 4 |
 |---|---|---|---|
@@ -525,7 +435,16 @@ Every input an action takes, and every answer a call of the six actions and of t
 | state-unavailable | passed through unchanged, nothing written (Execution Contract Read 1 through 3) | the same | the same |
 | no answer | recording-failure(step-2), nothing committed (record action step 2.13) | recording-failure(step-3), nothing committed (record action step 3.7) | recording-failure(step-4), nothing committed (record action step 4.9) |
 
-Every recording-failure carries its step (record action 1). A caller other than the scan does not retry an invalid-request(step-3) or an invalid-request(step-4), which would commit a second attestation (record action step 7.13); the scan's own course is in its tables below.
+Every recording-failure carries its step (record action 1). A caller does not retry an invalid-request(step-3) or an invalid-request(step-4), which would commit a second attestation (record action step 7.13); what the refusal leaves is owed, and the sweep and the compensating leg take it from there (*Reconciliation*, below).
+
+**[Record Action]: the owed record.** A non-storage refusal of step 3 or step 4 records, in its own transaction, the write it leaves owed (record action step 7.18 through 7.21).
+
+| OwedRecord.record_owed answers | Lands | Owner |
+|---|---|---|
+| its owed id | the refusal, its committed ids and the owed record committed together | record action step 7.11, 7.18, 7.19 |
+| invalid-request, storage-failure | recording-failure carrying the refused step, nothing committed | record action step 7.21; Owed Record Operation 11 |
+| state-unavailable | passed through unchanged, nothing committed | Execution Contract Read 1 through 3 |
+| no answer | recording-failure carrying the refused step, nothing committed | record action step 7.21; Execution Contract Error model 1 |
 
 **[Record Action]: step 6.**
 
@@ -561,17 +480,17 @@ After every rejection but one whose seal call gave no answer, sealed through doe
 |---|---|---|---|
 | [Read Record] | no retention record and no log entry | not-known | read record step 3.1 |
 | [Read Record] | a log entry and no retention record over readable data | the audit record, retention status unresolved (compensation window), no retention fabricated | read record step 5.1, 5.2 |
-| [Read Record] | a log entry and no retention record over unreadable data | no answer, an outage of Event Log | read record step 5.3 |
+| [Read Record] | a log entry and no retention record over unreadable data | no answer: content lost | read record step 5.3 |
 | [Read Record] | a retained retention over readable data | the audit record, with its coverage status and, where a covering seal exists, the covering seal's full range | read record step 4.1 through 4.3 |
-| [Read Record] | a retained retention over unreadable data | the retention read again: purged, answered as a purged event; still retained, no answer, an outage of Event Log | read record step 4.5 through 4.7 |
+| [Read Record] | a retained retention over unreadable data | the retention read again: purged, answered as a purged event; still retained, no answer: content lost | read record step 4.5 through 4.7 |
 | [Read Record] | a purged retention and a destruction record | the audit record: the who, the what and the when through the pair from the attestation records, its coverage status, and no data | read record step 4.4a, 4.4b, 4.4c, 4.4i, 4.4j |
 | [Read Record] | a purged retention and no destruction record over readable data | unreachable: step 1's transition commits only with step 2's destruction record; where a deployment fault leaves one, the same through the attestation id the event's payload carries | Invariant 4.2; read record step 4.4c, 4.4g, 4.4i, 4.4j |
-| [Read Record] | a purged retention and no destruction record over unreadable data | unreachable the same way; where a deployment fault leaves one, no answer, an outage of Event Log | Invariant 4.2; read record step 4.4h |
+| [Read Record] | a purged retention and no destruction record over unreadable data | unreachable the same way; where a deployment fault leaves one, no answer: content lost | Invariant 4.2; read record step 4.4h |
 | [Read Record], [Verify Record], [Record Destruction] | a retention record and no log entry | unreachable: a retention is placed only over an appended event, in the append's transaction or after it; where a deployment fault leaves one, the deployment alerts | Composes 4a, 9; Execution Contract Database 1; read record step 3.3 |
 | [Verify Record] | a purged retention | failed-verification(purged), with no attestation call | verify record step 1.2, 1.3 |
 | [Verify Record] | no retention record and no log entry | not-known, without the qualifier | verify record step 2.2; verify record 4 |
 | [Verify Record] | a log entry and no retention record over readable data | step 3, the outcome carrying the qualifier | verify record step 2.3, 7.2 |
-| [Verify Record] | a log entry over unreadable data, its retention retained or absent at step 1 | the retention read again: purged, failed-verification(purged); otherwise no answer, an outage of Event Log, with no attestation call | verify record step 2.4 through 2.7 |
+| [Verify Record] | a log entry over unreadable data, its retention retained or absent at step 1 | the retention read again: purged, failed-verification(purged); otherwise no answer: content lost, with no attestation call | verify record step 2.4 through 2.7 |
 | [Verify Record] | partly-purged coverage | unverifiable(partially-purged-coverage), with no seal call | verify record step 4.2, 4.3 |
 | [Verify Record] | no covering seal, unsealed tail mode strict | failed-verification(unsealed) | verify record step 4.4 |
 | [Verify Record] | no covering seal, unsealed tail mode lenient | coverage satisfied, with no seal call | verify record step 4.5a, 4.5b |
@@ -616,64 +535,32 @@ After every rejection but one whose seal call gave no answer, sealed through doe
 | | duplicate | the deletion record already recorded adopted as landed: ok | Action wiring 22; Deletion Record Operation 4 |
 | | invalid-request, storage-failure or state-unavailable | destruction-failure(step-2), nothing committed, the retention as found | Action wiring 23; Execution Contract Read 4 |
 | | no answer | destruction-failure(step-2); a write that landed commits step 1's purge with it, an open entry the caller re-drives | Action wiring 24; Execution Contract Error model 1 |
-| the reserved-reference facts' write, step 2 | written | committed with the deletion record | Action wiring 19; Invariant 4.2 |
-| | refused | destruction-failure(step-2), nothing committed, the retention as found | Action wiring 23; Execution Contract Read 4 |
 | a read at step 2 | a failed read or an invalid-query | the step's destruction-failure, its write not issued | Action wiring 23; Capability requirement 3a |
 | | no answer | destruction-failure(step-2), no further write | Action wiring 24 |
 
-**The scan's halves: what the reads answer.**
-
-| Half | What the reads answer | Lands | Owner |
-|---|---|---|---|
-| second | an attestation in neither enumeration of the binding set, the attestation records enumerated before the audit log | an orphan | Second half 1, 1a, 2, 14, 15 |
-| second | under the critical section keyed by its attestation id, the orphan compensated, reported beyond horizon or narrated | no second write of that kind | Second half 8, 10, 17; Compensation 10, 11 |
-| second | an orphan past horizon, uncompensated and unreported | the beyond-horizon report, and no compensation | Second half 4 through 7 |
-| second | an orphan inside horizon and uncompensated | the intent, then the compensation | Compensation 1, 3, 4, 9; Second half 9, 11, 13 |
-| second | an event whose data is unreadable and that no destruction record names | no compensation in the run, a compliance alert, an outage of Event Log | Second half 18; Term dependency outage |
-| third | an event no retention names as its record reference | a true miss: the critical section keyed by the payload's attestation id | Third half 1, 2, 5 |
-| third | a retention, at the re-read under the critical section | no placement | Third half 6; Invariant 2.3 |
-| third | a true miss, at the re-read | the intent, the placement under the resolved policy, then the compensation | Third half 7 through 10, 15 |
-| third | an owed narration | its repair recorded, the retention confirmed under the critical section first | Third half 12, 13 |
-| third | an intent past the horizon | no finding | Third half 14 |
-| third | a true miss whose data is unreadable | no attestation id to key a critical section by, so no write; an outage of Event Log | Third half 5; Reconciliation 6; Term dependency outage |
-| every half | a failed read, an invalid-query or no answer | nothing decided or written for the acts that read would have decided, which the next run reads again | Execution Contract Read 2, Execution Contract Error model 1; Capability requirement 3a; Reconciliation 7; reconciliation cadence 1 |
-| every half | failed reads or no answers standing longer than the failing call's own bound (Term no answer) | a dependency outage: the liveness arms suspended, every outstanding finding surfaced, the outage recorded | Term dependency outage; Composition-level invariant 1 |
-
-**The scan: a reconciliation-path [Record Action]**, by position. The run's first goes alone, and none starts after it until it has returned, so a first that gives no answer starts no other in the run (Invariant 1.10, 1.11).
-
-| [Record Action] answers | the intent | the compensation | the beyond-horizon report |
-|---|---|---|---|
-| event id | the act the intent announces (Compensation 3; Third half 8) | the finding reconciled (Second half 13; Third half 10) | the orphan reported (Second half 6, 8) |
-| invalid-credential | a deployment fault, no retry in the run (Compensation 17) | the same | the same |
-| invalid-request(step-1) or invalid-request(step-2) | nothing committed, a deployment fault, retried on the next run (Compensation 14, 15) | the same | the same |
-| invalid-request(step-3) or invalid-request(step-4) | its evidence kept, a deployment fault, no retry in the run, retried on the next run, and no further reconciliation-path [Record Action] in the run (Compensation 13 through 15; Invariant 1.12) | the same | the same |
-| recording-failure(step) | nothing committed, no retry in the run, retried on the next run, an alert where it stands across two runs (Third half 11; Compensation 15, 16) | the same | the same |
-| state-unavailable | as a recording-failure (Compensation 18) | the same | the same |
-| no answer | not issued again under the lease, and no act started on it (Per-act critical section 17; Compensation 3; Third half 8); the next run reads narrated before it records again (Compensation 10, 11) | not issued again under the lease; the next run reads compensated attestations, or confirms the retention, before it records again (Per-act critical section 17; Second half 9, 10; Third half 13) | not issued again under the lease; the next run reads reported beyond horizon before it reports again (Per-act critical section 17; Second half 7, 8) |
-
-**The scan: the third half's placement.**
+**The compensating leg: its placement.** The leg runs as an invocation of Durable Intent, whose open, close and refuse land their own answers (Durable Intent); the cells below are the placement's.
 
 | RetentionWindow.place_under_retention answers | Lands | Owner |
 |---|---|---|
-| retention id | the compensation | Third half 9 |
-| invalid-policy, policy-not-found | no retry in the run, a deployment fault; no compensation, the finding left to the next run | Third half 9, 16, 17; Reconciliation 4 |
-| any other refusal, or state-unavailable | no retry in the run; no compensation, the finding left to the next run | Third half 9, 16; Reconciliation 4 |
-| no answer | not issued again under the lease; the next run confirms the retention under the critical section before it records the compensation | Per-act critical section 17; Third half 6, 12, 13 |
+| retention id | the owed record discharged with the retention id in the placement's transaction | Reconciliation 21, 23 |
+| invalid-policy, policy-not-found | the owed record left as found for the next run, a deployment fault | Reconciliation 24, 25 |
+| any other refusal, or state-unavailable | the owed record left as found for the next run | Reconciliation 24 |
+| no answer | the owed record left as found; the next run re-reads the retention under the invocation's critical section before it places | Reconciliation 20, 24 |
 
-**Leases: the take.** A leg takes no critical section where its remainder does not exceed the half's work bound: the act is skipped and the deployment alerted (Per-act critical section 13d, 13e). The cascade of Defensible Retention's takes its own section (Defensible Retention, Closure table).
+**Leases: the take.** The cascade of Defensible Retention's takes its own section (Defensible Retention, Closure table), and the sweep and the compensating leg take theirs through their guard needs (Sweep, Durable Intent).
 
-| take answers | [Seal Now]: take, the sealing lock | a leg: try_take, keyed by the act's id |
-|---|---|---|
-| granted | the read of sealed through (seal now 17) | the half's predicate read again under the critical section (Second half 9, 17; Third half 6) |
-| unavailable, or held | [Recording Failure], before-seal (seal now 20, 29) | the act skipped for the rest of the run, with no wait (Per-act critical section 5, 6) |
-| no answer | the lease expired for the grant: [Recording Failure], before-seal, no write (Per-act critical section 16; seal now 19, 20, 29) | the act skipped for the rest of the run (Per-act critical section 13c, 16) |
+| take answers | [Seal Now]: take, the sealing lock |
+|---|---|
+| granted | the read of sealed through (seal now 17) |
+| unavailable, or held | [Recording Failure], before-seal (seal now 20, 29) |
+| no answer | the lease expired for the grant: [Recording Failure], before-seal, no write (Per-act critical section 16; seal now 19, 20, 29) |
 
 **Leases: the remaining reading** behind a write.
 
-| remaining answers | [Seal Now] | a leg |
-|---|---|---|
-| live | the write (seal now 19) | the write (Per-act critical section 13b) |
-| expired, none, or no answer (Term lease; Per-act critical section 16) | no further write and [Recording Failure] carrying the seal position where the lease stood expired (seal now 29), or, once the seal call has answered an evidence id, that evidence id; a deployment fault and the bound declared anew (seal now 9, 19, 20, 25 through 27) | no further write, the act skipped for the rest of the run, a deployment fault (Per-act critical section 13b, 13c, 13e) |
+| remaining answers | [Seal Now] |
+|---|---|
+| live | the write (seal now 19) |
+| expired, none, or no answer (Term lease; Per-act critical section 16) | no further write and [Recording Failure] carrying the seal position where the lease stood expired (seal now 29), or, once the seal call has answered an evidence id, that evidence id; a deployment fault and the bound declared anew (seal now 9, 19, 20, 25 through 27) |
 
 **Leases: the release.** Every release leaves the holder's answer as it stands: no rule here refuses on a release's answer (Execution Contract Refusal 1), and once its seal call has answered an evidence id [Seal Now] has no rejection open (seal now 9, 20). A release that gives no answer reads the grant expired and is not issued again (Per-act critical section 16, 17). A holder releases on return (Per-act critical section 2b; seal now 21), save Defensible Retention's cascade, or its first half re-driving one, whose delegation gave no answer: it keeps the lease to its instant (Defensible Retention Cascade critical section 1).
 
@@ -689,7 +576,7 @@ record_action(action_ref, actor_ref, credential, data)
 
 Term committed ids: committed_ids — the ids of the writes an invalid-request refusal leaves committed, so a caller can read the partial state back rather than search for it: none at step-1 and step-2, the step-2 attestation id at step-3, and the step-2 attestation id and the step-3 event id at step-4 (record action step 7.10, 7.11, 7.15, 7.16).
 
-Validates the caller's primitives, attests the actor, appends the event, places the retention, links the three in the derived indexes, and under per-event cadence fires a seal.
+Validates the caller's primitives, attests the actor, appends the event, places the retention, records the write a refusal leaves owed, and under per-event cadence fires a seal.
 
 ```
 record action 1: The recording-failure arm MUST carry the step that refused.
@@ -707,7 +594,7 @@ Steps:
        record action step 1.4b: [Record Action] step 1 MUST land invalid-request(step-1) for a payload written in the reserved namespace carrying no id for the subject.
    record action step 1.5: [Record Action] step 1 MUST NOT validate the shape of a payload written outside the reserved namespace.
    ```
-   Term subject-kind discriminator: the payload field subject = attestation | event; with subject set to attestation the payload carries the orphan's attestation id, with subject set to event the event id of the unretained event whose retention the third half places.
+   Term subject-kind discriminator: the payload field subject = attestation | event, naming what a payload written in the reserved namespace is about: an attestation by its attestation id, an event by its event id.
 
 2. **Attest.**
    ```
@@ -758,10 +645,14 @@ Steps:
    record action step 7.9: An invalid-request refusal MUST carry the step that landed the refusal: step-1, step-2, step-3 or step-4.
    record action step 7.10: An invalid-request(step-1) or invalid-request(step-2) refusal MUST leave nothing committed.
    record action step 7.11: An invalid-request(step-3) refusal MUST leave the step-2 attestation committed, and an invalid-request(step-4) refusal MUST leave the step-2 attestation and the step-3 event committed.
-   NOTE: the refusal's evidence — what step 7.11 keeps is written in the refusal's own transaction, a domain choice by the maintainer's ruling of 2026-10-20 (Decisions) and the declared partial-failure surface the section titled *Substrate composition invocation* in `execution-contract.md` names for this action; the section titled *The pipeline applies to composition actions* in `execution-contract.md` states the multi-write obligation without it.
+   NOTE: the refusal's evidence — what step 7.11 keeps, and the owed record of step 7.18 and 7.19, is written in the refusal's own transaction, a domain choice by the maintainer's ruling of 2026-10-20 (Decisions) and the declared partial-failure surface the section titled *Substrate composition invocation* in `execution-contract.md` names for this action; the section titled *The pipeline applies to composition actions* in `execution-contract.md` states the multi-write obligation without it.
    record action step 7.12: An invalid-request(step-3) or invalid-request(step-4) refusal MUST surface the partial state the invocation left.
-   record action step 7.13: A caller other than the scan MUST NOT retry [Record Action] on an invalid-request(step-3) or invalid-request(step-4) refusal.
+   record action step 7.13: A caller MUST NOT retry [Record Action] on an invalid-request(step-3) or invalid-request(step-4) refusal.
    record action step 7.14: IF [Record Action] step 2 lands storage-failure THEN [Record Action] MUST return recording-failure(step-2) (Execution Contract Constituent failure 1).
+   record action step 7.18: IF [Record Action] lands `invalid-request(step-3)` THEN [Record Action] MUST record, in the refusal's own transaction, an owed record under the owing pattern audit-trail.event whose cause id is the step-2 attestation id.
+   record action step 7.19: IF [Record Action] lands `invalid-request(step-4)` THEN [Record Action] MUST record, in the refusal's own transaction, an owed record under the owing pattern audit-trail.retention whose cause id is the step-3 event id.
+   record action step 7.20: [Record Action] MUST pass record action completion bound as the owed record's due-by window (Owed Record Composition note 4).
+   record action step 7.21: IF `OwedRecord.record_owed` answers invalid-request OR storage-failure OR no answer THEN [Record Action] MUST land recording-failure carrying the refused step, with nothing committed (Owed Record Composition note 1).
    ```
    Term non-storage refusal: invalid-payload at step 3; invalid-request, invalid-policy or policy-not-found at step 4 — the refusals that keep the partial state of record action step 7.11; registry-unavailable, an outage, is none (record action step 2.14, 4.10).
 
@@ -775,7 +666,7 @@ seal_now()
   refuses nothing-to-seal | mechanism-failure(reason) | invalid-request | recording-failure(position)
 ```
 
-The app's sealing leg, a scheduled leg (Execution Contract Scheduled leg 1): it seals the current unsealed tail under the guard the app needs on the sealing lock (Term need guard, under Concurrency). The seal cadence's starter starts it on every arm of an interval-based cadence (seal cadence 4) and, under per-event cadence, on the reconciliation cadence (seal cadence 6), the retry of a failed step-6 seal; under on-demand cadence a caller starts it; [Record Action] step 6 under per-event cadence and Defensible Retention's cascade at its step 0 run the same leg (seal now 31). Its settings are the app's: seal cadence, slice cap, seal completion bound and unsealed tail mode schedule the sealing of one journal, and Tamper Evidence leaves that schedule to the pattern that seals on a cadence (Tamper Evidence Non-goal 14), so no atom holds them.
+The app's sealing leg, a scheduled leg (Execution Contract Scheduled leg 1): it seals the current unsealed tail under the guard the app needs on the sealing lock (Term need guard, under Concurrency). The seal cadence's starter starts it on every arm of an interval-based cadence (seal cadence 4) and, under per-event cadence, on the sweep cadence (seal cadence 6), the retry of a failed step-6 seal; under on-demand cadence a caller starts it; [Record Action] step 6 under per-event cadence and Defensible Retention's cascade at its step 0 run the same leg (seal now 31). Its settings are the app's: seal cadence, slice cap, seal completion bound and unsealed tail mode schedule the sealing of one journal, and Tamper Evidence leaves that schedule to the pattern that seals on a cadence (Tamper Evidence Non-goal 14), so no atom holds them.
 
 ```
 seal now 1: [Seal Now] MUST read the tail position by the slice read.
@@ -869,18 +760,18 @@ Steps:
        read record step 4.4b: [Read Record] step 4 MUST NOT read the who, the what and the when from the event payload.
        read record step 4.4c: [Read Record] step 4 MUST return no data.
        read record step 4.4g: IF no destruction record EXISTS for the event AND the event's data IS NOT unreadable THEN [Read Record] step 4 MUST read action reference, actor reference and attestation instant from the attestation records through the attestation id the event's payload carries (Composition state 10).
-       read record step 4.4h: IF no destruction record EXISTS for the event AND the event's data IS unreadable THEN [Read Record] step 4 MUST answer no answer, the unreadable payload standing as an outage of Event Log (Term dependency outage).
+       read record step 4.4h: IF no destruction record EXISTS for the event AND the event's data IS unreadable THEN [Read Record] step 4 MUST answer no answer, the unreadable payload read as content lost (Term content lost).
        read record step 4.4i: IF a destruction record EXISTS for the event OR the event's data IS NOT unreadable THEN [Read Record] step 4 MUST assemble and return the audit record.
        read record step 4.4j: IF a destruction record EXISTS for the event OR the event's data IS NOT unreadable THEN [Read Record] step 4 MUST report coverage status per event.
    read record step 4.5: IF retention state EQUALS retained AND the event's data IS unreadable THEN [Read Record] step 4 MUST NOT return BEFORE re-reading the retention.
    read record step 4.6: IF the retention state EQUALS purged at the re-read THEN [Read Record] step 4 MUST answer as for step 4.4.
-   read record step 4.7: IF the retention state EQUALS retained at the re-read THEN [Read Record] step 4 MUST answer no answer, the unreadable payload standing as an outage of Event Log (Term dependency outage).
+   read record step 4.7: IF the retention state EQUALS retained at the re-read THEN [Read Record] step 4 MUST answer no answer, the unreadable payload read as content lost (Term content lost).
    ```
    Term audit record: the join of the event's action reference, actor reference, sequence number, recording instant and, for a live event, data (read record step 4.1, 5.1), and for a purged event none (read record step 4.4c); the attestation id (Composition state 10, 11); the retention record's retention id, policy reference, state, retention deadline, purge deadline and purge instant where set; and the coverage status.
 
    Term coverage status: covered (the covering evidence id with the seal's full sequence-number range, sealing instant, and anchoring instant where the mechanism anchors) | unsealed tail (sequence number EXCEEDS sealed through) | records-purged (the event's own sequence number is a member of the covering seal's purged events) | partially purged (the event's sequence number is not a member while another member's is).
 
-   Term destruction record: the event's deletion record — the one record of the deletion records whose destroyed pattern is `event-log` and whose destroyed id is the event's event id, recorded at [Record Destruction] step 2 (Action wiring 16 through 18), which adds the event's sequence number to the covering seal's purged events and carries the pair — with, for an `audit.compensation` or `audit.reconciliation` event, the reserved-reference facts recorded beside it (Action wiring 19); the erasure outcome is no part of it (Defensible Retention erasure outcomes 2, Defensible Retention erasure outcomes 4).
+   Term destruction record: the event's deletion record — the one record of the deletion records whose destroyed pattern is `event-log` and whose destroyed id is the event's event id, recorded at [Record Destruction] step 2 (Action wiring 16 through 18), which adds the event's sequence number to the covering seal's purged events and carries the pair; the erasure outcome is no part of it (Defensible Retention erasure outcomes 2, Defensible Retention erasure outcomes 4).
 
    Term pair: the destruction record's `(event_id, attestation_id)`, captured at [Record Destruction] step 2: the deletion record's destroyed id, and the key value it carries under the key word attestation id.
 
@@ -890,7 +781,7 @@ Steps:
    ```
    read record step 5.1: IF a log entry EXISTS AND no retention record EXISTS AND the event's data IS NOT unreadable THEN [Read Record] step 5 MUST return the audit record with retention status unresolved (compensation window).
    read record step 5.2: [Read Record] step 5 MUST NOT fabricate a retention.
-   read record step 5.3: IF a log entry EXISTS AND no retention record EXISTS AND the event's data IS unreadable THEN [Read Record] step 5 MUST answer no answer, the unreadable payload standing as an outage of Event Log (Term dependency outage).
+   read record step 5.3: IF a log entry EXISTS AND no retention record EXISTS AND the event's data IS unreadable THEN [Read Record] step 5 MUST answer no answer, the unreadable payload read as content lost (Term content lost).
    ```
 6. **No verification** (read record 4). [Read Record] presents; [Verify Record] proves. The split is forced by Invariant 7 — verification needs the original payload re-presented, and a read surface that fetched it internally would destroy the asymmetry the composition exists to surface. The who it presents is the record's word until [Verify Record] answers verified, its step 3 calling Actor Identity's verify (Actor Identity Composition note 3) and its step 5 holding the stored event to the sealed one (verify record step 5.5).
 
@@ -930,7 +821,7 @@ Steps:
    verify record step 2.3: IF a log entry EXISTS AND no retention record EXISTS AND the event's data IS NOT unreadable THEN [Verify Record] MUST proceed to step 3 and carry the qualifier on the outcome.
    verify record step 2.4: IF a log entry EXISTS AND the event's data IS unreadable THEN [Verify Record] step 2 MUST NOT return BEFORE re-reading the retention per Composition state 9.
    verify record step 2.5: IF the event's data IS unreadable AND the retention state EQUALS purged at the re-read THEN [Verify Record] step 2 MUST land failed-verification(purged).
-   verify record step 2.6: IF the event's data IS unreadable AND the retention state DOES NOT EQUAL purged at the re-read THEN [Verify Record] step 2 MUST answer no answer, the unreadable payload standing as an outage of Event Log (Term dependency outage).
+   verify record step 2.6: IF the event's data IS unreadable AND the retention state DOES NOT EQUAL purged at the re-read THEN [Verify Record] step 2 MUST answer no answer, the unreadable payload read as content lost (Term content lost).
    verify record step 2.7: [Verify Record] MUST NOT run step 3 for an event whose data IS unreadable.
    ```
 3. **Attestation.**
@@ -1025,16 +916,13 @@ Steps:
    Action wiring 16: [Record Destruction] step 2 MUST call DeletionRecord.record_destruction with the event id as the destroyed id and the retention id as the authority reference.
    Action wiring 17: [Record Destruction] step 2 MUST pass event-log as the destroyed pattern, retention-purge as the authority kind and reconciliation operator as the actor reference.
    Action wiring 18: [Record Destruction] step 2 MUST pass the event's attestation id, read from the event's payload, as the one key value, under the key word attestation id (Composition state 10).
-   Action wiring 19: IF the event's action reference EQUALS audit.compensation OR the event's action reference EQUALS audit.reconciliation THEN [Record Destruction] step 2 MUST record the reserved-reference facts in the deletion record's transaction.
    Action wiring 20: IF no destruction record EXISTS for the event AND the event's data IS unreadable THEN [Record Destruction] step 2 MUST land destruction-failure(step-2) AND MUST NOT call DeletionRecord.record_destruction.
    Action wiring 21: IF DeletionRecord.record_destruction answers recorded THEN [Record Destruction] MUST land ok.
    Action wiring 22: IF DeletionRecord.record_destruction answers duplicate THEN [Record Destruction] step 2 MUST adopt the deletion record as landed.
    Action wiring 23: A step-2 failure MUST land destruction-failure(step-2).
    Action wiring 24: IF a call or a read [Record Destruction] issues at step 2 answers no answer THEN [Record Destruction] MUST land destruction-failure(step-2) AND MUST issue no further write.
    ```
-   Term step-2 failure: DeletionRecord.record_destruction answering invalid-request, storage-failure or state-unavailable, a write of the reserved-reference facts refused, or a read [Record Destruction] issues at step 2 failing or answering invalid-query (Capability requirement 3a).
-
-   Term reserved-reference facts: for an `audit.compensation` or `audit.reconciliation` event, the event id with the action reference, the payload's subject-kind discriminator, the id the subject names and the payload's disposition where the payload carries one, which the composition records beside the event's deletion record, since a deletion record carries nothing of the destroyed record's payload (Deletion Record Invariant 3.1); extraction-pending against Owed Record.
+   Term step-2 failure: DeletionRecord.record_destruction answering invalid-request, storage-failure or state-unavailable, or a read [Record Destruction] issues at step 2 failing or answering invalid-query (Capability requirement 3a).
 
 ### Wiring decision
 
@@ -1072,158 +960,53 @@ Term re-sealing: a deployment's requirement to write a second seal over a range 
 
 ### Reconciliation
 
-The scan is this composition's reconciliation leg: each finding closes within the compensation window (Reconciliation 4) and the scan writes the compensating records, so something awaits its output.
-
-#### The reconciliation scan — three halves
-
-The composition's three liveness arms fail in three structurally different ways — a cascade that stopped partway, an attestation nothing points at, and an event nothing bounds — and each needs its own detector, predicate and compensating write. A scan that ran only the first two would carry the third state forever, because no other surface looks for it. The first half, the detector of a cascade that stopped partway, is [Defensible Retention](./defensible-retention.md)'s, which owns the cascade (Defensible Retention First half 1 through 13) and runs it as the scan's leg; the second and third halves are below, and the closure arithmetic of this pattern prices all three.
+The scan is gone (the dissolution plan's step 5, on Scott's answer to its Question 3). What a refused [Record Action] leaves is owed, recorded in the refusal's own transaction (record action step 7.18, 7.19): an attestation whose append was refused owes its event, under the owing pattern `audit-trail.event`, and an event whose placement was refused owes its retention, under `audit-trail.retention`. [Sweep](../atoms/sweep.idd) closes an overdue owed record as it closes an intent (Sweep Term owed intent): from its due-by instant to its horizon edge, under the act's critical section, by the act probe the composition binds for the owing pattern, writing only what it reads back and escalating what it cannot settle. The composition settles each owed record from the run's answer, discharging it on an outcome and flagging it for a person on an escalation. The compensating placement is the composition's compensating leg, an invocation of [Durable Intent](../atoms/durable-intent.idd) whose intent lands before the placement. What a run sees is recorded in [Condition Register](../atoms/condition-register.idd): an owed record past its horizon, and content lost without record, as sightings, once per subject; a dependency outage as a standing condition, one span per outage. The re-drive of a cascade that stopped partway is [Defensible Retention](./defensible-retention.md)'s, on the same owed records and the same sweep (Defensible Retention Re-drive 1 through 11).
 
 ```
-Reconciliation 1: The reconciliation scan MUST run a first half over purged retentions, a second half over the attestation records, and a third half over the audit log.
-Reconciliation 1a: A leg MUST NOT wait for another leg's closure BEFORE the leg starts, within a half or across halves, the probe of Invariant 1.10 excepted.
-Reconciliation 1b: A leg MUST NOT wait on the probe of Invariant 1.10 BEFORE taking the leg's critical section.
-Reconciliation 1c: A half's enumeration MUST NOT wait for another half's enumeration.
-Reconciliation 2: The scan MUST surface EVERY unreconciled finding as a compliance alert.
-Reconciliation 3: The scan MUST NOT carry an unreconciled finding silently.
-Reconciliation 4: The scan MUST close EVERY finding WITHIN compensation window of the finding's creation.
-NOTE: watch satisfaction — what a run that misses WITHIN is (Reconciliation 4) is decided by Composition-level invariant 1 for an outage and by Check 2 otherwise; the language says nothing.
-Reconciliation 5: The scan MUST read now once per run at the scan's own seam.
-Reconciliation 5b: The scan MUST NOT start a run's enumeration BEFORE taking that run's reading of Reconciliation 5.
-Reconciliation 5a: A leg MUST read now at the leg's take, solely to size the leg's lease under Per-act critical section 13a.
-Reconciliation 6: The scan MUST NOT write BEFORE taking the per-act critical section for the act.
-Reconciliation 7: EVERY half MUST decide a write by the half's own predicate, read under the critical section.
+Reconciliation 8: The composition MUST hand EVERY run of the sweep the owed records of the owing patterns audit-trail.event and audit-trail.retention whose status EQUALS open, read through `OwedRecord.list_owed` at the run's start.
+Reconciliation 9: The act probe the composition binds for the kind audit-trail.event MUST answer not-committed.
+Reconciliation 10: IF a retention stands over the event the owed record's cause id names THEN the act probe the composition binds for the kind audit-trail.retention MUST answer committed with the retention id as outcome data (Composition state 9).
+Reconciliation 11: IF no retention stands over the event AND content readable EQUALS yes for the event's data THEN the act probe the composition binds for the kind audit-trail.retention MUST answer not-committed.
+Reconciliation 12: IF no retention stands over the event AND content readable EQUALS no for the event's data AND no destruction record names the event THEN the act probe the composition binds for the kind audit-trail.retention MUST answer `undecidable` with no candidates.
+Reconciliation 13: IF the owed settlement the run answers for an owed record is an outcome THEN the composition MUST discharge the owed record with the retention id the outcome data carries.
+Reconciliation 14: IF the owed settlement the run answers for an owed record is an escalated THEN the composition MUST flag the owed record under reconciliation operator.
+Reconciliation 15: The composition MUST record a sighting of the condition beyond horizon for EVERY owed record the run answers among the late owed intents, the owed id as the subject.
+Reconciliation 16: IF the act probe answers `undecidable` under Reconciliation 12 THEN the composition MUST record a sighting of the condition content lost, the event id as the subject.
+Reconciliation 17: The deployment MUST report EVERY dependency outage as a standing condition of dependency outage scoped by the dependency, on EVERY run that sees the outage.
+Reconciliation 18: The composition MUST run the compensating leg once per run of the sweep, on that run's now (Execution Contract Scheduled leg 2).
+Reconciliation 19: The compensating leg MUST run an invocation of Durable Intent for EVERY owed record of audit-trail.retention whose status IS IN open, flagged, the owed id as the act key.
+Reconciliation 20: The compensating leg MUST NOT place BEFORE re-reading the event's retention under the invocation's critical section (Composition state 9).
+Reconciliation 21: IF no retention stands over the event at the re-read THEN the compensating leg MUST place the retention under the policy resolved from the event's payload by the resolution [Record Action] step 4 uses.
+Reconciliation 22: IF a retention stands over the event at the re-read THEN the compensating leg MUST NOT place.
+Reconciliation 23: The compensating leg MUST discharge the owed record with the retention id that stands over the event, in the transaction of the placement or of the re-read that found the retention (Owed Record Composition note 2).
+Reconciliation 24: IF the placement is refused OR answers no answer THEN the compensating leg MUST leave the owed record as found for the next run.
+Reconciliation 25: The deployment MUST alert on invalid-policy and policy-not-found from the compensating leg's placement as a deployment fault.
+Reconciliation 26: The deployment MUST bind audit-trail.event and audit-trail.retention as kinds of the sweep's bindings table, each with reconciliation operator as the service identity.
+Reconciliation 27: The compensating leg MUST NOT place BEFORE the invocation's intent has landed.
+Reconciliation 28: The deployment MUST report a dependency outage clear on the first run whose calls to the dependency all answered.
 ```
 
-Term leg: one scan half's handling of one act, from its examination to its closure.
+Term owed settlement: of one owed record, the owed closing the run answers as standing for it, an outcome or an escalated (Sweep Term owed settlements).
 
-Term record edge: `(record_action_completion_bound + clock_offset_allowance)`.
+Term compensating leg: the composition's reconciliation leg, paired with the sweep's runs, that places the retention an owed record of `audit-trail.retention` owes.
 
-Term lower edge: the point from which a half examines an act.
+Term conditions: the conditions the composition declares to Condition Register (Condition Register Composition note 1) — beyond horizon and content lost, each a sighting; dependency outage, a standing condition.
 
-Term upper edge: the point past which a half examines no act.
+Term content lost: an event whose data IS unreadable and that no destruction record names — content lost without record, a fact about one event that no run ends: a sighting, never an outage (Reconciliation 16), escalated by the sweep to a person where an owed record names the event (Reconciliation 12; Sweep reconcile step 3.8), and answered no answer by a read that meets it (read record step 4.4h, 4.7, 5.3; verify record step 2.6). Restoring the content is the deployment's.
 
-Term horizon: the lesser of the retention periods retention policy gives an `audit.compensation` event and an `audit.reconciliation` event.
-
-Term attestation age: `(now - attested_at)`.
-
-Term event age: `(now - recorded_at)`.
-
-The second half's lower edge, and the third half's for an unretained event, is the commit of the [Record Action] that wrote the record, not an age: its writes commit together (Execution Contract Database 1), so no leg reads a record action still in flight, and an attestation with no event, or an event with no retention, is the evidence a refused call left (record action step 7.11).
-
-*Second half — the orphan-attestation predicate.*
-
-```
-Second half 1: The second half MUST build the binding set.
-Second half 1a: The second half MUST NOT start the full enumeration BEFORE enumerating the attestation records.
-Second half 2: The second half MUST treat an attestation absent from the binding set as an orphan.
-Second half 4: IF attestation age EXCEEDS horizon AND the orphan's attestation id IS NOT IN compensated attestations AND the orphan's attestation id IS NOT IN reported beyond horizon THEN the second half MUST report the orphan as beyond the horizon.
-Second half 5: IF attestation age EXCEEDS horizon THEN the second half MUST NOT write a compensation.
-Second half 6: A beyond-horizon report MUST carry subject set to attestation, the attestation id and disposition set to beyond-horizon, as an audit.reconciliation record.
-Second half 7: The second half MUST NOT report BEFORE reading reported beyond horizon under the critical section.
-Second half 8: The second half MUST NOT report an orphan whose attestation id is a member of reported beyond horizon.
-Second half 9: The second half MUST NOT write a compensation BEFORE reading compensated attestations under the critical section keyed by the orphan's attestation id.
-Second half 10: The second half MUST NOT write a compensation for a reconciled orphan.
-Second half 11: The second half MUST hold the critical section through the compensating write.
-Second half 12: A writer other than the scan MUST NOT write an orphan's compensation.
-Second half 13: IF attestation age DOES NOT EXCEED horizon THEN the second half MUST write EXACTLY ONE compensation per orphan, a duplicate of Durability 5 excepted.
-Second half 14: The second half MUST take, for EVERY event the full enumeration returns whose data IS NOT unreadable, the payload's attestation id, whatever the event's retention state.
-Second half 15: The second half MUST read the destruction records ONLY AFTER the full enumeration.
-Second half 17: The second half MUST serve the marker reads of Second half 4 and Second half 9 and the narrated read of Compensation 10 from ONE enumeration read under the critical section, together with the destruction records read after the enumeration.
-Second half 18: IF the full enumeration returns an event whose data is unreadable AND no destruction record names the event THEN the second half MUST write no compensation in the run AND MUST surface a compliance alert.
-```
-
-Term binding set: the union of the payload's attestation id of every event the full enumeration returns whose data IS NOT unreadable, whatever the event's retention state, and the attestation id values in destruction records.
-
-Term orphan: an attestation in the database whose attestation id is in neither enumeration of the binding set.
-
-*Third half — the unretained-event predicate.*
-
-```
-Third half 1: The third half MUST enumerate the audit log by the full enumeration.
-Third half 2: The third half MUST test EVERY returned event against the event's retention, read per Composition state 9.
-Third half 5: The third half MUST take the critical section keyed by the event's payload attestation id for a true miss.
-Third half 6: The third half MUST NOT place BEFORE re-reading the event's retention under the critical section (Composition state 9).
-Third half 7: The third half MUST hold the critical section through the placement.
-Third half 8: The third half MUST NOT place BEFORE the audit.reconciliation intent has landed.
-Third half 9: The third half MUST NOT write the audit.compensation record BEFORE the placement has landed.
-Third half 10: The audit.compensation record MUST carry subject set to event and the event id.
-Third half 11: The scan MUST NOT retry within a run a reconciliation-path [Record Action] refused with recording-failure.
-Third half 12: The third half MUST treat an owed narration as a repair to record.
-Third half 13: The next run MUST NOT record an owed compensation BEFORE confirming under the critical section that the retention exists.
-Third half 14: The third half MUST NOT treat an intent past the horizon as a finding.
-Third half 15: The third half MUST place the retention under the policy resolved from the event's payload by the resolution [Record Action] step 4 uses.
-Third half 16: IF the placement is refused OR answers state-unavailable THEN the third half MUST NOT retry within the run.
-NOTE: watch the constituent's failed read (Third half 16).
-Third half 17: The deployment MUST alert on invalid-policy and policy-not-found from the third half's placement as a deployment fault.
-```
-
-Term true miss: an event over which Composition state 9 finds no retention.
-
-Term unretained event: an event in the audit log over which no retention record stands — the third half's finding, found as a true miss.
-
-Term owed narration: an `audit.reconciliation` intent whose subject is set to event, carrying no disposition, older than record edge, inside the horizon, whose subject has no matching `audit.compensation` record — both read composition-side out of the full enumeration filtered on the two reserved references.
-
-The compensating placement takes no policy of its own: the event is in the log with the action reference, actor reference and data a selector reads, so the third half resolves the policy exactly as step 4 would have (Third half 15, Primitive policy 17), and a knob that is a policy reference gives the same one. Retention Window starts the clock at placement, so an event the scan places late is retained for the retention period from the placement, over-retained by the scan's delay, which the compensation window bounds (Retention Window State 4).
-
-*Where the compensation lands — the composition is its own event log.*
-
-```
-Compensation 1: The scan's second half and third half MUST record EVERY finding as an audit.reconciliation event through [Record Action].
-Compensation 2: The scan MUST record one audit.reconciliation record per finding, the beyond-horizon report of Second half 6 excepted (Compensation 11).
-Compensation 3: The scan MUST NOT write a compensating act BEFORE the finding's audit.reconciliation record has landed.
-Compensation 4: The scan MUST record EVERY compensating write as an audit.compensation event through [Record Action].
-Compensation 5: The scan MUST supply actor reference set to reconciliation operator and credential set to reconciliation operator credential at EVERY reconciliation-path [Record Action].
-Compensation 6: The composition MUST NOT grow composition records for the reconciliation history.
-Compensation 7: The composition MUST NOT add an action for the reconciliation path.
-Compensation 8: The composition MUST place a reconciliation-path event under retention policy like any other event.
-Compensation 9: A finding's audit.reconciliation record MUST carry subject and the id the subject names.
-Compensation 10: The scan MUST NOT record a finding's audit.reconciliation record BEFORE reading narrated under the critical section.
-Compensation 10a: The narrated read MUST take the subject and the id from EVERY destruction record whose action reference EQUALS audit.reconciliation, a purged intent standing as narrated as a live one.
-Compensation 11: IF the finding is narrated THEN the scan MUST NOT record a second audit.reconciliation record for the finding, the beyond-horizon report of Second half 6 over an orphan whose only record is the orphan's intent excepted.
-Compensation 13: The scan MUST NOT retry within a run a reconciliation-path [Record Action] refused with invalid-request(step-3) or invalid-request(step-4).
-Compensation 14: The deployment MUST alert on an invalid-request refusal of a reconciliation-path [Record Action] as a deployment fault.
-Compensation 15: The scan MUST retry on the next run the write of a finding whose reconciliation-path [Record Action] was refused with invalid-request or recording-failure, AND MUST NOT record again a write that has landed (Compensation 10, Compensation 11, Second half 9, Second half 10).
-Compensation 16: The deployment MUST alert on a reconciliation-path recording-failure standing across two runs.
-Compensation 17: IF a reconciliation-path [Record Action] is refused with invalid-credential THEN the scan MUST alert as a deployment fault AND MUST NOT retry within the run.
-Compensation 18: The scan MUST treat a reconciliation-path [Record Action] that answers state-unavailable as refused with recording-failure.
-NOTE: watch the constituent's failed read (Compensation 18).
-```
-
-Term intent: a finding's `audit.reconciliation` record, which the scan lands before the act it announces (Compensation 3).
-
-Term narrated: a finding whose subject and id an `audit.reconciliation` record names, the record live in the log or purged and named by its destruction record (Action wiring 19), read composition-side out of the full enumeration filtered on the reserved reference and, after it, out of the destruction records.
+The compensating placement takes no policy of its own: the event is in the log with the action reference, actor reference and data a selector reads, so the leg resolves the policy exactly as step 4 would have (Reconciliation 21, Primitive policy 17), and a knob that is a policy reference gives the same one. Retention Window starts the clock at placement, so an event the leg places late is retained for the retention period from the placement, over-retained by the delay (Retention Window State 4).
 
 ### Instance start
 
 ```
-Instance start 6: IF reconciliation cadence EQUALS blank AND time arm EQUALS blank THEN the instance MUST NOT start.
 Instance start 12: IF purge completion bound EQUALS blank THEN the instance MUST NOT start.
 Instance start 15: IF no per-act critical section EXISTS THEN the instance MUST NOT start.
-Instance start 16: The instance MAY start ONLY IF compensation window EXCEEDS closure sum.
-Instance start 17: The instance MUST read EVERY term of closure sum at start.
-Instance start 18: The instance MAY start ONLY IF compensation closure latency EXCEEDS closure spend.
-Instance start 19: The instance MAY start ONLY IF compensation closure latency EXCEEDS re-drive spend.
-Instance start 21: The instance MUST resolve horizon at start from retention policy for an audit.compensation event AND for an audit.reconciliation event by action reference and actor reference alone (retention policy 6), and take the lesser of the two retention periods the deployment supplies (Capability requirement 11).
-Instance start 22: The instance MAY start ONLY IF horizon EXCEEDS compensation window.
 Instance start 23: The instance MAY start ONLY IF purge completion bound EXCEEDS twice seal completion bound.
 Instance start 25: The instance MAY start ONLY IF EVERY completion bound EXCEEDS twice call pause bound (Lease Sizing 9).
 Instance start 27: IF no sealing lock EXISTS THEN the instance MUST NOT start.
-Instance start 28: The instance MUST run one enumeration of the audit log followed by one read of the destruction records, one of the attestation records and one of the retention records at start.
-Instance start 33: A change to a setting MUST NOT take effect on a running instance BEFORE EVERY Instance start rule reading the setting, directly and through the terms resolved from the setting, has passed against the change.
-Instance start 34: IF reachability bound EQUALS blank THEN the instance MUST NOT start.
 ```
 
-Term closure sum: `((max((2 * record_action_completion_bound), purge_completion_bound) + (2 * clock_offset_allowance)) + (2 * (reconciliation_cadence + compensation_closure_latency)))`, plus `(purge_completion_bound + reconciliation_cadence)` WHERE Legal Hold EQUALS composed — one hold placement that holds an open entry's critical section when a first-half leg comes for it, placed or not: its lease (Defensible Retention Capability requirement 69c) and the run it displaces (Per-act critical section 5), the one displacement Defensible Retention Capability requirement 69i admits within compensation window of a finding's creation.
-
 Term completion bound: record action completion bound, purge completion bound and seal completion bound.
-
-Term closure floor: `((4 * record_action_completion_bound) + (8 * call_pause_bound))`, plus `(6 * seal_completion_bound)` WHERE seal cadence EQUALS per-event, each of the three [Record Action] calls on the closure — the probe's and the two nested — sealing at step 6 before it returns (record action step 6.1), a seal priced at twice its bound as Instance start 23 prices it — the whole closure of the second and third halves is the probe's wait of Invariant 1.10, the intent, the placement under its live test and the compensation, each call carrying its pause.
-
-Term closure spend: `((closure_floor + call_pause_bound) + (4 * measured_enumeration))` — what one closure of the second or third half spends of compensation closure latency: the call pause of the take (Per-act critical section 13a), up to two measured enumerations before the take — the second half's binding set and attestation records, the third half's audit-log pass and the read of the event's retention that makes a miss a true miss (Third half 2) — and the work bound's own, up to two under the lease.
-
-Term re-drive spend: `((purge_completion_bound + call_pause_bound) + measured_enumeration)` — what one re-drive of Defensible Retention's first half spends of compensation closure latency: the retention-record enumeration before the take (Defensible Retention First half 1), the call pause of the take, and the cascade.
-
-Term measured enumeration: the longest of one enumeration of the audit log followed by one read of the destruction records (Second half 15), one enumeration of the attestation records and one of the retention records, each run once at start (Instance start 28).
 
 ---
 
@@ -1231,22 +1014,13 @@ Term measured enumeration: the longest of one enumeration of the audit log follo
 
 These invariants emerge from the composition; none belongs to a single constituent atom. Each carries a *Rests on:* line naming the wiring that establishes it and the constituent invariants it stands on. Per the section titled Structural-relation invariant templates in [`spec-format.md`](../../how/spec-format.md), the composition's three structural relations are: event ↔ attestation, one-to-one, mandatory on both sides at quiescence (Invariant 1, in the orphan-freedom template's safety-plus-liveness form); event ↔ retention, one-to-one, mandatory on both sides at quiescence, the retention governing the event's attestation jointly (Invariant 2); seal → events, one-to-many, optional on the event side while the event is in the unsealed tail and mandatory once sequence number ≤ sealed through (Invariant 3) — a composed Seal Lifecycle *(forthcoming)* would make it many-to-one and own the *which seal is current* bookkeeping that reading requires. The inverse directions are read from the constituents' own records (Composition state 8 through 12).
 
-```
-Composition-level invariant 1: WHEN dependency outage EXISTS:
-    Composition-level invariant 1a: The liveness arms of Invariants 1, 2 and 8 MUST suspend for the outage.
-    Composition-level invariant 1b: EVERY outstanding finding MUST stay surfaced through the outage.
-    Composition-level invariant 1c: A finding's compensation window MUST run to the later of the window's own end and closure sum counted from the latest end among the dependency outages whose start PRECEDES the window's end as the window then stood, AND MUST NOT carry the window's end past the later of the window's own end and the horizon counted from the finding's creation (Second half 4, Second half 5).
-    Composition-level invariant 1d: The deployment MUST record the start instant and the end instant of every dependency outage in the outage record, AND the rule by which the deployment joins intermittent failures into one outage.
-    Composition-level invariant 1f: The deployment MUST NOT record as one dependency outage two failures of a dependency between which a run's calls to that dependency all answered.
-```
-
-Term dependency outage: a dependency whose calls answer no answer, state-unavailable or storage-failure over an interval longer than the failing call's own bound (Term no answer) — a constituent's records, the actor registry, the policy registry, the Legal Hold records, the erasure mechanism or the lease host. A standing unreadable payload no destruction record names (Second half 18) reads as an outage of Event Log, from the first run that met it to the first run that does not; the deployment owns clearing it by restoring the destruction record or, for an event no cascade reached, the content's readability.
+Term dependency outage: a dependency whose calls answer no answer, state-unavailable or storage-failure over an interval longer than the failing call's own bound (Term no answer) — a constituent's records, the actor registry, the policy registry, the Legal Hold records, the erasure mechanism or the lease host — recorded as a standing condition, one span per outage (Reconciliation 17). An unreadable payload no destruction record names is no outage: it is content lost (Term content lost).
 
 Term compliance alert: a finding surfaced on the deployment's alerting surface, never silently carried.
 
-Term quiescence: for an act, no [Record Action] in flight for it, its compensation window, run on under Composition-level invariant 1c and restarted under Defensible Retention Invariant 12.1, elapsed, the act not a suspended entry of Defensible Retention's first half, and constituent records reachable or reachability bound run out since that window's end — the act then quiescent with its outcome unknown where the records stay unreachable.
+Term quiescence: for an act, no [Record Action] in flight for it and no owed record of it open: the owed record a refusal of the act left, and for a cascade the one its step 1 left, discharged, or flagged by the sweep for a person (Reconciliation 14; Sweep Invariant 4.2).
 
-An act whose constituents' records stay unreachable is quiescent once reachability bound has run, so the invariants that hold at quiescence and the checks that read it bind over it, Defensible Retention's checks of a quiescent cascade among them (Defensible Retention Check 8.1, 8.13, 8.14): an auditor who cannot read the records such a check names has not cleared the check, so the failed-verification(purged) backing of a purged event whose records stay unreachable is owned by those checks.
+An act whose records stay out of reach keeps its owed record open, since the sweep closes nothing during the outage (Sweep Invariant 4.3), and the outage stands recorded as a standing condition until a run sees the dependency answer (Reconciliation 17).
 
 Term recorded through [Record Action]: the quantifier of Invariants 1, 2 and 8 — this composition declares exactly one way in, and an event written around it is not one these invariants cover (Non-goal 2).
 
@@ -1263,21 +1037,16 @@ Term recorded through [Record Action]: the quantifier of Invariants 1, 2 and 8 �
       Invariant 1.7a: The attestation the pair names MUST exist with readable surviving fields.
       Invariant 1.7b: An auditor MUST evaluate Invariant 1.5a against the attestation records' surviving fields alone.
       Invariant 1.7c: An auditor MUST NOT read the who, the what and the when from the destruction record.
-  Invariant 1.8: A new orphan a compensating write leaves MUST count as a new finding with the new orphan's own attestation instant.
-  Invariant 1.10: A run MUST issue the run's first reconciliation-path [Record Action] alone.
-  Invariant 1.11: A run MUST NOT start a further reconciliation-path [Record Action] BEFORE the first has returned.
-  Invariant 1.12: IF a refusal of a reconciliation-path [Record Action] of the run left committed state, an attested orphan or an unretained event, THEN the run MUST NOT start a further reconciliation-path [Record Action].
   ```
-  *Rests on:* [Record Action] steps 2, 3 and 5; the liveness arm on [Record Action] itself — the compensating record is written through it under `audit.compensation` and the finding under `audit.reconciliation` (Compensation 1 through 5), with the observable closure on compensated attestations pre-checked under the per-attestation id critical section (Second half 9, Concurrency 9); Actor Identity Invariants 1 (attestation immutability), 2 (action binding), 3 (actor binding) and 9 (attestation durability — why the closure needs a marker at all, since the orphan it forecloses deleting is permanent); Event Log Invariants 1 (append-only) and 2 (event immutability).
+  *Rests on:* [Record Action] steps 2, 3 and 5; the liveness arm on the owed record a step-3 refusal records with its orphan (record action step 7.18), which the sweep closes once overdue and the composition flags for a person (Reconciliation 8, 9, 14; Sweep Invariant 4.2); Actor Identity Invariants 1 (attestation immutability), 2 (action binding), 3 (actor binding) and 9 (attestation durability — why the orphan, and its owed record with it, stays for good); Event Log Invariants 1 (append-only) and 2 (event immutability).
 
 - **Invariant 2 — Retention coverage (safety + liveness at quiescence).**
   ```
   Invariant 2.1: A successful [Record Action] MUST NOT return an event id with no retention record.
-  Invariant 2.3: The reconciliation path MAY place a retention ONLY IF true miss EXISTS for the event id.
   Invariant 2.4: WHEN quiescence EXISTS:
       Invariant 2.4a: For EVERY event id recorded through [Record Action] by a record action that is quiescent, EXACTLY ONE recorded retention of either retention state MUST carry the event id as the retention's record reference.
   ```
-  *Rests on:* [Record Action] steps 3 and 4; the liveness arm on [Record Action] itself (Compensation 1 through 5); the composition's own retention pre-check under the per-act critical section (Third half 2, Third half 5 through 7; Composition state 9), which supplies the idempotence Retention Window's place_under_retention nowhere declares; the third half as the arm's detector (Third half 1); Defensible Retention's purge event step 0½ as the arm that keeps the cascade out of the window (Defensible Retention purge event step 0½.2); Retention Window Invariants 1 (membership exclusivity), 5 (record reference and policy reference immutability), place_under_retention's fresh retention id per call (which makes the pre-check necessary) and 10 (retention record durability); Event Log Invariant 1.
+  *Rests on:* [Record Action] steps 3 and 4; the liveness arm on the owed record a step-4 refusal records (record action step 7.19), which the compensating leg discharges by its placement (Reconciliation 18 through 23); the leg's own retention re-read under the invocation's critical section (Reconciliation 20, 22; Composition state 9), which supplies the idempotence Retention Window's place_under_retention nowhere declares; the sweep as the arm's detector (Reconciliation 8, 10, 11); Defensible Retention's purge event step 0½ as the arm that keeps the cascade out of the window (Defensible Retention purge event step 0½.2); Retention Window Invariants 1 (membership exclusivity), 5 (record reference and policy reference immutability), place_under_retention's fresh retention id per call (which makes the pre-check necessary) and 10 (retention record durability); Event Log Invariant 1.
 
 - **Invariant 3 — Integrity coverage (modulo unsealed tail).**
   ```
@@ -1320,7 +1089,7 @@ Term recorded through [Record Action]: the quantifier of Invariants 1, 2 and 8 �
 - **Invariant 8 — Honest representation of destruction (at quiescence).**
   ```
   Invariant 8.1: WHEN quiescence EXISTS:
-      Invariant 8.1a: EVERY event the composition recorded whose record action is quiescent, and whose cascade, where one EXISTS, is quiescent or a suspended entry of Defensible Retention's first half, MUST stand in EXACTLY ONE OF retained, lawfully destroyed, held.
+      Invariant 8.1a: EVERY event the composition recorded whose record action is quiescent, and whose cascade, where one EXISTS, is quiescent, MUST stand in EXACTLY ONE OF retained, lawfully destroyed, held.
   Invariant 8.2: A retained event MUST carry a retention record in retained.
   Invariant 8.2a: A held event MUST carry a retention record in purged and a hold.
   Invariant 8.2b: [Read Record] and [Verify Record] MUST answer a held event as a purged event.
@@ -1329,7 +1098,7 @@ Term recorded through [Record Action]: the quantifier of Invariants 1, 2 and 8 �
   ```
   Term event standing: retained | lawfully destroyed | held — held is a purged retention whose cascade a hold has left open; its content is readable unless a delegation destroyed it and the outcome was not recorded (Defensible Retention, Term cascade-failure(step-3)).
 
-  *Rests on:* [Record Destruction] steps 1 and 2, Defensible Retention's purge event steps 0 and 4 and [Verify Record] steps 1–2; [Read Record] step 5 and [Verify Record] step 2 for the compensation-window reading (read record step 5.1, verify record step 2.3); the liveness arm — that the compensation-window state is bounded and closes — on [Record Action], through which the scan records its findings and the compensating placement (Compensation 1 through 5), and, for a cascade, on the erasure mechanism reporting destroyed inside the compensation window (Defensible Retention erasure mechanism 10); Retention Window Invariants 1 (membership exclusivity), 3 (terminal absorption) and 10 (retention record durability); Tamper Evidence Invariant 1; Invariant 2 above for the window it is conditioned on and Invariant 4 and Defensible Retention Invariant 11 for the coordination that produces the surviving records.
+  *Rests on:* [Record Destruction] steps 1 and 2, Defensible Retention's purge event steps 0 and 4 and [Verify Record] steps 1–2; [Read Record] step 5 and [Verify Record] step 2 for the compensation-window reading (read record step 5.1, verify record step 2.3); the liveness arm — that the compensation-window state is bounded and closes — on the owed records and the sweep (Reconciliation 8 through 23), and, for a cascade, on the erasure mechanism reporting destroyed inside the sweep's closure window (Defensible Retention erasure mechanism 10); Retention Window Invariants 1 (membership exclusivity), 3 (terminal absorption) and 10 (retention record durability); Tamper Evidence Invariant 1; Invariant 2 above for the window it is conditioned on and Invariant 4 and Defensible Retention Invariant 11 for the coordination that produces the surviving records.
 
 Attribution coverage and retention coverage together give the complete-record property; integrity coverage modulo unsealed tail names the cadence trade-off honestly; the destruction record, and Defensible Retention's cascade coordination on purge, prevent dangling state across the four constituents' records without pretending to a destruction surface two constituents forbid; honest representation of destruction is what distinguishes a *complete* audit trail from a *suspicious* one.
 
@@ -1339,7 +1108,7 @@ Attribution coverage and retention coverage together give the complete-record pr
 
 ### Walkthrough
 
-A regulated bank deploys the composition as the canonical audit trail for its core ledger: `retention_policy = sox_7_year` (SOX, the Sarbanes-Oxley Act: seven years, then a max purge delay of 60 days); `seal_cadence = every 1000 events or 60 seconds, whichever first`; `slice_cap = 5000 events`; `seal_mechanism = SHA-256 hash chain, newest link anchored synchronously at seal time to an RFC 3161 TSA`, linked across seals (SHA-256: Secure Hash Algorithm, 256-bit — a standard cryptographic hash function); `compensation_window = 24 hours`; `record_action_completion_bound = 30 seconds`; `purge_completion_bound = 5 minutes`; `seal_completion_bound = 2 minutes`; `compensation_closure_latency = 6 minutes` (a run's enumeration included; the start-time measurement came to 40 seconds); `call_pause_bound = 2 seconds`; `clock_offset_allowance = 2 seconds`; `reconciliation_cadence = 60 seconds` (the derived default — the time arm of its interval cadence; the thousand-event arm is not a duration); `payload_cap = 64 KB`, matching the wired Event Log instance. Instance start 16 holds with room to spare: closure sum is max(2 * 30 seconds, 5 minutes) + 2 * 2 seconds + 2 * (60 seconds + 6 minutes), 19 minutes 4 seconds, against 24 hours; Instance start 18 and 19 hold because 6 minutes exceeds both closure spend, 298 seconds (4 * 30 seconds plus 8 * 2 seconds, the 2-second call pause bound and four times the 40-second measured enumeration — two before the take, two under the lease) and re-drive spend, 342 seconds (5 minutes, the call pause bound and one measured enumeration), and Instance start 25 holds because 4 seconds is below every completion bound.
+A regulated bank deploys the composition as the canonical audit trail for its core ledger: `retention_policy = sox_7_year` (SOX, the Sarbanes-Oxley Act: seven years, then a max purge delay of 60 days); `seal_cadence = every 1000 events or 60 seconds, whichever first`; `slice_cap = 5000 events`; `seal_mechanism = SHA-256 hash chain, newest link anchored synchronously at seal time to an RFC 3161 TSA`, linked across seals (SHA-256: Secure Hash Algorithm, 256-bit — a standard cryptographic hash function); `record_action_completion_bound = 30 seconds`; `purge_completion_bound = 5 minutes`; `seal_completion_bound = 2 minutes`; `call_pause_bound = 2 seconds`; `payload_cap = 64 KB`, matching the wired Event Log instance; the sweep at its defaults, a 5-minute cadence and a one-hour closure window, under `reconciliation_operator = svc_audit_ops`. Instance start 25 holds because 4 seconds is below every completion bound.
 
 1. **A wire-transfer authorization arrives.** `record_action(wire_w91, supervisor_s12, supervisor_credential, {amount: 50000, counterparty: ...})`. Actor Identity → `attestation_a44`; Event Log → `event_e9301`; Retention Window → `retention_r9301` with `retention_until = 2033-05-10`; the event lands in the unsealed tail. Returns `event_e9301`.
 2. **The cadence fires.** The thousand-event arm trips first: [Seal Now] runs over the slice `[8302 .. 9301]`, whose last member is `e9301`. The chain's newest link is anchored to the TSA synchronously, within the seal call — which is what entitles the record to carry anchoring instant at all; batched anchoring after the fact is a separate External Anchoring pattern — and `evidence_s127` is recorded with `anchored_at = 2026-05-10T14:33:00Z`. The seal's record set reference names `[8302 .. 9301]`, its coverage; sealed through, read from the seal records, is now 9301.
@@ -1354,8 +1123,8 @@ A regulated bank deploys the composition as the canonical audit trail for its co
 1. Step 1 passes: both references are far inside the 1 KB cap and the full constructed payload is about 2 KB against the 64 KB cap. Nothing is recorded yet.
 2. Step 2: `ActorIdentity.attest(...)` → `attestation_a45`.
 3. Step 3: `EventLog.append({...})` — the wired Event Log instance was reconfigured to a 1 KB cap and refuses invalid-payload, payload cap and the instance's cap disagreeing (payload cap 4). `event_e9302` does not exist and never will.
-4. The composition returns `invalid-request(step-3)` carrying `a45`, the refusal keeping `a45` committed as the evidence of the attempt; it writes nothing further and yields. On its next run the scan takes the critical section on `a45`, records an `audit.reconciliation` finding naming it, then a compensating record naming `a45` as unbound — through [Record Action] under `audit.compensation`, attributed to the bank's operator identity, raised as a high-priority compliance finding. The scan found `a45` by the binding-set test — in the attestation records, in no live payload, in no destruction record — and, finding it absent from compensated attestations, wrote the one compensation; the next scan leaves it alone.
-5. The caller does not retry the refusal, which would commit a second attestation; the deployment restores the cap. `a45` remains in the database forever as a surfaced, reconciled orphan — the honest record of what happened rather than a defect to be hidden.
+4. The composition returns `invalid-request(step-3)` carrying `a45`, the refusal keeping `a45` committed as the evidence of the attempt and, in the same transaction, the owed record `ow_a45` under `audit-trail.event`, its cause `a45`, due once the 30-second record action completion bound has run; it writes nothing further and yields. The sweep's next run is handed `ow_a45`, overdue, takes its critical section, and probes: no event will ever carry `a45`, so the probe answers not-committed. The sweep writes its escalation under `svc_audit_ops`, and the composition flags `ow_a45` for a person, raised as a high-priority compliance finding. The next run finds its closing standing and leaves it alone.
+5. The caller does not retry the refusal, which would commit a second attestation; the deployment restores the cap. `a45` remains in the database forever as a surfaced orphan, its owed record flagged — the honest record of what happened rather than a defect to be hidden.
 
 Had data been 80 KB, the rejection would have arrived at step 1 as invalid-request(step-1) with nothing recorded — no attestation to orphan; that is why the size check sits where it does.
 
@@ -1402,19 +1171,8 @@ Check 1.1: An auditor MUST obtain, from one [Read Record] call on any event id, 
 Check 1.2: An auditor MUST confirm that not-known is returned only for an event id no constituent knows.
 Check 1.3: An auditor MUST confirm that an invalid-request refusal of [Record Action] carries the refusal's step and that the step names the state the refusal left.
 Check 2.1: An auditor MUST verify all eight composition-level invariants over the record set.
-Check 2.2: An auditor MUST verify Invariants 1 and 2 at quiescence (Term quiescence), reading the end of the act's compensation window from window span and, where the act's constituents' records stay unreachable, the end of reachability bound's run from that end.
-Check 2.3: An auditor MUST enumerate the log against the attestation records and the retention records.
-Check 2.4: IF attestation age EXCEEDS audit edge THEN an auditor MUST read an unreconciled orphan as a residual finding.
-Check 2.5: IF event age EXCEEDS audit edge THEN an auditor MUST read an unreconciled unretained event as a residual finding.
-Check 2.6: IF audit edge EXCEEDS a finding's age THEN an auditor MUST NOT read the finding as a residual finding.
-Check 2.7: IF attestation age EXCEEDS horizon THEN an auditor MUST read the orphan against the scan's beyond-horizon audit.reconciliation findings.
-Check 2.8: An auditor MUST NOT read a purged compensation of a standing orphan as a violation.
-Check 2.9: An auditor MUST run the retention side of the enumeration as the mirror of the third half: the full enumeration, the per-event read of the event's retention first, and a true miss past the window read as a finding.
-Check 2.10: An auditor MUST build the binding set and take EVERY attestation in neither enumeration as an orphan.
-Check 2.11: An auditor MUST read an orphan in compensated attestations as reconciled and the orphan's audit.compensation event as the proof.
-Check 2.12: An auditor MUST read an orphan not in compensated attestations, past audit edge, as the residual finding.
-Check 2.13: IF compensation window EQUALS blank THEN an instance MUST fail Check 2.
-Check 2.14: An auditor MUST read the attestation id of an event payload in any retention state, and the destruction records after the full enumeration.
+Check 2.15: An auditor MUST read, for EVERY [Record Action] refused with `invalid-request(step-3)` or `invalid-request(step-4)`, the owed record the refusal's transaction recorded (record action step 7.18, 7.19).
+Check 2.16: An auditor MUST read a discharged owed record of the composition as a closed finding whose fulfilment id names the retention, AND a flagged owed record as a finding left to a person (Reconciliation 13, 14).
 Check 3.1: An auditor MUST verify all seven Event Log invariants over the audit log instance.
 Check 3.3: An auditor MUST verify Actor Identity's and Tamper Evidence's Generation-acceptance bars over the respective instances for EVERY event whose retention state DOES NOT EQUAL purged, reading a bar clause that needs a re-presented record set as discharged for a live member of a partly-purged seal (Invariant 5.4), and Retention Window's over the Retention Window instance for EVERY event.
 Check 4.1: An auditor MUST bound the forensic window of any detected tampering by the latest verified seal and the first failed seal, with the seal stamps.
@@ -1425,23 +1183,11 @@ Check 5.10: An auditor MUST confirm the live members of a partly-purged seal ans
 Check 5.11: An auditor MUST read an instance answering verified for a live member of a partly-purged seal as composing Seal Lifecycle, audited against that pattern's bar.
 Check 5.12: An auditor MUST confirm an event with no retention record carries retention status unresolved (compensation window), an event whose data IS unreadable excepted (read record step 5.3).
 Check 6.1: An auditor MUST confirm that verification could not be performed surfaces as unverifiable(reason) and never as failed-verification(reason), for attestation-registry-unavailable, seal-mechanism-verification-unavailable and partially-purged-coverage.
-Check 7.1: An auditor MUST discard compensated attestations and reported beyond horizon, run the rebuild procedures against the constituent records and the destruction records, and reproduce EVERY traversal answer.
-Check 7.3: An auditor MUST confirm EVERY member of compensated attestations came from an event carrying an `audit.*` action reference whose actor reference EQUALS the reconciliation operator that held the role at the event's recording instant (reconciliation operator 3), read from the event's payload where no destruction record names the event and from the attestation the destruction record's pair names where one does.
-Check 7.7: An auditor MUST confirm the scan's binding set agrees with the attestation ids the events' payloads and the destruction records carry (Composition state 10, 11).
-Check 7.8: An auditor MUST NOT expect a rebuild of an extraction-pending fact.
 Check 8.1: An auditor MUST identify the composing patterns active in the deployment and the patterns' configuration.
 Check 8.2: An auditor MUST NOT run Check 1 through 7 BEFORE identifying Reverse Index, Legal Hold, Deletion Record composed for seal disposal, and Seal Lifecycle.
 ```
 
-Term window span: the duration from a finding's creation to the end of the finding's compensation window as Composition-level invariant 1c runs it on and Defensible Retention Invariant 12.1 restarts it, the instants read from the outage record (Composition-level invariant 1d, 1h).
-
-Term audit edge: `(window_span + clock_offset_allowance)`, a suspended entry having none — the auditor's own reading compared to a constituent's stamp only under the allowance.
-
-Term residual finding: an unreconciled finding older than the audit edge, never a suspended entry, which has none — the conformance failure Check 2 reports, and Defensible Retention Check 8.12 for a divergence.
-
 Term seal stamps: sealing instant, and anchoring instant where the mechanism anchors.
-
-Term extraction-pending fact: the reserved-reference facts a destruction record carries.
 
 ### External checks
 
@@ -1452,11 +1198,10 @@ External check 4: An auditor MUST clear from external evidence that the mechanis
 External check 6: An auditor MUST clear from external evidence that the configured retention policy was the correct one for the record class.
 External check 8: An auditor MUST clear from the deployment's own matching logic that record set match judges the presented record set against the reference the seal committed to.
 External check 10: An auditor MUST clear from the deployment's own lock that the sealing lock is a lease held under a fresh holder value, and that the sealing lock is shared by every process serving the instance, is a lease of seal completion bound plus the time resolution (Term need guard, Term seal holder, Per-act critical section 1e).
-External check 11: An auditor MUST clear from the deployment's own lock that the per-act critical section is a lease of compensation closure latency less the run's elapsed time at the take and call pause bound for a scan leg, shared by every process serving the instance, keyed by the act's id namespaced by the act's kind, and held under a holder value minted fresh for each attempt (Per-act critical section 1, 1a, 1b, 1c, 13a, 13d), and that no scan leg's start waits on another leg's closure (Reconciliation 1a); a cascade's section is the lease Defensible Retention's External check 17 clears.
-External check 13: An auditor MUST clear from the outage record that every dependency outage's start instant and end instant is recorded with the rule that joins intermittent failures (Composition-level invariant 1d, 1f), that the instant of each run that landed an entry under-legal-hold and of the hold-free run after that run is recorded (Defensible Retention Invariant 12.2), and that the call pause bound is not exceeded by the worst call the clients make (call pause bound 1).
+External check 11: An auditor MUST clear from the deployment's own lock that the per-act critical section is shared by every process serving the instance, keyed by the act's id namespaced by the act's kind, and held under a holder value minted fresh for each attempt (Per-act critical section 1, 1a, 1b, 1c); a cascade's section is the lease Defensible Retention's External check 17 clears.
+External check 13: An auditor MUST clear from the deployment's own reports that every dependency outage a run saw is reported as a standing condition and reported clear on the first run that saw the dependency answer (Reconciliation 17, 28), and that the call pause bound is not exceeded by the worst call the clients make (call pause bound 1).
 External check 14: An auditor MUST clear from the deployment's own read path that content readable answers no for content the erasure mechanism destroyed and for no other content (Capability requirement 8, Defensible Retention erasure mechanism 6c).
 External check 15: An auditor MUST clear from the deployment's own record which mechanism cut EVERY seal in the seal records (Capability requirement 10a).
-External check 16: An auditor MUST clear from the deployment's own policy source that the two retention periods supplied at start are the durations the wired Retention Window instance applies (Capability requirement 11).
 External check 17: An auditor MUST clear from the deployment's own wiring that EVERY one of the four constituent instances is dedicated to this composition, and that the wired Retention Window instance's purge is the state transition alone (Composes 4a, Capability requirement 9).
 External check 18: An auditor MUST clear from the deployment's own alerting surface that EVERY alert a rule of this composition obliges, a compliance alert and a deployment fault alike, is surfaced there (Capability requirement 12).
 ```
@@ -1486,11 +1231,10 @@ Non-goal 8: The composition MUST NOT rotate a seal onto a new mechanism.
 Non-goal 9: seal mechanism MUST govern seals cut from the time of setting on.
 Non-goal 10: The composition MUST NOT treat a storage tier differently at [Verify Record].
 Non-goal 11: The composition MUST NOT place a retention on, or destroy, an attestation that has no event.
-Non-goal 12: The composition MUST NOT bound the population the composition's scan enumerates; the deployment bounds the population by rotating the audit instance (Non-goal 1) before measured enumeration outgrows Instance start 16, 18 and 19, and a failing re-run of those checks raises the alert of Per-act critical section 13i.
 Non-goal 14: The composition MUST NOT bound the seal records the read of sealed through enumerates; the deployment bounds the seal records by rotating the audit instance (Non-goal 1).
 ```
 
-An orphan attestation, one step 3 never bound to an event, is the one record this composition cannot retire: it has no log entry to cascade through and Composes 9 forbids placing it, so its proof and its action and actor references stay readable for the life of the attestation records, and it stands in the reconciled set rather than in a lifetime. Its retirement joins what Deletion Record *(forthcoming)* owns; until then the lifetime the Summary claims is the lifetime of every event.
+An orphan attestation, one step 3 never bound to an event, is the one record this composition cannot retire: it has no log entry to cascade through and Composes 9 forbids placing it, so its proof and its action and actor references stay readable for the life of the attestation records, and it stands as an owed record the sweep flagged for a person rather than in a lifetime. Its retirement joins what Deletion Record *(forthcoming)* owns; until then the lifetime the Summary claims is the lifetime of every event.
 
 NOTE: the owners — the deployment and an Audit Federation pattern *(forthcoming)* (Non-goal 1); Compromise Disclosure *(forthcoming)* (Non-goal 5); Erasure Coordination *(forthcoming)* (Non-goal 6); Storage Tier *(forthcoming)* (Non-goal 10); a Failed-Attempt Log *(forthcoming)* (Failed attribution 1, Failed attribution 2).
 
@@ -1507,12 +1251,10 @@ Where the composition breaks down: when the four constituent records share an ad
 
 ### Concurrency
 
-The sealing lock is the guard the app needs (Term need guard, below), met by [Lease](../atoms/lease.idd)'s guard offer: one holder at a time over the sealing lock key (Bonds Term guard), so the read-seal-advance sequence is serialized per instance across every run of the sealing leg and every process serving the instance (seal now 17, 31), and the seal records are written only under it (Bonds guard 1). Beside it, one serialization obligation (Concurrency 9), implementation-owned, and one rule that forbids a lock.
+The sealing lock is the guard the app needs (Term need guard, below), met by [Lease](../atoms/lease.idd)'s guard offer: one holder at a time over the sealing lock key (Bonds Term guard), so the read-seal-advance sequence is serialized per instance across every run of the sealing leg and every process serving the instance (seal now 17, 31), and the seal records are written only under it (Bonds guard 1). Beside it, one rule that forbids a lock.
 
 ```
-Concurrency 9: The scan MUST serialize an orphan's compensation per attestation id.
 Concurrency 10: [Read Record] and [Verify Record] MUST NOT take a serialization lock.
-NOTE: watch cardinality — the pressure at Second half 12 (one writer) and Compensation 2 (one record per finding).
 ```
 
 Term need guard: key sealing lock key; holder seal holder; span duration; calls take, remaining, release; arms expires_at, unavailable, remaining_term, none, released, not-held, no answer; writes seal records.
@@ -1526,12 +1268,11 @@ Term sealing lock key: opaque — the one key of the instance's sealing lock, th
 Term seal holder: opaque — the value naming one take of the sealing lock, minted fresh for every [Seal Now] attempt, so that no two takes carry one value.
 NOTE: watch the fresh holder value (Term seal holder).
 
-Term probe: a run's first reconciliation-path [Record Action], issued alone (Invariant 1.10).
 
 ### Clock source for cadence and purge
 
 ```
-Clock source 1: The composition MUST NOT read now other than for the seal cadence timer, the scan's once-per-run reading, and a scan leg's reading at the leg's take to size the leg's lease (Per-act critical section 13a).
+Clock source 1: The composition MUST NOT read now other than for the seal cadence timer.
 ```
 
 Term invocation: a [Record Action] or a [Record Destruction] between the invocation's first write and the invocation's return.
@@ -1542,16 +1283,11 @@ The Execution Contract owns it, cited and not restated: an action's writes commi
 
 ### Durability across crashes
 
-The obligation follows the classification, not the element list. A derived-index entry a crash lost is a rebuild trigger, nothing decided on the miss (the section titled App state in [`execution-contract.md`](../execution-contract.md), Execution Contract Derived index 1); the closed-state markers' rebuilds are this pattern's.
-
-```
-Durability 4: A short rebuild of a closed-state marker MUST NOT produce a false record.
-Durability 5: A short rebuild of a closed-state marker MAY produce a duplicate record.
-```
+The composition keeps no element, so a crash loses nothing of its own: a committed write is kept across a restart (Execution Contract Database 3), and what a refusal leaves owed is an owed record, committed with it (record action step 7.18, 7.19).
 
 ### Partial attestation on step failure
 
-The state, the surfacing and the closure are owned where they happen: the invocation surfaces the orphan in `invalid-request(step-3)` and writes no compensation (record action step 7.12, record action step 7.8); the scan is the one writer of the compensating record (Second half 12), finds the orphan by the binding set (Second half 1, Second half 2), and pre-checks compensated attestations (Second half 9); reconciled has the observable form the term reconciled names; the compensating record is an audit event (Compensation 4). High-assurance deployments treat any orphan in none of the binding set, compensated attestations and reported beyond horizon, past the window, as a gap in the audit surface and alert.
+The state, the surfacing and the closure are owned where they happen: the invocation surfaces the orphan in `invalid-request(step-3)`, writes no compensation (record action step 7.12, record action step 7.8) and records the event it owes as an owed record in the refusal's own transaction (record action step 7.18); the sweep closes the owed record once overdue and the composition flags it for a person (Reconciliation 8, 9, 14). High-assurance deployments treat an owed record of `audit-trail.event` still open past the sweep's closure window as a gap in the audit surface and alert.
 
 ### Verification of the unsealed tail
 
@@ -1571,33 +1307,33 @@ NOTE: composing patterns — [Actor Suspension](./actor-suspension.md), [Capabil
 
 ## Terms
 
-Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind** — Type, Operation, Member, Field or Parameter — with the Type it is a Member of, its Role, and one **Projection** line for every pinned or wire Member, the single canonical lowering token every target casing is derived from by [`tools/harness/term-adapter.mjs`](https://github.com/scottromack/grace-commons/blob/main/tools/harness/term-adapter.mjs). This is a composition, so its concepts are the composed action-wirings, the consolidated read, the [Audit Record], and its own outcomes and rejections. Backticked rather than carded, because they are reasons or qualifiers under inherited tokens rather than outcomes of their own: `unsealed` and purged under `failed-verification(...)`, partially-purged-coverage under `unverifiable(...)`, the `(compensation-window)` qualifier, and the reserved references `audit.compensation` and `audit.reconciliation`. The derived indexes store no truth the constituent records do not, and the two extraction-pending facts will be carded on Deletion Record's own pattern when it lands. Constituent operations, inherited outcome tokens, constituent id tokens, the nineteen knobs and the per-act critical section stay backticked. *(annotation.md Terms registry; representational only — it changes no guarantee, invariant or behavior of the composition above.)*
+Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind** — Type, Operation, Member, Field or Parameter — with the Type it is a Member of, its Role, and one **Projection** line for every pinned or wire Member, the single canonical lowering token every target casing is derived from by [`tools/harness/term-adapter.mjs`](https://github.com/scottromack/grace-commons/blob/main/tools/harness/term-adapter.mjs). This is a composition, so its concepts are the composed action-wirings, the consolidated read, the [Audit Record], and its own outcomes and rejections. Backticked rather than carded, because they are reasons or qualifiers under inherited tokens rather than outcomes of their own: `unsealed` and purged under `failed-verification(...)`, partially-purged-coverage under `unverifiable(...)`, the `(compensation-window)` qualifier, and the reserved references `audit.compensation` and `audit.reconciliation`. The composition keeps no element of its own. Constituent operations, inherited outcome tokens, constituent id tokens, the fifteen knobs and the per-act critical section stay backticked. *(annotation.md Terms registry; representational only — it changes no guarantee, invariant or behavior of the composition above.)*
 
 ### Vocabulary
 
-Term actors: the composition; the deployment; the host; the implementation; the instance; the invocation; a [Record Action] step (also: the step); a cadence firing; the reconciliation scan (also: the scan, a scan run) and its first half, second half and third half (also: a leg, the reconciliation path); the holder; a reader; a writer; a caller; the verifier; an auditor; an action of this composition; an id-addressed action; a read path; the rebuild; a policy selector; a regulated deployment; an implementation derived from this composition; a Legacy Import pattern; the next run; the next cadence firing; a constituent — Event Log, Actor Identity, Retention Window, Tamper Evidence, Deletion Record — and the audit log, the attestation records, the retention records, the seal records and the deletion records; a derived index; an element; a coverage range; a seal; an attestation; an event; a retention record; the destruction record; a finding; an entry.
+Term actors: the composition; the deployment; the host; the implementation; the instance; the invocation; a [Record Action] step (also: the step); a cadence firing; the sweep (also: a run of the sweep, the run) and the compensating leg (also: the leg); the reconciliation path; the holder; a reader; a writer; a caller; the verifier; an auditor; an action of this composition; an id-addressed action; a read path; a policy selector; a regulated deployment; an implementation derived from this composition; a Legacy Import pattern; the next run; the next cadence firing; a constituent — Event Log, Actor Identity, Retention Window, Tamper Evidence, Owed Record, Sweep, Durable Intent, Condition Register, Deletion Record — and the audit log, the attestation records, the retention records, the seal records, the owed records and the deletion records; the invocation journal; an element; a coverage range; a seal; an attestation; an event; a retention record; the destruction record; a finding; an entry.
 
-Term composing patterns: (named, never constituents) Deletion Record for seal disposal (Boundary two 2), apart from the constituent instance Composes 4b names, Seal Lifecycle, Reverse Index, Legal Hold, Defensible Retention, Legacy Import, Policy Reconciliation, Mechanism Registry, Storage Tier, Trusted Timestamping, Compromise Disclosure, Erasure Coordination, Failed-Attempt Log, Schema Evolution, Audit Federation, Condition Register, External Anchoring.
+Term composing patterns: (named, never constituents) Deletion Record for seal disposal (Boundary two 2), apart from the constituent instance Composes 4b names, Seal Lifecycle, Reverse Index, Legal Hold, Defensible Retention, Legacy Import, Policy Reconciliation, Mechanism Registry, Storage Tier, Trusted Timestamping, Compromise Disclosure, Erasure Coordination, Failed-Attempt Log, Schema Evolution, Audit Federation, External Anchoring.
 
-Term records: audit event — an Event Log event the composition appends, its data field the action's data, carrying event id, sequence number, attestation id and data field; attestation — a record of the composition's Actor Identity instance, carrying attestation id, action reference and actor reference; retention record — a record of the composition's Retention Window instance, carrying event id and retention status; seal — an evidence record of the composition's Tamper Evidence instance, carrying record set reference, sealing instant and anchoring instant; destruction record — the event's deletion record, carrying destroyed pattern and destroyed id; reconciliation record — the audit.reconciliation event, carrying subject and the id the subject names; compensation record — the audit.compensation event, carrying subject and event id; beyond-horizon report — an audit event the scan records, carrying subject, attestation id and disposition; Audit Record — the one structure [Read Record] answers for one event, carrying the event, its attestation, its retention and its seal coverage; compensated attestations — a derived index, carrying attestation id; reported beyond horizon — a derived index, carrying attestation id; outage record — one dependency outage, carrying dependency, start instant, end instant and rule.
+Term records: audit event — an Event Log event the composition appends, its data field the action's data, carrying event id, sequence number, attestation id and data field; attestation — a record of the composition's Actor Identity instance, carrying attestation id, action reference and actor reference; retention record — a record of the composition's Retention Window instance, carrying event id and retention status; seal — an evidence record of the composition's Tamper Evidence instance, carrying record set reference, sealing instant and anchoring instant; destruction record — the event's deletion record, carrying destroyed pattern and destroyed id; owed record — a record of the composition's Owed Record instance, carrying owing pattern, owed id, cause id, recording instant, due-by instant and status; owed closing — the record a sweep run writes in the journal for an owed intent, carrying owed id; intent — the intent record of a compensating placement, a Durable Intent invocation, carrying invocation id, kind, act key and intent data; sighting — a record of the composition's Condition Register instance, carrying condition, subject, run id and seen instant; standing record — a record of the composition's Condition Register instance, carrying standing id, condition, scope, first seen and last seen; Audit Record — the one structure [Read Record] answers for one event, carrying the event, its attestation, its retention and its seal coverage.
 
-Term record verbs: serve, call, read, delete, evaluate, write, dispose, seal, expose, alert, surface, retry, sit, consult, treat, claim, modify, remove, populate, classify, take, re-key, resolve, ask, key, overlap, carry, flag, record, address, land, close, compute, keep, filter, cover, set, place, hold, retain, select, declare, pass, inspect, log, wire, rewrite, leave, report, name, evidence, measure, run, govern, provision, decide, hand, apply, size, widen, exclude, supply, release, skip, block, issue, implement, re-read, start, contain, validate, normalize, compare, consume, store, count, yield, present, canonicalize, return, adopt, guess, fall, depend, defer, invoke, advance, re-seal, change, produce, verify, assemble, fabricate, ride, fold, promote, route, proceed, locate, map, re-derive, share, reject, re-offer, re-drive, invent, resume, add, destroy, repair, remain, conclude, grow, suspend, stay, append, match, exist, condition, reconcile, commit, bound, answer, fetch, reserve, stand, obtain, confirm, enumerate, build, fail, walk, step, discard, regenerate, expect, identify, clear, specify, provide, invalidate, adjudicate, rotate, serialize, require, own, monitor, examine, test, delegate, compose, reference, raise, make, encode, judge, wait, include, namespace, bind, end, re-declare, re-run, go, re-issue, recompute, re-resolve, restart, shred.
+Term record verbs: discharge, open, serve, call, read, delete, evaluate, write, dispose, seal, expose, alert, surface, retry, sit, consult, treat, claim, modify, remove, populate, classify, take, re-key, resolve, ask, key, overlap, carry, flag, record, address, land, close, compute, keep, filter, cover, set, place, hold, retain, select, declare, pass, inspect, log, wire, rewrite, leave, report, name, evidence, measure, run, govern, provision, decide, hand, apply, size, widen, exclude, supply, release, skip, block, issue, implement, re-read, start, contain, validate, normalize, compare, consume, store, count, yield, present, canonicalize, return, adopt, guess, fall, depend, defer, invoke, advance, re-seal, change, produce, verify, assemble, fabricate, ride, fold, promote, route, proceed, locate, map, re-derive, share, reject, re-offer, re-drive, invent, resume, add, destroy, repair, remain, conclude, grow, suspend, stay, append, match, exist, condition, reconcile, commit, bound, answer, fetch, reserve, stand, obtain, confirm, enumerate, build, fail, walk, step, discard, regenerate, expect, identify, clear, specify, provide, invalidate, adjudicate, rotate, serialize, require, own, monitor, examine, test, delegate, compose, reference, raise, make, encode, judge, wait, include, namespace, bind, end, re-declare, re-run, go, re-issue, recompute, re-resolve, restart, shred.
 
-Term cited: append, read, event id, sequence number, recording instant, data, next sequence number, invalid-query, invalid-payload, storage-failure: Event Log. attest, verify, attestation id, action reference, actor reference, attestation instant, proof, invalid-credential, invalid-request, not-known, registry-unavailable: Actor Identity. place_under_retention, purge, purge eligible, retention id, policy reference, record reference, retention state, retention deadline, purge deadline, purge instant, retention-period-not-elapsed, not-retained, invalid-policy, policy-not-found, registry-unavailable: Retention Window. seal, evidence id, record set reference, record set match, mechanism credential, sealing instant, anchoring instant, `mechanism-failure(reason)`, mechanism-verification-unavailable, seal-record-set-mismatch, seal-proof-invalid: Tamper Evidence. record_destruction, read_deletion_record, deletion record, destroyed id, destroyed pattern, authority kind, authority reference, actor reference, key value, key word, retention-purge, recorded, duplicate: Deletion Record.
+Term cited: append, read, event id, sequence number, recording instant, data, next sequence number, invalid-query, invalid-payload, storage-failure: Event Log. attest, verify, attestation id, action reference, actor reference, attestation instant, proof, invalid-credential, invalid-request, not-known, registry-unavailable: Actor Identity. place_under_retention, purge, purge eligible, retention id, policy reference, record reference, retention state, retention deadline, purge deadline, purge instant, retention-period-not-elapsed, not-retained, invalid-policy, policy-not-found, registry-unavailable: Retention Window. seal, evidence id, record set reference, record set match, mechanism credential, sealing instant, anchoring instant, `mechanism-failure(reason)`, mechanism-verification-unavailable, seal-record-set-mismatch, seal-proof-invalid: Tamper Evidence. record_destruction, read_deletion_record, deletion record, destroyed id, destroyed pattern, authority kind, authority reference, actor reference, key value, key word, retention-purge, recorded, duplicate: Deletion Record. record_owed, list_owed, discharge, flag, owed record, owing pattern, cause id, due-by window, due-by instant, fulfilment id, status, open, flagged, discharged: Owed Record. owed intent, owed closing, owed settlements, late owed intents, act probe, service identity, bindings table, sweep cadence, closure window, horizon edge: Sweep. intent: Durable Intent. sighting, standing condition, condition, subject, scope: Condition Register. owed id: Shared vocabulary.
 
-Term value sets: seal cadence = per-event | interval-based | on-demand. unsealed tail mode = strict | lenient. mechanism class = unkeyed | keyed | anchored. coverage status = covered | unsealed tail | records-purged | partially purged. verify outcome = verified | failed-verification(reason) | unverifiable(reason). unverifiable reasons = attestation-registry-unavailable | seal-mechanism-verification-unavailable | partially-purged-coverage. composition-introduced failed-verification reasons = unsealed | purged | attestation-not-known | seal-not-known, plus the constituents' reasons prefixed `attestation-` and `seal-`, registry-unavailable and mechanism-verification-unavailable excepted (verify record step 3.2, 5.2). subject = attestation | event. disposition = beyond-horizon. recording-failure step = step-2 | step-3 | step-4. seal position = before-seal | seal-no-answer. destruction-failure step = step-1 | step-2. invalid-request step = step-1 | step-2 | step-3 | step-4. classification = derived index | extraction-pending.  lease = live | expired. retention status on the audit record = the retention record's state | unresolved (compensation window). attribution on the audit record = the surviving fields. reserved references = audit.compensation | audit.reconciliation. event standing = retained | lawfully destroyed | held.
+Term value sets: seal cadence = per-event | interval-based | on-demand. unsealed tail mode = strict | lenient. mechanism class = unkeyed | keyed | anchored. coverage status = covered | unsealed tail | records-purged | partially purged. verify outcome = verified | failed-verification(reason) | unverifiable(reason). unverifiable reasons = attestation-registry-unavailable | seal-mechanism-verification-unavailable | partially-purged-coverage. composition-introduced failed-verification reasons = unsealed | purged | attestation-not-known | seal-not-known, plus the constituents' reasons prefixed `attestation-` and `seal-`, registry-unavailable and mechanism-verification-unavailable excepted (verify record step 3.2, 5.2). subject = attestation | event. recording-failure step = step-2 | step-3 | step-4. seal position = before-seal | seal-no-answer. destruction-failure step = step-1 | step-2. invalid-request step = step-1 | step-2 | step-3 | step-4. lease = live | expired. retention status on the audit record = the retention record's state | unresolved (compensation window). attribution on the audit record = the surviving fields. reserved references = audit.compensation | audit.reconciliation. owing patterns = audit-trail.event | audit-trail.retention. conditions = beyond horizon | content lost | dependency outage. event standing = retained | lawfully destroyed | held.
 
-Term bounds: call pause bound, compensation window, reachability bound, record action completion bound, purge completion bound, seal completion bound, compensation closure latency, clock offset allowance, payload cap, reference length cap, slice cap, attestation id width.
+Term bounds: call pause bound, record action completion bound, purge completion bound, seal completion bound, payload cap, reference length cap, slice cap, attestation id width.
 
-Term cadences: seal cadence, reconciliation cadence.
+Term cadences: seal cadence.
 
 Term qualifiers: migrated — rewritten in GRACE lang v0.35 (2026-09-11); `(compensation-window)` — carried beside a [Verify Record] outcome on a separate channel.
 
-Term terms: (each declared where it is used) audit log, attestation records, retention records, seal records, surviving fields, open-upper-bound read, full enumeration, derived index, extraction-pending, rebuild-on-miss, live, purged, purged events, covering seal, sealed through, unsealed tail, reconciled, resolved policy, time arm, forensic window, audit horizon, chained mechanism, verify-time presentation, mechanism class, independently trusted substrate, standing false negative, `Event Log's data field`, `finding's creation`, serialized envelope, reference headroom, largest intended data, whole closure, `act's kind`, lease, holder, pre-check, closure sum, full constructed payload, reserved namespace, reconciliation path, committed ids, subject-kind discriminator, non-storage refusal, slice, slice read, tail position, seal position, audit record, coverage status, pair, partly-purged coverage, slice first, member position, presented member, stored event, member mismatch, record edge, lower edge, upper edge, horizon, attestation age, event age, binding set, orphan, true miss, unretained event, owed narration, narrated, intent, quiescence, `recorded through [Record Action]`, window span, audit edge, composition-built query, closed-state marker, reconciled policy, held critical section, truth-bearing write, `who / what / when`, seal disposal, re-sealing, dependency outage, compliance alert, event standing, residual finding, seal stamps, extraction-pending fact, invocation, malformed reference, standing finding, external evidence, sealing lock, probe, no answer, call pause bound, closure floor, measured enumeration, work bound, closure spend, re-drive spend, content readable, unreadable, retention period, outage record, deletion records, step-2 failure, reserved-reference facts; the seam-injected reading (Clock source 1; Execution Contract Logic confinement 11).
+Term terms: (each declared where it is used) audit log, attestation records, retention records, seal records, owed records, surviving fields, open-upper-bound read, full enumeration, live, purged, purged events, covering seal, sealed through, unsealed tail, resolved policy, time arm, forensic window, audit horizon, chained mechanism, verify-time presentation, mechanism class, independently trusted substrate, standing false negative, `Event Log's data field`, serialized envelope, reference headroom, largest intended data, `act's kind`, lease, holder, pre-check, full constructed payload, reserved namespace, reconciliation path, committed ids, subject-kind discriminator, non-storage refusal, slice, slice read, tail position, seal position, audit record, coverage status, pair, partly-purged coverage, slice first, member position, presented member, stored event, member mismatch, quiescence, `recorded through [Record Action]`, composition-built query, reconciled policy, held critical section, truth-bearing write, `who / what / when`, seal disposal, re-sealing, dependency outage, compliance alert, event standing, seal stamps, invocation, malformed reference, standing finding, external evidence, sealing lock, no answer, call pause bound, completion bound, content readable, unreadable, retention period, deletion records, step-2 failure, owed settlement, compensating leg, conditions, content lost; the seam-injected reading (Clock source 1; Execution Contract Logic confinement 11).
 
 #### Record Action
 
-The composition's core action: validates the caller's primitives, attests the actor, appends the event, places the retention, links the three in the derived indexes, and under per-event cadence fires a seal over the slice the firing cuts. Returns the new event id; invalid-credential before anything is recorded; invalid-request carrying the step and the committed ids — nothing recorded at step-1 or step-2, the attestation committed at step-3 and the event too at step-4; [Recording Failure] carrying the step where a database refused or a registry could not be read. A seal failure at step 6 does not reject the call.
+The composition's core action: validates the caller's primitives, attests the actor, appends the event, places the retention, and under per-event cadence fires a seal over the slice the firing cuts; a refusal that keeps committed state records the write it leaves owed. Returns the new event id; invalid-credential before anything is recorded; invalid-request carrying the step and the committed ids — nothing recorded at step-1 or step-2, the attestation committed at step-3 and the event too at step-4; [Recording Failure] carrying the step where a database refused or a registry could not be read. A seal failure at step 6 does not reject the call.
 
 Kind: Operation
 
@@ -1666,7 +1402,7 @@ Projection: mechanism-failure
 
 #### Destruction Failure
 
-The composition's rejection from [Record Destruction] when a database refused the write, a call gave no answer or the pair cannot be read, carrying the step: step-1, the retention's purge; step-2, Deletion Record's record, the reserved-reference facts' write or the pair the deletion record carries. Under each the retention stands as found, a step-2 call that landed without an answer excepted (Execution Contract Read 4, Execution Contract Error model 1).
+The composition's rejection from [Record Destruction] when a database refused the write, a call gave no answer or the pair cannot be read, carrying the step: step-1, the retention's purge; step-2, Deletion Record's record or the pair the deletion record carries. Under each the retention stands as found, a step-2 call that landed without an answer excepted (Execution Contract Read 4, Execution Contract Error model 1).
 
 Kind:       Member
 Member of:  the record-destruction rejection
@@ -1714,12 +1450,11 @@ The composition is the structural form of what every major audit regime requires
 
 ```
 status: doing
-formal: verified — audit-trail.tla + 3 twins (cascade; scan first half) and audit-trail-record.tla + 5 twins (record action, one step under Execution Contract Store 1; scan second and third halves; re-derived 2026-10-20) and audit-trail-binding.tla + 3 twins (binding-set predicate against an in-flight cascade), re-derived against the fresh-reader gates of rounds 9 to 18, derived from the page as it stands; the legal hold over an open cascade entry (its model, five twins and three probes, 43,688 states within 15 ticks) moved with the gate to Defensible Retention, and audit-trail.tla and its twins, which check the cascade's order and Invariant 8 together, are cited by both pages; the closure arithmetic — a leg's lease against its work (Instance start 18, 19, Per-act critical section 13a, 13b, 13d) and a finding's closure against closure sum with one dead run and one hold placement (Instance start 16) — enumerated by tools/harness/audit-trail-closure.py + 5 twins over 5,184 leg tuples and 5,184 schedule tuples at conforming constants, which no model reaches; the other cures of rounds 19 to 26 are carried on the NOT MODELED lists, not re-derived; the cascade models commit steps 1 and 2 apart, a superset of the one transaction Invariant 4.2 states since Final Critique 59; verify record step 5.5 and 5.6 compare the presented member whole since Final Critique 61, which audit-trail.als does not (it compares the attestation id, action reference and actor reference and models no data member), and Invariant 1.5a, 2.4a and 8.1a bind the events of a quiescent act, which the models state over every event: both carried on the NOT MODELED lists, not re-derived; models and enumerator last run; audit-trail.als + 18 twins (the static data model, 2026-11-11, re-derived 2026-11-19 over verify record step 5.5 and 5.6: Invariant 1.3, 1.5a, 1.6a, 1.7a, 2.1, 2.3, 2.4a, 3.1, 3.2 and 4.5 checked on every state the admitted writes leave, Invariant 6.1, 6.2, 7.1, 7.3, 8.2b, 8.4 and 8.5 and verify record step 5.6 on what [Read Record] and [Verify Record] land over one state, a stored event altered after sealing among them, Invariant 1, 4.5 and 8 a cross-check with the TLA+ models; nothing testable in Alloy for Invariant 1.1, whose content in one state is 1.3's, 1.2, 1.8, 1.10 through 1.12 and 4.2, orders of writes and calls, 1.7b, 1.7c and 5.4, an auditor's reading, 2.4a's at-least-one half and 8.1a, the scan's liveness, 5.2 and 5.3, which compare two readings, 7.2, the signature, and 8.2 and 8.2a, which define event standing; 5.1 is each constituent's own); audit-trail-seal-retry.tla + 1 twin (seal cadence 6: a failed step-6 seal under per-event cadence leaves the unsealed tail within the starter's runs on a log gone quiet, 2026-11-19); audit-trail-quiescence.tla + 1 twin (Term quiescence: an act whose records stay unreachable is quiescent once reachability bound has run, 2026-11-19); coverage 2026-11-10 (unit formal: more coverage for the yes votes), 2026-11-11: owed rows: Invariant 5.2; Invariant 5.3; 2a: Reconciliation 4 — held as an invariant: the model clock (now, MaxTime) bounds it, and the Invariant 8 liveness arm is bounded; no row owed, 2026-11-02; model redraw deferred to Rocq: audit-trail.als and its twins, Invariant 4.5, retired, and record destruction step 2.2, 2.3, 2.3b, 2.6, 2.7 and 2.9, retired (purged events and the pair are read from Deletion Record's records, Action wiring 15 through 22; the models still keep a purged-events set and a destruction record of their own), 2026-12-06; model redraw deferred to Rocq: audit-trail.als, seal coverage 1 through 8, 13 and 14, sealed through 1 through 3 and seal now 5 and 10, retired (a seal's range is read from its record set reference, Composition state 12; the model still keeps a coverage relation of its own), and audit-trail-seal-retry.tla, whose NOT MODELED list names seal now 13 through 16 and 22 through 24, retired with the uncovered mark, 2026-12-07; model redraw deferred to Rocq: audit-trail-seal-retry.tla, whose NOT MODELED list names the sealing lock and its lease, and audit-trail.tla, whose comment cites Concurrency 1f, Concurrency 1, 1a, 1c, 1d, 1f, 1g and 8 retired into the guard need (Term need guard), 2026-12-07
+formal: verified — audit-trail.tla + 3 twins (cascade; scan first half) and audit-trail-record.tla + 5 twins (record action, one step under Execution Contract Store 1; scan second and third halves; re-derived 2026-10-20) and audit-trail-binding.tla + 3 twins (binding-set predicate against an in-flight cascade), re-derived against the fresh-reader gates of rounds 9 to 18, derived from the page as it stands; the legal hold over an open cascade entry (its model, five twins and three probes, 43,688 states within 15 ticks) moved with the gate to Defensible Retention, and audit-trail.tla and its twins, which check the cascade's order and Invariant 8 together, are cited by both pages; the closure arithmetic — a leg's lease against its work (Instance start 18, 19, Per-act critical section 13a, 13b, 13d) and a finding's closure against closure sum with one dead run and one hold placement (Instance start 16) — enumerated by tools/harness/audit-trail-closure.py + 5 twins over 5,184 leg tuples and 5,184 schedule tuples at conforming constants, which no model reaches; the other cures of rounds 19 to 26 are carried on the NOT MODELED lists, not re-derived; the cascade models commit steps 1 and 2 apart, a superset of the one transaction Invariant 4.2 states since Final Critique 59; verify record step 5.5 and 5.6 compare the presented member whole since Final Critique 61, which audit-trail.als does not (it compares the attestation id, action reference and actor reference and models no data member), and Invariant 1.5a, 2.4a and 8.1a bind the events of a quiescent act, which the models state over every event: both carried on the NOT MODELED lists, not re-derived; models and enumerator last run; audit-trail.als + 18 twins (the static data model, 2026-11-11, re-derived 2026-11-19 over verify record step 5.5 and 5.6: Invariant 1.3, 1.5a, 1.6a, 1.7a, 2.1, 2.3, 2.4a, 3.1, 3.2 and 4.5 checked on every state the admitted writes leave, Invariant 6.1, 6.2, 7.1, 7.3, 8.2b, 8.4 and 8.5 and verify record step 5.6 on what [Read Record] and [Verify Record] land over one state, a stored event altered after sealing among them, Invariant 1, 4.5 and 8 a cross-check with the TLA+ models; nothing testable in Alloy for Invariant 1.1, whose content in one state is 1.3's, 1.2, 1.8, 1.10 through 1.12 and 4.2, orders of writes and calls, 1.7b, 1.7c and 5.4, an auditor's reading, 2.4a's at-least-one half and 8.1a, the scan's liveness, 5.2 and 5.3, which compare two readings, 7.2, the signature, and 8.2 and 8.2a, which define event standing; 5.1 is each constituent's own); audit-trail-seal-retry.tla + 1 twin (seal cadence 6: a failed step-6 seal under per-event cadence leaves the unsealed tail within the starter's runs on a log gone quiet, 2026-11-19); audit-trail-quiescence.tla + 1 twin (Term quiescence: an act whose records stay unreachable is quiescent once reachability bound has run, 2026-11-19); coverage 2026-11-10 (unit formal: more coverage for the yes votes), 2026-11-11: owed rows: Invariant 5.2; Invariant 5.3; 2a: Reconciliation 4 — held as an invariant: the model clock (now, MaxTime) bounds it, and the Invariant 8 liveness arm is bounded; no row owed, 2026-11-02; model redraw deferred to Rocq: audit-trail.als and its twins, Invariant 4.5, retired, and record destruction step 2.2, 2.3, 2.3b, 2.6, 2.7 and 2.9, retired (purged events and the pair are read from Deletion Record's records, Action wiring 15 through 22; the models still keep a purged-events set and a destruction record of their own), 2026-12-06; model redraw deferred to Rocq: audit-trail.als, seal coverage 1 through 8, 13 and 14, sealed through 1 through 3 and seal now 5 and 10, retired (a seal's range is read from its record set reference, Composition state 12; the model still keeps a coverage relation of its own), and audit-trail-seal-retry.tla, whose NOT MODELED list names seal now 13 through 16 and 22 through 24, retired with the uncovered mark, 2026-12-07; model redraw deferred to Rocq: audit-trail-seal-retry.tla, whose NOT MODELED list names the sealing lock and its lease, and audit-trail.tla, whose comment cites Concurrency 1f, Concurrency 1, 1a, 1c, 1d, 1f, 1g and 8 retired into the guard need (Term need guard), 2026-12-07; model redraw deferred to Rocq: audit-trail-record.tla, Second half 1 through 18, Third half 1 through 17, Compensation 1 through 18 and Invariant 1.10 through 1.12, retired into the owed records and the sweep (Reconciliation 8 through 26), 2026-12-07; model redraw deferred to Rocq: audit-trail-binding.tla, Second half 1, 1a, 2, 14 and 15, the binding set, retired (record action step 7.18), 2026-12-07; model redraw deferred to Rocq: audit-trail-quiescence.tla, Term quiescence and reachability bound 1, retired into the sweep's closure (Sweep Invariant 4.2), 2026-12-07; model redraw deferred to Rocq: audit-trail.tla, Reconciliation 1 and Composition-level invariant 1, retired (the scan's first half is Defensible Retention's re-drive), 2026-12-07; model redraw deferred to Rocq: audit-trail.als, Invariant 2.3 and Invariant 1.8, retired, 2026-12-07; the closure arithmetic's enumerator, tools/harness/audit-trail-closure.py, has nothing left to read (closure sum, closure floor, closure spend, re-drive spend, Instance start 16, 18 and 19, retired) and stops with page changed; it was deleted at the port with its README section (Scott's answer 6, 2026-12-07), and the models' comments naming it retire with the models, 2026-12-07
 last gate: 2026-11-22 — Final Critique 62, a delta round (the reach of Final Critique 61's cure and the later commits on the page and its constituents, 15 rules and terms), one reader (Linus opencode/minimax-m3), frozen at 6e98e08e — foundational count 0 after the blind second triage, clean, one sample; Linus's three foundational claims refuted by both triages, each because the deciding rule sat outside the delta set he read: the code `seal-proof-invalid` for a member mismatch is the page's stated choice (the gloss under verify record step 5.6: the composition cannot tell an altered store from a wrong presentation and reads both as the record's) and the closure table's [Verify Record] input rows list inputs, not the answers of TamperEvidence.verify, which verify record step 5.2 through 5.4 and the table of the two verifications land arm by arm (seal-not-known, seal-record-set-mismatch, seal-proof-invalid, unverifiable(seal-mechanism-verification-unavailable)); Check 8.2 only orders the audit's steps after Check 8.1's identification of the configuration, and Invariant 8.1a's lawfully destroyed rests on [Record Destruction] and the Purged retention, not on Erasure Tombstone; the four refining claims refuted (15c's longest duration is Lease Composition note 5d's declared parameter, window span and reachability bound are declared at their Terms, Lease Sizing 1 through 9 stand in Lease, the lease tables below are the three Leases subsections) and the two rhetorical (Instance start 33's two reaches differ, the two closure sub-table headers answer two scopes), no cure; 2026-11-19 — Final Critique 61, a delta round, frozen at 09264667 — foundational count 3, not clean, no sample; 2026-11-06 — Final Critique 60, a delta round, frozen at 21ece33 — foundational count 0, clean, one sample; 2026-11-01 — Final Critique 59 — foundational count 2, not clean, no sample
 
-retired labels: 265, listed in [the history](audit-trail.hist.md)
-open:
-- 2026-10-03-d · refining · Second half 18; Term dependency outage · content lost with no cascade and not restorable leaves the second half writing no compensation with nothing to end it → a standing for content lost without record; contract-shaped, own round
+retired labels: 417, listed in [the history](audit-trail.hist.md)
+open: none
 ```
 
 </details>

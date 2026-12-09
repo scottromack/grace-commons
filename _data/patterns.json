@@ -184,6 +184,10 @@
    "actor-identity",
    "retention-window",
    "tamper-evidence",
+   "owed-record",
+   "sweep",
+   "durable-intent",
+   "condition-register",
    "deletion-record"
   ],
   "done": false,
@@ -510,7 +514,9 @@
  },
  "condition-register": {
   "audience": "common",
-  "composed_by": [],
+  "composed_by": [
+   "audit-trail"
+  ],
   "domain": null,
   "done": true,
   "invariants": 5,
@@ -521,9 +527,26 @@
    "twins": 24
   },
   "recordless": false,
-  "regulated_by": [],
+  "regulated_by": [
+   "audit-trail"
+  ],
   "security": false,
-  "standards": [],
+  "standards": [
+   "21 CFR Part 11",
+   "Basel III",
+   "COSO/COBIT",
+   "DoD 5015",
+   "FINRA",
+   "GDPR",
+   "HIPAA",
+   "ISO 27001",
+   "NIST 800-92",
+   "PCI DSS",
+   "SEC 17a-4",
+   "SOC 2",
+   "SOX",
+   "eIDAS"
+  ],
   "status": "done \u2014 2026-11-28",
   "title": "Condition Register"
  },
@@ -646,7 +669,7 @@
    "retention-window"
   ],
   "done": false,
-  "invariants": 13,
+  "invariants": 12,
   "kind": "composition",
   "models": {
    "als": true,
@@ -781,6 +804,7 @@
  "durable-intent": {
   "audience": "common",
   "composed_by": [
+   "audit-trail",
    "capability-backed-sharing",
    "chain-of-custody",
    "customer-onboarding",
@@ -802,6 +826,7 @@
   },
   "recordless": false,
   "regulated_by": [
+   "audit-trail",
    "capability-backed-sharing",
    "chain-of-custody",
    "customer-onboarding",
@@ -817,7 +842,11 @@
    "21 CFR Part 11",
    "AMLD",
    "BSA/AML",
+   "Basel III",
+   "COSO/COBIT",
+   "DoD 5015",
    "FATF",
+   "FINRA",
    "FRCP 37(e)",
    "FinCEN",
    "GDPR",
@@ -825,11 +854,13 @@
    "ISO 27001",
    "NIST 800-53",
    "NIST 800-63",
+   "NIST 800-92",
    "PCI DSS",
    "SCIM",
    "SEC 17a-4",
    "SOC 2",
-   "SOX"
+   "SOX",
+   "eIDAS"
   ],
   "status": "done \u2014 2026-12-04",
   "title": "Durable Intent"
@@ -1439,7 +1470,9 @@
  },
  "owed-record": {
   "audience": "common",
-  "composed_by": [],
+  "composed_by": [
+   "audit-trail"
+  ],
   "domain": null,
   "done": true,
   "invariants": 5,
@@ -1450,9 +1483,26 @@
    "twins": 32
   },
   "recordless": false,
-  "regulated_by": [],
+  "regulated_by": [
+   "audit-trail"
+  ],
   "security": false,
-  "standards": [],
+  "standards": [
+   "21 CFR Part 11",
+   "Basel III",
+   "COSO/COBIT",
+   "DoD 5015",
+   "FINRA",
+   "GDPR",
+   "HIPAA",
+   "ISO 27001",
+   "NIST 800-92",
+   "PCI DSS",
+   "SEC 17a-4",
+   "SOC 2",
+   "SOX",
+   "eIDAS"
+  ],
   "status": "done \u2014 2026-11-27",
   "title": "Owed Record"
  },
@@ -2165,6 +2215,7 @@
  "sweep": {
   "audience": "common",
   "composed_by": [
+   "audit-trail",
    "capability-backed-sharing",
    "chain-of-custody",
    "customer-onboarding",
@@ -2186,6 +2237,7 @@
   },
   "recordless": false,
   "regulated_by": [
+   "audit-trail",
    "capability-backed-sharing",
    "chain-of-custody",
    "customer-onboarding",
@@ -2201,7 +2253,11 @@
    "21 CFR Part 11",
    "AMLD",
    "BSA/AML",
+   "Basel III",
+   "COSO/COBIT",
+   "DoD 5015",
    "FATF",
+   "FINRA",
    "FRCP 37(e)",
    "FinCEN",
    "GDPR",
@@ -2209,11 +2265,13 @@
    "ISO 27001",
    "NIST 800-53",
    "NIST 800-63",
+   "NIST 800-92",
    "PCI DSS",
    "SCIM",
    "SEC 17a-4",
    "SOC 2",
-   "SOX"
+   "SOX",
+   "eIDAS"
   ],
   "status": "done \u2014 2026-11-29",
   "title": "Sweep"

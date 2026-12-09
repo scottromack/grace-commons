@@ -14,7 +14,7 @@ audience: common
 
 ## What it is
 
-Sweep finishes the account of an act whose invocation died or yielded: a clean-up run, started at every restart and on a set cadence, that looks only at intents whose time limit has passed, takes the same critical section the invocation held, asks the adopter's database whether the act happened, and writes only what it can read back from that database. It closes an act as done only where the database answers that the act committed with exactly one matching record; where the act did not commit, or the database cannot say, the sweep records the act for a person to settle, and it never abandons an act.
+Sweep finishes the account of an act whose invocation died or yielded: a clean-up run, started at every restart and on a set cadence, that looks only at intents whose time limit has passed, takes the same critical section the invocation held, asks the adopter's database whether the act happened, and writes only what it can read back from that database. It closes an act as done only where the database answers that the act committed with exactly one matching record; where the act did not commit, or the database cannot say, the sweep records the act for a person to settle, and it never abandons an act. It closes an overdue owed record the same way, read as an intent: an app hands a run the open owed records, the run writes its account of each under the owed id, and the app settles the owed record from the run's answer.
 
 <details markdown="block">
 <summary>WHY</summary>
@@ -30,7 +30,7 @@ The defaults sit together, well inside the start conditions over these settings 
 ### Derived indexes
 
 - **sweep closed ids**
-  Term sweep closed ids: the set of invocation id values the sweep has closed: an outcome under `recovery = true` or an `<kind>.escalated` naming the id, either carrying no resolving actor (an operator's closing carries one). *Derived index*, same rebuild. Past the horizon the set holds no id whose closing's payload the substrate destroyed, the rebuild reading the id from the payload, and no reader needs one there: only the sweep reads the set, for an intent short of the intent's horizon edge (reconcile step 1.2), and every closing of that intent was recorded after the intent under the kind's one retention period.
+  Term sweep closed ids: the set of invocation id values the sweep has closed, the owed id of an owed intent among them: an outcome under `recovery = true` or an `<kind>.escalated` naming the id, either carrying no resolving actor (an operator's closing carries one). *Derived index*, same rebuild. Past the horizon the set holds no id whose closing's payload the substrate destroyed, the rebuild reading the id from the payload, and no reader needs one there: only the sweep reads the set, for an intent short of the intent's horizon edge (reconcile step 1.2), and every closing of that intent was recorded after the intent under the kind's one retention period.
 
   ```
   sweep closed ids 1: The sweep MUST NOT write a closing BEFORE consulting sweep closed ids under the critical section (reconcile step 2.4 through 2.6).
@@ -44,10 +44,10 @@ The sweep, the composition's second writer: at restart and on cadence, examines 
 Kind: Operation
 
 ```
-reconcile()
+reconcile(optional owed_intents)
   answers reconcile tally | journal-unavailable
 ```
-Term reconcile tally: examined, closed, escalated, reported, skipped, closed already, surfaced and unreached — what reconcile answers; reconcile is the one action with no kind: the run sweeps every bound kind.
+Term reconcile tally: examined, closed, escalated, reported, skipped, closed already, surfaced and unreached, with the owed settlements and the late owed intents — what reconcile answers; reconcile is the one action with no kind: the run sweeps every bound kind.
 
 The sweep. Its starter starts a run at every process restart and on sweep cadence (Execution Contract Scheduled leg 1; sweep cadence 2, 3); a run reads now once at the sweep's own seam.
 
@@ -82,6 +82,16 @@ Term skipped: an act the run examined and left for the next run, in place of any
 
 Term reported: an act the run examined, of a kind whose service identity EQUALS none, that step 2 counted in no count and whose act probe did not answer unavailable.
 
+Term owed intents: owed_intents — the open owed records an app hands the run, each an owed intent.
+
+Term owed intent: an open owed record an app hands the run, read as an intent of the kind the owed record's owing pattern names: its owed id stands where an intent's invocation id stands and is its act key, its recording instant is its recording instant, its due-by instant plus clock allowance is its examine edge, and the owed record is the intent payload act probe reads; wherever a rule of [Reconcile] writes or reads a `<kind>.recovery_intended` or a closing record for an intent, the run writes or reads an owed closing for an owed intent.
+
+Term owed closing: the record the run writes in the journal for an owed intent where it writes a `<kind>.recovery_intended`, an outcome record or a `<kind>.escalated` for an intent, carrying the owed id where those carry an invocation id; it closes no invocation, so it is no closing record.
+
+Term owed settlements: for EVERY owed intent step 1 kept, the owed id with the owed closing that stands for it — an outcome with its outcome data, or an escalated — or none.
+
+Term late owed intents: the owed intents an app hands the run for which now DOES NOT PRECEDE horizon edge.
+
 1. **Enumerate between two edges.**
 
    ```
@@ -91,6 +101,8 @@ Term reported: an act the run examined, of a kind whose service identity EQUALS 
    reconcile step 1.3: The run MUST make reconcile step 1.2's comparison from the sweep's seam reading against the substrate's stamp, under clock allowance.
    reconcile step 1.6: Step 1 MUST surface EVERY unbound-kind intent per Recoverable Invocation Binding 4 through 6.
    reconcile step 1.7: The run MUST count EVERY intent step 1 surfaces in surfaced.
+   reconcile step 1.8: The run MUST keep EVERY owed intent as reconcile step 1.2 keeps an aged intent.
+   reconcile step 1.9: The run MUST NOT examine a late owed intent.
    ```
 2. **Take the act's critical section and re-read.**
 
@@ -159,6 +171,7 @@ Term reported: an act the run examined, of a kind whose service identity EQUALS 
    reconcile step 3.24b: IF an instance finding credential-refused stands for a kind once the run's condition read is taken THEN the run MUST surface EVERY aged intent of the kind step 1 kept and the run did not close as the act finding closure-at-risk, for an operator to close through [Resolve]; a standing finding alone owes the report, whatever a write of this run answered.
    reconcile step 3.25: IF the run leaves the act for the next run at step 3 THEN the run MUST release.
    reconcile step 3.26: The run MUST count EVERY act reconcile step 3.20 closes in escalated, in place of any count the act held.
+   reconcile step 3.27: The run MUST carry the owed id on EVERY owed closing.
    ```
 4. **Update and release.**
 
@@ -174,6 +187,7 @@ Term reported: an act the run examined, of a kind whose service identity EQUALS 
    reconcile step 5.1: IF at risk threshold DOES NOT EXCEED intent age THEN the run MUST surface an examined, skipped or unreached intent whose closing has not landed as the act finding closure-at-risk.
    reconcile step 5.9: IF an escalated record among the act closings reconcile step 1.1 rebuilds stands for an intent AND the intent's settling edge PRECEDES now AND now PRECEDES the intent's horizon edge THEN the run MUST surface the intent as the act finding closure-at-risk.
    reconcile step 5.8: The run MUST return the counts.
+   reconcile step 5.10: The run MUST return the owed settlements and the late owed intents with the counts.
    ```
 Term at risk threshold: `(((closure_window - (2 * run_bound)) - sweep_cadence) - clock_allowance)`.
 
@@ -301,9 +315,11 @@ Term need guard: key critical section key; holder critical section holder; span 
 
 Term need key: key invocation id; pairs closing record, recovery_intended.
 
-Term need journal: records recovery_intended, closing record; calls append, read; arms events; keep duration; stream invocation journal.
+Term need key: key owed id; pairs owed closing.
 
-The journal need's keep is the retention period of each kind, under which every closing of an intent is recorded after the intent (Term sweep closed ids), and its stream is the one every record of an act goes to, so that one read answers an act's intent and every closing of it, whoever wrote them (reconcile step 1.1, reconcile step 2.4).
+Term need journal: records recovery_intended, closing record, owed closing; calls append, read; arms events; keep duration; stream invocation journal.
+
+The owed id need's records are the owed closings, each carrying the owed id of the owed intent it closes (reconcile step 3.27); the app hands a run the owed intents and settles each owed record from the run's owed settlements, since an atom reads no other atom's records (Bonds Key 23). The journal need's keep is the retention period of each kind, under which every closing of an intent is recorded after the intent (Term sweep closed ids), and its stream is the one every record of an act goes to, so that one read answers an act's intent and every closing of it, whoever wrote them (reconcile step 1.1, reconcile step 2.4).
 
 Term contract need act probe: asks whether the act under act key committed; answers committed, not-committed, undecidable, unavailable; bound probe round trip.
 
@@ -316,7 +332,7 @@ Sweep never 1: The sweep MUST NOT run adopter code other than act probe.
 Sweep never 2: The sweep MUST NOT write under a human's sign-in proof.
 Sweep never 3: The sweep MUST NOT read the adopter's database other than through act probe.
 ```
-NOTE: the owners — the atom whose records the sweep follows by key (the intent, the outcome and which closing stands); a person's closing (what the sweep cannot close); the app (the adopter's act probe, the bounds and the instance's start).
+NOTE: the owners — the atom whose records the sweep follows by key (the intent, the outcome and which closing stands); the atom whose owed records the sweep follows by key (the owed record, its discharge and its flag); a person's closing (what the sweep cannot close); the app (the adopter's act probe, the bounds, the instance's start, the owed intents it hands a run and the settlement of each owed record from the run's answer).
 
 ## Example
 
@@ -364,11 +380,11 @@ External check 11: An auditor MUST clear from external evidence that runs start 
 
 Term actors: invocation; sweep run (also: the sweep, the run); operator; adopter's action (also: the adopter, the action); caller; deployment; auditor; substrate; critical section host (also: the host); writer — EXACTLY ONE OF invocation, sweep run, operator; reader; register (the deployment's findings surface); surface — [Read Invocation] or Generation acceptance check 2.
 
-Term records: `<kind>.intended`, `<kind>.<outcome>`, `<kind>.refused`, `<kind>.recovery_intended`, `<kind>.abandoned`, `<kind>.escalated`, [Finding].
+Term records: `<kind>.intended`, `<kind>.<outcome>`, `<kind>.refused`, `<kind>.recovery_intended`, `<kind>.abandoned`, `<kind>.escalated`, owed closing, [Finding].
 
 Term record verbs: write, read, read back, take, release, hold, yield, adopt, retry, refuse, return, surface, count, probe, close, examine, keep, drop, name, carry, size, validate, land, supersede, rebuild, populate, clear, discard, report, proceed, wait, persist, start, derive, sample, declare, bind, treat, transcribe, issue, mint, reach, reveal, escalate, abandon, open, advance, set, move, admit, exclude, stand, serialize, time, query, run, pass, decide, pair, share, stay, sum, rely, trigger, exist, answer, call, follow, re-read, leave, supply, perform, exempt, bound, block, use, re-run, match, map, make, export, classify, choose, cap, vary, update, touch, suppress, stamp, retain, resolve, remove, reject, recover, record, re-take, partition, own, owe, omit, offer, know, inspect, govern, free, fire, end, describe, corroborate, confirm, compare, collapse, check, charge, change, belong, add, commit, append, quantify, survive.
 
-Term cited: take, try_take, remaining, expiry instant, call in flight, no answer: Bonds. critical section key, critical section holder, invocation id, closing record, invocation journal, provably: Shared vocabulary. record_action, read_record, payload cap, reference length cap, attestation id width, retention policy, recording instant, sequence number, next sequence number, event id, action reference, policy reference, retention deadline, reserved namespace, retention state, Retained, Purged: Audit Trail. write floor, examine edge, in-flight, hard alert: Durable Intent. act finding, instance finding, condition read, resolving actor: Escalation.
+Term cited: take, try_take, remaining, expiry instant, call in flight, no answer: Bonds. critical section key, critical section holder, invocation id, closing record, invocation journal, provably, owed id: Shared vocabulary. owed record, owing pattern, due-by instant: Owed Record. record_action, read_record, payload cap, reference length cap, attestation id width, retention policy, recording instant, sequence number, next sequence number, event id, action reference, policy reference, retention deadline, reserved namespace, retention state, Retained, Purged: Audit Trail. write floor, examine edge, in-flight, hard alert: Durable Intent. act finding, instance finding, condition read, resolving actor: Escalation.
 
 Term value sets: landing actor = invocation | sweep | operator. state = open | closed | refused | abandoned | escalated | resolved. disposition = outcome | abandoned | escalated. act probe answers committed | not-committed | undecidable | unavailable. commit partition = pre-commit | committed | unknown. repeatable = yes | no. service identity = an actor | none. findings = journal-unavailable | store-unavailable | credential-refused | closure-at-risk | unbound-kind | escalated. [Resolve]'s invalid-request causes = purged | malformed | too-young | already-abandoned | candidates-over-cap.
 
@@ -390,7 +406,7 @@ Term cadences: sweep cadence.
 
 Term qualifiers: migrated — rewritten in GRACE-lang, the corpus's rule grammar, v0.35 (2026-09-11).
 
-Term terms: (named expressions, each declared where it is used) worst closure, examine window end, retention floor, lease spend, run floor, sweep lease spend, examine edge, horizon edge, at risk threshold, settling edge, intent age, settle bound, retention end, sweep lease, run interval, in-flight, aged, partition, examined, skipped, reported, surfaced, unreached, closed already, standing closing, terminus, caller kind, payload match, act quiescence, read path, read-your-writes, journal join, lost reply, `position's existing arm`, cross-seam comparison, critical section key, critical section holder, critical section duration, reply, release, hard alert, unfenced write, write floor, commit floor, act finding, instance finding, kind, act key, invocation id, now, operator run id, resolve refusal, open result, close result, reconcile tally, invocation report, invocation entry, first seen, last seen, condition read, span, acting actor reference, resolving actor, recovery_intended, database candidates, readable intent.
+Term terms: (named expressions, each declared where it is used) worst closure, examine window end, retention floor, lease spend, run floor, sweep lease spend, examine edge, horizon edge, at risk threshold, settling edge, intent age, settle bound, retention end, sweep lease, run interval, in-flight, aged, partition, examined, skipped, reported, surfaced, unreached, closed already, standing closing, terminus, caller kind, payload match, act quiescence, read path, read-your-writes, journal join, lost reply, `position's existing arm`, cross-seam comparison, critical section key, critical section holder, critical section duration, reply, release, hard alert, unfenced write, write floor, commit floor, act finding, instance finding, kind, act key, invocation id, now, operator run id, resolve refusal, open result, close result, reconcile tally, invocation report, invocation entry, first seen, last seen, condition read, span, acting actor reference, resolving actor, recovery_intended, database candidates, readable intent, owed intents, owed intent, owed closing, owed settlements, late owed intents.
 
 [Reconcile]: #reconcile
 [Close]: ./durable-intent.idd#close
@@ -425,6 +441,7 @@ open: none
 - **2026-11-23 — Split out of Recoverable Invocation.** *Chose:* the rules of Reconcile and the sweep's bounds, Invariant 2.3, Invariant 4.1 through 4.5, 5.1 through 5.3, 5.9, 5.10 and 7, moved as they stood, a rule changing only where its owner's name changed. *Over:* one page carrying the whole protocol after 57 rounds. *Because:* a pattern that has run far past the round cap does not ground, and the corpus is moving from compositions to atoms, bonds and marked glue (Scott, 2026-11-23, rulings of 05:35Z and 9:29 AM Central).
 - **2026-11-28 — Defaults, not decisions.** *Chose:* a sweep cadence of 5 minutes, a closure latency of 60 seconds and a run bound of 10 minutes, which the arithmetic in the WHY shows clear the run floor, the sweep's lease spend and worst closure. *Over:* three settings required at start with no default. *Because:* Scott, 2026-11-28 7:57 AM Central: "sensible overridable defaults for everything" (spec-format, *Defaults, not decisions*).
 
+- **2026-12-07 — The sweep closes an overdue owed record as it closes an intent.** *Chose:* a second key need, `Term need key: key owed id; pairs owed closing.`, met by Owed Record's key offer; [Reconcile] takes the open owed records an app hands it, each read as an intent of the kind its owing pattern names (Term owed intent: the owed id as invocation id and act key, the due-by instant as the examine edge), so one set of edges, one critical section, one act probe per kind and one escalation rule serve both; the run's account of an owed intent is an owed closing, carrying the owed id (reconcile step 1.8, 1.9, 3.27); the run answers the owed settlements and the late owed intents (reconcile step 5.10), from which the app discharges or flags the owed record and records a sighting, since the sweep calls no other atom (Bonds Key 23). *Over:* (a) the app running the overdue read as its own scheduled leg (the plan's Question 3 (b)): two sweeps with two sets of edges; (b) the sweep calling Owed Record's discharge and flag itself, which Bonds Key 23 forbids. *Because:* Scott, 2026-12-06 12:53 PM Central, answering the Audit Trail dissolution plan's Question 3, (a); the unit `audit trail: reconciliation`.
 - **2026-11-28 — The retention floor is checked at start.** *Chose:* closure window 1 and settling period 1, Recoverable Invocation's Instance start 4 and 5 carried here with the terms they read (closure window, worst closure, examine window end, settling period, retention floor), the two knobs taking defaults of 1 hour and 30 days, which with Durable Intent's 90-day retention period meet both checks with room to spare (the WHY's arithmetic). *Over:* the checks only on a composition that dissolves, and two knobs with no value. *Because:* Scott, 2026-11-28 7:57 AM Central, on Durable Intent's second question: the retention period defaults to 90 days and the check stays as the backstop; the unit `sweep: the retention floor is checked at start`.
 </details>
 

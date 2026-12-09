@@ -114,6 +114,7 @@ Entries that record a round, a sweep or a migration rather than a turn the patte
 
 - **2026-12-07 — The indexes are read from the atoms; the uncovered mark is gone.** *Chose:* the third step of the dissolution plan (rounds/side/audit-trail-dissolve/plan.md, step 3): the composition keeps no index of its own and reads each fact where a constituent keeps it (Composition state 8 through 12): the event by its event id through Event Log's [Read Event] (event to sequence 1 through 7 and record action step 5 retire); the retention from the retention records by the event id as the record reference (event to retention 1 through 3); a live event's attestation id from its payload and a destroyed one's from its deletion record's key value (event to attestation 1 through 3d); a seal's range from the record set reference its evidence carries, through Tamper Evidence's [Read] (seal coverage 1 through 8, 13 and 14, sealed through 1 through 3, seal now 5 and 10). With no coverage write beside the seal, the uncovered mark had nothing to guard and is cut with its rules (uncovered mark 1 and 2, seal now 13 through 16 and 22 through 24, Concurrency 1b and 1h, the mark's half of External check 10); a seal call that gives no answer is seal now 30, and the seal position loses after-seal, since nothing follows the seal call to fail after it. Third half 3, Check 7.2 and Check 7.4 go with the indexes they rebuilt; Check 7.1 and 7.7 keep only their marker and binding-set halves. Composition state 6 goes with the insert-only maps; Composition state 7 stays with the closed-state markers. *Over:* (a) cutting Check 7.3 and 7.8 now, as the unit's text reads: they rebuild compensated attestations and the extraction-pending facts, not these indexes, so they go at the reconciliation step with the markers; (b) a label family of their own for the reads (`constituent read`), which Rule shape 7 refuses under the Composition state heading; (c) dropping the third half's work bound to one enumeration: the closure arithmetic is the reconciliation step's, so the bound stays two, the retention read under the lease bounded by a measured enumeration. *Because:* Scott, 2026-12-06 12:53 PM Central, passing the dissolution plan, and the unit `audit trail: indexes`.
 - **2026-12-07 — Sealing is the app's scheduled leg under a guard need.** *Chose:* the fourth step of the dissolution plan (rounds/side/audit-trail-dissolve/plan.md, step 4), on Scott's answer to its Question 1, (a): [Seal Now] is the app's sealing leg, a scheduled leg (Execution Contract Scheduled leg 1) that the seal cadence's starter, a caller under on-demand cadence, [Record Action] step 6 and Defensible Retention's cascade at its step 0 all run; seal cadence, slice cap, seal completion bound and unsealed tail mode are the app's settings, since Tamper Evidence leaves a cadence to the pattern that seals on one (Tamper Evidence Non-goal 14); the sealing lock is a guard need met by Lease's guard offer (Term need guard), into which Concurrency 1, 1a, 1c, 1f and 1g retire, and Concurrency 1d and 8 retire into seal now 31 (no action but [Seal Now] takes the guard); Boundary two stays the app's. Defensible Retention's step 0 already invokes [Seal Now], so it changes nothing there. *Over:* (a) a Sealed Log atom holding the schedule (the plan's Question 1 (b)): it would hold no truth, and the extraction rule makes an atom only of truth; (b) declaring the need's key and holder words in the shared vocabulary now: the gate reads bond lines on atoms and apps only, so they are declared on this page as terms and move to the shared vocabulary with the app page at the residue step. *Because:* Scott, 2026-12-06 12:53 PM Central, passing the dissolution plan with its Question 1 answered (a), and the unit `audit trail: sealing`.
+- **2026-12-07 — Reconciliation: owed records swept, the scan gone.** *Chose:* the fifth step of the dissolution plan (rounds/side/audit-trail-dissolve/plan.md, step 5), on Scott's answer to its Question 3, (a): a refusal that keeps committed state records the write it leaves owed, in its own transaction (record action step 7.18 through 7.21) — the attestation owes its event, the event owes its retention; [Sweep] closes an overdue owed record as it closes an intent, and the composition discharges or flags it from the run's answer (Reconciliation 8 through 14); the compensating placement is a leg paired with the sweep, an invocation of Durable Intent whose intent lands before it (Reconciliation 18 through 25); Condition Register holds the beyond-horizon report and content lost as sightings and a dependency outage as a standing condition (Reconciliation 15 through 17). Cut: the binding set, the closed-state markers and their rebuilds, the reserved-reference facts, the closure arithmetic (closure sum, floor, spend, re-drive spend, measured enumeration, the scan legs' lease sizing) and the reconciliation knobs, the sweep's own settings holding each idea that survives; Composition-level invariant 1 goes to Sweep Invariant 4.2 through 4.5. Content lost without record is a sighting the sweep escalates to a person, never a standing nothing ends, which closes open line 2026-10-03-d. Defensible Retention's first half becomes its re-drive leg on the same owed records. *Over:* (a) the app running the overdue read as its own leg (Question 3 (b)): two sweeps, two sets of edges; (b) keeping the scan's halves as a composition-owned leg: no page stands between atoms once the composition dissolves. *Because:* Scott, 2026-12-06 12:53 PM Central, passing the dissolution plan with its Question 3 answered (a); the unit `audit trail: reconciliation`.
 
 ## Migration notes
 
@@ -143,6 +144,7 @@ Deleted: Composition state 3. The section titled App state in `execution-contrac
 Deleted: Composition state 4. The section titled App state in `execution-contract.md` owns it: a missing or lost entry is not data loss.
 Deleted: Composition state 5. The section titled App state in `execution-contract.md` owns it: a derived index claims no transactional consistency across atoms.
 Deleted: Composition state 6. Composition state 8 through 12 own what it guarded: the event, its retention, its attestation id and a seal's range are read from the constituents' records, which their own atoms keep immutable (Event Log Invariant 1, Retention Window Invariant 5, Tamper Evidence Invariant 1), so no index stays to insert into.
+Deleted: Composition state 7. Owed Record State 7, Invariant 3.1 and Condition Register Invariant 1.1 own it: no closed-state marker is kept, an owed record discharged or flagged stays so, and a sighting is recorded once.
 ```
 
 ### Composition logic › Composition state › event to attestation
@@ -217,18 +219,31 @@ Deleted: Composition state 6. Composition state 8 through 12 own what it guarded
 
 ```
   Deleted: compensated attestations 6. compensated attestations 2 owns it.
+Deleted: compensated attestations 1. Owed Record State 7 and Invariant 3.1, with record action step 7.18 and Reconciliation 8, 9 and 14, own it: an orphan's closing is its owed record's discharge or flag, read from the owed records, and no marker is rebuilt.
+Deleted: compensated attestations 1a. Owed Record State 7 and Invariant 3.1, with record action step 7.18 and Reconciliation 8, 9 and 14, own it: an orphan's closing is its owed record's discharge or flag, read from the owed records, and no marker is rebuilt.
+Deleted: compensated attestations 2. Owed Record State 7 and Invariant 3.1, with record action step 7.18 and Reconciliation 8, 9 and 14, own it: an orphan's closing is its owed record's discharge or flag, read from the owed records, and no marker is rebuilt.
+Deleted: compensated attestations 2a. Owed Record State 7 and Invariant 3.1, with record action step 7.18 and Reconciliation 8, 9 and 14, own it: an orphan's closing is its owed record's discharge or flag, read from the owed records, and no marker is rebuilt.
+Deleted: compensated attestations 3. Owed Record State 7 and Invariant 3.1, with record action step 7.18 and Reconciliation 8, 9 and 14, own it: an orphan's closing is its owed record's discharge or flag, read from the owed records, and no marker is rebuilt.
+Deleted: compensated attestations 4. Owed Record State 7 and Invariant 3.1, with record action step 7.18 and Reconciliation 8, 9 and 14, own it: an orphan's closing is its owed record's discharge or flag, read from the owed records, and no marker is rebuilt.
+Deleted: compensated attestations 5. Owed Record State 7 and Invariant 3.1, with record action step 7.18 and Reconciliation 8, 9 and 14, own it: an orphan's closing is its owed record's discharge or flag, read from the owed records, and no marker is rebuilt.
 ```
 
 ### Composition logic › Composition state › reported beyond horizon
 
 ```
   Deleted: reported beyond horizon 3. reported beyond horizon 2 owns it.
+Deleted: reported beyond horizon 1. Reconciliation 15 and Condition Register Operation 4 own it: an owed record past its horizon is a sighting of the condition beyond horizon, recorded once per owed id, and no marker is rebuilt.
+Deleted: reported beyond horizon 1a. Reconciliation 15 and Condition Register Operation 4 own it: an owed record past its horizon is a sighting of the condition beyond horizon, recorded once per owed id, and no marker is rebuilt.
+Deleted: reported beyond horizon 2. Reconciliation 15 and Condition Register Operation 4 own it: an owed record past its horizon is a sighting of the condition beyond horizon, recorded once per owed id, and no marker is rebuilt.
+Deleted: reported beyond horizon 2a. Reconciliation 15 and Condition Register Operation 4 own it: an owed record past its horizon is a sighting of the condition beyond horizon, recorded once per owed id, and no marker is rebuilt.
 ```
 
 ### Composition logic › Composition state › outage record
 
 ```
   Deleted: outage record 3. Execution Contract Database 3 and Execution Contract Database 4 own it.
+Deleted: outage record 1. Reconciliation 17 owns it: a dependency outage is a standing condition of Condition Register (Condition Register State 2).
+Deleted: outage record 2. Condition Register State 6, State 7 and Invariant 1.2 own it: a closed standing record never changes, and an open one only advances its last seen.
 ```
 
 ### Composition logic › Capability requirement
@@ -248,12 +263,38 @@ Deleted: Capability requirement 7. Defensible Retention Capability requirement 6
     Deleted: Capability requirement 7h. Defensible Retention Capability requirement 69h owns it.
     Deleted: Capability requirement 7i. Defensible Retention Capability requirement 69i owns it.
 Deleted: Capability requirement 13. Execution Contract Database 1, Execution Contract Database 2, Execution Contract Database 3 and Execution Contract Database 4 own it.
+Deleted: Capability requirement 11. Sweep Term horizon edge owns it: an owed intent's horizon is read from the kind's retention period, and no reserved reference's retention period is resolved at start.
 ```
 
 ### Composition logic › Capability requirement › retention policy
 
 ```
   Deleted: retention policy 7. Instance start 33 owns it: Instance start 21 resolves horizon from retention policy, and Instance start 22 reads horizon.
+Deleted: retention policy 6. Sweep Term horizon edge owns it: the horizon resolved from the two reserved references is gone with the scan.
+```
+
+### Composition logic › Capability requirement › compensation closure latency
+
+```
+Deleted: compensation closure latency 1. Sweep Term closure latency and Term run bound own it: one closure and one run are the sweep's bounds, and no enumeration of the audit log is left to price.
+Deleted: compensation closure latency 2. Sweep Term closure latency and Term run bound own it: one closure and one run are the sweep's bounds, and no enumeration of the audit log is left to price.
+Deleted: compensation closure latency 3. Sweep Term closure latency and Term run bound own it: one closure and one run are the sweep's bounds, and no enumeration of the audit log is left to price.
+Deleted: compensation closure latency 4. Sweep Term closure latency and Term run bound own it: one closure and one run are the sweep's bounds, and no enumeration of the audit log is left to price.
+```
+
+### Composition logic › Capability requirement › reachability bound
+
+```
+Deleted: reachability bound 1. Sweep Term settling period and Invariant 4.3 own it: an owed record whose records stay out of reach is not closed during the outage, and the longest outage the deployment sizes for is the settling period's.
+```
+
+### Composition logic › Capability requirement › compensation window
+
+```
+Deleted: compensation window 1. Sweep closure window 1 and Term closure window own it: the window within which an overdue owed record is closed is the sweep's, per kind.
+Deleted: compensation window 2. Sweep Invariant 4.2 owns it: the sweep's closure window is measured from the owed intent's recording instant.
+Deleted: compensation window 3. Sweep Invariant 4.2 owns it: the window runs from the recording instant, never from the run that finds the owed record.
+Deleted: compensation window 4. Owed Record Check 3.2 and Sweep Check 3.1 own it: an auditor reads a late closing from the owed record's flag instant and the sweep's closing.
 ```
 
 ### Composition logic › Capability requirement › reconciliation cadence
@@ -261,6 +302,11 @@ Deleted: Capability requirement 13. Execution Contract Database 1, Execution Con
 ```
   Deleted: reconciliation cadence 2. Execution Contract Scheduled leg 1 owns it.
   Deleted: reconciliation cadence 6. Execution Contract Scheduled leg 1 and reconciliation cadence 1a own it.
+Deleted: reconciliation cadence 1. Sweep sweep cadence 2 and 3 own it.
+Deleted: reconciliation cadence 1a. Sweep sweep cadence 2 and 3 own it.
+Deleted: reconciliation cadence 3. Sweep Term sweep cadence owns it: the cadence has a default of 5 minutes.
+Deleted: reconciliation cadence 4. Sweep Term sweep cadence owns it: the cadence has its own default, borrowing nothing from the seal cadence.
+Deleted: reconciliation cadence 5. Sweep sweep cadence 2 owns it: one sweep, one cadence, for every kind it serves.
 ```
 
 ### Composition logic › Capability requirement › reconciliation operator credential
@@ -268,12 +314,16 @@ Deleted: Capability requirement 13. Execution Contract Database 1, Execution Con
 ```
   Deleted: reconciliation operator credential 3. Actor Identity State 4a owns it.
   Deleted: reconciliation operator credential 4. Actor Identity State 4b owns it.
+Deleted: reconciliation operator credential 1. Sweep Invariant 5.2 owns it: the sweep writes under the service identity the kind binds, reconciliation operator for the composition's two kinds (Reconciliation 26).
 ```
 
 ### Composition logic › Capability requirement › clock offset allowance
 
 ```
   Deleted: clock offset allowance 4. clock offset allowance 3 owns it.
+Deleted: clock offset allowance 1. Execution Contract Logic confinement 18 and Sweep's clock allowance own it.
+Deleted: clock offset allowance 2. Sweep reconcile step 1.3 owns it: the sweep compares its reading with a stamp under clock allowance.
+Deleted: clock offset allowance 3. Sweep reconcile step 3.12 owns it: the sweep writes only what act probe read.
 ```
 
 ### Composition logic › Capability requirement › Per-act critical section
@@ -298,6 +348,18 @@ Deleted: Capability requirement 13. Execution Contract Database 1, Execution Con
 Deleted: Per-act critical section 14. Defensible Retention Cascade critical section 5 owns it.
 Deleted: Per-act critical section 15a. Defensible Retention Cascade critical section 6 owns it.
 Deleted: Per-act critical section 15b. Defensible Retention Cascade critical section 7 owns it.
+Deleted: Per-act critical section 5. Sweep reconcile step 2.3 owns it: a sweep take that fails skips the act; no scan leg is left.
+Deleted: Per-act critical section 6. Sweep reconcile step 2.3 and Lease Operation 3 own it: the sweep's take waits no longer than Lease's arrival term.
+Deleted: Per-act critical section 11. Sweep reconcile step 2.4 owns it: the sweep re-reads under the critical section it takes.
+Deleted: Per-act critical section 12. Sweep reconcile step 2.4 and Reconciliation 20 own it.
+Deleted: Per-act critical section 13. Sweep Term sweep lease, reconcile step 2.7 and reconcile step 3.17 own it: a run's lease is the sweep's, sized by its closure latency and journal write bound, and a write the lease cuts short is left for the next run.
+Deleted: Per-act critical section 13a. Sweep Term sweep lease, reconcile step 2.7 and reconcile step 3.17 own it: a run's lease is the sweep's, sized by its closure latency and journal write bound, and a write the lease cuts short is left for the next run.
+Deleted: Per-act critical section 13b. Sweep Term sweep lease, reconcile step 2.7 and reconcile step 3.17 own it: a run's lease is the sweep's, sized by its closure latency and journal write bound, and a write the lease cuts short is left for the next run.
+Deleted: Per-act critical section 13c. Sweep Term sweep lease, reconcile step 2.7 and reconcile step 3.17 own it: a run's lease is the sweep's, sized by its closure latency and journal write bound, and a write the lease cuts short is left for the next run.
+Deleted: Per-act critical section 13d. Sweep Term sweep lease, reconcile step 2.7 and reconcile step 3.17 own it: a run's lease is the sweep's, sized by its closure latency and journal write bound, and a write the lease cuts short is left for the next run.
+Deleted: Per-act critical section 13e. Sweep Term sweep lease, reconcile step 2.7 and reconcile step 3.17 own it: a run's lease is the sweep's, sized by its closure latency and journal write bound, and a write the lease cuts short is left for the next run.
+Deleted: Per-act critical section 13i. Sweep Term sweep lease, reconcile step 2.7 and reconcile step 3.17 own it: a run's lease is the sweep's, sized by its closure latency and journal write bound, and a write the lease cuts short is left for the next run.
+Deleted: Per-act critical section 15. Sweep reconcile step 2.1 owns it: the sweep takes the critical section by its guard need's take.
 ```
 
 ### Composition logic › Primitive policy
@@ -397,6 +459,7 @@ Deleted: record destruction 4. Action wiring 24 owns it.
    Deleted: record destruction step 2.7. Action wiring 22 owns it.
    Deleted: record destruction step 2.8. Action wiring 24 owns it.
    Deleted: record destruction step 2.9. Action wiring 15 owns it.
+Deleted: Action wiring 19. nothing owns it: the reserved-reference facts fed the closed-state markers' rebuilds, and no marker is left to rebuild.
 ```
 
 ### Composition logic › Reconciliation › The reconciliation scan — three halves
@@ -414,6 +477,68 @@ Deleted: Second half 16. Execution Contract Database 1 owns it.
 Deleted: Third half 4. Execution Contract Database 1 owns it.
 Deleted: Compensation 12. Defensible Retention First half 13 owns it.
 Deleted: Third half 3. Third half 2 and Composition state 9 own it: the retention records are read directly, with nothing to rebuild before a miss is concluded.
+Deleted: Reconciliation 1. Reconciliation 8 and Sweep reconcile step 2.13 own it: one sweep examines the owed records one at a time; no half is left.
+Deleted: Reconciliation 1a. Reconciliation 8 and Sweep reconcile step 2.13 own it: one sweep examines the owed records one at a time; no half is left.
+Deleted: Reconciliation 1b. Reconciliation 8 and Sweep reconcile step 2.13 own it: one sweep examines the owed records one at a time; no half is left.
+Deleted: Reconciliation 1c. Reconciliation 8 and Sweep reconcile step 2.13 own it: one sweep examines the owed records one at a time; no half is left.
+Deleted: Reconciliation 2. Sweep reconcile step 3.21 and reconcile step 5.1 own it: what the sweep cannot close it escalates and surfaces.
+Deleted: Reconciliation 3. Sweep Invariant 4.4 and reconcile step 3.21 own it.
+Deleted: Reconciliation 4. Sweep Invariant 4.2 owns it: every overdue owed record carries an owed closing within the sweep's closure window.
+Deleted: Reconciliation 5. Sweep's [Reconcile] owns it: a run reads now once at the sweep's own seam.
+Deleted: Reconciliation 5b. Sweep's [Reconcile] owns it.
+Deleted: Reconciliation 5a. Sweep Term sweep lease owns it.
+Deleted: Reconciliation 6. Sweep act section 11 and 12 own it.
+Deleted: Reconciliation 7. Sweep reconcile step 2.4 and 3.1 own it: the sweep decides a write by act probe under the critical section.
+Deleted: Second half 1. record action step 7.18 and Reconciliation 8, 9 and 14 own it: the attestation a step-3 refusal leaves owes its event, an owed record recorded in the refusal's own transaction, which the sweep closes once overdue and the composition flags for a person (Owed Record Operation 26, Invariant 3.1); no binding set is built, since the refusal records its orphan.
+Deleted: Second half 1a. record action step 7.18 and Reconciliation 8, 9 and 14 own it: the attestation a step-3 refusal leaves owes its event, an owed record recorded in the refusal's own transaction, which the sweep closes once overdue and the composition flags for a person (Owed Record Operation 26, Invariant 3.1); no binding set is built, since the refusal records its orphan.
+Deleted: Second half 2. record action step 7.18 and Reconciliation 8, 9 and 14 own it: the attestation a step-3 refusal leaves owes its event, an owed record recorded in the refusal's own transaction, which the sweep closes once overdue and the composition flags for a person (Owed Record Operation 26, Invariant 3.1); no binding set is built, since the refusal records its orphan.
+Deleted: Second half 14. record action step 7.18 and Reconciliation 8, 9 and 14 own it: the attestation a step-3 refusal leaves owes its event, an owed record recorded in the refusal's own transaction, which the sweep closes once overdue and the composition flags for a person (Owed Record Operation 26, Invariant 3.1); no binding set is built, since the refusal records its orphan.
+Deleted: Second half 15. record action step 7.18 and Reconciliation 8, 9 and 14 own it: the attestation a step-3 refusal leaves owes its event, an owed record recorded in the refusal's own transaction, which the sweep closes once overdue and the composition flags for a person (Owed Record Operation 26, Invariant 3.1); no binding set is built, since the refusal records its orphan.
+Deleted: Second half 4. Reconciliation 15 and Sweep reconcile step 1.9 own it: an owed record past its horizon edge is not examined and is a sighting of the condition beyond horizon, once per owed id.
+Deleted: Second half 5. Reconciliation 15 and Sweep reconcile step 1.9 own it: an owed record past its horizon edge is not examined and is a sighting of the condition beyond horizon, once per owed id.
+Deleted: Second half 6. Reconciliation 15 and Sweep reconcile step 1.9 own it: an owed record past its horizon edge is not examined and is a sighting of the condition beyond horizon, once per owed id.
+Deleted: Second half 7. Reconciliation 15 and Sweep reconcile step 1.9 own it: an owed record past its horizon edge is not examined and is a sighting of the condition beyond horizon, once per owed id.
+Deleted: Second half 8. Reconciliation 15 and Sweep reconcile step 1.9 own it: an owed record past its horizon edge is not examined and is a sighting of the condition beyond horizon, once per owed id.
+Deleted: Second half 9. record action step 7.18 and Reconciliation 8, 9 and 14 own it: the attestation a step-3 refusal leaves owes its event, an owed record recorded in the refusal's own transaction, which the sweep closes once overdue and the composition flags for a person (Owed Record Operation 26, Invariant 3.1); the sweep writes under the critical section after re-reading its closings (Sweep reconcile step 2.4 through 2.6, Invariant 2.3).
+Deleted: Second half 10. record action step 7.18 and Reconciliation 8, 9 and 14 own it: the attestation a step-3 refusal leaves owes its event, an owed record recorded in the refusal's own transaction, which the sweep closes once overdue and the composition flags for a person (Owed Record Operation 26, Invariant 3.1); the sweep writes under the critical section after re-reading its closings (Sweep reconcile step 2.4 through 2.6, Invariant 2.3).
+Deleted: Second half 11. record action step 7.18 and Reconciliation 8, 9 and 14 own it: the attestation a step-3 refusal leaves owes its event, an owed record recorded in the refusal's own transaction, which the sweep closes once overdue and the composition flags for a person (Owed Record Operation 26, Invariant 3.1); the sweep writes under the critical section after re-reading its closings (Sweep reconcile step 2.4 through 2.6, Invariant 2.3).
+Deleted: Second half 12. record action step 7.18 and Reconciliation 8, 9 and 14 own it: the attestation a step-3 refusal leaves owes its event, an owed record recorded in the refusal's own transaction, which the sweep closes once overdue and the composition flags for a person (Owed Record Operation 26, Invariant 3.1); the sweep writes under the critical section after re-reading its closings (Sweep reconcile step 2.4 through 2.6, Invariant 2.3).
+Deleted: Second half 13. record action step 7.18 and Reconciliation 8, 9 and 14 own it: the attestation a step-3 refusal leaves owes its event, an owed record recorded in the refusal's own transaction, which the sweep closes once overdue and the composition flags for a person (Owed Record Operation 26, Invariant 3.1); the sweep writes under the critical section after re-reading its closings (Sweep reconcile step 2.4 through 2.6, Invariant 2.3).
+Deleted: Second half 17. record action step 7.18 and Reconciliation 8, 9 and 14 own it: the attestation a step-3 refusal leaves owes its event, an owed record recorded in the refusal's own transaction, which the sweep closes once overdue and the composition flags for a person (Owed Record Operation 26, Invariant 3.1); the sweep writes under the critical section after re-reading its closings (Sweep reconcile step 2.4 through 2.6, Invariant 2.3).
+Deleted: Second half 18. Reconciliation 12 and 16 own it: content lost without record is a sighting, escalated by the sweep to a person, never a standing that nothing ends.
+Deleted: Third half 1. record action step 7.19 and Reconciliation 10, 13 and 18 through 25 own it: the event a step-4 refusal leaves owes its retention, an owed record recorded in the refusal's own transaction, which the compensating leg discharges by its placement and the sweep closes once overdue.
+Deleted: Third half 2. record action step 7.19 and Reconciliation 10, 13 and 18 through 25 own it: the event a step-4 refusal leaves owes its retention, an owed record recorded in the refusal's own transaction, which the compensating leg discharges by its placement and the sweep closes once overdue.
+Deleted: Third half 5. record action step 7.19 and Reconciliation 10, 13 and 18 through 25 own it: the event a step-4 refusal leaves owes its retention, an owed record recorded in the refusal's own transaction, which the compensating leg discharges by its placement and the sweep closes once overdue.
+Deleted: Third half 6. record action step 7.19 and Reconciliation 10, 13 and 18 through 25 own it: the event a step-4 refusal leaves owes its retention, an owed record recorded in the refusal's own transaction, which the compensating leg discharges by its placement and the sweep closes once overdue.
+Deleted: Third half 7. record action step 7.19 and Reconciliation 10, 13 and 18 through 25 own it: the event a step-4 refusal leaves owes its retention, an owed record recorded in the refusal's own transaction, which the compensating leg discharges by its placement and the sweep closes once overdue.
+Deleted: Third half 8. record action step 7.19 and Reconciliation 10, 13 and 18 through 25 own it: the event a step-4 refusal leaves owes its retention, an owed record recorded in the refusal's own transaction, which the compensating leg discharges by its placement and the sweep closes once overdue.
+Deleted: Third half 9. record action step 7.19 and Reconciliation 10, 13 and 18 through 25 own it: the event a step-4 refusal leaves owes its retention, an owed record recorded in the refusal's own transaction, which the compensating leg discharges by its placement and the sweep closes once overdue.
+Deleted: Third half 10. record action step 7.19 and Reconciliation 10, 13 and 18 through 25 own it: the event a step-4 refusal leaves owes its retention, an owed record recorded in the refusal's own transaction, which the compensating leg discharges by its placement and the sweep closes once overdue.
+Deleted: Third half 12. record action step 7.19 and Reconciliation 10, 13 and 18 through 25 own it: the event a step-4 refusal leaves owes its retention, an owed record recorded in the refusal's own transaction, which the compensating leg discharges by its placement and the sweep closes once overdue.
+Deleted: Third half 13. record action step 7.19 and Reconciliation 10, 13 and 18 through 25 own it: the event a step-4 refusal leaves owes its retention, an owed record recorded in the refusal's own transaction, which the compensating leg discharges by its placement and the sweep closes once overdue.
+Deleted: Third half 15. record action step 7.19 and Reconciliation 10, 13 and 18 through 25 own it: the event a step-4 refusal leaves owes its retention, an owed record recorded in the refusal's own transaction, which the compensating leg discharges by its placement and the sweep closes once overdue.
+Deleted: Third half 11. Reconciliation 24 owns it: a refused placement leaves the owed record for the next run.
+Deleted: Third half 14. Sweep reconcile step 1.9 owns it.
+Deleted: Third half 16. Reconciliation 24 owns it.
+Deleted: Third half 17. Reconciliation 25 owns it.
+Deleted: Compensation 1. Sweep Invariant 5.1 and Durable Intent own it: the sweep writes its plan before an outcome, and the compensating leg's intent lands before its placement (Reconciliation 19); no audit.reconciliation or audit.compensation record is written.
+Deleted: Compensation 2. Sweep Invariant 5.1 and Durable Intent own it: the sweep writes its plan before an outcome, and the compensating leg's intent lands before its placement (Reconciliation 19); no audit.reconciliation or audit.compensation record is written.
+Deleted: Compensation 3. Sweep Invariant 5.1 and Durable Intent own it: the sweep writes its plan before an outcome, and the compensating leg's intent lands before its placement (Reconciliation 19); no audit.reconciliation or audit.compensation record is written.
+Deleted: Compensation 4. Sweep Invariant 5.1 and Durable Intent own it: the sweep writes its plan before an outcome, and the compensating leg's intent lands before its placement (Reconciliation 19); no audit.reconciliation or audit.compensation record is written.
+Deleted: Compensation 9. Sweep Invariant 5.1 and Durable Intent own it: the sweep writes its plan before an outcome, and the compensating leg's intent lands before its placement (Reconciliation 19); no audit.reconciliation or audit.compensation record is written.
+Deleted: Compensation 10. Sweep Invariant 5.1 and Durable Intent own it: the sweep writes its plan before an outcome, and the compensating leg's intent lands before its placement (Reconciliation 19); no audit.reconciliation or audit.compensation record is written.
+Deleted: Compensation 10a. Sweep Invariant 5.1 and Durable Intent own it: the sweep writes its plan before an outcome, and the compensating leg's intent lands before its placement (Reconciliation 19); no audit.reconciliation or audit.compensation record is written.
+Deleted: Compensation 11. Sweep Invariant 5.1 and Durable Intent own it: the sweep writes its plan before an outcome, and the compensating leg's intent lands before its placement (Reconciliation 19); no audit.reconciliation or audit.compensation record is written.
+Deleted: Compensation 5. Sweep Invariant 5.2 and Reconciliation 26 own it.
+Deleted: Compensation 6. Owed Record and Sweep own it: the reconciliation history is the owed records and the owed closings.
+Deleted: Compensation 7. Reconciliation 18 owns it: the compensating leg is a reconciliation leg paired with the sweep (Execution Contract Scheduled leg 2), no action of the composition.
+Deleted: Compensation 8. Durable Intent and Sweep own it: their records stand in the invocation journal under its keep, not in the audit log (Composes 22).
+Deleted: Compensation 13. Sweep reconcile step 3.17, 3.20 and 3.22 own it.
+Deleted: Compensation 15. Sweep reconcile step 3.17, 3.20 and 3.22 own it.
+Deleted: Compensation 16. Sweep reconcile step 3.17, 3.20 and 3.22 own it.
+Deleted: Compensation 18. Sweep reconcile step 3.17, 3.20 and 3.22 own it.
+Deleted: Compensation 14. Sweep reconcile step 3.20 and 3.21 own it.
+Deleted: Compensation 17. Sweep reconcile step 3.18 and 3.19 own it.
 ```
 
 ### Composition logic › Instance start
@@ -438,6 +563,16 @@ Deleted: Instance start 29. Execution Contract Scheduled leg 1 owns it.
 Deleted: Instance start 30. Execution Contract Logic confinement 15 owns it.
 Deleted: Instance start 31. Defensible Retention Capability requirement 71 owns it.
 Deleted: Instance start 32. Defensible Retention Capability requirement 72 owns it.
+Deleted: Instance start 6. Sweep Term sweep cadence owns it: the cadence has a default.
+Deleted: Instance start 16. Sweep closure window 1 and settling period 1 own it: the sweep's own start conditions bound its closure, and no enumeration of the audit log is left to price.
+Deleted: Instance start 17. Sweep closure window 1 and settling period 1 own it: the sweep's own start conditions bound its closure, and no enumeration of the audit log is left to price.
+Deleted: Instance start 18. Sweep closure window 1 and settling period 1 own it: the sweep's own start conditions bound its closure, and no enumeration of the audit log is left to price.
+Deleted: Instance start 19. Sweep closure window 1 and settling period 1 own it: the sweep's own start conditions bound its closure, and no enumeration of the audit log is left to price.
+Deleted: Instance start 21. Sweep Term horizon edge owns it.
+Deleted: Instance start 22. Sweep settling period 1 owns it: the kind's retention period exceeds the retention floor.
+Deleted: Instance start 28. nothing owns it: no enumeration is measured at start.
+Deleted: Instance start 33. Execution Contract Logic confinement 17 owns it: a setting is read at start and holds until the next start.
+Deleted: Instance start 34. Sweep Term settling period owns it.
 ```
 
 ### Composition-level invariants
@@ -447,6 +582,12 @@ Deleted: Composition-level invariant 1e. Defensible Retention Invariant 12.1 own
 Deleted: Composition-level invariant 1h. Defensible Retention Invariant 12.2 owns it.
 Deleted: Composition-level invariant 1i. Defensible Retention Invariant 12.3 owns it.
 Deleted: Composition-level invariant 1g. Execution Contract Database 3 and Execution Contract Database 4 own it.
+Deleted: Composition-level invariant 1. Sweep Invariant 4.2 through 4.5 own it.
+Deleted: Composition-level invariant 1a. Sweep Invariant 4.2 owns it: the closure is owed only while the journal and the database are in reach.
+Deleted: Composition-level invariant 1b. Sweep Invariant 4.4 and Invariant 4.5 own it.
+Deleted: Composition-level invariant 1c. Sweep Term settling period and Term closure window own it.
+Deleted: Composition-level invariant 1d. Reconciliation 17 owns it: a dependency outage is a standing condition, one span per outage.
+Deleted: Composition-level invariant 1f. Reconciliation 28 and Condition Register Operation 19 own it: a run that sees the dependency answer reports it clear, and a recurrence opens a new standing record.
 ```
 
 ### Composition-level invariants › Invariant 1 — Attribution coverage (safety + liveness at quiescence)
@@ -455,12 +596,17 @@ Deleted: Composition-level invariant 1g. Execution Contract Database 3 and Execu
   Deleted: Invariant 1.4. Reconciliation 2 and Reconciliation 4 own it.
       Deleted: Invariant 1.5b. Second half 2, Compensation 1 and Reconciliation 2 own it.
   Deleted: Invariant 1.9. Second half 2, Second half 13 and Compensation 15 own it.
+Deleted: Invariant 1.8. record action step 7.18 and Reconciliation 8, 9 and 14 own it: the attestation a step-3 refusal leaves owes its event, an owed record recorded in the refusal's own transaction, which the sweep closes once overdue and the composition flags for a person (Owed Record Operation 26, Invariant 3.1).
+Deleted: Invariant 1.10. Sweep reconcile step 2.13 owns it: the sweep examines one act at a time.
+Deleted: Invariant 1.11. Sweep reconcile step 2.13 owns it.
+Deleted: Invariant 1.12. Sweep reconcile step 3.20 and 3.23 own it.
 ```
 
 ### Composition-level invariants › Invariant 2 — Retention coverage (safety + liveness at quiescence)
 
 ```
   Deleted: Invariant 2.2. Reconciliation 4, Third half 2 and Third half 15 own it.
+Deleted: Invariant 2.3. Reconciliation 20 through 22 own it: the compensating leg places only where no retention stands at the re-read.
 ```
 
 ### Composition-level invariants › Invariant 4 — The destruction record commits with the retention's transition
@@ -512,6 +658,23 @@ Deleted: Check 7.5. Defensible Retention Check 8.13 owns it.
 Deleted: Check 7.6. Defensible Retention Check 8.14 owns it.
 Deleted: Check 7.2. Composition state 8 owns it: no index of the event remains to discard.
 Deleted: Check 7.4. Composition state 10 owns it: no index of the attestation remains to regenerate.
+Deleted: Check 2.2. Sweep Check 3.1 and Owed Record Check 3.2 own it.
+Deleted: Check 2.3. Check 2.15 owns it: the auditor reads the owed records the refusals recorded, and builds no binding set.
+Deleted: Check 2.10. Check 2.15 owns it: the auditor reads the owed records the refusals recorded, and builds no binding set.
+Deleted: Check 2.14. Check 2.15 owns it: the auditor reads the owed records the refusals recorded, and builds no binding set.
+Deleted: Check 2.4. Check 2.16 and Sweep Check 3.1 own it.
+Deleted: Check 2.5. Check 2.16 and Sweep Check 3.1 own it.
+Deleted: Check 2.6. Check 2.16 and Sweep Check 3.1 own it.
+Deleted: Check 2.12. Check 2.16 and Sweep Check 3.1 own it.
+Deleted: Check 2.7. Check 2.16 and Condition Register Check 1.1 own it.
+Deleted: Check 2.8. nothing owns it: no compensation record is written.
+Deleted: Check 2.9. Check 2.15 owns it.
+Deleted: Check 2.11. Check 2.16 owns it.
+Deleted: Check 2.13. Sweep closure window 1 owns it.
+Deleted: Check 7.1. nothing owns it: no closed-state marker, binding set or extraction-pending fact is kept.
+Deleted: Check 7.3. nothing owns it: no closed-state marker, binding set or extraction-pending fact is kept.
+Deleted: Check 7.7. nothing owns it: no closed-state marker, binding set or extraction-pending fact is kept.
+Deleted: Check 7.8. nothing owns it: no closed-state marker, binding set or extraction-pending fact is kept.
 ```
 
 ### Generation acceptance › External checks
@@ -522,6 +685,7 @@ Deleted: External check 5. Execution Contract Logic confinement 7 owns it.
 Deleted: External check 7. Execution Contract Database 3 owns it.
 Deleted: External check 9. Defensible Retention External check 16 owns it.
 Deleted: External check 12. Execution Contract Database 2 owns it.
+Deleted: External check 16. nothing owns it: no reserved reference's retention period is supplied at start, Capability requirement 11 retired with the horizon it fed.
 ```
 
 ### Non-goals
@@ -529,6 +693,7 @@ Deleted: External check 12. Execution Contract Database 2 owns it.
 ```
 Deleted: Non-goal 13. slice cap 2 owns it.
 Deleted: Non-goal 15. Defensible Retention Non-goal 30 owns it.
+Deleted: Non-goal 12. nothing owns it: no run enumerates the audit log.
 ```
 
 ### Edge cases › Concurrency
@@ -554,6 +719,7 @@ Deleted: Concurrency 1d. seal now 31 owns it: no action but [Seal Now] takes the
 Deleted: Concurrency 1f. Term seal holder owns it: a holder value is minted fresh for every [Seal Now] attempt.
 Deleted: Concurrency 1g. The guard need owns it (Term need guard) and Lease Operation 3 own it: the need calls take, which waits no longer than Lease's arrival term.
 Deleted: Concurrency 8. seal now 31 and record action step 6.1 own it: [Record Action] step 6 seals through [Seal Now], the one action that takes the guard.
+Deleted: Concurrency 9. Sweep reconcile 7 owns it: two runs serialize on the critical section per act, the owed id the act key.
 ```
 
 ### Edge cases › Clock source for cadence and purge
@@ -581,4 +747,6 @@ Deleted: Durability 3. Execution Contract Derived index 1 owns it.
 Deleted: Durability 6. Execution Contract Database 1, Execution Contract Database 3 and Execution Contract Database 4 own it.
 Deleted: Durability 7. Execution Contract Database 1 owns it.
 Deleted: Durability 8. Execution Contract Database 3 owns it.
+Deleted: Durability 4. nothing owns it: no closed-state marker is rebuilt.
+Deleted: Durability 5. nothing owns it: no closed-state marker is rebuilt.
 ```
