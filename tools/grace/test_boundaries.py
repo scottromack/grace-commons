@@ -86,5 +86,27 @@ class LibraryTest(unittest.TestCase):
         self.assertEqual(gating, [], [f.message for f in gating])
 
 
+class PagePartsTest(unittest.TestCase):
+    """`boundaries.py --parts <page>` (unit `measure: two purposes on Preference-Aware Notification Fan-out`): a page
+    path, a composition included, measured from its own `Term records:` line."""
+
+    def test_a_composition_page(self):
+        out = B.page_parts(ROOT / "library" / "compositions" / "preference-aware-notification-fanout.md")
+        self.assertEqual(out["actions"], ["fanout_shaped", "redispose", "reconcile_gaps", "reconcile_overshoots"])
+        self.assertIn("initiation entry", out["records"])
+        held = sorted(r for p in out["parts"] for r in p["records"])
+        self.assertEqual(held, sorted(out["records"]))
+        self.assertTrue(out["mermaid"].startswith("flowchart LR"))
+        self.assertTrue(all(len(e["between"]) == 2 and e["by"] for e in out["edges"]))
+
+    def test_parts_is_graphs_union(self):
+        # parts() reads graph()'s edges: an atom with two purposes (the evil atom's copy) still splits in two
+        text = {c["name"]: c["text"] for c in evil.sin_copies()}.get("two purposes")
+        if text is None:
+            self.skipTest("the evil atom has no two-purposes copy")
+        doc = doc_of(text)
+        self.assertGreaterEqual(len(B.parts(doc, text)), 2)
+
+
 if __name__ == "__main__":
     unittest.main()

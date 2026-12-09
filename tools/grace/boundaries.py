@@ -82,13 +82,37 @@ def records_of(text: str) -> dict[str, list[str]]:
     return out
 
 
-def parts(doc: dict, text: str) -> list[list[str]]:
-    """The parts of the atom's record-and-action graph that each hold a record."""
+def graph(doc: dict, text: str) -> tuple[dict[str, list[str]], list[str], list[tuple[str, str, str]]]:
+    """The page's record-and-action graph: its records (`Term records:`), its actions (its signatures) and its edges,
+    each (node, node, what joins them: a rule's label or `signature`); a record's node is `R:<record>`."""
     recs = records_of(text)
     acts = [s["action"] for s in doc["signatures"]]
+    edges: list[tuple[str, str, str]] = []
+    if not acts or not recs:
+        return recs, acts, edges
+    names = {a: a.replace("_", " ").lower() for a in acts}
+
+    def touches(low):
+        return ["R:" + r for r, fs in recs.items() if _word(r, low) or any(_word(f, low) for f in fs)]
+
+    for r in doc["rules"]:
+        low = r["text"].lower()
+        nodes = [a for a in acts if "[" + names[a] + "]" in low] + touches(low)
+        for x in nodes[1:]:
+            edges.append((nodes[0], x, r["label"]))
+    for s in doc["signatures"]:
+        # the signature's values, not its JSON keys (a key `name` is no field)
+        said = " ".join([s["action"], *[i.get("name") or "" for i in s.get("inputs") or []], *(s.get("answers") or [])])
+        for x in touches(said.lower().replace("_", " ")):
+            edges.append((s["action"], x, "signature"))
+    return recs, acts, edges
+
+
+def parts(doc: dict, text: str) -> list[list[str]]:
+    """The parts of the page's record-and-action graph that each hold a record."""
+    recs, acts, edges = graph(doc, text)
     if not acts or not recs:
         return []
-    names = {a: a.replace("_", " ").lower() for a in acts}
     par: dict[str, str] = {}
 
     def find(x):
@@ -102,24 +126,41 @@ def parts(doc: dict, text: str) -> list[list[str]]:
         find(a)
     for r in recs:
         find("R:" + r)
-
-    def touches(low):
-        return ["R:" + r for r, fs in recs.items() if _word(r, low) or any(_word(f, low) for f in fs)]
-
-    for r in doc["rules"]:
-        low = r["text"].lower()
-        nodes = [a for a in acts if "[" + names[a] + "]" in low] + touches(low)
-        for x in nodes[1:]:
-            par[find(x)] = find(nodes[0])
-    for s in doc["signatures"]:
-        # the signature's values, not its JSON keys (a key `name` is no field)
-        said = " ".join([s["action"], *[i.get("name") or "" for i in s.get("inputs") or []], *(s.get("answers") or [])])
-        for x in touches(said.lower().replace("_", " ")):
-            par[find(x)] = find(s["action"])
+    for a, b, _ in edges:
+        par[find(b)] = find(a)
     comps = defaultdict(list)
     for x in list(par):
         comps[find(x)].append(x)
     return [sorted(c) for c in comps.values() if any(y.startswith("R:") for y in c)]
+
+
+def page_parts(page: Path) -> dict:
+    """`boundaries.py --parts <page>`: the parts of one page, an atom or a composition (a composition's records are its
+    own, its `Term records:` line's, not its constituents'), with the graph's edges and a Mermaid drawing. A
+    measurement, never a gate (unit `measure: two purposes on Preference-Aware Notification Fan-out`)."""
+    import ir
+    root = HERE.parent.parent
+    doc = ir.parse(page, root)
+    text = page.read_text(encoding="utf-8")
+    recs, acts, edges = graph(doc, text)
+    ps = parts(doc, text)
+    joined = {}
+    for a, b, lab in edges:
+        joined.setdefault(tuple(sorted((a, b))), []).append(lab)
+    lines = ["flowchart LR"]
+    ids = {n: f"n{i}" for i, n in enumerate([*acts, *("R:" + r for r in recs)])}
+    for n, i in ids.items():
+        lines.append(f'  {i}["{n[2:]}"]' if n.startswith("R:") else f'  {i}(["{n}"])')
+    for (a, b), labs in sorted(joined.items()):
+        if a == b:
+            continue
+        lines.append(f'  {ids[a]} --- {ids[b]}')
+    return {"page": str(page), "records": recs, "actions": acts,
+            "parts": [{"records": [x[2:] for x in p if x.startswith("R:")], "actions": [x for x in p if not x.startswith("R:")]}
+                      for p in ps],
+            "loose actions": [a for a in acts if not any(a in p for p in ps)],
+            "edges": [{"between": list(k), "by": sorted(set(v))} for k, v in sorted(joined.items()) if k[0] != k[1]],
+            "mermaid": "\n".join(lines)}
 
 
 def mints(text: str, word: str) -> bool:
@@ -287,7 +328,10 @@ def stolen_rules(pages: list[Path], cache: Path, among: list[Path] | None = None
 
 if __name__ == "__main__":
     root = HERE.parent.parent
-    if "--stolen" in sys.argv:
+    if "--parts" in sys.argv:
+        out = page_parts(Path(sys.argv[sys.argv.index("--parts") + 1]).resolve())
+        print(json.dumps(out, indent=1, ensure_ascii=False))
+    elif "--stolen" in sys.argv:
         for row in stolen_rules(atom_pages(root), root / "build" / "grammar-trees"):
             print(" | ".join(row))
     else:
