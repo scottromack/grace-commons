@@ -25,7 +25,7 @@ Term list field: a field whose value is a list of words, separated by commas; ca
 
 Term typed list field: a list field whose order counts and each of whose words is a word the shared vocabulary declares or a type it names; takes and carries are typed list fields.
 
-Term matches: two typed words match where the two name one word, or one of the two names a declaration type and the other names a word of that type.
+Term matches: two typed words match where the two name one word, the two name one declaration type, or one of the two names a declaration type and the other names a word of that type.
 
 Term per-call field: a field whose value names, for each call of the line's calls, the call, a colon and the call's words as a list, the calls separated by slashes; an offer's arms is a per-call field.
 
@@ -53,7 +53,7 @@ NOTE: a bond instance names its need by the needing atom, the bond kind and, whe
 
 ```
 Bond 1: A need MAY meet an offer ONLY IF the two lines name one bond kind AND the two lines stand on two atoms.
-Bond 2: A need MAY meet an offer ONLY IF, for EVERY typed field of the need, the need's field and the offer's field of the same name name one word, or one of the two fields names a declaration type and the other names a word of that type, a keep for which the need and the offer each name a length excepted (journal 9).
+Bond 2: A need MAY meet an offer ONLY IF, for EVERY typed field of the need, the need's field and the offer's field of the same name name one word, the two fields name one declaration type, or one of the two fields names a declaration type and the other names a word of that type, a keep for which the need and the offer each name a length excepted (journal 9).
 Bond 3: A need MAY meet an offer ONLY IF EVERY word of the need's calls IS IN the offer's calls AND EVERY word of the need's arms IS IN the arms the offer names for one or more of the calls the need's calls name AND the need's takes names no more words than the offer's carries AND EVERY word of the need's takes matches the word in the same place of the offer's carries.
 Bond 4: An app MAY write a bond instance ONLY IF a need of one of the app's atoms is an ambiguous need.
 Bond 5: A bond instance MUST NOT stand outside an app.
