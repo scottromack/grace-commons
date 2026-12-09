@@ -1011,9 +1011,11 @@ class SharedTodoAppTimeModel(unittest.TestCase):
         for a in ("A_App_permission_1", "A_App_permission_2", "A_App_permission_37", "A_App_permission_41",
                   "A_App_answer_33", "A_App_check_7", "A_App_check_5", "A_App_check_22", "A_App_check_23",
                   "A_App_check_1_key", "A_Key_3_assignment", "A_Key_3_task", "A_Frame_grants", "A_Grant_taken_back",
-                  "A_App_check_2", "A_Glue_claim", "A_App_check_42", "A_App_check_47", "A_App_check_24"):
+                  "A_App_check_2", "A_App_check_42", "A_App_check_47", "A_App_check_24"):
             self.assertIn(f"assert {a} ", self.model)
             self.assertIn(f"check {a} for 3 but 6 Grant, 4 Assignment, 1..6 steps", self.model)
+        # claim's glue line died at 96bb3190 (step 0 of `build: the live app takes sharing`): no glue, no glue assert
+        self.assertNotIn("A_Glue_", self.model)
         self.assertIn("App permission 42: the scope `keeper` of an agent", self.p.report["gates left out"][0])
 
     def test_each_plant_breaks_its_line(self):

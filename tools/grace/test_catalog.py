@@ -177,8 +177,10 @@ class Connections(unittest.TestCase):
         # unit `app: lists keep the person's order, a new list at the bottom` (2026-12-08): the list id is an item, so
         # the item needs of Due Date, Favorite and both Ordering instances meet task id and list id, and each Ordering
         # instance's sequence need, keyed on opaque, meets every key offer: six bond instances, orange arrows, 7 lines
+        # step 0 of `build: the live app takes sharing` (96bb3190, Scott 2026-12-07 1:11 PM Central: "claim's glue line
+        # goes"): claim calls Assign with the caller as assignee, and the page has no glue
         self.assertIn("**25 bonds**: 2 follow-up arrows, 4 key arrows, 13 tags (actor id 10, journal 3), and 6 bond instances. "
-                      "**1 glue line**, which is not a bond: claim.", page)
+                      "**No glue lines.**", page)
         self.assertIn('  c_due_date -->|"instance 9: task id"| c_task', page)
         self.assertIn('  c_favorite -->|"instance 10: task id"| c_task', page)
         self.assertIn('  c_ordering -->|"instance 7: list id (list Ordering)"| c_list', page)
@@ -192,7 +194,7 @@ class Connections(unittest.TestCase):
         # unit `app: your account — user name, password, delete account` (2026-12-07): Deletion Record is back, 14
         # unit `app: due dates, important, moving tasks and a completed view` (2026-12-07): Due Date, Favorite and
         # Calendar Time join beside Deletion Record, 17
-        self.assertIn("title: atomic weight 17 · lines written 7", page)
+        self.assertIn("title: atomic weight 17 · lines written 6", page)
         self.assertNotIn("glue: sign in", page)
 
     def test_todo_for_one_person_is_cut_with_no_glue(self):
@@ -217,7 +219,9 @@ class Connections(unittest.TestCase):
         # app is the one app; a glue line names its atom in the tally
         page = catalog.connections_page(ROOT / "library" / "apps" / "shared-todo" / "index.md", catalog.corpus(ROOT))
         self.assertIn('  c_assignment -->|"task id"| c_task', page)
-        self.assertIn("| Assignment | — | glue | claim (bond candidate) | tag |", page)
+        # the one glue line it listed, claim's, died at 96bb3190; a glue line naming one atom is still listed as a tag,
+        # which the fixture test above holds
+        self.assertNotIn("| glue |", page)
 
 
 if __name__ == "__main__":
