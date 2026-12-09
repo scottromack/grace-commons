@@ -1283,7 +1283,7 @@
   "audience": "common",
   "composed_by": [],
   "domain": null,
-  "done": true,
+  "done": false,
   "invariants": 3,
   "kind": "atom",
   "models": {
@@ -1295,7 +1295,7 @@
   "regulated_by": [],
   "security": false,
   "standards": [],
-  "status": "done \u2014 2026-11-27",
+  "status": "doing",
   "title": "Moderation"
  },
  "money": {
