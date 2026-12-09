@@ -29,8 +29,15 @@ the colimit: a need is identified with every offer whose entity lands on the ent
 need is read from the typeside instead: the stated offers whose word's type reaches the kind. What CQL cannot state
 (a follow-up, a permission, an outcome, which are acts and screens, not data) is listed, not filled.
 
+A follow-up bond (unit `proof: follow-up bonds as rules over history rows in CQL`) is stated as an embedded
+dependency over journal rows: every row of the leading act with the offer's answer has a row of the following act
+with the same carried values, no earlier in the journal's order. It is stated only where the pages declare the rows,
+the act and the values on a row, and one order for both acts; each fact a bond lacks is printed. --assume-rows
+assumes the missing facts and has CQL check the rule against three generated histories: one that keeps it, one
+with the following row missing, one with it recorded first.
+
 Usage:
-  python3 tools/grace/cql_colimit.py <app page> [--out <dir>] [--json] [--no-run]
+  python3 tools/grace/cql_colimit.py <app page> [--out <dir>] [--json] [--no-run] [--assume-rows]
 Writes <dir>/<app>.cql (default build/cql/) and, unless --no-run, <dir>/<app>.out; prints the comparison with
 derive_bonds. Exit 0; 2 where the page names no atom list; 3 where CQL fails or is not installed.
 """
@@ -374,9 +381,110 @@ def extras(b: dict, maps: dict) -> list[str]:
             for e, os_ in by.items() if e and len({o["instance"] for o in os_}) > 1]
 
 
+# Follow-up bonds as rules over history rows (unit `proof: follow-up bonds as rules over history rows in CQL`, Scott
+# 2026-12-08 8:45 PM Central: "can't we just fast forward time and continue play?"). A follow-up is stated as an
+# embedded dependency over the journals: for every row of the leading act, a row of the following act exists with
+# the same carried values, recorded no earlier in the journal's order. It is stated only where the pages declare
+# what that needs; each fact a bond lacks is named. With --assume-rows the missing facts are assumed, named, and the
+# dependency is checked by CQL against a history that keeps it and two that break it.
+HISTORIES = ("keep", "following row missing", "recorded before")
+
+
+def follow_up_bonds(derived: dict) -> list[tuple[dict, dict]]:
+    """The exact follow-up bonds derive_bonds gives, as (need line, offer line)."""
+    return [(n["line"], n["offers"][0]) for n in derived["needs"]
+            if n["line"]["kind"] == "follow-up" and n["sort"] == "exact"]
+
+
+def journal_facts(root: Path, atoms: list[tuple[str, Path]]) -> dict:
+    """What the pages declare of the journals: which atom instances journal, the journal offer's order, and the
+    fields of Event Log's event record (an act's name or a carried value must be one of them to be read)."""
+    kinds = check.bond_kinds(root)
+    journaled, order, event_fields = set(), [], []
+    for n, p in atoms:
+        for b in check.bond_lines(p, kinds):
+            if b["kind"] == "journal" and b["side"] == "need":
+                journaled.add(n)
+            if b["kind"] == "journal" and b["side"] == "offer":
+                order = sorted(b["fields"].get("order") or [])
+                event_fields = [f for e, fs in records(p) for f, _ in fs if e == "Event"]
+    return {"journaled": journaled, "order": order, "event fields": event_fields}
+
+
+def missing_facts(need: dict, offer: dict, facts: dict) -> list[str]:
+    """The facts the pages do not declare that a history-row statement of this follow-up needs."""
+    lead, follow = offer["instance"], need["instance"]
+    act, carried = first(offer["fields"].get("after")), list(offer["fields"].get("carries") or [])
+    out = []
+    for atom, what in ((lead, act), (follow, first(need["fields"].get("runs")))):
+        if atom not in facts["journaled"]:
+            out.append(f"{atom} keeps no journal, so its {what} leaves no row")
+    ef = {camel(x).lower() for x in facts["event fields"]}
+    if not ({"act", "action", "kind", "type", "name"} & ef):
+        out.append("Event Log's event names no act (its fields: " + ", ".join(facts["event fields"]) + ")")
+    if any(camel(w).lower() not in ef for w in carried):
+        out.append("Event Log's event carries none of " + ", ".join(carried) + " but in its opaque data")
+    if lead != follow and not any("per stream" not in o for o in facts["order"]):
+        out.append("Event Log orders events per stream (" + "; ".join(facts["order"]) + "), and the two acts "
+                   "are two atoms' journals, so no journal order says which came first")
+    return out
+
+
+def follow_up_program(need: dict, offer: dict, history: str) -> str:
+    """The history schema, the dependency and one generated history, from the two lines alone; a check command."""
+    lead, follow = ident(first(offer["fields"].get("after"))).lower(), ident(first(need["fields"].get("runs"))).lower()
+    answer = ident(first(offer["fields"].get("answering")) or "answered").lower()
+    carried = [ident(w) for w in (offer["fields"].get("carries") or [])]
+    takes = [ident(w) for w in (need["fields"].get("takes") or [])]
+    attrs = "  ".join(f"{w} : Row -> String" for w in carried)
+    same = "  ".join(f"b.{t} = a.{w}" for t, w in zip(takes, carried))
+    vals = {w: f"{w}_1" for w in carried}
+    row = lambda g, act, seq: (f"{g}.act = {act}  {g}.answer = {answer if act == lead else 'done'}  {g}.seq = {seq}  "
+                               + "  ".join(f"{g}.{w} = {v}" for w, v in vals.items()))
+    rows = {"keep": [("r1", lead, 1), ("r2", follow, 2)],
+            "following row missing": [("r1", lead, 1)],
+            "recorded before": [("r1", follow, 1), ("r2", lead, 2)]}[history]
+    return "\n".join([
+        f"# Generated by tools/grace/cql_colimit.py: {derive_bonds.describe(need, need['instance'])}, served by "
+        f"{derive_bonds.describe(offer, offer['instance'])}; history: {history}.",
+        "typeside Ty = literal {",
+        '\texternal_types String -> "java.lang.String"  Int -> "java.lang.Integer"  Bool -> "java.lang.Boolean"',
+        '\texternal_parsers String -> "x => x"  Int -> "x => java.lang.Integer.parseInt(x)"  '
+        'Bool -> "x => java.lang.Boolean.parseBoolean(x)"',
+        '\texternal_functions leq : Int, Int -> Bool = "(x, y) => x <= y"', "}",
+        "schema History = literal : Ty {", "\tentities Row",
+        f"\tattributes act : Row -> String  answer : Row -> String  seq : Row -> Int  {attrs}", "}",
+        "constraints FollowUp = literal : History {",
+        f"\tforall a:Row where a.act = {lead}  a.answer = {answer} -> exists b:Row where b.act = {follow}  {same}  leq(a.seq, b.seq) = true",
+        "}", "instance H = literal : History {", "\tgenerators " + " ".join(g for g, _, _ in rows) + ":Row",
+        "\tequations " + "  ".join(row(g, a, s) for g, a, s in rows), "}",
+        "command c = check FollowUp H", ""])
+
+
+def follow_ups(page: Path, root: Path, derived: dict, assume: bool, out_dir: Path) -> list[dict]:
+    """Each follow-up bond: stated or not, the facts it lacks, and with assume the three histories' verdicts."""
+    facts = journal_facts(root, derive_bonds.atom_list(page))
+    res = []
+    for need, offer in follow_up_bonds(derived):
+        lacks = missing_facts(need, offer, facts)
+        r = {"bond": f"{derive_bonds.describe(need, need['instance'])} served by "
+                     f"{derive_bonds.describe(offer, offer['instance'])}",
+             "stated": not lacks, "lacks": lacks, "histories": {}}
+        if not lacks or assume:
+            for h in HISTORIES:
+                prog = out_dir / f"follow-up-{ident(need['instance'])}-{ident(h)}.cql"
+                prog.write_text(follow_up_program(need, offer, h), encoding="utf-8")
+                code, text, _ = run_cql(prog)
+                ok = code == 0 and "Satisfied" in text
+                r["histories"][h] = ("satisfied" if ok else "caught") if code in (0, 1, 3) and (
+                    ok or "failing triggers" in text) else "error: " + text[-300:]
+        res.append(r)
+    return res
+
+
 def main(argv: list[str]) -> int:
-    as_json, run = "--json" in argv, "--no-run" not in argv
-    argv = [a for a in argv if a not in ("--json", "--no-run")]
+    as_json, run, assume = "--json" in argv, "--no-run" not in argv, "--assume-rows" in argv
+    argv = [a for a in argv if a not in ("--json", "--no-run", "--assume-rows")]
     out_dir = None
     if "--out" in argv:
         i = argv.index("--out")
@@ -411,9 +519,11 @@ def main(argv: list[str]) -> int:
     schema = colimit_schema(text)
     total = len(rows)
     same = sum(r["verdict"] == "same" for r in rows)
+    fus = follow_ups(page, root, derived, assume, out_dir)
+    stated = sum(r["verdict"] in ("same", "same, from the typeside") for r in rows) + sum(f["stated"] for f in fus)
     res = {"page": str(page), "program": str(prog), "cql seconds": round(secs, 1),
            "colimit entities": len(schema["entities"]), "colimit foreign keys": len(schema["foreign_keys"]),
-           "same": same, "of": total, "rows": rows, "extra": extra,
+           "same": same, "of": total, "stated": stated, "rows": rows, "extra": extra, "follow-ups": fus,
            "unstated": [derive_bonds.describe(x, x["instance"]) for x in b["unstated"]], "notes": b["notes"]}
     if as_json:
         print(json.dumps(res, indent=1, default=str))
@@ -427,6 +537,15 @@ def main(argv: list[str]) -> int:
         print(f"| {r['need']} | {r['derived']}: {', '.join(r['derived offers']) or '—'} | {r['cql']} | {r['verdict']} |")
     print("\nExtra identifications (offers of two atoms glued): " + ("; ".join(extra) if extra else "none") + ".")
     print("\nNot stated (a form CQL has no schema for): " + ("; ".join(res["unstated"]) or "none") + ".")
+    print(f"\nStated, by the colimit, the typeside or a history rule: {stated} of {total}.")
+    for f in fus:
+        print(f"\nFollow-up: {f['bond']}: " + ("stated as a rule over history rows" if f["stated"] else
+                                               "not stated; the pages do not declare:"))
+        for x in f["lacks"]:
+            print(f"- {x}")
+        if f["histories"]:
+            print(("Assumed (--assume-rows), " if f["lacks"] else "") + "checked by CQL: "
+                  + "; ".join(f"{h}: {v}" for h, v in f["histories"].items()) + ".")
     if b["notes"]:
         print("\nNotes:\n" + "\n".join(f"- {x}" for x in b["notes"]))
     return 0

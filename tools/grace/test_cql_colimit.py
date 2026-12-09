@@ -85,6 +85,53 @@ class SharedTodoProgramTest(unittest.TestCase):
         self.assertEqual(len(read[("Due Date", "item")]["offers"]), 2)
 
 
+class FollowUpTest(unittest.TestCase):
+    """unit `proof: follow-up bonds as rules over history rows in CQL`: a follow-up is a rule over journal rows,
+    stated only where the pages declare the rows, the act, the carried values and one order."""
+    @classmethod
+    def setUpClass(cls):
+        cls.derived = cc.derive_bonds.derive(SHARED_TODO)
+        cls.bonds = cc.follow_up_bonds(cls.derived)
+        cls.facts = cc.journal_facts(ROOT, cc.derive_bonds.atom_list(SHARED_TODO))
+
+    def test_the_two_follow_ups(self):
+        self.assertEqual(sorted((n["instance"], o["instance"]) for n, o in self.bonds),
+                         [("Permissions", "Invitation"), ("Session", "Credential")])
+
+    def test_what_the_pages_do_not_declare(self):
+        self.assertIn("Invitation", self.facts["journaled"])
+        lacks = {n["instance"]: cc.missing_facts(n, o, self.facts) for n, o in self.bonds}
+        self.assertTrue(any(x.startswith("Permissions keeps no journal") for x in lacks["Permissions"]))
+        self.assertFalse(any(x.startswith("Invitation keeps no journal") for x in lacks["Permissions"]))
+        self.assertTrue(any(x.startswith("Credential keeps no journal") for x in lacks["Session"]))
+        for xs in lacks.values():
+            self.assertTrue(any("names no act" in x for x in xs))
+            self.assertTrue(any("per stream" in x for x in xs))
+
+    def test_the_rule_is_printed_from_the_two_lines(self):
+        need, offer = next((n, o) for n, o in self.bonds if n["instance"] == "Permissions")
+        prog = cc.follow_up_program(need, offer, "keep")
+        self.assertIn("forall a:Row where a.act = accept  a.answer = accepted -> exists b:Row where b.act = grant  "
+                      "b.actor_id = a.actor_id  b.action_scope = a.action_scope  leq(a.seq, b.seq) = true", prog)
+        self.assertIn("generators r1 r2:Row", prog)
+        self.assertIn("generators r1:Row", cc.follow_up_program(need, offer, "following row missing"))
+
+
+@unittest.skipUnless((cc.CQL_DIR / "cql.jar").exists() and cc.java() and cc.java("javac"),
+                     "CQL is not fetched (tools/cql/fetch.sh) or no Java 17")
+class FollowUpHistoryTest(unittest.TestCase):
+    def test_each_break_is_caught(self):
+        import tempfile
+        derived = cc.derive_bonds.derive(SHARED_TODO)
+        with tempfile.TemporaryDirectory() as d:
+            res = cc.follow_ups(SHARED_TODO, ROOT, derived, True, Path(d))
+        self.assertEqual(len(res), 2)
+        for r in res:
+            self.assertFalse(r["stated"])
+            self.assertEqual(r["histories"], {"keep": "satisfied", "following row missing": "caught",
+                                              "recorded before": "caught"})
+
+
 @unittest.skipUnless((cc.CQL_DIR / "cql.jar").exists() and cc.java() and cc.java("javac"),
                      "CQL is not fetched (tools/cql/fetch.sh) or no Java 17")
 class SharedTodoColimitTest(unittest.TestCase):
