@@ -235,7 +235,7 @@ A done task past its week stands on no list the app reads, and a removed task on
 
 ## Glue
 
-None. Shared Todo as an app counts one line, claim, which goes with claim; its two other lines left by demoting before the cut (accept grants and sign in, each a follow-up bond).
+None. Shared Todo as an app counts none: its claim line died by Scott's ruling of 2026-12-07, and its two other lines left by demoting before the cut (accept grants and sign in, each a follow-up bond).
 
 ## Actions
 

@@ -14,12 +14,12 @@ How the atoms of [Shared Todo as an app](./index.md) connect, drawn from their o
 
 ```mermaid
 ---
-title: atomic weight 17 · lines written 7
+title: atomic weight 17 · lines written 6
 ---
 %%{init: {"theme": "dark", "flowchart": {"htmlLabels": true}} }%%
 flowchart LR
   c_actor_identity["Actor Identity<br/><small>serves the actor id tags</small>"]
-  c_assignment["Assignment<br/><small>actor id · journal · glue: claim (bond candidate)</small>"]
+  c_assignment["Assignment<br/><small>actor id · journal</small>"]
   c_calendar_time["Calendar Time"]
   c_credential["Credential<br/><small>actor id</small>"]
   c_deletion_record["Deletion Record"]
@@ -64,7 +64,7 @@ flowchart LR
 
 ## Tally
 
-**25 bonds**: 2 follow-up arrows, 4 key arrows, 13 tags (actor id 10, journal 3), and 6 bond instances. **1 glue line**, which is not a bond: claim.
+**25 bonds**: 2 follow-up arrows, 4 key arrows, 13 tags (actor id 10, journal 3), and 6 bond instances. **No glue lines.**
 
 The app page's own need, no atom's bond and not counted above: permission actor id, met by Permissions.
 
@@ -97,4 +97,3 @@ The app page's own need, no atom's bond and not counted above: permission actor 
 | Ordering | Actor Identity | key | actor id (list Ordering) | bond instance 8 |
 | Due Date | Task | key | task id | bond instance 9 |
 | Favorite | Task | key | task id | bond instance 10 |
-| Assignment | — | glue | claim (bond candidate) | tag |
