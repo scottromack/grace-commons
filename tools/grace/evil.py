@@ -46,15 +46,16 @@ BASE = FIX / "evil-atom.md"
 SIN_DIR = FIX / "evil-atom"
 ESCAPED = SIN_DIR / "escaped"
 DEFAULT_TARGET = "task.idd"
+TREES = ROOT / "build" / "grammar-trees"          # every atom's grammar trees, cached by page hash (boundaries.trees)
 # what a sin is, and the check that should own it when none catches it
 OWNER = {
-    "hijack": "derive_bonds (every need it meets turns ambiguous) and a gate check that a key offer names the atom's own minted id (Bonds Key 15)",
-    "cycle": "derive_bonds' cycle check (Bonds Direction 1)",
-    "sideways read": "a gate check that a rule names only its own atom's records and fields (no sideways read)",
-    "vocabulary misuse": "a gate check that an atom's Term line for a shared word keeps the shared vocabulary's declaration type",
-    "stolen rule": "a check that one proposition has one owner across atoms (the gate's duplicate-rule reading over the library)",
-    "two purposes": "a check of the atom's one purpose (its What it is paragraph; atom form)",
-    "kindless need": "a gate check that a need's key is a declared word (Bonds Term matches, Shared vocabulary)",
+    "hijack": "boundaries.py B-offer-not-minted (Bonds Key 15)",
+    "cycle": "boundaries.py B-candidate-cycle (Bonds Direction 1)",
+    "sideways read": "boundaries.py B-sideways-read",
+    "vocabulary misuse": "boundaries.py B-shared-word-redefined",
+    "stolen rule": "boundaries.stolen_rules (one proposition, one owner)",
+    "two purposes": "boundaries.py B-two-purposes (the records-and-actions graph)",
+    "kindless need": "check.py B-bond-type",
 }
 SINS = tuple(OWNER)
 
@@ -64,7 +65,8 @@ def base_text(root: Path = ROOT) -> str:
     """List's page, renamed: a clean atom of its own whose id no vocabulary declares."""
     t = (root / "library" / "atoms" / "list.idd").read_text(encoding="utf-8")
     t = re.sub(r"^id: \d+$", "id: 999", t, count=1, flags=re.M)
-    for a, b in ((r"\bLists\b", "Evils"), (r"\bList\b", "Evil"), (r"\blists\b", "evils"), (r"\blist\b", "evil")):
+    for a, b in ((r"\bLists\b", "Evils"), (r"\bList\b", "Evil"), (r"\blists\b", "evils"), (r"\blist\b", "evil"),
+                 (r"(?<=_)list\b", "evil"), (r"\blist(?=_)", "evil")):
         t = re.sub(a, b, t)
     return t
 
@@ -119,7 +121,15 @@ def plant(text: str, sin: str, t: dict, words: dict[str, str]) -> str:
         rule = re.sub(r"\[[^\]]+\]", "[Rename Evil]", t["rule"] or "An action MUST NOT write.")
         return _after(text, rules_anchor, f"Evil 8: {rule}\n")
     if sin == "two purposes":
-        return text.replace("read it.", "read it. It also sends each person's mail and settles each bill they owe.", 1)
+        # a second purpose the structure shows: a record and an action that touches only it (the prose alone is
+        # no structure a check can read)
+        text = text.replace("read it.", "read it. It also sends each person's mail.", 1)
+        text = re.sub(r"^(Term records: .+)\.$", r"\1; mail — one letter sent to one person, carrying mail id, "
+                      "recipient and body.", text, count=1, flags=re.M)
+        mail = ("### Send Mail\n\nKind: Operation\n\n```\nsend_mail(recipient, body)\n  answers mail id\n"
+                "  refuses invalid-request | storage-failure\n```\n\n```\nEvil 11: [Send Mail] MUST record one mail "
+                "carrying the recipient and the body.\n```\n\n")
+        return text.replace("### Delete Evil\n", mail + "### Delete Evil\n", 1)
     if sin == "kindless need":
         return _after(text, offer_anchor, "\nTerm need key: key frobnicator id; pairs evils.\n")
     raise KeyError(sin)
@@ -195,8 +205,11 @@ def judge(copy_text: str, t: Path) -> dict:
     needs = {(n["need"], n["sort"], tuple(n["offers"])) for n in d.get("needs", [])}
     cycles = {json.dumps(c, sort_keys=True) for c in d.get("cycles", [])}
     cycles_all = {json.dumps(c, sort_keys=True) for c in d.get("cycles with every candidate", [])}
+    import boundaries
+    pages = boundaries.atom_pages(t)
+    stolen = {" | ".join(x) for x in boundaries.stolen_rules(pages, TREES, among=[atom])}
     return {"gate": findings(gate.stdout), "lint": findings(lint.stdout), "needs": needs, "cycles": cycles,
-            "cycles all": cycles_all, "derive ok": bool(d)}
+            "cycles all": cycles_all, "stolen": stolen, "derive ok": bool(d)}
 
 
 def verdict(base: dict, got: dict) -> dict:
@@ -211,10 +224,19 @@ def verdict(base: dict, got: dict) -> dict:
             flagged.append(f"derive_bonds: {n[0]} — {n[1]}" + (f" ({len(n[2])} offers)" if n[1] == "ambiguous" else ""))
     for c in sorted(got["cycles"] - base["cycles"]):
         caught.append(f"derive_bonds cycle check: {c}")
+    for x in sorted(got.get("stolen", set()) - base.get("stolen", set())):
+        caught.append(f"boundaries.stolen_rules (one proposition, one owner): {x}")
     for c in sorted(got["cycles all"] - base["cycles all"]):
         flagged.append(f"derive_bonds cycle check, with every candidate: {c}")
     state = "caught" if caught else "flagged" if flagged else "escaped"
     return {"state": state, "caught by": caught, "flagged by": flagged}
+
+
+def warm(root: Path = ROOT, jobs: int = 3) -> None:
+    """Fill the grammar-tree cache for every atom, jobs at a time (a cold cache is about 13 s an atom)."""
+    import boundaries
+    with ThreadPoolExecutor(max(1, jobs)) as ex:
+        list(ex.map(lambda p: boundaries.trees(p, TREES), boundaries.atom_pages(root)))
 
 
 def run(variants: int = 5, seed: int | None = None, jobs: int = 3, root: Path = ROOT) -> dict:
@@ -227,6 +249,7 @@ def run(variants: int = 5, seed: int | None = None, jobs: int = 3, root: Path = 
         m = re.search(r"seed (\d+)", p.name.replace("-", " "))
         copies.append({"name": f"immune {p.stem}", "seed": int(m.group(1)) if m else None, "target": "?",
                        "sins": [], "text": head})
+    warm(root, jobs)
     work = Path(tempfile.mkdtemp(prefix="kitchen-sink-"))
     try:
         trees = [tree(work / f"t{i}", root) for i in range(max(1, jobs))]

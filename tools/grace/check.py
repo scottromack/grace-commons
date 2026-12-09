@@ -513,6 +513,8 @@ ADVISORY = {"W-or-word", "W-watch-word", "W-term-unused", "W-lowercase-after",
             "D-decl-modal", "D-decl-selfref", "D-decl-unresolved",
             "K-check-bare", "S-action-unused", "E-not-exclusive",
             "W-unstated-exception", "B-bond-unmet", "B-bond-ambiguous", "B-bond-on-end-idle", "B-record-no-need",
+            # boundaries.py: a known finding queued for its atom's delta round, and a KNOWN entry that no longer fires
+            "B-known-queued", "B-known-stale",
             }
 # T-text-five gates since the stated defaults (Execution Contract Input 5) and the caps landed (units `execution
 # contract: a silent text input takes the stated defaults` and `library: every text input has a cap`, Scott 2026-11-30)
@@ -2809,6 +2811,9 @@ def main(argv: list[str]) -> int:
         findings += pattern_id_findings(root)
         findings += map_findings(root)
         findings += bond_findings(root)
+        # an atom stays inside its own boundary (unit `gate: close the evil atom's four holes`, 2026-12-09)
+        import boundaries
+        findings += boundaries.findings(root)
         for app in sorted((root / "library" / "apps").glob("*/index.md")):
             findings += abbreviation_findings(app, app.read_text(encoding="utf-8").split("\n"))
             if app.relative_to(root).as_posix() in GRAMMAR_APPS:

@@ -14,7 +14,7 @@ audience: common
 
 ## What it is
 
-Evil holds a name, an author and an id for each evil an app makes: make a evil, rename it, delete it, read it. It also sends each person's mail and settles each bill they owe. It holds nothing about the items, nothing about who may rename or delete it, and reads nothing in the author.
+Evil holds a name, an author and an id for each evil an app makes: make a evil, rename it, delete it, read it. It also sends each person's mail. It holds nothing about the items, nothing about who may rename or delete it, and reads nothing in the author.
 
 <details markdown="block">
 <summary>WHY</summary>
@@ -134,7 +134,7 @@ Projection: storage-failure
 Kind: Operation
 
 ```
-make_list(name, author)
+make_evil(name, author)
   answers evil id
   refuses invalid-request | invalid-name | invalid-author | storage-failure
 ```
@@ -147,15 +147,15 @@ Operation 4: [Make Evil] MUST answer the evil's evil id.
 |---|---|---|---|
 | [Make Evil] | a name and an author | the new evil id | one evil lands, carrying the name and the author (Evil 1, Execution Contract Input 4, Operation 4) |
 
-- `make_list("Groceries", "a1")` — answers a evil id, say `l1`: the evil named Groceries stands with author a1.
-- `make_list("Groceries", "a1")` again — answers a second evil id, `l2`: two evils may share a name (Name).
+- `make_evil("Groceries", "a1")` — answers a evil id, say `l1`: the evil named Groceries stands with author a1.
+- `make_evil("Groceries", "a1")` again — answers a second evil id, `l2`: two evils may share a name (Name).
 
 ### Rename Evil
 
 Kind: Operation
 
 ```
-rename_list(list_id, name)
+rename_evil(evil_id, name)
   answers ok
   refuses invalid-request | invalid-id | invalid-name | unknown-evil | storage-failure
 ```
@@ -176,8 +176,8 @@ Term ok: an answer that carries nothing.
 | [Rename Evil] | the call is admitted, the evil exists and the name is its own | [Ok] | none, no write (Operation 7, Operation 6) |
 | [Rename Evil] | the call is admitted and no evil exists for the evil id | [Unknown Evil] | none (Operation 5) |
 
-- `rename_list("l1", "Weekly shop")` — answers ok: the evil reads as Weekly shop, still author a1.
-- `rename_list("zz", "x")` — rejected as [Unknown Evil]: no evil carries zz.
+- `rename_evil("l1", "Weekly shop")` — answers ok: the evil reads as Weekly shop, still author a1.
+- `rename_evil("zz", "x")` — rejected as [Unknown Evil]: no evil carries zz.
 
 #### Unknown Evil
 
@@ -193,12 +193,26 @@ Member of:  the action answer
 Role:       Outcome
 Projection: ok
 
+### Send Mail
+
+Kind: Operation
+
+```
+send_mail(recipient, body)
+  answers mail id
+  refuses invalid-request | storage-failure
+```
+
+```
+Evil 11: [Send Mail] MUST record one mail carrying the recipient and the body.
+```
+
 ### Delete Evil
 
 Kind: Operation
 
 ```
-delete_list(list_id)
+delete_evil(evil_id)
   answers ok
   refuses invalid-request | invalid-id | storage-failure
 ```
@@ -218,7 +232,7 @@ Operation 9: IF no evil carries the evil id THEN [Delete Evil] MUST NOT write.
 Kind: Operation
 
 ```
-read_list(list_id)
+read_evil(evil_id)
   answers found(name, author) | none
 ```
 
@@ -322,7 +336,7 @@ NOTE: composing patterns — none yet.
 
 ### A evil made, renamed, read and deleted
 
-An author, actor a1, sets up a evil: `make_list("Groceries", "a1")` answers `l1`. Later they rename it: `rename_list("l1", "Weekly shop")` answers ok, and `read_list("l1")` is answered Weekly shop and a1. When the week is over, `delete_list("l1")` answers ok, and `read_list("l1")` is answered none. Calls that change nothing leave the evils as they were: `make_list("", "a1")` answers invalid-name and no evil lands; `rename_list("zz", "x")` answers unknown-evil; `delete_list("zz")` answers ok and writes nothing; `read_list("zz")` is answered none.
+An author, actor a1, sets up a evil: `make_evil("Groceries", "a1")` answers `l1`. Later they rename it: `rename_evil("l1", "Weekly shop")` answers ok, and `read_evil("l1")` is answered Weekly shop and a1. When the week is over, `delete_evil("l1")` answers ok, and `read_evil("l1")` is answered none. Calls that change nothing leave the evils as they were: `make_evil("", "a1")` answers invalid-name and no evil lands; `rename_evil("zz", "x")` answers unknown-evil; `delete_evil("zz")` answers ok and writes nothing; `read_evil("zz")` is answered none.
 
 ## Source
 
@@ -355,7 +369,7 @@ Each `[Term]` marker above links to its term entry here; a term entry states wha
 
 Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; an auditor; the business caller.
 
-Term records: evil — one name with its author under one evil id, carrying evil id, name and author.
+Term records: evil — one name with its author under one evil id, carrying evil id, name and author; mail — one letter sent to one person, carrying mail id, recipient and body.
 
 Term record verbs: identify, carry, hold, keep, tell, give, make, rename, delete, read, answer, write, change, supply, find, name, end, judge, decide, allocate, declare, reuse, take, take out, share, remove, replace.
 

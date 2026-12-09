@@ -19,6 +19,7 @@ A test fixture, not an app and not a library page: it has no purpose of its own.
 - [Credential](../../../library/atoms/credential.idd)
 - [Deletion Record](../../../library/atoms/deletion-record.idd)
 - [Dropped Connection](../../../library/atoms/dropped-connection.idd)
+- [Due Date](../../../library/atoms/due-date.idd)
 - [Duplicate Prevention](../../../library/atoms/duplicate-prevention.idd)
 - [Durable Intent](../../../library/atoms/durable-intent.idd)
 - [Escalation](../../../library/atoms/escalation.idd)
