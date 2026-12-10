@@ -139,6 +139,7 @@ Deleted: Sequence gap 4. Execution Contract Database 1 owns it: a refused append
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-01 — Final Critique 26, a delta round, frozen at 807f0b42 — foundational count 0, clean
 - 2026-11-30 — Final Critique 25, a delta round, frozen at b02199a6 — foundational count 0, clean
 - 2026-11-30 — Final Critique 24, a delta round, frozen at ae9a3a84 — foundational count 2, not clean
 - 2026-11-28 — Final Critique 23, a delta round, frozen at 6c034b93 — foundational count 0, clean
