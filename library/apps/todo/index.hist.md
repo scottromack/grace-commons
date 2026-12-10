@@ -56,6 +56,8 @@ Deleted: Bond instance 2. Notification's key need, keyed on the kind party, meet
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-09 — Final Critique 18, a delta round, frozen at 3e3edbf6 — foundational count 1, not clean
+  - foundational: 2026-12-09 — Final Critique 18 — App answer 3 obliged an action that writes to answer the first atom action its row names that writes, and a call whose row's atom actions write nothing (a move task to the place the task holds, a rename list to the name the list holds, a delete list of a list no longer there) had no such action, so no rule gave its answer; cured: Term writes, an atom action that writes by the atom's rules whether or not the call does
 - 2026-12-08 — Final Critique 17, a full round, frozen at 53141fd2 — foundational count 0, clean
 - 2026-12-08 — Final Critique 16, a delta round, frozen at b59ea048 — foundational count 1, not clean
   - foundational: 2026-12-08 — Final Critique 16 — Bonds permission 2 obliged a permission check ahead of every call of a gated action, one whose session Session's Validate answers invalid included, while App answer 12 kept that call from every atom's action beyond Validate and Bonds permission 3 found no caller to be the check's subject, so no build obeyed both; cured by a held cure in the maintenance window, Bonds Term known caller and permission 6 with the page's Term caller
