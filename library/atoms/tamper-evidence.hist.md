@@ -77,7 +77,9 @@ Deleted: Operation 32. Execution Contract Refusal 1 owns it.
 ### Structure › Invariants › Invariant 4 — Verification self-containment given the originating records
 
 ```
+  Deleted: Invariant 4.1. Operation 15 through 19 and Operation 35 own it: each obliges the answer from a member of the verification set, and the rule obliged an act (GRACE-lang Standard label 14).
   Deleted: Invariant 4.2. Invariant 4.3 owns it.
+  Deleted: Invariant 4.4. Operation 22b and Capability requirement 5 own it: the match is the deployment's answer at the seam, and the rule obliged an act (GRACE-lang Standard label 14).
 ```
 
 ### Structure › Invariants › Invariant 8 — Mechanism opacity
@@ -154,6 +156,8 @@ Deleted: Composition note 5. GRACE-lang Hard invariant 26 owns it.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-09 — Final Critique 29, a delta round, frozen at a9178068 — foundational count 1, not clean
+  - foundational: 2026-12-09 — Final Critique 29 — a cached verification result was keyed on the evidence, the record set and the match but not on the deployment's mechanism, so after a restart under another declared mechanism one build answered the cached result and another the new mechanism's seal check
 - 2026-12-04 — Final Critique 28, a delta round, frozen at f740ebb1 — foundational count 0, clean
 - 2026-12-04 — Final Critique 27, a delta round, frozen at edc9e71c — foundational count 1, not clean
   - foundational: 2026-12-04 — Final Critique 27 — no rule bound the deployment to a mechanism whose verification consults nothing outside the verification set, so one deployment could seal with a shared-secret chain an auditor cannot check and another refuse it
