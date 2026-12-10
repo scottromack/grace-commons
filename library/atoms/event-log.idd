@@ -357,6 +357,10 @@ Term offer journal: calls append, read; arms append: event_id, sequence_number, 
 
 Term offer key: key event id; carried by events; calls Read Event.
 
+[Append] may be followed: an app may follow its [Appended] answer, which carries the event id and then the sequence number, with another atom's action in the append's transaction, fed from those two values in that order (Bonds Follow-up 1, Follow-up 2, Follow-up 7); the atom never learns what follows it (Bonds Direction).
+
+Term offer follow-up: after Append; answering appended; carries event id, opaque.
+
 ## Left to others
 
 ```

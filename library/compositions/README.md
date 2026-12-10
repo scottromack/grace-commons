@@ -14,7 +14,7 @@ permalink: /library/compositions/
 </details>
 
 
-**Frozen** (2026-11-29): every composition takes no more review rounds and dissolves into atoms and bonds after 1.0.0; where an atom's page differs, the atom is right (Scott, 2026-11-29). Login and Shared Todo are superseded already.
+**Frozen** (2026-11-29): every composition takes no more review rounds and dissolves into atoms and bonds after 1.0.0; where an atom's page differs, the atom is right (Scott, 2026-11-29). Login, Shared Todo and Audit Trail are superseded already.
 
 This folder holds **compositions** — specifications that wire two or more atoms from `atoms/` into a single coherent artifact.
 

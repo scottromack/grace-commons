@@ -10,7 +10,7 @@ nav_order: 8
 
 Every atom and app in one page, small enough to keep loaded whole: what each one is, the ids it mints, and what it needs and offers, by bond kind and declared word ([Bonds](./bonds.md), [Shared vocabulary](./shared-vocabulary.md)). Read this first; open a page only for its rules. The [bond graph](./graph.md) draws the same needs and offers.
 
-56 atoms, 48 with bond lines; 2 app(s).
+56 atoms, 48 with bond lines; 3 app(s).
 
 ## Atoms
 
@@ -90,9 +90,9 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs guard critical section key; key invocation id; journal closing record.
 
-**[Event Log](./atoms/event-log.idd)** (541 lines). Event Log is an append-only record: what is written to it stays in the order it arrived, and by design the log itself never changes or removes it.
+**[Event Log](./atoms/event-log.idd)** (545 lines). Event Log is an append-only record: what is written to it stays in the order it arrived, and by design the log itself never changes or removes it.
 
-- Mints event id. Offers journal; key event id.
+- Mints event id. Offers journal; key event id; follow-up Append.
 
 **[Favorite](./atoms/favorite.idd)** (489 lines). Favorite lets a person mark an item so they can find it again later: a product, a recipe, an article, anything the business shows them.
 
@@ -190,9 +190,9 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - No bond lines yet.
 
-**[Retention Window](./atoms/retention-window.idd)** (869 lines). Retention Window records each obligation to keep a record for a minimum period, under the retention policy that sets it, and refuses to end that obligation before the period is up.
+**[Retention Window](./atoms/retention-window.idd)** (875 lines). Retention Window records each obligation to keep a record for a minimum period, under the retention policy that sets it, and refuses to end that obligation before the period is up.
 
-- Mints retention id. Offers key retention id.
+- Mints retention id. Needs follow-up Place Under Retention. Offers key retention id.
 
 **[Role](./atoms/role.idd)** (644 lines). Role lets a business name sets of allowed actions — member, moderator, admin — and put people in them.
 
@@ -239,6 +239,17 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 - Mints spot id, waitlist id. Offers key waitlist id; key spot id.
 
 ## Apps
+
+**[Audit Trail as an app](./apps/audit-trail/index.md)**. Atoms: Actor Identity, Condition Register, Deletion Record, Durable Intent, Event Log, Lease, Owed Record, Retention Window, Sweep, Tamper Evidence.
+
+- Durable Intent needs guard critical section key: met by Lease.
+- Durable Intent needs journal closing record, intent record: met by Event Log.
+- Retention Window needs follow-up Place Under Retention: met by Event Log.
+- Sweep needs guard critical section key: met by Lease.
+- Sweep needs key invocation id: met by Durable Intent.
+- Sweep needs key owed id: met by Owed Record.
+- Sweep needs journal closing record, owed closing, recovery_intended: met by Event Log.
+- Audit Trail as an app needs guard opaque: met by Lease.
 
 **[Shared Todo as an app](./apps/shared-todo/index.md)**. Atoms: Actor Identity, Assignment, Calendar Time, Credential, Deletion Record, Dropped Connection, Due Date, Event Log, Favorite, Invitation, List, Notification, Ordering, Permissions, Profile, Session, Task.
 

@@ -1641,6 +1641,7 @@ last gate: 2026-11-19 — Final Critique 25, a delta round, one reader (Linus mi
 
 retired labels: 159, listed in [the history](defensible-retention.hist.md)
 open:
+- 2026-12-10-a · refining · Invariant 5 · Invariant 5 holds audit completeness modulo Audit Trail's partial-attestation contract, which Audit Trail's dissolve into Audit Trail as an app removed (the app records an action in one transaction) → this page's own dissolve rewrites it; the page stays frozen until then (Scott, 2026-12-09 4:08 PM Central)
 - 2026-10-04-u · refining · Capability requirement 69; Non-goal 30 · the hold-gate wiring over the audit instance's events is an extraction candidate, a pattern of its own beside this page, Hold-Aware Audit Retention → Scott decides whether to extract it; the page keeps the wiring until he does (a question under Needs Scott)
 - 2026-10-06-e · refining · Action wiring 110 · the [Purge Eligible] listing has no cap and no page, so every elapsed retention answers in one call → Scott decides the page's shape, a listing cap the deployment declares and an `after` retention id, since a plain cap would hide purge-ready retentions behind a run of hold-blocked ones (a question under Needs Scott)
 ```

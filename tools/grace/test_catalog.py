@@ -79,7 +79,11 @@ class Catalog(unittest.TestCase):
         self.assertEqual(hubs, {"Actor Identity", "Event Log"})
         lines = catalog.bond_graph(ROOT, self.data)
         # no arrow points at a hub; the needing atoms carry its word as a tag
-        self.assertFalse(any("-->" in ln and ln.rstrip().endswith(("_actor_identity", "_event_log")) for ln in lines))
+        # unit `audit trail: the residue` (2026-12-09): Event Log's follow-up offer is no hub, so Retention Window's
+        # follow-up need draws the one arrow to Event Log, labelled with the action it runs; the journal hub draws none
+        self.assertFalse(any("-->" in ln and ln.rstrip().endswith("_actor_identity") for ln in lines))
+        self.assertFalse(any("-->" in ln and ln.rstrip().endswith("_event_log") and '"Place Under Retention"' not in ln
+                             for ln in lines))
         self.assertTrue(any(ln.startswith('  b1_task["Task<br/><small>actor id') for ln in lines))
 
     def test_bond_graph_leaves_out_stand_alones(self):

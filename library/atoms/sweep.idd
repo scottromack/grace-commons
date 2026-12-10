@@ -155,7 +155,7 @@ Term late owed intents: the owed intents an app hands the run for which now DOES
        reconcile step 3.13c: The run MUST open or advance the instance finding store-unavailable for the act's kind.
    reconcile step 3.15: EVERY closing write's arms and EVERY recovery_intended write's arms MUST follow the outcome position.
    reconcile step 3.15a: The run MUST query `remaining((kind, act key), critical section holder)` behind the act probe and again behind each journal write of step 3 that another write follows, as that write's own reading.
-   reconcile step 3.16: After `invalid-request(step-4)`, the run MUST read the record back by invocation id (Audit Trail record action step 4.5).
+   reconcile step 3.16: After `invalid-request(step-4)`, the run MUST read the record back by invocation id (Audit Trail as an app record action step 4.5).
    reconcile step 3.16a: IF the read-back finds the record THEN the run MUST count the act in closed or escalated, as the write's arm counts the act and in place of any count the act held, with a hard alert.
    reconcile step 3.16b: IF the read-back finds nothing THEN the run MUST leave the write for the next run, with a hard alert (reconcile step 3.17).
    reconcile step 3.16c: IF the read-back answers unavailable or gives no answer THEN the run MUST leave the write for the next run, with a hard alert, and count the act in skipped (reconcile step 3.17).

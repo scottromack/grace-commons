@@ -13,7 +13,7 @@ nav_order: 3
 {:toc}
 </details>
 
-**Frozen** (2026-11-29): this pattern takes no more review rounds and dissolves into atoms and bonds after 1.0.0; where an atom's page differs, the atom is right.
+**Superseded** by [Audit Trail as an app](../apps/audit-trail/index.md) (2026-12-09): Audit Trail is dissolved into atoms and bonds. Its indexes are read where the atoms keep them (Event Log's Read Event, Tamper Evidence's Read, the key value a deletion record carries); a record's destruction is Retention Window's Purge with [Deletion Record](../atoms/deletion-record.idd)'s Record Destruction, in one app action; sealing is the app's scheduled leg, under its guard need met by [Lease](../atoms/lease.idd); the scan is gone, and [Owed Record](../atoms/owed-record.idd), [Sweep](../atoms/sweep.idd), [Durable Intent](../atoms/durable-intent.idd) and [Condition Register](../atoms/condition-register.idd) serve Defensible Retention's cascade alone; record action is one transaction, Actor Identity's Attest, then Event Log's Append in the app's flow, then Retention Window's Place Under Retention as the Append's follow-up, so its partial-state rules and the compensating leg retired; the verify outcome words are [the shared vocabulary](../shared-vocabulary.md)'s; and every rule still standing here stands on the app under its own label, the labels that went listed in the app's history. This pattern stays as frozen history and is no longer a source of truth.
 
 ## Summary
 
@@ -1441,7 +1441,7 @@ The composition is the structural form of what every major audit regime requires
 
 ## Status
 
-`doing` — see the Ledger.
+`doing` — see the Ledger. Superseded by [Audit Trail as an app](../apps/audit-trail/index.md) on 2026-12-09, by the unit `audit trail: the residue` (Scott's answers of 2026-12-09 1:39 PM Central, "yes to all"), the dissolve plan's sixth step: frozen history, no longer a source of truth.
 
 <details markdown="block">
 <summary>

@@ -627,6 +627,12 @@ Term owns the destruction: said of one [Retention Window] instance — a composi
 
 Term destruction: one act destroying a record a retention names — [Purge]'s removal of every version of the record from the database where no composing pattern owns the destruction (Operation 13b), or the act of the composing pattern that owns it (Record divergence 4a).
 
+## Needs
+
+The bond this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom meets it is the app's choice. [Place Under Retention] may follow another atom's action whose answer carries an event id first, the app making the call in that action's transaction with that event id as its record reference and supplying the policy reference from its own action (Bonds Follow-up 1, Follow-up 2, Follow-up 8); a refusal of the placement undoes the followed action (Bonds Follow-up 5), and an app with no such action makes no such call (Bonds Follow-up 6).
+
+Term need follow-up: runs Place Under Retention; takes event id.
+
 ## Offers
 
 The bond this atom offers, of a bond kind [Bonds](../bonds.md) states.
@@ -794,7 +800,7 @@ Term qualifiers: migrated — rewritten in GRACE lang v0.35 (2026-09-12).
 
 Term terms: latest database instant, high-assurance deployment, regulated event log, zero duration, degenerate duration, degenerate max purge delay, now, retention, retention id, record reference, policy reference, seam, transition, business caller, retention state, retention instant, retention deadline, purge deadline, purge instant, overshoot, active overdue, retention period, max purge delay, purge eligible, time resolution, well-formedness check, owns the destruction, standing record, withheld record, sibling retention, joint enforcement, retention in place at the destruction, destruction, confirmation, undestroyed, query axes, matching retention, restore surface.
 
-Term cited: duration: Shared vocabulary.
+Term cited: duration, event id: Shared vocabulary.
 
 Term cited: idempotency key: Shared vocabulary.
 

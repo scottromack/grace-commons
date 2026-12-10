@@ -2011,16 +2011,18 @@ APP_ATOM_TITLE = re.compile(r"\[([^\]]+)\]\((?:\.\./)+atoms/([\w-]+)\.(?:md|idd)
 # (where the atom has more than one need of the kind) the records the need pairs, then the serving atom, the
 # kind and (for a key) the key: `Bond instance 1: Ordering's key need that pairs entries MUST be served by
 # Task's key offer of task id (Bonds Bond 7).`
-BOND_INSTANCE = re.compile(r"^Bond instance (\d+[a-z]?): (.+?)'s ([a-z]+) need(?: that pairs ([a-z][a-z ]*?))? "
-                           r"MUST be served by (.+?)'s ([a-z]+) offer(?: of ([a-z][a-z ]*?))? \(")
+BOND_INSTANCE = re.compile(r"^Bond instance (\d+[a-z]?): (.+?)'s ([a-z][a-z-]*) need(?: that pairs ([a-z][a-z ]*?))? "
+                           r"MUST be served by (.+?)'s ([a-z][a-z-]*) offer(?: of ([a-z][a-z ]*?))? \(")
 # the active form, the offer the subject (unit `app: Todo's rules written in GRACE lang, from the reviewed draft`,
 # 2026-12-02: the grammar reads a passive rule as no tree): `Bond instance 1: Task's key offer of task id MUST serve
 # Ordering's key need that pairs entries (Bonds Bond 7).`
 # a need may name its key, `Favorite's key need of opaque that pairs favorites`, where one atom has two needs of one
 # kind that pair one record (unit `app: due dates, important, moving tasks and a completed view`, 2026-12-07:
 # Favorite's actor id need and its opaque need both pair favorites)
-BOND_INSTANCE_ACTIVE = re.compile(r"^Bond instance (\d+[a-z]?): (.+?)'s ([a-z]+) offer(?: of ([a-z][a-z ]*?))? "
-                                  r"MUST serve (.+?)'s ([a-z]+) need(?: of ([a-z][a-z ]*?))?(?: that pairs ([a-z][a-z ]*?))? \(")
+# a kind may carry a hyphen, `follow-up` (unit `audit trail: the residue`, 2026-12-09: Retention Window's follow-up need
+# meets the follow-up offer of both of the app's Event Log instances)
+BOND_INSTANCE_ACTIVE = re.compile(r"^Bond instance (\d+[a-z]?): (.+?)'s ([a-z][a-z-]*) offer(?: of ([a-z][a-z ]*?))? "
+                                  r"MUST serve (.+?)'s ([a-z][a-z-]*) need(?: of ([a-z][a-z ]*?))?(?: that pairs ([a-z][a-z ]*?))? \(")
 
 
 def bond_instance(line: str) -> tuple | None:
@@ -2096,7 +2098,9 @@ def instance_findings(app: Path, text: str, mine: list[dict], words: dict[str, s
             continue
         settled[where] = f"Bond instance {label}"
         served = [o for o in mine if o["side"] == "offer" and bond_meets(needs[0], o, words, types)]
-        if len(served) < 2:
+        # an offer of an atom the app lists more than once is an offer of each instance (bonds.md Term atom instance),
+        # so one atom's offer met through two instances makes the need ambiguous (unit `audit trail: the residue`)
+        if sum(times.get(o["path"].stem, 1) for o in served) < 2:
             out.append(Finding(app, i, "B-app-instance", f"Bond instance {label}: the need meets {len(served)} offer(s) "
                                "of the app's atoms, so it is no ambiguous need and no instance may be written (bonds.md Bond 4)"))
             continue
@@ -2779,8 +2783,9 @@ def contact_layer_copies(root: Path) -> list[Path]:
 # D-condition-form, whose INSTANT_WORD takes `at a length` for an instant (App permission 4 and 7, two false hits),
 # and R-label-heading, since an app's label families (`App permission`) are not its section headings (52 of 52).
 # Shared Todo joined when it grew from Todo with sharing on top, every rule read as one tree (unit `app: Shared Todo
-# grows from Todo — sharing`, 2026-12-07).
-GRAMMAR_APPS = {"library/apps/todo/index.md", "library/apps/shared-todo/index.md"}
+# grows from Todo — sharing`, 2026-12-07). Audit Trail joined as an app with no screen, every rule read as one tree (unit
+# `audit trail: the residue`, 2026-12-09).
+GRAMMAR_APPS = {"library/apps/todo/index.md", "library/apps/shared-todo/index.md", "library/apps/audit-trail/index.md"}
 APP_RULE_CHECKS = {"P-pronoun", "C-copula", "V-or-obligation", "W-demonstrative"}
 
 
