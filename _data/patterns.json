@@ -2227,7 +2227,7 @@
    "verified-repair"
   ],
   "domain": null,
-  "done": true,
+  "done": false,
   "invariants": 4,
   "kind": "atom",
   "models": {
@@ -2273,7 +2273,7 @@
    "SOX",
    "eIDAS"
   ],
-  "status": "done \u2014 2026-11-29",
+  "status": "doing",
   "title": "Sweep"
  },
  "tag": {

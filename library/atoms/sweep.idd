@@ -84,9 +84,9 @@ Term reported: an act the run examined, of a kind whose service identity EQUALS 
 
 Term owed intents: owed_intents — the open owed records an app hands the run, each an owed intent.
 
-Term owed intent: an open owed record an app hands the run, read as an intent of the kind the owed record's owing pattern names: its owed id stands where an intent's invocation id stands and is its act key, its recording instant is its recording instant, its due-by instant plus clock allowance is its examine edge, and the owed record is the intent payload act probe reads; wherever a rule of [Reconcile] writes or reads a `<kind>.recovery_intended` or a closing record for an intent, the run writes or reads an owed closing for an owed intent.
+Term owed intent: an open owed record an app hands the run, read by the rules of [Reconcile] alone as an intent of the kind the owed record's owing pattern names: its owed id stands where an intent's invocation id and intent event id stand and is its act key, its recording instant is its recording instant, its due-by instant plus clock allowance is its examine edge, the owed record is the intent payload act probe reads, and it orders after every intent record of its recording instant, two owed intents of one recording instant by owed id (Execution Contract Logic confinement 10); wherever a rule of [Reconcile] writes or reads a `<kind>.recovery_intended` or a closing record for an intent, the run writes or reads, for an owed intent, the owed closing that stands for that record.
 
-Term owed closing: the record the run writes in the journal for an owed intent where it writes a `<kind>.recovery_intended`, an outcome record or a `<kind>.escalated` for an intent, carrying the owed id where those carry an invocation id; it closes no invocation, so it is no closing record.
+Term owed closing: the record the run writes in the journal for an owed intent where it writes a `<kind>.recovery_intended`, an outcome record or a `<kind>.escalated` for an intent, carrying which of the three it stands for, and the owed id where those carry an invocation id; it closes no invocation, so it is no closing record.
 
 Term owed settlements: for EVERY owed intent step 1 kept, the owed id with the owed closing that stands for it — an outcome with its outcome data, or an escalated — or none.
 
@@ -222,8 +222,8 @@ reconcile 9a: IF a release on act section answers storage-failure THEN the run M
 
 - **Invariant 5 — Recovery is derived, never remembered.**
   ```
-  Invariant 5.1: The sweep MUST NOT write an outcome BEFORE writing one or more `<kind>.recovery_intended` records naming the act and the plan.
-  Invariant 5.2: EVERY outcome the sweep writes MUST carry the service identity's attestation with the original caller in acting actor reference.
+  Invariant 5.1: The sweep MUST NOT write an outcome for an invocation BEFORE writing one or more `<kind>.recovery_intended` records naming the act and the plan.
+  Invariant 5.2: EVERY outcome the sweep writes for an invocation MUST carry the service identity's attestation with the original caller in acting actor reference.
   Invariant 5.3: EVERY outcome the sweep writes MUST carry only what act probe re-derived from the database.
   ```
   ```
@@ -360,7 +360,7 @@ Check 3.2: An auditor MUST exempt an intent of a kind the bindings table no long
 ```
 ```
 Check 5.1: EVERY record the service identity attests whose named intent is inside the horizon MUST name an invocation id whose intent record exists and is attested by a different actor.
-Check 5.2: An auditor MUST report a service-identity record naming no readable intent inside the horizon as a write outside this composition.
+Check 5.2: An auditor MUST report a service-identity record naming no readable intent inside the horizon as a write outside this composition, an owed closing excepted.
 Check 5.3: An auditor MUST answer purged for a service-identity record whose intent is Purged.
 Check 6.1: For EVERY outcome that stands and whose recovery EQUALS true, act probe run by the auditor against the constituent records as of the outcome's commit MUST corroborate outcome data or answer unavailable, an outcome carrying a resolving actor also passing where act probe answers undecidable with outcome data among the candidates (Execution Contract Database 5, Execution Contract Database 8).
 Check 6.2: An auditor MUST read unavailable as not applicable, never as failed.
@@ -384,11 +384,11 @@ Term records: `<kind>.intended`, `<kind>.<outcome>`, `<kind>.refused`, `<kind>.r
 
 Term record verbs: write, read, read back, take, release, hold, yield, adopt, retry, refuse, return, surface, count, probe, close, examine, keep, drop, name, carry, size, validate, land, supersede, rebuild, populate, clear, discard, report, proceed, wait, persist, start, derive, sample, declare, bind, treat, transcribe, issue, mint, reach, reveal, escalate, abandon, open, advance, set, move, admit, exclude, stand, serialize, time, query, run, pass, decide, pair, share, stay, sum, rely, trigger, exist, answer, call, follow, re-read, leave, supply, perform, exempt, bound, block, use, re-run, match, map, make, export, classify, choose, cap, vary, update, touch, suppress, stamp, retain, resolve, remove, reject, recover, record, re-take, partition, own, owe, omit, offer, know, inspect, govern, free, fire, end, describe, corroborate, confirm, compare, collapse, check, charge, change, belong, add, commit, append, quantify, survive.
 
-Term cited: take, try_take, remaining, expiry instant, call in flight, no answer: Bonds. critical section key, critical section holder, invocation id, closing record, invocation journal, provably, owed id: Shared vocabulary. owed record, owing pattern, due-by instant: Owed Record. record_action, read_record, payload cap, reference length cap, attestation id width, retention policy, recording instant, sequence number, next sequence number, event id, action reference, policy reference, retention deadline, reserved namespace, retention state, Retained, Purged: Audit Trail. write floor, examine edge, in-flight, hard alert: Durable Intent. act finding, instance finding, condition read, resolving actor: Escalation.
+Term cited: take, try_take, remaining, expiry instant, call in flight, no answer: Bonds. critical section key, critical section holder, invocation id, act key, closing record, invocation journal, provably, owed id: Shared vocabulary. owed record, owing pattern, due-by instant: Owed Record. record_action, read_record, payload cap, reference length cap, attestation id width, retention policy, recording instant, sequence number, next sequence number, event id, action reference, policy reference, retention deadline, reserved namespace, retention state, Retained, Purged: Audit Trail. write floor, examine edge, in-flight, hard alert, open invocations, act closings, sequence high water: Durable Intent. act finding, instance finding, condition read, resolving actor: Escalation.
 
 Term value sets: landing actor = invocation | sweep | operator. state = open | closed | refused | abandoned | escalated | resolved. disposition = outcome | abandoned | escalated. act probe answers committed | not-committed | undecidable | unavailable. commit partition = pre-commit | committed | unknown. repeatable = yes | no. service identity = an actor | none. findings = journal-unavailable | store-unavailable | credential-refused | closure-at-risk | unbound-kind | escalated. [Resolve]'s invalid-request causes = purged | malformed | too-young | already-abandoned | candidates-over-cap.
 
-Term recovered outcome payload: the outcome payload with recovery set to true and acting actor reference set to the intent's actor reference added.
+Term recovered outcome payload: the outcome payload with recovery set to true and acting actor reference set to the intent's actor reference added, an owed intent's recovered outcome payload carrying no acting actor reference.
 
 Term acting actor reference: the original caller's actor reference, carried by an outcome the sweep writes (Invariant 5.2).
 
@@ -416,7 +416,7 @@ Term terms: (named expressions, each declared where it is used) worst closure, e
 
 ## Status
 
-`done — 2026-11-29` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -424,9 +424,14 @@ Term terms: (named expressions, each declared where it is used) worst closure, e
 </summary>
 
 ```
-status: done — 2026-11-29
+status: doing
 formal: pending — no model; the proof of record is Rocq against the generated code
-last gate: 2026-11-29 — Final Critique 15, a delta round, frozen at c25ec734 — foundational count 0, clean
+last gate: 2026-12-10 — Final Critique 16, a delta round, frozen at d23ecb9e — foundational count 5, not clean
+foundational: 2026-12-10 — Final Critique 16 — an owed closing standing for a recovery_intended record read as a closing, so one build counted the act closed already after a stopped run and never wrote its outcome
+foundational: 2026-12-10 — Final Critique 16 — an owed intent was read as an intent by Invariant 4.2 and Check 3.1 too, which no owed closing can meet
+foundational: 2026-12-10 — Final Critique 16 — an owed record has no intent event id and no original caller, which reconcile step 3.2a, 3.2b, 3.5a, 3.8a and Invariant 5.1 and 5.2 required
+foundational: 2026-12-10 — Final Critique 16 — an owed record has no sequence number, so two builds examined intents of one recording instant in different orders
+foundational: 2026-12-10 — Final Critique 16 — Check 5.2 reported every owed closing as a write outside the composition
 retired labels: 0
 open: none
 ```
