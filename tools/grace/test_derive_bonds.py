@@ -259,6 +259,34 @@ class DeriveTest(unittest.TestCase):
         self.assertIn("the page picks List's key offer of list id", rows["Bond instance 3"]["note"])
         self.assertIn("the page picks Task's key offer of task id", rows["Bond instance 1"]["note"])
 
+    def test_describe_writes_the_instance_line_template_of_the_bonds_page(self):
+        # unit `bonds: the prose cut to what a rule cannot say` (2026-12-10, GLM's plan item 8): bonds.md states the
+        # form of a bond instance's need and offer as a template; describe's line for every bond line of every atom of
+        # the library is held to it, so the page and the generator cannot drift apart
+        import re
+        root = Path(HERE).parents[1]
+        text = (root / "library" / "bonds.md").read_text(encoding="utf-8")
+        note = next(l for l in text.splitlines() if l.startswith("NOTE: a bond instance names its need as"))
+        templates = re.findall(r"`(<atom>'s <kind> (?:need|offer)[^`]*)`", note)
+        self.assertEqual(len(templates), 2, note)
+
+        def pattern(t):
+            out = re.escape(t.replace(" [", "[ ")).replace(r"\[", "(?:").replace(r"\]", ")?")
+            out = re.sub(r"<atom>'s", r".+?(?:'s|')", out)
+            out = re.sub(r"<[a-z]+>", r"[^ ].*?", out)
+            return re.compile("^" + out + "$")
+        forms = [pattern(t) for t in templates]
+        import check
+        kinds = check.bond_kinds(root)
+        seen = 0
+        for path in sorted((root / "library" / "atoms").glob("*.idd")):
+            title = re.search(r"^# (.+)$", path.read_text(encoding="utf-8"), re.M).group(1).strip()
+            for b in check.bond_lines(path, kinds):
+                line = db.describe(b, title)
+                self.assertTrue(any(f.match(line) for f in forms), (path.name, line))
+                seen += 1
+        self.assertGreater(seen, 0)
+
     def test_shared_todo_from_its_atoms_alone(self):
         root = Path(HERE).parents[1]
         page = root / "library" / "apps" / "shared-todo" / "index.md"

@@ -565,6 +565,31 @@ Term follow-up offer fields: after, the action; answering, the answers; carries,
         self.write("key-offerer", atom("Key Offerer", read + "Term offer key: key invocation id; carried by intent record; calls Read Thing.\n"))
         self.assertNotIn("B-key-read", self.codes())
 
+    def test_the_field_table_holds_every_field_term_and_the_gates_kinds(self):
+        # unit `bonds: the prose cut to what a rule cannot say` (2026-12-10, GLM's plan item 4): bonds.md gives each
+        # field's kind in one table; every field a fields Term names stands in the table on that side, every table row
+        # names a field some fields Term names, and the table's typed and typed list rows are the gate's own constants
+        root = Path(HERE).parents[1]
+        text = (root / "library" / "bonds.md").read_text(encoding="utf-8")
+        start = text.index("| Field | Kind | Need fields of | Offer fields of |")
+        rows = {}
+        for line in text[start:].splitlines()[2:]:
+            if not line.startswith("|"):
+                break
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            kinds = lambda c: {k.strip() for k in c.split(",") if k.strip()}
+            rows[cells[0]] = (cells[1], kinds(cells[2]), kinds(cells[3]))
+        named = {}
+        for kind, sides in check.bond_kinds(root).items():
+            for side, fields in sides.items():
+                for f in fields:
+                    named.setdefault(f, {"need": set(), "offer": set()})[side].add(kind)
+        self.assertEqual(set(rows), set(named))
+        for f, (_, need_of, offer_of) in rows.items():
+            self.assertEqual((need_of, offer_of), (named[f]["need"], named[f]["offer"]), f)
+        self.assertEqual({f for f, r in rows.items() if r[0] == "typed"}, set(check.BOND_TYPED))
+        self.assertEqual({f for f, r in rows.items() if r[0] == "typed list"}, set(check.BOND_TYPED_LISTS))
+
     def test_the_repository_bonds_gate(self):
         root = Path(HERE).parents[1]
         gating = [f for f in check.bond_findings(root) if f.code not in check.ADVISORY]
