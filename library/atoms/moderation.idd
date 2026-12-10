@@ -409,7 +409,7 @@ list_flagged()
 ```
 
 ```
-Operation 23: [List Flagged] MUST answer EVERY posting reference a pending report carries, with the count of pending reports AND the earliest flagged instant among the pending reports, in earliest flagged instant order, then in code point order of posting reference (Execution Contract Logic confinement 10).
+Operation 23: [List Flagged] MUST answer EVERY posting reference a pending report carries, with the count of the pending reports that carry the posting reference AND the earliest flagged instant among those reports, in earliest flagged instant order, then in code point order of posting reference (Execution Contract Logic confinement 10).
 ```
 
 The case space, and the rule that owns each case:
@@ -440,7 +440,7 @@ The case space, and the rule that owns each case:
 
 ### Concurrency
 
-A [Flag] and a hide on one posting are serialized (Execution Contract Database 2): a flag that lands first is cleared by the hide; a flag that lands on a hidden posting writes nothing and answers ok (Operation 29, Operation 20), so a hidden posting never returns to [List Flagged]. Two [Moderate] calls on one posting are serialized the same way, and the standing is the later's.
+A [Flag] and a hide on one posting are serialized (Execution Contract Database 2): a flag that lands first is cleared by the hide; a flag that lands on a hidden posting writes nothing and answers ok (Operation 29, Operation 20), so a hidden posting never returns to [List Flagged]. Two [Moderate] calls on one posting are serialized the same way, and the later is decided on the standing the earlier left (Execution Contract Database 2).
 
 ### Indeterminate outcome
 
@@ -495,7 +495,7 @@ Composition note 1: A composing pattern MUST own what this atom declines.
 Composition note 2: A composing pattern MUST supply the moderator reference of a caller the composing pattern authenticated AND found allowed to moderate.
 Composition note 3: A composing pattern MUST hide from readers EVERY posting [Look Up] answers hidden.
 Composition note 4: A composing pattern MUST supply the reporter reference of a caller the composing pattern authenticated.
-Composition note 5: A composing pattern MUST NOT call [Flag] a second time carrying one posting reference AND one reporter reference in one app action after an earlier [Flag] of that action records a report AND a later call of that action stands the report in cleared.
+Composition note 5: IF an earlier [Flag] of one app action records a report AND a later call of that action stands the report in cleared THEN a composing pattern MUST NOT call [Flag] after that later call in that app action carrying the report's posting reference AND reporter reference.
 ```
 
 NOTE: composing patterns — none yet. Forthcoming: Forum, asking a role pattern who may moderate.
@@ -603,7 +603,7 @@ Term cited: malformed: Shared vocabulary.
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-10` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -611,11 +611,9 @@ Term cited: malformed: Shared vocabulary.
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-10
 formal: pending — no model yet
-last gate: 2026-12-09 — Final Critique 5, a delta round, frozen at 0ddb40e3 — foundational count 2, not clean
-foundational: 2026-12-09 — Final Critique 5 — the Indeterminate outcome section said a flag repeated after a hide records a new report while Operation 29 and the Concurrency section say a hidden posting takes no flag, so one build recorded a pending report on a hidden posting and broke Invariant 1.1 and another wrote nothing; cured by a flag repeated after a hide writing nothing and answering ok (Operation 29)
-foundational: 2026-12-09 — Final Critique 5 — Capability requirement 7 forbade one now for two flags of one posting by one person while Execution Contract Logic confinement 19 gives every call of one app action one now, so an app action that flagged, dismissed and flagged again either broke the clock rule or recorded two reports of one identity; cured by Capability requirement 7 leaving the calls of one app action to Logic confinement 19 and Composition note 5
+last gate: 2026-12-10 — Final Critique 6, a delta round, frozen at 0588e285 — foundational count 0, clean
 
 retired labels: 0
 open: none
