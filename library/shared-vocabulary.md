@@ -114,6 +114,8 @@ Term owed id: opaque — the one value naming one owed record, minted when the o
 
 Term category id: opaque — the one value naming one category of a tree, minted when the category is created and never reused.
 
+Term tag id: opaque — the one value naming one tag, minted when the tag is created and never reused.
+
 Term cart id: opaque — the one value naming one cart, minted when the cart is opened and never reused.
 
 Term line id: opaque — the one value naming one line on a cart, minted when the line is added and never reused.

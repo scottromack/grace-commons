@@ -105,13 +105,13 @@ State 4: The atom MUST NOT remove a tag.
 
 Term naming action: [Create] | [Rename] — the actions that set a tag name.
 
-Term tag action: [Rename] | [Apply] | [Remove] — the actions that name a tag by tag id and refuse an unknown one.
+Term tag action: [Rename] | [Apply] | [Remove] | [Read Tag] — the actions that name a tag by tag id and refuse an unknown one.
 
 Term tagging action: [Apply] | [Remove] — the actions that put a tag on an item or take a tag off.
 
 Term changing action: [Rename] | [Apply] | [Remove] — the actions that answer ok.
 
-Term reading action: [Tags On] | [Items With] | [List Tags] — the actions that change nothing.
+Term reading action: [Tags On] | [Items With] | [List Tags] | [Read Tag] — the actions that change nothing.
 
 ```
 Operation 1: IF the tag name EQUALS blank OR the tag name EXCEEDS the string cap THEN a naming action MUST answer invalid-tag-name.
@@ -349,6 +349,30 @@ The case space, and the rule that owns each case:
 |---|---|---|---|
 | [List Tags] | any | every tag, by name | none (Operation 15) |
 
+### Read Tag
+
+Answers one tag by its [Tag Id] and changes nothing: its tag id and tag name. It is the read an app's key check makes on a tag id (Bonds Key 26).
+
+Kind: Operation
+
+```
+read_tag(tag_id)
+  answers tag
+  refuses unknown-tag
+```
+
+```
+Operation 22: [Read Tag] MUST answer the tag's tag id AND tag name.
+Operation 23: [Read Tag] MUST NOT write.
+```
+
+The case space, and the rule that owns each case:
+
+| Call | Case | Answer | Effect |
+|---|---|---|---|
+| [Read Tag] | a tag carries the tag id | the tag's id and name | none (Operation 22, Operation 23) |
+| [Read Tag] | the tag id is blank, malformed or names no tag | [Unknown Tag] | none (Operation 3) |
+
 ## What is and what should never be (Invariants)
 
 - **Invariant 1 — Names and taggings stay one each.**
@@ -393,6 +417,12 @@ The bonds this atom needs, of a bond kind [Bonds](../bonds.md) states; which ato
 Term need key: key item; pairs taggings.
 
 No on end is needed: a tagging names its item by reference only, [Items With] answers the reference as recorded, and an app that wants an ended item's taggings gone calls [Remove] for each.
+
+## Offers
+
+The bond this atom offers, of a bond kind [Bonds](../bonds.md) states.
+
+Term offer key: key tag id; carried by tags; calls Read Tag.
 
 ## Left to others
 
@@ -487,6 +517,7 @@ Term cited: malformed: Shared vocabulary.
 [Tags On]: #tags-on
 [Items With]: #items-with
 [List Tags]: #list-tags
+[Read Tag]: #read-tag
 [Tag]: #tag
 [Tagging]: #tagging
 [Tag Id]: #tag-id

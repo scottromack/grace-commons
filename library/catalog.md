@@ -218,9 +218,9 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Needs guard critical section key; key invocation id; key owed id; journal closing record, owed closing, recovery_intended.
 
-**[Tag](./atoms/tag.idd)** (531 lines). Tag lets a business keep a flat list of named tags — clay, cover-crops, beginners — and put several on one item, so the item is found through any of them.
+**[Tag](./atoms/tag.idd)** (562 lines). Tag lets a business keep a flat list of named tags — clay, cover-crops, beginners — and put several on one item, so the item is found through any of them.
 
-- Needs key item.
+- Mints tag id. Needs key item. Offers key tag id.
 
 **[Tamper Evidence](./atoms/tamper-evidence.idd)** (751 lines). Tamper Evidence answers one question: has this set of records changed since it was sealed?
 
