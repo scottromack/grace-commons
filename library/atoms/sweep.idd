@@ -30,10 +30,11 @@ The defaults sit together, well inside the start conditions over these settings 
 ### Derived indexes
 
 - **sweep closed ids**
-  Term sweep closed ids: the set of ids the sweep has closed, the invocation id of an intent and the owed id of an owed intent: an outcome under `recovery = true` or an `<kind>.escalated` naming the id, either carrying no resolving actor (an operator's closing carries one). *Derived index*, same rebuild. Past the horizon the set holds no id whose closing's payload the substrate destroyed, the rebuild reading the id from the payload, and no reader needs one there: only the sweep reads the set, for an intent short of the intent's horizon edge (reconcile step 1.2), and every closing of that intent was recorded after the intent under the kind's one retention period.
+  Term sweep closed ids: the set of ids the sweep has closed, the invocation ids of intents and, kept apart from them, the owed ids of owed intents, each owed id with its owed closing: an outcome under `recovery = true` or an `<kind>.escalated` naming the id, or an owed closing standing for an outcome or a `<kind>.escalated`, none carrying a resolving actor (an operator's closing carries one). *Derived index*, same rebuild. Past the horizon the set holds no id whose closing's payload the substrate destroyed, the rebuild reading the id from the payload, and no reader needs one there: only the sweep reads the set, for an intent short of the intent's horizon edge (reconcile step 1.2, reconcile step 1.8), and every closing of that intent was recorded after the intent under the kind's one retention period.
 
   ```
   sweep closed ids 1: The sweep MUST NOT write a closing or an owed closing BEFORE consulting sweep closed ids under the critical section (reconcile step 2.4 through 2.6).
+  sweep closed ids 2: EVERY re-read of the journal MUST add to sweep closed ids EVERY owed closing above sequence high water that stands for an outcome or a `<kind>.escalated`, under the owed id the owed closing carries (sequence high water 1).
   ```
 ## What people do
 
@@ -185,7 +186,7 @@ Term late owed intents: the owed intents an app hands the run for which now DOES
 
    ```
    reconcile step 5.1: IF at risk threshold DOES NOT EXCEED intent age THEN the run MUST surface an examined, skipped or unreached intent whose closing has not landed as the act finding closure-at-risk.
-   reconcile step 5.9: IF an escalated record among the act closings reconcile step 1.1 rebuilds stands for an intent AND the intent's settling edge PRECEDES now AND now PRECEDES the intent's horizon edge THEN the run MUST surface the intent as the act finding closure-at-risk.
+   reconcile step 5.9: IF the standing closing among the act closings reconcile step 1.1 rebuilds for an intent's invocation id is an escalation AND the intent's settling edge PRECEDES now AND now PRECEDES the intent's horizon edge THEN the run MUST surface the intent as the act finding closure-at-risk.
    reconcile step 5.8: The run MUST return the counts.
    reconcile step 5.10: The run MUST return the owed settlements and the late owed intents with the counts.
    ```
@@ -198,7 +199,7 @@ Term settling edge: `(horizon_edge - settling_period)` — the instant after whi
 ```
 reconcile 6: An actor that is not a writer MUST NOT write a closing record.
 reconcile 7: Two sweep runs MUST serialize on the critical section per act.
-reconcile 7a: Two sweep runs MUST serialize on sweep closed ids under the critical section.
+reconcile 7a: Two sweep runs MUST serialize on an act's id in sweep closed ids under the act's critical section.
 reconcile 8: The run MUST commit EVERY journal write for an act as a separate transaction, the recovery_intended record and the closing record apart, so a recovery_intended record stays committed when the closing write fails (reconcile step 3.3, reconcile step 3.22; Execution Contract Database 1 holds within each write).
 reconcile 9: IF a take on act section answers storage-failure THEN the run MUST count the act in skipped with nothing written for the act (Execution Contract Constituent failure 1).
 reconcile 9a: IF a release on act section answers storage-failure THEN the run MUST count the act in skipped, a write already committed for the act standing (Execution Contract Constituent failure 1).
@@ -384,7 +385,7 @@ Term records: `<kind>.intended`, `<kind>.<outcome>`, `<kind>.refused`, `<kind>.r
 
 Term record verbs: write, read, read back, take, release, hold, yield, adopt, retry, refuse, return, surface, count, probe, close, examine, keep, drop, name, carry, size, validate, land, supersede, rebuild, populate, clear, discard, report, proceed, wait, persist, start, derive, sample, declare, bind, treat, transcribe, issue, mint, reach, reveal, escalate, abandon, open, advance, set, move, admit, exclude, stand, serialize, time, query, run, pass, decide, pair, share, stay, sum, rely, trigger, exist, answer, call, follow, re-read, leave, supply, perform, exempt, bound, block, use, re-run, match, map, make, export, classify, choose, cap, vary, update, touch, suppress, stamp, retain, resolve, remove, reject, recover, record, re-take, partition, own, owe, omit, offer, know, inspect, govern, free, fire, end, describe, corroborate, confirm, compare, collapse, check, charge, change, belong, add, commit, append, quantify, survive.
 
-Term cited: take, try_take, remaining, expiry instant, call in flight, no answer: Bonds. critical section key, critical section holder, invocation id, act key, closing record, invocation journal, provably, owed id: Shared vocabulary. owed record, owing pattern, due-by instant: Owed Record. record_action, read_record, payload cap, reference length cap, attestation id width, retention policy, recording instant, sequence number, next sequence number, event id, action reference, policy reference, retention deadline, reserved namespace, retention state, Retained, Purged: Audit Trail. write floor, examine edge, in-flight, hard alert, open invocations, act closings, sequence high water: Durable Intent. act finding, instance finding, condition read, resolving actor: Escalation.
+Term cited: take, try_take, remaining, expiry instant, call in flight, no answer: Bonds. critical section key, critical section holder, invocation id, act key, closing record, invocation journal, provably, owed id: Shared vocabulary. owed record, owing pattern, due-by instant: Owed Record. record_action, read_record, payload cap, reference length cap, attestation id width, retention policy, recording instant, sequence number, next sequence number, event id, action reference, policy reference, retention deadline, reserved namespace, retention state, Retained, Purged: Audit Trail. write floor, examine edge, in-flight, hard alert, open invocations, act closings, sequence high water, standing closing: Durable Intent. act finding, instance finding, condition read, resolving actor: Escalation.
 
 Term value sets: landing actor = invocation | sweep | operator. state = open | closed | refused | abandoned | escalated | resolved. disposition = outcome | abandoned | escalated. act probe answers committed | not-committed | undecidable | unavailable. commit partition = pre-commit | committed | unknown. repeatable = yes | no. service identity = an actor | none. findings = journal-unavailable | store-unavailable | credential-refused | closure-at-risk | unbound-kind | escalated. [Resolve]'s invalid-request causes = purged | malformed | too-young | already-abandoned | candidates-over-cap.
 
@@ -426,8 +427,10 @@ Term terms: (named expressions, each declared where it is used) worst closure, e
 ```
 status: doing
 formal: pending — no model; the proof of record is Rocq against the generated code
-last gate: 2026-12-10 — Final Critique 17, a delta round, frozen at 7cbe7c0a — foundational count 1, not clean
-foundational: 2026-12-10 — Final Critique 17 — reconcile step 1.8 kept every owed intent as step 1.2 keeps an aged one, so one build kept an owed intent not yet due or of a kind no binding serves and another did not
+last gate: 2026-12-10 — Final Critique 18, a delta round, frozen at fcb9fc81 — foundational count 3, not clean
+foundational: 2026-12-10 — Final Critique 18 — reconcile step 5.9 read an escalated record that stands for an intent, so one build surfaced closure-at-risk on an act an operator's closing had since superseded and another did not
+foundational: 2026-12-10 — Final Critique 18 — Term sweep closed ids held invocation ids and owed ids in one set that no rule keeps disjoint, so one build counted an open invocation closed on an owed id of the same value
+foundational: 2026-12-10 — Final Critique 18 — a re-read could advance the mark past an owed closing and keep it in no index, so a second run wrote a second owed closing for one owed intent
 retired labels: 0
 open: none
 ```

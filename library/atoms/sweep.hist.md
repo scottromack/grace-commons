@@ -4,6 +4,8 @@
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-10 — Final Critique 17, a delta round, frozen at 7cbe7c0a — foundational count 1, not clean
+  - foundational: 2026-12-10 — Final Critique 17 — reconcile step 1.8 kept every owed intent as step 1.2 keeps an aged one, so one build kept an owed intent not yet due or of a kind no binding serves and another did not
 - 2026-12-10 — Final Critique 16, a delta round, frozen at d23ecb9e — foundational count 5, not clean
   - foundational: 2026-12-10 — Final Critique 16 — an owed closing standing for a recovery_intended record read as a closing, so one build counted the act closed already after a stopped run and never wrote its outcome
   - foundational: 2026-12-10 — Final Critique 16 — an owed intent was read as an intent by Invariant 4.2 and Check 3.1 too, which no owed closing can meet
