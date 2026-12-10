@@ -1002,6 +1002,11 @@ class SharedTodoAppTimeModel(unittest.TestCase):
         self.assertIn("(not holds[c, l, Member]) => refuse[Denied] else (not onList[t, l]) => refuse[NotKnown] else "
                       "(t in S.done) => refuse[NotKnown] else (some a: S.activeA | a.atask = t) => refuse[Refused]",
                       self.model)
+        # unclaim (the app's word for Assignment's recall, unit `app: Shared Todo's list shows who is on it and who is
+        # invited`): gated on `member`, and App check 54 refuses `denied` another person's claim to all but the author
+        self.assertIn("(not holds[c, l, Member]) => refuse[Denied] else (not onList[t, l]) => refuse[NotKnown] else "
+                      "(t in S.done) => refuse[NotKnown] else ((some a: S.activeA | a.atask = t and a.assignee != c) and "
+                      "not holds[c, l, Author]) => refuse[Denied] else", self.model)
 
     def test_delete_list_cascades_by_the_atoms_on_end_calls(self):
         self.assertIn("S.tasks' = S.tasks - S.tlist.(l)", self.model)
@@ -1011,7 +1016,7 @@ class SharedTodoAppTimeModel(unittest.TestCase):
         for a in ("A_App_permission_1", "A_App_permission_2", "A_App_permission_37", "A_App_permission_41",
                   "A_App_answer_33", "A_App_check_7", "A_App_check_5", "A_App_check_22", "A_App_check_23",
                   "A_App_check_1_key", "A_Key_3_assignment", "A_Key_3_task", "A_Frame_grants", "A_Grant_taken_back",
-                  "A_App_check_2", "A_App_check_42", "A_App_check_47", "A_App_check_24"):
+                  "A_App_check_2", "A_App_check_42", "A_App_check_47", "A_App_check_24", "A_App_check_54"):
             self.assertIn(f"assert {a} ", self.model)
             self.assertIn(f"check {a} for 3 but 6 Grant, 4 Assignment, 1..6 steps", self.model)
         # claim's glue line died at 96bb3190 (step 0 of `build: the live app takes sharing`): no glue, no glue assert

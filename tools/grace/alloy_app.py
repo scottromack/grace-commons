@@ -17,6 +17,9 @@ What it reads, from the page and its atoms alone:
   Permitted of the new assignee on the scope `member` of the list ... does not answer permitted` (App check 22),
   `... MUST answer `not-known` where Assignment's Active For of the task id the call carries answers none` (App
   check 23), `... MUST answer `not-known` where List's Read List of the new list id ... answers none` (App check 28),
+  `unclaim MUST answer `denied` where the task App check 1's read answers has an active assignee other than the caller
+  AND Permissions' Permitted of the caller on the scope `author` of the list ... does not answer permitted` (App check
+  54),
   `IF the new list id the call carries EQUALS the list id the call carries THEN move to list MUST answer
   invalid-request` (App answer 27), and the two calls a check makes (App check 42, App check 47);
 - the joined records: the atoms the gate and the key checks read (Permissions, List, Task, Assignment), each record
@@ -38,7 +41,7 @@ done task is shown at every step); a description and a note (Task's description 
 The rules over time it states (each named for its page line): the gate (App permission 1, 2, 37, 41: a call that
 is not refused `denied` was made by a caller holding the scope before the step); App answer 33 (a caller without the
 scope is answered `denied`, ahead of every check, the refusal order); the key checks' refusals (App check 7, 8, 5,
-22, 23, 18, 28; App answer 27); the joined key (Bonds Key 24 by App check 1: an assignment enters naming a task the
+22, 23, 18, 28, 54; App answer 27); the joined key (Bonds Key 24 by App check 1: an assignment enters naming a task the
 list shows; Bonds Key 3: no active assignment names a task id Task no longer carries, and no task a list id List no
 longer carries); the frames of the Actions table (Execution Contract Atom interface 1: a step changes an atom's
 records only where its row calls one of the atom's writing actions, its on end calls included), and the page's `A
@@ -242,6 +245,10 @@ class AppPrinter:
                                                    r"the call carries answers none"),
             ("App check 28", "new list", "NotKnown", r"MUST answer `not-known` where List's Read List of the new list id "
                                                      r"the call carries answers none"),
+            ("App check 54", "own or author", "Denied", r"MUST answer `denied` where the task App check 1's read answers has "
+                                                        r"an active assignee other than the caller AND Permissions' "
+                                                        r"Permitted of the caller on the scope `author` of the list the "
+                                                        r"call carries does not answer permitted"),
         ]
         found = {}
         for labl, kind, ans, pat in forms:
@@ -265,7 +272,8 @@ class AppPrinter:
                 if c[0] == "App answer 27":
                     return -1
                 base = {"App check 7": "App check 1", "App check 8": "App check 3", "App check 18": "App check 17",
-                        "App check 22": "App check 2", "App check 28": "App check 27"}.get(c[0], c[0])
+                        "App check 22": "App check 2", "App check 28": "App check 27",
+                        "App check 54": "App check 53"}.get(c[0], c[0])
                 i = row.find(base + ",") if row.find(base + ",") >= 0 else row.find(base + ")")
                 if i < 0:
                     i = row.find(base)
@@ -459,10 +467,11 @@ class AppPrinter:
             cond = {"shown": "not onList[t, l]", "list": "l not in S.lists",
                     "restorable": "not (t in S.tasks and t.(S.tlist) = l)", "pending": "t in S.done",
                     "assignee member": "not holds[x, l, Member]", "active": "no a: S.activeA | a.atask = t",
-                    "new list": "nl not in S.lists", "distinct": "nl = l"}[kind]
+                    "new list": "nl not in S.lists", "distinct": "nl = l",
+                    "own or author": "(some a: S.activeA | a.atask = t and a.assignee != c) and not holds[c, l, Author]"}[kind]
             if plant == "assign-unchecked" and a == "claim" and labl in ("App check 7", "App check 5"):
                 continue
-            if plant == "unassigned-for-unknown" and a == "recall" and labl in ("App check 7", "App check 5"):
+            if plant == "unassigned-for-unknown" and a == "unclaim" and labl in ("App check 7", "App check 5"):
                 continue
             cks.append((cond, ans, labl))
         if plant == "read-before-gate" and any(c[2] == "App check 7" for c in cks):
@@ -611,7 +620,9 @@ class AppPrinter:
                  "restorable": "not (S.onT' in S.tasks and S.onT'.(S.tlist) = S.onL')", "pending": "S.onT' in S.done",
                  "assignee member": "not holds[S.newA', S.onL', Member]",
                  "active": "no a: S.activeA | a.atask = S.onT'", "new list": "S.newL' not in S.lists",
-                 "distinct": "S.newL' = S.onL'"}
+                 "distinct": "S.newL' = S.onL'",
+                 "own or author": "(some a: S.activeA | a.atask = S.onT' and a.assignee != S.caller') and "
+                                  "not holds[S.caller', S.onL', Author]"}
         per: dict[str, list] = {}
         for a in steps_of:
             for i, (labl, kind, ans) in enumerate(self.checks.get(a, [])):
