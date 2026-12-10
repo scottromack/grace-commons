@@ -163,6 +163,8 @@ Deleted: String 6. GRACE-lang Term blank owns it: an absent value is blank.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-10 — Final Critique 26, a delta round, frozen at 44c2f585 — foundational count 1, not clean
+  - foundational: 2026-12-10 — Final Critique 26 — Term now neither spent the clock allowance nor said the atom spends none, though a confirm, a release and an expire compare their own reading with the expiry instant a place hold stamped, so one build could spend the Execution Contract's 1-second default and another none; Term now says the atom spends none and names Operation 17, Operation 18 and Operation 19
 - 2026-12-10 — Final Critique 25, a delta round, frozen at 0588e285 — foundational count 2, not clean
 - 2026-12-09 — Final Critique 24, a delta round, frozen at b3bdc70d — foundational count 1, not clean
 - 2026-11-28 — Final Critique 23, a delta round, frozen at 19a33fb5 — foundational count 0, clean

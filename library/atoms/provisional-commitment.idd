@@ -109,7 +109,7 @@ Projection: placed_at
 
 #### Expiry Instant
 
-The instant the window closes, recorded on [Place Hold] as the window bound. Immutable. The boundary the window reading is taken against: open above it, lapsed at it and below.
+The instant the window closes, recorded on [Place Hold] as the window bound. Immutable. The boundary the window reading is taken against: open before it, lapsed at it and after it.
 
 Kind:       Field
 Field of:   Commitment
@@ -493,6 +493,7 @@ Capability requirement 8: A deployment firing [Expire] on a cadence MUST declare
 Capability requirement 10: The registry MUST return the resource to availability on a releasing action.
 Capability requirement 11: The registry MUST NOT return the resource to availability on an admitted confirm.
 Capability requirement 17: The registry MUST refuse a resource a held commitment carries.
+Capability requirement 34: The deployment MUST supply the availability verdict the registry gives in the state the call's hold write commits against.
 Capability requirement 20: The registry MUST NOT remove the resource from availability on a refused [Place Hold].
 Capability requirement 12: IF no [Expire] call answering storage-failure EXISTS for a lapsed commitment THEN a deployment firing [Expire] on a cadence MUST resolve the lapsed commitment WITHIN the reclamation window.
 Capability requirement 33: The deployment MUST supply id material that is not blank and whose length DOES NOT EXCEED the string cap (Execution Contract Input 2).
@@ -511,7 +512,7 @@ Term hold write: the database write by which a [Place Hold] records a commitment
 
 #### Now
 
-The wall-time reading the host takes at the seam and hands to the transition, as the section titled Logic Confinement Principle in `execution-contract.md` declares it — never read inside the transition and never supplied by the business caller. Consumed twice per call: by the window reading and by the transition's stamp.
+The wall-time reading the host takes at the seam and hands to the transition, as the section titled Logic Confinement Principle in `execution-contract.md` declares it — never read inside the transition and never supplied by the business caller.
 
 Kind:         Parameter
 Parameter of: Place Hold, Confirm, Release and Expire
@@ -523,7 +524,7 @@ Term registry: the deployment's owner of what a resource is and what availabilit
 
 Term availability: whether the registry accepts a resource for a hold — the registry's own standing of the resource, which the atom never defines (Non-goal 11).
 
-Term availability verdict: the registry's answer on one resource, accepts OR refuses, or blank where the host could not read the registry, which the host reads and injects at the seam (Capability requirement 16).
+Term availability verdict: the registry's answer on one resource, accepts OR refuses, or blank where the host could not read the registry, which the host reads and injects at the seam (Capability requirement 16, Capability requirement 34).
 
 Term database instance: one named database a call is routed to; commitment id uniqueness ranges over one instance.
 
@@ -694,8 +695,10 @@ This atom's acceptance is provable: an external auditor clears it from the commi
 
 ```
 Check 1.1: An auditor MUST find a state that IS IN held, confirmed, released, expired on EVERY commitment (Invariant 1.1).
-Check 1.2: An auditor MUST find a terminal instant on EVERY commitment whose state IS IN the terminal states (State 2, State 3, State 4).
+Check 1.2: An auditor MUST find a confirmation instant on EVERY confirmed commitment (State 2).
 Check 1.3: An auditor MUST find no terminal instant on a held commitment (State 5).
+Check 1.4: An auditor MUST find a release instant on EVERY released commitment (State 3).
+Check 1.5: An auditor MUST find a lapse instant on EVERY expired commitment (State 4).
 Check 2.1: An auditor MUST find no commitment carrying two terminal instants (Invariant 2.2).
 Check 2.2: An auditor MUST find no commitment leaving a terminal state across two committed versions of the commitment (Invariant 2.1, Invariant 3.1; Execution Contract Generation acceptance 1).
 Check 3.1: An auditor MUST find no late resolution in the database (Invariant 7.1).
@@ -796,8 +799,8 @@ Term cited: The section titled Logic Confinement Principle in `execution-contrac
 ```
 status: doing
 formal: verified — provisional-commitment.tla + 4 twins (2026-06-04); provisional-commitment.als + 13 twins (the static data model, 2026-11-11: Invariant 1.1, 2.2, 6.1, 7.1 through 7.3, 8.1 and 8.2, State 1 through 5 and Identity 5 checked on every commitment record an admitted [Place Hold], [Confirm], [Release] or [Expire] leaves, built from the version its call found; Invariant 7.1, 8.1 and 8.2 a cross-check with the TLA+ model; Invariant 8.1 and 8.2 resting on the deployment's clock never going backward (Execution Contract Logic confinement 7), Invariant 6.1 on Capability requirement 27 and Execution Contract Logic confinement 9, Identity 5 on fresh id material (Capability requirement 23); nothing testable in Alloy for Invariant 2.1, 3.1, 5.1 or 10.1: each compares a record with a later version of it, which a single state cannot show, so they are the TLA+ model's); coverage 2026-11-10 (unit formal: more coverage for the yes votes): owes TLA+ checks of Invariant 5.1, Invariant 10.1 and Identity 4 (across steps); owed rows: Invariant 5; Invariant 10; Identity 4; 2a: Capability requirement 12 — owed: an invariant under the model clock (a lapsed Held commitment is resolved within the window of a cadence); the confirm-within-window rule (Inv_ConfirmWithinWindow) is held, 2026-11-11
-last gate: 2026-12-10 — Final Critique 26, a delta round, frozen at 44c2f585 — foundational count 1, not clean
-foundational: 2026-12-10 — Final Critique 26 — Term now neither spent the clock allowance nor said the atom spends none, though a confirm, a release and an expire compare their own reading with the expiry instant a place hold stamped, so one build could spend the Execution Contract's 1-second default and another none; Term now says the atom spends none and names Operation 17, Operation 18 and Operation 19
+last gate: 2026-12-10 — Final Critique 27, a full round, frozen at a37f052d — foundational count 1, not clean
+foundational: 2026-12-10 — Final Critique 27 — no rule said which state the availability verdict is read against, so two [Place Hold] calls racing on one resource could both be admitted and Concurrency 3 had no loser; Capability requirement 34 now has the deployment supply the verdict of the state the hold write commits against
 
 retired labels: 55, listed in [the history](provisional-commitment.hist.md)
 open: none
