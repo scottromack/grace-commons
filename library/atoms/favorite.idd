@@ -458,7 +458,7 @@ Term cited: malformed, actor id: Shared vocabulary.
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-09` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -466,10 +466,9 @@ Term cited: malformed, actor id: Shared vocabulary.
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-09
 formal: verified — favorite.als + 7 twins (the static data model: State 1 and 2, Identity 3 and 5, Operation 3, 4 and 5, Invariant 1.1 checked on every version a sequence of admitted calls leaves, Identity 1 caught by the Invariant 1.1 check, Identity 2 and 4 by the Operation 3 check); favorite.tla + 24 twins (across steps: State 3, Invariant 2.1 through 2.3, Operation 1 through 3 and 6 through 25, Operation 26 checked as LookUpTerm_MarkedAnswersMarked, read from the term Look Up before Final Critique 9 wrote it as a rule, and Operation 27 and 28 checked as ListTerm_OnlyThePersonsMarked, read from the term List before Final Critique 9 wrote them as rules); on the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), neither vetoed, 2026-11-14
-last gate: 2026-12-09 — Final Critique 10, a delta round, frozen at 8c94f4a2 — foundational count 1, not clean
-foundational: 2026-12-09 — Final Critique 10 — Operation 28's `another person reference` named no person reference for it to be another than, so one build kept every other person's favorite out of [List]'s answer and another read a second reference on one favorite and kept none out; Term another person reference
+last gate: 2026-12-09 — Final Critique 11, a delta round, frozen at c6cd8e3e — foundational count 0, clean
 
 retired labels: 0
 open: none

@@ -16,6 +16,8 @@ The dated record of how [Favorite](./favorite.idd) got here, moved out of the sp
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-09 — Final Critique 10, a delta round, frozen at 8c94f4a2 — foundational count 1, not clean
+  foundational: 2026-12-09 — Final Critique 10 — Operation 28's `another person reference` named no person reference for it to be another than, so one build kept every other person's favorite out of [List]'s answer and another read a second reference on one favorite and kept none out; Term another person reference
 - 2026-12-08 — Final Critique 9, a delta round, frozen at ae9506ee — foundational count 2, not clean
   foundational: 2026-12-08 — Final Critique 9 — no rule obliged [Look Up] to answer marked for a marked favorite (Operation 14 an ONLY IF); Operation 26
   foundational: 2026-12-08 — Final Critique 9 — no rule kept unmarked favorites and other persons' favorites out of [List]'s answer (Operation 16 a floor); Operation 27 and 28
