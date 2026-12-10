@@ -1,13 +1,12 @@
--- message-preference-buggy-empty-set-admitted.als
--- DELIBERATELY WRONG twin of message-preference.als (unit: atoms/message-preference.md formal layer).
+-- notification-preference-buggy-metadata-counts-as-field.als
+-- DELIBERATELY WRONG twin of notification-preference.als (unit: atoms/notification-preference.md formal layer).
 --
--- INJECTED DEFECT: [Set]'s degenerate guard misses the empty set: an empty injected set is written and stamped
--- (Instance 14).
+-- INJECTED DEFECT: [Set] reads metadata as a preference field (Operation 12): metadata alone passes Operation 5.
 --
--- BREAKS: A_Invariant_10_2 and A_Instance_14.
--- Everything else is message-preference.als as written; read its comments there.
+-- BREAKS: A_Operation_5.
+-- Everything else is notification-preference.als as written; read its comments there.
 
-module message_preference_buggy_empty_set_admitted
+module notification_preference_buggy_metadata_counts_as_field
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- Signatures (types)
@@ -216,14 +215,14 @@ fun originCall[v : PrefRecord] : set Call {
 -- metadata is not a preference field (Term preference field, Operation 12).
 pred someFieldGiven[c : SetCall] {
     givenMap[c.chanPrefsIn] or givenVal[c.frequencyIn] or givenVal[c.quietIn] or givenVal[c.formatIn]
+        or givenVal[c.metadataIn]   -- BUG: metadata counted (Operation 12)
 }
 
 -- setAdmitted: the guards an admitted [Set] passed: the injected set is not degenerate (on a
 -- degenerate one [Set] writes nothing, Instance 14), the principal reference is not blank,
 -- a preference field is given, and every channel preferences key is in the injected set.
 pred setAdmitted[c : SetCall] {
-    not (some disj e1, e2 : c.injected.entries | e1.name = e2.name)   -- BUG: the empty set passes (Instance 14)
-    no (c.injected.entries.name & BlankName)
+    not degenerate[c.injected]                         -- Instance 13, 14
     nonBlank[c.setPrincipal]                           -- Operation 4
     someFieldGiven[c]                                  -- Operation 5
     c.chanPrefsIn.keys in names[c.injected]            -- Operation 8, Resumption 3

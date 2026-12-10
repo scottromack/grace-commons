@@ -1,13 +1,13 @@
--- message-preference-buggy-delete-backdated.als
--- DELIBERATELY WRONG twin of message-preference.als (unit: atoms/message-preference.md formal layer).
+-- notification-preference-buggy-empty-set-admitted.als
+-- DELIBERATELY WRONG twin of notification-preference.als (unit: atoms/notification-preference.md formal layer).
 --
--- INJECTED DEFECT: [Delete] records a deletion instant the caller supplies instead of the injected now
--- (State 10; Term now: no caller supplies now).
+-- INJECTED DEFECT: [Set]'s degenerate guard misses the empty set: an empty injected set is written and stamped
+-- (Instance 14).
 --
--- BREAKS: A_Temporal_property_2 and A_Temporal_property_3.
--- Everything else is message-preference.als as written; read its comments there.
+-- BREAKS: A_Invariant_10_2 and A_Instance_14.
+-- Everything else is notification-preference.als as written; read its comments there.
 
-module message_preference_buggy_delete_backdated
+module notification_preference_buggy_empty_set_admitted
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- Signatures (types)
@@ -97,8 +97,7 @@ sig SuspendCall extends Call {
 
 -- DeleteCall: one [Delete] call, delete(preference_id).
 sig DeleteCall extends Call {
-    deleteId : lone Id,
-    deletedAtIn : lone Int   -- BUG: a caller-supplied instant
+    deleteId : lone Id
 }
 
 -- CurrentForCall: one [Current For] call, current_for(principal_ref), with the records the
@@ -223,7 +222,8 @@ pred someFieldGiven[c : SetCall] {
 -- degenerate one [Set] writes nothing, Instance 14), the principal reference is not blank,
 -- a preference field is given, and every channel preferences key is in the injected set.
 pred setAdmitted[c : SetCall] {
-    not degenerate[c.injected]                         -- Instance 13, 14
+    not (some disj e1, e2 : c.injected.entries | e1.name = e2.name)   -- BUG: the empty set passes (Instance 14)
+    no (c.injected.entries.name & BlankName)
     nonBlank[c.setPrincipal]                           -- Operation 4
     someFieldGiven[c]                                  -- Operation 5
     c.chanPrefsIn.keys in names[c.injected]            -- Operation 8, Resumption 3
@@ -300,7 +300,7 @@ pred deleteWrites[pre : PrefRecord, c : DeleteCall, v : PrefRecord] {
     Deleted not in pre.status                          -- Operation 25
     keepsValues[pre, v]
     v.status      = Deleted                            -- Operation 26
-    v.deletedAt   = ((some c.deletedAtIn) => c.deletedAtIn else c.now)   -- BUG: the caller's instant (State 10)
+    v.deletedAt   = c.now                              -- State 10
     v.suspendedAt = pre.suspendedAt
 }
 

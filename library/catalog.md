@@ -122,10 +122,6 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints order id. Needs key actor id; journal order events. Offers key order id.
 
-**[Message Preference](./atoms/message-preference.idd)** (912 lines). Message Preference is an atom — a small, self-contained building block of a larger system — that records how each principal (the person or account the messages are for) wants delivery shaped: which channels, how often at most, what quiet hours, what format.
-
-- Mints preference id. Needs key actor id. Offers key preference id.
-
 **[Moderation](./atoms/moderation.idd)** (634 lines). Moderation lets people flag a posting that needs a moderator's eye — a post, a comment, a review — and lets a moderator act on it: hide it or show it again, lock its replies or open them, pin it to the top or unpin it, or dismiss the flags.
 
 - No bond lines yet.
@@ -133,6 +129,10 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 **[Money](./atoms/money.idd)** (787 lines). Money is an amount of money as a value: a whole number of a currency's smallest unit, together with the currency.
 
 - No bond lines yet.
+
+**[Notification Preference](./atoms/notification-preference.idd)** (912 lines). Notification Preference is an atom — a small, self-contained building block of a larger system — that records how each principal (the person or account the notifications are for) wants delivery shaped: which channels, how often at most, what quiet hours, what format.
+
+- Mints preference id. Needs key actor id. Offers key preference id.
 
 **[Notification](./atoms/notification.idd)** (736 lines). Notification records what became of one message sent to one recipient, as the part of the system that sends it reports back.
 

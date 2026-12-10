@@ -1,13 +1,12 @@
--- message-preference-buggy-suspend-backdated.als
--- DELIBERATELY WRONG twin of message-preference.als (unit: atoms/message-preference.md formal layer).
+-- notification-preference-buggy-suspend-unstamped.als
+-- DELIBERATELY WRONG twin of notification-preference.als (unit: atoms/notification-preference.md formal layer).
 --
--- INJECTED DEFECT: [Suspend] records a suspension instant the caller supplies instead of the injected now
--- (State 9; Term now: no caller supplies now).
+-- INJECTED DEFECT: [Suspend] stands the record suspended without stamping the suspension instant (State 9).
 --
--- BREAKS: A_Temporal_property_1 and A_Temporal_property_3.
--- Everything else is message-preference.als as written; read its comments there.
+-- BREAKS: A_State_6.
+-- Everything else is notification-preference.als as written; read its comments there.
 
-module message_preference_buggy_suspend_backdated
+module notification_preference_buggy_suspend_unstamped
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- Signatures (types)
@@ -92,8 +91,7 @@ sig SetCall extends Call {
 
 -- SuspendCall: one [Suspend] call, suspend(preference_id).
 sig SuspendCall extends Call {
-    suspendId : lone Id,
-    suspendedAtIn : lone Int   -- BUG: a caller-supplied instant
+    suspendId : lone Id
 }
 
 -- DeleteCall: one [Delete] call, delete(preference_id).
@@ -288,7 +286,7 @@ pred suspendWrites[pre : PrefRecord, c : SuspendCall, v : PrefRecord] {
     Deleted not in pre.status                          -- Operation 19
     keepsValues[pre, v]                                -- Operation 21
     v.status      = Suspended                          -- Operation 20
-    v.suspendedAt = ((some c.suspendedAtIn) => c.suspendedAtIn else c.now)   -- BUG: the caller's instant (State 9)
+    v.suspendedAt = pre.suspendedAt                    -- BUG: no stamp (State 9)
     v.deletedAt   = pre.deletedAt
 }
 

@@ -1,13 +1,13 @@
--- message-preference-buggy-current-for-skips-suspended.als
--- DELIBERATELY WRONG twin of message-preference.als (unit: atoms/message-preference.md formal layer).
+-- notification-preference-buggy-current-for-reads-now.als
+-- DELIBERATELY WRONG twin of notification-preference.als (unit: atoms/notification-preference.md formal layer).
 --
--- INJECTED DEFECT: [Current For] reads only an active record as in effect, answering none for a suspended one
--- (Term currently in effect).
+-- INJECTED DEFECT: [Current For] reads now: it skips a record whose set instant is later than the call's now
+-- (Clock dependence 1), so its answer rests on the clock as well as the records.
 --
--- BREAKS: A_Invariant_7_2 (and A_Invariant_7_1).
--- Everything else is message-preference.als as written; read its comments there.
+-- BREAKS: A_Invariant_7_3 (and A_Invariant_7_1, 7_2).
+-- Everything else is notification-preference.als as written; read its comments there.
 
-module message_preference_buggy_current_for_skips_suspended
+module notification_preference_buggy_current_for_reads_now
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- Signatures (types)
@@ -343,8 +343,8 @@ fun inEffectFor[db : set PrefRecord, p : lone Str] : set PrefRecord {
 -- (Operation 31, 32, 33); it writes nothing (Operation 37).
 pred currentForAnswers[c : CurrentForCall] {
     aDatabase[c.cfDb]
-    c.cfAnswer in { v : inEffectFor[c.cfDb, c.forPrincipal] | v.status = Active }   -- BUG: suspended skipped
-    some { v : inEffectFor[c.cfDb, c.forPrincipal] | v.status = Active } implies some c.cfAnswer
+    c.cfAnswer in { v : inEffectFor[c.cfDb, c.forPrincipal] | v.setAt <= c.now }   -- BUG: reads now
+    some { v : inEffectFor[c.cfDb, c.forPrincipal] | v.setAt <= c.now } implies some c.cfAnswer
 }
 
 -- readAnswers: the answer [Read] gives from the records it read: the whole record carrying

@@ -1,12 +1,12 @@
--- message-preference-buggy-blank-principal.als
--- DELIBERATELY WRONG twin of message-preference.als (unit: atoms/message-preference.md formal layer).
+-- notification-preference-buggy-read-hides-deleted.als
+-- DELIBERATELY WRONG twin of notification-preference.als (unit: atoms/notification-preference.md formal layer).
 --
--- INJECTED DEFECT: [Set] drops Operation 4: a blank principal reference is recorded.
+-- INJECTED DEFECT: [Read] filters deleted records out, answering not-known for one (Operation 35).
 --
--- BREAKS: A_Operation_4.
--- Everything else is message-preference.als as written; read its comments there.
+-- BREAKS: A_Invariant_9_3.
+-- Everything else is notification-preference.als as written; read its comments there.
 
-module message_preference_buggy_blank_principal
+module notification_preference_buggy_read_hides_deleted
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- Signatures (types)
@@ -222,7 +222,7 @@ pred someFieldGiven[c : SetCall] {
 -- a preference field is given, and every channel preferences key is in the injected set.
 pred setAdmitted[c : SetCall] {
     not degenerate[c.injected]                         -- Instance 13, 14
-    -- BUG: Operation 4 dropped
+    nonBlank[c.setPrincipal]                           -- Operation 4
     someFieldGiven[c]                                  -- Operation 5
     c.chanPrefsIn.keys in names[c.injected]            -- Operation 8, Resumption 3
 }
@@ -351,7 +351,7 @@ pred currentForAnswers[c : CurrentForCall] {
 -- 36); it writes nothing (Operation 38).
 pred readAnswers[c : ReadCall] {
     aDatabase[c.readDb]
-    c.readAnswer = { v : c.readDb | some c.readId and v.prefId = c.readId }
+    c.readAnswer = { v : c.readDb | some c.readId and v.prefId = c.readId and Deleted not in v.status }   -- BUG: deleted hidden
 }
 
 -- ─────────────────────────────────────────────────────────────────────────────

@@ -472,7 +472,7 @@ A year later an auditor's seal verification meets `inv_8c21` in the coverage of 
 
 ### An erasure request
 
-A person asks a clinic to erase their marketing preferences. The clinic's erasure pattern, having found no retention obligation in force, deletes the preference record `pref_19aa` and records `record_destruction(destroyed_pattern: "message-preference", destroyed_id: "pref_19aa", authority_kind: erasure-request, authority_ref: "req_e402", actor_ref: "svc_privacy_p01")` → recorded. The person's request `req_e402` is the authority; the deletion record names it and holds nothing else of the person.
+A person asks a clinic to erase their marketing preferences. The clinic's erasure pattern, having found no retention obligation in force, deletes the preference record `pref_19aa` and records `record_destruction(destroyed_pattern: "notification-preference", destroyed_id: "pref_19aa", authority_kind: erasure-request, authority_ref: "req_e402", actor_ref: "svc_privacy_p01")` → recorded. The person's request `req_e402` is the authority; the deletion record names it and holds nothing else of the person.
 
 ### A listing across pages
 

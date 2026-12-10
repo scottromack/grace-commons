@@ -1,12 +1,14 @@
--- message-preference-buggy-read-hides-deleted.als
--- DELIBERATELY WRONG twin of message-preference.als (unit: atoms/message-preference.md formal layer).
+-- notification-preference-buggy-restored.als
+-- DELIBERATELY WRONG twin of notification-preference.als (unit: atoms/notification-preference.md formal layer).
 --
--- INJECTED DEFECT: [Read] filters deleted records out, answering not-known for one (Operation 35).
+-- INJECTED DEFECT: a restore action the page does not offer (State 15): it stands a deleted record active again,
+-- keeping its deletion instant as Invariant 1.6 says.
 --
--- BREAKS: A_Invariant_9_3.
--- Everything else is message-preference.als as written; read its comments there.
+-- BREAKS: A_Invariant_2_4 (and A_Invariant_2_3, 2_5 and A_Temporal_property_3, over a record deleted
+-- after a suspension and restored).
+-- Everything else is notification-preference.als as written; read its comments there.
 
-module message_preference_buggy_read_hides_deleted
+module notification_preference_buggy_restored
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- Signatures (types)
@@ -97,6 +99,11 @@ sig SuspendCall extends Call {
 -- DeleteCall: one [Delete] call, delete(preference_id).
 sig DeleteCall extends Call {
     deleteId : lone Id
+}
+
+-- RestoreCall: BUG: a restore(preference_id) call the page does not offer (State 15).
+sig RestoreCall extends Call {
+    restoreId : lone Id
 }
 
 -- CurrentForCall: one [Current For] call, current_for(principal_ref), with the records the
@@ -310,6 +317,9 @@ pred written[v : PrefRecord] {
         or (c in SetCall and some pre and supersedeWrites[pre, c, v])
         or (c in SuspendCall and some pre and suspendWrites[pre, c, v])
         or (c in DeleteCall and some pre and deleteWrites[pre, c, v])
+        or (c in RestoreCall and some pre and some c.restoreId and c.restoreId = pre.prefId
+            and pre.status = Deleted and keepsValues[pre, v] and v.status = Active
+            and v.suspendedAt = pre.suspendedAt and v.deletedAt = pre.deletedAt)   -- BUG: restore
     }
 }
 
@@ -351,7 +361,7 @@ pred currentForAnswers[c : CurrentForCall] {
 -- 36); it writes nothing (Operation 38).
 pred readAnswers[c : ReadCall] {
     aDatabase[c.readDb]
-    c.readAnswer = { v : c.readDb | some c.readId and v.prefId = c.readId and Deleted not in v.status }   -- BUG: deleted hidden
+    c.readAnswer = { v : c.readDb | some c.readId and v.prefId = c.readId }
 }
 
 -- ─────────────────────────────────────────────────────────────────────────────

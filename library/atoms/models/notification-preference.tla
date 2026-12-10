@@ -1,6 +1,6 @@
----- MODULE message-preference ----
-\* Grace Commons — Message Preference / Personalization atom.
-\* Spec-level formal sibling of atoms/message-preference.md.
+---- MODULE notification-preference ----
+\* Grace Commons — Notification Preference / Personalization atom.
+\* Spec-level formal sibling of atoms/notification-preference.md.
 \* Derived validator; the English spec is the single source of truth. On any
 \* disagreement, diagnose per the entry *The conflict protocol* in pressure-testing.md.
 \*

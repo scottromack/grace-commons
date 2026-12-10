@@ -1,12 +1,12 @@
--- message-preference-buggy-declared-unstamped.als
--- DELIBERATELY WRONG twin of message-preference.als (unit: atoms/message-preference.md formal layer).
+-- notification-preference-buggy-suspend-admits-deleted.als
+-- DELIBERATELY WRONG twin of notification-preference.als (unit: atoms/notification-preference.md formal layer).
 --
--- INJECTED DEFECT: [Set] validates against the injected set but does not stamp it onto the record (Instance 12).
+-- INJECTED DEFECT: [Suspend] drops Operation 19: it suspends a deleted record, which keeps its deletion instant.
 --
--- BREAKS: A_Invariant_10_1 (and A_Invariant_5_1 where a key is carried).
--- Everything else is message-preference.als as written; read its comments there.
+-- BREAKS: A_Invariant_2_5 (and A_Temporal_property_3: the later suspension instant follows the deletion).
+-- Everything else is notification-preference.als as written; read its comments there.
 
-module message_preference_buggy_declared_unstamped
+module notification_preference_buggy_suspend_admits_deleted
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- Signatures (types)
@@ -237,7 +237,7 @@ pred setWrites[c : SetCall, v : PrefRecord] {
     all p : c.supersedes | p.principal = c.setPrincipal and inEffect[p]
     v.prefId    = c.allocatedId                        -- Identity 2
     v.principal = c.setPrincipal
-    no v.declared                                      -- BUG: not stamped (Instance 12)
+    v.declared  = c.injected                           -- Instance 12
     v.setAt     = c.now                                -- State 11
     v.status    = Active                               -- Operation 2
     givenMap[c.chanPrefsIn] => v.chanPrefs = c.chanPrefsIn else no v.chanPrefs   -- State 3, 4
@@ -283,7 +283,7 @@ pred supersedeWrites[pre : PrefRecord, c : SetCall, v : PrefRecord] {
 pred suspendWrites[pre : PrefRecord, c : SuspendCall, v : PrefRecord] {
     some c.suspendId and c.suspendId = pre.prefId      -- the record named (Operation 17)
     Suspended not in pre.status                        -- Operation 18
-    Deleted not in pre.status                          -- Operation 19
+    -- BUG: Operation 19 dropped (a deleted record may be suspended)
     keepsValues[pre, v]                                -- Operation 21
     v.status      = Suspended                          -- Operation 20
     v.suspendedAt = c.now                              -- State 9

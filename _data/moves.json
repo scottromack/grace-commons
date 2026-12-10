@@ -77,7 +77,7 @@
   "atoms/legal-hold.md": "library/atoms/legal-hold.idd",
   "atoms/list.md": "library/atoms/list.idd",
   "atoms/medication-order.md": "library/atoms/medication-order.idd",
-  "atoms/message-preference.md": "library/atoms/message-preference.idd",
+  "atoms/message-preference.md": "library/atoms/notification-preference.idd",
   "atoms/moderation.md": "library/atoms/moderation.idd",
   "atoms/money.md": "library/atoms/money.idd",
   "atoms/notification.md": "library/atoms/notification.idd",
@@ -107,7 +107,9 @@
   "library/atoms/erasure-tombstone.idd": "library/atoms/deletion-record.idd",
   "library/atoms/erasure-tombstone.hist.md": "library/atoms/deletion-record.hist.md",
   "library/atoms/contact-layer.idd": "library/contact-layer.md",
-  "library/atoms/contact-layer.hist.md": "library/contact-layer.hist.md"
+  "library/atoms/contact-layer.hist.md": "library/contact-layer.hist.md",
+  "library/atoms/message-preference.idd": "library/atoms/notification-preference.idd",
+  "library/atoms/message-preference.hist.md": "library/atoms/notification-preference.hist.md"
  },
  "deleted": {
   "requested.md": "readme.md"

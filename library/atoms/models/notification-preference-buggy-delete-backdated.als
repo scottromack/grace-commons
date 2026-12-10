@@ -1,12 +1,13 @@
--- message-preference-buggy-status-added.als
--- DELIBERATELY WRONG twin of message-preference.als (unit: atoms/message-preference.md formal layer).
+-- notification-preference-buggy-delete-backdated.als
+-- DELIBERATELY WRONG twin of notification-preference.als (unit: atoms/notification-preference.md formal layer).
 --
--- INJECTED DEFECT: [Suspend] adds suspended beside active instead of replacing the status (Operation 20).
+-- INJECTED DEFECT: [Delete] records a deletion instant the caller supplies instead of the injected now
+-- (State 10; Term now: no caller supplies now).
 --
--- BREAKS: A_State_1 (and A_Invariant_2_3, the record then active beside its suspension instant).
--- Everything else is message-preference.als as written; read its comments there.
+-- BREAKS: A_Temporal_property_2 and A_Temporal_property_3.
+-- Everything else is notification-preference.als as written; read its comments there.
 
-module message_preference_buggy_status_added
+module notification_preference_buggy_delete_backdated
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- Signatures (types)
@@ -96,7 +97,8 @@ sig SuspendCall extends Call {
 
 -- DeleteCall: one [Delete] call, delete(preference_id).
 sig DeleteCall extends Call {
-    deleteId : lone Id
+    deleteId : lone Id,
+    deletedAtIn : lone Int   -- BUG: a caller-supplied instant
 }
 
 -- CurrentForCall: one [Current For] call, current_for(principal_ref), with the records the
@@ -285,7 +287,7 @@ pred suspendWrites[pre : PrefRecord, c : SuspendCall, v : PrefRecord] {
     Suspended not in pre.status                        -- Operation 18
     Deleted not in pre.status                          -- Operation 19
     keepsValues[pre, v]                                -- Operation 21
-    v.status      = pre.status + Suspended             -- BUG: added, not replaced (Operation 20)
+    v.status      = Suspended                          -- Operation 20
     v.suspendedAt = c.now                              -- State 9
     v.deletedAt   = pre.deletedAt
 }
@@ -298,7 +300,7 @@ pred deleteWrites[pre : PrefRecord, c : DeleteCall, v : PrefRecord] {
     Deleted not in pre.status                          -- Operation 25
     keepsValues[pre, v]
     v.status      = Deleted                            -- Operation 26
-    v.deletedAt   = c.now                              -- State 10
+    v.deletedAt   = ((some c.deletedAtIn) => c.deletedAtIn else c.now)   -- BUG: the caller's instant (State 10)
     v.suspendedAt = pre.suspendedAt
 }
 

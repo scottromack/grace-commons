@@ -1,12 +1,12 @@
--- message-preference-buggy-current-for-ignores-status.als
--- DELIBERATELY WRONG twin of message-preference.als (unit: atoms/message-preference.md formal layer).
+-- notification-preference-buggy-current-for-ignores-status.als
+-- DELIBERATELY WRONG twin of notification-preference.als (unit: atoms/notification-preference.md formal layer).
 --
 -- INJECTED DEFECT: [Current For] answers any record of the principal, a deleted one included (Operation 32).
 --
 -- BREAKS: A_Invariant_7_1 and A_Invariant_7_3.
--- Everything else is message-preference.als as written; read its comments there.
+-- Everything else is notification-preference.als as written; read its comments there.
 
-module message_preference_buggy_current_for_ignores_status
+module notification_preference_buggy_current_for_ignores_status
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- Signatures (types)

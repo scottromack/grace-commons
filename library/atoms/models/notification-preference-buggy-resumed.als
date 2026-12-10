@@ -1,12 +1,13 @@
--- message-preference-buggy-suspend-admits-deleted.als
--- DELIBERATELY WRONG twin of message-preference.als (unit: atoms/message-preference.md formal layer).
+-- notification-preference-buggy-resumed.als
+-- DELIBERATELY WRONG twin of notification-preference.als (unit: atoms/notification-preference.md formal layer).
 --
--- INJECTED DEFECT: [Suspend] drops Operation 19: it suspends a deleted record, which keeps its deletion instant.
+-- INJECTED DEFECT: a resume action the page does not offer (State 14, Non-goal 16): it stands a suspended record
+-- active again, keeping its suspension instant as Invariant 1.5 says.
 --
--- BREAKS: A_Invariant_2_5 (and A_Temporal_property_3: the later suspension instant follows the deletion).
--- Everything else is message-preference.als as written; read its comments there.
+-- BREAKS: A_Invariant_2_3.
+-- Everything else is notification-preference.als as written; read its comments there.
 
-module message_preference_buggy_suspend_admits_deleted
+module notification_preference_buggy_resumed
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- Signatures (types)
@@ -97,6 +98,11 @@ sig SuspendCall extends Call {
 -- DeleteCall: one [Delete] call, delete(preference_id).
 sig DeleteCall extends Call {
     deleteId : lone Id
+}
+
+-- ResumeCall: BUG: a resume(preference_id) call the page does not offer (State 14, Non-goal 16).
+sig ResumeCall extends Call {
+    resumeId : lone Id
 }
 
 -- CurrentForCall: one [Current For] call, current_for(principal_ref), with the records the
@@ -283,7 +289,7 @@ pred supersedeWrites[pre : PrefRecord, c : SetCall, v : PrefRecord] {
 pred suspendWrites[pre : PrefRecord, c : SuspendCall, v : PrefRecord] {
     some c.suspendId and c.suspendId = pre.prefId      -- the record named (Operation 17)
     Suspended not in pre.status                        -- Operation 18
-    -- BUG: Operation 19 dropped (a deleted record may be suspended)
+    Deleted not in pre.status                          -- Operation 19
     keepsValues[pre, v]                                -- Operation 21
     v.status      = Suspended                          -- Operation 20
     v.suspendedAt = c.now                              -- State 9
@@ -310,6 +316,9 @@ pred written[v : PrefRecord] {
         or (c in SetCall and some pre and supersedeWrites[pre, c, v])
         or (c in SuspendCall and some pre and suspendWrites[pre, c, v])
         or (c in DeleteCall and some pre and deleteWrites[pre, c, v])
+        or (c in ResumeCall and some pre and some c.resumeId and c.resumeId = pre.prefId
+            and pre.status = Suspended and keepsValues[pre, v] and v.status = Active
+            and v.suspendedAt = pre.suspendedAt and v.deletedAt = pre.deletedAt)   -- BUG: resume
     }
 }
 

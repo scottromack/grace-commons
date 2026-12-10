@@ -1,13 +1,12 @@
--- message-preference-buggy-keyed-by-principal.als
--- DELIBERATELY WRONG twin of message-preference.als (unit: atoms/message-preference.md formal layer).
+-- notification-preference-buggy-stores-blank-metadata.als
+-- DELIBERATELY WRONG twin of notification-preference.als (unit: atoms/notification-preference.md formal layer).
 --
--- INJECTED DEFECT: [Set] records the new record under the id of the principal's prior record it supersedes,
--- naming a record by its principal (Identity 4, 6).
+-- INJECTED DEFECT: [Set] stores blank metadata (State 21).
 --
--- BREAKS: A_Instance_2.
--- Everything else is message-preference.als as written; read its comments there.
+-- BREAKS: A_State_21.
+-- Everything else is notification-preference.als as written; read its comments there.
 
-module message_preference_buggy_keyed_by_principal
+module notification_preference_buggy_stores_blank_metadata
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- Signatures (types)
@@ -236,7 +235,7 @@ pred setAdmitted[c : SetCall] {
 pred setWrites[c : SetCall, v : PrefRecord] {
     setAdmitted[c]
     all p : c.supersedes | p.principal = c.setPrincipal and inEffect[p]
-    v.prefId    = ((some c.supersedes) => c.supersedes.prefId else c.allocatedId)   -- BUG: the prior's id (Identity 4, 6)
+    v.prefId    = c.allocatedId                        -- Identity 2
     v.principal = c.setPrincipal
     v.declared  = c.injected                           -- Instance 12
     v.setAt     = c.now                                -- State 11
@@ -245,7 +244,7 @@ pred setWrites[c : SetCall, v : PrefRecord] {
     givenVal[c.frequencyIn] => v.frequencyLimit = c.frequencyIn else no v.frequencyLimit
     givenVal[c.quietIn] => v.quietHours = c.quietIn else no v.quietHours
     givenVal[c.formatIn] => v.format = c.formatIn else no v.format
-    givenVal[c.metadataIn] => v.metadata = c.metadataIn else no v.metadata          -- State 5, 21
+    some c.metadataIn => v.metadata = c.metadataIn else no v.metadata   -- BUG: blank stored (State 21)
     no v.suspendedAt
     no v.deletedAt
 }

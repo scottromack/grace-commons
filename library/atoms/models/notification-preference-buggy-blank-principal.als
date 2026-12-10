@@ -1,13 +1,12 @@
--- message-preference-buggy-resumed.als
--- DELIBERATELY WRONG twin of message-preference.als (unit: atoms/message-preference.md formal layer).
+-- notification-preference-buggy-blank-principal.als
+-- DELIBERATELY WRONG twin of notification-preference.als (unit: atoms/notification-preference.md formal layer).
 --
--- INJECTED DEFECT: a resume action the page does not offer (State 14, Non-goal 16): it stands a suspended record
--- active again, keeping its suspension instant as Invariant 1.5 says.
+-- INJECTED DEFECT: [Set] drops Operation 4: a blank principal reference is recorded.
 --
--- BREAKS: A_Invariant_2_3.
--- Everything else is message-preference.als as written; read its comments there.
+-- BREAKS: A_Operation_4.
+-- Everything else is notification-preference.als as written; read its comments there.
 
-module message_preference_buggy_resumed
+module notification_preference_buggy_blank_principal
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- Signatures (types)
@@ -98,11 +97,6 @@ sig SuspendCall extends Call {
 -- DeleteCall: one [Delete] call, delete(preference_id).
 sig DeleteCall extends Call {
     deleteId : lone Id
-}
-
--- ResumeCall: BUG: a resume(preference_id) call the page does not offer (State 14, Non-goal 16).
-sig ResumeCall extends Call {
-    resumeId : lone Id
 }
 
 -- CurrentForCall: one [Current For] call, current_for(principal_ref), with the records the
@@ -228,7 +222,7 @@ pred someFieldGiven[c : SetCall] {
 -- a preference field is given, and every channel preferences key is in the injected set.
 pred setAdmitted[c : SetCall] {
     not degenerate[c.injected]                         -- Instance 13, 14
-    nonBlank[c.setPrincipal]                           -- Operation 4
+    -- BUG: Operation 4 dropped
     someFieldGiven[c]                                  -- Operation 5
     c.chanPrefsIn.keys in names[c.injected]            -- Operation 8, Resumption 3
 }
@@ -316,9 +310,6 @@ pred written[v : PrefRecord] {
         or (c in SetCall and some pre and supersedeWrites[pre, c, v])
         or (c in SuspendCall and some pre and suspendWrites[pre, c, v])
         or (c in DeleteCall and some pre and deleteWrites[pre, c, v])
-        or (c in ResumeCall and some pre and some c.resumeId and c.resumeId = pre.prefId
-            and pre.status = Suspended and keepsValues[pre, v] and v.status = Active
-            and v.suspendedAt = pre.suspendedAt and v.deletedAt = pre.deletedAt)   -- BUG: resume
     }
 }
 

@@ -1,12 +1,12 @@
--- message-preference-buggy-metadata-counts-as-field.als
--- DELIBERATELY WRONG twin of message-preference.als (unit: atoms/message-preference.md formal layer).
+-- notification-preference-buggy-undeclared-key.als
+-- DELIBERATELY WRONG twin of notification-preference.als (unit: atoms/notification-preference.md formal layer).
 --
--- INJECTED DEFECT: [Set] reads metadata as a preference field (Operation 12): metadata alone passes Operation 5.
+-- INJECTED DEFECT: [Set] drops Operation 8: a channel preferences key outside the injected set is stored.
 --
--- BREAKS: A_Operation_5.
--- Everything else is message-preference.als as written; read its comments there.
+-- BREAKS: A_Invariant_5_1.
+-- Everything else is notification-preference.als as written; read its comments there.
 
-module message_preference_buggy_metadata_counts_as_field
+module notification_preference_buggy_undeclared_key
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- Signatures (types)
@@ -215,7 +215,6 @@ fun originCall[v : PrefRecord] : set Call {
 -- metadata is not a preference field (Term preference field, Operation 12).
 pred someFieldGiven[c : SetCall] {
     givenMap[c.chanPrefsIn] or givenVal[c.frequencyIn] or givenVal[c.quietIn] or givenVal[c.formatIn]
-        or givenVal[c.metadataIn]   -- BUG: metadata counted (Operation 12)
 }
 
 -- setAdmitted: the guards an admitted [Set] passed: the injected set is not degenerate (on a
@@ -225,7 +224,7 @@ pred setAdmitted[c : SetCall] {
     not degenerate[c.injected]                         -- Instance 13, 14
     nonBlank[c.setPrincipal]                           -- Operation 4
     someFieldGiven[c]                                  -- Operation 5
-    c.chanPrefsIn.keys in names[c.injected]            -- Operation 8, Resumption 3
+    -- BUG: Operation 8 dropped (keys not validated)
 }
 
 -- setWrites: the record an admitted [Set] records: the host's id, the call's principal

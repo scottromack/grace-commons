@@ -14,7 +14,7 @@
 -- state of its records must satisfy — the initiation entries, the disposition events
 -- (delivery, suppression and failure events, in line or a redisposition) with the
 -- evaluation inputs they journal, the Notification records the composition created, the
--- Message Preference records and the configuration versions they are read under — and,
+-- Notification Preference records and the configuration versions they are read under — and,
 -- for each disposition, the shaping gate's pure verdict over what it read (the record or
 -- none, the observed record status, the injected now, the delivery history or its absence,
 -- the configuration). How a call moves the records from one state to the next — the two
@@ -149,13 +149,13 @@ sig Content {
     dig : one Digest
 }
 
--- Principal: a principal reference, with Message Preference's answer to current_for at each
+-- Principal: a principal reference, with Notification Preference's answer to current_for at each
 -- instant: the record in effect then, or none.
 sig Principal {
     inEffect : Instant -> lone Pref
 }
 
--- Pref: one Message Preference record — its principal and which of the interpreted fields it
+-- Pref: one Notification Preference record — its principal and which of the interpreted fields it
 -- carries (Term interpreted field); its values are immutable, read through the configuration.
 sig Pref {
     powner : one Principal,
@@ -321,7 +321,7 @@ one sig Deploy {
 -- Facts: only what the page takes from outside
 -- ─────────────────────────────────────────────────────────────────────────────
 
--- Message Preference answers current_for with a record of the principal asked about.
+-- Notification Preference answers current_for with a record of the principal asked about.
 fact PreferenceRecords {
     all p : Principal, t : Instant | p.inEffect[t] in powner.p
 }

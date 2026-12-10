@@ -1,12 +1,109 @@
--- message-preference-buggy-undeclared-key.als
--- DELIBERATELY WRONG twin of message-preference.als (unit: atoms/message-preference.md formal layer).
+-- notification-preference.als
+-- Alloy structural model for the Notification Preference atom (Grace Commons atoms/notification-preference.md)
+-- Grounded on Final Critique 11, 2026-11-04 at cef41e2 — Alloy layer authored 2026-11-11.
+-- Derived validator; the English spec is the single source of truth. On any
+-- disagreement, diagnose per the entry *The conflict protocol* in pressure-testing.md.
 --
--- INJECTED DEFECT: [Set] drops Operation 8: a channel preferences key outside the injected set is stored.
+-- PURPOSE
+-- Verify, by bounded exhaustive search, the STATIC data model of a preference record: what
+-- each record a state holds must carry, whatever admitted [Set], [Suspend] or [Delete] call
+-- last wrote it, and what [Current For] and [Read] may answer from one state of those
+-- records. Everything that happens across steps (a field never changed, a status that
+-- never moves back as a later version shows it, at most one record in effect per principal
+-- as calls interleave, no record removed) is the TLA+ model's, notification-preference.tla,
+-- which owns the operation sequences.
 --
--- BREAKS: A_Invariant_5_1.
--- Everything else is message-preference.als as written; read its comments there.
+-- RULES ENCODED (named by the page's own labels)
+--   State 1              — every record stands in exactly one of active, suspended, deleted
+--                          (it owns the deleted Invariant 2.1 and 2.2).
+--   Invariant 2.3        — read off one record: an active record carries no suspension
+--                          instant, so none came back from suspended.
+--   Invariant 2.4        — read off one record: an active record carries no deletion instant,
+--                          so none came back from deleted.
+--   Invariant 2.5        — read off one record: a suspended record carries no deletion
+--                          instant, so none went from deleted to suspended.
+--   Invariant 5.1        — every channel preferences key stands in the record's own declared
+--                          channels.
+--   Invariant 7.1        — [Current For] answers the record currently in effect for the
+--                          principal reference.
+--   Invariant 7.2        — [Current For] answers none only where no record is in effect.
+--   Invariant 7.3        — [Current For] rests on the records alone: two calls over the same
+--                          records and principal answer alike, whatever their now.
+--   Invariant 9.3        — [Read] answers a deleted record.
+--   Invariant 10.1       — every record carries declared channels.
+--   Invariant 10.2       — a recorded declared channels is not empty.
+--   Temporal property 1  — a suspension instant does not precede the set instant.
+--   Temporal property 2  — a deletion instant does not precede the set instant.
+--   Temporal property 3  — a deletion instant does not precede a suspension instant.
+-- Beyond the Invariants, rules the page states of one record (its Conformance checks and
+-- the NOTE on the blank optional input):
+--   State 4       — a record carries no blank preference field (an empty map is blank).
+--   State 6       — a suspended record carries a suspension instant.
+--   State 8       — a deleted record carries a deletion instant.
+--   State 21      — a record carries no blank metadata.
+--   Operation 4   — every record carries a principal reference that is not blank.
+--   Operation 5   — every record carries a preference field; metadata is not one.
+--   Instance 2    — two records do not share a preference id (it owns the deleted
+--                   Invariant 8.1).
+--   Instance 14   — no record's declared channels is degenerate (empty, repeating a
+--                   channel name, or carrying a blank one), since [Set] stamps the injected
+--                   set (Instance 12) and writes nothing on a degenerate one.
+-- Invariant 2.3 to 2.5 are read through the instants: a record carries a suspension instant
+-- exactly when it has stood in suspended (State 6, 7), and a deletion instant once deleted
+-- (State 8, Invariant 1.6), so a record standing in an earlier status beside a later
+-- status's instant moved backward. A move back that also erased the instant is a change
+-- across steps, the TLA+ model's. Invariant 3.1 is checked by notification-preference.tla
+-- (Inv3_AtMostOneInEffect); here it is only the antecedent of 7.1 and 7.3.
+--
+-- NOT CHECKED HERE (nothing testable in Alloy)
+--   Invariant 1.1 to 1.7 (no recorded field changes; a field the record lacks never
+--   appears; no mutable field beyond status), Invariant 6.1 and 6.3 ([Suspend] changes
+--   status and suspension instant alone) and Invariant 5.3 (a change to the deployment's
+--   declared channel set leaves a recorded declared channels as it was): each compares a
+--   record with a later version of itself, and one state shows only the latest. Invariant
+--   9.1 (no removal surface) names what the atom's signature offers, not a state, and a
+--   removed record leaves nothing in one state to read (State 17). Invariant 10.4 (the atom
+--   holds no governance of the declared channel set) names what the atom holds, not a
+--   record's field. Invariant 3.1 (at most one record in effect per principal): which
+--   records stand together in one state depends on the order of the calls that wrote them
+--   (Operation 14 reads the principal's record in effect at the call), which only the
+--   sequence shows; notification-preference.tla checks it.
+--
+-- SCOPE
+-- A record version is what one admitted call leaves: [Set] records an active record from the
+-- call's inputs, the host's id and the injected declared channel set (Operation 1 to 5, 8,
+-- State 3 to 5, 11, 21, Instance 12 to 14), and, where it found the principal's record in
+-- effect, a deleted version of that record (Operation 14, State 12); [Suspend] stands an
+-- active record suspended (Operation 18 to 21, State 9); [Delete] stands an active or
+-- suspended record deleted (Operation 25, 26, State 10). Each version is built from the
+-- version its call found, back to the [Set] that recorded it, so a version three calls deep
+-- (set, suspend, delete) is built too. The model does not ask whether the version a call
+-- found was still the latest one (that is the sequence, the TLA+ model's), so it builds
+-- every record a state can hold and some no state reaches; a check that holds over all of
+-- them holds over the records. A [Current For] or [Read] reads a database: any set of such
+-- records, one version per record. No trace, no `var`, no stepping. Principal references
+-- and channel names are opaque tokens, and the preference fields and metadata opaque values
+-- (Operation 10 to 13); a token in Blank is blank, and an absent input reads as blank.
+-- Instants are integers, only ever compared.
+--
+-- NOT MODELED HERE
+--   - A refused call (invalid-request, undeclared-channel, not-known, not-active,
+--     already-deleted, storage-failure) and the degenerate set's fail-stop (Instance 15,
+--     16): a refused or stopped call writes nothing (Execution Contract Database 3,
+--     Refusal 1), so it adds no record; the model needs only whether a call is admitted.
+--   - A malformed input (Operation 44 to 47, Execution Contract Input 1): a type, not a
+--     shape; the model's inputs are always of their declared type.
+--   - The per-channel preference values: opaque (Operation 10), so a map is its keys here.
+--   - The opaque input size bound (Opaque input bound 2 to 4; open 2026-11-03-c): a length.
+--   - The database name and a second database instance (Instance 3 to 6): every record
+--     here is in one instance.
+--
+-- HOW TO READ RESULTS
+-- Every "check A_*" must return "No counterexample found" (UNSAT) — the asserted guarantee holds.
+-- Every "run Show*" must return at least one instance (SAT) — confirms non-vacuity.
+-- A "check" returning a counterexample is a spec finding.
 
-module message_preference_buggy_undeclared_key
+module notification_preference
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- Signatures (types)
@@ -224,7 +321,7 @@ pred setAdmitted[c : SetCall] {
     not degenerate[c.injected]                         -- Instance 13, 14
     nonBlank[c.setPrincipal]                           -- Operation 4
     someFieldGiven[c]                                  -- Operation 5
-    -- BUG: Operation 8 dropped (keys not validated)
+    c.chanPrefsIn.keys in names[c.injected]            -- Operation 8, Resumption 3
 }
 
 -- setWrites: the record an admitted [Set] records: the host's id, the call's principal

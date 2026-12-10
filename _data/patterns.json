@@ -1285,31 +1285,6 @@
   "status": "done \u2014 2026-11-29",
   "title": "Medication Order"
  },
- "message-preference": {
-  "audience": "common",
-  "composed_by": [
-   "preference-aware-notification-fanout"
-  ],
-  "domain": null,
-  "done": true,
-  "invariants": 8,
-  "kind": "atom",
-  "models": {
-   "als": true,
-   "tla": true,
-   "twins": 23
-  },
-  "recordless": false,
-  "regulated_by": [
-   "preference-aware-notification-fanout"
-  ],
-  "security": false,
-  "standards": [
-   "GDPR"
-  ],
-  "status": "done \u2014 2026-11-28",
-  "title": "Message Preference"
- },
  "moderation": {
   "audience": "common",
   "composed_by": [],
@@ -1429,6 +1404,31 @@
   "status": "done \u2014 2026-11-26",
   "substrates": [],
   "title": "Notification Fanout"
+ },
+ "notification-preference": {
+  "audience": "common",
+  "composed_by": [
+   "preference-aware-notification-fanout"
+  ],
+  "domain": null,
+  "done": true,
+  "invariants": 8,
+  "kind": "atom",
+  "models": {
+   "als": true,
+   "tla": true,
+   "twins": 23
+  },
+  "recordless": false,
+  "regulated_by": [
+   "preference-aware-notification-fanout"
+  ],
+  "security": false,
+  "standards": [
+   "GDPR"
+  ],
+  "status": "done \u2014 2026-11-28",
+  "title": "Notification Preference"
  },
  "observation": {
   "audience": "common",
@@ -1617,7 +1617,7 @@
   "composes": [
    "subscription",
    "notification",
-   "message-preference",
+   "notification-preference",
    "event-log",
    "lease"
   ],

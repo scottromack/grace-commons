@@ -1,13 +1,12 @@
--- message-preference-buggy-current-for-reads-now.als
--- DELIBERATELY WRONG twin of message-preference.als (unit: atoms/message-preference.md formal layer).
+-- notification-preference-buggy-status-added.als
+-- DELIBERATELY WRONG twin of notification-preference.als (unit: atoms/notification-preference.md formal layer).
 --
--- INJECTED DEFECT: [Current For] reads now: it skips a record whose set instant is later than the call's now
--- (Clock dependence 1), so its answer rests on the clock as well as the records.
+-- INJECTED DEFECT: [Suspend] adds suspended beside active instead of replacing the status (Operation 20).
 --
--- BREAKS: A_Invariant_7_3 (and A_Invariant_7_1, 7_2).
--- Everything else is message-preference.als as written; read its comments there.
+-- BREAKS: A_State_1 (and A_Invariant_2_3, the record then active beside its suspension instant).
+-- Everything else is notification-preference.als as written; read its comments there.
 
-module message_preference_buggy_current_for_reads_now
+module notification_preference_buggy_status_added
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- Signatures (types)
@@ -286,7 +285,7 @@ pred suspendWrites[pre : PrefRecord, c : SuspendCall, v : PrefRecord] {
     Suspended not in pre.status                        -- Operation 18
     Deleted not in pre.status                          -- Operation 19
     keepsValues[pre, v]                                -- Operation 21
-    v.status      = Suspended                          -- Operation 20
+    v.status      = pre.status + Suspended             -- BUG: added, not replaced (Operation 20)
     v.suspendedAt = c.now                              -- State 9
     v.deletedAt   = pre.deletedAt
 }
@@ -343,8 +342,8 @@ fun inEffectFor[db : set PrefRecord, p : lone Str] : set PrefRecord {
 -- (Operation 31, 32, 33); it writes nothing (Operation 37).
 pred currentForAnswers[c : CurrentForCall] {
     aDatabase[c.cfDb]
-    c.cfAnswer in { v : inEffectFor[c.cfDb, c.forPrincipal] | v.setAt <= c.now }   -- BUG: reads now
-    some { v : inEffectFor[c.cfDb, c.forPrincipal] | v.setAt <= c.now } implies some c.cfAnswer
+    c.cfAnswer in inEffectFor[c.cfDb, c.forPrincipal]
+    some inEffectFor[c.cfDb, c.forPrincipal] implies some c.cfAnswer
 }
 
 -- readAnswers: the answer [Read] gives from the records it read: the whole record carrying

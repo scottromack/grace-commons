@@ -1,12 +1,12 @@
--- message-preference-buggy-stores-blank-metadata.als
--- DELIBERATELY WRONG twin of message-preference.als (unit: atoms/message-preference.md formal layer).
+-- notification-preference-buggy-declared-unstamped.als
+-- DELIBERATELY WRONG twin of notification-preference.als (unit: atoms/notification-preference.md formal layer).
 --
--- INJECTED DEFECT: [Set] stores blank metadata (State 21).
+-- INJECTED DEFECT: [Set] validates against the injected set but does not stamp it onto the record (Instance 12).
 --
--- BREAKS: A_State_21.
--- Everything else is message-preference.als as written; read its comments there.
+-- BREAKS: A_Invariant_10_1 (and A_Invariant_5_1 where a key is carried).
+-- Everything else is notification-preference.als as written; read its comments there.
 
-module message_preference_buggy_stores_blank_metadata
+module notification_preference_buggy_declared_unstamped
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- Signatures (types)
@@ -237,14 +237,14 @@ pred setWrites[c : SetCall, v : PrefRecord] {
     all p : c.supersedes | p.principal = c.setPrincipal and inEffect[p]
     v.prefId    = c.allocatedId                        -- Identity 2
     v.principal = c.setPrincipal
-    v.declared  = c.injected                           -- Instance 12
+    no v.declared                                      -- BUG: not stamped (Instance 12)
     v.setAt     = c.now                                -- State 11
     v.status    = Active                               -- Operation 2
     givenMap[c.chanPrefsIn] => v.chanPrefs = c.chanPrefsIn else no v.chanPrefs   -- State 3, 4
     givenVal[c.frequencyIn] => v.frequencyLimit = c.frequencyIn else no v.frequencyLimit
     givenVal[c.quietIn] => v.quietHours = c.quietIn else no v.quietHours
     givenVal[c.formatIn] => v.format = c.formatIn else no v.format
-    some c.metadataIn => v.metadata = c.metadataIn else no v.metadata   -- BUG: blank stored (State 21)
+    givenVal[c.metadataIn] => v.metadata = c.metadataIn else no v.metadata          -- State 5, 21
     no v.suspendedAt
     no v.deletedAt
 }

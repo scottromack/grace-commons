@@ -1,12 +1,13 @@
--- message-preference-buggy-suspend-unstamped.als
--- DELIBERATELY WRONG twin of message-preference.als (unit: atoms/message-preference.md formal layer).
+-- notification-preference-buggy-current-for-skips-suspended.als
+-- DELIBERATELY WRONG twin of notification-preference.als (unit: atoms/notification-preference.md formal layer).
 --
--- INJECTED DEFECT: [Suspend] stands the record suspended without stamping the suspension instant (State 9).
+-- INJECTED DEFECT: [Current For] reads only an active record as in effect, answering none for a suspended one
+-- (Term currently in effect).
 --
--- BREAKS: A_State_6.
--- Everything else is message-preference.als as written; read its comments there.
+-- BREAKS: A_Invariant_7_2 (and A_Invariant_7_1).
+-- Everything else is notification-preference.als as written; read its comments there.
 
-module message_preference_buggy_suspend_unstamped
+module notification_preference_buggy_current_for_skips_suspended
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- Signatures (types)
@@ -286,7 +287,7 @@ pred suspendWrites[pre : PrefRecord, c : SuspendCall, v : PrefRecord] {
     Deleted not in pre.status                          -- Operation 19
     keepsValues[pre, v]                                -- Operation 21
     v.status      = Suspended                          -- Operation 20
-    v.suspendedAt = pre.suspendedAt                    -- BUG: no stamp (State 9)
+    v.suspendedAt = c.now                              -- State 9
     v.deletedAt   = pre.deletedAt
 }
 
@@ -342,8 +343,8 @@ fun inEffectFor[db : set PrefRecord, p : lone Str] : set PrefRecord {
 -- (Operation 31, 32, 33); it writes nothing (Operation 37).
 pred currentForAnswers[c : CurrentForCall] {
     aDatabase[c.cfDb]
-    c.cfAnswer in inEffectFor[c.cfDb, c.forPrincipal]
-    some inEffectFor[c.cfDb, c.forPrincipal] implies some c.cfAnswer
+    c.cfAnswer in { v : inEffectFor[c.cfDb, c.forPrincipal] | v.status = Active }   -- BUG: suspended skipped
+    some { v : inEffectFor[c.cfDb, c.forPrincipal] | v.status = Active } implies some c.cfAnswer
 }
 
 -- readAnswers: the answer [Read] gives from the records it read: the whole record carrying

@@ -113,7 +113,7 @@ patterns:
   - id: 45
     file: library/atoms/medication-order.idd
   - id: 46
-    file: library/atoms/message-preference.idd
+    file: library/atoms/notification-preference.idd
   - id: 47
     file: library/atoms/notification.idd
   - id: 48

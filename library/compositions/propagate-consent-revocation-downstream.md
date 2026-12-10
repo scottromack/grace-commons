@@ -875,7 +875,7 @@ Term withdrawal surface: the unsubscribe link, preferences toggle or other data-
 
 Term denied attempt: an administration action refused permission-denied.
 
-NOTE: the owners — [Message Preference / Personalization](../atoms/message-preference.idd) under [Preference-Aware Notification Fanout](./preference-aware-notification-fanout.md) (Non-goal 4); the deployment (Non-goal 5, Non-goal 6), and of each processing system the deployment runs (Non-goal 12); a failed-attempt pattern (Non-goal 8); [Resolve a Person's Data Rights](./resolve-a-persons-data-rights.md) (Non-goal 9).
+NOTE: the owners — [Notification Preference / Personalization](../atoms/notification-preference.idd) under [Preference-Aware Notification Fanout](./preference-aware-notification-fanout.md) (Non-goal 4); the deployment (Non-goal 5, Non-goal 6), and of each processing system the deployment runs (Non-goal 12); a failed-attempt pattern (Non-goal 8); [Resolve a Person's Data Rights](./resolve-a-persons-data-rights.md) (Non-goal 9).
 
 ---
 
@@ -941,7 +941,7 @@ Term terms: composition, constituents, transitive atoms, consent retention insta
 
 Term cited: Execution Contract Conformance 8 — the recursive inheritance of a constituent's guarantees. Execution Contract Logic confinement 7 — the clock's guarantees are the deployment's. The section titled Composition state in `execution-contract.md` — the derived-index classification. Execution Contract Logic confinement 14 — the seam. The section titled Compositions of compositions in `spec-format.md` — the transitive atoms. record_action, read_record, verify_record, payload cap, attestation id width, unsealed tail, step-2, step-3, step-4, invalid-credential, invalid-request, recording-failure, verified, failed-verification, unverifiable, unsealed, purged, partially-purged-coverage, compensation-window, Retained, Purged, Deletion Record, Reverse Index: Audit Trail. grant, revoke, check, read, granted, revoked, expired, not-known, already-revoked, already-expired, invalid-request, storage-failure, invalid-query, Granted, Revoked, Expired: Consent. permitted, denied: Permissions. place_under_retention, purge, invalid-policy, policy-not-found, storage-failure, Retained, Purged, retention deadline, Policy Registry: Retention Window. read: Event Log. Processing Register: forthcoming.
 
-Term composing patterns: [Customer Onboarding](./customer-onboarding.md); [Resolve a Person's Data Rights](./resolve-a-persons-data-rights.md); [Preference-Aware Notification Fanout](./preference-aware-notification-fanout.md); [Notification Fanout](./notification-fanout.md); [Message Preference / Personalization](../atoms/message-preference.idd); [Defensible Retention](./defensible-retention.md); [Capability-Backed Sharing](./capability-backed-sharing.md); [Attributed Permissions Admin](./attributed-permissions-admin.md).
+Term composing patterns: [Customer Onboarding](./customer-onboarding.md); [Resolve a Person's Data Rights](./resolve-a-persons-data-rights.md); [Preference-Aware Notification Fanout](./preference-aware-notification-fanout.md); [Notification Fanout](./notification-fanout.md); [Notification Preference / Personalization](../atoms/notification-preference.idd); [Defensible Retention](./defensible-retention.md); [Capability-Backed Sharing](./capability-backed-sharing.md); [Attributed Permissions Admin](./attributed-permissions-admin.md).
 
 #### Record Consent
 

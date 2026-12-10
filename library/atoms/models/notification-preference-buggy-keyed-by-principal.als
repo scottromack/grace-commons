@@ -1,13 +1,13 @@
--- message-preference-buggy-validates-against-prior.als
--- DELIBERATELY WRONG twin of message-preference.als (unit: atoms/message-preference.md formal layer).
+-- notification-preference-buggy-keyed-by-principal.als
+-- DELIBERATELY WRONG twin of notification-preference.als (unit: atoms/notification-preference.md formal layer).
 --
--- INJECTED DEFECT: [Set] validates a replayed channel preferences key against the superseded record's declared
--- channels instead of the injected set (Resumption 3), then stamps the injected set.
+-- INJECTED DEFECT: [Set] records the new record under the id of the principal's prior record it supersedes,
+-- naming a record by its principal (Identity 4, 6).
 --
--- BREAKS: A_Invariant_5_1.
--- Everything else is message-preference.als as written; read its comments there.
+-- BREAKS: A_Instance_2.
+-- Everything else is notification-preference.als as written; read its comments there.
 
-module message_preference_buggy_validates_against_prior
+module notification_preference_buggy_keyed_by_principal
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- Signatures (types)
@@ -225,7 +225,7 @@ pred setAdmitted[c : SetCall] {
     not degenerate[c.injected]                         -- Instance 13, 14
     nonBlank[c.setPrincipal]                           -- Operation 4
     someFieldGiven[c]                                  -- Operation 5
-    c.chanPrefsIn.keys in names[(some c.supersedes) => c.supersedes.declared else c.injected]   -- BUG: the prior's set (Resumption 3)
+    c.chanPrefsIn.keys in names[c.injected]            -- Operation 8, Resumption 3
 }
 
 -- setWrites: the record an admitted [Set] records: the host's id, the call's principal
@@ -236,7 +236,7 @@ pred setAdmitted[c : SetCall] {
 pred setWrites[c : SetCall, v : PrefRecord] {
     setAdmitted[c]
     all p : c.supersedes | p.principal = c.setPrincipal and inEffect[p]
-    v.prefId    = c.allocatedId                        -- Identity 2
+    v.prefId    = ((some c.supersedes) => c.supersedes.prefId else c.allocatedId)   -- BUG: the prior's id (Identity 4, 6)
     v.principal = c.setPrincipal
     v.declared  = c.injected                           -- Instance 12
     v.setAt     = c.now                                -- State 11

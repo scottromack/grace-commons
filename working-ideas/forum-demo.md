@@ -8,7 +8,7 @@
 
 ## Why a forum
 
-- It is the one application whose plumbing the corpus already holds: Login, Session, Party Identity, Invitation, Subscription, Notification Fanout, Message Preference, Permissions, Consent, Audit Trail, Actor Suspension.
+- It is the one application whose plumbing the corpus already holds: Login, Session, Party Identity, Invitation, Subscription, Notification Fanout, Notification Preference, Permissions, Consent, Audit Trail, Actor Suspension.
 - The builder base lives in the product; every thread is a live demo. The Discord goes away.
 - One composition, two deployments: the Grace Commons forum and the Bible study forum are the same spec with different data. If the second costs a config file and not a rewrite, "intent is canonical" is demonstrated, not argued.
 - The launch video, "Look at what I'm not doing", is the blog-in-fifteen-minutes demo twenty years on: the fifteen minutes is dictating, and the comments under the video are the demo.

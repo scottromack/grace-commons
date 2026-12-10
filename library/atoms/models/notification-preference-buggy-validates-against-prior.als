@@ -1,13 +1,13 @@
--- message-preference-buggy-repeated-channel-admitted.als
--- DELIBERATELY WRONG twin of message-preference.als (unit: atoms/message-preference.md formal layer).
+-- notification-preference-buggy-validates-against-prior.als
+-- DELIBERATELY WRONG twin of notification-preference.als (unit: atoms/notification-preference.md formal layer).
 --
--- INJECTED DEFECT: [Set]'s degenerate guard misses a repeated channel name: such a set is written and stamped
--- (Instance 14).
+-- INJECTED DEFECT: [Set] validates a replayed channel preferences key against the superseded record's declared
+-- channels instead of the injected set (Resumption 3), then stamps the injected set.
 --
--- BREAKS: A_Instance_14.
--- Everything else is message-preference.als as written; read its comments there.
+-- BREAKS: A_Invariant_5_1.
+-- Everything else is notification-preference.als as written; read its comments there.
 
-module message_preference_buggy_repeated_channel_admitted
+module notification_preference_buggy_validates_against_prior
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- Signatures (types)
@@ -222,11 +222,10 @@ pred someFieldGiven[c : SetCall] {
 -- degenerate one [Set] writes nothing, Instance 14), the principal reference is not blank,
 -- a preference field is given, and every channel preferences key is in the injected set.
 pred setAdmitted[c : SetCall] {
-    some c.injected.entries                            -- BUG: a repeated name passes (Instance 14)
-    no (c.injected.entries.name & BlankName)
+    not degenerate[c.injected]                         -- Instance 13, 14
     nonBlank[c.setPrincipal]                           -- Operation 4
     someFieldGiven[c]                                  -- Operation 5
-    c.chanPrefsIn.keys in names[c.injected]            -- Operation 8, Resumption 3
+    c.chanPrefsIn.keys in names[(some c.supersedes) => c.supersedes.declared else c.injected]   -- BUG: the prior's set (Resumption 3)
 }
 
 -- setWrites: the record an admitted [Set] records: the host's id, the call's principal

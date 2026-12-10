@@ -30,7 +30,7 @@ A test fixture, not an app and not a library page: it has no purpose of its own.
 - [Legal Hold](../../../library/atoms/legal-hold.idd)
 - [List](../../../library/atoms/list.idd)
 - [Medication Order](../../../library/atoms/medication-order.idd)
-- [Message Preference](../../../library/atoms/message-preference.idd)
+- [Notification Preference](../../../library/atoms/notification-preference.idd)
 - [Moderation](../../../library/atoms/moderation.idd)
 - [Money](../../../library/atoms/money.idd)
 - [Observation](../../../library/atoms/observation.idd)
