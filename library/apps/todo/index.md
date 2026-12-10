@@ -92,7 +92,11 @@ Term list scope: of a list and one of the two standings `author` and `member`, t
 
 Term caller: of a call of an action called with a session, the actor id Session's Validate answers for the session; a call whose session Session's Validate answers invalid has no caller (Bonds Term known caller, Bonds permission 6).
 
-Term scope length: the length of the scope `member` of a list (`<list id>:member`) in Unicode code points, counted PER Execution Contract Input 2, so the list id's length plus 7, the suffix `:member` being 7 code points; the scope `author` of the list (`<list id>:author`, a suffix of 7 code points too) has the same length.
+Term list id length: the length of a list's list id in Unicode code points, counted PER Execution Contract Input 2.
+
+Term member suffix length: 7, the length in Unicode code points of the suffix `:member`, and of the suffix `:author` too.
+
+Term scope length: (list id length + member suffix length), the length of the scope `member` of a list (`<list id>:member`) in Unicode code points, counted PER Execution Contract Input 2; the scope `author` of the list (`<list id>:author`) has the same length.
 
 ```
 App permission 1: The app MUST gate rename list, delete list, add task, edit task, move task, delete task and restore task on the scope `author` of the list the action is on.
@@ -146,7 +150,9 @@ Term sign-up link life: 604800 seconds (seven days of 86400 seconds each), unles
 
 Term reset link life: 3600 seconds (60 minutes; Scott, 2026-11-30 9:19 AM Central), unless the deployment declares another (App permission 18).
 
-Term link expiry: of a link's life, the app action's one reading of now (Execution Contract Logic confinement 11, Logic confinement 19) plus that life, passed as Credential's Register's expiry instant.
+Term link life: the sign-up link life or the reset link life, whichever life a row passes for the link it registers.
+
+Term link expiry: of a link life, (now + link life), now being the app action's one reading of now (Execution Contract Logic confinement 11, Logic confinement 19), passed as Credential's Register's expiry instant.
 
 Term ending a person's sessions: Session's Revoke Sessions For Credential of each credential id Credential's Read answers for the person's actor id alone, carrying no credential type filter and no credential status filter, in the action's one transaction; it is an app call, not an on end call (Bonds Key 3), and it reaches the sessions issued on a rotated credential, which stand after Credential's Rotate, since Rotate ends no credential id (Credential Term offer key); it is the app's log-out propagation (Session Composition note 6), made per credential since finish reset, called with no session, holds no session token digest (Session Non-goal 15, Non-goal 18); it records no revoked by reference (Session Operation 70), and the app keeps no attribution of these revocations beyond Session's records (Session Composition note 12).
 

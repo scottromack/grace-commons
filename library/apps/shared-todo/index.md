@@ -108,7 +108,13 @@ Term need permission: subject actor id; scope opaque; actions rename list, delet
 
 Term caller: of a call of an action called with a session, the actor id Session's Validate answers for the session; a call whose session Session's Validate answers invalid, or which carries no session, has no caller (App answer 34; Bonds Term known caller, Bonds permission 6).
 
-Term scope length: the length of the scope `member` of a list (`<list id>:member`) in Unicode code points, counted PER Execution Contract Input 2, so the list id's length plus 7, the suffix `:member` being 7 code points; the scope `author` of the list (`<list id>:author`, a suffix of 7 code points too) has the same length; of an agent, the scope `keeper` (`<actor id>:keeper`) is the actor id's length plus 7, the suffix `:keeper` being 7 code points, and the scope `is-agent` (`<actor id>:is-agent`) the actor id's length plus 9, the suffix `:is-agent` being 9 code points.
+Term list id length: the length of a list's list id in Unicode code points, counted PER Execution Contract Input 2.
+
+Term member suffix length: 7, the length in Unicode code points of the suffix `:member`, and of the suffix `:author` too.
+
+Term actor id length: the length of an agent's actor id in Unicode code points, counted PER Execution Contract Input 2.
+
+Term scope length: (list id length + member suffix length), the length of the scope `member` of a list (`<list id>:member`) in Unicode code points, counted PER Execution Contract Input 2; the scope `author` of the list (`<list id>:author`) has the same length; of an agent, the scope `keeper` (`<actor id>:keeper`) is (actor id length + 7), the suffix `:keeper` being 7 code points, and the scope `is-agent` (`<actor id>:is-agent`) is (actor id length + 9), the suffix `:is-agent` being 9 code points.
 
 ```
 App permission 1: The app MUST gate rename list, delete list, add task, edit task, move task, delete task, restore task, recall, reassign, invite, move to list, set due date and clear due date on the scope `author` of the list the action is on.
@@ -195,7 +201,9 @@ Term sign-up link life: the life of a sign-up link and of the `list invitation` 
 
 Term reset link life: 3600 seconds (60 minutes; Scott, 2026-11-30 9:19 AM Central), unless the deployment declares another (App permission 18).
 
-Term link expiry: of a link's life, the instant the host reads as now at the seam plus that life (Execution Contract Logic confinement 11), passed as Credential's Register's expiry instant.
+Term link life: the sign-up link life or the reset link life, whichever life a row passes for the link it registers.
+
+Term link expiry: of a link life, (now + link life), now being the app action's one reading of now (Execution Contract Logic confinement 11, Logic confinement 19), passed as Credential's Register's expiry instant.
 
 Term ending a person's sessions: Session's Revoke Sessions For Credential of each credential id Credential's Read answers for the person's actor id alone, carrying no credential type filter, in the action's one transaction; it is an app call, not an on end call (Bonds Key 3), and it reaches the sessions issued on a rotated credential, which Credential's Rotate leaves standing; it is the app's log-out propagation (Session Composition note 6), made per credential since finish reset, which is called with no session, holds no session token digest (Session Non-goal 15, Non-goal 18); it records no revoked by reference (Session Operation 70), and the app keeps no attribution of these revocations beyond Session's records (Session Composition note 12).
 
