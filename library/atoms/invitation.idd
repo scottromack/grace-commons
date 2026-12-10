@@ -14,7 +14,7 @@ audience: common
 
 ## What it is
 
-Invitation tracks the life of an invitation issued to an outside party — a new employee, a customer, a collaborator, a patient — before that party has an identity in the system, and answers *what is the state of this invitation, and who accepted it?* Each invitation is identified by a random token the invitee presents to act on it, carries an invitation id that names it and grants nothing, by which it is withdrawn, and starts pending. The guarantee is that it resolves at most once, by one recorded change of state, a write, to one of three end states: accepted (recording the identity that joined, which the pattern never changes or deletes), declined (a deliberate refusal, recorded as its own outcome and distinct from never using the invitation) or revoked (someone withdrew it, or the list it is to ended). If the window simply passes, the invitation *reads* expired — a status computed from the deadline and the clock, never written. Any later write is told which resolution stands, or that the invitation expired, and of two people accepting at once one wins and the other is told. The credential setup, identity record and login that usually follow acceptance are separate patterns. An invitation is to one list, issued by one actor and accepted by one actor, each named by its actor id, and it offers one scope, the app's word for the standing an accept brings, such as a member of the list. The accept answers that scope with the accepting identity, and offers itself as a follow-up ([Bonds](../bonds.md), Follow-up): what an accept leads to is the app's call, not this atom's rule.
+Invitation tracks the life of an invitation issued to an outside party — a new employee, a customer, a collaborator, a patient — before that party has an identity in the system, and answers *what is the state of this invitation, and who accepted it?* Each invitation has a random token the invitee presents to act on it, carries an invitation id that names it and grants nothing, by which it is withdrawn, and starts pending. The guarantee is that it resolves at most once, by one recorded change of state, a write, to one of three end states: accepted (recording the identity that joined, which the pattern never changes or deletes), declined (a deliberate refusal, recorded as its own outcome and distinct from never using the invitation) or revoked (someone withdrew it, or the list it is to ended). If the window simply passes, the invitation *reads* expired — a status computed from the deadline and the clock, never written. Any later write that finds it is told which resolution stands, or that the invitation expired, and of two people accepting at once one wins and the other is told. The credential setup, identity record and login that usually follow acceptance are separate patterns. An invitation is to one list, issued by one actor and accepted by one actor, each named by its actor id, and it offers one scope, the app's word for the standing an accept brings, such as a member of the list. The accept answers that scope with the accepting identity, and offers itself as a follow-up ([Bonds](../bonds.md), Follow-up): what an accept leads to is the app's call, not this atom's rule.
 
 <details markdown="block">
 <summary>WHY</summary>
@@ -82,7 +82,7 @@ Kind:       Field
 Field of:   Invitation
 Projection: invitation_id
 
-Term property: inviter reference | invitee reference | context | offered scope | initiation instant | expiry instant — what an invitation carries from initiation that is not the invitation's identity.
+Term property: inviter reference | invitee reference | context | offered scope | initiation instant | expiry instant — what an invitation carries from initiation that is not the invitation's identity, invitation id or status.
 
 Term reference: invitation token, inviter reference, invitee reference, accepting identity reference OR revoked by reference — every opaque reference a call of this atom carries; the invitation id a [Revoke] or [Read] call carries is Shared vocabulary's, not an opaque reference (Term cited).
 
@@ -94,7 +94,7 @@ Term invitee reference: the opaque reference naming the person the invitation is
 
 Term context: the list id naming the list the invitation is to — a [Context].
 
-Term offered scope: the app's word for the standing an accept brings, such as a member of a list — an [Offered Scope].
+Term offered scope: the action scope an accept brings, the app's word for a standing such as a member of a list — an [Offered Scope].
 
 Term initiation instant: the instant the invitation was issued — an [Initiation Instant].
 
@@ -305,7 +305,7 @@ Term resolving write: [Accept] | [Decline] | [Revoke] — every action whose adm
 
 Term named invitation: the invitation a resolving write's call names — for [Accept] and [Decline], the invitation whose token digest is the token digest of the call's invitation token; for [Revoke], the invitation that carries the call's invitation id, the id [Read] answers (Operation 67).
 
-Term status check: Operation 15, Operation 69, Operation 16 and Operation 20 — every check a resolving write makes on the invitation's own standing before reading any input of the call but the one that names the invitation: the invitation token of an accept or a decline, the invitation id of a revoke (Term named invitation).
+Term status check: Operation 15, Operation 69, Operation 16 and Operation 20 — every check a resolving write makes on whether the named invitation exists and how it stands, before reading any input of the call but the one that names the invitation: the invitation token of an accept or a decline, the invitation id of a revoke (Term named invitation).
 
 Term admitted resolving write: an admitted accept, an admitted decline OR an admitted revoke.
 
@@ -554,7 +554,7 @@ The case space, and the rule that owns each case:
 | [Read] | a filter some invitation matches, malformed or not | the matching invitations, each with its effective status and [Invitation Id] | none (Operation 42, Operation 43, Operation 66, Operation 67, Term filter) |
 | [Read] | a filter no invitation matches, malformed or not | an empty answer, never a refusal | none (Operation 43, Operation 44, Term filter) |
 
-Term admitted read: a [Read] call that answers.
+Term admitted read: a [Read] call the action admits (Execution Contract Read 4).
 
 Term filter: the selection a [Read] call scopes the answer by — a [Filter] naming invitation id, invitation token (matched by its token digest), context, status, accepting identity reference, any combination of them OR no field; an invitation matches a filter when it carries EVERY value the filter names (String 1), a status matched against the invitation's stored status and never its effective status, and the filter names no other field; so a filter naming no field matches EVERY invitation, a filter naming any other field matches no invitation, and a malformed filter (Execution Contract Query 1) is answered by this match, a status other than pending, accepted, declined OR revoked matching no invitation; consumed per call, never stored.
 
@@ -636,7 +636,7 @@ String 3: The atom MUST NOT normalize a string input, the canonical form the sea
 String 4: The atom MUST NOT case-fold a string input.
 ```
 
-Term string input: a reference, context, offered scope OR reason — every caller-supplied string this atom accepts.
+Term string input: a reference, context, offered scope OR reason — every caller-supplied string this atom accepts, the invitation id excepted (Operation 69).
 
 Term string cap: the bound on a string input's length in Unicode code points, counted PER Execution Contract Input 2; 1,024 code points where a deployment declares none; [Decline]'s one string input is the invitation token, which no token the deployment supplied carries over the cap (Capability requirement 17), so a token over the cap as the seam leaves it names no invitation and answers not-known (Operation 15, Execution Contract Refusal 1), and [Decline] answers not-known for a token over the cap as the call carries it, whatever invitation its canonical form names (Operation 62), the pattern's own answer in place of Execution Contract Input 2's; [Revoke List Invitations]'s one string input is the context, which no invitation carries over the cap (Operation 49), so an over-cap context finds no invitation and answers ok, writing nothing (Operation 58).
 
@@ -778,9 +778,9 @@ NOTE: composing patterns — an app names the atoms it composes; this pattern na
 
 ### Regulated adversarial scenarios
 
-- **Regulator audit.** *Prove that every user who reached patient records joined through a documented invitation from an authorized administrator.* Filter the database to accepted invitations whose context names that system; each record carries the administrator who invited (inviter reference), when the join committed (acceptance instant) and the identity bound (accepting identity reference). State 1 and State 3 are what record the first two and Invariant 3.1 is what makes the last never empty, so every accepted invitation names the identity bound, the inviter and the instant; that every join went through an invitation, and that the inviter was authorized, these records do not prove — the composing pattern owns the first (Non-goal 8) and the composing policy layer the second (External check 3).
+- **Regulator audit.** *Prove that every user who reached patient records joined through a documented invitation from an authorized administrator.* Filter the database to accepted invitations whose context names that system; each record carries the administrator who invited (inviter reference), when the join committed (acceptance instant) and the identity bound (accepting identity reference). State 1 and State 3 are what record the first two and Invariant 3.1 is what makes the last never empty, so every accepted invitation names the identity bound, the inviter and the instant; that every join went through an invitation, and that the inviter was authorized, these records do not prove — the composing pattern owns the first (Composition note 1, Composition note 2) and the composing policy layer the second (External check 3).
 - **Disputed onboarding.** *I never accepted an invitation — my account was made without me.* Filter by accepting identity reference; the read answers every invitation accepted under that identity — Invariant 2.1 bounds each invitation to one resolution, and no rule bounds how many invitations one identity accepts — and each carries the instant its token was presented. Whether that person or someone holding their token made the call is outside this atom — the record says a bearer presented the token whose digest the invitation carries at that instant and supplied that identity, and the device, the address and the credential registered alongside are an attestation's, outside this atom.
-- **Breach investigation.** Tokens for a high-security context were exposed in a log over a week. Filter by that context, keep from that answer the invitations whose initiation instant falls inside that week, and read each effective status against the investigation clock: the accepted ones are cross-checked against known staff, the still-live ones are revoked at once, and the lapsed ones need nothing — no write ever fired against them and an accept would answer expired. Invariant 5.1 and Operation 42 are what make that triage possible from the database and a clock alone.
+- **Breach investigation.** Tokens for a high-security context were exposed in a log over a week. Filter by that context, keep from that answer the invitations whose initiation instant falls inside that week, and read each effective status against the investigation clock: the accepted ones are cross-checked against known staff, the still-live ones are revoked at once, and the lapsed ones need nothing — no write ever fired against them and an accept would answer expired — nor do the declined and the revoked ones, which answer already-resolved (Operation 16). Invariant 5.1 and Operation 42 are what make that triage possible from the database and a clock alone.
 
 ## Source
 
@@ -810,7 +810,7 @@ Check 1.1: An auditor MUST find no invitation carrying two resolution instants (
 Check 1.2: An auditor MUST find EXACTLY ONE resolution instant on EVERY invitation whose status IS IN the stored terminals (State 3 through 5, State 15).
 Check 1.3: An auditor MUST find no resolution field on a pending invitation (State 6).
 Check 2.1: An auditor MUST find no invitation storing expired as a status (State 7).
-Check 2.3: An auditor MUST reproduce an admitted read's effective status from the invitation's status, the invitation's expiry instant and a clock reading the auditor supplies as that read's now (Operation 42, Term effective status).
+Check 2.3: An auditor MUST reproduce an invitation's effective status from the invitation's status, the invitation's expiry instant and a clock reading the auditor supplies as a read's now (Operation 42, Term effective status).
 Check 3.1: An auditor MUST find an accepting identity reference that DOES NOT EQUAL blank on EVERY accepted invitation (Invariant 3.1).
 Check 3.2: An auditor MUST find an acceptance instant on EVERY accepted invitation (State 3).
 Check 4.1: An auditor MUST find no two invitations standing in two different stored terminals carrying one resolution field pattern (Invariant 5.1).
@@ -920,7 +920,8 @@ Term cited: malformed, list id, actor id, invitation id, invitation events, acti
 ```
 status: doing
 formal: verified — invitation.tla + 4 twins (2026-06-03); invitation.als + 13 twins (the static data model, 2026-11-11: State 3, 4 and 6 and Invariant 2.2, 3.1, 5.1, 6.1, 6.2, 8.1, 8.2, 8.3, 9.1 and 11.1 checked on every record an admitted [Initiate], [Accept], [Decline] or [Revoke] leaves and on every answer a resolving write gives over such records, Invariant 11.1 resting on the database's refusal of a held token (Capability requirement 6); nothing testable in Alloy for Invariant 1, 7 and 10 or for 2.1: each compares an invitation with a later version of it, which a single state cannot show, so they are the TLA+ model's); coverage 2026-11-10 (unit formal: more coverage for the yes votes): owes TLA+ checks of Invariant 1 and 7 (across steps); owed rows: Invariant 1; Invariant 7, 2026-11-11; model redraw deferred to Rocq: invitation.als and invitation.tla, Operation 53 through 59, State 15, Invariant 1.3, 2026-11-26; model redraw deferred to Rocq: invitation.als and invitation.tla, State 1, Operation 9, Operation 60, Operation 61, 2026-11-27; model redraw deferred to Rocq: invitation.als, Operation 5, Capability requirement 4, 2026-11-28; model redraw deferred to Rocq: invitation.als, State 1, Identity 15 through 17, Operation 65, Invariant 6.1, Invariant 6.2, Capability requirement 6, 2026-12-05; model redraw deferred to Rocq: invitation.tla, Invariant 12.2, 2026-12-05; model redraw deferred to Rocq: invitation.als, Operation 15, Operation 69 and Term named invitation (the models' RevokeCall presents an invitation token, where a [Revoke] call now names its invitation by its invitation id), 2026-12-10
-last gate: 2026-12-05 — Final Critique 29, a delta round, frozen at 10ca6a1f — foundational count 0, clean
+last gate: 2026-12-10 — Final Critique 30, a delta round, frozen at 4defc3d7 — foundational count 1, not clean
+foundational: 2026-12-10 — Final Critique 30 — no rule said what a query that is not a selection of filters, as a number or a list is not, matches, so one build answered every invitation and another none
 
 retired labels: 59, listed in [the history](invitation.hist.md)
 open: none

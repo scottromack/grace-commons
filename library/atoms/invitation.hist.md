@@ -158,6 +158,7 @@ Deleted: String 6. GRACE-lang Term blank owns it: an absent value is blank.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-05 — Final Critique 29, a delta round, frozen at 10ca6a1f — foundational count 0, clean
 - 2026-12-05 — Final Critique 28, a delta round, frozen at a83c3993 — foundational count 2, not clean
 - 2026-12-05 — Final Critique 27, a delta round, frozen at d0a3b9ae — foundational count 1, not clean
 - 2026-11-28 — Final Critique 26, a delta round, frozen at bc1545c4 — foundational count 0, clean
