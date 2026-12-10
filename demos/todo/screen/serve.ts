@@ -12,15 +12,23 @@ import { MemoryStore } from "../store/memory.js";
 import { XtdbStore } from "../store/xtdb.js";
 import type { Deps } from "../store/runner.js";
 import { act, TABLES } from "../app/app.js";
-import type { Mail } from "../app/host.js";
+import { deploymentFails, type Mail } from "../app/host.js";
+import { rt } from "../runtime/runtime.js";
 import { mailer } from "../app/mail.js";
 import { screen } from "./screen.js";
 
 const here = (f: string) => fileURLToPath(new URL(f, import.meta.url));
+// the deployment's declarations against the rules that bound them (app/host.ts): refuse to serve where one fails
+const failing = deploymentFails(rt);
+if (failing.length) throw new Error(`the deployment breaks ${failing.join(", ")}`);
 const store = process.env.GRACE_STORE === "xtdb"
   ? new XtdbStore({ host: process.env.XTDB_HOST || undefined, port: Number(process.env.XTDB_PORT ?? 5432) })
   : new MemoryStore();
 const deps = (): Deps => ({ clock: () => new Date().toISOString(), id: () => randomUUID() });
+// The deployment calls no atom's action outside the flow of an action of the app: the pages call act alone, so every
+// actor id a credential or a session names is minted by Mint Actor Id in an action's row before Register names it, and
+// no Register or Revoke is made outside one (App permission 6, App permission 8, App permission 10, App permission 12,
+// App permission 32, App permission 33).
 for (const t of TABLES) await store.declare(t);
 const port = Number(process.env.PORT ?? 3000);
 

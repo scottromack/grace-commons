@@ -4,3 +4,5 @@ Dockerfile
 xtdb.Dockerfile
 fly.toml
 fly.xtdb.toml
+fly.staging.toml
+fly.staging-xtdb.toml

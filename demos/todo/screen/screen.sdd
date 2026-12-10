@@ -1,12 +1,13 @@
 # The to-do app's 1.0 pages rendered thin (unit `screen: the rest of 1.0's pages`; the thin trial before it, unit
 # `build: one screen rendered thin, a trial`, Scott 2026-11-30 8:55 AM Central: "We either render to super thin client
 # (default) Or super thick"). Built to assets/design/design.md and assets/design/sketch-todo-1.0.md in grace-council,
-# designed with Scott 2026-12-03 to 2026-12-04. AI-built and counted in ../CORNERS.md.
+# designed with Scott 2026-12-03 to 2026-12-04. AI-built and counted in ../CORNERS.md. Sharing's pages built from
+# library/apps/shared-todo/index.md at fe060d81 (unit `build: sharing reaches staging`).
 
 Spec: To-do pages (component)
 
 Purpose:
-  The pages of the to-do app for one person (1.0): plain HTML rendered on the backend by Hono's own JSX, every page calling the app's actions through the app runner (../app/app.ts) and nothing else, each change shown only in the reply that follows its commit. The pages need script: with script off a page shows only the layout's notice (Contact Layer Operation 90; Scott, 2026-12-06 8:21 AM Central), and every other line here speaks of a page where script runs.
+  The pages of the to-do app, its 1.0 pages for one person and Shared Todo's sharing on them (invite, accept, accept and sign up, decline, claim, recall, who did each): plain HTML rendered on the backend by Hono's own JSX, every page calling the app's actions through the app runner (../app/app.ts) and nothing else, each change shown only in the reply that follows its commit. The pages need script: with script off a page shows only the layout's notice (Contact Layer Operation 90; Scott, 2026-12-06 8:21 AM Central), and every other line here speaks of a page where script runs.
 
 Owns:
   ./screen.tsx
@@ -35,6 +36,7 @@ References:
   ../todo.sdd
   ../app/app.sdd
   ../../../library/apps/todo/index.md
+  ../../../library/apps/shared-todo/index.md
   ../../../library/contact-layer.md
   ../../../library/atoms/dropped-connection.idd
 
@@ -57,6 +59,10 @@ Exposes:
   GET /lists/:listId/card: one list's card alone for the page's own requests, the main page otherwise
   POST /lists, POST /lists/:listId/rename, POST /lists/:listId/delete: make list, rename list, delete list, then the lists piece or the list's card read again
   POST /lists/:listId/tasks, POST /tasks/:taskId/complete, /reopen, /delete, /restore, /edit: add task, complete, reopen task, delete task, restore task, edit task, then the list's card read again
+  POST /tasks/:taskId/claim, /recall: claim and recall, then the list's card read again
+  POST /lists/:listId/invite: invite, then the list's card read again, saying what was done
+  GET /invite, POST /invite/accept, POST /invite/decline: the page the link of an invitation to a person who holds an account opens, and accept or decline
+  GET /join, POST /join: the page the link of an invitation to an email no person holds opens, and accept and sign up
 
 Must:
   Sit every page, and the screen of an address the app does not know, in one layout that carries the script notice "Javascript Required" as one `p` inside `noscript`, with a `noscript` style in the head hiding every other part of the body, so a page where script does not run shows the notice and nothing else, and a page where it runs shows none of it (Contact Layer Operation 90, Check 89, Term script notice; Scott, 2026-12-06 8:21 and 11:45 AM Central: the notice is the root template's).
@@ -81,7 +87,7 @@ Must:
   Make New list make a list at once, named the next free letter (List A, then List B; a blank name takes the next free letter, design.md), and give the new list's add field focus.
   Put Rename and Delete in each list's ⋯ menu, a details element. Rename shows the name in a field with Save and Cancel; a blank name takes the next free letter.
   Ask before delete list, in a dialog held as the server's state (eda06640's polarity), open, not modal, the lists behind it inert, Cancel taking focus: no action of the app brings a deleted list back, so it is the one confirm (design.md: a confirm only where undo cannot exist).
-  Show each task as one row of three parts, in this order and nothing else: a checkbox, the task's words with its note under them, an X.
+  Show each task as one row, in this order and nothing else: a checkbox, the task's words with its note under them, the row's Claim or Recall where it has one, an X.
   Show a task's note, where it has one, under the task's words, in a smaller muted line; a done task's words struck through and its note not.
   Make the task's words a link that opens the task and its note for editing in its row, with Save and Cancel (edit task); a blank note leaves the task with none (App check 1).
   Add a task with the add field's words alone and a blank note; Enter adds, the field empties and keeps focus for the next.
@@ -103,6 +109,16 @@ Must:
   Follow the system's light or dark setting.
   Serve, from serve.ts, on the store `GRACE_STORE` names (memory by default; `xtdb` at `XTDB_HOST` and `XTDB_PORT`), handing each emailed link to the mail transport (../app/mail.ts), which sends it where SMTP is set and prints it where not.
   Where `APP_ORIGIN` is set, begin every emailed link with it and never with the address a request names, and where it is `https`, mark the session's cookie Secure.
+
+  # Shared Todo's sharing (library/apps/shared-todo/index.md at fe060d81; unit `build: sharing reaches staging`).
+  Show a list's author controls (its ⋯ menu of Rename, Invite and Delete, its + and add field, a row's words as the way to edit it, and its X) only to the list's author: no action answers the caller's own standing, so the page asks rename list with a name that is no string, which answers `denied` for anyone but the author ahead of the `invalid-request` the author gets (Term refusal order, App answer 32) and writes nothing.
+  Show, under a shared list's name, for a person who is not its author, "Shared by " and the author's shown name (read my lists, App check 12).
+  Show under a task's words, where read list answers an active assignment, the assignee's shown name and " is on it" (App check 24, App check 25), and under a done task's words "Done by " and its completer's shown name (App check 26), so the first check-off's completer shows to everyone on the list.
+  Give a pending task no one holds a Claim button (claim), and, for the list's author, a pending task someone holds a Recall button (recall); show no control that reassigns: it waits for the row of who is on the list.
+  Say "Someone is already on that task." where claim answers already-assigned, on the list that met it.
+  Open from the author's ⋯ menu, Invite, one email field in the list's card with Send invite; answer "Invitation sent to " and the normalized email where invite answers ok, and "Enter an email address, like name@example.com." where it answers invalid-email; hand the invitation's link to the mail transport only once the action commits (App answer 19), never into the page.
+  Open from the link of an invitation to an email no person holds (the invite minted its invitee) a page that stands alone, "Join a shared list", "Set a password to join, for " and the email, one password field and Join; accept and sign up lands the person signed in on the main page, says "At least 15 characters." beside the field for password-too-short, and answers a used, expired or answered invitation "This invitation has expired or was already used. Ask for a new one."
+  Open from the link of an invitation to a person who holds an account (/invite) the gateway, returning to the link, for a person signed out, and, signed in, a card "Join a shared list" with Accept and Decline: Accept lands on the main page with the list on it, Decline says "You declined. The list stays off your lists.", and an answered, expired or unknown invitation says "This invitation has expired or was already answered."
 
 Must not:
   Use React.

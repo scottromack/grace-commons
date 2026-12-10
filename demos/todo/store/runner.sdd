@@ -30,6 +30,7 @@ Must:
   Make a read marked each once for each record the named set read found, its conditions taken from that record, each distinct condition once, with one set check for each read made.
   Hand the generated code an allocated id only where the atom's Read names one; an atom whose key is several fields, each an input, has none.
   Hand the generated code a fresh id of its own for each further field the atom's Read names as allocated (`allocatedMore`, Session's session id beside its key), read once per call as the key's is.
+  In an app action, hand the generated code, in place of a fresh id, the value the host supplies at the seam for that one call under the name the atom's Read gives an allocated field (Invitation's token material and its digest, which the host draws at the seam: Shared Todo App permission 29, App permission 30).
   Read 1: answer state-unavailable where a read fails, ahead of every refusal, and decide nothing.
   Read 3: write nothing for a call whose read failed.
   Read 4: never commit for a refusal; answer storage-failure where the commit fails, with none of the call's writes visible.

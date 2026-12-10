@@ -4,8 +4,8 @@ This render is built from patterns, never edited by hand (Scott, 2026-11-16: "We
 
 1. Never hand-edits generated code or a `.sdd` file. A wrong behaviour is a pattern to change: change the pattern in Grace Commons, or this app's own page, and rebuild.
 2. Reads the intent here, in `.grace/`:
-   - `todo.idd` — the app page, a copy of `library/apps/todo/index.md` at the commit `pins.tsv` names for it;
-   - `pins.tsv` — the page's own row and the eleven atoms its `## Atoms` section names, each with the Grace Commons commit that last changed it and the file's SHA-256. A pulled atom is used only at its pin; a pin moves only by a rebuild. A commit of `self` means the commit that moved the pin changed the page too, so it is that commit: `git log -1 --format=%h -- .grace/pins.tsv`.
+   - `shared-todo.idd` — the app page, a copy of `library/apps/shared-todo/index.md` at the commit `pins.tsv` names for it (Shared Todo grows from Todo, and the render grows with it: unit `build: sharing reaches staging`);
+   - `pins.tsv` — the page's own row and the atoms of its `## Atoms` section the render builds, each with the Grace Commons commit its build was made from and the file's SHA-256: Todo's eleven, and Assignment and Invitation, which the sharing module calls. Due Date, Favorite and Calendar Time wait for the module that calls them, and Deletion Record's build stands beside them, called by no action yet. A pulled atom is used only at its pin; a pin moves only by a rebuild. A commit of `self` means the commit that moved the pin changed the page too, so it is that commit: `git log -1 --format=%h -- .grace/pins.tsv`.
 3. Reads the target in `../todo.sdd` (the root spec: the platform, the UX and the existing systems) and the render's choices in `../CORNERS.md`.
 4. Leaves `.specdd/`, `AGENTS.md` and `CLAUDE.md` as SpecDD's CLI writes them (`specdd init`); SpecDD's own rules there govern the `.sdd` contracts.
 

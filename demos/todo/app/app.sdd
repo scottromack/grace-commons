@@ -1,39 +1,47 @@
-# The to-do app's actions, the first slice (unit `build: the to-do app's actions, a first slice`). gen/todo_flow.ts is
-# generated from the page by tools/grace/lower_app.py and never edited; app.ts runs it, AI-built and counted in
-# ../CORNERS.md.
+# The app's actions (unit `build: the to-do app's actions, a first slice`; Shared Todo's sharing module, unit `build:
+# sharing reaches staging`). gen/shared_todo_flow.ts is generated from the page by tools/grace/lower_app.py, with the
+# module's actions named by --actions, and never edited; app.ts runs it, AI-built and counted in ../CORNERS.md.
+# Built from library/apps/shared-todo/index.md at fe060d81.
 
-Spec: Todo app actions (service)
+Spec: Shared Todo app actions (service)
 
 Purpose:
-  Run each action of library/apps/todo/index.md whose row calls only built atoms, as the page says it: Session's Validate of the session, the gate, the refusal a malformed input answers, the checks, the row's calls in its order, the answer, all in one transaction through the runner.
+  Run each action of library/apps/shared-todo/index.md at fe060d81 that the sharing module builds (Todo's actions, and claim, recall, reassign, invite, accept, decline and accept and sign up), as the page says it: Session's Validate of the session, the agent's denial, the gate, the refusal a malformed input answers, the action's own refusals on its inputs, the checks, the row's calls in its order, their on end calls, the answer, all in one transaction through the runner.
 
 Owns:
   ./app.ts
   ./host.ts
   ./app.test.ts
-  ./gen/todo_flow.ts
+  ./replay.ts
+  ./gen/shared_todo_flow.ts
 
 Can modify:
   ./app.ts
   ./host.ts
   ./app.test.ts
+  ./replay.ts
 
 References:
-  ../../../library/apps/todo/index.md
+  ../../../library/apps/shared-todo/index.md
   ../../../library/execution-contract.md
   ../store/runner.sdd
 
 Depends on:
   ../store/runner.ts
-  ./gen/todo_flow.ts
+  ./gen/shared_todo_flow.ts
 
 Exposes:
-  act(store, deps, action, session, input): one app action: its answer, or the refusal the page orders first (invalid, denied, invalid-request, not-known, then an atom's own, passed through)
-  ATOMS, TABLES: the slice's atoms as the runner takes them, and every table they keep
+  act(store, deps, action, session, input, transport): one app action: its answer, or the refusal the page orders first (Term refusal order: invalid, denied, invalid-request, the action's own on its inputs, the checks' not-known and denied, then an atom's own, passed through); a link the action issues goes to transport once it commits
+  ATOMS, TABLES: the app's atoms as the runner takes them, an atom held twice by its instance's name (task Ordering, list Ordering), and every table they keep
 
 Must:
   Run every call of one action in one transaction: a refusal commits nothing, every write commits or none does (Execution Contract Database 1, The pipeline applies to app actions).
   Call no atom's action beyond Session's Validate where Validate does not answer valid (App answer 12).
-  Take the flow (calls, session, inputs, gate, checks, answer, each read's join: its records, order and what each carries, and a read of one field: the call of the caller, its arm and the field) from gen/todo_flow.ts only; what it holds of the page's prose (call arguments, on end calls, delete list's iteration, the refusals decided before the calls) and the evaluation of a join, of a read of one field and of Term shown name are each listed in ../CORNERS.md with the form that replaces it.
+  Take the flow (calls, session, inputs, gate, checks, answer, each read's join: its records, order and what each carries, and a read of one field: the call of the caller, its arm and the field) from gen/shared_todo_flow.ts only; what it holds of the page's prose (call arguments, on end calls, delete list's iteration, the refusals decided before the calls) and the evaluation of a join, of a read of one field and of Term shown name are each listed in ../CORNERS.md with the form that replaces it.
   Get a test's caller from Session's Issue in the test's own setup; make up no person, account or password inside the app.
-  Declare in ./host.ts a derivation function and a check function for each of the three credential types (App permission 14): for `password` a slow, salted hash (scrypt, `N` `2^15`, `r` `8`, `p` `3`, a fresh 16-byte salt per verifier, the parameters and salt kept in the verifier) checked in constant time; for `sign-up link` and `reset link`, whose material carries a 128-bit token (App permission 13), SHA-256.
+  Declare in ./host.ts a derivation function and a check function for each of the four credential types the module registers (App permission 14): for `password` a slow, salted hash (scrypt, `N` `2^15`, `r` `8`, `p` `3`, a fresh 16-byte salt per verifier, the parameters and salt kept in the verifier) checked in constant time; for `sign-up link`, `list invitation` and `reset link`, whose material carries a 128-bit token (App permission 13, App permission 29), SHA-256.
+  Check at start, in ./host.ts, each declaration of the deployment against the app rule that bounds it, naming the rules a declaration breaks, so the host serves under none that breaks one.
+  Replay, in ./replay.ts, the order explorer's seeded plays of the previous build (each a sequence of calls and failures, generated within a minute, the clock jumping to each next due instant) from genesis against this build, the clock, the ids and the seam's random draws injected, and name each difference of the two final states this build intends, failing on any other.
+  Draw an invitation's token at the seam as a link token is drawn (128 bits, 22 characters of unpadded `base64url`), and hand Invitation's Initiate the token and its SHA-256 digest at the seam, and Accept and Decline the digest of the token the call carries (App permission 29, App permission 30).
+  Keep each instance of an atom the app holds twice in tables of its own: task Ordering in the tables Todo's one Ordering kept, so the records written before the sharing build read as they stood, with no migration, and list Ordering in tables of its own prefix.
+  Hand the mail transport, once invite commits, the invitation's link and the normalized email it is for, marked minted where the invite minted the invitee (App answer 19).

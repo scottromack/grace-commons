@@ -26,7 +26,8 @@ export const settingsFromEnv = (env: Record<string, string | undefined> = proces
 });
 
 /** The titles of the pages each link opens (screen.sdd). */
-const SUBJECT: Record<Mail["kind"], string> = { "sign-up link": "Set your password", "reset link": "Choose a new password" };
+const SUBJECT: Record<Mail["kind"], string> = { "sign-up link": "Set your password", "reset link": "Choose a new password",
+                                               "list invitation": "Join a shared list" };
 
 /** The email for one link: plain text, the subject and the link alone. */
 export const message = (m: Mail, link: string, from: string) => ({ from, to: m.email, subject: SUBJECT[m.kind], text: `${link}\n` });

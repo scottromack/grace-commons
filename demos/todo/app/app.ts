@@ -1,12 +1,13 @@
-// ai-built: the to-do app's flow interpreter (app.sdd). It runs an action's generated flow (gen/todo_flow.ts, from
-// library/apps/todo/index.md by tools/grace/lower_app.py) through store/runner.ts's runApp, in the order the page's
-// Actions section gives: Session's Validate of the session (App answer 1), the gate (App permission 1, 2), the refusal
-// a malformed input answers (App answer 9), the checks (App check 1, 3, 5, 7, 8), the row's calls, the answer
-// (App answer 3), the inputs (the Actions table's Inputs column), each read's join (App check 6, 10 to 16) and a read
-// of one field (App check 20, 21). What
+// ai-built: Shared Todo's flow interpreter (app.sdd). It runs an action's generated flow (gen/shared_todo_flow.ts,
+// from library/apps/shared-todo/index.md by tools/grace/lower_app.py) through store/runner.ts's runApp, in the order the
+// page's refusal order gives (Term refusal order): Session's Validate of the session (App answer 1, App answer 34), the
+// agent's denial (App check 43), the gate (App permission 1, 2), the refusal a malformed input answers (App answer 9),
+// the checks (App check 1, 3, 5, 7, 8, 17, 18), the row's calls, the answer (App answer 3, 4, 15), the inputs (the Actions
+// table's Inputs column), each read's join (App check 6, 10 to 16, 19) and a read of one field (App check 20, 21). What
 // the page says only in prose, and the evaluation of what the flow chooses, is the AI-built part, each piece counted in
-// ../CORNERS.md: ARGS, ON_END, SEAM, BEFORE and AFTER, EACH and SKIP, Term shown name and the join's evaluation.
-import { flows } from "./gen/todo_flow.js";
+// ../CORNERS.md: ARGS, ON_END, SEAM, BEFORE and AFTER, EACH and SKIP, CARRY, Term shown name, Term caller's order of
+// lists and the join's evaluation.
+import { flows } from "./gen/shared_todo_flow.js";
 import { runApp, type AppCall, type AppRefuse, type Atom, type Deps, type Outcome } from "../store/runner.js";
 import { type Store } from "../store/store.js";
 import { rt } from "../runtime/runtime.js";
@@ -28,23 +29,38 @@ import * as noteService from "../notification/gen/notification_service.js";
 import * as noteStore from "../notification/gen/notification_store.js";
 import * as actorService from "../actor-identity/gen/actor_identity_service.js";
 import * as actorStore from "../actor-identity/gen/actor_identity_store.js";
-import { drawLinkToken, linkMaterial, registerPasswordSeam, registerSeam, verifyPasswordSeam, verifySeam, type Mail } from "./host.js";
+import * as asgService from "../assignment/gen/assignment_service.js";
+import * as asgStore from "../assignment/gen/assignment_store.js";
+import * as invService from "../invitation/gen/invitation_service.js";
+import * as invStore from "../invitation/gen/invitation_store.js";
+import { declarations, derive, drawLinkToken, linkMaterial, registerPasswordSeam, registerSeam, verifyPasswordSeam, verifySeam, type Mail } from "./host.js";
 
 const atom = (service: any, st: any, journal: string): Atom =>
   ({ service, table: st.table, plans: st.plans, rt, journal, ...(st.tables ? { tables: st.tables } : {}) });
-/** The atoms the slice calls, by the name the page gives them. */
+/** A second instance of an atom (Shared Todo holds Ordering twice: Term task Ordering, Term list Ordering): the same
+ *  generated code and plans, its records in tables of its own, named with the instance's prefix, so no write or read of
+ *  one instance meets the other's records. */
+const instance = (a: Atom, prefix: string): Atom =>
+  ({ ...a, table: { ...a.table, name: `${prefix}_${a.table.name}` }, journal: `${prefix}_${a.journal}`,
+     ...(a.tables ? { tables: Object.fromEntries(Object.entries(a.tables).map(([k, t]) => [k, { ...t, name: `${prefix}_${t.name}` }])) } : {}) });
+/** The atoms the app calls, by the name the page gives them. task Ordering keeps the records the one Ordering of Todo's
+ *  build kept (the table `entries`), so the lists and tasks written before this build read as they stood, with no
+ *  migration; list Ordering, new with this build, keeps its own (`list_entries`). */
 export const ATOMS: Record<string, Atom> = {
   List: atom(listService, listStore, "lists_journal"),
   Permissions: atom(permService, permStore, "grants_journal"),
   Task: atom(taskService, taskStore, "tasks_journal"),
-  Ordering: atom(ordService, ordStore, "entries_journal"),
+  "task Ordering": atom(ordService, ordStore, "entries_journal"),
+  "list Ordering": instance(atom(ordService, ordStore, "entries_journal"), "list"),
   Session: atom(sessService, sessStore, "sessions_journal"),
   Profile: atom(profService, profStore, "profiles_journal"),
   Credential: atom(credService, credStore, "credentials_journal"),
   Notification: atom(noteService, noteStore, "notifications_journal"),
   "Actor Identity": atom(actorService, actorStore, "actors_journal"),
+  Assignment: atom(asgService, asgStore, "assignments_journal"),
+  Invitation: atom(invService, invStore, "invitations_journal"),
 };
-/** Every table the slice's atoms keep, for a store to declare. */
+/** Every table the app's atoms keep, for a store to declare. */
 export const TABLES = Object.values(ATOMS).flatMap((a) => [a.table, ...Object.values(a.tables ?? {})]);
 
 const fn = (action: string) => {
@@ -59,17 +75,35 @@ const ONE_WEEK = "P7D";
 /** A call's inputs as the flow gives them: the value the app action's call carries, the caller (the actor id Session's
  *  Validate answers), or a Term of the page. */
 const argsOf = (inputs: Record<string, any>, input: Record<string, any>, caller?: string) =>
-  Object.entries(inputs).map(([n, v]: any) => v.from === "the call" ? input[n] : v.from === "the caller" ? caller
+  Object.entries(inputs).map(([n, v]: any) => v.from === "the call" ? input[v.value ?? n] : v.from === "the caller" ? caller
     : v.term === "one week" ? ONE_WEEK : undefined);
 const camel = (p: string) => p.replace(/_(.)/g, (_, x) => x.toUpperCase());
 
 type Ctx = { input: Record<string, any>; caller: string; session: string; answers: any[]; now: string;
              token?: string; mail?: Mail };
+/** Term agent's actions: the actions an agent may call; every other action called with a session answers `denied` for
+ *  an agent (App check 43). */
+const AGENTS_ACTIONS = new Set(["read list", "read completed", "claim", "complete", "reopen task", "mark important",
+                                "unmark important", "read my lists", "read today"]);
+/** Term agent domain: no mail reaches an address in it (App answer 31). */
+const AGENT_DOMAIN = "agent.invalid";
+/** The list id the scope `member` of a list names: the scope with its 7-code-point suffix `:member` taken off (Term
+ *  scope length). */
+const listOfScope = (scope: unknown) => String(scope).replace(/:member$/, "");
+/** App answer 8 and App answer 31: invalid-email ahead of every call the row names. */
+const badEmail = (email: unknown, refuse: AppRefuse, agentToo = true) => {
+  const e = normal(email);
+  if (rt.isBlank(e) || !rt.inValidEmails(e) || [...e].length > rt.emailCap) refuse("invalidEmail");
+  if (agentToo && e.slice(e.lastIndexOf("@") + 1) === AGENT_DOMAIN) refuse("invalidEmail");
+};
+/** The seam's token digest of an invitation token: the host's digest function, as Invitation's key (Invitation Term
+ *  token digest), the same derivation the link credential types use. */
+const tokenSeam = (token: unknown) => ({ tokenDigest: derive(String(token)) });
 // Term sign-up link life and Term reset link life, in seconds (the deployment may declare others, App permission 18)
-const SIGN_UP_LINK_LIFE = 604800;
-const RESET_LINK_LIFE = 3600;
+const SIGN_UP_LINK_LIFE = declarations.signUpLinkLife;
+const RESET_LINK_LIFE = declarations.resetLinkLife;
 // Term password minimum, in Unicode code points (the deployment may declare another, not under 15, App permission 26)
-const PASSWORD_MINIMUM = 15;
+const PASSWORD_MINIMUM = declarations.passwordMinimum;
 /** App answer 22, 23: the password minimum EXCEEDS the password's length, counted in code points as Execution
  *  Contract Input 2 counts a string's (a blank password's length is zero). */
 const tooShort = (password: unknown) => [...String(password)].length < PASSWORD_MINIMUM;
@@ -79,19 +113,64 @@ const normal = (e: unknown) => rt.normalizeEmail(String(e));
 // AI-built: each call's arguments as the row says them in prose (`with the caller as author`, `of the task Add
 // answers`, `of \`author\` on the new list to the caller`), by the call's place in the row.
 // Form that replaces it: a call's arguments read from the row's words.
+// Term list touch (App check 52): list Ordering's Place Item of the list id the call carries, the caller as the
+// sequence key; each row names it last, so a row's touch is its last call. list Ordering's sequence key is the
+// caller's actor id and its entry the list id (Bond instance 7, Bond instance 8); task Ordering's sequence key is the
+// list id and its entry the task id (Bond instance 5, Bond instance 6: add task's Place Item, move task's Move Item).
+const touch = (c: Ctx) => [c.caller, c.input["list id"]];
 const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
   "make list": (c, i) => [[c.input["name"], c.caller], [c.caller, `${c.answers[0]}:author`],
-                          [c.caller, `${c.answers[0]}:member`]][i],
-  "rename list": (c) => [c.input["list id"], c.input["name"]],
+                          [c.caller, `${c.answers[0]}:member`], [c.caller, c.answers[0]]][i],
+  "rename list": (c, i) => [[c.input["list id"], c.input["name"]], touch(c)][i],
   // add task and edit task carry the note, optional: an omitted one is blank, which Task holds as no note
-  "add task": (c, i) => i === 0 ? [c.input["list id"], c.input["description"], c.input["note"] ?? ""]
-                                : [c.input["list id"], c.answers[0]],
-  "edit task": (c) => [c.input["task id"], c.input["new description"], c.input["new note"] ?? ""],
-  "move task": (c) => [c.input["list id"], c.input["task id"], c.input["place"]],
-  "delete task": (c) => [c.input["task id"]],
-  "complete": (c) => [c.input["task id"], c.caller],
-  "reopen task": (c) => [c.input["task id"]],
-  "restore task": (c) => [c.input["task id"]],
+  "add task": (c, i) => [[c.input["list id"], c.input["description"], c.input["note"] ?? ""],
+                         [c.input["list id"], c.answers[0]], touch(c)][i],
+  "edit task": (c, i) => [[c.input["task id"], c.input["new description"], c.input["new note"] ?? ""], touch(c)][i],
+  "move task": (c, i) => [[c.input["list id"], c.input["task id"], c.input["place"]], touch(c)][i],
+  "delete task": (c, i) => [[c.input["task id"]], touch(c)][i],
+  "complete": (c, i) => [[c.input["task id"], c.caller], touch(c)][i],
+  "reopen task": (c, i) => [[c.input["task id"]], touch(c)][i],
+  "restore task": (c, i) => [[c.input["task id"]], touch(c)][i],
+  // claim: Assign of the task id, the caller as assignee (Bonds Key 19)
+  "claim": (c, i) => [[c.input["task id"], c.caller], touch(c)][i],
+  "recall": (c, i) => [[c.input["task id"]], touch(c)][i],
+  // reassign: Permitted of the new assignee on the scope `member` of the list (App check 2's read); Active For of the
+  // task id (App check 23's read); Reassign of the assignment it answers to the new assignee
+  "reassign": (c, i) => [[c.input["new assignee"], `${c.input["list id"]}:member`], [c.input["task id"]],
+                         [c.answers[1]?.value?.assignmentId, c.input["new assignee"]], touch(c)][i],
+  // invite: Find By Email; where none, Mint Actor Id, which mints the invitee before Register names it as principal
+  // (App permission 6, App permission 8); Initiate, the caller as inviter, the invitee found or minted, the
+  // list id as context, the scope `member` of the list as offered scope, no lifespan; where minted, Register of the
+  // invitee's `list invitation` link with the sign-up link life; Notification's Create of the invitee; the list touch
+  "invite": (c, i) => {
+    const invitee = inviteeOf(c);
+    return [[c.input["email"]], [], [c.caller, invitee, c.input["list id"], `${c.input["list id"]}:member`, null],
+            [invitee, linkMaterial(c.token!, normal(c.input["email"])), "list invitation", linkExpiry(c, SIGN_UP_LINK_LIFE)],
+            [invitee, "list invitation"], touch(c)][i];
+  },
+  // accept: Accept of the token, the caller as accepting identity; Grant, its follow-up, of the accepting identity on
+  // the offered scope Accept answers (Bonds Follow-up 1, 2); list Ordering's Place Item of the scope's list, the
+  // accepting identity as the sequence key
+  "accept": (c, i) => {
+    const got = c.answers[0]?.value;
+    return [[c.input["invitation token"], c.caller], [got?.acceptingIdentityRef, got?.offeredScope],
+            [got?.acceptingIdentityRef, listOfScope(got?.offeredScope)]][i];
+  },
+  "decline": (c) => [c.input["invitation token"]],
+  // accept and sign up: finish sign up's calls but its last Verify and Issue, the invitation token as the link token and
+  // `list invitation` as the credential type; Accept of the token, the principal as accepting identity, Grant following
+  // it, the list touch of the accepting person; Verify of the password; Issue (App answer 15: its issued is the answer)
+  "accept and sign up": (c, i) => {
+    const link = linkMaterial(String(c.input["invitation token"]), normal(c.input["email"]));
+    const who = c.answers[0]?.value?.principalRef;
+    const got = c.answers[5]?.value;
+    return [[c.input["actor id"], "list invitation", link], [who, c.answers[0]?.value?.credentialId, "shared todo", null],
+            [c.answers[0]?.value?.credentialId, who, "used"], [who, c.input["email"], c.input["user name"] ?? ""],
+            [who, c.input["password"], "password", rt.noExpiry],
+            [c.input["invitation token"], who], [got?.acceptingIdentityRef, got?.offeredScope],
+            [got?.acceptingIdentityRef, listOfScope(got?.offeredScope)],
+            [who, "password", c.input["password"]], [who, c.answers[8]?.value?.credentialId, "shared todo", null]][i];
+  },
   "sign out": (c) => [c.session, c.caller, "signed out"],
   "delete list": (c) => [c.input["list id"]],
   // sign in: Find By Email of the email; Verify of the actor id it answers, `password` and the password; Issue of the
@@ -104,14 +183,15 @@ const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
                                 [c.answers[1], linkMaterial(c.token!, normal(c.input["email"])), "sign-up link",
                                  linkExpiry(c, SIGN_UP_LINK_LIFE)],
                                 [c.answers[1], "sign-up link"]][i],
-  // finish sign up: Verify of the link; Issue; Revoke of the link's credential, `used`; Profile's Create; Register of
+  // finish sign up: Verify of the link; Issue; Revoke of the link's credential, the principal Verify answers as
+  // revoked_by_ref (Credential Composition note 15), `used`; Profile's Create; Register of
   // the password, Credential's no expiry as the expiry instant (Credential Operation 85); Verify of the password;
   // Issue (App answer 15: its issued is the answer)
   "finish sign up": (c, i) => {
     const link = linkMaterial(String(c.input["link token"]), normal(c.input["email"]));
     const who = c.answers[0]?.value?.principalRef;
     return [[c.input["actor id"], "sign-up link", link], [who, c.answers[0]?.value?.credentialId, "shared todo", null],
-            [c.answers[0]?.value?.credentialId, "shared todo", "used"], [who, c.input["email"], c.input["user name"] ?? ""],
+            [c.answers[0]?.value?.credentialId, who, "used"], [who, c.input["email"], c.input["user name"] ?? ""],
             [who, c.input["password"], "password", rt.noExpiry], [who, "password", c.input["password"]],
             [who, c.answers[5]?.value?.credentialId, "shared todo", null]][i];
   },
@@ -123,7 +203,8 @@ const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
             [owner, linkMaterial(c.token!, normal(c.input["email"])), "reset link", linkExpiry(c, RESET_LINK_LIFE)],
             [owner, "reset link"]][i];
   },
-  // finish reset: Verify of the link; Issue; Revoke of the link's credential, `used`; Read of the principal's passwords;
+  // finish reset: Verify of the link; Issue; Revoke of the link's credential, the principal as revoked_by_ref, `used`;
+  // Read of the principal's passwords;
   // Rotate of the effective-active one with the new password, or, where none is, Register of it (SKIP); each with
   // Credential's no expiry as the expiry instant (Credential Operation 85, 86); then ending the person's sessions (AFTER)
   "finish reset": (c, i) => {
@@ -131,11 +212,13 @@ const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
     const live = activeOf(c.answers[3])[0];
     return [[c.input["actor id"], "reset link", linkMaterial(String(c.input["link token"]), normal(c.input["email"]))],
             [who, c.answers[0]?.value?.credentialId, "shared todo", null],
-            [c.answers[0]?.value?.credentialId, "shared todo", "used"], [{ principalRef: who, credentialType: "password" }],
+            [c.answers[0]?.value?.credentialId, who, "used"], [{ principalRef: who, credentialType: "password" }],
             [live?.credentialId, c.input["new password"], rt.noExpiry],
             [who, c.input["new password"], "password", rt.noExpiry]][i];
   },
 };
+/** invite's invitee: the actor id Find By Email answers, or, where it answers none, the one Mint Actor Id answers. */
+const inviteeOf = (c: Ctx) => (c.answers[0]?.tag === "found" ? c.answers[0].value.actorId : c.answers[1]);
 /** Credential's Read answer, its effective-active credentials (Credential Term effective-active credential). */
 const activeOf = (read: unknown): any[] => (Array.isArray(read) ? read : []).filter((x: any) => x.effectiveStatus === "active");
 // AI-built: a row's call made once for each item of an earlier call's answer (`Revoke of each effective-active one`),
@@ -156,6 +239,15 @@ const SEAM: Record<string, (c: Ctx, i: number) => Record<string, unknown> | unde
   "finish sign up": (c, i) => (i === 0 ? verifySeam(linkMaterial(String(c.input["link token"]), normal(c.input["email"])))
     : i === 4 ? registerPasswordSeam(String(c.input["password"])) : i === 5 ? verifyPasswordSeam(String(c.input["password"])) : undefined),
   "request reset": (c, i) => (i === 3 ? registerSeam(linkMaterial(c.token!, normal(c.input["email"]))) : undefined),
+  // invite: the host draws the invitation token at the seam and supplies it and its digest to Initiate (App permission
+  // 29, 30; Invitation Capability requirement 15); the link credential of a minted invitee is the token's
+  "invite": (c, i) => (i === 2 ? { allocatedInvitationToken: c.token!, allocatedTokenDigest: derive(c.token!) }
+    : i === 3 ? registerSeam(linkMaterial(c.token!, normal(c.input["email"]))) : undefined),
+  "accept": (c, i) => (i === 0 ? tokenSeam(c.input["invitation token"]) : undefined),
+  "decline": (c, i) => (i === 0 ? tokenSeam(c.input["invitation token"]) : undefined),
+  "accept and sign up": (c, i) => (i === 0 ? verifySeam(linkMaterial(String(c.input["invitation token"]), normal(c.input["email"])))
+    : i === 4 ? registerPasswordSeam(String(c.input["password"])) : i === 5 ? tokenSeam(c.input["invitation token"])
+    : i === 8 ? verifyPasswordSeam(String(c.input["password"])) : undefined),
   "finish reset": (c, i) => (i === 0 ? verifySeam(linkMaterial(String(c.input["link token"]), normal(c.input["email"])))
     : i === 4 || i === 5 ? registerPasswordSeam(String(c.input["new password"])) : undefined),
 };
@@ -163,12 +255,19 @@ const SEAM: Record<string, (c: Ctx, i: number) => Record<string, unknown> | unde
 // App check 4, 9). Form that replaces them: a refuse-where on the call's input, and on a call's answer (the resolver
 // stops on both: "no form for an action's rule with this verb and object yet").
 const BEFORE: Record<string, (c: Ctx, refuse: AppRefuse) => void> = {
-  "request sign up": (c, refuse) => {   // App answer 8: invalid-email ahead of every call the row names
-    const e = normal(c.input["email"]);
-    if (rt.isBlank(e) || !rt.inValidEmails(e) || [...e].length > rt.emailCap) refuse("invalidEmail");
+  "request sign up": (c, refuse) => {   // App answer 8, App answer 31: invalid-email ahead of every call the row names
+    badEmail(c.input["email"], refuse);
     c.token = drawLinkToken();           // drawn at the seam once per attempt; the committed attempt's is mailed
   },
-  "request reset": (c) => { c.token = drawLinkToken(); },
+  // App answer 31: an email in the agent domain answers invalid-email, decided on the call's inputs alone
+  "request reset": (c, refuse) => {
+    const e = normal(c.input["email"]);
+    if (e.slice(e.lastIndexOf("@") + 1) === AGENT_DOMAIN) refuse("invalidEmail");
+    c.token = drawLinkToken();
+  },
+  // App answer 8, App answer 31; the invitation token drawn at the seam as a link token is (App permission 29, 30)
+  "invite": (c, refuse) => { badEmail(c.input["email"], refuse); c.token = drawLinkToken(); },
+  "accept and sign up": (c, refuse) => { if (tooShort(c.input["password"])) refuse("passwordTooShort"); },
   // App answer 22, 23: password-too-short ahead of every call the row names, decided on the call's inputs alone, after
   // the refusal a malformed input answers (the Actions section's order), so a short password uses no link
   "finish sign up": (c, refuse) => { if (tooShort(c.input["password"])) refuse("passwordTooShort"); },
@@ -196,6 +295,19 @@ const AFTER: Record<string, (c: Ctx, i: number, call: (a: string, x: string, arg
     if (i === 3) c.mail = { kind: "sign-up link", email: normal(c.input["email"]), actorId: c.answers[1], token: c.token! };
   },
   "finish sign up": async (c, i, call, refuse) => { if (i === 0 || i === 5) await afterVerify(c, i, call, refuse); },
+  "accept and sign up": async (c, i, call, refuse) => { if (i === 0 || i === 8) await afterVerify(c, i, call, refuse); },
+  // reassign: App check 22, `denied` where Permitted of the new assignee does not answer permitted; App check 23,
+  // `not-known` where Active For answers none (in the row's order, each after its read)
+  "reassign": async (c, i, _call, refuse) => {
+    if (i === 0 && c.answers[0] !== "permitted") refuse("denied");
+    if (i === 1 && c.answers[1]?.tag !== "assignment") refuse("notKnown");
+  },
+  // the mail the invite hands the transport once it commits (App answer 19): the invitation's link, to the email it is
+  // for; a minted invitee's link opens accept and sign up, and a person's who holds an account opens accept
+  "invite": async (c, i) => {
+    if (i === 4) c.mail = { kind: "list invitation", email: normal(c.input["email"]), actorId: inviteeOf(c), token: c.token!,
+                            minted: c.answers[0]?.tag !== "found" };
+  },
   "request reset": async (c, i) => {
     if (i === 4) c.mail = { kind: "reset link", email: normal(c.input["email"]), actorId: c.answers[0].value.actorId, token: c.token! };
   },
@@ -214,10 +326,18 @@ const AFTER: Record<string, (c: Ctx, i: number, call: (a: string, x: string, arg
 
 // AI-built: the on end calls that follow an ending (Bonds Key 3), as the page's Bonds prose names them for the slice.
 // Form that replaces it: the on end calls read from the atoms' own need and offer lines (step 3 of the unit).
-const ON_END: Record<string, (id: string) => [string, string, unknown[]][]> = {
+const ON_END: Record<string, (id: string, answer: any) => [string, string, unknown[]][]> = {
   // (no "Task Delete": since Restore, Task's Delete removes a task and keeps its place, and ends no task id; the
   // delete task row says no on end call follows)
-  "List Delete List": (id) => [["Task", "Delete List Tasks", [id]], ["Ordering", "Remove List Sequence", [id]]],
+  // List's Delete List ends the list id: Task's Delete List Tasks, task Ordering's Remove List Sequence (Bond instance
+  // 6), list Ordering's Remove Item Everywhere (Bond instance 7) and Invitation's Revoke List Invitations
+  "List Delete List": (id) => [["Task", "Delete List Tasks", [id]], ["task Ordering", "Remove List Sequence", [id]],
+                               ["list Ordering", "Remove Item Everywhere", [id]], ["Invitation", "Revoke List Invitations", [id]]],
+  // Task's Delete List Tasks ends each task id it answers, the two-level case: task Ordering's Remove Item Everywhere
+  // (Bond instance 5) and Assignment's Recall For Task, the on end actions of Task's offer that name one; Due Date's
+  // Clear joins them with the due-date module, which builds Due Date
+  "Task Delete List Tasks": (_id, ids) => (Array.isArray(ids) ? ids : []).flatMap((t: string) =>
+    [["task Ordering", "Remove Item Everywhere", [t]], ["Assignment", "Recall For Task", [t]]] as [string, string, unknown[]][]),
   // Credential's Revoke ends a credential id (its offer: `ends Revoke`); Session's Revoke Sessions For Credential
   // follows in the same transaction (Bonds Key 3; App permission 10 names it for a Revoke outside an action's flow).
   // Rotate ends none: a reset ends the person's sessions by the app's own calls (Term ending a person's sessions)
@@ -226,11 +346,17 @@ const ON_END: Record<string, (id: string) => [string, string, unknown[]][]> = {
 
 async function runCall(call: AppCall, atomName: string, action: string, args: unknown[], seam?: Record<string, unknown>) {
   const a = await callOf(call)(atomName, action, args, seam ? { seam } : undefined);
-  for (const [o, oa, oargs] of ON_END[`${atomName} ${action}`]?.(String(args[0])) ?? []) await callOf(call)(o, oa, oargs);
+  for (const [o, oa, oargs] of ON_END[`${atomName} ${action}`]?.(String(args[0]), a) ?? []) await runCall(call, o, oa, oargs);
   return a;
 }
 
-/** One app action: the session it is called with (a token digest, Session's Validate) and its inputs by name. */
+/** The app's irreversible actions (App answer 21; Execution Contract Undo 1, Undo 2): the link each mails cannot be
+ *  called back, and delete account erases every version of the profile (its module builds it). */
+export const IRREVERSIBLE = ["request sign up", "request reset", "invite", "delete account"] as const;
+
+/** One app action: the session it is called with (a token digest, Session's Validate) and its inputs by name. A read
+ *  that gets no answer answers state-unavailable ahead of every refusal the call decides, through runApp
+ *  (App answer 35; store/runner.ts, Constituent failure 3). */
 export async function act(store: Store, deps: Deps, action: string, session: string | null,
                           input: Record<string, unknown>, transport?: (mail: Mail) => void): Promise<Outcome> {
   const flow = (flows as any)[action];
@@ -240,21 +366,31 @@ export async function act(store: Store, deps: Deps, action: string, session: str
     const c = callOf(call);
     const ctx: Ctx = { input: input as any, caller: "", session: session ?? "", answers: [], now: deps.clock() };
     mail = undefined;
+    // App answer 34: a call of an action called with a session that carries none answers invalid carrying not-known,
+    // and calls no atom's action
+    if (flow.session && (session === null || session === undefined)) refuse("invalid", { tag: "notKnown" });
     if (flow.session) {   // App answer 1, App answer 12: nothing past Validate where it does not answer valid
       const v = await c("Session", "Validate", [session], { refusal: "answer" });
       if (v.refused) refuse("invalid", v.refused);
       if (v.tag !== "valid") refuse("invalid", v.value);
       ctx.caller = v.value.principalRef;
+      // App check 43: an agent calls the agent's actions alone; Permitted of the caller on the scope `is-agent` of the
+      // caller, asked ahead of the gate for no gated action (so no permission check)
+      if (!AGENTS_ACTIONS.has(action)
+          && await c("Permissions", "Permitted", [ctx.caller, `${ctx.caller}:is-agent`]) === "permitted") refuse("denied");
     }
-    if (flow.gate) {      // App permission 1, 2: Permissions' Permitted of the caller and the list's scope
+    if (flow.gate) {      // App permission 1, 2, App answer 33: Permissions' Permitted of the caller and the list's scope
       const p = await c("Permissions", "Permitted", [ctx.caller, `${input[flow.gate.on]}:${flow.gate.standing}`]);
       if (p !== "permitted") refuse("denied");
     }
-    // App answer 9 (AI-built: the form is the atom's own Input 1 guard): an input of the flow's Inputs that is no
+    // App answer 9 and App answer 10 (AI-built: the form is the atom's own Input 1 guard): an input of the flow's Inputs that is no
     // string answers invalid-request ahead of the checks, as the Actions section orders it; an optional one may be omitted
     for (const { name: n, optional } of flow.inputs as readonly { name: string; optional: boolean }[])
       if (!(optional && input[n] === undefined) && typeof input[n] !== "string" && !(n === "place" && Number.isInteger(input[n])))
         refuse("invalidRequest");
+    // the action's own refusals decided on the call's inputs alone (App answer 8, 22, 23, 31), which the refusal order
+    // puts after a malformed input's and ahead of the checks (Term refusal order)
+    BEFORE[action]?.(ctx, refuse);
     // the checks, each refuse-where with its call (its confirm the same call): App check 3 and 8, 1 and 7, 5
     const read: Record<string, any> = {};
     for (const k of flow.checks.filter((x: any) => x.form === "refuse where")) {
@@ -278,11 +414,12 @@ export async function act(store: Store, deps: Deps, action: string, session: str
       }
     }
     if (flow.read?.field) return readField(c, ctx, flow.read);
-    if (flow.read) return readJoin(c, ctx, flow.read, read);
-    BEFORE[action]?.(ctx, refuse);
+    if (flow.read) return readJoin(c, ctx, flow.read, read, action);
     for (const [i, k] of flow.calls.entries()) {
       // a branch on an earlier call's answer (the flow's `when`, lowered from the row's `where it answers <answer>,`):
       // a call whose branch the answer does not take is not made, and keeps its place in the answers
+      // (request sign up and request reset: no call writes on the branch the answer does not take, so each commits
+      // nothing there, App answer 17, App answer 18)
       const w = (k as { when?: { call: number; answers: string } }).when;
       if (w && (ctx.answers[w.call] as { tag?: string } | undefined)?.tag !== w.answers) { ctx.answers.push(undefined); continue; }
       if (SKIP[action]?.(ctx, i)) { ctx.answers.push(undefined); continue; }
@@ -310,10 +447,18 @@ export async function act(store: Store, deps: Deps, action: string, session: str
 // AI-built: Term shown name (of a non-blank actor id, the display name Profile's Read Profile answers, or `a former
 // member` where it answers none; a blank actor id has none). Form that replaces it: a Term's lowering.
 const given = (v: any) => v && typeof v === "object" ? (v.tag === "given" ? v.value : undefined) : (v === "" ? undefined : v);
-async function shownName(c: ReturnType<typeof callOf>, actor: string | undefined) {
+// Of an agent (Term agent: an actor id a grant on the scope `is-agent` of it names), that name, `, for ` and the shown
+// name of the agent's keeper (Term agent's keeper: the subject of the grant on the scope `keeper` of the agent, active
+// or revoked), read from Permissions' Read.
+async function shownName(c: ReturnType<typeof callOf>, actor: string | undefined, grants?: () => Promise<any[]>) {
   if (actor === undefined) return undefined;
   const p = await c("Profile", "Read Profile", [actor]);
-  return p?.tag === "found" ? p.value.displayName : "a former member";
+  const name = p?.tag === "found" ? p.value.displayName : "a former member";
+  if (!grants) return name;
+  const all = await grants();
+  if (!all.some((g) => g.actionScope === `${actor}:is-agent` && g.subjectRef === actor)) return name;
+  const keeper = all.find((g) => g.actionScope === `${actor}:keeper`)?.subjectRef;
+  return keeper ? `${name}, for ${await shownName(c, keeper)}` : name;
 }
 
 // AI-built: a read of one field evaluated from the flow (flow.read, from App check 20 and 21): the call, of the caller,
@@ -328,11 +473,13 @@ async function readField(c: ReturnType<typeof callOf>, ctx: Ctx, spec: any) {
 
 // AI-built: a read's join evaluated from the flow (flow.read, from App check 6 and 10 to 16): which records, the
 // order, what each carries. The choices are the flow's; the evaluation is this. Form that replaces it: a join's lowering.
-async function readJoin(c: ReturnType<typeof callOf>, ctx: Ctx, spec: any, read: Record<string, any>) {
+async function readJoin(c: ReturnType<typeof callOf>, ctx: Ctx, spec: any, read: Record<string, any>, action: string) {
   const answerOf = async (k: any) => {
-    const args = argsOf(k.inputs ?? {}, ctx.input);
+    const args = argsOf(k.inputs ?? {}, ctx.input, ctx.caller);
     return read[`${k.call.atom} ${k.call.action} ${JSON.stringify(args)}`] ??= await c(k.call.atom, k.call.action, args);
   };
+  let grantSet: any[] | undefined;   // Permissions' Read, once, for Term shown name of an agent
+  const grants = async () => (grantSet ??= await c("Permissions", "Read", []));
   let recs: any[] = [];
   let keys: string[] = [];
   for (const w of spec.every.where) {
@@ -353,8 +500,15 @@ async function readJoin(c: ReturnType<typeof callOf>, ctx: Ctx, spec: any, read:
       recs = recs.filter((r) => ids.includes(r[camel(w.projection)]));
     }
   }
-  const o = spec.order, by = camel(o.projection);
-  if (o["answer of"]) {
+  const o = spec.order, by = camel(o.projection ?? "list_id");
+  if (o.term === "caller's order of lists") {
+    // AI-built: Term caller's order of lists. The lists whose list ids list Ordering's Read Order of the caller gives,
+    // in that order, then the rest by list id, ascending (a list made before list Ordering kept the person's order).
+    // Form that replaces it: a Term's lowering.
+    const seq: string[] = await c("list Ordering", "Read Order", [ctx.caller]);
+    const at = (r: any) => { const k = seq.indexOf(r.listId); return k < 0 ? Infinity : k; };
+    recs = [...recs].sort((x, y) => at(x) - at(y) || (x.listId < y.listId ? -1 : x.listId > y.listId ? 1 : 0));
+  } else if (o["answer of"]) {
     const seq: string[] = await answerOf(o["answer of"]);
     recs = [...recs].sort((x, y) => seq.indexOf(x[by]) - seq.indexOf(y[by]));
   } else recs = [...recs].sort((x, y) => (x[by] < y[by] ? -1 : x[by] > y[by] ? 1 : 0) * (o.direction === "descending" ? -1 : 1));
@@ -366,7 +520,7 @@ async function readJoin(c: ReturnType<typeof callOf>, ctx: Ctx, spec: any, read:
         const seq: string[] = await answerOf(it.in);
         row[camel(it["field of the call"])] = seq.indexOf(r[camel(it.projection)]) + 1;
       } else if (it.term === "shown name") {
-        const sn = await shownName(c, given(r[camel(it.projection)]));
+        const sn = await shownName(c, given(r[camel(it.projection)]), grants);
         if (sn !== undefined) row[`${camel(it.projection)}ShownName`] = sn;
       } else if (it["count of"]) {   // App check 19: how many records the call answers for this record, in one state
         const args = Object.entries(it.in.inputs).map(([n, v]: any) =>
@@ -377,7 +531,25 @@ async function readJoin(c: ReturnType<typeof callOf>, ctx: Ctx, spec: any, read:
           .filter((t: any) => !it.state || t[camel(it["state field"])]?.tag === it.state).length;
       }
     }
+    await CARRY[action]?.(c, row, grants);
     out.push(row);
   }
   return out;
 }
+
+// AI-built: what a read carries with each record where the resolver reads no form yet (App check 24, 25 and 26: read
+// list's active assignment and history with each assignee's shown name, and a done task's completer's shown name).
+// Form that replaces it: a carry of a call's answer of the record's key, and of a Term under a condition.
+const CARRY: Record<string, (c: ReturnType<typeof callOf>, row: any, grants: () => Promise<any[]>) => Promise<void>> = {
+  "read list": async (c, row, grants) => {
+    const active = await c("Assignment", "Active For", [row.taskId]);
+    const history: any[] = await c("Assignment", "History For", [row.taskId]);
+    const named = async (a: any) => ({ ...a, assigneeShownName: await shownName(c, a.assigneeRef, grants) });
+    row.assignment = active?.tag === "assignment" ? await named(active.value) : null;   // App check 24, 25
+    row.history = [];
+    for (const a of Array.isArray(history) ? history : []) row.history.push(await named(a));
+    // App check 26: where the completer is not blank, its shown name (a pending task's completer is blank)
+    const completer = given(row.completedBy);
+    if (completer !== undefined) row.completedByShownName = await shownName(c, completer, grants);
+  },
+};

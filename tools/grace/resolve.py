@@ -2338,6 +2338,9 @@ def run(page: Path, pretest: dict, root: Path = ROOT) -> list[dict]:
             out.append({"label": row["label"], "kind": kind, "verdict": "resolved", **r})
         except Stop as e:
             out.append({"label": row["label"], "kind": kind, "verdict": "stop", "phrase": e.phrase, "why": e.why})
+            subj = tree[2] if tree[0] == "RIf" else tree[1]
+            if subj[0] == "SAtom" and (acts := name_list(strip_det(app_words(subj[1]))[0], lx.actions)):
+                lx.stopped_subjects = {**getattr(lx, "stopped_subjects", {}), row["label"]: acts}
     return out
 
 
@@ -2441,6 +2444,8 @@ def row_calls(row: str, atoms: dict[str, Lexicon]) -> tuple[list[Call], list[str
             rest = row[m.end():]
             act = next((x for x in sorted(atoms[a].actions, key=len, reverse=True)
                         if re.match(rf"{re.escape(x)}\b", rest)), None)
+            if act and re.match(rf"{re.escape(act)} (?:answers|answering)\b", rest):
+                continue   # `Credential's Read answering its effective status`: the answer of a call, and no call
             if act:
                 calls.append(Call(a, act, m.start()))
             else:
@@ -2449,16 +2454,65 @@ def row_calls(row: str, atoms: dict[str, Lexicon]) -> tuple[list[Call], list[str
     # A branch on a call's answer (the to-do app's request sign up and request reset): `; where it answers <answer>,`
     # puts the calls after it, up to the next such clause or the row's end, under the answer of the last call named
     # before the clause; `where it answers <answer>, no further call` admits none.
-    clauses = [(m.start(), m.group(1)) for m in re.finditer(r"\bwhere it answers ([a-z][a-z-]*),", row)]
+    # A branch ends at the clause's `;` (Shared Todo's invite: `; where it answers none, Actor Identity's Mint Actor Id;
+    # Invitation's Initiate ...`), or at the next branch; `or, where it answers <answer>,` inside a call's own words names
+    # that call's argument (`as invitee the actor id Find By Email answers or, where it answers none, the actor id Mint
+    # Actor Id answers`), and opens no branch. `; where the <noun> was minted,` puts the calls of its clause under the
+    # branch the row's Mint Actor Id stands under.
+    clauses = [(m.start(), m.group(1)) for m in re.finditer(r"\bwhere it answers ([a-z][a-z-]*),", row)
+               if not row[:m.start()].rstrip().endswith("or,")]
+    semis, depth = [], 0          # a `;` inside a parenthesis ends no clause
+    for k, ch in enumerate(row):
+        depth += (ch == "(") - (ch == ")")
+        if ch == ";" and depth == 0:
+            semis.append(k)
     for i, (at, answer) in enumerate(clauses):
-        end = clauses[i + 1][0] if i + 1 < len(clauses) else len(row)
+        end = min([clauses[i + 1][0] if i + 1 < len(clauses) else len(row)] + [x for x in semis if x > at])
         before = [k for k, c in enumerate(calls) if c.at < at]
         if not before:
             raise SystemExit(f"stop: {row[:40]!r}: `where it answers {answer}` follows no call")
         for c in calls:
             if at < c.at < end:
                 c.when = (before[-1], answer)
+    for m in re.finditer(r"\bwhere the [a-z ]+? was minted,", row):
+        mint = [c for c in calls if c.at < m.start() and c.action == "Mint Actor Id"]
+        if not mint or not getattr(mint[-1], "when", None):
+            raise SystemExit(f"stop: {row[:40]!r}: `{m.group(0)}` follows no Mint Actor Id under a branch")
+        end = min([len(row)] + [x for x in semis if x > m.start()])
+        for c in calls:
+            if m.start() < c.at < end:
+                c.when = mint[-1].when
     return calls, unread
+
+
+def row_calls_of_rows(lx) -> None:
+    """`<action>'s calls but its last <Atom>'s <Action> and the <Atom>'s <Action> following it` (Shared Todo's accept and
+    sign up: finish sign up's calls but its last Verify and the Issue following it): the named row's calls, but the last
+    call of the first name and the call of the second that follows it, stand in the row at the words' place. Each call
+    keeps its branch, counted again in the row it stands in."""
+    pat = re.compile(r"\b([a-z][a-z ]+?)'s calls but its last (.+?) and the (.+?) following it\b")
+    for name, a in lx.actions.items():
+        m = pat.search(a.row)
+        if not m or m.group(1) not in lx.actions:
+            continue
+        src = lx.actions[m.group(1)].calls
+        drop1 = next((i for i in range(len(src) - 1, -1, -1)
+                      if f"{possessive(src[i].atom)} {src[i].action}" == m.group(2)), None)
+        drop2 = next((i for i in range(drop1 + 1 if drop1 is not None else 0, len(src))
+                      if f"{possessive(src[i].atom)} {src[i].action}" == m.group(3)), None)
+        if drop1 is None or drop2 is None:
+            raise SystemExit(f"stop: {name}: `{m.group(0)}` names no such calls of {m.group(1)}'s row")
+        kept = [c for i, c in enumerate(src) if i not in (drop1, drop2)]
+        before = [c for c in a.calls if c.at < m.start()]
+        after = [c for c in a.calls if c.at >= m.start()]
+        moved = [Call(c.atom, c.action, m.start()) for c in kept]
+        for old_c, new_c in zip(kept, moved):
+            if getattr(old_c, "when", None):
+                new_c.when = (old_c.when[0] + len(before), old_c.when[1])
+        for c in after:
+            if getattr(c, "when", None) and c.when[0] >= len(before):
+                c.when = (c.when[0] + len(moved), c.when[1])
+        a.calls[:] = before + moved + after
 
 
 def build_app_lexicon(page: Path, root: Path = ROOT) -> AppLexicon:
@@ -2473,6 +2527,7 @@ def build_app_lexicon(page: Path, root: Path = ROOT) -> AppLexicon:
     for name, row, inputs in app_rows(text):
         calls, unread = row_calls(row, lx.atoms)
         lx.actions[name] = AppAction(name, row, calls, unread, row_inputs(inputs))
+    row_calls_of_rows(lx)
     # the scope's bytes: a Term that writes `the scope `<standing>` of a <noun> (`<bytes>`` (Term scope length)
     for d in lx.terms.values():
         for m in re.finditer(r"the scope `([^`]+)` of (?:a|the) [a-z ]+? \(`([^`]+)`", d):
@@ -2523,16 +2578,38 @@ def app_words(node) -> list[str]:
 
 
 def name_list(ws: list[str], names) -> list[str] | None:
-    """`edit task , delete task , move task , complete and reopen task`: every item one of the names, or None."""
-    items, cur = [], []
-    for w in ws + [","]:
-        if w in (",", "and"):
-            if cur:
-                items.append(" ".join(cur))
-            cur = []
-        else:
-            cur.append(w)
-    return items if items and all(i in names for i in items) else None
+    """`edit task , delete task , move task , complete and reopen task`: every item one of the names, or None. A name
+    may hold `and` itself (`accept and sign up`): the list is read as names separated by `,`, `and` or `, and`, the
+    longest name first where two readings start alike."""
+    names = set(names)
+
+    def parse(i: int) -> list[str] | None:
+        if i == len(ws):
+            return []
+        for j in range(len(ws), i, -1):
+            cand = " ".join(ws[i:j])
+            if cand not in names:
+                continue
+            if j == len(ws):
+                return [cand]
+            k = j
+            if ws[k] == ",":
+                k += 1
+                if k < len(ws) and ws[k] == "and":
+                    k += 1
+            elif ws[k] == "and":
+                k += 1
+            else:
+                continue
+            if k == j or k == len(ws):
+                continue
+            rest = parse(k)
+            if rest is not None:
+                return [cand] + rest
+        return None
+
+    items = parse(0) if ws else None
+    return items or None
 
 
 def atom_call(ws: list[str], lx: AppLexicon) -> tuple[Call, list[str]] | None:
@@ -2689,8 +2766,16 @@ def join_clause(ws: list[str], rec: str, alx: Lexicon, lx: AppLexicon) -> dict:
         return {"key": key, "projection": alx.fields[key], "in answer of": c}
     # `whose <field> an active grant of the caller on the scope `<standing>` of the <record> names`
     m = re.fullmatch(r"an? ([a-z-]+) ([a-z]+) of the caller on the scope `([^`]+)` of the ([a-z]+) names", " ".join(rest))
-    if m:
-        state, grec, standing, back = m.groups()
+    parts = m.groups() if m else None
+    # the same, said of the atom's own set: `a grant of the caller in Permissions' active grant set on the scope
+    # `member` of the list names` (Permissions Term active grant set: the grants of the grant set whose status is active)
+    m2 = re.fullmatch(r"an? ([a-z]+) of the caller in (.+?) '?s? ([a-z-]+) \1 set on the scope `([^`]+)` of the ([a-z]+) names",
+                      " ".join(rest))
+    if not parts and m2 and m2.group(2) in lx.atoms:
+        grec2, _atom, state2, standing2, back2 = m2.groups()
+        parts = (state2, grec2, standing2, back2)
+    if parts:
+        state, grec, standing, back = parts
         g = app_record(lx, grec)
         if not g or back != rec:
             raise Stop(" ".join(rest), f"whose {key} ... names: {grec!r} is no record of the app's atoms, or {back!r} is not the {rec}")
@@ -2778,6 +2863,13 @@ def resolve_app_read(acts: list[str], modal: str, ow: list[str], lx: AppLexicon,
             return {"form": "order", "actions": acts, "record": r[1].record,
                     "by": {"answer of": c, "field": k, "projection": r[1].fields[k]}}
         raise Stop(rest, "order: neither `the <records>' <field>s, ascending` nor an atom call's answer")
+    # `the <records> in the <Term>` (App check 11: `the lists in the caller's order of lists`): an order a Term of the
+    # page defines; the Term's own words say the order, and its evaluation is the interpreter's (a Term's lowering)
+    if (m := re.fullmatch(r"the ([a-z]+) in the (.+)", o)) and (r := app_record(lx, m.group(1))):
+        term = m.group(2).replace(" 's ", "'s ")
+        if term not in lx.terms:
+            raise Stop(m.group(2), "order: `the <records> in the <...>` names no Term of the page")
+        return {"form": "order", "actions": acts, "record": r[1].record, "by": {"term": term}}
     if (m := re.fullmatch(r"with EVERY ([a-z]+) ([a-z ]+?) answers , (.+)", o)):
         rec, who = m.group(1), m.group(2)
         if name_list(who.split(), lx.actions) != acts:
@@ -2966,9 +3058,12 @@ def resolve_app_rule(label: str, tree, lx: AppLexicon, done: dict) -> dict:
     # the action's row names that writes[, or, in <action>, the answer of <call> whether or not <Action> wrote]`
     if (m := re.fullmatch(r"an action that writes , but the actions ((?:App answer \d+(?: and | , )?)+) name", " ".join(sw))):
         but = re.findall(r"App answer \d+", m.group(1))
-        if missing := [b for b in but if b not in done]:
+        # a rule named that stopped on its object still names its actions where its subject is a list of them
+        # (App answer 28: `issue agent key MUST answer the bearer key ...`): those actions are excluded all the same
+        named = {b: (done[b].get("actions", []) if b in done else getattr(lx, "stopped_subjects", {}).get(b)) for b in but}
+        if missing := [b for b in but if named[b] is None]:
             raise Stop(", ".join(missing), "an action that writes, but ...: the rules named are not resolved, so their actions are not known")
-        excluded = {a for b in but for a in done[b].get("actions", [])}
+        excluded = {a for b in but for a in named[b]}
         writes = {n: [c for c in a.calls if writes_records(lx, c)] for n, a in lx.actions.items()}
         acts = [n for n, w in writes.items() if w and n not in excluded]
         o = " ".join(ow)
@@ -3074,6 +3169,9 @@ def run_app(page: Path, pretest: dict, root: Path = ROOT) -> list[dict]:
             out.append({"label": row["label"], "kind": kind, "verdict": "resolved", **r})
         except Stop as e:
             out.append({"label": row["label"], "kind": kind, "verdict": "stop", "phrase": e.phrase, "why": e.why})
+            subj = tree[2] if tree[0] == "RIf" else tree[1]
+            if subj[0] == "SAtom" and (acts := name_list(strip_det(app_words(subj[1]))[0], lx.actions)):
+                lx.stopped_subjects = {**getattr(lx, "stopped_subjects", {}), row["label"]: acts}
     # a rule that names another resolved later (App answer 3 names App answer 15, written below it) is read again
     for o in out:
         if o["verdict"] == "stop" and o["kind"] == "code":

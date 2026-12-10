@@ -39,15 +39,40 @@ def main(argv: list[str]) -> int:
     built = set()
     if "--built" in argv:
         built = {x.strip() for x in argv[argv.index("--built") + 1].split(",")}
+    # `--actions a,b,...`: the build's module, the actions it lowers; every other action is left, waiting for its module
+    module = None
+    if "--actions" in argv:
+        module = [x.strip() for x in argv[argv.index("--actions") + 1].split(",")]
     p = subprocess.run([sys.executable, str(HERE / "resolve.py"), str(page), "--json"], capture_output=True, text=True,
                        check=True)
     app = json.loads(p.stdout)
     text = page.read_text(encoding="utf-8")
     m = re.search(r"Every action but (.+?) is called with a session", text)
-    sessionless = {x.strip() for x in re.split(r", | and ", m.group(1))} if m else set()
+    sessionless = set()
+    if m:   # the names, read as resolve.py reads a list of actions (a name may hold `and`: `accept and sign up`)
+        sys.path.insert(0, str(HERE))
+        import resolve as R
+        sessionless = set(R.name_list(m.group(1).replace(",", " ,").split(), app["actions"]) or
+                          [x.strip() for x in re.split(r", | and ", m.group(1))])
     rules = {r["label"]: r for r in app["rules"]}
+    # an atom held in more than one instance (Shared Todo's `task Ordering` and `list Ordering`): the Atoms section
+    # links each instance's name to the atom's page, so an instance is built where its atom is
+    atoms_sec = text.split("\n## Atoms", 1)[1].split("\n## ", 1)[0] if "\n## Atoms" in text else ""
+    titles = {}
+    for inst, f in re.findall(r"\*\*\[([^\]]+)\]\([./]*atoms/([a-z-]+)\.idd\)\*\*", atoms_sec):
+        titles[inst] = f
+    base = {}
+    for inst, f in titles.items():
+        same = [t for t, g in titles.items() if g == f]
+        if len(same) > 1:   # the atom's own name is the instance's last word (`list Ordering` of Ordering)
+            base[inst] = inst.split(" ")[-1]
+    if module and (unknown := [m for m in module if m not in app["actions"]]):
+        raise SystemExit(f"stop: --actions names no action of the page: {unknown}")
     flows, left = {}, {}
     for name, a in app["actions"].items():
+        if module is not None and name not in module:
+            left[name] = ["another module"]
+            continue
         calls = [{"atom": atoms_of(c), "action": c.split(" ", 1)[1].split("'s ", 1)[-1] if "'s " not in c
                   else c.split("'s ", 1)[1]} for c in a["calls"]]
         for c, raw in zip(calls, a["calls"]):
@@ -56,7 +81,10 @@ def main(argv: list[str]) -> int:
         for c, w in zip(calls, a.get("when") or [None] * len(calls)):
             if w:
                 c["when"] = {"call": w[0], "answers": w[1]}
-        waits = sorted({c["atom"] for c in calls} - built)
+        for c in calls:
+            if c["atom"] in base:
+                c["of"] = base[c["atom"]]
+        waits = sorted({c["atom"] for c in calls if c.get("of", c["atom"]) not in built})
         if waits:
             left[name] = waits
             continue

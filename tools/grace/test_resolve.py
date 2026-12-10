@@ -377,9 +377,9 @@ def main() -> int:
     c10, c11, c15 = ares["App check 10"], ares["App check 11"], ares["App check 15"]
     check("none outside, and the order by a field or by a call's answer",
           c10.get("form") == "none outside" and c10["of"] == "App check 6"
-          # App check 11 reads the caller's order of lists (unit `app: lists keep the person's order`), a form the
-          # resolver does not read yet: it stops and names it, where it read the order of the list ids
-          and c11["verdict"] == "stop" and c11["phrase"] == "the lists in the caller 's order of lists"
+          # App check 11 reads the caller's order of lists (unit `app: lists keep the person's order`): the order a
+          # Term of the page defines (`the <records> in the <Term>`), whose evaluation is the interpreter's
+          and c11.get("form") == "order" and c11["by"] == {"term": "caller's order of lists"}
           and c15["by"]["answer of"]["call"]["action"] == "Read Order" and c15["by"]["field"] == "task id", (c10, c11, c15))
     c12, c16 = ares["App check 12"], ares["App check 16"]
     check("carry: the record's fields, a Term of a field with the calls its definition names, a field of a call's answer",
@@ -769,7 +769,36 @@ def main() -> int:
     rcode = [r for r in rres.values() if r["kind"] == "code"]
     check("Deletion Record resolves every code-bearing rule", [r["label"] for r in rcode if r["verdict"] != "resolved"] == [],
           [(r["label"], r.get("phrase")) for r in rcode if r["verdict"] != "resolved"])
-    n_tests = 197
+    # Shared Todo, the sharing build's forms (unit `build: sharing reaches staging`)
+    st = ROOT / "library" / "apps" / "shared-todo" / "index.md"
+    slx = R.build_app_lexicon(st)
+    check("a list of action names reads a name that holds `and` (`accept and sign up`)",
+          R.name_list("finish sign up , accept and sign up and finish reset".split(), slx.actions)
+          == ["finish sign up", "accept and sign up", "finish reset"]
+          and R.name_list("accept and sign up".split(), slx.actions) == ["accept and sign up"]
+          and R.name_list("accept , decline and sign in".split(), slx.actions) == ["accept", "decline", "sign in"],
+          R.name_list("finish sign up , accept and sign up and finish reset".split(), slx.actions))
+    iv = slx.actions["invite"].calls
+    check("a branch ends at its clause's `;`; `or, where it answers ...,` opens none; `where the <x> was minted,` takes "
+          "Mint Actor Id's branch",
+          [(c.action, c.when) for c in iv] == [("Find By Email", None), ("Mint Actor Id", (0, "none")), ("Initiate", None),
+                                                ("Register", (0, "none")), ("Create", None), ("Place Item", None)],
+          [(c.action, c.when) for c in iv])
+    asu = [(c.atom, c.action) for c in slx.actions["accept and sign up"].calls]
+    fsu = [(c.atom, c.action) for c in slx.actions["finish sign up"].calls]
+    check("`<action>'s calls but its last <call> and the <call> following it` stands that row's calls in place",
+          asu[:5] == fsu[:5] and asu[5:] == [("Invitation", "Accept"), ("Permissions", "Grant"), ("list Ordering", "Place Item"),
+                                            ("Credential", "Verify"), ("Session", "Issue")], asu)
+    fr = [(c.atom, c.action) for c in slx.actions["finish reset"].calls]
+    check("`<Atom>'s <Action> answering ...` names a call's answer, and no call",
+          fr.count(("Credential", "Read")) == 1, fr)
+    stp = json.loads(subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(st)],
+                                    capture_output=True, text=True, check=True).stdout)
+    sres = {r["label"]: r for r in R.run_app(st, stp)}
+    check("App check 6 read in the active grant set's words; App answer 3 excludes a stopped rule's actions",
+          sres["App check 6"].get("form") == "answer every" and sres["App answer 3"].get("verdict") == "resolved"
+          and "issue agent key" in sres["App answer 3"]["but"], (sres["App check 6"], sres["App answer 3"]))
+    n_tests = 202
     print(f"test_resolve: {n_tests - len(problems)} of {n_tests} pass")
     for p in problems:
         print("  " + p)

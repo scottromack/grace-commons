@@ -37,6 +37,7 @@ test("SMTP_USER set and SMTP_PASS not: skipped, and the link printed", async () 
 test("the email is plain text: the subject the link's page is titled, and the link alone", () => {
   assert.deepEqual(message(signUp, link, "F <f@x.dev>"), { from: "F <f@x.dev>", to: "ann@example.com", subject: "Set your password", text: `${link}\n` });
   assert.equal(message(reset, link, "F <f@x.dev>").subject, "Choose a new password");
+  assert.equal(message({ ...signUp, kind: "list invitation", minted: true }, link, "F <f@x.dev>").subject, "Join a shared list");
 });
 
 test("sent: the transport takes the message, and the log holds no link", async () => {

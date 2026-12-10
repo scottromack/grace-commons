@@ -1,0 +1,32 @@
+# The to-do app's staging on Fly (todo.sdd): the same image as grace-todo (fly.toml), on its own store, checked live by
+# its links before grace-todo takes a build (Scott, 2026-12-08 3:09 PM Central). The pages on Bun, holding no state, stop
+# when idle and start on a request. The store is XTDB on grace-todo-staging-xtdb (fly.staging-xtdb.toml), reached on
+# Fly's private network by Flycast, so the proxy starts it on a connection and stops it when idle. SMTP_PASS is a Fly
+# secret, never here.
+
+app = 'grace-todo-staging'
+primary_region = 'dfw'
+
+[build]
+
+[env]
+  APP_ORIGIN = 'https://grace-todo-staging.fly.dev'
+  XTDB_HOST = 'grace-todo-staging-xtdb.flycast'
+  XTDB_PORT = '5432'
+  SMTP_HOST = 'smtp.resend.com'
+  SMTP_PORT = '465'
+  SMTP_SECURE = 'true'
+  SMTP_USER = 'resend'
+  SMTP_FROM = 'Grace To-do <todo@gracecommons.dev>'
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = 'stop'
+  auto_start_machines = true
+  min_machines_running = 0
+
+[[vm]]
+  memory = '512mb'
+  cpu_kind = 'shared'
+  cpus = 1

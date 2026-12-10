@@ -1,0 +1,32 @@
+# XTDB for the to-do app's staging on Fly (todo.sdd, fly.staging.toml): one machine, its log and storage on a volume of
+# its own, reachable only on Fly's private network, by Flycast at grace-todo-staging-xtdb.flycast:5432 (a private
+# address, no public one), so Fly's proxy starts the machine on a connection and stops it when idle. The image and the
+# memory are production's (fly.xtdb.toml).
+
+app = 'grace-todo-staging-xtdb'
+primary_region = 'dfw'
+
+[build]
+  dockerfile = 'xtdb.Dockerfile'
+
+[env]
+  JDK_JAVA_OPTIONS = '-Xmx768m -XX:MaxDirectMemorySize=512m'
+
+[[mounts]]
+  source = 'xtdb_data'
+  destination = '/var/lib/xtdb'
+
+[[services]]
+  internal_port = 5432
+  protocol = 'tcp'
+  auto_stop_machines = 'stop'
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[services.ports]]
+    port = 5432
+
+[[vm]]
+  memory = '2gb'
+  cpu_kind = 'shared'
+  cpus = 1

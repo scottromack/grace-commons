@@ -9,7 +9,7 @@ Spec: To-do list
 Platform: Hono on Bun, XTDB
 
 Purpose:
-  The render of the to-do app for one person (1.0): a person signs up and signs in, keeps lists of their own, adds, edits, orders and checks off tasks in their own order, and sees who completed a task; sharing a list and claiming tasks wait for Shared Todo in 1.1.
+  The render of the to-do app, grown from Todo for one person (1.0) into Shared Todo (1.1) one module at a time: a person signs up and signs in, keeps lists in their own order, adds, edits, orders and checks off tasks, shares a list by inviting people by email, who accept or decline, and everyone on a list reads it, claims its tasks and checks them off, and sees who is on each and who did it. The modules of Shared Todo after sharing (sign in with a provider, your account, due dates and the completed view, AI members) wait for their own builds.
   The intent is the app page and its pinned atoms in `.grace/`; this spec carries the render's target and no rule of the app.
 
 Structure:
@@ -19,6 +19,10 @@ Structure:
   ./fly.toml: the app on Fly, `grace-todo`
   ./xtdb.Dockerfile: XTDB's published image, as Fly's volume needs it
   ./fly.xtdb.toml: XTDB on Fly, `grace-todo-xtdb`
+  ./fly.staging.toml: the pages' staging on Fly, `grace-todo-staging`
+  ./fly.staging-xtdb.toml: XTDB's staging on Fly, `grace-todo-staging-xtdb`
+  ./GHOST.md: the ghost table, every invariant of the app and its atoms against its enforcer in the built code (tools/grace/ghost.py)
+  ./REPLAY.md: the replay report, seeded plays of the previous build replayed against this one (app/replay.ts)
 
 Owns:
   ./Dockerfile
@@ -26,11 +30,15 @@ Owns:
   ./fly.toml
   ./xtdb.Dockerfile
   ./fly.xtdb.toml
+  ./fly.staging.toml
+  ./fly.staging-xtdb.toml
+  ./GHOST.md
+  ./REPLAY.md
   ./package.json
   ./package-lock.json
 
 References:
-  ./.grace/todo.idd
+  ./.grace/shared-todo.idd
   ./.grace/pins.tsv
   ./.grace/bootstrap.md
   ./CORNERS.md
@@ -41,6 +49,8 @@ Must:
   # Scott, 2026-11-20; the 1.0 path of 2026-11-25.
   The app is hosted on Fly in `dfw` as two apps: `grace-todo`, the pages on Bun, holding no state, which may stop when idle and start on a request; and `grace-todo-xtdb`, XTDB on one machine always on, its data on a Fly volume, reached only on Fly's private network at `grace-todo-xtdb.internal`.
   # Scott, 2026-10-20; Unikraft after 1.0 (2026-11-23); 2026-12-04 8:40 PM and 2026-12-05 12:24 PM Central ("hosting is fly"); assets/design/stack.md.
+  A build goes to staging first and is checked live by its links there before `grace-todo` takes it: `grace-todo-staging`, the same image on Bun with its own origin, and `grace-todo-staging-xtdb`, XTDB on a volume of its own, reached only on Fly's private network by Flycast at `grace-todo-staging-xtdb.flycast`, both stopping when idle and starting on a request.
+  # Scott, 2026-12-08 3:09 PM Central ("So far these have been the only real bugs we have had, integration bugs. I say yes"); unit `build: sharing reaches staging`.
   Keep every secret out of the files: `SMTP_PASS` is a Fly secret.
   # UX.
   The user interface is built on shadcn/ui and its documented theme setup (ThemeProvider, defaultTheme system); dark mode follows the system preference.
@@ -50,6 +60,9 @@ Must:
   The real app records usage events and runs A/B tests.
   # Scott, 2026-11-19.
   # Existing systems: none; the to-do app is new.
+
+  Every build generates the ghost table, in which every invariant of the app and its atoms names the place in the built code that enforces it (a guard, a store constraint or a transaction), and fails where one names none; and replays the order explorer's seeded plays of the previous build against it, naming each difference of the final states it intends and failing on any other.
+  # Scott, 2026-12-08 3:06 PM Central (the ghost check); Kimi, forwarded by Scott 2026-12-08 8:52 PM Central (the replay check, "save and continue play").
 
 Must not:
   Hand-edit generated code or a contract: change the pattern and rebuild.

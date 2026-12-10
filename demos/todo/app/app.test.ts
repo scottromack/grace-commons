@@ -23,12 +23,13 @@ const signIn = async (s: Store, who: string): Promise<string> => {
 const ok = (o: any) => { assert.equal(o.tag, "right", JSON.stringify(o)); return o.value.answer; };
 const refused = (o: any) => { assert.equal(o.tag, "left", JSON.stringify(o)); return o.value.tag; };
 
-test("make list, then read my lists answers it with its name and author (App check 6, 11)", async () => {
+test("make list, then read my lists answers it with its name and author, a new list at the bottom (App check 6, 11, 52)", async () => {
   const s = await store(); const a = await signIn(s, "ana");
   const l2 = ok(await act(s, deps(), "make list", a, { name: "work" }));
   const l1 = ok(await act(s, deps(), "make list", a, { name: "home" }));
   const mine = ok(await act(s, deps(), "read my lists", a, {}));
-  assert.deepEqual(mine.map((l: any) => l.listId), [l1, l2].sort());
+  // the caller's order of lists: make list places each new list at the bottom (Term list touch)
+  assert.deepEqual(mine.map((l: any) => l.listId), [l2, l1]);
   assert.ok(mine.every((l: any) => l.author === "ana"));
 });
 
@@ -68,7 +69,7 @@ test("delete list ends its tasks and its sequence in one transaction; read my li
   ok(await act(s, deps(), "delete list", a, { "list id": l }));
   assert.deepEqual(ok(await act(s, deps(), "read my lists", a, {})), []);
   const snap = await s.snapshot();
-  assert.deepEqual((await s.readSet(snap, ATOMS.Ordering.table, [])).length, 0);
+  assert.deepEqual((await s.readSet(snap, ATOMS["task Ordering"].table, [])).length, 0);
 });
 
 test("sign out: the session's next action answers invalid (App answer 1)", async () => {
@@ -401,4 +402,190 @@ test("a password's verifier is salted scrypt, a link's SHA-256 (App permission 1
   assert.ok(!checkPassword("correct horse battery stapler", a));
   assert.ok(!checkPassword("correct horse battery staple", derive("correct horse battery staple")));   // not of the form
   assert.match(derive("t\nann@example.com"), /^[0-9a-f]{64}$/);
+});
+
+// Shared Todo's sharing module (library/apps/shared-todo/index.md at fe060d81; unit `build: sharing reaches staging`):
+// invite, accept, accept and sign up, decline, claim, recall, reassign, the first check-off, and the records written
+// before this build. Each person signs up through the app's own rows (request sign up, finish sign up) with a mailed
+// link the test's transport keeps, as a person does; no person or password is made up inside the app.
+const signUp = async (s: Store, email: string, name: string): Promise<{ session: string; actor: string }> => {
+  const sent: any[] = [];
+  ok(await act(s, deps(), "request sign up", null, { email }, (m) => sent.push(m)));
+  const link = sent.pop();
+  const issued = ok(await act(s, deps(), "finish sign up", null,
+    { "actor id": link.actorId, "link token": link.token, email, password: `${name} pass phrase long`, "user name": name }));
+  return { session: issued.value.sessionTokenDigest, actor: link.actorId };
+};
+const invite = async (s: Store, from: string, list: string, email: string) => {
+  const sent: any[] = [];
+  const out = await act(s, deps(), "invite", from, { "list id": list, email }, (m) => sent.push(m));
+  return { out, mail: sent[0] };
+};
+
+test("Job 7, share a list: A invites B by email; B accepts and signs up from the link; both see the list (App permission 2)", async () => {
+  const s = await store(); const A = await signUp(s, "ann@example.com", "Ann");
+  const l = ok(await act(s, deps(), "make list", A.session, { name: "Groceries" }));
+  const t = ok(await act(s, deps(), "add task", A.session, { "list id": l, description: "milk" }));
+  const { out, mail } = await invite(s, A.session, l, " Bea@Example.com");
+  assert.deepEqual(ok(out), { tag: "ok" });                                    // App answer 4
+  assert.equal(mail.kind, "list invitation");
+  assert.equal(mail.email, "bea@example.com");
+  assert.equal(mail.minted, true);                                             // no person holds the email: minted
+  assert.match(mail.token, /^[A-Za-z0-9_-]{22}$/);                             // App permission 30
+  assert.ok(!JSON.stringify(out).includes(mail.token));                        // App answer 6
+  // before accepting, B holds no account and reads nothing; B accepts and signs up from the link
+  const joined = ok(await act(s, deps(), "accept and sign up", null,
+    { "actor id": mail.actorId, "invitation token": mail.token, email: "bea@example.com", password: "Bea pass phrase long", "user name": "Bea" }));
+  assert.equal(joined.tag, "issued");                                          // App answer 15
+  const B = joined.value.sessionTokenDigest;
+  const theirs = ok(await act(s, deps(), "read my lists", B, {}));
+  assert.deepEqual(theirs.map((x: any) => [x.listId, x.name, x.authorShownName]), [[l, "Groceries", "Ann"]]);
+  assert.deepEqual(ok(await act(s, deps(), "read list", B, { "list id": l })).map((x: any) => x.taskId), [t]);
+  assert.deepEqual(ok(await act(s, deps(), "read list", A.session, { "list id": l })).map((x: any) => x.taskId), [t]);
+  // the link is one-use: a second accept and sign up on it answers failed-verification and writes nothing (App answer 7)
+  assert.equal(refused(await act(s, deps(), "accept and sign up", null,
+    { "actor id": mail.actorId, "invitation token": mail.token, email: "bea@example.com", password: "Bea pass phrase long" })),
+    "failedVerification");
+  // B is a member, not the author: an author's action is refused (App permission 1, Job 4)
+  assert.equal(refused(await act(s, deps(), "rename list", B, { "list id": l, name: "Mine" })), "denied");
+  assert.equal(refused(await act(s, deps(), "invite", B, { "list id": l, email: "cy@example.com" })), "denied");
+});
+
+test("Job 7, a person who holds an account accepts with a session; a decline leaves the invitee outside the list", async () => {
+  const s = await store(); const A = await signUp(s, "ann@example.com", "Ann");
+  const B = await signUp(s, "bea@example.com", "Bea"); const C = await signUp(s, "cy@example.com", "Cy");
+  const l = ok(await act(s, deps(), "make list", A.session, { name: "Groceries" }));
+  const toB = await invite(s, A.session, l, "bea@example.com");
+  const toC = await invite(s, A.session, l, "cy@example.com");
+  assert.deepEqual([toB.mail.minted, toB.mail.actorId], [false, B.actor]);    // found, not minted: no link credential
+  const accepted = ok(await act(s, deps(), "accept", B.session, { "invitation token": toB.mail.token }));
+  assert.equal(accepted.tag, "accepted");                                      // accept answers Accept's answer
+  assert.deepEqual(ok(await act(s, deps(), "read my lists", B.session, {})).map((x: any) => x.listId), [l]);
+  ok(await act(s, deps(), "decline", C.session, { "invitation token": toC.mail.token }));
+  assert.deepEqual(ok(await act(s, deps(), "read my lists", C.session, {})), []);
+  assert.equal(refused(await act(s, deps(), "read list", C.session, { "list id": l })), "denied");
+  // a declined invitation is resolved: accepting it after answers Invitation's already-resolved, nothing granted
+  assert.equal(refused(await act(s, deps(), "accept", C.session, { "invitation token": toC.mail.token })), "alreadyResolved");
+  assert.equal(refused(await act(s, deps(), "read list", C.session, { "list id": l })), "denied");
+  // an invitation token no invitation carries answers not-known (Invitation's own), and invite refuses a bad email
+  assert.equal(refused(await act(s, deps(), "accept", C.session, { "invitation token": "no-such-token-at-all-xx" })), "notKnown");
+  assert.equal(refused(await act(s, deps(), "invite", A.session, { "list id": l, email: "not an email" })), "invalidEmail");
+  assert.equal(refused(await act(s, deps(), "invite", A.session, { "list id": l, email: "x@agent.invalid" })), "invalidEmail");
+  // invite of a list no list carries answers not-known after the gate (App check 3, 8): the gate first, so denied
+  assert.equal(refused(await act(s, deps(), "invite", A.session, { "list id": "no-such-list", email: "dee@example.com" })), "denied");
+});
+
+test("Job 2, know who is on what: B claims; B's recall is refused; A recalls; B claims again and A reassigns (App check 2, 22, 23)", async () => {
+  const s = await store(); const A = await signUp(s, "ann@example.com", "Ann");
+  const B = await signUp(s, "bea@example.com", "Bea"); const C = await signUp(s, "cy@example.com", "Cy");
+  const l = ok(await act(s, deps(), "make list", A.session, { name: "Groceries" }));
+  const t = ok(await act(s, deps(), "add task", A.session, { "list id": l, description: "milk" }));
+  ok(await act(s, deps(), "accept", B.session, { "invitation token": (await invite(s, A.session, l, "bea@example.com")).mail.token }));
+  const first = ok(await act(s, deps(), "claim", B.session, { "list id": l, "task id": t }));   // the assignment id
+  let row = ok(await act(s, deps(), "read list", A.session, { "list id": l }))[0];
+  assert.deepEqual([row.assignment.assignmentId, row.assignment.assigneeRef, row.assignment.assigneeShownName], [first, B.actor, "Bea"]);
+  // a second claim is Assignment's already-assigned; recall is the author's alone (App permission 1)
+  assert.equal(refused(await act(s, deps(), "claim", A.session, { "list id": l, "task id": t })), "alreadyAssigned");
+  assert.equal(refused(await act(s, deps(), "recall", B.session, { "list id": l, "task id": t })), "denied");
+  // reassign of a task no one holds answers not-known (App check 23); recall of one answers ok
+  ok(await act(s, deps(), "recall", A.session, { "list id": l, "task id": t }));
+  assert.equal(ok(await act(s, deps(), "read list", A.session, { "list id": l }))[0].assignment, null);
+  assert.equal(refused(await act(s, deps(), "reassign", A.session, { "list id": l, "task id": t, "new assignee": B.actor })), "notKnown");
+  ok(await act(s, deps(), "recall", A.session, { "list id": l, "task id": t }));               // nothing to take back: ok
+  ok(await act(s, deps(), "claim", B.session, { "list id": l, "task id": t }));
+  // a reassign to someone the list is not shared with is refused denied (App check 22, Job 2)
+  assert.equal(refused(await act(s, deps(), "reassign", A.session, { "list id": l, "task id": t, "new assignee": C.actor })), "denied");
+  const second = ok(await act(s, deps(), "reassign", A.session, { "list id": l, "task id": t, "new assignee": A.actor }));
+  row = ok(await act(s, deps(), "read list", B.session, { "list id": l }))[0];
+  assert.deepEqual([row.assignment.assignmentId, row.assignment.assigneeShownName], [second, "Ann"]);
+  // the history keeps every claim, the active one among them, earliest first (App check 24)
+  assert.deepEqual(row.history.map((h: any) => h.assigneeShownName), ["Bea", "Bea", "Ann"]);
+  assert.deepEqual(row.history.map((h: any) => h.status.tag), ["recalled", "transferred", "active"]);
+});
+
+test("Job 3, the first check-off wins and its completer shows; the second is refused", async () => {
+  const s = await store(); const A = await signUp(s, "ann@example.com", "Ann"); const B = await signUp(s, "bea@example.com", "Bea");
+  const l = ok(await act(s, deps(), "make list", A.session, { name: "Groceries" }));
+  const t = ok(await act(s, deps(), "add task", A.session, { "list id": l, description: "milk" }));
+  ok(await act(s, deps(), "accept", B.session, { "invitation token": (await invite(s, A.session, l, "bea@example.com")).mail.token }));
+  ok(await act(s, deps(), "complete", B.session, { "list id": l, "task id": t }));
+  assert.equal(refused(await act(s, deps(), "complete", A.session, { "list id": l, "task id": t })), "notPending");
+  for (const who of [A.session, B.session]) {
+    const row = ok(await act(s, deps(), "read list", who, { "list id": l }))[0];
+    assert.deepEqual([row.state.tag, row.completedBy.value, row.completedByShownName], ["done", B.actor, "Bea"]);
+  }
+  // a pending task carries no completer's shown name (App check 26)
+  const u = ok(await act(s, deps(), "add task", A.session, { "list id": l, description: "eggs" }));
+  assert.equal(ok(await act(s, deps(), "read list", A.session, { "list id": l })).find((x: any) => x.taskId === u).completedByShownName, undefined);
+  // claim of a done task answers not-known (App check 5)
+  assert.equal(refused(await act(s, deps(), "claim", B.session, { "list id": l, "task id": t })), "notKnown");
+});
+
+test("delete list takes out its tasks, its claims, its sequence, its place in every person's order and its pending invitations", async () => {
+  const s = await store(); const A = await signUp(s, "ann@example.com", "Ann"); const B = await signUp(s, "bea@example.com", "Bea");
+  const l = ok(await act(s, deps(), "make list", A.session, { name: "Groceries" }));
+  const t = ok(await act(s, deps(), "add task", A.session, { "list id": l, description: "milk" }));
+  ok(await act(s, deps(), "accept", B.session, { "invitation token": (await invite(s, A.session, l, "bea@example.com")).mail.token }));
+  ok(await act(s, deps(), "claim", B.session, { "list id": l, "task id": t }));
+  const pending = await invite(s, A.session, l, "dee@example.com");
+  ok(await act(s, deps(), "delete list", A.session, { "list id": l }));
+  const snap = await s.snapshot();
+  const rows = async (n: string) => (await s.readSet(snap, ATOMS[n].table, [])).map((r: any) => r.record);
+  assert.equal((await rows("task Ordering")).length, 0);
+  assert.equal((await rows("list Ordering")).filter((r: any) => r.itemId === l).length, 0);
+  assert.deepEqual((await rows("Assignment")).map((r: any) => r.status.tag), ["recalled"]);
+  assert.deepEqual((await rows("Invitation")).map((r: any) => r.status.tag).sort(), ["accepted", "revoked"]);
+  assert.deepEqual(ok(await act(s, deps(), "read my lists", B.session, {})), []);
+  // the minted invitee's link reaches nothing: Accept answers the revoked invitation already resolved
+  assert.equal(refused(await act(s, deps(), "accept and sign up", null,
+    { "actor id": pending.mail.actorId, "invitation token": pending.mail.token, email: "dee@example.com", password: "Dee pass phrase long" })),
+    "alreadyResolved");
+});
+
+test("the person and lists written before this build still read: no list Ordering entry, tasks in task Ordering (Term caller's order of lists)", async () => {
+  const s = await store(); const A = await signUp(s, "ann@example.com", "Ann");
+  // the records Todo's build wrote for make list and add task (its rows: Make List, Grant author, Grant member, Place
+  // Item of the task in the one Ordering, whose table task Ordering keeps), written through the atoms as they did
+  const old: any = await runApp(s, deps(), async (call) => {
+    const v = await call(ATOMS.Session, "validate", [A.session]);
+    const me = v.value.principalRef;
+    const l = await call(ATOMS.List, "makeList", ["Before", me]);
+    await call(ATOMS.Permissions, "grant", [me, `${l}:author`]);
+    await call(ATOMS.Permissions, "grant", [me, `${l}:member`]);
+    const t = await call(ATOMS.Task, "add", [l, "old task", ""]);
+    await call(ATOMS["task Ordering"], "placeItem", [l, t]);
+    return [l, t];
+  }, []);
+  const [before, oldTask] = ok(old);
+  const now = ok(await act(s, deps(), "make list", A.session, { name: "After" }));
+  // the list made before stands after the lists in the caller's order, until an action touches it
+  assert.deepEqual(ok(await act(s, deps(), "read my lists", A.session, {})).map((x: any) => x.name), ["After", "Before"]);
+  assert.deepEqual(ok(await act(s, deps(), "read list", A.session, { "list id": before })).map((x: any) => [x.taskId, x.place]), [[oldTask, 1]]);
+  ok(await act(s, deps(), "rename list", A.session, { "list id": before, name: "Before" }));   // a list touch places it
+  assert.deepEqual(ok(await act(s, deps(), "read my lists", A.session, {})).map((x: any) => x.listId), [now, before]);
+});
+
+test("App answer 34 and App check 43: no session answers invalid not-known; an agent's call of another action is denied", async () => {
+  const s = await store(); const A = await signUp(s, "ann@example.com", "Ann");
+  const out: any = await act(s, deps(), "make list", null, { name: "x" });
+  assert.deepEqual(out.value, { tag: "invalid", value: { tag: "notKnown" } });
+  // an agent, marked by its grant on the scope `is-agent` of itself (Term agent), written through Permissions as make
+  // agent writes it; its session is one Session's Issue answers, as the connector opens one
+  const agent = ok(await runApp(s, deps(), async (call) => {
+    const id = await call(ATOMS["Actor Identity"], "mintActorId", []);
+    await call(ATOMS.Profile, "create", [id, `${id}@agent.invalid`, "Claude"]);
+    await call(ATOMS.Permissions, "grant", [id, `${id}:is-agent`]);
+    return id;
+  }, []));
+  const bot = await signIn(s, agent);
+  assert.equal(refused(await act(s, deps(), "make list", bot, { name: "x" })), "denied");
+  ok(await act(s, deps(), "read my lists", bot, {}));
+});
+
+test("the deployment's declarations hold every rule that bounds them, and a declaration that breaks one is named (app/host.ts)", async () => {
+  const { deploymentFails } = await import("./host.js");
+  const { rt } = await import("../runtime/runtime.js");
+  assert.deepEqual(deploymentFails(rt), []);
+  assert.deepEqual(deploymentFails({ ...rt, lengthBound: 12, maximumLength: 9 }),
+                   ["App permission 7", "App permission 11", "App permission 19", "App permission 20", "App permission 21"]);
 });

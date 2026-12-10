@@ -1,4 +1,5 @@
-// ai-built: the to-do app's 1.0 pages rendered thin (screen.sdd): plain HTML from Hono's own JSX on the backend, every
+// ai-built: the to-do app's pages rendered thin, 1.0's and Shared Todo's sharing on them (screen.sdd): plain HTML from
+// Hono's own JSX on the backend, every
 // page calling the app's actions (../app/app.ts, `act`) and nothing else, each change shown only in the reply that follows
 // its commit. Built to assets/design/design.md and sketch-todo-1.0.md (Scott, 2026-12-03 to 2026-12-04). No React.
 import { Hono } from "hono";
@@ -60,6 +61,10 @@ const SAID: Record<string, string> = {
   passwordTooShort: "At least 15 characters.",
   notEditable: "That task can no longer change.",
   denied: "That list is not yours. Your lists are below.",
+  alreadyAssigned: "Someone is already on that task.",
+  invalidEmail: "Enter an email address, like name@example.com.",
+  alreadyResolved: "This invitation has expired or was already answered.",
+  expired: "This invitation has expired or was already answered.",
   invalidRequest: "That was not done. Try again.",
   stateUnavailable: "That could not be read just now. Try again in a moment.",
   storageFailure: "That was not saved. Try again in a moment.",
@@ -255,6 +260,45 @@ function SetPassword({ kind, link, message, expired, short }: { kind: "signup" |
 }
 type Link = { actorId: string; token: string; email: string };
 
+/** The page the link of an invitation to an email no person holds opens (the invite minted its invitee): it stands
+ *  alone, as the sign-up link's page does; one password field and Join, which is accept and sign up. */
+function Join({ link, message, expired, short }: { link: Link; message?: string; expired?: boolean; short?: boolean }) {
+  return (
+    <AuthCard id="join" title="Join a shared list" line={`Set a password to join, for ${link.email}.`}>
+      <form {...authForm("/join", "join")}>
+        <input type="hidden" name="a" value={link.actorId} />
+        <input type="hidden" name="t" value={link.token} />
+        <input type="hidden" name="e" value={link.email} />
+        <PasswordField id="password" name="password" autocomplete="new-password" autofocus message={short ? SAID.passwordTooShort : undefined} />
+        <button id="join-go" class={`${ui.button} ${ui.primary} w-full`}>Join</button>
+        {expired
+          ? <p id="join-said" role="status" class="text-sm text-destructive">This invitation has expired or was already used. Ask for a new one.</p>
+          : <Said id="join-said" text={message} />}
+      </form>
+    </AuthCard>
+  );
+}
+
+/** The page the link of an invitation to a person who holds an account opens, signed in: Accept and Decline. */
+function Invited({ token, message, declined }: { token: string; message?: string; declined?: boolean }) {
+  const form = (verb: string) => ({ method: "post", action: `/invite/${verb}`, "fx-action": `/invite/${verb}`, "fx-method": "post",
+                                     "fx-target": "#invited", "fx-swap": "outerHTML" });
+  return (
+    <AuthCard id="invited" title="Join a shared list" line={declined ? "You declined. The list stays off your lists." : "You were invited to a shared list."}
+              below={<a class={ui.link} href="/lists">← Your lists</a>}>
+      {declined ? "" : (
+        <p class="flex gap-2">
+          <form {...form("accept")} class="flex-1"><input type="hidden" name="t" value={token} />
+            <button id="invited-accept" class={`${ui.button} ${ui.primary} w-full`} autofocus>Accept</button></form>
+          <form {...form("decline")} class="flex-1"><input type="hidden" name="t" value={token} />
+            <button id="invited-decline" class={`${ui.button} ${ui.outline} w-full`}>Decline</button></form>
+        </p>
+      )}
+      <Said id="invited-said" text={message} />
+    </AuthCard>
+  );
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // Signed in: the main page, every list on it, each one collapsible (sketch-todo-1.0.md, the main page)
 
@@ -263,20 +307,29 @@ type Link = { actorId: string; token: string; email: string };
  *  that takes focus, and a refusal's words on the list that met it. The request says it (the page's own request for a
  *  piece, or the page's address, which draws the page the same, Contact Layer Operation 87); the server keeps nothing
  *  between requests, and no clock. */
-type Shown = { rename?: string; edit?: string; confirm?: string; removed?: string; focus?: string; said?: string; on?: string };
+type Shown = { rename?: string; edit?: string; confirm?: string; removed?: string; focus?: string; said?: string; on?: string;
+               invite?: string; invited?: string };
 const shown = (c: Context): Shown => {
   const q = (k: string) => c.req.query(k) || undefined;
-  return { rename: q("rename"), edit: q("edit"), confirm: q("confirm"), removed: q("removed"), focus: q("focus"), said: q("said"), on: q("on") };
+  return { rename: q("rename"), edit: q("edit"), confirm: q("confirm"), removed: q("removed"), focus: q("focus"), said: q("said"), on: q("on"),
+           invite: q("invite"), invited: q("invited") };
 };
 /** The fragment a page loaded whole at a piece's address opens at: none where the page marks a control autofocus, since
  *  a browser skips autofocus on a page whose address names a fragment (HTML, the autofocus candidates' flush). */
-const at = (s: Shown, hash: string) => (s.focus || s.removed || s.rename || s.edit || s.confirm ? "" : hash);
+const at = (s: Shown, hash: string) => (s.focus || s.removed || s.rename || s.edit || s.confirm || s.invite ? "" : hash);
 const query = (s: Shown) => {
   const p = new URLSearchParams(Object.entries(s).filter(([, v]) => v) as [string, string][]).toString();
   return p ? `?${p}` : "";
 };
 
-type ListMeta = { listId: string; name: string; pendingTaskCount: number };
+type ListMeta = { listId: string; name: string; pendingTaskCount: number; author?: string; authorShownName?: string };
+
+/** Whether the caller is the list's author. No action answers the caller's own standing, so the page asks rename list
+ *  with a name that is no string: the gate answers `denied` for anyone but the author, ahead of the `invalid-request`
+ *  the author gets for the name (Term refusal order, App answer 32), and neither writes (screen.sdd). */
+async function isAuthor(s: Screen, session: string, listId: string) {
+  return refusalOf(await act(s.store, s.deps(), "rename list", session, { "list id": listId, name: 0 as unknown as string })) === "invalidRequest";
+}
 
 /** The lists piece: every list read my lists answers, in its order, each list's card from its own handler. */
 async function listsPiece(s: Screen, session: string, show: Shown) {
@@ -300,10 +353,13 @@ async function listsPiece(s: Screen, session: string, show: Shown) {
 /** One list's card, an island of its own (`list-<list id>`): read list's tasks under the list's name, its open count
  *  and progress ring, its menu and its add field. */
 async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, inert = false) {
+  const own = await isAuthor(s, session, l.listId);
   const out = await act(s.store, s.deps(), "read list", session, { "list id": l.listId });
   const tasks: any[] = answerOf(out) ?? [];
   const mine = show.on === l.listId;
-  const message = out.tag === "right" ? (mine ? said(show.said) : undefined) : said(refusalOf(out));
+  const message = out.tag === "right" ? (mine ? (show.invited ? `Invitation sent to ${show.invited}.` : said(show.said)) : undefined)
+    : said(refusalOf(out));
+  const good = mine && !!show.invited && out.tag === "right";
   const id = `list-${l.listId}`;
   // the task a delete just removed: the one the reply names that read list no longer shows (read list answers no
   // removed task); Restore answers what it is (App check 17), so a stale name's Undo says so
@@ -314,7 +370,7 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
     <ol id={`tasks-${l.listId}`} class="grid gap-1 px-2">
       {tasks.map((t) => show.edit === t.taskId
         ? <EditRow t={t} listId={l.listId} />
-        : <TaskRow t={t} listId={l.listId} focus={show.focus === `check-${t.taskId}`} />)}
+        : <TaskRow t={t} listId={l.listId} focus={show.focus === `check-${t.taskId}`} own={own} />)}
     </ol>
   );
   return (
@@ -343,16 +399,20 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
                   aria-label={`${l.pendingTaskCount} open`} title={`${l.pendingTaskCount} open`}>{l.pendingTaskCount}</span>
             {Icon.chevron()}
           </summary>
-          <Said id={`said-${l.listId}`} text={message} />
+          {own ? "" : <p id={`by-${l.listId}`} class="-mt-2 pb-2 pl-12 text-sm text-muted-foreground">Shared by {l.authorShownName}</p>}
+          <Said id={`said-${l.listId}`} text={message} good={good} />
+          {own && show.invite === l.listId ? <InviteForm l={l} /> : ""}
           {rows}
-          <form id={`add-form-${l.listId}`} class="px-4 pt-2 pb-4" method="post" action={`/lists/${l.listId}/tasks`}
-                fx-action={`/lists/${l.listId}/tasks`} fx-method="post" fx-target={`#${id}`} fx-swap="outerHTML">
-            <input id={`add-${l.listId}`} name="description" class={ui.input} placeholder="Add a task…" autocomplete="off"
-                   aria-label={`Add a task to ${l.name}`} autofocus={show.focus === `add-${l.listId}`} />
-          </form>
+          {own ? (
+            <form id={`add-form-${l.listId}`} class="px-4 pt-2 pb-4" method="post" action={`/lists/${l.listId}/tasks`}
+                  fx-action={`/lists/${l.listId}/tasks`} fx-method="post" fx-target={`#${id}`} fx-swap="outerHTML">
+              <input id={`add-${l.listId}`} name="description" class={ui.input} placeholder="Add a task…" autocomplete="off"
+                     aria-label={`Add a task to ${l.name}`} autofocus={show.focus === `add-${l.listId}`} />
+            </form>
+          ) : <p class="pb-2" />}
         </details>
       )}
-      {renaming ? "" : (
+      {renaming || !own ? "" : (
         <div why="the list's menu and its add jump sit over the summary's row, outside the summary, so a tap on them never opens or closes the list"
              class="absolute right-2 top-1.5 flex items-center">
           <details id={`menu-${l.listId}`} class="relative">
@@ -360,6 +420,8 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
             <menu class={ui.menu}>
               <li><a id={`rename-${l.listId}-go`} class={ui.menuItem} href={`/lists?rename=${l.listId}`}
                      fx-action={`/lists/${l.listId}/card?rename=${l.listId}`} fx-method="get" fx-target={`#${id}`} fx-swap="morph">Rename</a></li>
+              <li><a id={`invite-${l.listId}-go`} class={ui.menuItem} href={`/lists?invite=${l.listId}`}
+                     fx-action={`/lists/${l.listId}/card?invite=${l.listId}`} fx-method="get" fx-target={`#${id}`} fx-swap="morph">Invite</a></li>
               <li><a id={`delete-${l.listId}`} class={`${ui.menuItem} text-destructive`} href={`/lists?confirm=${l.listId}`}
                      fx-action={`/lists/piece?confirm=${l.listId}`} fx-method="get" fx-target="#lists" fx-swap="morph">Delete</a></li>
             </menu>
@@ -369,6 +431,24 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
       )}
       {removed ? <Removed t={removed} listId={l.listId} /> : ""}
     </section>
+  );
+}
+
+/** Invite, from the author's ⋯ menu: one email field in the list's card and Send invite (invite); the reply says what
+ *  was done beside it. The link goes to the mail transport once the invite commits, never into the page. */
+function InviteForm({ l }: { l: ListMeta }) {
+  const card = `#list-${l.listId}`;
+  return (
+    <form id={`invite-${l.listId}`} method="post" action={`/lists/${l.listId}/invite`} class="flex items-end gap-2 px-4 pb-2"
+          fx-action={`/lists/${l.listId}/invite`} fx-method="post" fx-target={card} fx-swap="morph">
+      <p class="grid flex-1 gap-2">
+        <label class={ui.label} for={`invite-email-${l.listId}`}>Invite by email</label>
+        <input id={`invite-email-${l.listId}`} name="email" type="email" class={ui.input} autocomplete="off" autofocus placeholder="name@example.com" />
+      </p>
+      <button id={`invite-send-${l.listId}`} class={`${ui.button} ${ui.primary}`}>Send invite</button>
+      <a id={`invite-cancel-${l.listId}`} class={`${ui.button} ${ui.ghost}`} href={`/lists#list-${l.listId}`}
+         fx-action={`/lists/${l.listId}/card`} fx-method="get" fx-target={card} fx-swap="morph">Cancel</a>
+    </form>
   );
 }
 
@@ -388,10 +468,23 @@ function Ring({ done, total }: { done: number; total: number }) {
 /** A task's row (its id, and its checkbox's and X's, built from its task id: the island rule): a checkbox, the task's
  *  words and its note, an X. The words are the way to edit the task (sketch-todo-1.0.md: "clicking the text edits it and
  *  its note"): a redraw of the card, and a plain link to the page's address of it. */
-function TaskRow({ t, listId, focus }: { t: any; listId: string; focus: boolean }) {
+function TaskRow({ t, listId, focus, own = true }: { t: any; listId: string; focus: boolean; own?: boolean }) {
   const done = t.state.tag === "done";
   const verb = done ? "reopen" : "complete";
   const card = `#list-${listId}`;
+  // who holds it (App check 24, 25) and who checked it off (App check 26), under its words
+  const who = done ? (t.completedByShownName ? `Done by ${t.completedByShownName}` : "")
+    : t.assignment ? `${t.assignment.assigneeShownName} is on it` : "";
+  // claim for anyone on the list, where no one holds it; recall for the author, where someone does (no reassign:
+  // it waits for the row of who is on the list)
+  const hold = done ? undefined : !t.assignment ? "claim" : own ? "recall" : undefined;
+  const words = (
+    <>
+      <span class={done ? "line-through text-muted-foreground" : ""}>{t.description}</span>
+      {t.note?.tag === "given" ? <span id={`note-${t.taskId}`} class="block text-sm text-muted-foreground">{t.note.value}</span> : ""}
+      {who ? <span id={`who-${t.taskId}`} class="block text-xs text-muted-foreground">{who}</span> : ""}
+    </>
+  );
   return (
     <li id={`task-${t.taskId}`} class="group/row flex items-center gap-1 rounded-md text-sm" data-task={t.taskId}>
       <form method="post" action={`/tasks/${t.taskId}/${verb}?list=${listId}`}
@@ -401,16 +494,26 @@ function TaskRow({ t, listId, focus }: { t: any; listId: string; focus: boolean 
           <span data-state={done ? "checked" : "unchecked"} class={ui.checkbox} aria-hidden="true">{done ? Icon.check() : ""}</span>
         </button>
       </form>
-      <a id={`words-${t.taskId}`} href={`/lists?edit=${t.taskId}`} aria-label={`Edit: ${t.description}`}
-         fx-action={`/lists/${listId}/card?edit=${t.taskId}`} fx-method="get" fx-target={card} fx-swap="morph"
-         class="min-w-0 flex-1 break-words rounded-sm py-2 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 cursor-text">
-        <span class={done ? "line-through text-muted-foreground" : ""}>{t.description}</span>
-        {t.note?.tag === "given" ? <span id={`note-${t.taskId}`} class="block text-sm text-muted-foreground">{t.note.value}</span> : ""}
-      </a>
-      <form method="post" action={`/tasks/${t.taskId}/delete?list=${listId}`}
-            fx-action={`/tasks/${t.taskId}/delete?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
-        <button id={`delete-${t.taskId}`} class={`${ui.button} ${ui.ghostIcon} ${ui.hoverShown}`} aria-label={`Delete: ${t.description}`}>{Icon.x()}</button>
-      </form>
+      {own ? (
+        <a id={`words-${t.taskId}`} href={`/lists?edit=${t.taskId}`} aria-label={`Edit: ${t.description}`}
+           fx-action={`/lists/${listId}/card?edit=${t.taskId}`} fx-method="get" fx-target={card} fx-swap="morph"
+           class="min-w-0 flex-1 break-words rounded-sm py-2 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 cursor-text">
+          {words}
+        </a>
+      ) : <span id={`words-${t.taskId}`} class="min-w-0 flex-1 break-words py-2">{words}</span>}
+      {hold ? (
+        <form method="post" action={`/tasks/${t.taskId}/${hold}?list=${listId}`}
+              fx-action={`/tasks/${t.taskId}/${hold}?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
+          <button id={`${hold}-${t.taskId}`} class={`${ui.button} ${ui.ghost} h-8 text-xs`} aria-label={`${hold === "claim" ? "Claim" : "Recall"}: ${t.description}`}>
+            {hold === "claim" ? "Claim" : "Recall"}</button>
+        </form>
+      ) : ""}
+      {own ? (
+        <form method="post" action={`/tasks/${t.taskId}/delete?list=${listId}`}
+              fx-action={`/tasks/${t.taskId}/delete?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
+          <button id={`delete-${t.taskId}`} class={`${ui.button} ${ui.ghostIcon} ${ui.hoverShown}`} aria-label={`Delete: ${t.description}`}>{Icon.x()}</button>
+        </form>
+      ) : ""}
     </li>
   );
 }
@@ -522,6 +625,7 @@ export function screen(s: Screen) {
    *  86): FX-Location for the page's own request, which the guard follows; a redirect for a plain post (sign out). */
   const go = (c: Context, to: string) => (fx(c) ? c.body(null, 204, { "FX-Location": to }) : c.redirect(to, 303));
   const sessionOf = (c: Context) => getCookie(c, COOKIE) ?? null;
+  // the session token of the Issue the action answers, handed to its caller in the session's cookie (App answer 24)
   const signIn = (c: Context, issued: any) =>
     setCookie(c, COOKIE, issued.value.sessionTokenDigest, { httpOnly: true, sameSite: "Lax", path: "/", secure: !!s.secure });
   const signedOut = (c: Context, next = "/lists") => {
@@ -712,6 +816,60 @@ export function screen(s: Screen) {
   change("/tasks/:taskId/restore", "restore task", task, (c) => c.req.query("list") ?? "", (c) => ({ focus: `check-${c.req.param("taskId")}` }));
   change("/tasks/:taskId/edit", "edit task", (c, f) => ({ ...task(c), "new description": str(f, "description"), "new note": str(f, "note") }),
          (c) => c.req.query("list") ?? "", (c) => ({ focus: `check-${c.req.param("taskId")}` }));
+  change("/tasks/:taskId/claim", "claim", task, (c) => c.req.query("list") ?? "");
+  change("/tasks/:taskId/recall", "recall", task, (c) => c.req.query("list") ?? "");
+
+  // invite, from the author's menu: the card read again, saying what was done; the link goes to the mail transport
+  // once the invite commits (App answer 19), never into the page
+  app.post("/lists/:listId/invite", async (c) => {
+    const session = sessionOf(c);
+    if (!session) return signedOut(c);
+    const listId = c.req.param("listId");
+    const email = str(await formOf(c), "email").trim();
+    let mail: Mail | undefined;
+    const out = await act(s.store, s.deps(), "invite", session, { "list id": listId, email }, (m) => { mail = m; });
+    const tag = refusalOf(out);
+    if (tag === "invalid") return signedOut(c);
+    if (out.tag === "right" && mail) s.mail?.(mail, linkOf(c, mail));
+    return cardPiece(c, session, listId, tag ? { invite: listId, said: tag, on: listId } : { invited: mail?.email ?? email, on: listId });
+  });
+
+  // ---- the links of an invitation (Shared Todo's invite row): to an email no person holds, accept and sign up; to a
+  // person who holds an account, accept or decline, signed in
+  app.get("/join", (c) => {
+    const link = { actorId: c.req.query("a") ?? "", token: c.req.query("t") ?? "", email: c.req.query("e") ?? "" };
+    return html(c, <AuthPage title="Join a shared list · Todo"><Join link={link} /></AuthPage>);
+  });
+  app.post("/join", async (c) => {
+    const f = await formOf(c);
+    const link = { actorId: str(f, "a"), token: str(f, "t"), email: str(f, "e") };
+    const password = str(f, "password");
+    if (!password) return piece(c, <Join link={link} message="Enter a password." />);
+    const out = await act(s.store, s.deps(), "accept and sign up", null,
+      { "actor id": link.actorId, "invitation token": link.token, email: link.email, password });
+    if (out.tag === "right") { signIn(c, answerOf(out)); return go(c, "/lists"); }
+    const tag = refusalOf(out);
+    return piece(c, tag === "passwordTooShort" ? <Join link={link} short />
+      : tag === "failedVerification" || tag === "notKnown" || tag === "expired" || tag === "alreadyResolved"
+      ? <Join link={link} expired /> : <Join link={link} message={said(tag)} />);
+  });
+  app.get("/invite", (c) => {
+    const token = c.req.query("t") ?? "";
+    if (!sessionOf(c)) return signedOut(c, `/invite?${new URLSearchParams({ t: token })}`);
+    return html(c, <AuthPage title="Join a shared list · Todo"><Invited token={token} /></AuthPage>);
+  });
+  for (const verb of ["accept", "decline"] as const) {
+    app.post(`/invite/${verb}`, async (c) => {
+      const session = sessionOf(c);
+      const token = str(await formOf(c), "t");
+      if (!session) return signedOut(c, `/invite?${new URLSearchParams({ t: token })}`);
+      const out = await act(s.store, s.deps(), verb, session, { "invitation token": token });
+      const tag = refusalOf(out);
+      if (tag === "invalid") return signedOut(c, `/invite?${new URLSearchParams({ t: token })}`);
+      if (!tag && verb === "accept") return go(c, "/lists");
+      return piece(c, tag ? <Invited token={token} message={said(tag)} /> : <Invited token={token} declined />);
+    });
+  }
 
   // an address the app does not know answers a page in the app's look, with a way back to the lists
   app.notFound((c) => html(c, <NotFound />, 404));
@@ -722,6 +880,10 @@ export function screen(s: Screen) {
  *  origin. */
 export const linkOf = (c: Context, m: Mail) => {
   const origin = new URL(c.req.url).origin;
+  // an invitation's link: accept and sign up where the invite minted the invitee, accept or decline where not
+  if (m.kind === "list invitation")
+    return m.minted ? `${origin}/join?${new URLSearchParams({ a: m.actorId, t: m.token, e: m.email })}`
+      : `${origin}/invite?${new URLSearchParams({ t: m.token })}`;
   const kind = m.kind === "sign-up link" ? "signup" : "reset";
   return `${origin}/${kind}/finish?${new URLSearchParams({ a: m.actorId, t: m.token, e: m.email })}`;
 };

@@ -7,7 +7,7 @@ Spec: Mail transport (adapter)
 Platform: nodemailer 10.6.1, SMTP
 
 Purpose:
-  Send the email an action hands the host once it commits (App answer 19): a sign-up link or a reset link, to the normalized email it is for, by SMTP; with no SMTP set, print the link, as the local deployment does.
+  Send the email an action hands the host once it commits (App answer 19): a sign-up link, a reset link or an invitation's link, to the normalized email it is for, by SMTP; with no SMTP set, print the link, as the local deployment does.
 
 Owns:
   ./mail.ts
@@ -26,7 +26,7 @@ Exposes:
 Must:
   Never throw: answer `sent`, `skipped`, or `failed` with the transport's error.
   Answer `skipped` and print the link where `SMTP_HOST` is unset, or where `SMTP_USER` is set and `SMTP_PASS` is not.
-  Send plain text and nothing else: the subject "Set your password" for a sign-up link and "Choose a new password" for a reset link, the titles of the pages the link opens, and the link alone as the body.
+  Send plain text and nothing else: the subject "Set your password" for a sign-up link, "Choose a new password" for a reset link and "Join a shared list" for an invitation's link, the titles of the pages the link opens, and the link alone as the body.
   Give up on a server that does not connect or greet within 5 seconds.
 
 Must not:

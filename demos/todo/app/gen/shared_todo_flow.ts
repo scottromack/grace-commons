@@ -1,4 +1,4 @@
-// Generated from library/apps/todo/index.md by tools/grace/lower_app.py; never edited.
+// Generated from library/apps/shared-todo/index.md by tools/grace/lower_app.py; never edited.
 // The flows of the app's actions whose rows call only built atoms; each run through store/runner.ts's runApp by app.ts.
 export const flows = {
  "make list": {
@@ -23,6 +23,11 @@ export const flows = {
    {
     "atom": "Permissions",
     "action": "Grant"
+   },
+   {
+    "atom": "list Ordering",
+    "action": "Place Item",
+    "of": "Ordering"
    }
   ],
   "answer": 0
@@ -53,6 +58,11 @@ export const flows = {
    {
     "atom": "List",
     "action": "Rename List"
+   },
+   {
+    "atom": "list Ordering",
+    "action": "Place Item",
+    "of": "Ordering"
    }
   ],
   "answer": 0
@@ -147,8 +157,14 @@ export const flows = {
     "action": "Add"
    },
    {
-    "atom": "Ordering",
-    "action": "Place Item"
+    "atom": "task Ordering",
+    "action": "Place Item",
+    "of": "Ordering"
+   },
+   {
+    "atom": "list Ordering",
+    "action": "Place Item",
+    "of": "Ordering"
    }
   ],
   "answer": 0
@@ -226,6 +242,11 @@ export const flows = {
    {
     "atom": "Task",
     "action": "Edit"
+   },
+   {
+    "atom": "list Ordering",
+    "action": "Place Item",
+    "of": "Ordering"
    }
   ],
   "answer": 0
@@ -307,8 +328,14 @@ export const flows = {
   ],
   "calls": [
    {
-    "atom": "Ordering",
-    "action": "Move Item"
+    "atom": "task Ordering",
+    "action": "Move Item",
+    "of": "Ordering"
+   },
+   {
+    "atom": "list Ordering",
+    "action": "Place Item",
+    "of": "Ordering"
    }
   ],
   "answer": 0
@@ -378,6 +405,11 @@ export const flows = {
    {
     "atom": "Task",
     "action": "Delete"
+   },
+   {
+    "atom": "list Ordering",
+    "action": "Place Item",
+    "of": "Ordering"
    }
   ],
   "answer": 0
@@ -443,9 +475,278 @@ export const flows = {
    {
     "atom": "Task",
     "action": "Restore"
+   },
+   {
+    "atom": "list Ordering",
+    "action": "Place Item",
+    "of": "Ordering"
    }
   ],
   "answer": 0
+ },
+ "claim": {
+  "session": true,
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   },
+   {
+    "name": "task id",
+    "optional": false
+   }
+  ],
+  "gate": {
+   "rule": "App permission 2",
+   "standing": "member",
+   "on": "list id",
+   "asks": [
+    "Permissions",
+    "Permitted"
+   ]
+  },
+  "checks": [
+   {
+    "rule": "App check 1",
+    "form": "confirm",
+    "call": {
+     "atom": "Task",
+     "action": "Read"
+    },
+    "answers": {
+     "record carrying": "task id",
+     "value": "the call's",
+     "of": "task"
+    }
+   },
+   {
+    "rule": "App check 7",
+    "form": "refuse where",
+    "where": {
+     "call": {
+      "atom": "Task",
+      "action": "Read"
+     },
+     "inputs": {
+      "list id": {
+       "from": "the call"
+      },
+      "window": {
+       "term": "one week",
+       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone); a done task lies inside it where its completion instant does not precede now by more than that, the instant exactly one week back included (Task's Read; Execution Contract Query 2)."
+      }
+     },
+     "answers not": {
+      "record carrying": "task id",
+      "value": "the call's",
+      "of": "task"
+     }
+    },
+    "refusal": "not-known"
+   },
+   {
+    "rule": "App check 5",
+    "form": "refuse where",
+    "where": {
+     "read of": "App check 1",
+     "record": "task",
+     "state": "done"
+    },
+    "refusal": "not-known"
+   }
+  ],
+  "calls": [
+   {
+    "atom": "Assignment",
+    "action": "Assign"
+   },
+   {
+    "atom": "list Ordering",
+    "action": "Place Item",
+    "of": "Ordering"
+   }
+  ],
+  "answer": 0
+ },
+ "recall": {
+  "session": true,
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   },
+   {
+    "name": "task id",
+    "optional": false
+   }
+  ],
+  "gate": {
+   "rule": "App permission 1",
+   "standing": "author",
+   "on": "list id",
+   "asks": [
+    "Permissions",
+    "Permitted"
+   ]
+  },
+  "checks": [
+   {
+    "rule": "App check 1",
+    "form": "confirm",
+    "call": {
+     "atom": "Task",
+     "action": "Read"
+    },
+    "answers": {
+     "record carrying": "task id",
+     "value": "the call's",
+     "of": "task"
+    }
+   },
+   {
+    "rule": "App check 7",
+    "form": "refuse where",
+    "where": {
+     "call": {
+      "atom": "Task",
+      "action": "Read"
+     },
+     "inputs": {
+      "list id": {
+       "from": "the call"
+      },
+      "window": {
+       "term": "one week",
+       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone); a done task lies inside it where its completion instant does not precede now by more than that, the instant exactly one week back included (Task's Read; Execution Contract Query 2)."
+      }
+     },
+     "answers not": {
+      "record carrying": "task id",
+      "value": "the call's",
+      "of": "task"
+     }
+    },
+    "refusal": "not-known"
+   },
+   {
+    "rule": "App check 5",
+    "form": "refuse where",
+    "where": {
+     "read of": "App check 1",
+     "record": "task",
+     "state": "done"
+    },
+    "refusal": "not-known"
+   }
+  ],
+  "calls": [
+   {
+    "atom": "Assignment",
+    "action": "Recall For Task"
+   },
+   {
+    "atom": "list Ordering",
+    "action": "Place Item",
+    "of": "Ordering"
+   }
+  ],
+  "answer": 0
+ },
+ "reassign": {
+  "session": true,
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   },
+   {
+    "name": "task id",
+    "optional": false
+   },
+   {
+    "name": "new assignee",
+    "optional": false
+   }
+  ],
+  "gate": {
+   "rule": "App permission 1",
+   "standing": "author",
+   "on": "list id",
+   "asks": [
+    "Permissions",
+    "Permitted"
+   ]
+  },
+  "checks": [
+   {
+    "rule": "App check 1",
+    "form": "confirm",
+    "call": {
+     "atom": "Task",
+     "action": "Read"
+    },
+    "answers": {
+     "record carrying": "task id",
+     "value": "the call's",
+     "of": "task"
+    }
+   },
+   {
+    "rule": "App check 7",
+    "form": "refuse where",
+    "where": {
+     "call": {
+      "atom": "Task",
+      "action": "Read"
+     },
+     "inputs": {
+      "list id": {
+       "from": "the call"
+      },
+      "window": {
+       "term": "one week",
+       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone); a done task lies inside it where its completion instant does not precede now by more than that, the instant exactly one week back included (Task's Read; Execution Contract Query 2)."
+      }
+     },
+     "answers not": {
+      "record carrying": "task id",
+      "value": "the call's",
+      "of": "task"
+     }
+    },
+    "refusal": "not-known"
+   },
+   {
+    "rule": "App check 5",
+    "form": "refuse where",
+    "where": {
+     "read of": "App check 1",
+     "record": "task",
+     "state": "done"
+    },
+    "refusal": "not-known"
+   }
+  ],
+  "calls": [
+   {
+    "atom": "Permissions",
+    "action": "Permitted"
+   },
+   {
+    "atom": "Assignment",
+    "action": "Active For"
+   },
+   {
+    "atom": "Assignment",
+    "action": "Reassign"
+   },
+   {
+    "atom": "list Ordering",
+    "action": "Place Item",
+    "of": "Ordering"
+   }
+  ],
+  "answer": 2
  },
  "complete": {
   "session": true,
@@ -512,6 +813,11 @@ export const flows = {
    {
     "atom": "Task",
     "action": "Complete"
+   },
+   {
+    "atom": "list Ordering",
+    "action": "Place Item",
+    "of": "Ordering"
    }
   ],
   "answer": 0
@@ -581,6 +887,148 @@ export const flows = {
    {
     "atom": "Task",
     "action": "Reopen"
+   },
+   {
+    "atom": "list Ordering",
+    "action": "Place Item",
+    "of": "Ordering"
+   }
+  ],
+  "answer": 0
+ },
+ "invite": {
+  "session": true,
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   },
+   {
+    "name": "email",
+    "optional": false
+   }
+  ],
+  "gate": {
+   "rule": "App permission 1",
+   "standing": "author",
+   "on": "list id",
+   "asks": [
+    "Permissions",
+    "Permitted"
+   ]
+  },
+  "checks": [
+   {
+    "rule": "App check 3",
+    "form": "confirm",
+    "call": {
+     "atom": "List",
+     "action": "Read List"
+    },
+    "answers": {
+     "arm": "found",
+     "record": "list"
+    }
+   },
+   {
+    "rule": "App check 8",
+    "form": "refuse where",
+    "where": {
+     "call": {
+      "atom": "List",
+      "action": "Read List"
+     },
+     "inputs": {
+      "list id": {
+       "from": "the call"
+      }
+     },
+     "answers": {
+      "arm": "none"
+     }
+    },
+    "refusal": "not-known"
+   }
+  ],
+  "calls": [
+   {
+    "atom": "Profile",
+    "action": "Find By Email"
+   },
+   {
+    "atom": "Actor Identity",
+    "action": "Mint Actor Id",
+    "when": {
+     "call": 0,
+     "answers": "none"
+    }
+   },
+   {
+    "atom": "Invitation",
+    "action": "Initiate"
+   },
+   {
+    "atom": "Credential",
+    "action": "Register",
+    "when": {
+     "call": 0,
+     "answers": "none"
+    }
+   },
+   {
+    "atom": "Notification",
+    "action": "Create"
+   },
+   {
+    "atom": "list Ordering",
+    "action": "Place Item",
+    "of": "Ordering"
+   }
+  ],
+  "answer": null,
+  "success": "ok"
+ },
+ "accept": {
+  "session": true,
+  "inputs": [
+   {
+    "name": "invitation token",
+    "optional": false
+   }
+  ],
+  "gate": null,
+  "checks": [],
+  "calls": [
+   {
+    "atom": "Invitation",
+    "action": "Accept"
+   },
+   {
+    "atom": "Permissions",
+    "action": "Grant"
+   },
+   {
+    "atom": "list Ordering",
+    "action": "Place Item",
+    "of": "Ordering"
+   }
+  ],
+  "answer": 0
+ },
+ "decline": {
+  "session": true,
+  "inputs": [
+   {
+    "name": "invitation token",
+    "optional": false
+   }
+  ],
+  "gate": null,
+  "checks": [],
+  "calls": [
+   {
+    "atom": "Invitation",
+    "action": "Decline"
    }
   ],
   "answer": 0
@@ -729,6 +1177,77 @@ export const flows = {
   ],
   "answer": 6
  },
+ "accept and sign up": {
+  "session": false,
+  "inputs": [
+   {
+    "name": "actor id",
+    "optional": false
+   },
+   {
+    "name": "invitation token",
+    "optional": false
+   },
+   {
+    "name": "email",
+    "optional": false
+   },
+   {
+    "name": "password",
+    "optional": false
+   },
+   {
+    "name": "user name",
+    "optional": true
+   }
+  ],
+  "gate": null,
+  "checks": [],
+  "calls": [
+   {
+    "atom": "Credential",
+    "action": "Verify"
+   },
+   {
+    "atom": "Session",
+    "action": "Issue"
+   },
+   {
+    "atom": "Credential",
+    "action": "Revoke"
+   },
+   {
+    "atom": "Profile",
+    "action": "Create"
+   },
+   {
+    "atom": "Credential",
+    "action": "Register"
+   },
+   {
+    "atom": "Invitation",
+    "action": "Accept"
+   },
+   {
+    "atom": "Permissions",
+    "action": "Grant"
+   },
+   {
+    "atom": "list Ordering",
+    "action": "Place Item",
+    "of": "Ordering"
+   },
+   {
+    "atom": "Credential",
+    "action": "Verify"
+   },
+   {
+    "atom": "Session",
+    "action": "Issue"
+   }
+  ],
+  "answer": 9
+ },
  "request reset": {
   "session": false,
   "inputs": [
@@ -842,6 +1361,11 @@ export const flows = {
     "action": "Read"
    },
    {
+    "atom": "list Ordering",
+    "action": "Read Order",
+    "of": "Ordering"
+   },
+   {
     "atom": "List",
     "action": "Read List"
    },
@@ -851,6 +1375,18 @@ export const flows = {
    },
    {
     "atom": "Task",
+    "action": "Read"
+   },
+   {
+    "atom": "Task",
+    "action": "Read"
+   },
+   {
+    "atom": "Profile",
+    "action": "Read Profile"
+   },
+   {
+    "atom": "Credential",
     "action": "Read"
    }
   ],
@@ -905,9 +1441,7 @@ export const flows = {
    },
    "order": {
     "rule": "App check 11",
-    "field": "list id",
-    "projection": "list_id",
-    "direction": "ascending"
+    "term": "caller's order of lists"
    },
    "carries": {
     "rule": "App check 12, App check 19",
@@ -1064,11 +1598,24 @@ export const flows = {
     "action": "Read List"
    },
    {
-    "atom": "Ordering",
-    "action": "Read Order"
+    "atom": "task Ordering",
+    "action": "Read Order",
+    "of": "Ordering"
    },
    {
     "atom": "Task",
+    "action": "Read"
+   },
+   {
+    "atom": "Assignment",
+    "action": "Active For"
+   },
+   {
+    "atom": "Profile",
+    "action": "Read Profile"
+   },
+   {
+    "atom": "Permissions",
     "action": "Read"
    },
    {
@@ -1105,12 +1652,13 @@ export const flows = {
       "projection": "task_id",
       "in answer of": {
        "call": {
-        "atom": "Ordering",
+        "atom": "task Ordering",
         "action": "Read Order"
        },
        "inputs": {
-        "list id": {
-         "from": "the call"
+        "sequence key": {
+         "from": "the call",
+         "value": "list id"
         }
        }
       }
@@ -1125,12 +1673,13 @@ export const flows = {
     "rule": "App check 15",
     "answer of": {
      "call": {
-      "atom": "Ordering",
+      "atom": "task Ordering",
       "action": "Read Order"
      },
      "inputs": {
-      "list id": {
-       "from": "the call"
+      "sequence key": {
+       "from": "the call",
+       "value": "list id"
       }
      }
     },
@@ -1144,28 +1693,18 @@ export const flows = {
       "field of the call": "place",
       "in": {
        "call": {
-        "atom": "Ordering",
+        "atom": "task Ordering",
         "action": "Read Order"
        },
        "inputs": {
-        "list id": {
-         "from": "the call"
+        "sequence key": {
+         "from": "the call",
+         "value": "list id"
         }
        }
       },
       "by": "task id",
       "projection": "task_id"
-     },
-     {
-      "term": "shown name",
-      "of field": "completer",
-      "projection": "completed_by",
-      "calls": [
-       {
-        "atom": "Profile",
-        "action": "Read Profile"
-       }
-      ]
      }
     ]
    }
@@ -1173,4 +1712,4 @@ export const flows = {
  }
 } as const;
 /** Actions left out, each with the atoms it waits for. */
-export const waiting = {} as const;
+export const waiting = {"move to list": ["another module"], "set due date": ["another module"], "clear due date": ["another module"], "mark important": ["another module"], "unmark important": ["another module"], "sign in with a provider": ["another module"], "set user name": ["another module"], "change password": ["another module"], "delete account": ["another module"], "read today": ["another module"], "read completed": ["another module"], "make agent": ["another module"], "issue agent key": ["another module"], "revoke agent key": ["another module"], "add agent": ["another module"], "remove agent": ["another module"]} as const;

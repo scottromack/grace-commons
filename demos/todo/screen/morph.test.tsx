@@ -220,7 +220,10 @@ test("(f) where the device hovers the X shows on its row's hover or focus; where
     await b.mouse(0, 0);
     await focusOn(`check-${t.milk}`);                     // focus in the row shows its X
     await b.until(`${opacity(t.milk)} === '1' && ${opacity(t.bread)} === '0'`);
+    // the row's order: the checkbox, the words, Claim (a pending task no one holds, Shared Todo's sharing), the X
     await b.key("Tab"); await b.key("Tab");
+    assert.equal(await focused(), `claim-${t.milk}`, "Claim follows the words in the row's order");
+    await b.key("Tab");
     assert.equal(await focused(), `delete-${t.milk}`, "a hidden X still takes focus in the row's order");
     await b.eval(`document.activeElement.blur()`);
     await b.hover(false);                                 // a touch screen

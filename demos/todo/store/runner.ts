@@ -247,9 +247,13 @@ export async function runApp(store: Store, deps: Deps, flow: AppFlow, args: unkn
             const t = Object.values(atom.tables ?? {}).find((x) => x.read.records === n);
             return [n, t ? overlay(t, rs as Rec[], writes) : rs];
           }));
-          const inj = { ...deps.seam, ...opts?.seam, [atom.table.read.now]: now,
+          // a value the host supplies at the seam for this one call stands in place of a fresh id the atom's Read names
+          // as allocated (Invitation's token material and its digest, App permission 29 and 30): the host draws it
+          const own = opts?.seam ?? {};
+          const inj = { ...deps.seam, [atom.table.read.now]: now,
                         ...(atom.table.read.allocated ? { [atom.table.read.allocated]: deps.id() } : {}),
                         ...Object.fromEntries((atom.table.read.allocatedMore ?? []).map((n) => [n, deps.id()])),
+                        ...own, [atom.table.read.now]: now,
                         [atom.table.read.records]: overlay(atom.table, read.records, writes), ...others };
           const out = fn(atom.rt, inj, ...cargs);
           if (out.tag !== "right" && opts?.refusal === "answer") return { refused: out.value };

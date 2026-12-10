@@ -53,7 +53,7 @@ async function withLists(a: App, session: string, lists: [string, string[]][]) {
   }
   return made;
 }
-const wordsIn = (html: string) => [...html.matchAll(/<a id="words-[^"]*"[^>]*><span[^>]*>([^<]*)</g)].map((m) => m[1]);
+const wordsIn = (html: string) => [...html.matchAll(/<(?:a|span) id="words-[^"]*"[^>]*><span[^>]*>([^<]*)</g)].map((m) => m[1]);
 const words = (html: string, listId: string) => wordsIn(card(html, listId));
 const card = (html: string, listId: string) => new RegExp(`<section id="list-${listId}"[^>]*>(.*?)</section>(?=<section id="list-|<dialog|</section>|$)`, "s").exec(html)?.[1] ?? "";
 const said = (html: string, id: string) => new RegExp(`id="${id}" role="status"[^>]*>([^<]*)<`).exec(html)?.[1];
@@ -449,4 +449,87 @@ test("the emailed link opens one page, and a reply to a signed-out form is its c
     assert.ok(piece.startsWith(`<section id="${path.slice(1)}"`), path);
     assert.doesNotMatch(piece, /<main/, path);
   }
+});
+
+// ---- Shared Todo's sharing (library/apps/shared-todo/index.md at fe060d81; unit `build: sharing reaches staging`)
+
+/** The author's invite through the menu's form: the card's reply and the link the transport got. */
+async function inviteBy(a: App, session: string, listId: string, email: string) {
+  const html = await text(req(a, `/lists/${listId}/invite`, { body: { email }, session }));
+  return { html, link: a.sent.length ? new URL(a.sent.pop()!.link) : undefined };
+}
+
+test("Job 7: the author invites by email from the list's menu; a new address joins from the link and sees the list, shared by its author", async () => {
+  const a = await fresh(); const ana = await person(a);
+  const L = await withLists(a, ana, [["Groceries", ["Milk", "Eggs"]]]); const id = L.Groceries.id;
+  // the menu holds Invite for the author; it opens one email field in the card
+  const page = await text(req(a, "/lists", { session: ana }));
+  assert.match(card(page, id), /id="invite-[^"]*-go"[^>]*>Invite<\/a>/);
+  const opened = await text(req(a, `/lists/${id}/card?invite=${id}`, { session: ana, fx: true }));
+  assert.match(opened, /<input id="invite-email-[^"]*" name="email" type="email"/);
+  // a bad address is said beside the form; a good one is sent, and the reply says to whom
+  assert.equal(said((await inviteBy(a, ana, id, "not an email")).html, `said-${id}`), "Enter an email address, like name@example.com.");
+  const { html, link } = await inviteBy(a, ana, id, "Bea@Example.com");
+  assert.equal(said(html, `said-${id}`), "Invitation sent to bea@example.com.");
+  assert.ok(!html.includes(link!.searchParams.get("t")!), "the link is never in the page (App answer 6)");
+  assert.equal(link!.pathname, "/join");                                  // no person holds the email: the invite minted one
+  // the link opens one page: Join a shared list, a password field and Join
+  const join = await text(req(a, link!.pathname + link!.search));
+  assert.match(join, /<h1 id="join-title"[^>]*>Join a shared list<\/h1>/);
+  assert.match(join, /Set a password to join, for bea@example\.com\./);
+  const body = { a: link!.searchParams.get("a")!, t: link!.searchParams.get("t")!, e: link!.searchParams.get("e")! };
+  assert.match(await text(req(a, "/join", { body: { ...body, password: "short" } })), /id="password-said" role="status"[^>]*>At least 15 characters\./);
+  const r = await req(a, "/join", { body: { ...body, password: "bea's long pass phrase" } });
+  assert.deepEqual(sentTo(r), [204, "/lists"]);
+  const bea = cookieOf(r)!;
+  const hers = await text(req(a, "/lists", { session: bea }));
+  assert.deepEqual(words(hers, id), ["Milk", "Eggs"]);
+  assert.match(card(hers, id), /id="by-[^"]*"[^>]*>Shared by ana@example\.com</);
+  // a member sees no author control: no menu, no add field, no edit link, no X
+  assert.doesNotMatch(card(hers, id), /id="menu-|id="add-|<a id="words-|id="delete-/);
+  // the link is one-use: a second Join says it has expired or was used
+  assert.match(await text(req(a, "/join", { body: { ...body, password: "bea's long pass phrase" } })), /This invitation has expired or was already used\./);
+});
+
+test("Job 7: an address that holds an account opens accept or decline, signed in; signed out the gateway returns to it", async () => {
+  const a = await fresh(); const ana = await person(a); const bo = await person(a, "bo@example.com"); const cy = await person(a, "cy@example.com");
+  const L = await withLists(a, ana, [["Groceries", ["Milk"]]]); const id = L.Groceries.id;
+  const toBo = (await inviteBy(a, ana, id, "bo@example.com")).link!;
+  const toCy = (await inviteBy(a, ana, id, "cy@example.com")).link!;
+  assert.equal(toBo.pathname, "/invite");
+  // signed out, the link's page is the gateway, returning to it
+  assert.match(await text(req(a, toBo.pathname + toBo.search)), new RegExp(`name="next" value="/invite\\?t=${toBo.searchParams.get("t")}"`));
+  const page = await text(req(a, toBo.pathname + toBo.search, { session: bo }));
+  assert.match(page, /id="invited-accept"[^>]*>Accept</);
+  assert.match(page, /id="invited-decline"[^>]*>Decline</);
+  assert.deepEqual(sentTo(await req(a, "/invite/accept", { body: { t: toBo.searchParams.get("t")! }, session: bo })), [204, "/lists"]);
+  assert.deepEqual(words(await text(req(a, "/lists", { session: bo })), id), ["Milk"]);
+  // a decline says so, and the list stays off the decliner's lists; the link answered once says so after
+  assert.match(await text(req(a, "/invite/decline", { body: { t: toCy.searchParams.get("t")! }, session: cy })), /You declined\. The list stays off your lists\./);
+  assert.doesNotMatch(await text(req(a, "/lists", { session: cy })), new RegExp(`id="list-${id}"`));
+  assert.equal(said(await text(req(a, "/invite/accept", { body: { t: toCy.searchParams.get("t")! }, session: cy })), "invited-said"),
+               "This invitation has expired or was already answered.");
+});
+
+test("Job 2 and 3 on the page: a member claims and the list shows who is on it; the author recalls; the first check-off shows its completer", async () => {
+  const a = await fresh(); const ana = await person(a); const bo = await person(a, "bo@example.com");
+  const L = await withLists(a, ana, [["Groceries", ["Milk"]]]); const id = L.Groceries.id; const milk = L.Groceries.tasks[0];
+  const t = (await inviteBy(a, ana, id, "bo@example.com")).link!.searchParams.get("t")!;
+  await req(a, "/invite/accept", { body: { t }, session: bo });
+  assert.match(card(await text(req(a, "/lists", { session: bo })), id), new RegExp(`id="claim-${milk}"[^>]*>\\s*Claim`));
+  let html = await text(req(a, `/tasks/${milk}/claim?list=${id}`, { body: {}, session: bo }));
+  assert.match(html, new RegExp(`id="who-${milk}"[^>]*>bo@example\\.com is on it<`));
+  assert.doesNotMatch(html, new RegExp(`id="(claim|recall)-${milk}"`));     // held, and bo is no author: no control
+  // the author sees who holds it and Recall; a second claim says someone is on it
+  html = await text(req(a, "/lists", { session: ana }));
+  assert.match(card(html, id), new RegExp(`id="recall-${milk}"`));
+  assert.equal(said(await text(req(a, `/tasks/${milk}/claim?list=${id}`, { body: {}, session: ana })), `said-${id}`), "Someone is already on that task.");
+  html = await text(req(a, `/tasks/${milk}/recall?list=${id}`, { body: {}, session: ana }));
+  assert.match(html, new RegExp(`id="claim-${milk}"`));
+  assert.doesNotMatch(html, new RegExp(`id="who-${milk}"`));
+  // bo checks it off first; ana's check-off says it is done already, and both see bo as its completer
+  await req(a, `/tasks/${milk}/complete?list=${id}`, { body: {}, session: bo });
+  assert.equal(said(await text(req(a, `/tasks/${milk}/complete?list=${id}`, { body: {}, session: ana })), `said-${id}`), "Task already completed");
+  for (const who of [ana, bo])
+    assert.match(card(await text(req(a, "/lists", { session: who })), id), new RegExp(`id="who-${milk}"[^>]*>Done by bo@example\\.com<`));
 });
