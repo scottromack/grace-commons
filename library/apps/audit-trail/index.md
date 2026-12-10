@@ -85,7 +85,7 @@ An app with no screen has jobs all the same: each has one acceptance check, the 
 
 1. **Record an action of consequence.** Check: record action answers an event id whose event carries a committed attestation id inside its own payload and exactly one retention, committed in the one transaction; a refused record action commits nothing (Invariant 1.3, Invariant 2.1, record action step 7.10).
 2. **Answer for one event.** Check: where every read of the atoms answers and the event's data reads, read record answers exactly one of the audit record and not-known (Invariant 6.1).
-3. **Prove a record unaltered.** Check: verify record answers verified only where the attestation verifies, the covering seal verifies the presented record set and the presented member matches the stored event byte for byte (verify record step 3.8, 5.5, 5.6, 7.1).
+3. **Prove a record unaltered.** Check: verify record answers verified only where the attestation verifies and either the covering seal verifies the presented record set and the presented member matches the stored event byte for byte, or the event has no covering seal and the unsealed tail mode is lenient (verify record step 3.8, 4.5a, 4.5b, 5.5, 5.6, 7.1).
 4. **Seal on schedule.** Check: every event whose sequence number does not exceed sealed through is covered by exactly one seal (Invariant 3.1).
 5. **End a record's life lawfully.** Check: record destruction commits the purge of the event's retention only with the event's deletion record, and verify record then answers failed-verification carrying purged for the event (Invariant 4.2, verify record step 1.2).
 
@@ -114,6 +114,7 @@ Composes 3: EXACTLY ONE Retention Window instance MUST serve the app.
 Composes 4: EXACTLY ONE Tamper Evidence instance MUST serve the app.
 Composes 4a: EVERY instance Composes 1 through 4 names MUST serve this app alone, so that no record another composition or a direct caller wrote enters an enumeration the app reads.
 Composes 4b: EXACTLY ONE Deletion Record instance MUST serve the app, and this app alone.
+Composes 4c: EXACTLY ONE Event Log instance MUST serve the app as the journal instance, and this app alone.
 Composes 5: The app MUST call Actor Identity's Attest at [Record Action] step 2 alone.
 Composes 6: The app MUST call Actor Identity's Verify at [Verify Record] step 3 alone.
 Composes 7: The app MUST read an attestation's surviving fields through Actor Identity's declared read.
@@ -136,6 +137,8 @@ Owning the retention records' purge (Capability requirement 9), the app owns joi
 Term audit log: the app's audit Event Log, the one Event Log instance that serves the app as the audit log (Composes 1).
 
 Term journal instance: the app's journal Event Log, which keeps the invocation journal Durable Intent and the sweep append to (Bond instance 2, Bond instance 3), and never an event of the audit log (Composes 22).
+
+Term audit stream: the one stream of the audit log, the bytes of the string `audit events` in the encoding Execution Contract Logic confinement 10 names (Event Log Term supplied stream, Operation 24).
 
 Term attestation records: the records of the app's Actor Identity instance.
 
@@ -201,7 +204,7 @@ Term purged: said of an event whose retention state EQUALS purged, Retention Win
 ```
 Composition state 8: [Read Record], [Verify Record] and [Record Destruction] MUST read the event from the audit log by the event id the caller supplies (Event Log Operation 28, Operation 29).
 Composition state 9: The app MUST read an event's retention from the retention records by the event's event id as the record reference (Retention Window Operation 29, Operation 39).
-Composition state 10: The app MUST read a live event's attestation id from the event's payload (Invariant 1.3).
+Composition state 10: The app MUST read the attestation id of an event no destruction record names from the event's payload (Invariant 1.3).
 Composition state 11: The app MUST read the attestation id of an event a destruction record names from that destruction record, the key value under the key word attestation id (Action wiring 18).
 Composition state 12: The app MUST read a seal's range from the record set reference the seal record carries (Tamper Evidence State 3, Operation 27, Operation 28).
 ```
@@ -210,7 +213,7 @@ Term seal coverage: for each evidence the seal records hold, the contiguous sequ
 
 Term slice reference: slice_ref — the record set reference [Seal Now] passes to the seal: the host's encoding of the slice's first and last sequence number and of the count of events the slice holds (Tamper Evidence Term record set reference).
 
-Term purged events: the sequence numbers, within one seal's range, of the events a destruction record names — read, for each event the slice read of the range returns, by Deletion Record's Read Deletion Record of the event's event id, and kept nowhere else; each deletion record is recorded before the destruction of the event's content is delegated (Defensible Retention purge event step 2.4).
+Term purged events: the sequence numbers, within one seal's range, of the events a destruction record names — read, for each event the audit log's Read of that range returns, by Deletion Record's Read Deletion Record of the event's event id, and kept nowhere else; each deletion record is recorded before the destruction of the event's content is delegated (Defensible Retention purge event step 2.4).
 
 Term covering seal: the evidence whose seal coverage range contains the event's sequence number.
 
@@ -221,9 +224,9 @@ Term unsealed tail: the events whose sequence number EXCEEDS sealed through.
 #### Settings
 
 ```
-Capability requirement 2: The deployment MUST alert on invalid-query from a app-built query as a deployment fault.
-Capability requirement 3: The app MUST NOT surface invalid-query from a app-built query as an outcome of any action.
-Capability requirement 3a: The app MUST land an invalid-query from a app-built query where a failed read of that query lands.
+Capability requirement 2: The deployment MUST alert on invalid-query from an app-built query as a deployment fault.
+Capability requirement 3: The app MUST NOT surface invalid-query from an app-built query as an outcome of any action.
+Capability requirement 3a: The app MUST land an invalid-query from an app-built query where a failed read of that query lands.
 Capability requirement 5: The deployment MUST supply record set match at Tamper Evidence's seam from the presented record set and the evidence's record set reference.
 Capability requirement 6: The deployment MUST judge record set match against the record set reference the seal committed to.
 Capability requirement 6a: IF the presented record set's count of events DOES NOT EQUAL the count the slice reference carries THEN the deployment MUST answer record set match no.
@@ -238,7 +241,7 @@ Capability requirement 14: The deployment MUST supply [Record Destruction] to De
 
 Term open-upper-bound read: the audit log's Read over a sequence-number range beginning at a given sequence number with no upper bound.
 
-Record set match is Tamper Evidence's, cited and not redeclared (GRACE-lang Closed vocabulary 17): the host's answer at that atom's seam, which the atom cannot judge (its Capability requirement 5, Operation 22b). Tamper Evidence leaves what a record set is to the host (its Term record set reference), and this host knows a record set by the count of events the slice reference carries (Capability requirement 6a, 6b): a presentation carries no sequence number (Term verify-time presentation), and the app does not fetch the covering record set to compare it with (Invariant 7.3). So a presentation of that count is the record set the reference names, whatever events its payloads came from, and answers yes, its content for Tamper Evidence's Verify to judge, as Tamper Evidence's Term record set match has the named record set answer yes even where its content differs; a presentation of another count is a different record set and answers no. A presentation of that count that breaks Primitive policy 26 answers `failed-verification(seal-proof-invalid)` as altered content would, the caller's error read as the record's, which the app cannot tell apart without the payload's identity. A no surfaces as `failed-verification(seal-record-set-mismatch)` (verify record step 5.2).
+Record set match is Tamper Evidence's, cited and not redeclared (GRACE-lang Closed vocabulary 17): the host's answer at that atom's seam, which the atom cannot judge (its Capability requirement 5, Operation 22b). Tamper Evidence leaves what a record set is to the host (its Term record set reference), and this host knows a record set by the count of events the slice reference carries (Capability requirement 6a, 6b): a presentation carries no sequence number (Term verify-time presentation), and the app passes no record set it read itself (Invariant 7.3). So a presentation of that count is the record set the reference names, whatever events its payloads came from, and answers yes, its content for Tamper Evidence's Verify to judge, as Tamper Evidence's Term record set match has the named record set answer yes even where its content differs; a presentation of another count is a different record set and answers no. A presentation of that count that breaks Primitive policy 26 answers `failed-verification(seal-proof-invalid)` as altered content would, the caller's error read as the record's, which the app cannot tell apart without the payload's identity. A no surfaces as `failed-verification(seal-record-set-mismatch)` (verify record step 5.2).
 
 Term content readable: yes | no — the host's answer, at the seam of Event Log's read and of Actor Identity's read, to whether a returned event's data field, or a returned attestation's proof, can be read; neither atom's read declares it (Event Log State 2, Actor Identity Operation 28), and a conforming erasure mechanism is the one thing that turns it to no (Defensible Retention erasure mechanism 6a, 6b, 6c).
 
@@ -247,8 +250,6 @@ Term unreadable: a data field or a proof for which content readable EQUALS no.
 Term non-repudiation: the property that the party who cut a seal cannot deny cutting it, which a credential bound to that party supplies.
 
 Term retention period: the duration a policy carries, resolved from the policy reference at the seam as the wired Retention Window instance resolves it for its placement (Retention Window State 5); the policy reference itself is opaque.
-
-Term full enumeration: the open-upper-bound read beginning at sequence 1.
 
 Term app-built query: the open-upper-bound read and the slice read — queries the app builds from sealed through and from an event id a constituent already knows, which no unvalidated caller input reaches.
 
@@ -381,7 +382,7 @@ reconciliation operator 3: The deployment MUST keep, for EVERY reconciliation op
 - **record action completion bound**
   Term record action completion bound: the longest a [Record Action] may take between its first write (step 2's attestation, stamped attestation instant at Actor Identity's seam) and its last (step 4's placement). *Default:* none.
   ```
-  record action completion bound 1: The deployment MUST set record action completion bound from the observed worst-case latency of [Record Action] steps 2 through 5 with headroom, constituent round-trips included.
+  record action completion bound 1: The deployment MUST set record action completion bound from the observed worst-case latency of [Record Action] steps 2 through 4 with headroom, constituent round-trips included.
   record action completion bound 2: The deployment MUST include in record action completion bound twice the call pause bound (Lease Sizing 4).
   ```
 - **purge completion bound**
@@ -472,6 +473,7 @@ Primitive policy 25: The app MUST pass original event payload through to Tamper 
 Primitive policy 26: original event payload MUST match the verify-time presentation.
 Primitive policy 27: The caller MUST present a non-empty original event payload.
 Primitive policy 28: The app MUST NOT canonicalize original event payload.
+Primitive policy 29: A blank event id MUST yield not-known from the addressed action with no call of a constituent (Execution Contract Refusal 2).
 ```
 
 Term malformed reference: an action reference or actor reference that EQUALS blank OR whose length EXCEEDS reference length cap.
@@ -495,11 +497,12 @@ Action wiring 3: [Read Events] MUST NOT serve a query by payload field.
 Action wiring 4: A deployment needing a query by payload field MUST compose Reverse Index over the audit log and join the results through [Read Record] one event id at a time.
 Action wiring 5: [Read Events] MUST pass through unchanged the answer and the refusal of the audit log's Read, invalid-query included.
 Action wiring 6: [Read Events] MUST return EVERY payload the audit log's Read answers byte-exact as appended, the data field unreadable where destroyed (Defensible Retention erasure mechanism 6a).
+Action wiring 25: The app MUST supply the audit stream at the audit log's seam on EVERY Append, Read and Read Event of the audit log.
 ```
 
 #### Closure table
 
-Every input an action takes, and every answer a call of the six actions can meet — a constituent's action or read, a read or write of this app's own records, a lease, an action of this app called inside another — with where the call lands it and the rule that owns the landing. A constituent call meets the answers its signature declares and the state-unavailable a failed read of the database gives every action (Execution Contract Read 1); a call that never answers is the lost answer of Execution Contract Error model 1, written no answer here (Term no answer). The enumeration is exhaustive: an answer a constituent adds is a row this table lacks, and a cell no rule owns is a finding against the pattern.
+Every input an action takes, and every answer a call of the six actions can meet — a constituent's action or read, a read or write of this app's own records, a lease, an action of this app called inside another — with where the call lands it and the rule that owns the landing. A constituent call meets the answers its signature declares and the state-unavailable a failed read of the database gives every action (Execution Contract Read 1); a call that never answers is the lost answer of Execution Contract Error model 1, written no answer here (Term no answer). The enumeration is exhaustive: an answer a constituent adds is a row this table lacks, and a cell no rule owns is a finding against the pattern. The invalid-stream that the audit log's Append and Read declare is unreachable, the app supplying the audit stream, which is never malformed (Action wiring 25; Event Log Operation 25, Operation 27).
 
 **Inputs.** [Seal Now] takes none.
 
@@ -512,25 +515,26 @@ Every input an action takes, and every answer a call of the six actions can meet
 | [Record Action] | from reconciliation operator, an audit.compensation or audit.reconciliation payload with no subject-kind discriminator or no id for the subject | invalid-request(step-1), nothing recorded | record action step 1.4a, 1.4b |
 | [Record Action] | empty data, or a payload of any shape outside the reserved namespace | admitted, nothing inside it read but by a policy selector | Primitive policy 16, 17, 23; record action step 1.5 |
 | [Record Action] | credential | consumed by Actor Identity's Attest alone, never inspected, capped, stored, written into a payload or logged | Primitive policy 10, 11, 15; Actor Identity State 4, State 4a, State 4b |
-| [Read Record], [Verify Record], [Record Destruction] | an event id no constituent knows | not-known | Primitive policy 24; read record step 3.1; verify record step 2.2; Action wiring 7 |
+| [Read Record], [Verify Record], [Record Destruction] | an event id no constituent knows, a blank one among them | not-known, a blank one with no call of a constituent | Primitive policy 24, 29; read record step 3.1; verify record step 2.2; Action wiring 7 |
 | [Verify Record] | an original event payload whose count of events differs from the count the slice reference carries: an empty one, or the event's own payload where the range is wider | failed-verification(seal-record-set-mismatch), where step 5 runs | Primitive policy 26, 27; Capability requirement 6a; verify record step 5.2 |
 | [Verify Record] | an original event payload the seal verifies whose presented member differs, byte for byte, from the stored event | failed-verification(seal-proof-invalid) | verify record step 5.5, 5.6 |
 | [Read Events] | a query by sequence-number range or by wall-time range | passed through to the audit log's Read unchanged, its answer and its refusal back unchanged, invalid-query included | Action wiring 1, 2, 5 |
 | [Read Events] | a query by payload field | not served here; a deployment composes Reverse Index | Action wiring 3, 4 |
 
-**[Record Action]: steps 2 to 4.** The writes of these steps commit together (Execution Contract Database 1): Append is the app's call in the flow and Place Under Retention follows it by the bond (Bond instance 1), and a call that is refused or gives no answer commits nothing of the three (record action step 7.10; Bonds Follow-up 5), and a [Record Action] whose own commit gives no answer has none to give, its caller unable to tell whether the call landed (Execution Contract Error model 1).
+**[Record Action]: steps 2 to 4.** The writes of these steps commit together (Execution Contract Database 1): Append is the app's call in the flow and Place Under Retention follows it by the bond (Bond instance 1), and a call that is refused or gives no answer commits nothing of the three (record action step 7.10; Bonds Follow-up 5, Follow-up 10), and a [Record Action] whose own commit gives no answer has none to give, its caller unable to tell whether the call landed (Execution Contract Error model 1).
 
 | Answer | Actor Identity's Attest, step 2 | the audit log's Append, step 3 | Retention Window's Place Under Retention, step 4 |
 |---|---|---|---|
 | its id | the append (record action step 2.1) | the placement (record action step 3.1) | step 6 (record action step 4.3, 6.1) |
 | invalid-credential | passed through unchanged, nothing recorded (record action step 2.2, 2.5; Failed attribution 2) | — | — |
+| mechanism-unavailable | passed through unchanged, nothing recorded (record action step 2.15, 7.10) | — | — |
 | invalid-request | invalid-request(step-2), nothing recorded (record action step 2.3, 2.5, 7.10) | — | invalid-request(step-4), nothing committed (record action step 4.5, 7.10) |
 | invalid-payload | — | invalid-request(step-3), nothing committed, a deployment fault (record action step 3.4, 7.10; payload cap 4) | — |
 | invalid-policy, policy-not-found | — | — | invalid-request(step-4), nothing committed, a deployment fault (record action step 4.6, 4.7, 7.10) |
 | registry-unavailable | recording-failure(step-2), nothing committed (record action step 2.14) | — | recording-failure(step-4), nothing committed (record action step 4.10) |
 | storage-failure | recording-failure(step-2), nothing committed (record action step 2.4, 7.14) | recording-failure(step-3), nothing committed (record action step 3.3) | recording-failure(step-4), nothing committed (record action step 4.8) |
 | state-unavailable | passed through unchanged, nothing written (Execution Contract Read 1 through 3) | the same | the same |
-| no answer | recording-failure(step-2), nothing committed (record action step 2.13) | recording-failure(step-3), nothing committed (record action step 3.7) | recording-failure(step-4), nothing committed (record action step 4.9) |
+| no answer | recording-failure(step-2), nothing committed (record action step 2.13) | recording-failure(step-3), nothing committed (record action step 3.7) | state-unavailable, nothing committed (record action step 4.9; Bonds Follow-up 10) |
 
 Every recording-failure and every invalid-request carries its step (record action 1, record action step 7.9). A refusal leaves nothing to read back or to finish: a caller that calls again once the cause is put right records the event once.
 
@@ -571,6 +575,7 @@ After every rejection but one whose seal call gave no answer, sealed through doe
 | [Read Record] | a log entry and no retention record over unreadable data | no answer: content lost | read record step 5.3 |
 | [Read Record] | a retained retention over readable data | the audit record, with its coverage status and, where a covering seal exists, the covering seal's full range | read record step 4.1 through 4.3 |
 | [Read Record] | a retained retention over unreadable data | the retention read again: purged, answered as a purged event; still retained, no answer: content lost | read record step 4.5 through 4.7 |
+| [Read Record] | a purged retention, a destruction record and no attestation under the pair | unreachable: an attestation is never deleted | Invariant 1.7a; Actor Identity Invariant 9 |
 | [Read Record] | a purged retention and a destruction record | the audit record: the who, the what and the when through the pair from the attestation records, its coverage status, and no data | read record step 4.4a, 4.4b, 4.4c, 4.4i, 4.4j |
 | [Read Record] | a purged retention and no destruction record over readable data | unreachable: step 1's transition commits only with step 2's destruction record; where a deployment fault leaves one, the same through the attestation id the event's payload carries | Invariant 4.2; read record step 4.4c, 4.4g, 4.4i, 4.4j |
 | [Read Record] | a purged retention and no destruction record over unreadable data | unreachable the same way; where a deployment fault leaves one, no answer: content lost | Invariant 4.2; read record step 4.4h |
@@ -617,7 +622,8 @@ After every rejection but one whose seal call gave no answer, sealed through doe
 | | storage-failure | destruction-failure(step-1), the retention as found | Action wiring 13; Execution Contract Read 4 |
 | | state-unavailable | passed through unchanged, nothing written | Execution Contract Read 1 through 3 |
 | | no answer | destruction-failure(step-1), nothing committed: the purge commits only with step 2's deletion record | Action wiring 14; Execution Contract Read 4; Invariant 4.2 |
-| the read of the attestation id, step 2 | the event's data readable | the attestation id the payload carries, passed as the deletion record's key value under the key word attestation id | Action wiring 18; Composition state 10 |
+| the read of the attestation id, step 2 | a destruction record exists, the event's data readable or not | the attestation id the destruction record carries, passed as the deletion record's key value under the key word attestation id | Action wiring 18; Composition state 11 |
+| | no destruction record, and the event's data readable | the attestation id the payload carries, passed the same way | Action wiring 18; Composition state 10 |
 | | the event's data unreadable, and no destruction record | destruction-failure(step-2), nothing committed, the retention as found | Action wiring 20; Execution Contract Read 4 |
 | Deletion Record's Record Destruction, step 2 | recorded | ok | Action wiring 16 through 18, 21 |
 | | duplicate | the deletion record already recorded adopted as landed: ok | Action wiring 22; Deletion Record Operation 4 |
@@ -631,7 +637,7 @@ After every rejection but one whose seal call gave no answer, sealed through doe
 | take answers | [Seal Now]: take, the sealing lock |
 |---|---|
 | granted | the read of sealed through (seal now 17) |
-| unavailable, or held | [Recording Failure], before-seal (seal now 20, 29) |
+| unavailable | [Recording Failure], before-seal (seal now 20, 29) |
 | no answer | the lease expired for the grant: [Recording Failure], before-seal, no write (Per-act critical section 16; seal now 19, 20, 29) |
 
 **Leases: the remaining reading** behind a write.
@@ -648,7 +654,7 @@ After every rejection but one whose seal call gave no answer, sealed through doe
 ```
 record_action(action_ref, actor_ref, credential, data)
   answers event_id
-  refuses invalid-credential | invalid-request(step) | recording-failure(step)
+  refuses invalid-credential | invalid-request(step) | mechanism-unavailable | recording-failure(step)
 ```
 
 Validates the caller's primitives; then, in one transaction, attests the actor, appends the event in the app's flow, and places the retention by the follow-up of the Append (Bond instance 1); once the three commit, under per-event cadence, fires a seal. A refusal at any step commits nothing (record action step 7.10).
@@ -680,6 +686,7 @@ Steps:
    record action step 2.5: A step-2 refusal MUST record nothing further.
    record action step 2.13: IF the attest call answers no answer THEN [Record Action] MUST land recording-failure carrying step-2.
    record action step 2.14: [Record Action] step 2 MUST land registry-unavailable as [Recording Failure] (Execution Contract Constituent failure 2).
+   record action step 2.15: [Record Action] step 2 MUST pass mechanism-unavailable through unchanged (Execution Contract Constituent failure 2).
    ```
 3. **Append.**
    ```
@@ -696,7 +703,7 @@ Steps:
    record action step 4.6: [Record Action] step 4 MUST land invalid-policy and policy-not-found as invalid-request carrying step-4.
    record action step 4.7: The deployment MUST alert on invalid-policy and policy-not-found as a deployment fault.
    record action step 4.8: [Record Action] step 4 MUST land storage-failure as [Recording Failure].
-   record action step 4.9: IF the placement answers no answer THEN [Record Action] step 4 MUST land recording-failure carrying step-4.
+   record action step 4.9: IF the placement answers no answer THEN [Record Action] MUST answer state-unavailable (Bonds Follow-up 10).
    record action step 4.10: [Record Action] step 4 MUST land registry-unavailable as [Recording Failure] (Execution Contract Constituent failure 2).
    ```
 5. **No index.** The app records nothing beside the constituents here: a later action reads the event by its event id, its retention by its record reference and its attestation id from its payload (Composition state 8 through 10).
@@ -909,7 +916,7 @@ Steps:
    verify record step 5.2: [Verify Record] step 5 MUST land a failed-verification whose reason DOES NOT EQUAL mechanism-verification-unavailable as failed-verification carrying the reason prefixed `seal-`.
    verify record step 5.3: [Verify Record] step 5 MUST route mechanism-verification-unavailable to step 6.
    verify record step 5.4: [Verify Record] step 5 MUST land Tamper Evidence's not-known as failed-verification carrying seal-not-known.
-   verify record step 5.5: IF Tamper Evidence's Verify answers verified THEN [Verify Record] step 5 MUST compare the presented member with the stored event, byte for byte, the data member as bytes alone (Primitive policy 16).
+   verify record step 5.5: IF Tamper Evidence's Verify answers verified THEN [Verify Record] step 5 MUST compare the presented member with the stored event, byte for byte, reading nothing inside the data member (Primitive policy 16).
    verify record step 5.6: IF member mismatch EXISTS THEN [Verify Record] step 5 MUST land failed-verification carrying seal-proof-invalid.
    ```
    Term slice first: the first sequence number of the covering seal's slice, which the slice reference encodes (Term slice reference).
@@ -969,7 +976,7 @@ Steps:
    Action wiring 15: [Record Destruction] MUST NOT call Deletion Record's Record Destruction BEFORE Retention Window's Purge has answered at step 1 (Invariant 4.2).
    Action wiring 16: [Record Destruction] step 2 MUST call Deletion Record's Record Destruction with the event id as the destroyed id and the retention id as the authority reference.
    Action wiring 17: [Record Destruction] step 2 MUST pass event-log as the destroyed pattern, retention-purge as the authority kind and reconciliation operator as the actor reference.
-   Action wiring 18: [Record Destruction] step 2 MUST pass the event's attestation id, read from the event's payload, as the one key value, under the key word attestation id (Composition state 10).
+   Action wiring 18: [Record Destruction] step 2 MUST pass the event's attestation id as the one key value, under the key word attestation id, read from the destruction record where one exists and from the event's payload where none does (Composition state 10, 11).
    Action wiring 20: IF no destruction record EXISTS for the event AND content readable EQUALS no for the event's data THEN [Record Destruction] step 2 MUST land destruction-failure carrying step-2 with no call of Deletion Record's Record Destruction.
    Action wiring 21: IF Deletion Record's Record Destruction answers recorded THEN [Record Destruction] MUST land ok.
    Action wiring 22: IF Deletion Record's Record Destruction answers duplicate THEN [Record Destruction] step 2 MUST adopt the deletion record as landed.
@@ -1020,6 +1027,7 @@ Record action leaves nothing owed: its writes commit together or not at all (rec
 Reconciliation 15: The app MUST record a sighting of the condition beyond horizon for EVERY owed record the run answers among the late owed intents, the owed id as the subject.
 Reconciliation 17: The deployment MUST report EVERY dependency outage as a standing condition of dependency outage scoped by the dependency, on EVERY run that sees the outage.
 Reconciliation 28: The deployment MUST report a dependency outage clear on the first run whose calls to the dependency all answered.
+Reconciliation 29: EVERY call of Condition Register made for a run MUST carry the run id of the run.
 ```
 
 Term conditions: the conditions the app declares to Condition Register (Condition Register Composition note 1) — beyond horizon, a sighting; dependency outage, a standing condition.
@@ -1116,7 +1124,7 @@ Term unsurfaced: of an event's attestation side, carried to the caller by no ref
   ```
   Invariant 7.1: [Verify Record] MUST require the original record set re-presented.
   Invariant 7.2: [Verify Record] MUST NOT require the actor's credential beyond the registry's public material.
-  Invariant 7.3: The app MUST NOT fetch the covering record set for a verification.
+  Invariant 7.3: The app MUST NOT pass a record set the app read from the audit log to Tamper Evidence's Verify.
   ```
   *Rests on:* [Verify Record] steps 3 and 5; [Read Record] step 4, which supplies the covering range (read record step 4.3); Primitive policy 25 through 28, which fix both shapes; Tamper Evidence Invariants 3 (record-set binding) and 4; Actor Identity Invariant 6.
 
@@ -1153,7 +1161,7 @@ Check 4.3: An auditor MUST step over a seal answering unverifiable carrying part
 Check 4.4: An auditor MUST read the mechanism's chaining posture from the deployment's declaration.
 Check 5.10: An auditor MUST confirm the live members of a partly-purged seal answer unverifiable carrying partially-purged-coverage.
 Check 5.11: An auditor MUST read an instance answering verified for a live member of a partly-purged seal as composing Seal Lifecycle, audited against that pattern's bar.
-Check 5.12: IF no retention record EXISTS for an event AND content readable EQUALS yes for the event's data THEN an auditor MUST confirm the event carries the retention status `unresolved (compensation window)` (read record step 5.1, 5.3).
+Check 5.12: IF no retention record EXISTS for an event AND content readable EQUALS yes for the event's data THEN an auditor MUST confirm the event carries the retention status `unresolved (compensation window)` (read record step 5.1, 5.2).
 Check 6.1: An auditor MUST confirm that verification could not be performed surfaces as unverifiable carrying a reason and never as failed-verification carrying a reason, for attestation-registry-unavailable, seal-mechanism-verification-unavailable and partially-purged-coverage.
 Check 8.1: An auditor MUST identify the composing patterns active in the deployment and the patterns' configuration.
 Check 8.2: An auditor MUST NOT run Check 1 through 7 BEFORE identifying Reverse Index, Legal Hold, Deletion Record composed for seal disposal, and Seal Lifecycle.
@@ -1265,7 +1273,7 @@ Term records: audit event — an Event Log event the app appends, its data field
 
 Term record verbs: discharge, open, serve, call, read, delete, evaluate, write, dispose, seal, expose, alert, surface, retry, sit, consult, treat, claim, modify, remove, populate, classify, take, re-key, resolve, ask, key, overlap, carry, flag, record, address, land, close, compute, keep, filter, cover, set, place, hold, retain, select, declare, pass, inspect, log, wire, rewrite, leave, report, name, evidence, measure, run, govern, provision, decide, hand, apply, size, widen, exclude, supply, release, skip, block, issue, implement, re-read, start, contain, validate, normalize, compare, consume, store, count, yield, present, canonicalize, return, adopt, guess, fall, depend, defer, invoke, advance, re-seal, change, produce, verify, assemble, fabricate, ride, fold, promote, route, proceed, locate, map, re-derive, share, reject, re-offer, re-drive, invent, resume, add, destroy, repair, remain, conclude, grow, suspend, stay, append, match, exist, condition, reconcile, commit, bound, answer, fetch, reserve, stand, obtain, confirm, enumerate, build, fail, walk, step, discard, regenerate, expect, identify, clear, specify, provide, invalidate, adjudicate, rotate, serialize, require, own, monitor, examine, test, delegate, compose, reference, raise, make, encode, judge, wait, include, namespace, bind, end, re-declare, re-run, go, re-issue, recompute, re-resolve, restart, shred.
 
-Term cited: append, read, read event, event id, sequence number, recording instant, data, next sequence number, invalid-query, invalid-payload, storage-failure, appended: Event Log. attest, verify, read attestation, attestation id, action reference, actor reference, attestation instant, proof, invalid-credential, invalid-request, not-known, registry-unavailable: Actor Identity. place_under_retention, purge, purge eligible, retention id, policy reference, record reference, retention state, retention deadline, purge deadline, purge instant, retention-period-not-elapsed, not-retained, invalid-policy, policy-not-found, registry-unavailable: Retention Window. seal, evidence id, record set reference, record set match, mechanism credential, sealing instant, anchoring instant, `mechanism-failure(reason)`, mechanism-verification-unavailable, seal-record-set-mismatch, seal-proof-invalid: Tamper Evidence. record_destruction, read_deletion_record, deletion record, destroyed id, destroyed pattern, authority kind, authority reference, actor reference, key value, key word, retention-purge, recorded, duplicate: Deletion Record. discharge, flag, owed record, owing pattern, cause id, due-by window, due-by instant, fulfilment id, status, open, flagged, discharged: Owed Record. owed intent, owed closing, late owed intents, act probe, service identity, bindings table, sweep cadence, closure window, horizon edge: Sweep. intent: Durable Intent. sighting, standing condition, condition, subject, scope: Condition Register. take, remaining, release: Lease. follow-up, bond instance, atom instance, guard: Bonds. owed id, invocation journal, verify outcome, unverifiable, compensation-window: Shared vocabulary.
+Term cited: append, read, read event, event id, sequence number, recording instant, data, next sequence number, supplied stream, invalid-stream, invalid-query, invalid-payload, storage-failure, appended: Event Log. attest, verify, read attestation, attestation id, action reference, actor reference, attestation instant, proof, invalid-credential, invalid-request, not-known, registry-unavailable, mechanism-unavailable: Actor Identity. place_under_retention, purge, purge eligible, retention id, policy reference, record reference, retention state, retention deadline, purge deadline, purge instant, retention-period-not-elapsed, not-retained, invalid-policy, policy-not-found, registry-unavailable: Retention Window. seal, evidence id, record set reference, record set match, mechanism credential, sealing instant, anchoring instant, `mechanism-failure(reason)`, mechanism-verification-unavailable, seal-record-set-mismatch, seal-proof-invalid: Tamper Evidence. record_destruction, read_deletion_record, deletion record, destroyed id, destroyed pattern, authority kind, authority reference, actor reference, key value, key word, retention-purge, recorded, duplicate: Deletion Record. discharge, flag, owed record, owing pattern, cause id, due-by window, due-by instant, fulfilment id, status, open, flagged, discharged: Owed Record. owed intent, owed closing, late owed intents, act probe, service identity, bindings table, sweep cadence, closure window, horizon edge, run id: Sweep. intent: Durable Intent. sighting, standing condition, condition, subject, scope: Condition Register. take, remaining, release: Lease. follow-up, bond instance, atom instance, guard: Bonds. owed id, invocation journal, verify outcome, unverifiable, compensation-window: Shared vocabulary.
 
 Term value sets: seal cadence = per-event | interval-based | on-demand. unsealed tail mode = strict | lenient. mechanism class = unkeyed | keyed | anchored. coverage status = covered | unsealed tail | records-purged | partially purged. subject = attestation | event. recording-failure step = step-2 | step-3 | step-4. seal position = before-seal | seal-no-answer. destruction-failure step = step-1 | step-2. invalid-request step = step-1 | step-2 | step-3 | step-4. lease = live | expired. retention status on the audit record = the retention record's state | unresolved (compensation window). attribution on the audit record = the surviving fields. reserved references = audit.compensation | audit.reconciliation. conditions = beyond horizon | dependency outage. event standing = retained | lawfully destroyed | held.
 
@@ -1275,9 +1283,9 @@ Term cadences: seal cadence.
 
 Term qualifiers: migrated — rewritten in GRACE lang v0.35 (2026-09-11).
 
-Term terms: (each declared where it is used) audit log, journal instance, attestation records, retention records, seal records, owed records, surviving fields, open-upper-bound read, full enumeration, live, purged, purged events, covering seal, sealed through, unsealed tail, resolved policy, time arm, forensic window, audit horizon, chained mechanism, verify-time presentation, mechanism class, independently trusted substrate, standing false negative, `Event Log's data field`, serialized envelope, reference headroom, largest intended data, `act's kind`, lease, holder, pre-check, full constructed payload, reserved namespace, reconciliation path, subject-kind discriminator, non-storage refusal, slice, slice read, tail position, seal position, audit record, coverage status, pair, partly-purged coverage, slice first, member position, presented member, stored event, member mismatch, quiescence, `recorded through [Record Action]`, app-built query, reconciled policy, held critical section, truth-bearing write, `who / what / when`, seal disposal, re-sealing, dependency outage, compliance alert, event standing, seal stamps, invocation, malformed reference, standing finding, external evidence, sealing lock, sealing lock key, seal holder, no answer, call pause bound, completion bound, content readable, unreadable, retention period, deletion records, step-2 failure, conditions, content lost, recording failure, nothing to seal, mechanism failure, destruction failure; the seam-injected reading (Clock source 1; Execution Contract Logic confinement 11).
+Term terms: (each declared where it is used) audit log, journal instance, audit stream, attestation records, retention records, seal records, owed records, surviving fields, open-upper-bound read, live, purged, purged events, covering seal, sealed through, unsealed tail, resolved policy, time arm, forensic window, audit horizon, chained mechanism, verify-time presentation, mechanism class, independently trusted substrate, standing false negative, `Event Log's data field`, serialized envelope, reference headroom, largest intended data, `act's kind`, lease, holder, pre-check, full constructed payload, reserved namespace, reconciliation path, subject-kind discriminator, non-storage refusal, slice, slice read, tail position, seal position, audit record, coverage status, pair, partly-purged coverage, slice first, member position, presented member, stored event, member mismatch, quiescence, `recorded through [Record Action]`, app-built query, reconciled policy, held critical section, truth-bearing write, `who / what / when`, seal disposal, re-sealing, dependency outage, compliance alert, event standing, seal stamps, invocation, malformed reference, standing finding, external evidence, sealing lock, sealing lock key, seal holder, no answer, call pause bound, completion bound, content readable, unreadable, retention period, deletion records, step-2 failure, conditions, content lost, recording failure, nothing to seal, mechanism failure, destruction failure; the seam-injected reading (Clock source 1; Execution Contract Logic confinement 11).
 
-Term recording failure: recording-failure — the app's rejection for a database that refused the write, a registry a constituent reads at its seam that could not be read, or a call that gave no answer: from [Record Action] carrying the step, nothing committed; from [Seal Now] carrying its seal position (Term seal position, seal now 29), not its cause, when the seal records would not persist a computed proof, when the sealing lock is not taken or its lease expires before the seal call has answered, or when the seal call or a call it issues before it gives no answer (seal now 20, 28, 30). The surface that failed is a database, a registry or a lease, not a mechanism.
+Term recording failure: recording-failure — the app's rejection for a database that refused the write, a registry a constituent reads at its seam that could not be read, or a call that gave no answer, a placement's excepted (record action step 4.9): from [Record Action] carrying the step, nothing committed; from [Seal Now] carrying its seal position (Term seal position, seal now 29), not its cause, when the seal records would not persist a computed proof, when the sealing lock is not taken or its lease expires before the seal call has answered, or when the seal call or a call it issues before it gives no answer (seal now 20, 28, 30). The surface that failed is a database, a registry or a lease, not a mechanism.
 
 Term nothing to seal: nothing-to-seal — [Nothing To Seal], the app's rejection from [Seal Now] when the unsealed tail is empty.
 
@@ -1310,19 +1318,23 @@ The app's programming interface. Every action is called with no session and is g
 | record action | action reference, actor reference, credential, data | Actor Identity's Attest of the action reference, the actor reference and the credential (step 2); the audit log's Append of the full constructed payload, the attestation id Attest answers inside it (step 3); Retention Window's Place Under Retention follows the Append, of the event id the Append answers as the record reference and the resolved policy as the policy reference, which the app supplies (Bonds Follow-up 1, Follow-up 2, Follow-up 8; step 4); the three in one transaction; under per-event cadence, [Seal Now] once they commit (step 6) |
 | seal now | none | Lease's Take of the sealing lock key; Tamper Evidence's Read of every evidence, for sealed through; the audit log's Read of the slice; Tamper Evidence's Seal of the slice reference and the mechanism credential; Lease's Remaining before each write; Lease's Release on return (seal now 1 through 31) |
 | read events | read range | the audit log's Read of the range, passed through unchanged (Action wiring 1 through 6) |
-| read record | event id | Retention Window's Read of the event id as the record reference; the audit log's Read Event; Deletion Record's Read Deletion Record of the event id; Actor Identity's Read Attestation of the attestation id; Tamper Evidence's Read, for the covering seal (read record step 1 through 5) |
-| verify record | event id, original event payload | Retention Window's Read of the event id as the record reference; the audit log's Read Event; Actor Identity's Verify of the attestation id; Tamper Evidence's Read, for the covering seal; Tamper Evidence's Verify of the evidence id and the original event payload; Retention Window's Read again before a failed-verification or an unverifiable returns (verify record step 1 through 7, verify record 5) |
-| record destruction | event id | Retention Window's Read and the audit log's Read Event; Retention Window's Purge of the event's retention (step 1); Deletion Record's Record Destruction of the event id, the retention id, the destroyed pattern `event-log`, the authority kind retention-purge, reconciliation operator and the attestation id (step 2); the two in one transaction (Action wiring 7 through 24, Invariant 4.2) |
+| read record | event id | Retention Window's Read of the event id as the record reference; the audit log's Read Event; Deletion Record's Read Deletion Record of the event id; Actor Identity's Read Attestation of the attestation id; Tamper Evidence's Read, for the covering seal; the audit log's Read of that seal's range and Deletion Record's Read Deletion Record of each event the range read returns, for the seal's purged events (read record step 1 through 5) |
+| verify record | event id, original event payload | Retention Window's Read of the event id as the record reference; the audit log's Read Event; Actor Identity's Verify of the attestation id; Tamper Evidence's Read, for the covering seal; the audit log's Read of that seal's range and Deletion Record's Read Deletion Record of each event the range read returns, for the seal's purged events; Tamper Evidence's Verify of the evidence id and the original event payload; Retention Window's Read again before a failed-verification or an unverifiable returns (verify record step 1 through 7, verify record 5) |
+| record destruction | event id | Retention Window's Read and the audit log's Read Event; Retention Window's Purge of the event's retention (step 1); Deletion Record's Read Deletion Record of the event id; Deletion Record's Record Destruction of the event id, the retention id, the destroyed pattern `event-log`, the authority kind retention-purge, reconciliation operator and the attestation id (step 2); the two in one transaction (Action wiring 7 through 24, Invariant 4.2) |
 
 Three legs run on a starter and on no caller's call (Execution Contract Scheduled leg 1): the sealing leg, which runs [Seal Now] on the seal cadence (seal cadence 4, seal cadence 6); the sweep's runs, which close Defensible Retention's overdue cascade obligations (Sweep's Reconcile; Defensible Retention Re-drive 7) and report what they see to Condition Register (Reconciliation 15, 17, 28); and Defensible Retention's re-drive leg, once per run of the sweep (Defensible Retention Re-drive 1). [Read Record] and [Verify Record] change no record. What undoes a write: nothing; record action and record destruction leave records that are final, an attestation, an event and a deletion record each kept for good (Actor Identity Invariant 9, Event Log Invariant 1, Deletion Record Invariant 1), a seal is never replaced (Boundary two 1), and a purge is irreversible (Retention Window Invariant 3), so no undo is owed (Execution Contract Undo 4).
 
 ## Status
 
-`doing` — see the Ledger. Made by the unit `audit trail: the residue` (2026-12-09; Scott's answers of 2026-12-09 1:39 PM Central, "yes to all", to the report of the step before the draft), the sixth and last step of the dissolve plan (Scott's design review of 2026-12-06): the composition [Audit Trail](../../compositions/audit-trail.md) as it stood at 69e79218, every rule still standing on it moved here under its own label, record action made one transaction (Attest, then Append in the app's flow, then Place Under Retention as Append's follow-up), its partial-state rules and the reconciliation that served them retired, and the verify outcome words moved to the shared vocabulary. The rules that failed the grammar's pretest were reworded as they moved, each keeping its meaning. No round has read the page; it owes a full round.
+`doing` — see the Ledger. Made by the unit `audit trail: the residue` (2026-12-09; Scott's answers of 2026-12-09 1:39 PM Central, "yes to all", to the report of the step before the draft), the sixth and last step of the dissolve plan (Scott's design review of 2026-12-06): the composition [Audit Trail](../../compositions/audit-trail.md) as it stood at 69e79218, every rule still standing on it moved here under its own label, record action made one transaction (Attest, then Append in the app's flow, then Place Under Retention as Append's follow-up), its partial-state rules and the reconciliation that served them retired, and the verify outcome words moved to the shared vocabulary. The rules that failed the grammar's pretest were reworded as they moved, each keeping its meaning. Final Critique 1 (2026-12-10), a full round of three readers, frozen at 39291ae4: four foundational cured (a placement that gives no answer answers state-unavailable, as Bonds Follow-up 10 obliges; the audit log's one stream is named; Attest's mechanism-unavailable is passed through and named on record action's refuses line; a record destruction repeated on a destroyed event reads the attestation id from the destruction record), with refining cures, the page `doing` and its next round a delta round.
 
 status: doing
 formal: none of its own; the composition's models stay in library/compositions/models and are not redrawn while new modelling is paused (budget.toml formal_new_models = false); model redraw deferred to Rocq: audit-trail-record.tla, record action step 7.11, 7.15 and 7.16, retired (record action is one transaction; Execution Contract Database 1, Bonds Follow-up 5); model redraw deferred to Rocq: audit-trail.als, record action step 7.10, reworded to every step, and record action step 7.11, retired; model redraw deferred to Rocq: audit-trail.als, the compensating placement, Reconciliation 19 through 23, retired; model redraw deferred to Rocq: audit-trail.als, verify record 1 through 4, the compensation-window qualifier, now cited from the shared vocabulary
-last gate: none
+last gate: 2026-12-10 — Final Critique 1, a full round, frozen at 39291ae4 — foundational count 4, not clean
+foundational: 2026-12-10 — Final Critique 1 — record action step 4.9 landed recording-failure on a placement with no answer, which Bonds Follow-up 10 obliges to answer state-unavailable
+foundational: 2026-12-10 — Final Critique 1 — the app supplied no stream to the audit log, so one build kept one order and another several, and a sealed range is of one order
+foundational: 2026-12-10 — Final Critique 1 — record action named no landing for Attest's mechanism-unavailable, which Constituent failure 2 passes through
+foundational: 2026-12-10 — Final Critique 1 — a record destruction repeated on a destroyed event read the attestation id from the unreadable payload
 retired labels: 30, listed in [the history](index.hist.md), beside the composition's 417, which stay reserved
 
 NOTE: End of Audit Trail as an app.
