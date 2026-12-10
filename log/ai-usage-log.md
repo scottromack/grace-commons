@@ -6,7 +6,7 @@ search_exclude: true
 
 # AI Usage Log
 
-Per NLnet NGI Zero Commons Fund GenAI policy (December 2025).
+Grace's own rule is that a claim says where AI was used. This log says it for the project as a whole: the models, what each did, and what a person decided.
 
 ---
 
@@ -14,9 +14,9 @@ Per NLnet NGI Zero Commons Fund GenAI policy (December 2025).
 
 Grace Commons uses AI assistance throughout its authoring process — for drafting specifications, running structured pressure-testing rounds, generating and checking formal models, and assisting with demo implementation. All AI-assisted work is **Human-In-The-Loop (HITL)**. Scott Romack is the named architectural vertex at every decision point: AI drafts and pressure-tests; the human author decides, edits, revises, and is solely responsible for everything published to this repository.
 
-This log records the models used, the nature of AI assistance at each phase, and the human decisions made. It does not reproduce every prompt and unedited output verbatim — the volume across a multi-month project makes that impractical in a single file. Session-level detail is available on request. The grant-proposal-specific AI use is separately disclosed in the NLnet form's GenAI text field.
+This log records the models used, the nature of AI assistance at each phase, and the human decisions made. It does not reproduce every prompt and unedited output verbatim — the volume across a multi-month project makes that impractical in a single file. Session-level detail is available on request. The grant proposal's own AI use was disclosed in its form (Phase 5).
 
-This file will be updated with each substantive AI-assisted session throughout the funded period.
+From Phase 9 the log is brought current from the council's own ledgers (*Keeping it current*, below).
 
 ---
 
@@ -24,12 +24,16 @@ This file will be updated with each substantive AI-assisted session throughout t
 
 | Model | Role | Notes |
 |---|---|---|
-| Claude (Anthropic) | Primary | Specification authoring, pressure-testing passes, formal model drafting, demo implementation, proposal writing. Model versions used: claude-opus-4 (clearance gates), claude-sonnet-4 (routine passes and implementation). |
+| Claude (Anthropic), to Phase 8 | Primary | Specification authoring, pressure-testing passes, formal model drafting, demo implementation, proposal writing. Model versions used: claude-opus-4 (clearance gates), claude-sonnet-4 (routine passes and implementation). |
 | GPT-4 (OpenAI) | Tie-breaker | Used when a specification finding or architectural decision is contested and the author wants a second independent read with no prior context from the Claude session. Not used for primary authoring. |
 | GLM (Zhipu AI) | Council reviewer, primary | The corpus's most-used reviewer by a wide margin: 27 of the 41 council reads recorded in [`governance.md`](../how/governance.md), including nearly every read of the GRACE lang migration. Reads a migrated spec cold against the grammar and the corpus, files ranked findings, and cross-receipts its own prior findings against later specs. Several instruments in `tools/linter/` and `tools/grace/` exist because a GLM read found the defect they now catch. Not used for primary authoring. |
 | Gemini (Google) | Council reviewer | Independent spec reads with no prior context from the Claude session; 3 council reads recorded. Not used for primary authoring. |
 | Kimi (Moonshot AI) | Council reviewer | Independent spec reads with no prior context from the Claude session; 2 council reads recorded. Not used for primary authoring. |
 | Grok (xAI) | External reviewer | Used for independent technical review of the grant proposal, demo architecture, and methodology claims. Grok sessions are conducted with no prior context from Claude or GPT-4 sessions — its value is the genuinely independent read. Contributed to: proposal credibility review (six rounds), Beacon security review (scope guard finding, canonical JSON boundary documentation), Logic Confinement Principle formalization, Year 1 roadmap framing, and EU alignment narrative. Not used for primary authoring. |
+| Claude Sonnet 5.5 and Claude Opus 5.5 (Anthropic), from Phase 9 | The council's mayor, officers and builders | The mayor (Sonnet 5.5, handing a hard call to Opus 5.5; on Opus 5.5 itself from 2026-11-25) plans units, applies each round's patch and is the only writer to this repository. The officers freeze each round, triage its reports and write its patch. A count of zero foundational findings is triaged a second time, blind to the threshold, on Opus 5.5. Builders on Opus 5.5 build the demos and apps from their pages. From 2026-11-26 a Claude Sonnet 5.5 reader sat beside the three seats while the budget allowed. |
+| Reader models through OpenCode (Zen and Go), from Phase 9 | The council's three reader seats, GRID, EOS and Linus | Each seat reads the frozen page cold, on its own brief, and no two seats of a round share a model family. The models by seat and month are in *Reader models by month*, below; Nemotron, MiniMax, Beam, GLM, MiMo and GPT Luna carried most rounds. |
+| GLM-5.3-Flash (Zhipu AI, through OpenCode Go), from 2026-11-30 | The officer of one slot | Freezes and triages slot e's rounds; a Claude Sonnet 5.5 officer triages each of them a second time, blind. |
+| Jev (TypeSafe) | A calibrated judge, from 2026-11-04 | Asked at triage whether each finding rated foundational is foundational, with a probability. It decides nothing: its answers are kept beside the settled placement and scored as later rounds show who was right. |
 
 ---
 
@@ -43,6 +47,8 @@ The pressure-testing methodology (documented in full at [`pressure-testing.md`](
 - **Phase 4 — Opus clearance gate:** A higher-capability model (Opus) reads the spec after all Pass 3 findings are closed and applies a final adversarial round. Spec does not proceed to `grounded` until this gate is clean.
 
 GPT-4 is occasionally used as a second voice in Phase 4 when findings are ambiguous — a "tie-breaker" read with no prior context from the Claude sessions.
+
+From Phase 9 the passes run as the council's rounds ([`pressure-testing.md`](../how/pressure-testing.md)). A round freezes one page. Three readers, GRID, EOS and Linus, each a different model family, read it cold and report findings ranked foundational, refining or rhetorical. An officer triages every report against the page and the method, and writes the cures as one patch. A round that counts no foundational finding is triaged again by a fresh reader blind to the threshold, and the page is done only when that count holds. The mayor reviews the patch and commits it. Scott decides what no rule decides: a change of meaning, a design review a unit stops for, a ruling on the corpus.
 
 ---
 
@@ -222,12 +228,62 @@ Model: Claude Fable 5 (Cowork session)
 Work: Cold-clone read of every root page; mapped the Gas City spec-council integration against the corpus's operational disciplines (council-run rescans, the grounding pipeline, the rescan-budget parameters) and against the gascity source itself (`gc rig add` footprint; the upstream/auth axes — the orchestrator makes no AI API calls of its own). Drafted [`working-ideas/grace-desk-brief.md`](https://github.com/scottromack/grace-commons/blob/main/working-ideas/grace-desk-brief.md) — the Grace Desk proposal: a shared plan board / triage desk as the clone-and-go child project. RECIPE over grounded patterns (Shared Todo, Undo History, Audit Trail substrate); two to-be-grounded surfaces (Undo Across Actors, retiring Undo History's multi-actor edge case; Scenario Workspace, witness-first per the Attributed Permissions Admin promotion precedent); the draft/record boundary stated as the human-in-the-loop trust seam; seed backlog drawn from the open methodology debts and open questions; phased effort estimate calibrated to measurement.md baselines (10–16 sessions, 3–7M tokens all-in, 12–20 adjudication hours — estimates, labeled). Filed the brief at staging tier and registered the witness pointer on the roadmap's Branching Undo candidate entry. Also assessed Google's Open Knowledge Format (2026-06-12) as prior art: validates the portable-canonical-context premise, meets none of the three earned-source-of-truth conditions; the one cheap adoption candidate is a derived OKF emitter pass riding the taxonomy generator's generated-index plan.
 Human decision: Author judged the plan solid and directed that all work products land in the repo; the brief's five adjudication asks — adoption, names (Grace Desk / Undo Across Actors), desk repo placement, stack, Scenario Workspace route — remain pending.
 
-### Phase 8 — GRACE lang migration and the council read cycle (2026-09-08 onward)
+### Phase 8 — GRACE lang migration and the council read cycle (2026-09-08 to 2026-09-13)
 
 **2026-09-08 to 2026-09-13**
 Model: Claude (opus-5, Cowork session) for the migration; GLM for the council reads.
 Work: Rewriting the corpus's 54 specs from prose into GRACE lang — a controlled language whose obligations are labelled, parser-readable rules. Nine atoms migrated in this window (Provenance, Selective Disclosure, State Machine, Approval Step, Soft Delete, Observation, Provisional Commitment, Invitation, Credential), each followed by a GLM council read filed in [`governance.md`](../how/governance.md) as a numbered entry. The migrations are language-only by rule; where one found a substantive defect — an unimplementable store constraint, a rule quantifying over an empty set, an undeclared seam input — the defect is stated in the spec's Decisions section and, where unresolved, as an open Ledger line. Seven instruments were added to `tools/linter/lint.py` and `tools/grace/check.py` in the same window, each paid for by a specific failure a read or a census exposed.
 Human decision: Author set the migration's governing constraints — language only, no logic rewritten; radical density reduction; never commit without the author's review; the top-level directory set is closed — and adjudicated each council read's findings before any repair landed. Author ruled that atoms stay as neutral as possible without being cryptic and that compositions carry the domain coupling, which is what renamed Clinical Observation to Observation. Author ruled that roughly 30% of each spec being non-goals, checks and edge cases is not bloat.
+
+
+### Phase 9 — The council's rounds and the Database contract (2026-09-14 to 2026-10-31)
+
+**2026-09-14 to 2026-10-31**
+Model: Claude (Cowork sessions, then the Gas City mayor) for the migration, the rewrites and the triage; reader seats through OpenCode for the rounds (*Reader models by month*).
+Work: The GRACE lang migration finished, and every specification was rewritten onto the Store contract, renamed the Database contract: rules a specification only restated about the database left it, cited once. The council's Final Critique rounds began on 2026-10-10 (Verified Repair, Final Critique 1): a frozen page, three reader seats, a triage of every finding, one commit of cures. From 2026-10-22 a round that counted no foundational finding was triaged a second time, blind to the threshold.
+Human decision: Basic history for every record became the contract's Database 5 (2026-10-20). Each commit is pushed (2026-10-21). A cure the rounds keep making is stated once, in its owner (2026-10-21). Drift is judged on what the readers read, not on whole files (2026-10-28). Scott's own drafts through the hosted connector are admitted when seen (2026-10-30).
+
+### Phase 10 — The council at scale (2026-11-01 to 2026-11-22)
+
+**2026-11-01 to 2026-11-22**
+Model: Claude Sonnet 5.5 (the mayor) and Claude Opus 5.5 (hard calls, builders, blind triage); officers on Claude; reader seats through OpenCode; Jev as a judge from 2026-11-04.
+Work: The council became a city of agents: a mayor who settles and commits, officers who freeze and triage each round (one pool, from 2026-11-09), slots running rounds in parallel (five from 2026-11-19). Ledgers began: every decision, every finding and its finder, every round's timing. Every pattern gained formal models where they could be stated (TLA+ and Alloy, from 2026-11-11). Builders on Opus 5.5 rebuilt demos from their pages.
+Human decision: Officers take the freeze and the triage (2026-11-02, "make it so"). Grounded stays grounded (2026-11-02). A change reopens what it reaches, not the page (2026-11-03). The formal layer is not optional (2026-11-08). No hand patches to built code, and no faked demos (2026-11-16: "We don't hack code ever", "we don't fake demos"). Five slots (2026-11-19: "Crank up the multiple readers").
+
+### Phase 11 — Bonds, apps and dissolving compositions (2026-11-23 to 2026-11-30)
+
+**2026-11-23 to 2026-11-30**
+Model: as Phase 10, the mayor on Claude Opus 5.5 from 2026-11-25; a Claude Sonnet 5.5 reader in every round from 2026-11-26; GLM-5.3-Flash as slot e's officer from 2026-11-30.
+Work: Bonds: atoms wire themselves by need and offer, with no code between them. The first app pages, Todo and Shared Todo, were written from atoms. Compositions dissolved into bonds and apps, Login first (2026-11-27), and the rest were frozen until they dissolve (2026-11-29).
+Human decision: The bond shape passed design review (2026-11-23). New formal modelling paused, the prover to replace it (2026-11-23: "pause throwaway formals"). Never wait for a go (2026-11-24). The to-do app's open questions answered (2026-11-25). A Claude reader joins every round for the crunch (2026-11-26).
+
+### Phase 12 — The prover and the live app (2026-12-01 to 2026-12-06)
+
+**2026-12-01 to 2026-12-06**
+Model: as Phase 11; a second lane of Opus 5.5 builders from 2026-12-01.
+Work: Rocq became the prover, with proof trials on the atoms. A builder lane took units in scratch copies while the rounds ran. Todo's rules were written in GRACE lang and held to the grammar, and the to-do app went live (2026-12-05), built from its page. Contact Layer became a contract. A round was cut toward ten minutes.
+Human decision: Rocq is the prover, Lean the fallback (2026-12-01). "Throw compute at what we can" (2026-12-01). Contact Layer is its own thing (2026-12-06). Rounds of ten minutes or less (2026-12-06).
+
+### Phase 13 — Shared Todo 1.1 (2026-12-07 to 2026-12-10)
+
+**2026-12-07 to 2026-12-10**
+Model: as Phase 12.
+Work: Shared Todo grew from Todo in modules: sharing, sign-in with Google and GitHub, your account, due dates and the completed view, and an AI as a member of a list. Each module was drafted, read in rounds and built; sharing reached a staging copy of the live app.
+Human decision: 1.1 in modules, "Shared is the key" (2026-12-07). An AI can be a member of a list (2026-12-07). A person's lists keep their own order (2026-12-08). Sharing works on staging (2026-12-09). No screen work without a detailed text comp, approved first (2026-12-10).
+
+### Reader models by month
+
+The models that read in the council's three seats, each with the number of rounds it read in. Rows before 2026-12-05 are read from each round's triage record, which names each seat's model in prose; from 2026-12-05 every settle writes its passes' models to the council's pass ledger, which the table reads where it covers a round.
+
+| Month | Rounds | GRID | EOS | Linus | Source |
+|---|---|---|---|---|---|
+| 2026-10 | 7 | nemotron-3-ultra-free (2), beam-free (2), glm-5.3-flash (1), nemotron-3.5-super-vl-free (1), 1 more | beam-free (4), gpt-6-luna (2), minimax-m3 (1) | glm-5.3-flash (2), glm-5.3-flash-free (1), gpt-6-luna (1) | the triage records |
+| 2026-11 | 285 | minimax-m3 (29), beam-free (25), nemotron-3.5-super-vl-free (20), glm-5.3-flash (16), 22 more | minimax-m3 (31), beam-free (29), nemotron-3.5-super-vl-free (17), mimo-v2.6-pro (15), 24 more | minimax-m3 (71), beam-free (64), nemotron-3.5-super-vl-free (37), mimo-v2.6-pro (34), 10 more | the triage records |
+| 2026-12 | 199 | glm-5.3-flash (33), nemotron-3.5-super-vl-free (29), minimax-m3 (26), gpt-6-luna (14), 6 more | glm-5.3-flash (57), minimax-m3 (28), nemotron-3.5-super-vl-free (18), mimo-v2.6-pro (9), 5 more | mimo-v2.6-pro (81), nemotron-3.5-super-vl-free (56), minimax-m3 (32), glm-5.3-flash (21), 4 more | the triage records, the pass ledger for 85 rounds |
+
+## Keeping it current
+
+Every round's settle writes the models of its passes to the council's pass ledger, so the log is not retyped: the council's `ai-log.py` prints the table above from that ledger and the round records, and the table is pasted in at each update. The phases are written by hand from the council's decision log, one phase per stretch of work.
 
 ---
 
