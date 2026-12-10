@@ -198,7 +198,7 @@ Term window bound: (placement instant + window length) — the value an admitted
 
 Term window reading: open | lapsed — how a held commitment's window reads against now.
 
-Term open: the window reading of a held commitment whose expiry instant exceeds now.
+Term open: the window reading of a held commitment where now PRECEDES the commitment's expiry instant.
 
 Term window rejection: window-elapsed | window-not-elapsed.
 
@@ -285,7 +285,7 @@ Operation 31: A refused [Place Hold] MUST NOT record a commitment.
 
 #### Window Length
 
-The window length supplied to [Place Hold], a whole number of seconds. It sizes the window and is not stored; [Placement Instant] and [Expiry Instant] are what persist. Must be in the duration bounds.
+The window length supplied to [Place Hold], a whole number of seconds. It sizes the window and is not stored; [Placement Instant] and [Expiry Instant] are what persist.
 
 Kind:         Parameter
 Parameter of: Place Hold
@@ -448,11 +448,11 @@ Operation 41: [Read] MUST NOT refuse a call.
 
 A [Place Hold] is undone by a [Release], which returns the resource and stands the commitment in released. A [Confirm], a [Release] and an [Expire] are not undone by this atom: a terminal state is absorbing (Invariant 3.1), so a new [Place Hold] records afresh (Execution Contract Undo 4). The lapse instant follows the placement instant too, entailed by Invariant 7.2 with Invariant 6.1.
 
-Term degenerate window: a commitment whose expiry instant does not exceed the commitment's placement instant.
+Term degenerate window: a commitment whose placement instant DOES NOT PRECEDE the commitment's expiry instant.
 
-Term late resolution: a commitment whose state EQUALS confirmed and whose expiry instant does not exceed the commitment's confirmation instant, OR one whose state EQUALS released and whose expiry instant does not exceed the commitment's release instant.
+Term late resolution: a commitment whose state EQUALS confirmed and whose confirmation instant DOES NOT PRECEDE the commitment's expiry instant, OR one whose state EQUALS released and whose release instant DOES NOT PRECEDE the commitment's expiry instant.
 
-Term premature expiry: a commitment whose state EQUALS expired and whose lapse instant precedes the commitment's expiry instant.
+Term premature expiry: a commitment whose state EQUALS expired and whose lapse instant PRECEDES the commitment's expiry instant.
 
 Term capacity decision: a composing capacity constraint pattern's reading of the pool's capacity rule for one place hold.
 
@@ -531,13 +531,13 @@ Term seam: the atom's I/O (input and output) boundary as the section titled Logi
 
 Term transition: the atom's evaluation of one call against the commitment records, as the section titled Logic Confinement Principle in `execution-contract.md` declares it.
 
-Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it.
+Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it; the atom spends no clock allowance where it compares now with an expiry instant another call stamped, in Operation 17, Operation 18 and Operation 19 through Term open and Term lapsed, so whether the clocks of two calls agree across nodes is the deployment's (Execution Contract Logic confinement 7, Execution Contract Logic confinement 18).
 
 Term window length: the duration a [Place Hold] call supplies — a whole number of seconds; consumed to compute the window bound, never stored (State 6).
 
 Term duration bounds: the set of durations the deployment admits, every duration exceeding zero and not exceeding the cap on the window length (Capability requirement 22); the cap is a whole number of seconds, and 31,536,000 seconds (365 days) where a deployment declares none.
 
-Term lapsed: the window reading of a held commitment whose expiry instant does not exceed now; the boundary instant — expiry instant equal to now — reads lapsed.
+Term lapsed: the window reading of a held commitment where now DOES NOT PRECEDE the commitment's expiry instant; the boundary instant — expiry instant equal to now — reads lapsed.
 
 Term terminal state: confirmed | released | expired.
 
@@ -599,7 +599,7 @@ Non-goal 22: The atom MUST NOT offer a transaction of more than one commitment.
 Non-goal 23: The atom MUST NOT surface a rejection to an audit trail.
 Non-goal 24: The atom MUST NOT hold a part of a resource.
 Non-goal 25: The atom MUST NOT guarantee that a lapsed commitment resolves.
-Non-goal 26: A deployment needing two racing transitions ordered MUST read the sequence number of the journal the atom appends to.
+Non-goal 26: A deployment needing two racing transitions ordered MUST read the commitment events in the journal's order.
 Non-goal 27: The atom MUST NOT remove a requester's personal data.
 Deleted: Non-goal 28. Non-goal 27 owns it: the atom removes no personal data, and which pattern records a destruction is the app's choice.
 Non-goal 29: The atom MUST NOT hold exclusive standing over a resource for the span of a call.
@@ -658,7 +658,7 @@ What differs across the five: resource semantics, window length, the regulatory 
 
 - **Regulator audit.** *Show me every hold confirmed or released after its declared window.* The query is Check 3.1 and returns the empty set by construction — Invariant 7.1 makes a late resolution unrecordable rather than merely unlikely.
 - **Data subject request.** Erasure against the personal data behind requester. The atom alone cannot satisfy it while keeping the trail; a composing Shred pattern *(forthcoming)* redacts the reference and leaves commitment id, placement instant, expiry instant, the state and the terminal instant intact, so the lifecycle stays auditable and the personal data does not persist, and an erasure-record pattern keeps the permanent record that the destruction happened; a check over this atom's records does not answer the redaction (Execution Contract Database 6; Non-goal 27, Non-goal 28).
-- **Breach investigation.** The universe of resources committed between 02:00 and 04:00 UTC (Coordinated Universal Time). Every commitment carries placement instant, so the answer is a filter over the database with no log replay behind it; the terminal state and its instant then say which holds resolved and which lapsed. [Read] answers every commitment the database holds (Operation 38), and ordering the transitions *within* the window needs the commitment events the atom appends through its journal need (External check 2 for the transitions of one commitment, Non-goal 26 for two racing transitions of two commitments).
+- **Breach investigation.** The universe of resources committed between 02:00 and 04:00 UTC (Coordinated Universal Time). Every commitment carries placement instant, so the answer is a filter over the database with no log replay behind it; the state and its terminal instant then say which holds were confirmed, released or expired, and which still stand held. [Read] answers every commitment the database holds (Operation 38), and ordering the transitions *within* the window needs the commitment events the atom appends through its journal need (External check 2 for the transitions of one commitment, Non-goal 26 for two racing transitions of two commitments).
 
 ---
 
@@ -734,7 +734,7 @@ Term actors: the atom; the deployment; the host; the registry; the database; the
 
 Term records: commitment — one resource held for one requester for a bounded window, carrying commitment id, resource, requester, placement instant, expiry instant, a state and, where set, confirmation instant, release instant or lapse instant.
 
-Term record verbs: identify, assign, generate, change, share, carry, stand, stamp, give, read, answer, record, leave, admit, offer, hold, return, refuse, write, find, resolve, name, compare, normalize, confirm, append, place, produce, map, attest, fall, precede, supply, release, run, declare, compose, remove, bind, decide, define, bound, surface, reach, accept, pause, call, guarantee, trim, case-fold, own.
+Term record verbs: identify, assign, generate, change, share, carry, stand, stamp, give, read, answer, record, leave, admit, offer, hold, return, refuse, write, find, resolve, name, compare, normalize, confirm, append, place, produce, map, attest, fall, supply, release, run, declare, compose, remove, bind, decide, define, bound, surface, reach, accept, pause, call, guarantee, trim, case-fold, own.
 
 Term value sets: state = held | confirmed | released | expired. action rejection = storage-failure. resolving-action rejection = not-known | not-held | window-elapsed. Place Hold rejection = invalid-request | registry-unavailable | resource-unavailable. Expire rejection = window-not-elapsed. terminal state = confirmed | released | expired. terminal instant = confirmation instant | release instant | lapse instant. window reading = open | lapsed. window rejection = window-elapsed | window-not-elapsed. property = resource | requester | placement instant | expiry instant.
 
@@ -748,7 +748,7 @@ Term terms: commitment, commitment id, property, reference, registry, database i
 
 Term cited: duration: Shared vocabulary.
 
-Term cited: sequence number: Bonds. The section titled Logic Confinement Principle in `execution-contract.md` — the seam and the transition.
+Term cited: The section titled Logic Confinement Principle in `execution-contract.md` — the seam and the transition.
 
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above. -->
@@ -796,9 +796,8 @@ Term cited: sequence number: Bonds. The section titled Logic Confinement Princip
 ```
 status: doing
 formal: verified — provisional-commitment.tla + 4 twins (2026-06-04); provisional-commitment.als + 13 twins (the static data model, 2026-11-11: Invariant 1.1, 2.2, 6.1, 7.1 through 7.3, 8.1 and 8.2, State 1 through 5 and Identity 5 checked on every commitment record an admitted [Place Hold], [Confirm], [Release] or [Expire] leaves, built from the version its call found; Invariant 7.1, 8.1 and 8.2 a cross-check with the TLA+ model; Invariant 8.1 and 8.2 resting on the deployment's clock never going backward (Execution Contract Logic confinement 7), Invariant 6.1 on Capability requirement 27 and Execution Contract Logic confinement 9, Identity 5 on fresh id material (Capability requirement 23); nothing testable in Alloy for Invariant 2.1, 3.1, 5.1 or 10.1: each compares a record with a later version of it, which a single state cannot show, so they are the TLA+ model's); coverage 2026-11-10 (unit formal: more coverage for the yes votes): owes TLA+ checks of Invariant 5.1, Invariant 10.1 and Identity 4 (across steps); owed rows: Invariant 5; Invariant 10; Identity 4; 2a: Capability requirement 12 — owed: an invariant under the model clock (a lapsed Held commitment is resolved within the window of a cadence); the confirm-within-window rule (Inv_ConfirmWithinWindow) is held, 2026-11-11
-last gate: 2026-12-10 — Final Critique 25, a delta round, frozen at 0588e285 — foundational count 2, not clean
-foundational: 2026-12-10 — Final Critique 25 — State 6 barred recording the window length only under the window length's own name, so one build's commitment events record could carry the caller's duration under another name and another's did not; the atom now records the window length nowhere
-foundational: 2026-12-10 — Final Critique 25 — the cap on the window length had no default value, so with none declared one build admitted a window its database's instant type could not hold and answered storage-failure and another admitted it; the cap is 31,536,000 seconds where a deployment declares none
+last gate: 2026-12-10 — Final Critique 26, a delta round, frozen at 44c2f585 — foundational count 1, not clean
+foundational: 2026-12-10 — Final Critique 26 — Term now neither spent the clock allowance nor said the atom spends none, though a confirm, a release and an expire compare their own reading with the expiry instant a place hold stamped, so one build could spend the Execution Contract's 1-second default and another none; Term now says the atom spends none and names Operation 17, Operation 18 and Operation 19
 
 retired labels: 55, listed in [the history](provisional-commitment.hist.md)
 open: none
