@@ -60,7 +60,7 @@ State 2: EVERY confirmed commitment MUST carry confirmation instant.
 State 3: EVERY released commitment MUST carry release instant.
 State 4: EVERY expired commitment MUST carry lapse instant.
 State 5: A held commitment MUST NOT carry a terminal instant.
-State 6: The atom MUST NOT record the window length under the window length's own name, in a commitment or in a commitment events record.
+State 6: The atom MUST NOT record the window length, in a commitment or in a commitment events record.
 State 7: The atom MUST NOT hold a state for a resource carrying no commitment.
 State 8: The atom MUST NOT offer a surface that reverses a confirm.
 State 9: The atom MUST NOT offer a reactivate surface.
@@ -185,8 +185,8 @@ Operation 33: A resolving action MUST NOT accept a resource.
 Operation 34: A resolving action MUST NOT accept a requester.
 Operation 35: A resolving action MUST NOT accept a window length.
 Operation 43: [Place Hold], [Confirm], [Release] and [Expire] MUST append one commitment events record through the atom's journal need for EVERY admitted call.
-Operation 45: A commitment events record an admitted [Place Hold] appends MUST carry the commitment id, the state the call set, the placement instant and the expiry instant the call recorded.
-Operation 46: A commitment events record an admitted [Confirm], [Release] and [Expire] appends MUST carry the commitment id, the state the call set and the terminal instant the call recorded.
+Operation 45: A commitment events record an admitted [Place Hold] appends MUST carry the commitment id, the state the call set, the placement instant and the expiry instant the call stamped.
+Operation 46: A commitment events record an admitted [Confirm], [Release] and [Expire] appends MUST carry the commitment id, the state the call set and the terminal instant the call stamped.
 NOTE: watch an events record's content (Operation 43, Operation 45, Operation 46)
 ```
 
@@ -194,7 +194,7 @@ NOTE: watch the state a refusal leaves (Operation 30).
 
 Term resolving action: [Confirm] | [Release] | [Expire] — every action taking a held commitment to a terminal state.
 
-Term window bound: (placement instant + window length) — the value an admitted place hold records as expiry instant (Execution Contract Logic confinement 9).
+Term window bound: (placement instant + window length) — the value an admitted place hold stamps expiry instant from (Execution Contract Logic confinement 9).
 
 Term window reading: open | lapsed — how a held commitment's window reads against now.
 
@@ -275,9 +275,9 @@ Operation 5: IF the registry refuses the resource THEN [Place Hold] MUST answer 
 Operation 44: IF the availability verdict EQUALS blank THEN [Place Hold] MUST answer registry-unavailable.
 Operation 7: [Place Hold] MUST NOT answer not-known.
 Operation 8: An admitted place hold MUST assign a fresh commitment id.
-Operation 9: An admitted place hold MUST record resource and requester.
-Operation 10: An admitted place hold MUST record now as placement instant.
-Operation 11: An admitted place hold MUST record the window bound as expiry instant.
+Operation 9: An admitted place hold MUST give the commitment the resource and the requester the call carries.
+Operation 10: An admitted place hold MUST stamp placement instant from the injected now.
+Operation 11: An admitted place hold MUST stamp expiry instant from the window bound.
 Operation 12: An admitted place hold MUST stand the commitment in held.
 Operation 13: An admitted place hold MUST answer the commitment id.
 Operation 31: A refused [Place Hold] MUST NOT record a commitment.
@@ -285,7 +285,7 @@ Operation 31: A refused [Place Hold] MUST NOT record a commitment.
 
 #### Window Length
 
-The window length supplied to [Place Hold], a whole number of seconds. It sizes the window and is not stored under its own name; [Placement Instant] and [Expiry Instant] are what persist. Must be in the duration bounds.
+The window length supplied to [Place Hold], a whole number of seconds. It sizes the window and is not stored; [Placement Instant] and [Expiry Instant] are what persist. Must be in the duration bounds.
 
 Kind:         Parameter
 Parameter of: Place Hold
@@ -335,7 +335,7 @@ confirm(commitment_id)
 ```
 Operation 17: IF the commitment reads lapsed THEN [Confirm] MUST answer window-elapsed.
 Operation 21: An admitted confirm MUST stand the commitment in confirmed.
-Operation 24: An admitted confirm MUST record now as confirmation instant.
+Operation 24: An admitted confirm MUST stamp confirmation instant from the injected now.
 ```
 
 ### Release
@@ -355,7 +355,7 @@ release(commitment_id)
 ```
 Operation 18: IF the commitment reads lapsed THEN [Release] MUST answer window-elapsed.
 Operation 22: An admitted release MUST stand the commitment in released.
-Operation 25: An admitted release MUST record now as release instant.
+Operation 25: An admitted release MUST stamp release instant from the injected now.
 ```
 
 ### Expire
@@ -375,7 +375,7 @@ expire(commitment_id)
 ```
 Operation 19: IF the commitment reads open THEN [Expire] MUST answer window-not-elapsed.
 Operation 23: An admitted expire MUST stand the commitment in expired.
-Operation 26: An admitted expire MUST record now as lapse instant.
+Operation 26: An admitted expire MUST stamp lapse instant from the injected now.
 ```
 
 #### Window Not Elapsed
@@ -533,9 +533,9 @@ Term transition: the atom's evaluation of one call against the commitment record
 
 Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it.
 
-Term window length: the duration a [Place Hold] call supplies — a whole number of seconds; consumed to compute the window bound, never stored under its own name (State 6).
+Term window length: the duration a [Place Hold] call supplies — a whole number of seconds; consumed to compute the window bound, never stored (State 6).
 
-Term duration bounds: the set of durations the deployment admits, every duration exceeding zero and not exceeding the cap the deployment declares on the window length (Capability requirement 22); where a deployment declares none, every duration exceeding zero IS IN the duration bounds (Capability requirement 22).
+Term duration bounds: the set of durations the deployment admits, every duration exceeding zero and not exceeding the cap on the window length (Capability requirement 22); the cap is a whole number of seconds, and 31,536,000 seconds (365 days) where a deployment declares none.
 
 Term lapsed: the window reading of a held commitment whose expiry instant does not exceed now; the boundary instant — expiry instant equal to now — reads lapsed.
 
@@ -611,22 +611,22 @@ NOTE: the owners — an idempotency pattern (Non-goal 1, Non-goal 2); a capacity
 ---
 
 ```
-Composition note 1: A composing pattern MUST map an idempotency token to the commitment id an admitted place hold answered.
-Composition note 2: A composing pattern MUST answer a repeated token with the mapped commitment id.
+Composition note 1: A composing idempotency pattern MUST map an idempotency token to the commitment id an admitted place hold answered.
+Composition note 2: A composing idempotency pattern MUST answer a mapped token with the mapped commitment id.
 Deleted: Composition note 3. Operation 43 owns it: the atom appends one commitment events record through its own journal need for every admitted call.
-Composition note 4: A composing pattern MUST own the record of a refused action.
-Composition note 5: A composing pattern MUST place a commitment under retention ONLY IF the commitment's state IS IN the terminal states.
+Composition note 4: A composing audit pattern MUST own the record of a refused action.
+Composition note 5: A composing retention pattern MUST place a commitment under retention ONLY IF the commitment's state IS IN the terminal states.
 Composition note 6: A composing capacity constraint pattern MUST read the pool's capacity rule PER place hold.
 Composition note 7: A composing capacity constraint pattern MUST NOT call [Place Hold] BEFORE the capacity decision.
 Composition note 8: A composing capacity constraint pattern MUST return the pool slot on a releasing action.
 Composition note 9: A composing reversal pattern MUST produce a new commitment.
 Composition note 10: A composing reversal pattern MUST NOT change the offset commitment.
-Composition note 11: A composing pattern MUST own the attestation binding a requester to an actor.
+Composition note 11: A composing attestation pattern MUST own the attestation binding a requester to an actor.
 ```
 
 ---
 
-Term composing pattern: a pattern an app composes beside this atom — one that makes a hold idempotent, bounds retention, attests an actor or decides who may call, a lease pattern, a capacity constraint pattern, a reversal pattern.
+Term composing pattern: a pattern an app composes beside this atom — one that makes a hold idempotent, bounds retention, attests an actor, keeps an audit trail or decides who may call, a lease pattern, a capacity constraint pattern, a reversal pattern.
 
 ## Example
 
@@ -666,7 +666,7 @@ What differs across the five: resource semantics, window length, the regulatory 
 
 - **ISO (International Organization for Standardization) 9001:2015 clause 8.5.2 (Identification and traceability)** — the minimum anchor. A resource under provisional commitment must be identifiable and traceable through every transition; the identity model and the per-commitment instants satisfy it directly.
 - **ISO 9001:2015 clause 8.5.4 (Preservation)** — the resource is preserved in its committed state for the window's length; Capability requirement 17 is the operational form.
-- **Basel III (the third Basel accord) liquidity framework (BCBS 238, the Liquidity Coverage Ratio)** — credit-limit holds and intraday liquidity reservations follow this lifecycle. Terminal absorption matches Basel's expectation that settlement events are facts about the past.
+- **Basel III (the third Basel accord) liquidity framework (BCBS 238, the Liquidity Coverage Ratio, and BCBS 248, the monitoring tools for intraday liquidity management)** — credit-limit holds and intraday liquidity reservations follow this lifecycle.
 - **The Joint Commission, *Provision of Care, Treatment, and Services*** — bed-management and capacity coordination require resource encumbrance to be auditable and time-bounded; Invariant 7 is the structural correlate.
 - **International Air Transport Association Resolution 830a and related ticketing-time-limit rules** — airline fare-lock and seat-hold semantics formalize the window contract this atom abstracts; the atom is vocabulary-neutral, International Air Transport Association is one instantiation.
 - **PCI DSS (Payment Card Industry Data Security Standard) Requirement 10 (logging and monitoring)** — for commitments touching cardholder data, every transition must be logged: the journal the atom appends to (Operation 43, Operation 45, Operation 46).
@@ -719,7 +719,7 @@ Term committed version: a record as it stood at the commit that wrote it, as Exe
 ```
 External check 1: A deployment needing the resource of a confirmed commitment returned to availability MUST compose a reversal pattern (Non-goal 10).
 External check 2: A deployment needing the transitions of one commitment ordered MUST read the commitment events the atom appends through the atom's journal need (Operation 43, Operation 45, Operation 46).
-External check 3: A deployment needing a rejection observed MUST read the record the composing pattern keeps of a refused action (Composition note 4, Non-goal 23).
+External check 3: A deployment needing a rejection observed MUST read the record the composing audit pattern keeps of a refused action (Composition note 4, Non-goal 23).
 External check 4: A deployment needing a requester bound to an actor MUST read the attestation the composing attestation pattern keeps (Composition note 11, Non-goal 14).
 External check 5: A deployment needing the reclamation lag bounded MUST find, against the declared reclamation window, no reclamation lag that EXCEEDS the reclamation window for a commitment with no [Expire] call answering storage-failure (Capability requirement 8, Capability requirement 12).
 ```
@@ -734,7 +734,7 @@ Term actors: the atom; the deployment; the host; the registry; the database; the
 
 Term records: commitment — one resource held for one requester for a bounded window, carrying commitment id, resource, requester, placement instant, expiry instant, a state and, where set, confirmation instant, release instant or lapse instant.
 
-Term record verbs: identify, assign, generate, change, share, carry, stand, read, answer, record, leave, admit, offer, hold, return, refuse, write, find, resolve, name, compare, normalize, confirm, append, place, produce, map, attest, fall, precede, supply, release, run, declare, compose, remove, bind, decide, define, bound, surface, reach, accept, pause, call, guarantee, trim, case-fold, own.
+Term record verbs: identify, assign, generate, change, share, carry, stand, stamp, give, read, answer, record, leave, admit, offer, hold, return, refuse, write, find, resolve, name, compare, normalize, confirm, append, place, produce, map, attest, fall, precede, supply, release, run, declare, compose, remove, bind, decide, define, bound, surface, reach, accept, pause, call, guarantee, trim, case-fold, own.
 
 Term value sets: state = held | confirmed | released | expired. action rejection = storage-failure. resolving-action rejection = not-known | not-held | window-elapsed. Place Hold rejection = invalid-request | registry-unavailable | resource-unavailable. Expire rejection = window-not-elapsed. terminal state = confirmed | released | expired. terminal instant = confirmation instant | release instant | lapse instant. window reading = open | lapsed. window rejection = window-elapsed | window-not-elapsed. property = resource | requester | placement instant | expiry instant.
 
@@ -796,8 +796,9 @@ Term cited: sequence number: Bonds. The section titled Logic Confinement Princip
 ```
 status: doing
 formal: verified — provisional-commitment.tla + 4 twins (2026-06-04); provisional-commitment.als + 13 twins (the static data model, 2026-11-11: Invariant 1.1, 2.2, 6.1, 7.1 through 7.3, 8.1 and 8.2, State 1 through 5 and Identity 5 checked on every commitment record an admitted [Place Hold], [Confirm], [Release] or [Expire] leaves, built from the version its call found; Invariant 7.1, 8.1 and 8.2 a cross-check with the TLA+ model; Invariant 8.1 and 8.2 resting on the deployment's clock never going backward (Execution Contract Logic confinement 7), Invariant 6.1 on Capability requirement 27 and Execution Contract Logic confinement 9, Identity 5 on fresh id material (Capability requirement 23); nothing testable in Alloy for Invariant 2.1, 3.1, 5.1 or 10.1: each compares a record with a later version of it, which a single state cannot show, so they are the TLA+ model's); coverage 2026-11-10 (unit formal: more coverage for the yes votes): owes TLA+ checks of Invariant 5.1, Invariant 10.1 and Identity 4 (across steps); owed rows: Invariant 5; Invariant 10; Identity 4; 2a: Capability requirement 12 — owed: an invariant under the model clock (a lapsed Held commitment is resolved within the window of a cadence); the confirm-within-window rule (Inv_ConfirmWithinWindow) is held, 2026-11-11
-last gate: 2026-12-09 — Final Critique 24, a delta round, frozen at b3bdc70d — foundational count 1, not clean
-foundational: 2026-12-09 — Final Critique 24 — Capability requirement 22 bound the declaration of the duration bounds to Execution Contract Input 2, whose mechanism is one cap, while Term duration bounds was an open set, so one build let a deployment declare a set (a floor of sixty seconds) and refuse a thirty-second hold and another could declare only a cap and admit it, and a declared cap read as replacing the default admitted a length of zero and broke Invariant 6.1; the declaration is now a cap on the window length that exceeds 0, and the duration bounds are every duration exceeding zero up to it
+last gate: 2026-12-10 — Final Critique 25, a delta round, frozen at 0588e285 — foundational count 2, not clean
+foundational: 2026-12-10 — Final Critique 25 — State 6 barred recording the window length only under the window length's own name, so one build's commitment events record could carry the caller's duration under another name and another's did not; the atom now records the window length nowhere
+foundational: 2026-12-10 — Final Critique 25 — the cap on the window length had no default value, so with none declared one build admitted a window its database's instant type could not hold and answered storage-failure and another admitted it; the cap is 31,536,000 seconds where a deployment declares none
 
 retired labels: 55, listed in [the history](provisional-commitment.hist.md)
 open: none
