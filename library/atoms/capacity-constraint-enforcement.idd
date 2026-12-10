@@ -129,7 +129,7 @@ Kind: Type
 
 #### Pool Id
 
-The opaque, immutable identity of a pool, deployment-allocated at the I/O (input and output) seam on [Declare Pool] and never reused. The declaration metadata, [Capacity], [Allocated], and [State] are properties of the pool, not its identity.
+The opaque, immutable identity of a pool, deployment-allocated at the I/O (input and output) seam on [Declare Pool] and never reused. The [Declaration Instant], [Declaring Actor Reference], [Declaration Reason], [Capacity], [Allocated], and [State] are properties of the pool, not its identity.
 
 Kind:       Field
 Field of:   Pool
@@ -387,7 +387,7 @@ The case space, and the rule that owns each case:
 |---|---|---|---|
 | any state change | already in the target state, or [Closed] | [Not Open], [Not Suspended], [Already Closed] | none (Operation 39, Operation 40, Operation 42, Operation 43, Operation 45) |
 | any addressed action | id names nothing | [Not Known] | none (Operation 8) |
-| any writing action | a required string field blank, or a string field over its cap, or carrying a control, zero-width or bidi-override character | [Invalid Request] | none (String 2, String 4 through 8) |
+| any writing action | a required string field blank, or a string field over its cap, or carrying a control, zero-width or bidi-override character | [Invalid Request] | none (String 2, String 5 through 8) |
 | any writing action | database refuses the write, or the journal refuses the append | [Storage Failure] | none (Operation 57 through 59, Operation 70) |
 
 #### Not Known
@@ -461,7 +461,7 @@ The case space, and the rule that owns each case:
 
 #### Allocate
 
-The behavior that consumes units against a pool, incrementing [Allocated] by [Count] when the pool is [Open] and the bound admits it. Returns the event id. Rejected [Over Capacity] when [Allocated] + [Count] > [Capacity], [Suspended] or [Closed] when the pool is not [Open].
+The behavior that consumes units against a pool, incrementing [Allocated] by [Count] when the pool is [Open] and [Capacity] admits it. Returns the event id. Rejected [Over Capacity] when [Allocated] + [Count] > [Capacity], [Suspended] or [Closed] when the pool is not [Open].
 
 Kind: Operation
 
@@ -844,7 +844,6 @@ Clock dependence 2: A rejection MUST NOT rest on now.
 ```
 String 1: EVERY required string field MUST stand as a value that DOES NOT EQUAL blank.
 String 2: IF a required string field EQUALS blank THEN the action MUST answer invalid-request.
-String 4: IF a reason EXCEEDS the reason cap THEN the action MUST answer invalid-request.
 String 5: IF a string field EXCEEDS the field's maximum length THEN the action MUST answer invalid-request.
 String 6: IF a string field carries a control character THEN the action MUST answer invalid-request.
 String 7: IF a string field carries a zero-width character THEN the action MUST answer invalid-request.
@@ -898,7 +897,7 @@ Term actor reference: the declaring, allocating, releasing, adjusting, suspendin
 
 Term actor reference cap: 4,096 code points where a deployment declares none — the ceiling an actor reference is measured against, counted as Execution Contract Input 2 counts a cap.
 
-Term reason cap: 1,024 code points where a deployment declares none — the ceiling a reason is measured against, counted in code points rather than bytes so a multi-byte script is not penalized against a single-byte one.
+Term reason cap: 1,024 code points where a deployment declares none — the ceiling a reason is measured against, counted as Execution Contract Input 2 counts a cap.
 
 ## Needs
 
@@ -998,7 +997,7 @@ Capacity Constraint Enforcement is a utility primitive; no single regulator owns
 - **Sarbanes-Oxley Act (SOX) section 404 (Internal Control over Financial Reporting)** — where confirmed allocations against a pool are material to the books (credit-limit consumption flowing to the balance sheet, inventory allocation flowing to cost-of-goods-sold), the controls around pool adjustments and the audit trail of who-allocated-what-when become SOX-scope. Composed with an audit trail, it produces the provable evidence section 404 attestations require.
 - **Payment Card Industry Data Security Standard (PCI DSS) Requirement 10 (Logging and monitoring)** — when the pool governs payment-related capacity (a payment-gateway connection pool, a card-authorization headroom pool), every successful allocation and state change must be logged with attribution; this atom's audit-log invariants supply the structural form for the successful-change surface. Req. 10.2.4 specifically requires logging of *invalid logical access attempts* (rejected calls), which this atom does not produce events for; a composing event log around the atom's call surface (see Non-goal 26 and Composition note 6) records the rejection journal. The full PCI DSS Req. 10 obligation is met by the atom and that event log together, not by the atom alone.
 - **The Joint Commission, *Provision of Care, Treatment, and Services*** — healthcare bed-management and ward-capacity standards require capacity changes (closures for renovation, surge expansions) to be auditable with attribution and reason. The atom's adjust_capacity event-recording discipline is the operational form.
-- **GDPR (European Union General Data Protection Regulation) Article 17** — the right to erasure: where an actor reference or a reason carries personal data, a deployment may have to erase it. The attribution surface is what a composed erasure mechanism scrubs, and the audit-identifier surface still verifies the arithmetic once the actor no longer resolves (Invariant 8.4, Invariant 8.5).
+- **GDPR (European Union General Data Protection Regulation) Article 17** — the right to erasure: where an actor reference or a reason carries personal data, a deployment may have to erase it. The attribution surface is what a composed erasure mechanism scrubs, and the arithmetic still verifies once the actor no longer resolves, since no arithmetic reconstruction rests on it (Invariant 8.4, Invariant 8.5).
 - **GDPR Article 30 (Records of processing)** — where the pool's allocation events touch personal data (per-customer credit-line pools, per-patient bed allocations referencing the patient by id), the audit events the journal keeps are themselves a processing activity subject to controller-records obligations. Composed with an audit trail and a retention bound, it meets the full obligation surface.
 - **Authorization-related standards (SOX section 404 segregation-of-duties, Health Insurance Portability and Accountability Act (HIPAA) Privacy Rule section 164.508 minimum-necessary, PCI DSS Requirement 7 restrict access by business need-to-know)** — these regimes require enforcement of *who may act*, not merely attribution of *who did act*. This atom records the attribution surface (`*_actor_ref`) for every successful action but does not constrain who may invoke which action; the authorization decision is the app's permission (see Non-goal 5 and Composition note 5). A permission and an attestation pattern together produce the *was-permitted-and-was-attested* surface these standards require — the permission for the decision that admitted the call, the attestation for the non-repudiable record of who the decision admitted.
 
@@ -1142,9 +1141,9 @@ Term cited: pool events, event id: Shared vocabulary.
 ```
 status: done — 2026-11-27
 formal: verified — capacity-constraint-enforcement.tla + 2 twins (2026-06-04); capacity-constraint-enforcement.als + 14 twins (the static data model, 2026-11-11: Invariant 2.1, 3.1 through 3.4, 4.1, 5.1, 6.1, 10.1, 10.2, 11.1, 11.2, 13.1 and 13.2 checked on every pool record and audit log an admitted action leaves, Invariant 4.1 and 5.1 a cross-check with the TLA+ model; nothing testable in Alloy for Invariant 1, 7, 8, 9 and 12: each compares a record or a log with a later version of it and the change appends no event, so a single state cannot show it, and 8.4, 8.5 and 9.4 are a permission or an auditor's procedure, so they are the TLA+ model's); coverage 2026-11-10 (unit formal: more coverage for the yes votes): owes TLA+ checks of Invariant 1, 7, 8, 9 and 12 (across steps); owed rows: Invariant 1; Invariant 7; Invariant 8; Invariant 9; Invariant 12, 2026-11-11; model redraw deferred to Rocq: capacity-constraint-enforcement.tla, Operation 65 through 68 (Read Audit Event), 2026-11-26; model redraw deferred to Rocq: capacity-constraint-enforcement.als and its twins, Identity 2, 4 and 16, State 3 and 11, Invariant 8.1, 9.1 and 13.2, 2026-11-27
-last gate: 2026-11-28 — Final Critique 16, a delta round, frozen at c7d696ad — foundational count 0, clean
+last gate: 2026-12-10 — Final Critique 17, a delta round, frozen at 77281330 — foundational count 0, clean
 
-retired labels: 86, listed in [the history](capacity-constraint-enforcement.hist.md)
+retired labels: 87, listed in [the history](capacity-constraint-enforcement.hist.md)
 open: none
 ```
 
