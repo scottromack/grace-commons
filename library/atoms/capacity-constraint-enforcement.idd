@@ -896,9 +896,9 @@ Term purge boundary: the place among a pool's audit events where one the journal
 
 Term actor reference: the declaring, allocating, releasing, adjusting, suspending, resuming or closing actor reference a call carries — a reference the deployment canonicalizes at the seam (Execution Contract Logic confinement 13).
 
-Term actor reference cap: 1000 codepoints where a deployment declares none — the ceiling an actor reference is measured against, counted as Execution Contract Input 2 counts a cap.
+Term actor reference cap: 4,096 code points where a deployment declares none — the ceiling an actor reference is measured against, counted as Execution Contract Input 2 counts a cap.
 
-Term reason cap: 2000 codepoints where a deployment declares none — the ceiling a reason is measured against, counted in codepoints rather than bytes so a multi-byte script is not penalized against a single-byte one.
+Term reason cap: 1,024 code points where a deployment declares none — the ceiling a reason is measured against, counted in code points rather than bytes so a multi-byte script is not penalized against a single-byte one.
 
 ## Needs
 
@@ -1064,7 +1064,7 @@ Term record verbs: identify, offer, share, re-order, retain, allocate, change, m
 
 Term value sets: pool state and event class are declared above and cited here (Closed vocabulary 15).
 
-Term bounds: reason cap (2000 codepoints where a deployment declares none); actor reference cap (1000 codepoints where a deployment declares none); maximum length (the cap a string field is measured against: the reason cap for a reason, the actor reference cap for an actor reference); whole count and positive count (the integer floors); integer width (the deployment's ceiling on capacity, new capacity, count and the requested total); capacity (the pool's own declared bound).
+Term bounds: reason cap (1,024 code points where a deployment declares none); actor reference cap (4,096 code points where a deployment declares none); maximum length (the cap a string field is measured against: the reason cap for a reason, the actor reference cap for an actor reference); whole count and positive count (the integer floors); integer width (the deployment's ceiling on capacity, new capacity, count and the requested total); capacity (the pool's own declared bound).
 
 Term cadences: empty.
 

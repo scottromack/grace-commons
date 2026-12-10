@@ -470,7 +470,7 @@ NOTE: Capability requirement 5 and Capability requirement 6 are the atom's own r
 
 Term string cap: the bound on a posting reference's length and on a person reference's length in Unicode code points; 1,024 code points where a deployment declares none.
 
-Term reason cap: the bound on a reason's length in Unicode code points; 1,000 code points where a deployment declares none.
+Term reason cap: the bound on a reason's length in Unicode code points; 1,024 code points where a deployment declares none.
 
 Term seam: the atom's input and output boundary as the section titled Logic Confinement Principle in `execution-contract.md` declares it; the host injects the clock reading, now, at the seam.
 
@@ -560,7 +560,7 @@ Term record verbs: identify, normalize, compare, carry, stand, remove, supply, d
 
 Term value sets: writing action and reading action are declared above and cited here (GRACE-lang Closed vocabulary 15); visibility — shown | hidden; replies — open | locked; placement — unpinned | pinned; status — pending | cleared; move — hide | show | lock | unlock | pin | unpin; action rejection — invalid-posting-reference | invalid-person-reference | invalid-reason | invalid-move | storage-failure.
 
-Term bounds: string cap (the bound on a posting reference's length and on a person reference's length in Unicode code points, 1,024 where a deployment declares none); reason cap (the bound on a reason's length in Unicode code points, 1,000 where a deployment declares none).
+Term bounds: string cap (the bound on a posting reference's length and on a person reference's length in Unicode code points, 1,024 where a deployment declares none); reason cap (the bound on a reason's length in Unicode code points, 1,024 where a deployment declares none).
 
 Term cadences: empty.
 

@@ -703,9 +703,9 @@ Kind:         Parameter
 Parameter of: Add, Edit, Complete, Delete and Read
 Projection:   now
 
-Term description cap: the bound on a description's length as the call carries it, before it is normalized, which is its length as the seam leaves it too, since the atom and not the seam normalizes a description (Execution Contract Input 2, Execution Contract Logic confinement 13), so the normalized description a task holds may run longer than the cap, and Execution Contract Input 2 counts a value a record holds on that form; 1024 codepoints where a deployment declares none.
+Term description cap: the bound on a description's length as the call carries it, before it is normalized, which is its length as the seam leaves it too, since the atom and not the seam normalizes a description (Execution Contract Input 2, Execution Contract Logic confinement 13), so the normalized description a task holds may run longer than the cap, and Execution Contract Input 2 counts a value a record holds on that form; 1,024 code points where a deployment declares none.
 
-Term note cap: the bound on a note's length as the call carries it, before it is normalized, which is its length as the seam leaves it too, since the atom and not the seam normalizes a note (Execution Contract Input 2, Execution Contract Logic confinement 13), so the normalized note a task holds may run longer than the cap, and Execution Contract Input 2 counts a value a record holds on that form; 4096 codepoints where a deployment declares none.
+Term note cap: the bound on a note's length as the call carries it, before it is normalized, which is its length as the seam leaves it too, since the atom and not the seam normalizes a note (Execution Contract Input 2, Execution Contract Logic confinement 13), so the normalized note a task holds may run longer than the cap, and Execution Contract Input 2 counts a value a record holds on that form; 4,096 code points where a deployment declares none.
 
 NOTE: watch the cap's measure (Term description cap, Term note cap, Term bounds).
 
@@ -787,7 +787,7 @@ The same user, exercising the rejection surface in one short sequence, all in li
 - Deletes `r1`. `r5` stands in [Pending], so a further `add("l1", "buy milk")` answers `r5`; once `r5` is deleted too, it would succeed with a new task id (`r3`).
 - Tries to complete `r1` — rejected as [Not Known]: `r1` is removed. Restores `r1` — accepted: `r1` stands in [Done] again, completer `a1`. Restores `r1` again — rejected as [Not Removed].
 
-This sequence covers five of the eleven members of the action rejection value set ([Invalid Description], [Duplicate Active], [Not Editable], [Not Known], [Not Removed]) in a single thread of user action. [Not Pending], [Not Done], [Invalid List Id], [Invalid Completer] and [Invalid Note] are exercised separately — for example, attempting to [Complete] a task id that is already [Done], to [Reopen] a task id that is [Pending], to [Add] to a blank list id, to [Complete] with a blank completer, or to [Add] with a note of 5,000 codepoints. [Storage Failure] is exercised separately too: an [Add] of *"read the manual"* whose write the database refuses answers [Storage Failure] and records nothing, and the same [Add] sent again once the database accepts the write records the task and answers its task id.
+This sequence covers five of the eleven members of the action rejection value set ([Invalid Description], [Duplicate Active], [Not Editable], [Not Known], [Not Removed]) in a single thread of user action. [Not Pending], [Not Done], [Invalid List Id], [Invalid Completer] and [Invalid Note] are exercised separately — for example, attempting to [Complete] a task id that is already [Done], to [Reopen] a task id that is [Pending], to [Add] to a blank list id, to [Complete] with a blank completer, or to [Add] with a note of 5,000 code points. [Storage Failure] is exercised separately too: an [Add] of *"read the manual"* whose write the database refuses answers [Storage Failure] and records nothing, and the same [Add] sent again once the database accepts the write records the task and answers its task id.
 
 ## Source
 
