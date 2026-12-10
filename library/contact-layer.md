@@ -570,13 +570,13 @@ Composition note 4: An app where the outcome is not met MAY declare, beside the 
 
 ### The to-do app
 
-The Shared Todo app ([its page](./apps/shared-todo/index.md)) has thirty-seven actions and five reads, read my lists, read today, read my email, read list and read completed. The page map gives each read its page (Page map 2): read my lists' page holds make list, set user name, delete account and make agent, whose inputs carry no id a read takes, so each stands on the first holding read of its records in page-map order (a list, and the profile whose display name read my lists shows), and issue agent key and revoke agent key, whose agent no read takes as an input, so each stands there too, read my lists answering the agents the caller keeps, and read list's page holds every action whose inputs carry a list id, add agent and remove agent among them, the id read list takes, ahead of read completed's page, which takes the same id and so holds none (Page map 3); read today's page takes no id and holds none; accept, decline and change password reach no record a read answers, so each takes a page of its own, and so does each of the seven signed-out actions, whatever it reaches (Page map 4). The page of finish sign up is the page a sign-up link opens, and accept and sign up's is the page the link of an invitation to a new person opens. Sign out is the header action: it sits in the header, on every screen (Layout 17), and in no row of the page map. The app names no layout for any page, so every page sits in the default layout (Layout 15).
+The Shared Todo app ([its page](./apps/shared-todo/index.md)) has thirty-eight actions and five reads, read my lists, read today, read my email, read list and read completed. The page map gives each read its page (Page map 2): read my lists' page holds make list, set user name, delete account and make agent, whose inputs carry no id a read takes, so each stands on the first holding read of its records in page-map order (a list, and the profile whose display name read my lists shows), and issue agent key and revoke agent key, whose agent no read takes as an input, so each stands there too, read my lists answering the agents the caller keeps, and read list's page holds every action whose inputs carry a list id, add agent and remove agent among them, the id read list takes, ahead of read completed's page, which takes the same id and so holds none (Page map 3); read today's page takes no id and holds none; accept, decline and change password reach no record a read answers, so each takes a page of its own, and so does each of the seven signed-out actions, whatever it reaches (Page map 4). The page of finish sign up is the page a sign-up link opens, and accept and sign up's is the page the link of an invitation to a new person opens. Sign out is the header action: it sits in the header, on every screen (Layout 17), and in no row of the page map. The app names no layout for any page, so every page sits in the default layout (Layout 15).
 
 | Page | Path | Read shown | Actions called from it | Jobs it shows |
 |---|---|---|---|---|
 | My lists | `/read-my-lists` | read my lists | make list, set user name, delete account, make agent, issue agent key, revoke agent key | 5, 6 and 12 |
 | Today | `/read-today` | read today | none | 8 and 9 |
-| List | `/read-list` | read list | rename list, delete list, add task, edit task, move task, delete task, restore task, claim, unclaim, reassign, complete, reopen task, invite, move to list, set due date, clear due date, mark important, unmark important, add agent, remove agent | 1, 2, 3, 4, 6, 7, 8, 9, 10 and 12 |
+| List | `/read-list` | read list | rename list, delete list, add task, edit task, move task, delete task, restore task, claim, unclaim, reassign, complete, reopen task, invite, cancel invitation, move to list, set due date, clear due date, mark important, unmark important, add agent, remove agent | 1, 2, 3, 4, 6, 7, 8, 9, 10 and 12 |
 | Completed | `/read-completed` | read completed | none | 3, 11 and 12 |
 | Your email | `/read-my-email` | read my email | none | 6 |
 | Sign in | `/sign-in` | none | sign in | none |
@@ -616,7 +616,7 @@ The message table for the to-do app, one row for each wording of a refusal its a
 | `invalid-user-name` | finish sign up, accept and sign up, set user name | That user name is too long. | Use a shorter one. |
 | `password-too-short` | finish sign up, accept and sign up (App answer 22), finish reset (App answer 23), change password (App answer 26) | That password is too short. | Use a longer one. |
 | `unknown-profile` | set user name | Your account is not set up. | Sign in again. |
-| `denied` | rename list, delete list, add task, edit task, move task, delete task, restore task, invite, set due date, clear due date (App permission 1) | Only the list's author can do that. | Ask the author. |
+| `denied` | rename list, delete list, add task, edit task, move task, delete task, restore task, invite, cancel invitation, set due date, clear due date (App permission 1) | Only the list's author can do that. | Ask the author. |
 | `denied` | move to list (App permission 1, App permission 37) | Only the author of both lists can move a task between them. | Ask the author. |
 | `denied` | read list, read completed, claim, complete, reopen task, mark important, unmark important (App permission 2) | Only people on this list can do that. | Ask the author to invite you. |
 | `denied` | reassign (App permission 1, App check 22) | Only the list's author can reassign, and only to a person on the list. | Ask the author, or invite the person first. |
@@ -625,12 +625,15 @@ The message table for the to-do app, one row for each wording of a refusal its a
 | `not-known` | claim, unclaim, move task, set due date, clear due date (App check 7, App check 5) | That task is done, or is not on this list any more. | Read the list again. |
 | `not-known` | move to list (App check 7, App check 5, App check 28) | That task is done or gone, or the list you picked is gone. | Read your lists again. |
 | `not-known` | add task, invite, read list, read completed (App check 8) | That list is gone. | Make a new list. |
+| `not-known` | cancel invitation (App check 8, App check 65; Invitation Operation 69) | That list or that invitation is gone. | Read the list again. |
 | `not-known` | sign in, sign in with a provider, finish sign up, finish reset, change password (App check 9) | Your sign in is not set up. | Try again, and if it happens again, come back later. |
 | `not-known` | reassign (App check 7, App check 5, App check 23) | That task is done, is gone, or has no claim to give. | Read the list again. |
 | `not-known` | accept, decline | That invitation is not one we know. | Ask for a new invitation. |
 | `not-known` | accept and sign up (App check 9, the invitation) | That invitation or sign in is not one we know. | Ask for a new invitation. |
 | `expired` | accept, decline, accept and sign up | That invitation has run out. | Ask for a new invitation. |
+| `expired` | cancel invitation | That invitation has already run out. | Read the list again. |
 | `already-resolved` | accept, decline, accept and sign up | That invitation was already answered. | Open the list. |
+| `already-resolved` | cancel invitation | That invitation was already answered or cancelled. | Read the list again. |
 | `already-assigned` | claim | Someone has already claimed that task. | Pick another task. |
 | `not-active` | reassign | That claim has ended. | Read the list again. |
 | `not-pending` | complete | That task is already done. | Nothing to do. |
