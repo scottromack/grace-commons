@@ -210,13 +210,13 @@ Term listed status: the status a [List Owed] call asks for, open, flagged or dis
 
 Term listing key: an owed record's due-by instant paired with its owed id, compared first by instant, then by id in code point order (Execution Contract Logic confinement 10).
 
-Term continuation key: the listing key of the last owed record a previous [List Owed] call answered — a [Continuation Key], malformed where it is not an instant paired with an owed id; its instant is compared only with listing keys, never with now.
+Term continuation key: the listing key of the last owed record a previous [List Owed] call answered — a [Continuation Key], malformed where it is not an instant paired with an owed id that is not blank and does not EXCEED the id cap, whether or not an owed record carries that owed id; its instant is compared only with listing keys, never with now.
 
 Term matching owed record: an owed record of the owing pattern whose status EQUALS the listed status and, where continuation key DOES NOT EQUAL blank, whose listing key EXCEEDS the continuation key. Where no owed record matches, [List Owed] answers an empty page. An owing pattern that DOES NOT EQUAL blank and EXCEEDS the pattern name cap names no owed record, since [Record Owed] refuses one (Operation 9), so [List Owed] answers it an empty page and not invalid-request; this answer stands in place of the refusal Execution Contract Input 2 and Execution Contract Query 5 give a value over the cap.
 
 #### Not Known
 
-The refusal [Discharge], [Flag] or [Read Owed] answers where an owed id within the id cap names no owed record.
+The refusal [Discharge], [Flag] or [Read Owed] answers where an owed id that is not blank and within the id cap names no owed record.
 
 Kind:       Member
 Member of:  the action rejection
@@ -252,7 +252,7 @@ Projection: not-due
 
 #### Invalid Request
 
-The refusal an action answers for a blank, malformed or over-long input, a [Due-By Window] of zero or less or past the window cap, or a [Listed Status] other than open, flagged or discharged. [List Owed] does not refuse an over-long owing pattern that DOES NOT EQUAL blank: it answers an empty page (Term matching owed record). Nothing is written.
+The refusal an action answers for a blank required input, a malformed or over-long input, a [Due-By Window] of zero or less or past the window cap, or a [Listed Status] other than open, flagged or discharged. [List Owed] does not refuse an over-long owing pattern that DOES NOT EQUAL blank: it answers an empty page (Term matching owed record). Nothing is written.
 
 Kind:       Member
 Member of:  the action rejection
@@ -351,7 +351,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the database |
 |---|---|---|---|
-| [Discharge] | the record is [Open] or [Flagged], a fulfilment id present | discharged | the record moves to [Discharged], fulfilment id and discharge instant written; the owing pattern, owed id, cause id, recording instant and due-by instant stand, and a flag instant and an actor reference stand as [Flag] left them or stay absent (Operation 15 through 19, Operation 49, Operation 50, Invariant 1.1) |
+| [Discharge] | the record is [Open] or [Flagged], a fulfilment id present and within the id cap | discharged | the record moves to [Discharged], fulfilment id and discharge instant written; the owing pattern, owed id, cause id, recording instant and due-by instant stand, and a flag instant and an actor reference stand as [Flag] left them or stay absent (Operation 15 through 19, Operation 49, Operation 50, Invariant 1.1) |
 | [Discharge] | an owed id that is not blank, within the id cap, and names nothing | [Not Known] | none (Operation 12) |
 | [Discharge], [Flag] | a blank or over-cap owed id | [Invalid Request] | none (Operation 42, Operation 43) |
 | [Discharge] | a blank or over-long fulfilment id | [Invalid Request] | none (Operation 14) |
@@ -391,7 +391,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the database |
 |---|---|---|---|
-| [Flag] | the record is [Open], its due-by instant reached, an actor present | flagged | the record moves to [Flagged], flag instant and actor written; the owing pattern, owed id, cause id, recording instant and due-by instant stand (Operation 26 through 29, Invariant 1.1) |
+| [Flag] | the record is [Open], its due-by instant reached, an actor present and within the id cap | flagged | the record moves to [Flagged], flag instant and actor written; the owing pattern, owed id, cause id, recording instant and due-by instant stand (Operation 26 through 29, Invariant 1.1) |
 | [Flag] | an owed id that is not blank, within the id cap, and names nothing | [Not Known] | none (Operation 21) |
 | [Flag] | the record is [Open] and its due-by instant still ahead | [Not Due] | none (Operation 24) |
 | [Flag] | a blank or over-long actor reference | [Invalid Request] | none (Operation 25) |
@@ -428,7 +428,7 @@ The case space, and the rule that owns each case:
 | Call | Case | Answer | Effect on the database |
 |---|---|---|---|
 | [List Owed] | a pattern, within the pattern name cap or over it, open, flagged or discharged, an optional continuation key | the matching owed records with the earliest listing keys, up to the page size, in listing-key order; none where none match, an over-cap pattern that DOES NOT EQUAL blank among them (Term matching owed record) | none (Operation 31, Operation 32, Operation 39) |
-| [List Owed] | a blank pattern (an over-cap one among them), a status other than open, flagged or discharged, or a malformed continuation key | [Invalid Request] | none (Operation 34, Operation 35, Operation 40) |
+| [List Owed] | a blank pattern of any length, a status other than open, flagged or discharged, or a malformed continuation key | [Invalid Request] | none (Operation 34, Operation 35, Operation 40) |
 
 #### Listed Status
 
@@ -717,7 +717,7 @@ Term cited: malformed, owed id: Shared vocabulary.
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-10` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -725,10 +725,9 @@ Term cited: malformed, owed id: Shared vocabulary.
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-10
 formal: verified — owed-record.als + 18 twins (the static data model: State 1 through 6, Identity 1, Invariant 2.1 and 4.1, Operation 4, 7, 8, 9, 10, 14, 25, 27 and 48 checked on every version an ordered sequence of admitted calls leaves); owed-record.tla + 14 twins (across steps, while the clock moves: Invariant 1.1, 1.2, 2.2, 3.1, 3.2 and 5.1, State 8, Concurrency 2, Operation 24, 35, 36, 44 through 47, with State 7, State 9 and Concurrency 1 checked through them); the vote no of 2026-11-02 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; 2026-11-11, re-derived 2026-11-20 after the cures of open lines 2026-11-02-a and 2026-11-02-b ([Read Owed], [List Owed] of discharged, the window cap: Operation 48 in Alloy, Operation 35 and 44 through 47 in TLA+, 5 twins added); owed rows: Operation 31, 32 and 39, Clock dependence 1, 2026-11-20; model redraw deferred to Rocq: owed-record.tla, Operation 45, 2026-11-26; model redraw deferred to Rocq: owed-record.tla, Operation 46, 2026-11-26; model redraw deferred to Rocq: owed-record.als, Identity 1, 2026-12-07; model redraw deferred to Rocq: owed-record.als, Operation 7, 2026-12-07; model redraw deferred to Rocq: owed-record.als, Operation 10, 2026-12-07; model redraw deferred to Rocq: owed-record.als, Invariant 2.1, 2026-12-07; model redraw deferred to Rocq: owed-record.tla, Invariant 2.2, 2026-12-07; model redraw deferred to Rocq: owed-record.tla, Operation 44, 2026-12-10; model redraw deferred to Rocq: owed-record.tla, Operation 45, 2026-12-10; model redraw deferred to Rocq: owed-record.tla, Operation 46, 2026-12-10
-last gate: 2026-12-10 — Final Critique 10, a delta round, frozen at d23ecb9e — foundational count 1, not clean
-foundational: 2026-12-10 — Final Critique 10 — Read Owed took the owing pattern beside the owed id, so the offered owed id key had no existence read for one value; Discharge, Flag and Read Owed now take the owed id alone
+last gate: 2026-12-10 — Final Critique 11, a delta round, frozen at 4a5cb5af — foundational count 0, clean
 
 retired labels: 8, listed in [the history](owed-record.hist.md)
 open: none
