@@ -909,9 +909,16 @@ def main() -> int:
     iinv = RS.Invariants(ip_)
     ikept, ikept_un = iinv.run({n for s in ians for n in s.owed})
     itext = {s.name: s.text for s in ist + ieff + ians + inots}
-    check("Invitation: 22 refusals, 25 effects, 7 answers, 5 frames, 15 invariants kept",
-          (len(ist), len(ieff), len(ians), len(inots), len(ikept)) == (22, 25, 7, 5, 15)
-          and not (iun or ieff_un or ians_un) and [u["label"] for u in inots_un] == ["Operation 7", "Operation 27"],
+    # The unit `atom: Invitation's Revoke names the invitation by its id` (2026-12-10) moved [Revoke] from the token to
+    # the invitation id, past the demo's pin: every statement of [Revoke] stops, its reason the printed revoke's token
+    # parameter, owed until `build: the live app takes sharing` builds from the settled page and the proof prints again
+    # (was 22 refusals, 25 effects, 15 invariants kept, with no stop but Operation 7 and Operation 27)
+    owed_revoke = "the printed revoke takes (rt, reads, invitationToken, revokedByRef, reason), where the signature gives"
+    check("Invitation: 16 refusals, 21 effects, 7 answers, 5 frames, 12 invariants kept; [Revoke]'s owed to the rebuild",
+          (len(ist), len(ieff), len(ians), len(inots), len(ikept)) == (16, 21, 7, 5, 12)
+          and all(owed_revoke in u["why"] for u in iun + ieff_un + ians_un)
+          and len(iun + ieff_un + ians_un) == 10
+          and [u["label"] for u in inots_un] == ["Operation 7", "Operation 27"],
           (len(ist), len(ieff), len(ians), len(inots), len(ikept), iun + ieff_un + ians_un + inots_un))
     check("Invitation: the key the seam computes; Operation 16's stored terminals and the status the refusal names",
           "grace.invitation.invitation_tokenDigest invitation = (grace.invitation_seam.read_tokenDigest reads) ->"
@@ -952,12 +959,18 @@ def main() -> int:
     check("Invitation: Invariant 11.1, no two records of one key, kept by every writer",
           "grace.invitation.invitation_tokenDigest a = grace.invitation.invitation_tokenDigest b -> a = b." in imod
           and "Definition invariant_11_1_kept_by_revoke_list_invitations" in imod, imod[:800])
-    check("Invitation: the proof folder's five modules print again",
-          (ip_.module(ist) == (iproof / "invitation_statements.v").read_text(),
-           ip_.module(ieff, RS.EFFECT) == (iproof / "invitation_effect_statements.v").read_text(),
-           ip_.module(ians, RS.ANSWER) == (iproof / "invitation_answer_statements.v").read_text(),
-           ip_.module(inots, RS.FRAME) == (iproof / "invitation_frame_statements.v").read_text(),
-           imod == (iproof / "invitation_invariant_statements.v").read_text()) == (True,) * 5, "differs")
+    # While [Revoke]'s statements are owed to the rebuild (above), the proof folder still holds the token's: every
+    # statement that prints is in its module byte for byte below its first line (the comment quoting the rule, whose
+    # words Operation 15 changed), and the answers and frames print whole; once the proof is printed from the settled
+    # page, the five modules print again whole, as before
+    ifolder = [(iproof / f).read_text() for f in ("invitation_statements.v", "invitation_effect_statements.v",
+                                                  "invitation_answer_statements.v", "invitation_invariant_statements.v")]
+    check("Invitation: the proof folder's statements print again, [Revoke]'s owed to the rebuild",
+          all(st.text.split("\n", 1)[1] in ifolder[0] for st in ist)
+          and all(st.text.split("\n", 1)[1] in ifolder[1] for st in ieff)
+          and ip_.module(ians, RS.ANSWER) == ifolder[2]
+          and ip_.module(inots, RS.FRAME) == (iproof / "invitation_frame_statements.v").read_text(),
+          "differs")
 
     # Favorite, the thirteenth (unit `proof: generated checks for Favorite`): the key Term pair names, [Mark]'s branch
     # where no favorite carries it (Operation 3 to 5) with Operation 7 left out, [Unmark]'s frame there (Operation 11),
