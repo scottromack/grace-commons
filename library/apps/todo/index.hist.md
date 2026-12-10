@@ -56,6 +56,9 @@ Deleted: Bond instance 2. Notification's key need, keyed on the kind party, meet
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-10 — Final Critique 20, a delta round, frozen at 4ca51845 — foundational count 2, not clean
+  foundational: 2026-12-10 — Final Critique 20 — a permission check, or any atom's call of an action, whose answer was lost or came after the call pause bound left the action unanswered by any rule, so one build answered `denied`, one `state-unavailable` and one returned nothing; cured by App answer 35
+  foundational: 2026-12-10 — Final Critique 20 — a call of an action called with a session that carried no session had no caller, and no rule gave it an answer, so one build answered `invalid` carrying `not-known` and another refused it as a malformed call or at the gate; cured by App answer 34
 - 2026-12-10 — Final Critique 19, a delta round, frozen at c6cd8e3e — foundational count 1, not clean
   foundational: 2026-12-10 — Final Critique 19 — Bonds journal 10 no longer holds the host's payload cap above every record an app appends, and no rule of the page did, so a deployment's payload cap under a task events record answered every add, edit, complete, reopen, delete and restore of a task invalid-payload while every rule held; cured by App permission 28
 - 2026-12-09 — Final Critique 18, a delta round, frozen at 3e3edbf6 — foundational count 1, not clean
