@@ -150,7 +150,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints owed id. Offers key owed id.
 
-**[Party Identity](./atoms/party-identity.idd)** (960 lines). Party Identity is a lasting, verifiable identity record for an external party — a customer, a patient, a counterparty or a beneficial owner (the person who ultimately owns or controls a company).
+**[Party Identity](./atoms/party-identity.idd)** (958 lines). Party Identity is a lasting, verifiable identity record for an external party — a customer, a patient, a counterparty or a beneficial owner (the person who ultimately owns or controls a company).
 
 - Mints party id. Needs key actor id; journal party events. Offers key party id.
 
