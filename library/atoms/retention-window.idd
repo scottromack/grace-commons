@@ -55,7 +55,7 @@ Term retention state: retained | purged — under obligation, or ended by a purg
 
 Term retention instant: the instant the retention was placed, stamped from the injected now — a [Retention Instant].
 
-Term retention deadline: `(retention instant + retention period)`, rounded up to the time resolution — a [Retention Deadline]; the instant the obligation ends.
+Term retention deadline: `(retention instant + retention period)`, rounded up to the time resolution — a [Retention Deadline]; the instant the obligation to keep the record ends.
 
 Term purge deadline: `(retention deadline + max purge delay)`, rounded up to the time resolution — a [Purge Deadline]; the latest the regulator expects destruction.
 
@@ -371,7 +371,7 @@ The case space, and the rule that owns each case:
 | [Purge] | no retention under that id, or a blank or malformed one | [Not Known] | none (Operation 14, Execution Contract Input 3) |
 | [Purge] | retention already purged | [Not Retained] | none (Operation 15) |
 | [Purge] | retention period not elapsed | [Retention Period Not Elapsed] | none — the guard writes nothing (Operation 16, Execution Contract Read 4) |
-| [Purge] | eligible, no composing pattern owns the destruction, database accepts | ok | [Retained] → [Purged], purge instant stamped, every version of the record removed from the database in the same write; the retention id, record reference, policy reference and the instants set earlier stand (Operation 12, Operation 13, Operation 13b, Invariant 4.2, Invariant 5.1, Invariant 5.2, Invariant 5.3) |
+| [Purge] | eligible, no composing pattern owns the destruction, database accepts | ok | [Retained] → [Purged], purge instant stamped, every version of the record removed from the database in the same write, and nothing removed where the database holds none (Record divergence 3); the retention id, record reference, policy reference and the instants set earlier stand (Operation 12, Operation 13, Operation 13b, Invariant 4.2, Invariant 5.1, Invariant 5.2, Invariant 5.3) |
 | [Purge] | eligible, past purge deadline | ok | the same — lateness is observable, never a ground for refusal (Operation 18) |
 | [Purge] | eligible, database refuses the write | [Storage Failure] | none — the retention stays [Retained] (Operation 19, Operation 20) |
 | [Purge] | eligible, a composing pattern owns the destruction, database accepts | ok | [Retained] → [Purged]; the record stands until the pattern confirms the destruction; the retention id, record reference, policy reference and the instants set earlier stand (Record divergence 4, Record divergence 5, Invariant 4.2, Invariant 5.1, Invariant 5.2, Invariant 5.3) |
@@ -613,7 +613,7 @@ Kind:         Parameter
 Parameter of: Place Under Retention, Purge and Read
 Projection:   now
 
-Term seam: the atom's I/O boundary as Execution Contract Logic confinement 14 declares it; the host injects here the clock reading and, at a placement, the retention id, the policy registry's answer for the policy reference — that the host could not read the registry, that the registry holds no policy under the reference, or the policy's retention period and max purge delay as the host resolved them (Operation 24a) — and, at a purge, whether a composing pattern owns the destruction (Term owns the destruction, Capability requirement 18), and the latest database instant (Capability requirement 19).
+Term seam: the atom's I/O boundary as Execution Contract Logic confinement 14 declares it; the host injects here the clock reading and, at a placement, the retention id, the latest database instant (Capability requirement 19) and the policy registry's answer for the policy reference — that the host could not read the registry, that the registry holds no policy under the reference, or the policy's retention period and max purge delay as the host resolved them (Operation 24a) — and, at a purge, whether a composing pattern owns the destruction (Term owns the destruction, Capability requirement 18).
 
 Term transition: the atom's evaluation of one call against the retention records, as Execution Contract Logic confinement 14 declares it.
 
@@ -661,7 +661,7 @@ Non-goal 17: The atom MUST NOT destroy a record outside the database.
 Non-goal 18: A deployment that keeps a record a retention names outside the database MUST compose a pattern that owns the destruction.
 ```
 
-NOTE: the owners — a storage tier (State 10); a legal-hold pattern (Non-goal 2, Non-goal 3); a pattern that chooses the destruction technique (Non-goal 4); an erasure pattern (Non-goal 5, Non-goal 6); a policy registry, which also owns how a calendar period is counted (Non-goal 7, Non-goal 8, Term retention period); an attestation pattern (Non-goal 10); the composing pattern that owns joint enforcement (Non-goal 12, Simultaneous retention 5); a trusted timestamping pattern (Non-goal 13); a pattern that answers a retried placement once (Non-goal 14); the composing pattern that owns the destruction (Non-goal 16 through 18, Record divergence 6), which destroys, confirms and retries — the destruction's lifecycle, a standing record, a withheld record and a confirmation, is that pattern's (Record divergence 4a through 6); a tombstone pattern keeps the permanent record that a record was destroyed, and confirms no destruction.
+NOTE: the owners — a storage tier (State 10); a legal-hold pattern (Non-goal 2, Non-goal 3); a pattern that chooses the destruction technique (Non-goal 4); an erasure pattern (Non-goal 5, Non-goal 6); a policy registry, which also owns how a calendar period is counted (Non-goal 7, Non-goal 8, Term retention period); an attestation pattern (Non-goal 10); the composing pattern that owns joint enforcement (Non-goal 12, Simultaneous retention 5); a trusted time-stamping pattern (Non-goal 13); a pattern that answers a retried placement once (Non-goal 14); the composing pattern that owns the destruction (Non-goal 16 through 18, Record divergence 6), which destroys, confirms and retries — the destruction's lifecycle, a standing record, a withheld record and a confirmation, is that pattern's (Record divergence 4a through 6); a tombstone pattern keeps the permanent record that a record was destroyed, and confirms no destruction.
 
 Where the atom breaks down: when the obligation is a function of the record's content — records about a minor retained until majority, which needs a policy lookup against the record itself; when the regulatory clock and the deployment's clock are far apart, which breaks every wall-time deadline at once.
 
@@ -844,7 +844,7 @@ Term cited: idempotency key: Shared vocabulary.
 
 ## Status
 
-`done — 2026-12-09` — see the Ledger.
+`done — 2026-12-10` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -852,9 +852,9 @@ Term cited: idempotency key: Shared vocabulary.
 </summary>
 
 ```
-status: done — 2026-12-09
+status: done — 2026-12-10
 formal: verified — retention-window.als + 18 twins (the static data model: Invariant 1.1, 4.1, 6.1, 6.2, 8.1, 9.1 and 11.1, State 2 through 6 with 4a and 6a, State 10, Identity 1, Operation 4, 5, 7, 8c and 13 checked on every version an ordered sequence of admitted calls leaves, with Identity 6 and Operation 8 checked through them); retention-window.tla + 23 twins (across steps, while the clock moves and [Read] carries a query: Invariant 2.1, 2.2, 3.1, 4.2, 5.1 through 5.3, 7.1, 8.3, 9.1, 10.2, 11.2 and 11.3, Identity 10, Capability requirement 8 and 9, Operation 1, 13b, 15, 20, 29, 32, 37, 38 and 39, Simultaneous retention 2, with Invariant 3.2 and 10.1, State 9 and Simultaneous retention 3 checked through them); the vote no of 2026-06-03 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; Operation 11, 21 and 26, Record divergence 3, Capability requirement 17 and Simultaneous retention 4 through 8 (joint enforcement, the composing pattern's) cannot be stated; owed rows: Operation 6, 14, 24b and 30, Capability requirement 18, 2026-11-12, re-derived 2026-11-21; model redraw deferred to Rocq: the retention-window models, Operation 7a and Operation 8b (deleted), 2026-11-27
-last gate: 2026-12-09 — Final Critique 18, a delta round, frozen at 63f32253 — foundational count 0, clean
+last gate: 2026-12-10 — Final Critique 19, a delta round, frozen at fcb9fc81 — foundational count 0, clean
 
 retired labels: 50, listed in [the history](retention-window.hist.md)
 open: none
