@@ -319,7 +319,7 @@ items_with(tag_id)
 
 ```
 Operation 14: [Items With] MUST answer EVERY item reference a tagging carrying the tag id carries, in code point order (Execution Contract Logic confinement 10).
-Operation 20: IF no tag carries the tag id THEN [Items With] MUST answer an empty list, and a blank tag id is one no tag carries, in place of Execution Contract Query 5's refusal.
+Operation 20: IF the tag id EQUALS blank OR no tag carries the tag id THEN [Items With] MUST answer an empty list in place of Execution Contract Query 5's refusal.
 ```
 
 The case space, and the rule that owns each case:
@@ -363,14 +363,13 @@ read_tag(tag_id)
 
 ```
 Operation 22: [Read Tag] MUST answer the tag's tag id AND tag name.
-Operation 23: [Read Tag] MUST NOT write.
 ```
 
 The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect |
 |---|---|---|---|
-| [Read Tag] | a tag carries the tag id | the tag's id and name | none (Operation 22, Operation 23) |
+| [Read Tag] | a tag carries the tag id | the tag's id and name | none (Operation 16, Operation 22) |
 | [Read Tag] | the tag id is blank, malformed or names no tag | [Unknown Tag] | none (Operation 3) |
 
 ## What is and what should never be (Invariants)
@@ -436,7 +435,7 @@ Non-goal 6: The atom MUST NOT turn a tag into a category.
 Non-goal 7: The atom MUST NOT count the items carrying a tag.
 ```
 
-NOTE: the owners — the composing pattern that knows the caller, such as one built on [Session](./session.idd) or [Permissions](./permissions.idd) (Non-goal 1, 2); Catalog *(forthcoming)* (Non-goal 3; External check 1); [Category](./category.idd) (Non-goal 4, 5); Tag Promotion *(forthcoming)*, which graduates a busy tag into a category (Non-goal 6); the composing pattern that shows the tag, reading [Items With] (Non-goal 7).
+NOTE: the owners — the composing pattern that knows the caller, such as one built on [Session](./session.idd) or [Permissions](./permissions.idd) (Non-goal 1, Non-goal 2); Catalog *(forthcoming)* (Non-goal 3; External check 1); [Category](./category.idd) (Non-goal 4, Non-goal 5); Tag Promotion *(forthcoming)*, which graduates a busy tag into a category (Non-goal 6); the composing pattern that shows the tag, reading [Items With] (Non-goal 7).
 
 Where the atom breaks down: one place an item lives, shown in a menu, which is a [Category](./category.idd); a person's own mark to find an item again, which is a [Favorite](./favorite.idd).
 
@@ -541,9 +540,9 @@ Term cited: malformed: Shared vocabulary.
 ```
 status: done — 2026-11-27
 formal: pending — no model yet
-last gate: 2026-12-09 — Final Critique 7, a delta round, frozen at 1032a507 — foundational count 0, clean
+last gate: 2026-12-10 — Final Critique 8, a delta round, frozen at 421e5bdc — foundational count 0, clean
 
-retired labels: 0
+retired labels: 1, listed in [the history](tag.hist.md)
 open: none
 ```
 
