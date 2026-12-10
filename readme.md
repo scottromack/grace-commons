@@ -16,15 +16,19 @@ permalink: /
 4. **Build** – You get the bundle. Build it yourself, or we do.
 
 <!-- grace-map:start -->
-## The map of Grace's parts
-
-Small pieces self-joined:
+## Small pieces self-joined:
 
 - Atoms own behavior and IO sockets.
 - Bonds own connections.
-- Nothing else
+- Nothing else.
 
-Anything else is a nothing-holder (a grouping, a registry, a category, a status, an index), and gets no name a spec can cite ([Shared vocabulary](./library/shared-vocabulary.md), its admission rule). An atom's IO sockets are its Needs and Offers.
+In Grace, a thing exists only for behavior and connection (over time). 
+An atom holds behavior; a bond holds connection. 
+Anything that holds neither (a grouping, a registry, etc.) gets no name a spec can cite.
+
+([Shared vocabulary](./library/shared-vocabulary.md), its admission rule.) An atom's IO sockets are its Needs and Offers.
+
+## The map of Grace's parts
 
 Every kind of part Grace is made of, the whole tree first, then each part once with its one real example. A part marked *(planned)* does not exist yet.
 
