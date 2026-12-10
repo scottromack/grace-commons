@@ -38,11 +38,9 @@ This is a freestanding atom in the sense of *The Essence of Software* (Daniel Ja
 Identity 1: The atom MUST identify a commitment by the commitment id.
 Identity 2: The atom MUST assign the commitment id from the id material the seam supplies.
 Identity 4: The atom MUST NOT change a commitment's commitment id.
-Identity 5: Two commitments MUST NOT share a commitment id.
+Identity 5: Two commitments in one database instance MUST NOT share a commitment id.
 Identity 6: The atom MUST NOT identify a commitment by a property.
 Identity 7: An admitted place hold MUST record EXACTLY ONE commitment.
-Identity 8: The atom MUST compare a reference byte for byte.
-Identity 9: The atom MUST NOT normalize a reference.
 Identity 10: The atom MUST NOT confirm that a resource names a known registry entry.
 Identity 11: The atom MUST NOT confirm that a requester names a known actor.
 Identity 12: The atom MUST NOT hold the resource's content.
@@ -109,7 +107,7 @@ Projection: placed_at
 
 #### Expiry Instant
 
-The instant the window closes, recorded on [Place Hold] as the window bound. Immutable. The boundary the window reading is taken against: open before it, lapsed at it and after it.
+The instant the window closes, stamped from the window bound on [Place Hold]. Immutable. The boundary the window reading is taken against: open before it, lapsed at it and after it.
 
 Kind:       Field
 Field of:   Commitment
@@ -178,7 +176,7 @@ Term commitment id: the opaque value naming one commitment — a [Commitment Id]
 ### Every action
 
 ```
-Operation 14: IF the commitment id names no commitment THEN a resolving action MUST answer not-known.
+Operation 14: IF the commitment id names no commitment OR the commitment id EXCEEDS the string cap THEN a resolving action MUST answer not-known.
 Operation 15: IF the commitment's state IS IN the terminal states THEN a resolving action MUST answer not-held.
 Operation 30: A refused action MUST leave the commitment as the call found the commitment.
 Operation 33: A resolving action MUST NOT accept a resource.
@@ -477,7 +475,7 @@ String 3: The atom MUST NOT normalize a string input.
 String 4: The atom MUST NOT case-fold a string input.
 ```
 
-Term string input: resource, requester OR commitment id — every caller-supplied string this atom accepts; a commitment id over the string cap names no commitment.
+Term string input: resource, requester OR commitment id — every caller-supplied string this atom accepts.
 
 ---
 
@@ -577,7 +575,7 @@ Term offer key: key commitment id; carried by commitments; calls Read.
 ```
 Non-goal 1: The atom MUST NOT answer a repeated [Place Hold] with one commitment.
 Deleted: Non-goal 2. Non-goal 1 owns it: the atom answers a repeated [Place Hold] with two commitments, and which pattern makes a hold idempotent is the app's choice.
-Non-goal 3: The atom MUST NOT record a transition history.
+Non-goal 3: The atom MUST NOT record a transition history in the commitment records.
 Deleted: Non-goal 4. Non-goal 3 owns it: the atom records no transition history; the journal the atom appends to holds it (Operation 43, Operation 45, Operation 46).
 Non-goal 5: The atom MUST NOT read a pool's capacity rule.
 Non-goal 6: A deployment needing an aggregate capacity rule MUST compose a capacity constraint pattern.
@@ -672,7 +670,7 @@ What differs across the five: resource semantics, window length, the regulatory 
 - **International Air Transport Association Resolution 830a and related ticketing-time-limit rules** — airline fare-lock and seat-hold semantics formalize the window contract this atom abstracts; the atom is vocabulary-neutral, International Air Transport Association is one instantiation.
 - **PCI DSS (Payment Card Industry Data Security Standard) Requirement 10 (logging and monitoring)** — for commitments touching cardholder data, every transition must be logged: the journal the atom appends to (Operation 43, Operation 45, Operation 46).
 - **GDPR (General Data Protection Regulation — the European Union's data-protection law) Article 30 (records of processing activities)** — a commitment record carrying personal data is itself a processing activity; [Requester], [Placement Instant], [Expiry Instant] and the terminal instant supply the data points Art. 30 expects. What counts as a processing purpose is host policy (Non-goal 18).
-- **Sarbanes-Oxley section 404 (internal control over financial reporting)** — where a confirmed commitment is material to reporting, the controls around the held-to-confirmed transition are section 404-scope. The journal the atom appends to holds the evidence an attestation requires (Operation 43, Operation 45, Operation 46).
+- **Sarbanes-Oxley section 404 (internal control over financial reporting)** — where a confirmed commitment is material to reporting, the controls around the held-to-confirmed transition are section 404-scope. The journal the atom appends to holds the transition record an attestation rests on (Operation 43, Operation 45, Operation 46); binding the actor is a composing attestation pattern's (Composition note 11).
 
 For commitments touching protected health information, the audit-controls requirement of HIPAA (the US Health Insurance Portability and Accountability Act), 45 CFR (the US Code of Federal Regulations) section 164.312(b), applies to the journal the atom appends to rather than to the commitment record; the same separation applies to GDPR Art. 30 where the log carries the processing history.
 
@@ -708,7 +706,7 @@ Check 3.4: An auditor MUST find EVERY held commitment reading EXACTLY ONE OF ope
 Check 4.1: An auditor MUST find no commitment's confirmation instant preceding the commitment's placement instant (Invariant 8.1).
 Check 4.2: An auditor MUST find no commitment's release instant preceding the commitment's placement instant (Invariant 8.2).
 Check 5.1: An auditor MUST find EVERY commitment's properties unchanged across EVERY committed version of the commitment (Invariant 5.1; Execution Contract Database 6, Execution Contract Generation acceptance 1).
-Check 5.2: An auditor MUST find no commitment id on two commitments (Identity 5).
+Check 5.2: An auditor MUST find no commitment id on two commitments of one database instance (Identity 5).
 Check 7.1: An auditor MUST find a resource and a requester on EVERY commitment (State 1; Execution Contract Database 6).
 Check 7.2: An auditor MUST find a placement instant and an expiry instant on EVERY commitment (State 1).
 ```
@@ -789,7 +787,7 @@ Term cited: The section titled Logic Confinement Principle in `execution-contrac
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-10` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -797,12 +795,11 @@ Term cited: The section titled Logic Confinement Principle in `execution-contrac
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-10
 formal: verified — provisional-commitment.tla + 4 twins (2026-06-04); provisional-commitment.als + 13 twins (the static data model, 2026-11-11: Invariant 1.1, 2.2, 6.1, 7.1 through 7.3, 8.1 and 8.2, State 1 through 5 and Identity 5 checked on every commitment record an admitted [Place Hold], [Confirm], [Release] or [Expire] leaves, built from the version its call found; Invariant 7.1, 8.1 and 8.2 a cross-check with the TLA+ model; Invariant 8.1 and 8.2 resting on the deployment's clock never going backward (Execution Contract Logic confinement 7), Invariant 6.1 on Capability requirement 27 and Execution Contract Logic confinement 9, Identity 5 on fresh id material (Capability requirement 23); nothing testable in Alloy for Invariant 2.1, 3.1, 5.1 or 10.1: each compares a record with a later version of it, which a single state cannot show, so they are the TLA+ model's); coverage 2026-11-10 (unit formal: more coverage for the yes votes): owes TLA+ checks of Invariant 5.1, Invariant 10.1 and Identity 4 (across steps); owed rows: Invariant 5; Invariant 10; Identity 4; 2a: Capability requirement 12 — owed: an invariant under the model clock (a lapsed Held commitment is resolved within the window of a cadence); the confirm-within-window rule (Inv_ConfirmWithinWindow) is held, 2026-11-11
-last gate: 2026-12-10 — Final Critique 27, a full round, frozen at a37f052d — foundational count 1, not clean
-foundational: 2026-12-10 — Final Critique 27 — no rule said which state the availability verdict is read against, so two [Place Hold] calls racing on one resource could both be admitted and Concurrency 3 had no loser; Capability requirement 34 now has the deployment supply the verdict of the state the hold write commits against
+last gate: 2026-12-10 — Final Critique 28, a delta round, frozen at f84beac1 — foundational count 0, clean
 
-retired labels: 55, listed in [the history](provisional-commitment.hist.md)
+retired labels: 57, listed in [the history](provisional-commitment.hist.md)
 open: none
 ```
 

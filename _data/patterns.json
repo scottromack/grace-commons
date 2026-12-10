@@ -1754,7 +1754,7 @@
    "reserve-from-pool"
   ],
   "domain": null,
-  "done": false,
+  "done": true,
   "invariants": 8,
   "kind": "atom",
   "models": {
@@ -1775,7 +1775,7 @@
    "PCI DSS",
    "SOX"
   ],
-  "status": "doing",
+  "status": "done \u2014 2026-12-10",
   "title": "Provisional Commitment"
  },
  "punch-card": {

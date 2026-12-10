@@ -56,6 +56,8 @@ The spec's tombstones, moved here from the page on 2026-11-13 because the spec i
 
 ```
 Deleted: Identity 3. Execution Contract Logic confinement 3 owns it.
+Deleted: Identity 8. String 1 owns it: every reference is a string input, compared byte for byte.
+Deleted: Identity 9. String 3 owns it: every reference is a string input, never normalized by the atom.
 Deleted: Identity 13. Execution Contract Database 7 owns it.
 ```
 
@@ -163,6 +165,8 @@ Deleted: String 6. GRACE-lang Term blank owns it: an absent value is blank.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-10 — Final Critique 27, a full round, frozen at a37f052d — foundational count 1, not clean
+  - foundational: 2026-12-10 — Final Critique 27 — no rule said which state the availability verdict is read against, so two [Place Hold] calls racing on one resource could both be admitted and Concurrency 3 had no loser; Capability requirement 34 now has the deployment supply the verdict of the state the hold write commits against
 - 2026-12-10 — Final Critique 26, a delta round, frozen at 44c2f585 — foundational count 1, not clean
   - foundational: 2026-12-10 — Final Critique 26 — Term now neither spent the clock allowance nor said the atom spends none, though a confirm, a release and an expire compare their own reading with the expiry instant a place hold stamped, so one build could spend the Execution Contract's 1-second default and another none; Term now says the atom spends none and names Operation 17, Operation 18 and Operation 19
 - 2026-12-10 — Final Critique 25, a delta round, frozen at 0588e285 — foundational count 2, not clean
