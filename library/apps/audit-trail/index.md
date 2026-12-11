@@ -1057,7 +1057,7 @@ verify_journal_record(event_id, original_journal_payload)
 
 outcome is `verified` | `failed-verification(reason)` | `unverifiable(reason)`, with no qualifier: the journal stream carries no retention of the app's, so no compensation window opens on it.
 
-The read that shows a change to a record of the journal stream (Bonds journal 11): it reads the record by its event id, locates the journal covering seal, and passes the caller's presentation to the journal seal's Verify. It changes no record. An intent or a closing record carries no attestation of this app's (Durable Intent Term attested append, held), so no step verifies one here.
+The read that shows a change to a record of the journal stream (Bonds journal 11): it reads the record by its event id, locates the journal covering seal, and passes the caller's presentation to the journal seal's Verify. It changes no record. An intent or a closing record carries no attestation of this app's: Durable Intent checks the credential of its attested append at the seam (Durable Intent Primitive policy 6a, Durable Intent Capability requirement 16), so no step verifies one here.
 
 Steps:
 

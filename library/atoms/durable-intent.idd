@@ -150,7 +150,9 @@ Term intent event id: intent_event_id — the event id the journal assigns the i
 
 Term intent data: intent_data — the caller's payload at [Open], carrying the invocation's parameters and the pairing datum.
 
-Term attested append: the append of one record through the atom's journal need under an actor reference and a credential the caller supplies, which the substrate validates BEFORE the record is appended, refusing invalid-credential with nothing written, and answering the record's event id; the journal kind carries no actor and no credential (Bonds journal 1 through 9), so this term is held on the app's glue until the unit `bonds: permission` states how a need of another atom's decision is said.
+Term attested append: the append of one record through the atom's journal need under an actor reference and a credential the caller supplies, which appends the record only where the credential check of the actor reference and the credential passed, refusing invalid-credential with nothing written otherwise, and answering the record's event id; the journal kind carries no actor and no credential (Bonds journal 1 through 9), so the check is a rule of this atom's offer, the credential an input of its actions, computed at the seam and injected (Primitive policy 6a, Capability requirement 16; Scott, 2026-11-24 19:27Z).
+
+Term credential check: passed | failed — the deployment's credential mechanism run on an actor reference and a credential at the seam of an attested append, before the record is appended; passed where the mechanism holds the credential good for the actor reference now, and failed otherwise, a mechanism that gives no answer included (Execution Contract Logic confinement 8).
 
 Term actor reference: actor_ref — the acting actor the caller names with a credential, which the substrate validates before the record is appended (Term attested append).
 
@@ -449,7 +451,7 @@ read invocation 19: The app's key check of a written invocation id MUST call [Re
   Invariant 1.2: IF position EQUALS intent THEN [Open] MUST NOT write for a call answering invalid-credential.
   NOTE: watch position scoping (Primitive policy 19).
   ```
-  *Rests on:* the attested append and the credential check the substrate makes before it (Term attested append, the held credential check on the app's glue); [Open] step 4 before the adopter's commit. *Defended in-line:* the ordering [Open] → commit → [Close] in every adopter; Generation acceptance check 1 makes it provable.
+  *Rests on:* the attested append and the credential check the substrate makes before it (Term attested append, Primitive policy 6a, Capability requirement 16); [Open] step 4 before the adopter's commit. *Defended in-line:* the ordering [Open] → commit → [Close] in every adopter; Generation acceptance check 1 makes it provable.
 
 - **Invariant 2 — One writer per act.**
   ```
@@ -497,6 +499,7 @@ Primitive policy 3: The composition MUST NOT recover act key from an adopter's p
 Primitive policy 4: EVERY record this composition writes for an invocation MUST carry the invocation's invocation id in the payload.
 Primitive policy 5: Invariant 3.2 IS AUTHORITATIVE FOR the field a check over the journal or a journal join pairs on.
 Primitive policy 6: The adopter MUST pass actor reference and credential through to the attested append at the intent record.
+Primitive policy 6a: IF the credential check of an attested append's actor reference and credential DOES NOT EQUAL passed THEN the attested append MUST answer invalid-credential with nothing written (Execution Contract Logic confinement 8).
 Primitive policy 7: The composition MUST validate actor reference and credential as not blank.
 Primitive policy 7a: The composition MUST NOT inspect actor reference or credential beyond the test of Primitive policy 7 and the byte-identity comparison of Term caller kind.
 Primitive policy 8: The adopter MUST NOT call [Open] BEFORE capping actor reference under reference length cap.
@@ -597,6 +600,7 @@ Capability requirement 8: EVERY range read issued after journal write bound has 
 Capability requirement 13: EVERY read path MUST land an invalid-query where the read path lands unavailable, the landing opening no instance finding journal-unavailable (Capability requirement 14).
 Capability requirement 14: The composition MUST NOT surface an invalid-query as the instance finding journal-unavailable.
 Capability requirement 15: EVERY read path that reads under the critical section MUST land a read that returns nothing within read bound where the read path lands unavailable.
+Capability requirement 16: The deployment MUST supply, at the seam of EVERY attested append, the credential check of the append's actor reference and credential (Execution Contract Logic confinement 8).
 ```
 Term delta range: the sequence-number range from `(sequence_high_water + 1)` with no upper bound.
 
@@ -699,7 +703,7 @@ Term need guard: key critical section key; holder critical section holder; span 
 
 Term need journal: records intent record, closing record; calls append, read; arms event_id, events, invalid-query; keep duration; tamper sealed; stream invocation journal.
 
-The journal need's keep is the retention period of each kind (Term retention period), its tamper is the seal the disputed act rests on (Regulated adversarial scenarios), and its stream is the one every act's records go to, so that one read answers an act's intent and every closing of it, whoever wrote them (Term act closings). A lookup of one record by its event id is the read of the range that holds the record's place and no other place (Bonds journal 7). The need carries no actor and no credential: the attested append is held (Term attested append).
+The journal need's keep is the retention period of each kind (Term retention period), its tamper is the seal the disputed act rests on (Regulated adversarial scenarios), and its stream is the one every act's records go to, so that one read answers an act's intent and every closing of it, whoever wrote them (Term act closings). A lookup of one record by its event id is the read of the range that holds the record's place and no other place (Bonds journal 7). The need carries no actor and no credential: the credential check of an attested append is this atom's own rule, the check injected at the seam (Term attested append, Primitive policy 6a, Capability requirement 16).
 
 Term contract need commit: asks the act under act key, the key the app supplies and the intent record carries; answers pre-commit, committed, unknown; bound commit round trip.
 
@@ -867,7 +871,7 @@ Term record verbs: write, read, read back, take, release, hold, yield, adopt, re
 
 Term cited: take, try_take, remaining, expiry instant, call in flight, no answer, key check: Bonds. invocation id, act key, critical section key, critical section holder, sealed, closing record, invocation journal, transitively, directly, separately: Shared vocabulary. pairing datum: Contracts. payload cap, reference length cap, attestation id width, recording instant, sequence number, next sequence number, event id, action reference, reserved namespace, invalid-credential, invalid-request(step-1), invalid-request(step-2), invalid-request(step-3), invalid-request(step-4), recording-failure(step-2), recording-failure(step-3), recording-failure(step-4): Audit Trail, held with the attested append (the app's glue). acting actor reference, recovery_intended, database candidates, recovered outcome payload: Sweep. compliance surface: Recoverable Invocation.
 
-Term value sets: landing actor = invocation | sweep | operator. state = open | closed | refused | abandoned | escalated | resolved. disposition = outcome | abandoned | escalated. act probe answers committed | not-committed | undecidable | unavailable. commit partition = pre-commit | committed | unknown. repeatable = yes | no. service identity = an actor | none. findings = journal-unavailable | store-unavailable | credential-refused | closure-at-risk | unbound-kind | escalated. [Resolve]'s invalid-request causes = purged | malformed | too-young | already-abandoned | candidates-over-cap.
+Term value sets: landing actor = invocation | sweep | operator. credential check = passed | failed. state = open | closed | refused | abandoned | escalated | resolved. disposition = outcome | abandoned | escalated. act probe answers committed | not-committed | undecidable | unavailable. commit partition = pre-commit | committed | unknown. repeatable = yes | no. service identity = an actor | none. findings = journal-unavailable | store-unavailable | credential-refused | closure-at-risk | unbound-kind | escalated. [Resolve]'s invalid-request causes = purged | malformed | too-young | already-abandoned | candidates-over-cap.
 
 Term position: intent | outcome | refusal | resolution — the record a write lands: the intent at [Open], the outcome at [Close] or after [Yield], owed already at [Open] where open step 5.6 withholds the commit, the refusal at [Refuse], the resolution at [Resolve].
 
@@ -891,7 +895,7 @@ Term cadences: sweep cadence.
 
 Term qualifiers: migrated — rewritten in GRACE-lang, the corpus's rule grammar, v0.35 (2026-09-11).
 
-Term terms: (named expressions, each declared where it is used) examine edge, settle bound, retention end, horizon, sweep lease, in-flight, aged, partition, surfaced, standing closing, closing event id, terminus, caller kind, read path, read-your-writes, journal join, lost reply, `position's existing arm`, critical section key, critical section holder, critical section duration, reply, release, hard alert, unfenced write, write floor, commit floor, instance finding, kind, act key, invocation id, now, operator run id, open result, close result, invocation report, invocation entry, span, acting actor reference, resolving actor, recovery_intended, database candidates, readable intent.
+Term terms: (named expressions, each declared where it is used) credential check, examine edge, settle bound, retention end, horizon, sweep lease, in-flight, aged, partition, surfaced, standing closing, closing event id, terminus, caller kind, read path, read-your-writes, journal join, lost reply, `position's existing arm`, critical section key, critical section holder, critical section duration, reply, release, hard alert, unfenced write, write floor, commit floor, instance finding, kind, act key, invocation id, now, operator run id, open result, close result, invocation report, invocation entry, span, acting actor reference, resolving actor, recovery_intended, database candidates, readable intent.
 
 [Open]: #open
 [Close]: #close
