@@ -816,7 +816,7 @@
    "verified-repair"
   ],
   "domain": null,
-  "done": true,
+  "done": false,
   "invariants": 4,
   "kind": "atom",
   "models": {
@@ -862,7 +862,7 @@
    "SOX",
    "eIDAS"
   ],
-  "status": "done \u2014 2026-12-04",
+  "status": "doing",
   "title": "Durable Intent"
  },
  "escalation": {

@@ -17,6 +17,7 @@ Deleted: Invariant 8.4. Action wiring 10 owns it: a caller's retry is the caller
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-04 — Final Critique 27, a full round, frozen at 9df7d430 — foundational count 0, clean
 - 2026-12-04 — Final Critique 26, a delta round, frozen at 6318d62b — foundational count 1, not clean
   - foundational: 2026-12-04 — Final Critique 26 — Primitive policy 13b judged a start on a rebuild that could be read before an intent append issued before the restart had landed, so a kind newly given a service identity could start and then hold two open intents on one `(kind, act key)`; cured by Primitive policy 13c
 - 2026-12-04 — Final Critique 25, a delta round, frozen at 78ba56a0 — foundational count 1, not clean

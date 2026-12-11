@@ -29,7 +29,7 @@ The defaults sit together, well inside the start conditions over these settings 
 
 ### Journal terms
 
-Term position's existing arm: `recording-failure(intent)` at [Open]; `recording-failure(outcome)` at [Close]; `recording-failure(refusal, constituent_code)` at [Refuse]; `recording-failure(resolution)` at [Resolve]; at the sweep's writes, which follow the outcome position, the act left for the next run.
+Term position's existing arm: `recording-failure(intent)` at [Open], and `recording-failure(outcome)` at [Open] where open step 5.6 withholds the commit; `recording-failure(outcome)` at [Close]; `recording-failure(refusal, constituent_code)` at [Refuse]; `recording-failure(resolution)` at [Resolve]; at the sweep's writes, which follow the outcome position, the act left for the next run once the retry of Primitive policy 29 reaches the terminus (Primitive policy 30).
 
 Term constituent code: constituent_code — the refusal code a constituent returned, carried beside the composition's own.
 
@@ -65,7 +65,7 @@ Term constituent code: constituent_code — the refusal code a constituent retur
   sequence high water 5: IF a record's retention end PRECEDES now THEN EVERY read of open invocations and EVERY read of act closings MUST drop the record.
   sequence high water 6: A lost mark MUST rebuild open invocations, act closings and sweep closed ids from the log's beginning.
   ```
-  Term sweep closed ids: the set of invocation id values the sweep has closed, the third derived index, kept by the sweep beside open invocations and act closings and advanced and rebuilt with them (sequence high water 1, sequence high water 6).
+  Term sweep closed ids: the set of invocation id values the sweep has closed, the third derived index, kept by the sweep beside open invocations and act closings and advanced and rebuilt with them (sequence high water 1, sequence high water 6). Past the horizon it holds no id whose closing's payload the substrate destroyed, and no reader needs one there: only the sweep reads it, for an intent inside its retention.
 
   Term settle bound: `(journal_write_bound + clock_allowance)`.
 
@@ -184,7 +184,7 @@ Steps:
 
    ```
    open step 3.1: [Open] MUST re-read the journal from sequence high water for the act key under the critical section.
-   open step 3.2: [Open] MUST take open invocations at `(kind, act key)` from the local maps.
+   open step 3.2: [Open] MUST read open invocations at `(kind, act key)` from the local maps.
    open step 3.3: Step 3 MUST NOT decide BEFORE the step-3 re-read advances the local maps (sequence high water 1).
    open step 3.4: [Open] MUST release for an in-flight open intent.
    open step 3.5: [Open] MUST land `act-in-flight(invocation id)` for an in-flight open intent, carrying the invocation id of that open intent.
@@ -525,7 +525,7 @@ Term journal join: a pairing of two journal records on a field each carries, to 
 
 Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it.
 
-NOTE: watch the fresh holder value (Term operator run id, Term run id).
+NOTE: watch the fresh holder value.
 
 Term hard alert: an alert on the compliance surface naming the invocation id and the arm that raised it — beside the findings register and no part of it, and what a deployment's operators are paged by.
 
@@ -916,7 +916,7 @@ Term terms: (named expressions, each declared where it is used) credential check
 
 ## Status
 
-`done — 2026-12-04` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -924,9 +924,10 @@ Term terms: (named expressions, each declared where it is used) credential check
 </summary>
 
 ```
-status: done — 2026-12-04
+status: doing
 formal: pending — no model; the proof of record is Rocq against the generated code
-last gate: 2026-12-04 — Final Critique 27, a full round, frozen at 9df7d430 — foundational count 0, clean
+last gate: 2026-12-11 — Final Critique 28, a delta round, frozen at ee186847 — foundational count 1, not clean
+foundational: 2026-12-11 — Final Critique 28 — Term position's existing arm named `recording-failure(intent)` as [Open]'s only arm while open step 5.6 lands `recording-failure(outcome)` at [Open], so a release answering storage-failure at open step 5.5, with the intent written, landed one arm in one build and the other in the next (the caller retrying, or never re-running); cured: the Term names both arms at [Open]
 retired labels: 4, listed in [the history](durable-intent.hist.md)
 open: none
 ```
