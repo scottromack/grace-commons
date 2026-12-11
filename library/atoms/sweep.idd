@@ -104,7 +104,7 @@ Term late owed intents: the owed intents an app hands the run for which now DOES
    reconcile step 1.1: The run MUST rebuild open invocations, act closings and sweep closed ids from the substrate's range read.
    reconcile step 1.2: The run MUST keep EVERY aged intent of a kind the bindings table serves for which now PRECEDES horizon edge, and no other intent.
    NOTE: watch applicability — the pass's domain is carried by a relative clause (reconcile step 1.2); the corpus has no WHERE.
-   reconcile step 1.3: The run MUST make reconcile step 1.2's comparison from the sweep's seam reading against the substrate's stamp, under clock allowance.
+   reconcile step 1.3: The run MUST make reconcile step 1.2's comparison and reconcile step 1.8's comparison from the sweep's seam reading against the substrate's stamp, under the one clock allowance horizon edge subtracts.
    reconcile step 1.6: Step 1 MUST surface EVERY unbound-kind intent per Recoverable Invocation Binding 4 through 6.
    reconcile step 1.7: The run MUST count EVERY intent step 1 surfaces in surfaced.
    reconcile step 1.8: The run MUST keep EVERY aged owed intent of a kind the bindings table serves for which now PRECEDES horizon edge, and no other owed intent.
@@ -206,7 +206,7 @@ Term settling edge: `(horizon_edge - settling_period)` — the instant after whi
 ```
 reconcile 6: An actor that is not a writer MUST NOT write a closing record.
 reconcile 7: Two sweep runs MUST serialize on the critical section per act.
-reconcile 7a: Two sweep runs MUST serialize on an act's id in sweep closed ids under the act's critical section.
+reconcile 7a: Two sweep runs MUST serialize on the invocation id of an act's intent, or the owed id of an act's owed intent, in sweep closed ids under the act's critical section.
 reconcile 8: The run MUST commit EVERY journal write for an act as a separate transaction, the recovery_intended record and the closing record apart, so a recovery_intended record stays committed when the closing write fails (reconcile step 3.3, reconcile step 3.22; Execution Contract Database 1 holds within each write).
 reconcile 9: IF a take on act section answers storage-failure THEN the run MUST count the act in skipped with nothing written for the act (Execution Contract Constituent failure 1).
 reconcile 9a: IF a release on act section answers storage-failure THEN the run MUST count the act in skipped in place of any count the act held, a write already committed for the act standing (Execution Contract Constituent failure 1).
@@ -400,7 +400,7 @@ Term records: `<kind>.intended`, `<kind>.<outcome>`, `<kind>.refused`, `<kind>.r
 
 Term record verbs: write, read, read back, take, release, hold, yield, adopt, retry, refuse, return, surface, count, probe, close, examine, keep, drop, name, carry, size, validate, land, supersede, rebuild, populate, clear, discard, report, proceed, wait, persist, start, derive, sample, declare, bind, treat, transcribe, issue, mint, reach, reveal, escalate, abandon, open, advance, set, move, admit, exclude, stand, serialize, time, query, run, pass, decide, pair, share, stay, sum, rely, trigger, exist, answer, call, follow, re-read, leave, supply, perform, exempt, bound, block, use, re-run, match, map, make, export, classify, choose, cap, vary, update, touch, suppress, stamp, retain, resolve, remove, reject, recover, record, re-take, partition, own, owe, omit, offer, know, inspect, govern, free, fire, end, describe, corroborate, confirm, compare, collapse, check, charge, change, belong, add, commit, append, quantify, survive.
 
-Term cited: take, try_take, remaining, expiry instant, call in flight, no answer: Bonds. critical section key, critical section holder, invocation id, act key, closing record, invocation journal, provably, owed id: Shared vocabulary. owed record, owing pattern, due-by instant: Owed Record. record_action, read_record, payload cap, reference length cap, attestation id width, retention policy, recording instant, sequence number, next sequence number, event id, action reference, policy reference, retention deadline, reserved namespace, retention state, Retained, Purged: Audit Trail. write floor, examine edge, in-flight, hard alert, open invocations, act closings, sequence high water, standing closing, service identity, attested append: Durable Intent. act finding, instance finding, condition read, resolving actor, first seen, last seen: Escalation.
+Term cited: take, try_take, remaining, expiry instant, call in flight, no answer: Bonds. critical section key, critical section holder, invocation id, act key, closing record, invocation journal, provably, owed id: Shared vocabulary. owed record, owing pattern, due-by instant: Owed Record. record_action, read_record, payload cap, reference length cap, attestation id width, retention policy, recording instant, sequence number, next sequence number, event id, action reference, policy reference, retention deadline, reserved namespace, retention state, Retained, Purged: Audit Trail. write floor, examine edge, horizon, in-flight, hard alert, open invocations, act closings, sequence high water, standing closing, service identity, attested append: Durable Intent. act finding, instance finding, condition read, resolving actor, first seen, last seen: Escalation.
 
 Term value sets: landing actor = invocation | sweep | operator. state = open | closed | refused | abandoned | escalated | resolved. disposition = outcome | abandoned | escalated. act probe answers committed | not-committed | undecidable | unavailable. commit partition = pre-commit | committed | unknown. repeatable = yes | no. service identity = an actor | none. findings = journal-unavailable | store-unavailable | credential-refused | closure-at-risk | unbound-kind | escalated. [Resolve]'s invalid-request causes = purged | malformed | too-young | already-abandoned | candidates-over-cap.
 
@@ -432,7 +432,7 @@ Term terms: (named expressions, each declared where it is used) worst closure, e
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-11` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -440,11 +440,9 @@ Term terms: (named expressions, each declared where it is used) worst closure, e
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-11
 formal: pending — no model; the proof of record is Rocq against the generated code
-last gate: 2026-12-11 — Final Critique 21, a delta round, frozen at 6cc1b61e — foundational count 2, not clean
-foundational: 2026-12-11 — Final Critique 21 — a take that answered storage-failure opened no journal-unavailable finding, so a journal whose writes fail while its reads answer left every act unclosed past its closure window with no span for Escalation Check 3.3 to exempt, and Check 3.1 failed
-foundational: 2026-12-11 — Final Critique 21 — no rule kept a start's service identity from naming an actor that had attested an intent inside the horizon, so the sweep could close that intent under its own caller and Check 5.1 failed
+last gate: 2026-12-11 — Final Critique 22, a delta round, frozen at 6e442fdf — foundational count 0, clean
 retired labels: 0
 open: none
 ```

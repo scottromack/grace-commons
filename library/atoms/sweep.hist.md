@@ -4,6 +4,9 @@
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-11 — Final Critique 21, a delta round, frozen at 6cc1b61e — foundational count 2, not clean
+  - foundational: 2026-12-11 — Final Critique 21 — a take that answered storage-failure opened no journal-unavailable finding, so a journal whose writes fail while its reads answer left every act unclosed past its closure window with no span for Escalation Check 3.3 to exempt, and Check 3.1 failed
+  - foundational: 2026-12-11 — Final Critique 21 — no rule kept a start's service identity from naming an actor that had attested an intent inside the horizon, so the sweep could close that intent under its own caller and Check 5.1 failed
 - 2026-12-10 — Final Critique 20, a delta round, frozen at 25707c99 — foundational count 4, not clean
   - foundational: 2026-12-10 — Final Critique 20 — reconcile step 3.2b obliged the outcome write after the recovery_intended write had not landed, so one build wrote an outcome with no plan behind it and another did not
   - foundational: 2026-12-10 — Final Critique 20 — an act whose step-3 write did not land was counted closed or escalated, or in no count, so the tally reported a closure the records denied
