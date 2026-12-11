@@ -45,6 +45,7 @@ Deleted: String 5. GRACE-lang Term blank owns it: a value carrying only white sp
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-07 — Final Critique 10, a delta round, frozen at 40813a08 — foundational count 0, clean
 - 2026-12-07 — Final Critique 9, a delta round, frozen at 81d7b239 — foundational count 2, not clean
   - foundational: 2026-12-07 — Final Critique 9 — Invariant 3.2 barred an input named as a field of the destroyed record, which the atom cannot know (Operation 11), so one build answered recorded and another invalid-request; it now names the six inputs and answers invalid-request to any other
   - foundational: 2026-12-07 — Final Critique 9 — Invariant 5.1 and Check 7.1 left out the page size, which a restart may change over one database state (Capability requirement 8, Execution Contract Logic confinement 17), so the invariant broke on a conforming deployment
