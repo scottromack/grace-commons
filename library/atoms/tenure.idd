@@ -215,7 +215,8 @@ The sales team's calls, made on Monday 2026-11-16:
 - `withdraw("t-404")` — rejected as [Not Known]: no tenure carries `t-404` (Operation 14).
 - `withdraw("t-12")` twice — the second is rejected as [Already Withdrawn] (Operation 17).
 - `look_up("t-404")` — rejected as [Not Known] (Operation 14).
-- `history_for("acme-supply", date="next Tuesday")` — answers an empty list: the date is not a date (Operation 38).
+- `history_for("acme-supply", date="next Tuesday")` — answers an empty list: the date is malformed (Operation 38).
+- `history_for("acme-supply", date="")` — answers every match, none held to a day: the blank date is omitted, not malformed (Operation 42, Term date).
 
 This covers every refusal but [Storage Failure], which answers when the database refuses a write.
 
@@ -494,14 +495,15 @@ Operation 36: [History For] MUST answer two matches sharing a start date in code
 Operation 37: IF the reference is malformed OR the reference EQUALS blank OR the reference EXCEEDS the string cap THEN [History For] MUST answer an empty list (Execution Contract Query 5).
 Operation 38: IF the date of the call is malformed THEN [History For] MUST answer an empty list (Execution Contract Query 1).
 Operation 39: [History For] MUST NOT write.
+Operation 42: IF the call omits the date THEN [History For] MUST NOT bound the matches at a day in place of Execution Contract Query 5's refusal (Execution Contract Query 5).
 ```
 
 The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the tenures |
 |---|---|---|---|
-| [History For] | tenures match the reference, held on the date where the call names one | each match, in order of start date, ties in codepoint order of tenure id | none (Operation 32, Operation 33, Operation 35, Operation 36, Operation 39) |
-| [History For] | no match, the reference blank, over the string cap or not a string, or the date carried and not a date | an empty list | none (Operation 34, Operation 37, Operation 38) |
+| [History For] | tenures match the reference, held on the date where the call names one and on no day where the call omits the date | each match, in order of start date, ties in codepoint order of tenure id | none (Operation 32, Operation 33, Operation 35, Operation 36, Operation 39, Operation 42) |
+| [History For] | no match, the reference blank, over the string cap or not a string, or the date carried and malformed | an empty list | none (Operation 34, Operation 37, Operation 38) |
 
 #### Tenures
 
@@ -740,7 +742,7 @@ Term cited: malformed, omitted: Shared vocabulary.
 
 ## Status
 
-`done — 2026-11-27` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -748,9 +750,10 @@ Term cited: malformed, omitted: Shared vocabulary.
 </summary>
 
 ```
-status: done — 2026-11-27
+status: doing
 formal: pending — no model yet
-last gate: 2026-11-28 — Final Critique 8, a delta round, frozen at 6c24586e — foundational count 0, clean
+last gate: 2026-12-11 — Final Critique 9, a delta round, frozen at 26f24a2d — foundational count 1, not clean
+foundational: 2026-12-11 — Final Critique 9 — [History For] left a blank date unanswered, and its case row read "the date carried and not a date", which Term date's "a blank value is no date" also covers, so history_for("acme-supply", date="") answered every match in one build and an empty list in another; cured by Operation 42, with the row and the example saying malformed
 
 retired labels: 1, listed in [the history](tenure.hist.md)
 open: none
