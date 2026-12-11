@@ -67,7 +67,7 @@ State 3: EVERY communication MUST stand in EXACTLY ONE OF active, withdrawn.
 State 4: The atom MUST NOT remove a communication.
 ```
 
-Term occurred instant: the instant the exchange happened, as the [Record] or [Change] call carries it — the [Occurred Instant]; never later than the future bound of the call that set it; a [Record] that leaves it blank is refused (Operation 45), which stands in place of Execution Contract Logic confinement 12, and a [Change] that leaves it blank omits it, and it stands (Operation 27, GRACE-lang Earned vocabulary 22).
+Term occurred instant: the instant the exchange happened, as the [Record] or [Change] call carries it — the [Occurred Instant]; never later than the future bound of the call that set it; a [Record] that leaves it blank is refused (Operation 45), which stands in place of Execution Contract Logic confinement 12, and a [Change] that leaves it blank omits it, and it stands (Operation 27, GRACE-lang Earned vocabulary 22); a [Change] that supplies it takes no floor, since a correction may move the exchange earlier than first logged, which stands in place of Execution Contract Logic confinement 23.
 
 Term direction: which way an exchange went — the [Direction]; inbound or outbound.
 
@@ -115,7 +115,7 @@ Projection: occurred_instant
 
 #### Outside Participants
 
-The person references of the people outside the business who took part; never an empty list. Each is stored as the seam carries it, canonicalized there (Execution Contract Logic confinement 13), and compared code point for code point.
+The person references of the people outside the business who took part; never an empty list. Each is stored as the call carries it (Capability requirement 4), and compared code point for code point.
 
 Kind:       Field
 Field of:   Communication
@@ -163,7 +163,7 @@ Projection: summary
 
 #### Item References
 
-The references of the items the exchange was about, such as a customer or a deal; an empty list where the call named none. Each is stored as the seam carries it, canonicalized there (Execution Contract Logic confinement 13), and compared code point for code point; whether a reference names a real item is a catalog's question.
+The references of the items the exchange was about, such as a customer or a deal; an empty list where the call named none. Each is stored as the call carries it (Capability requirement 5), and compared code point for code point; whether a reference names a real item is a catalog's question.
 
 Kind:       Field
 Field of:   Communication
@@ -452,7 +452,7 @@ The case space, and the rule that owns each case:
 |---|---|---|---|
 | [Change] | the communication stands active, every supplied detail valid, database accepts | ok | every supplied detail is set, every other detail stands, and the earlier version stays readable (Operation 26, Operation 27, Operation 29, Execution Contract Database 5) |
 | [Change] | the communication stands active and the call supplies no detail | ok | none, no write (Operation 28) |
-| [Change] | the communication stands active, a supplied detail invalid | the refusal of that detail | none (Operation 2 through 8, Operation 10 through 18, the table above) |
+| [Change] | the communication stands active, a supplied detail invalid | the refusal of that detail | none (Operation 2, Operation 3, Operation 5 through 8, Operation 10 through 18, the table above) |
 | [Change] | the communication stands withdrawn | [Not Active] | none (Operation 25) |
 
 ### Withdraw
@@ -766,7 +766,7 @@ Term cited: malformed, omitted: Shared vocabulary.
 
 ## Status
 
-`done — 2026-11-29` — see the Ledger.
+`done — 2026-12-11` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -774,9 +774,9 @@ Term cited: malformed, omitted: Shared vocabulary.
 </summary>
 
 ```
-status: done — 2026-11-29
+status: done — 2026-12-11
 formal: verified — communication.als + 15 twins (the static data model: State 1 and 3, Identity 3 and 4, Operation 2, 3 and 10 read as what every version carries, Operation 19 through 22, Invariant 1.1 checked on every version a sequence of admitted calls leaves, Identity 1 and 2 caught by the Identity 3 and 4 checks, Identity 6, 8, 10 and 12 by the Operation 19 check); communication.tla + 45 twins (across steps, under medium and outcome sets the deployment may change between calls: State 4, Invariant 2.1 and 3.1, Operation 2 through 8, 10 through 19 and 23 through 46, State 2 read through Operation 19, Identity 7, 9, 11 and 13 through Operation 2, 10 and 38, deleted Operation 1 and 9 read through Operation 2 and 10); on the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), neither vetoed; Identity 5 (the implementation's id scheme) cannot be stated, 2026-11-19; model redraw deferred to Rocq: the communication models, Operation 3 (the occurred instant is checked against the future bound, now and the clock allowance), Identity 14, 2026-11-26
-last gate: 2026-11-29 — Final Critique 9, a delta round, frozen at ff998d2f — foundational count 0, clean
+last gate: 2026-12-11 — Final Critique 10, a delta round, frozen at ee186847 — foundational count 0, clean
 
 retired labels: 2, listed in [the history](communication.hist.md)
 open: none
