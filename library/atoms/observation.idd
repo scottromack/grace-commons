@@ -89,7 +89,7 @@ State 8: EVERY observation MUST carry observation id, subject reference, recordi
 State 9: EVERY amended observation MUST carry a successor id.
 State 10: EVERY successor observation MUST carry predecessor id, amending actor and amendment reason.
 State 11: EVERY retracted observation MUST carry retracting actor, retraction reason and retraction instant.
-State 13: The atom MUST store a resolved recording instant that the future bound DOES NOT PRECEDE, as the call supplied the value.
+State 13: An admitted record MUST store a resolved recording instant that the future bound DOES NOT PRECEDE, as the call supplied the value.
 State 14: The atom MUST NOT normalize a recording instant's time zone.
 ```
 
@@ -319,8 +319,8 @@ The case space, and the rule that owns each case:
 | 1 | the observation id names no observation | [Not Known] | Operation 11 |
 | 2 | the observation exists, it stands in retracted | [Already Retracted] | Operation 13 |
 | 3 | [Amend], the observation stands in amended | [Already Amended] | Operation 14 |
-| 4 | the state admits the action, a request field is blank or over the string cap | [Invalid Request] | Operation 16, Operation 17, Operation 18; Execution Contract Input 2, Capability requirement 8 |
-| 5 | [Amend], the request is well-formed, the observation type carries no value constraint, the unit is blank or over the string cap, a string value is over the string cap, or the value fails the constraint | [Invalid Observation] | Operation 4, Operation 5, Operation 6, Operation 60 |
+| 4 | the state admits the action, the amending actor, the retracting actor or the reason is blank or over the string cap | [Invalid Request] | Operation 16, Operation 17, Operation 18; Execution Contract Input 2, Capability requirement 8 |
+| 5 | [Amend], the request is well-formed, and any of these holds: the observation type carries no value constraint; the unit is blank or over the string cap; a string value is over the string cap; the value fails the constraint | [Invalid Observation] | Operation 4, Operation 5, Operation 6, Operation 60 |
 | 6 | every precondition passes, the database refuses the write | [Storage Failure] | Execution Contract Read 4 |
 | 7 | every precondition passes, the database accepts the write | the success answer | Operation 34, Operation 37, Invariant 1.1, Invariant 2.2, Invariant 8.1, Invariant 9.1 |
 
@@ -830,7 +830,7 @@ Term cited: malformed: Shared vocabulary.
 
 ## Status
 
-`done — 2026-11-29` — see the Ledger.
+`done — 2026-12-11` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -838,9 +838,9 @@ Term cited: malformed: Shared vocabulary.
 </summary>
 
 ```
-status: done — 2026-11-29
+status: done — 2026-12-11
 formal: verified — observation.als + 3 twins (the static data model: the amendment chain's shape, Invariant 2 through 6 in one state, 2026-06-03; coverage 2026-11-10, unit formal: more coverage for the yes votes); observation.tla + 14 twins (across steps, 2026-11-11, the retraction instant 2026-11-20: one observation's amendment chain under [Record], [Amend] and [Retract], refusals in each refuses line's order, while the clock moves: Invariant 1.1, 2.1, 2.2, 3.1, 3.2, 4.1, 5.1, 6.1, 7.1, 8.1, 8.2, 9.1 and 10.1, Invariant 3.1, 3.2, 4.1 and 5.1 a cross-check with the Alloy model); nothing testable in Alloy for Invariant 1, 7, 8, 9 and 10: each compares an observation with a later version of it, which a single state cannot show, so they are the TLA+ model's; coverage 2026-11-11 (unit `atoms/observation.md formal layer`): no owed rows, 2026-11-11
-last gate: 2026-11-29 — Final Critique 15, a delta round, frozen at d4a8cd97 — foundational count 0, clean
+last gate: 2026-12-11 — Final Critique 16, a delta round, frozen at eb06d338 — foundational count 0, clean
 
 retired labels: 52, listed in [the history](observation.hist.md)
 open: none
