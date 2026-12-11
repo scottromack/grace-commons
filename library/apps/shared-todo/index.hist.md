@@ -43,6 +43,9 @@ Deleted: Bond instance 4. Favorite's item need, keyed on the kind item, meets Ta
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-10 — Final Critique 37, a delta round, frozen at f84beac1 — foundational count 2, not clean
+  - foundational: 2026-12-10 — Final Critique 37 — read list ordered the persons on a list by the persons' grants on the scope `member`, revoked ones among them, so an agent removed and added again stood at its first grant in one build and at its active one in another; cured by App check 59
+  - foundational: 2026-12-10 — Final Critique 37 — App permission 56 held only a task events record within Event Log's payload cap, so a deployment it admitted could refuse the append of an assignment events or invitation events record, whose answer no rule gave; cured by App permission 56
 - 2026-12-10 — Final Critique 36, a delta round, frozen at 702c5d43 — foundational count 0, clean
 - 2026-12-09 — Final Critique 35, a delta round, frozen at 69e79218 — foundational count 0, clean
 - 2026-12-09 — Final Critique 34, a delta round, frozen at 67135b5f — foundational count 0, clean
