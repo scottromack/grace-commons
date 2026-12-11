@@ -4,6 +4,11 @@
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-10 — Final Critique 20, a delta round, frozen at 25707c99 — foundational count 4, not clean
+  - foundational: 2026-12-10 — Final Critique 20 — reconcile step 3.2b obliged the outcome write after the recovery_intended write had not landed, so one build wrote an outcome with no plan behind it and another did not
+  - foundational: 2026-12-10 — Final Critique 20 — an act whose step-3 write did not land was counted closed or escalated, or in no count, so the tally reported a closure the records denied
+  - foundational: 2026-12-10 — Final Critique 20 — no rule disposed of a step-3 write whose remaining did not exceed write floor, which reconcile step 3.2a obliged and journal write bound 1 forbade
+  - foundational: 2026-12-10 — Final Critique 20 — an act of a kind with no service identity whose act probe answered unavailable was counted in no count, so Term partition failed
 - 2026-12-10 — Final Critique 19, a full round, frozen at 648e9cff — foundational count 1, not clean
   - foundational: 2026-12-10 — Final Critique 19 — reconcile 2e obliged a report of the probe's answer for an act of a kind with no service identity that reconcile 2b never probed, an act already closed or left skipped
 - 2026-12-10 — Final Critique 18, a delta round, frozen at fcb9fc81 — foundational count 3, not clean

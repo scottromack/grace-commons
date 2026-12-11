@@ -48,7 +48,7 @@ Kind: Operation
 reconcile(optional owed_intents)
   answers reconcile tally | journal-unavailable
 ```
-Term reconcile tally: examined, closed, escalated, reported, skipped, closed already, surfaced and unreached, with the owed settlements and the late owed intents — what reconcile answers; reconcile is the one action with no kind: the run sweeps every bound kind.
+Term reconcile tally: examined, closed, escalated, reported, skipped, closed already, surfaced and unreached, with the owed settlements and the late owed intents — what reconcile answers; reconcile is the one action with no kind: the run sweeps every kind the bindings table serves.
 
 The sweep. Its starter starts a run at every process restart and on sweep cadence (Execution Contract Scheduled leg 1; sweep cadence 2, 3); a run reads now once at the sweep's own seam.
 
@@ -210,6 +210,8 @@ reconcile 7a: Two sweep runs MUST serialize on an act's id in sweep closed ids u
 reconcile 8: The run MUST commit EVERY journal write for an act as a separate transaction, the recovery_intended record and the closing record apart, so a recovery_intended record stays committed when the closing write fails (reconcile step 3.3, reconcile step 3.22; Execution Contract Database 1 holds within each write).
 reconcile 9: IF a take on act section answers storage-failure THEN the run MUST count the act in skipped with nothing written for the act (Execution Contract Constituent failure 1).
 reconcile 9a: IF a release on act section answers storage-failure THEN the run MUST count the act in skipped in place of any count the act held, a write already committed for the act standing (Execution Contract Constituent failure 1).
+reconcile 10: IF a take on act section answers storage-failure THEN the run MUST open or advance the instance finding journal-unavailable on compliance surface, as reconcile step 2.10d does.
+reconcile 11: The deployment MUST NOT declare as the service identity of a kind an actor that attested an intent of the kind inside the horizon.
 ```
 ## What is and what should never be (Invariants)
 
@@ -291,7 +293,7 @@ Term horizon edge: `(((recorded_at + retention_period) - clock_allowance) - run_
   Term sweep lease spend: `max((((read_bound + (2 * journal_write_bound)) + probe_round_trip) + (7 * pause_bound)), (((2 * read_bound) + journal_write_bound) + (6 * pause_bound)))` — the sweep's closure, or [Resolve]'s work under the same lease, whichever is longer, for every kind the bindings table serves, each on the path with no retry and no lost reply, a reading and the issue behind it counting as one pause: seven pauses for the closure — the take, reconcile step 2.7's reading, the recovery_intended's reading and issue, the closing's reading and issue, the release, and Lease Sizing 4's two — and six for [Resolve]'s — the take, Escalation resolve 7's reading, the closing's reading and issue, the release, and Lease Sizing 4's two.
 
 - **run bound**
-  Term run bound: the disclosed bound from a [Reconcile] run's start to the last closing it lands, over the largest backlog the deployment sizes for, the wait of each take counted, no take waiting longer than the longest wait the guard's offer states (guard 5, reconcile step 2.3); a backlog past the one the deployment sizes for is a breach of the deployment's own sizing, and no bound is claimed for it. *Default:* 10 minutes.
+  Term run bound: the disclosed bound from a [Reconcile] run's start to the run's return, over the largest backlog the deployment sizes for, the wait of each take counted, no take waiting longer than the longest wait the guard's offer states (guard 5, reconcile step 2.3); a backlog past the one the deployment sizes for is a breach of the deployment's own sizing, and no bound is claimed for it. *Default:* 10 minutes.
 
   ```
   run bound 1: A node MUST NOT start a run beside the node's own run in flight, the run a process restart starts and the node's own run that has not returned WITHIN run bound of the run's start excepted (Execution Contract Scheduled leg 1, sweep cadence 3).
@@ -388,6 +390,7 @@ Check 7.3: An auditor MUST exclude from Durable Intent Check 2 and Check 3 an in
 ```
 External check 10: An auditor MUST clear from external evidence that EVERY invalid-credential a write under a service identity answered was surfaced on compliance surface at once as a hard alert (reconcile step 3.18).
 External check 11: An auditor MUST clear from external evidence that runs start as sweep cadence 2 and 3 state (Execution Contract Scheduled leg 1).
+External check 12: An auditor MUST clear from external evidence that the service identity of each kind at each start inside the horizon is no actor that attested an intent of the kind inside the horizon (reconcile 11).
 ```
 ### Vocabulary
 
@@ -419,7 +422,7 @@ Term cadences: sweep cadence.
 
 Term qualifiers: migrated — rewritten in GRACE-lang, the corpus's rule grammar, v0.35 (2026-09-11).
 
-Term terms: (named expressions, each declared where it is used) worst closure, examine window end, retention floor, sweep lease spend, examine edge, horizon edge, at risk threshold, settling edge, intent age, sweep lease, run interval, in-flight, aged, partition, examined, closed, escalated, skipped, reported, surfaced, unreached, closed already, standing closing, critical section key, critical section holder, release, hard alert, write floor, act finding, instance finding, kind, act key, invocation id, now, reconcile tally, first seen, last seen, condition read, span, acting actor reference, resolving actor, recovery_intended, database candidates, readable intent, owed intents, owed intent, owed closing, owed settlements, late owed intents.
+Term terms: (named expressions, each declared where it is used) worst closure, examine window end, retention floor, sweep lease spend, examine edge, horizon edge, at risk threshold, settling edge, intent age, sweep lease, run interval, in-flight, aged, partition, examined, closed, escalated, skipped, reported, surfaced, unreached, closed already, standing closing, critical section key, critical section holder, release, hard alert, write floor, act finding, instance finding, kind, act key, invocation id, now, reconcile tally, first seen, last seen, condition read, span, acting actor reference, resolving actor, recovery_intended, database candidates, readable intent, owed intents, owed intent, owed closing, owed settlements, late owed intents, elapsed intent, recovered outcome payload, plan.
 
 [Reconcile]: #reconcile
 [Close]: ./durable-intent.idd#close
@@ -439,11 +442,9 @@ Term terms: (named expressions, each declared where it is used) worst closure, e
 ```
 status: doing
 formal: pending — no model; the proof of record is Rocq against the generated code
-last gate: 2026-12-10 — Final Critique 20, a delta round, frozen at 25707c99 — foundational count 4, not clean
-foundational: 2026-12-10 — Final Critique 20 — reconcile step 3.2b obliged the outcome write after the recovery_intended write had not landed, so one build wrote an outcome with no plan behind it and another did not
-foundational: 2026-12-10 — Final Critique 20 — an act whose step-3 write did not land was counted closed or escalated, or in no count, so the tally reported a closure the records denied
-foundational: 2026-12-10 — Final Critique 20 — no rule disposed of a step-3 write whose remaining did not exceed write floor, which reconcile step 3.2a obliged and journal write bound 1 forbade
-foundational: 2026-12-10 — Final Critique 20 — an act of a kind with no service identity whose act probe answered unavailable was counted in no count, so Term partition failed
+last gate: 2026-12-11 — Final Critique 21, a delta round, frozen at 6cc1b61e — foundational count 2, not clean
+foundational: 2026-12-11 — Final Critique 21 — a take that answered storage-failure opened no journal-unavailable finding, so a journal whose writes fail while its reads answer left every act unclosed past its closure window with no span for Escalation Check 3.3 to exempt, and Check 3.1 failed
+foundational: 2026-12-11 — Final Critique 21 — no rule kept a start's service identity from naming an actor that had attested an intent inside the horizon, so the sweep could close that intent under its own caller and Check 5.1 failed
 retired labels: 0
 open: none
 ```
