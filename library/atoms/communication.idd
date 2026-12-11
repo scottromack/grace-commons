@@ -244,7 +244,7 @@ Term start instant: the earliest occurred instant a [History For] call asks for;
 
 Term end instant: the latest occurred instant a [History For] call asks for; a call with none asks for no latest.
 
-Term range: the start instant and the end instant of a [History For] call; an occurred instant lies inside the range where the occurred instant is neither earlier than the start instant nor later than the end instant; a call carrying no start instant or no end instant leaves the range open at that end, which Execution Contract Query 1 would read as malformed, and the atom's own rule stands in place of it.
+Term range: the start instant and the end instant of a [History For] call; an occurred instant lies inside the range where the occurred instant is neither earlier than the start instant nor later than the end instant (Execution Contract Query 2); a call carrying no start instant or no end instant leaves the range open at that end, which Execution Contract Query 1 would read as malformed, and the atom's own rules, Operation 47 and Operation 48, stand in place of it.
 
 Term match: an active communication carrying the reference as an outside participant, an inside participant or an item reference, with an occurred instant inside the range.
 
@@ -531,13 +531,15 @@ Operation 41: IF the reference is malformed OR the reference EQUALS blank OR the
 Operation 42: IF the start instant is malformed OR the end instant is malformed THEN [History For] MUST answer an empty list (Execution Contract Query 1).
 Operation 43: [History For] MUST NOT write.
 Operation 46: [History For] MUST NOT answer a communication that is not a match.
+Operation 47: IF the call omits the start instant THEN [History For] MUST NOT bound the range at the start (Execution Contract Query 1).
+Operation 48: IF the call omits the end instant THEN [History For] MUST NOT bound the range at the end (Execution Contract Query 1).
 ```
 
 The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the communications |
 |---|---|---|---|
-| [History For] | active communications match the reference inside the range | each match, in order of occurred instant, earliest first, ties in code point order of communication id | none (Operation 36, Operation 37, Operation 39, Operation 40, Operation 43, Operation 46) |
+| [History For] | active communications match the reference inside the range | each match, in order of occurred instant, earliest first, ties in code point order of communication id | none (Operation 36, Operation 37, Operation 39, Operation 40, Operation 43, Operation 46, Operation 47, Operation 48) |
 | [History For] | no match, a range ending earlier than the range starts, the reference blank, over the string cap or not a string, or an instant not an instant | an empty list | none (Operation 38, Operation 41, Operation 42) |
 
 ## What is and what should never be (Invariants)
