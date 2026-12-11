@@ -44,7 +44,7 @@ Term per-call field: a field whose value names, for each call of the line's call
 
 Term one-action field: a list field of one action, the needing or offering atom's own.
 
-Each field is of the kind the table gives it, a typed field, a list field, a typed list field, a per-call field or a one-action field, and of no other; a field the table gives no kind is of none of them. The gate reads the typed and typed list rows (check.py `BOND_TYPED`, `BOND_TYPED_LISTS`), and a test holds the table to the field Terms below.
+Each field is of the kind the table gives it, a typed field, a list field, a typed list field, a per-call field or a one-action field, and of no other; a field the table gives no kind holds a word or words that Bond 2 never matches, and where a rule of its bond kind compares it, that rule says how (Outcome 7). The gate reads the typed and typed list rows (check.py `BOND_TYPED`, `BOND_TYPED_LISTS`), and a test holds the table to the field Terms below.
 
 | Field | Kind | Need fields of | Offer fields of |
 |---|---|---|---|
@@ -76,7 +76,7 @@ Each field is of the kind the table gives it, a typed field, a list field, a typ
 | stream | | journal | |
 | order | | | journal |
 
-Term closed list: a need's calls, arms and actions, and an outcome need's calls, each of which states the whole of what it reaches: the app makes for the need no call its calls leave out and gates no action its actions leave out, the needing atom discards an answer its arms leave out, and it leaves no case of a call its calls leave out.
+Term closed list: a need's calls, arms and actions, and an outcome need's calls, each of which states the whole of what it reaches: the app makes for a need other than an outcome need no call its calls leave out and gates no action its actions leave out, the needing atom discards an answer its arms leave out, and it leaves no case of a call its calls leave out.
 
 Term constituent failure: a failure the Execution Contract answers, such as state-unavailable or storage-failure, which is none of a bond kind's answers: the app action that makes the call lands it as the Execution Contract says (Read 1, Constituent failure 1 and Constituent failure 3).
 
@@ -122,6 +122,7 @@ Bond 10: IF a need of one of the app's atoms is an unmet need THEN the app's bui
 Bond 11: A need of an atom read alone, outside any app, MAY meet no offer.
 Bond 12: IF a need of one of the app's atoms is an ambiguous need THEN EXACTLY ONE instance of the atom whose offer the need's bond instance names MUST serve the need.
 Bond 13: An app's page MUST NOT carry an offer line.
+Bond 14: A bond instance MUST name EXACTLY ONE need.
 ```
 
 What a no answer stops, by kind, each by its own rule:
@@ -131,7 +132,7 @@ What a no answer stops, by kind, each by its own rule:
 | a guard call | no part of the holder's grant read as left, and no write the need names, until a new grant | guard 2, guard 4 |
 | a key check | the writing app action answers state-unavailable | Key 28 |
 | an on end call | the ending action's app action answers state-unavailable | Key 30 |
-| a permission check | the action is not taken | permission 5 |
+| a permission check | the action is not taken, and the app action that asks the check answers state-unavailable where no rule of the needing atom names another answer | permission 5, permission 9 |
 | a follow-up call | the followed action's app action answers state-unavailable | Follow-up 10 |
 | a journal call | the app action that makes the call answers state-unavailable, where no rule of the needing atom names another answer | journal 12 |
 
@@ -223,7 +224,7 @@ Key 30: IF an on end call answers no answer THEN the ending action's app action 
 Key 31: A key offer MUST NOT name under ends an action that shreds a record or a value, or that hands a value to a party outside the deployment (Execution Contract Undo 1).
 ```
 
-A key bond is a foreign key: it is checked on write and acted on at delete (Scott, 2026-11-25 11:10 PM Central, "Foreign keys are checked on write and acted on at delete"). The write half is the key check (Key 21 to 26 and Key 28), the delete half is on end (Key 3 to 8), each decided once here for every key need, an opaque one included. An atom's own rule that it does not confirm a reference stands: the app confirms it. The database runs no cascade (Execution Contract Database 4) and no atom calls another (Key 23): the on end call is the app's (Key 3), and each field names only its own atom's actions, so nothing looks up and no atom is named (Bond 6, Direction).
+A key bond is a foreign key: it is checked on write and acted on at delete (Scott, 2026-11-25 11:10 PM Central, "Foreign keys are checked on write and acted on at delete"). The write half is the key check (Key 21 to 26 and Key 28), the delete half is on end (Key 3 to 8), each decided once here for every key need, an opaque one included. An atom's own rule that it does not confirm a reference stands: the app confirms it. The database runs no cascade (Execution Contract Database 4) and no atom calls another (Key 23): the on end call is the app's (Key 3), and each field names only its own atom's actions, so nothing looks up and no atom is named (Bond 6, Direction). Key 31 bars the two irreversible actions of Execution Contract Undo 1 that a refused on end call cannot roll back, shredding and handing a value outside the deployment; an action that erases or purges is not barred, since the ending action's transaction rolls it back (Key 8; Execution Contract Database 1, Database 5).
 
 Every key starts on the atom that mints it (Scott, 2026-11-25 3:22 PM Central, "Yes", on "Think what a good DB would do"): as every table of a good database has a key from its first row, and any key can be referenced without the referenced table opting in, an atom offers its records' id before any need meets it (Key 10), and an atom added later needs it without the offering atom changing. The host mints the id at the seam, as it injects now, so the atom's actions stay pure (Key 15). An id grants nothing (Key 19): a token, a permission or a credential grants, and each is its own atom's.
 
@@ -264,7 +265,7 @@ journal 12: IF a journal call answers no answer AND no rule of the needing atom 
 
 ## Permission
 
-Why a kind: a pattern that gates an action on a standing it does not own, a grant given and taken back with no redeploy, cannot say so with a guard, a key or a journal (their rows, under *What it is*), so permission is written.
+Why a kind: a pattern that gates an action on a standing it does not own, a standing given and taken back with no redeploy, cannot say so with a guard, a key or a journal (their rows, under *What it is*), so permission is written.
 
 Term permission: a subject's standing to take an action of one scope, asked of the atom that holds the standings and answered permitted or denied. The kind has one verb and no more: permitted.
 
@@ -291,6 +292,7 @@ permission 5: IF a permission check answers no answer THEN the needing atom MUST
 permission 6: A needing atom MUST NOT take a call of a gated action that has no known caller.
 permission 7: A permission need MUST stand on an app's page AND MUST NOT stand on an atom.
 permission 8: An app whose page carries a permission need MUST declare Term caller on the page.
+permission 9: IF a permission check answers no answer AND no rule of the needing atom names an answer for the check THEN the app action that asks the check MUST answer state-unavailable (Execution Contract Read 3).
 ```
 
 ## Follow-up
@@ -343,7 +345,7 @@ Outcome 2: The render MUST show an outcome call's case ONLY in a place an outcom
 Outcome 3: IF an outcome need meets no offer of the app's atoms THEN the app MUST declare what an outcome call shows, as the needing atom's rules say.
 Outcome 4: A control an outcome offer names under controls MUST call ONLY a read of the app.
 Outcome 5: An outcome offer MUST NOT keep anything on the device but the view state of the page the render shows.
-Outcome 6: A needing atom's rules MUST NOT say what the render shows for an outcome call where the outcome need meets an offer of the app's atoms.
+Outcome 6: A needing atom's rules MUST NOT say what the render shows for an outcome call, the case of an outcome need that meets no offer excepted (Outcome 3).
 Outcome 7: An outcome need MAY meet an outcome offer ONLY IF the need's case and the offer's case name one word AND EVERY place the need names under places IS IN the offer's places.
 Outcome 8: The render MUST NOT show an outcome offer's case for a call no outcome need of the app names under calls.
 ```
@@ -373,6 +375,6 @@ Direction 6: IF a need of a layered bond kind meets an offer of an atom whose la
 
 ## Status
 
-`doing` — the units and rounds that made the page are in [the history](bonds.hist.md). The last round: Final Critique 10 (2026-12-11), a delta round of three readers in slot a, frozen at 74cd7821, reaching the whole page: two foundational cured; not clean, and its cures owe a delta round.
+`doing` — the units and rounds that made the page are in [the history](bonds.hist.md). The last round: Final Critique 11 (2026-12-11), a delta round of three readers in slot b, frozen at 6cc1b61e, reaching the whole page: one foundational cured; not clean, and its cures owe a delta round.
 
 NOTE: End of Bonds.
