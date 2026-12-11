@@ -4,6 +4,8 @@
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-10 — Final Critique 19, a full round, frozen at 648e9cff — foundational count 1, not clean
+  - foundational: 2026-12-10 — Final Critique 19 — reconcile 2e obliged a report of the probe's answer for an act of a kind with no service identity that reconcile 2b never probed, an act already closed or left skipped
 - 2026-12-10 — Final Critique 18, a delta round, frozen at fcb9fc81 — foundational count 3, not clean
   - foundational: 2026-12-10 — Final Critique 18 — reconcile step 5.9 read an escalated record that stands for an intent, so one build surfaced closure-at-risk on an act an operator's closing had since superseded and another did not
   - foundational: 2026-12-10 — Final Critique 18 — Term sweep closed ids held invocation ids and owed ids in one set that no rule keeps disjoint, so one build counted an open invocation closed on an owed id of the same value
