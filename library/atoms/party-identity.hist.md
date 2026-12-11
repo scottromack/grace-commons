@@ -227,6 +227,7 @@ Deleted: Check 7.3. The journal need owns it: the journal names each transition 
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- last gate: 2026-12-09 — Final Critique 22, a delta round, frozen at ebce698b — foundational count 0, clean
 - last gate: 2026-12-09 — Final Critique 21, a delta round, frozen at c6962e13 — foundational count 2, not clean
   foundational: 2026-12-09 — Final Critique 21 — Operation 68 forbade a transitioning action to record any field on the transition record beyond the three rules it names while Operation 67, Check 4.7 and Check 4.8 carry the event id apart, so one build stored the event id on the record and failed Operation 68 and another stored none and failed Check 4.7; cured by the event id apart in Operation 68
   foundational: 2026-12-09 — Final Critique 21 — Term transition named the atom's evaluation of a call while Operation 29, Operation 67 and Term permitted transition use a transition for a state change, so one build read an admitted verify as always driving a transition and left a failed verify's answer and record under no rule; cured by Term transition keeping the two senses apart
