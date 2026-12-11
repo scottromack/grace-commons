@@ -106,7 +106,7 @@ Term instance name: of an atom an app lists more than once, the name the app giv
 
 Term bond instance: the line an app writes naming an ambiguous need, the atom instance whose need it is where the app lists the needing atom more than once, and the one offer, of the offers the need meets, that serves it, with the atom instance whose offer it is where the app lists the offering atom more than once.
 
-NOTE: a bond instance names its need as `<atom>'s <kind> need [of <word>] [that pairs <records>]` and the serving offer as `<atom>'s <kind> offer [of <key>]`. `<atom>` is the instance name where the app lists the atom more than once, so two instances' lines read apart (Scott, 2026-12-08 3:48 PM Central, shape A). `that pairs` names the need's records under pairs, where it names any. `of <word>` names the one need where the atom declares two of the kind: the key word for two key needs that pair the same records, the first field's value for two needs of another kind (Scott, 2026-12-07 2:03 PM Central); on an offer, the key a key offer mints. `derive_bonds.describe` writes these lines, and its test holds its output to this form.
+NOTE: a bond instance names its need as `<atom>'s <kind> need [of <word>] [that pairs <records>]` and the serving offer as `<atom>'s <kind> offer [of <key>]`. `<atom>` is the instance name where the app lists the atom more than once, so two instances' lines read apart (Scott, 2026-12-08 3:48 PM Central, shape A). `<atom>` is `the app` where the need stands on the app's page (Term app page need). `that pairs` names the need's records under pairs, where it names any. `of <word>` names the one need where the atom declares two of the kind: the key word for two key needs that pair the same records, the first field's value for two needs of another kind (Scott, 2026-12-07 2:03 PM Central); on an offer, the key a key offer mints. `derive_bonds.describe` writes these lines, and its test holds its output to this form.
 
 ```
 Bond 1: A need MAY meet an offer ONLY IF the two lines name one bond kind AND the two lines stand on two atoms.
@@ -130,9 +130,10 @@ What a no answer stops, by kind, each by its own rule:
 |---|---|---|
 | a guard call | no part of the holder's grant read as left, and no write the need names, until a new grant | guard 2, guard 4 |
 | a key check | the writing app action answers state-unavailable | Key 28 |
-| an on end call | the ending action's app action answers state-unavailable, and the ending action commits nothing where the call refuses | Key 30, Key 8 |
+| an on end call | the ending action's app action answers state-unavailable | Key 30 |
 | a permission check | the action is not taken | permission 5 |
-| a follow-up call | the followed action's app action answers state-unavailable, and the followed action commits nothing where the call refuses | Follow-up 10, Follow-up 5 |
+| a follow-up call | the followed action's app action answers state-unavailable | Follow-up 10 |
+| a journal call | the app action that makes the call answers state-unavailable, where no rule of the needing atom names another answer | journal 12 |
 
 ## Guard
 
@@ -156,9 +157,9 @@ Term expiry instant: the instant a grant ends at unless the holder releases the 
 
 ```
 guard 1: An action of the needing atom MUST write a record a guard need names under writes ONLY IF the needing atom reads the holder's grant on the need's key as left, as the offering atom's rules say.
-guard 2: IF a take, a try_take, a remaining or a release on a guard answers no answer THEN the needing atom MUST NOT read any of the holder's grant as left BEFORE a new grant is given to the holder (Term no answer).
+guard 2: IF a take, a try_take, a remaining or a release on a guard for a holder answers no answer THEN the needing atom MUST NOT read any of the holder's grant as left BEFORE a new grant is given to the holder (Term no answer).
 guard 3: A needing atom MUST NOT read a grant's expiry instant or a span on the guard from a clock other than the offering host's (Execution Contract Logic confinement 7).
-guard 4: IF a guard call answers no answer THEN the needing atom MUST NOT write a record the need names under writes BEFORE a new grant is given to the holder.
+guard 4: IF a guard call for a holder answers no answer THEN the needing atom MUST NOT write a record the need names under writes BEFORE a new grant is given to the holder.
 guard 5: An offer MUST state when a holder reads a grant as left AND the longest wait the offer gives a take.
 ```
 
@@ -219,6 +220,7 @@ Key 27: An atom MUST declare a key need for EVERY reference the atom holds to a 
 Key 28: IF the key check answers no answer THEN the app action whose call writes the key MUST answer state-unavailable (Execution Contract Read 3).
 Key 29: IF two key needs of one atom each name an on end action THEN the two key needs MUST NOT name one record under pairs.
 Key 30: IF an on end call answers no answer THEN the ending action's app action MUST answer state-unavailable (Execution Contract Read 3).
+Key 31: A key offer MUST NOT name under ends an action that shreds a record or a value, or that hands a value to a party outside the deployment (Execution Contract Undo 1).
 ```
 
 A key bond is a foreign key: it is checked on write and acted on at delete (Scott, 2026-11-25 11:10 PM Central, "Foreign keys are checked on write and acted on at delete"). The write half is the key check (Key 21 to 26 and Key 28), the delete half is on end (Key 3 to 8), each decided once here for every key need, an opaque one included. An atom's own rule that it does not confirm a reference stands: the app confirms it. The database runs no cascade (Execution Contract Database 4) and no atom calls another (Key 23): the on end call is the app's (Key 3), and each field names only its own atom's actions, so nothing looks up and no atom is named (Bond 6, Direction).
@@ -257,6 +259,7 @@ journal 8: An offer MUST keep the records of EVERY need the offer serves in a st
 journal 9: IF a need and an offer each name a length under keep AND the need's keep EXCEEDS the offer's keep THEN the need MUST NOT meet the offer.
 journal 10: IF an offer sets a payload cap THEN the host MUST hold a payload cap AND the offer MUST refuse an append of a record the cap EXCEEDS, as the offer's own rules say.
 journal 11: IF a journal need names a tamper AND the offer that serves the need names the type opaque under tamper THEN the app MUST show a change to EVERY record the need appends, as the need names under tamper.
+journal 12: IF a journal call answers no answer AND no rule of the needing atom names an answer for the call THEN the app action that makes the call MUST answer state-unavailable (Execution Contract Read 3).
 ```
 
 ## Permission
@@ -326,7 +329,7 @@ Why a kind: a render atom that shows what every call of an app comes to, but for
 
 Term outcome: the showing, on the needing atom's pages, of one case of a call that the needing atom leaves to another atom: the needing atom gives the case room, and the offering atom says what stands in it.
 
-Term outcome need fields: case, the case of a call the needing atom leaves, as a word its own rules name; calls, the calls the app makes for it whose case it leaves (Term closed list); places, the one or more areas on its pages it gives the case; row, the row of its message table its copy words for the case, where it has one, read only where the need meets no offer (Outcome 3).
+Term outcome need fields: case, the case of a call the needing atom leaves, as a word its own rules name; calls, the app's calls whose case the needing atom leaves (Term closed list); places, the one or more areas on its pages it gives the case; row, the row of its message table its copy words for the case, where it has one, read only where the need meets no offer (Outcome 3).
 
 Term outcome offer fields: case, the case the offering atom shows; calls, the calls whose case it shows; places, the areas it shows the case in; controls, the controls it puts in those places, where it puts any.
 
@@ -363,13 +366,13 @@ A check whose answer lives inside the offering atom is a rule of its offer (Dire
 Direction 1: The edges that run from a needing atom to EVERY atom whose offer the need meets MUST form no cycle in an app.
 Direction 2: IF the edges of an app form a cycle THEN the app's build MUST fail.
 Direction 3: An app's build MUST compute the layer of EVERY atom and of the app's page from the needs of the layered bond kinds the atom or the page has ONLY.
-Direction 4: An offering atom MUST state an admission check as a rule of the atom's offer AND MUST NOT declare an admission check as a need.
+Direction 4: An offering atom MUST state EVERY admission check of the atom as a rule of the atom's offer AND MUST NOT declare an admission check as a need.
 Direction 5: A need of a layered bond kind MUST meet an offer of an atom whose layer lies below the layer of the needing atom.
 Direction 6: IF a need of a layered bond kind meets an offer of an atom whose layer does not lie below the layer of the needing atom THEN the app's build MUST fail.
 ```
 
 ## Status
 
-`doing` — the units and rounds that made the page are in [the history](bonds.hist.md). The last round: Final Critique 9 (2026-12-10), a full round of three readers in slot b, frozen at 5055ec5d, reaching the whole page: eleven foundational cured; not clean, and its cures owe a delta round.
+`doing` — the units and rounds that made the page are in [the history](bonds.hist.md). The last round: Final Critique 10 (2026-12-11), a delta round of three readers in slot a, frozen at 74cd7821, reaching the whole page: two foundational cured; not clean, and its cures owe a delta round.
 
 NOTE: End of Bonds.
