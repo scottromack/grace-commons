@@ -358,7 +358,7 @@ Term blank: a value that is absent, empty, or carries only whitespace, code poin
 
 Term absence form: `no thing EXISTS`, with a preposition phrase after EXISTS where one places the thing — `for` and the identifier where one names the thing, or another preposition, as `EXISTS among two verifications`, `EXISTS under the grant`, `EXISTS between the two commits` — the one way a condition says a record, an event or a condition is not there.
 
-Term predicate: a condition's clause carrying a verb the specification declares, with the verb's subject and the verb's object, as `the database refuses the write`.
+Term predicate: a condition's clause carrying a verb the specification declares, with the verb's subject and the verb's object, as `the database refuses the write`; or a test clause, an input of a call, then `is`, `are`, `is not` or `are not`, then a word a Term line declares of the type predicate, as `data is omitted`, which tests what the word's own line states.
 
 Term relative comparison: a phrase whose relative clause, opened by whose, that or which, carries a condition operator, as `a workflow whose current state IS IN the terminal states` or `a consent id that DOES NOT EQUAL blank`; the parser reads the comparison as the comparison of the subject, the object or the clause the phrase stands as.
 
@@ -403,7 +403,7 @@ Earned vocabulary 3: A rule MUST NOT carry `OR` in an obligation or between obli
 Earned vocabulary 4: A writer MUST write an exclusive choice as `EXACTLY ONE OF`.
 Earned vocabulary 5: A condition MUST NOT nest.
 Earned vocabulary 6: A writer MUST write a thing's absence in the absence form.
-Earned vocabulary 7: A writer MUST write a missing value as `value EQUALS blank`.
+Earned vocabulary 7: A writer MUST write a missing value as `value EQUALS blank` outside a test clause.
 Earned vocabulary 8: A writer MUST NOT write EXISTS with a value as the subject.
 Earned vocabulary 9: A writer MUST write membership in a set as `value IS IN set`.
 Earned vocabulary 10: A writer MUST write a value outside a set as `value IS NOT IN set`.
@@ -626,7 +626,7 @@ Term definitional sentence: *X is Y*, *X counts Z*, *the key is (kind, act_key)*
 
 Term effect verbs: the record verbs whose obligation changes what an action leaves or answers, each in one sense — record, adds one record to the database; stand, puts a record in a state; stamp, sets an instant field from the injected now, or from the instant a rule names after the word from; give, sets a field of a record from an input or from a value the host allocates; replace, sets a field that holds a value to another value; take out, ends a record or an entry, so that a later read answers none for it; append, adds one record at the end of a journal's stream; leave, keeps a record or a field as it stands; write, any change an action makes to the database, so that a rule saying MUST NOT write forbids every change; answer, lands the action's outcome for the caller. A specification still declares each one it uses among its own record verbs (Closed vocabulary 6).
 
-Term reserved grammar verbs: EXCEED (in MUST NOT EXCEED), PRECEDE (in DOES NOT PRECEDE) and IS AUTHORITATIVE FOR carry grammar semantics; a specification never declares them as record verbs. Every other verb in a rule is a record verb the specification declares.
+Term reserved grammar verbs: EXCEED (in MUST NOT EXCEED), PRECEDE (in DOES NOT PRECEDE) and IS AUTHORITATIVE FOR carry grammar semantics; a specification never declares them as record verbs. Every other verb in a rule is a record verb the specification declares, the `is` and `are` of a test clause (Term predicate) excepted.
 
 Term identifier: a subject, an object, a term name or a value in a rule; every identifier resolves to a declaration (Closed vocabulary 4).
 
