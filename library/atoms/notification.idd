@@ -44,7 +44,9 @@ Term recipient reference: the opaque string naming who the notification is for �
 
 Term payload: the opaque content the notification carries — a [Payload]; where the call left the payload blank, the blank is the content the notification carries (Operation 5, Execution Contract Input 4). The atom sets no cap on its size: a payload the database refuses to write answers storage-failure (Operation 7).
 
-Term delivery outcome: what a delivery attempt — the composing pattern's own, as it owns the transport (Composition note 4) — ended in, as that pattern's records hold it for a pending notification, or the value none where its delivery window ended with none recorded (Operation 13, Operation 14b), a pending notification whose delivery window has not ended and whose records hold none having no delivery outcome yet, which a rule reads as blank; each delivery outcome other than confirmed receipt, none included, is one the deployment's declared fail-versus-expire policy names for failing, for expiring or for neither (Non-goal 5, Capability requirement 8); the atom keeps none of these (State 2).
+Term delivery outcome: what a delivery attempt — the composing pattern's own, as it owns the transport (Composition note 4) — ended in, as that pattern's records hold it for a pending notification, or the value none where its delivery window ended with none recorded (Operation 13, Operation 14b), a pending notification whose delivery window has not ended and whose records hold none having no delivery outcome yet, which a rule reads as blank (Composition note 13, Composition note 14, Composition note 15); each delivery outcome, none included, other than confirmed receipt, is one the deployment's declared fail-versus-expire policy names for failing, for expiring or for neither (Non-goal 5, Capability requirement 8); the atom keeps none of these (State 2).
+
+Term delivery window: the time a composing pattern gives a delivery attempt of a pending notification, which the composing pattern owns (Operation 14b).
 
 Term confirmed receipt: the delivery outcome a composing pattern's records hold where its transport confirmed the payload's receipt, the one outcome a composing pattern calls [Deliver] for (Composition note 11) and the fail-versus-expire policy names for none of failing, expiring and neither (Capability requirement 8).
 
@@ -480,7 +482,7 @@ Capability requirement 4: The deployment MUST supply the notification records PE
 Capability requirement 5: The deployment MAY declare the string cap PER Execution Contract Input 2.
 Capability requirement 6: The deployment MUST NOT change the string cap for the life of the instance, a restart included, this rule standing in place of the change Execution Contract Input 2 lets a cap take at a later start (Execution Contract Logic confinement 17).
 Capability requirement 7: The deployment MUST declare which composing patterns the deployment wired in PER Execution Contract Conformance 9.
-Capability requirement 8: The deployment MUST declare the deployment's fail-versus-expire policy, naming EVERY delivery outcome other than confirmed receipt, none included, for EXACTLY ONE of failing, expiring and neither, and naming confirmed receipt for none of the three (Execution Contract Logic confinement 15, Execution Contract Logic confinement 17).
+Capability requirement 8: The deployment MUST declare the deployment's fail-versus-expire policy, naming EVERY delivery outcome, none included, other than confirmed receipt, for EXACTLY ONE of failing, expiring and neither, and naming confirmed receipt for none of the three (Execution Contract Logic confinement 15, Execution Contract Logic confinement 17).
 Capability requirement 9: The deployment MUST supply at the seam a notification id no notification has carried PER Execution Contract Logic confinement 3 and Execution Contract Logic confinement 16.
 Capability requirement 10: The deployment MAY declare the deployment high-assurance.
 Capability requirement 11: A high-assurance deployment MUST declare the receiver of the alert Deliver persistence 4 raises.
@@ -553,7 +555,7 @@ Composition note 8: A composing pattern MUST call [Fail] for each delivery outco
 Composition note 9: A composing pattern MUST NOT call [Fail] or [Expire] for a delivery outcome the declared fail-versus-expire policy names for neither, which leaves the notification pending (State 1, Operation 14, Capability requirement 8).
 Composition note 10: A composing pattern MUST NOT retry a delivery attempt of a pending notification, a second attempt beside the first included (Non-goal 4, State 12, Term delivery outcome, Composition note 8, Composition note 9).
 Composition note 11: A composing pattern MUST call [Deliver] for a pending notification whose delivery outcome EQUALS confirmed receipt (Composition note 4, Operation 10).
-Composition note 12: A composing pattern attempting a further delivery of the message a pending notification records MUST create a second notification for the attempt (Non-goal 4, Composition note 10).
+Composition note 12: A composing pattern attempting a further delivery of the message a notification records MUST create a second notification for the attempt (Non-goal 4, Composition note 10).
 Composition note 13: A composing pattern MUST NOT call [Deliver] for a pending notification whose delivery outcome DOES NOT EQUAL confirmed receipt (Composition note 11, Capability requirement 8).
 Composition note 14: A composing pattern MUST NOT call [Fail] for a pending notification whose delivery outcome IS NOT IN the failing outcomes (Composition note 8, Capability requirement 8).
 Composition note 15: A composing pattern MUST NOT call [Expire] for a pending notification whose delivery outcome IS NOT IN the expiring outcomes (Composition note 8, Capability requirement 8).
@@ -665,7 +667,7 @@ Term cadences: empty — a delivery window is the composing pattern's (Operation
 
 Term qualifiers: migrated — rewritten in GRACE lang v0.35 (2026-09-12).
 
-Term terms: notification, notification id, recipient reference, payload, seam, transition, business caller, now, string cap, status, terminal stamp, creation instant, terminal transition, delivery outcome, confirmed receipt, failing outcomes, expiring outcomes, pending at an instant, committed version, notification set, notification ids, high-assurance deployment, offer key.
+Term terms: notification, notification id, recipient reference, payload, seam, transition, business caller, now, string cap, status, terminal stamp, creation instant, terminal transition, delivery outcome, delivery window, confirmed receipt, failing outcomes, expiring outcomes, pending at an instant, committed version, notification set, notification ids, high-assurance deployment, offer key.
 
 Term cited: malformed: Shared vocabulary.
 
@@ -703,7 +705,7 @@ Term cited: malformed: Shared vocabulary.
 
 ## Status
 
-`done — 2026-12-09` — see the Ledger.
+`done — 2026-12-11` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -711,9 +713,9 @@ Term cited: malformed: Shared vocabulary.
 </summary>
 
 ```
-status: done — 2026-12-09
+status: done — 2026-12-11
 formal: verified — notification.als + 5 twins (the static data model: Invariant 2, 3 and 4, and the terminal transitions' fields and statuses, 2026-06-03); notification.tla + 30 twins (2026-11-11; across steps: Invariant 1.1, 1.2, 2.2, 2.3, 2.4 (at the read), 5.1, 6.1, 8.1 through 8.3, 9.1 through 9.3, State 7, 8, Operation 1, 3, 4, 5, 7 through 13, 15 through 20, 22, 23, String 6, 8, 9; and, by way of those checks, Identity 5 through 7 (Invariant 6.1 and Operation 1), State 10 (Invariant 9.1) and Operation 14 (Operation 11 and 12)); the expiry WITHIN the 2026-11-10 note owed is no rule of the page, Operation 14a and 14b giving the delivery window to a composing pattern; owed rows: Operation 33 (a malformed recipient reference answers an empty list; the call reads and adds no state), 2026-11-20; model redraw deferred to Rocq: notification.tla, Invariant 2.4 (the model checks the read at the call's instant, which the rule no longer names; its check is the stronger one and still holds), 2026-11-27
-last gate: 2026-12-09 — Final Critique 25, a delta round, frozen at 58137ba5 — foundational count 0, clean
+last gate: 2026-12-11 — Final Critique 26, a delta round, frozen at eb06d338 — foundational count 0, clean
 
 retired labels: 32, listed in [the history](notification.hist.md)
 open: none

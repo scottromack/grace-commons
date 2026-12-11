@@ -142,6 +142,7 @@ Deleted: Composition note 7. Operation 14b owns it.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- last gate: 2026-12-09 — Final Critique 25, a delta round, frozen at 58137ba5 — foundational count 0, clean
 - last gate: 2026-12-09 — Final Critique 24, a delta round, frozen at 89258249 — foundational count 4, not clean
 - foundational: 2026-12-09 — Final Critique 24 — Capability requirement 8 said "naming no delivery outcome for two of the three", which reads as two of the three classes left empty, so one conforming deployment named outcomes for failing and expiring and another could name only one class; cured by "for EXACTLY ONE of failing, expiring and neither"
 - foundational: 2026-12-09 — Final Critique 24 — Term delivery outcome did not say whether none is a value the policy names or an absence, nor what a pending notification inside its open delivery window holds, so one composing pattern expired it mid-window and another waited; cured by the value none, policy-named, and no delivery outcome yet inside an open window
