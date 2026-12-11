@@ -293,6 +293,10 @@ Scott ruled on 2026-11-30 at 5:25 in the afternoon Central, "Any button on click
 
   Term picked atom: an atom the app's page names in the app's Atoms section, this atom aside (Copy 1), such as the outcome atom.
 
+  Term menu: of a page, a list of controls the render shows under the menu's menu button while the menu is open and takes away otherwise, as the list's ⋯ menu and the account menu of the to-do app (The to-do app).
+
+  Term menu button: of a menu, the control whose tap opens the menu.
+
   Term confirm step: of an action the app's copy words a warning for, what the render shows for a warned tap: the action's warning, a confirm control and a cancel control, both the step's own.
 
   Term confirm control: of a confirm step, the control whose tap makes the action's call. *Default:* it reads the action's own name, as the form's control does ("Delete account"); the app's copy changes it.
@@ -363,6 +367,7 @@ The first screen of the to-do app (demos/todo/screen, Scott's review of 2026-12-
 | An undo offer | one response | Operation 42, Operation 43, Operation 71 |
 | Words typed into an input and not sent | browser held | Operation 72 |
 | Scroll | browser held | Operation 72, Operation 77 |
+| Whether a menu is open | browser held | Operation 72, Operation 98, Operation 99 |
 | The page's address, its fragment and the browser's history | browser held, the address a success sends the browser to aside | Operation 72, Operation 73, Operation 75, Operation 76, Operation 86 |
 | The guard: controls and inputs off while a call is out | own rule | Operation 24, Operation 26, Operation 29, Operation 35 |
 | The outcome Operation 57 shows for a call with no answer | own rule until the answer comes | Message 25, Message 26, Operation 57, Operation 60, Operation 61, Operation 74, Operation 84 |
@@ -391,6 +396,10 @@ Operation 46: IF a tap of a confirm step's cancel control takes the step away TH
 Operation 47: IF the render shows the call outcome of a control's call AND the control that held the focus at the tap takes no tap, a gone control included, AND no marked control of the call outcome takes a tap THEN the render MUST NOT move the focus.
 Operation 48: IF a confirm step stands on a page AND a rule of a picked atom holds the page's action controls off THEN the render MUST take the confirm step away AND make no call of the step's action (Operation 31, Term picked atom).
 Operation 49: IF the render takes a confirm step away under Operation 48 THEN the render MUST NOT move the focus.
+Operation 98: IF a menu is open AND the person taps outside the menu AND outside the menu's menu button THEN the render MUST take the menu away.
+Operation 99: IF a menu is open AND the person presses Escape THEN the render MUST take the menu away.
+Operation 100: IF the render takes a menu away AND the focus moved to no other control AND to no input THEN the render MUST put the focus on the menu's menu button.
+NOTE: the mechanism of Operation 98 and Operation 99, the attribute `popover` of the menu and the attribute `popovertarget` of its menu button (the HTML Living Standard), which take the menu away on a tap outside it and on Escape with no script of the app's; where the browser cannot place a popover under its button by the browser's own anchoring, a few lines of the app's script place it.
 Operation 50: IF a call of the read of a page answers once a call of the read made later in the same showing of the page has answered THEN the render MUST NOT show what the earlier call answered (Operation 3, Page map 7).
 Operation 51: IF script runs on a page AND a control of the page calls the page's read THEN the render MUST show the read's answer in the showing of the page the read was called from, an answer that comes once the showing of the page has ended aside, a superseded answer aside, the outcome atom's read control aside (Operation 80, Operation 41, Operation 50, Operation 67, Operation 72, Term showing, Term piece).
 Operation 52: IF a tap of a confirm step's confirm control is the second tap of a double-click whose first tap is the warned tap THEN the render MUST make no call for the tap (Operation 31, Term warned tap).
@@ -714,6 +723,9 @@ Check 39: IF a left call's action answers the action's success THEN the render M
 Check 40: The render MUST NOT call a read for a left call's success at or after the instant of the left call's leaving (Page map 20).
 Check 41: IF a confirm step stands on a page AND a rule of a picked atom holds the page's action controls off THEN the render MUST take the confirm step away AND make no call of the step's action (Operation 48, Term picked atom).
 Check 42: IF the render takes a confirm step away under Operation 48 THEN the render MUST NOT move the focus (Operation 49).
+Check 97: IF a menu is open AND the person taps outside the menu AND outside the menu's menu button THEN the render MUST take the menu away (Operation 98).
+Check 98: IF a menu is open AND the person presses Escape THEN the render MUST take the menu away (Operation 99).
+Check 99: IF the render takes a menu away AND the focus moved to no other control AND to no input THEN the focus MUST stand on the menu's menu button (Operation 100).
 Check 43: IF a call of the read of a page answers once a call of the read made later in the same showing of the page has answered THEN the render MUST show nothing of what the earlier call answered (Operation 50).
 Check 44: IF script runs on a page AND a control of the page calls the page's read THEN the render MUST show the read's answer in the showing of the page the read was called from, an answer that comes once the showing of the page has ended aside, a superseded answer aside, the outcome atom's read control aside (Operation 51).
 Check 45: IF a tap of a confirm step's confirm control is the second tap of a double-click whose first tap is the warned tap THEN the render MUST make no call for the tap (Operation 52).
@@ -772,7 +784,7 @@ Term actors: person; app; generator; render; gate; auditor.
 
 Term records: none.
 
-Term record verbs: run, build, show, sit, mark, wrap, place, carry, take, declare, set, follow, use, derive, give, name, hold, answer, call, stand, keep, word, flag, change, drop, reach, match, stay, scroll, read, open, pass, meet, make, pick, draw, leave, send, put, move, tap, type, undo.
+Term record verbs: run, build, show, sit, mark, wrap, place, carry, take, declare, set, follow, use, derive, give, name, hold, answer, call, stand, keep, word, flag, change, drop, reach, match, stay, scroll, read, open, pass, meet, make, pick, draw, leave, send, put, move, tap, type, undo, press.
 
 Term value sets: open page answers = page | not-found. call action answers = page | refusal(action refusal). open page rejections — not-found. call action rejections — refusal.
 
@@ -780,7 +792,7 @@ Term qualifiers: migrated — drafted in GRACE lang v0.76 (2026-11-29) from Scot
 
 Term cited: App answer 1, App answer 2, App answer 7, App check 1, App check 2, App check 3, App check 4, App check 5, App permission 1, App permission 2: Shared Todo as an app. App answer 22, App answer 23, App check 20, App check 21: Todo as an app.
 
-Term terms: element, grid, app's page, outcome met, outcome atom, no answer showing, read control, digest, layout, layouts, default layout, page map, showing table, page path, read, job, first page, message, message answer, message table, no answer row, default message, what happened, what to do, copy, sticky region, main region, header, nav, footer, call's session, reload, link values, page the action was called from, header action, action controls, warned tap, confirm step, confirm control, cancel control, double-click, busy, style home, reached records, changed records, holding reads, nearest read, arrived records, callable actions, action refusal, screen, control's call, call outcome, answer wait, off, page, part, role, form, reversible, sign in, sign out, page-map order, message handling, signed-out action, done notice, warning, showing, left call, superseded answer, piece, request, undo offer, undo control, marked control, picked atom, script, script notice, taken away, page state table, server state, request carried, one response, browser held, own rule.
+Term terms: element, menu, menu button, grid, app's page, outcome met, outcome atom, no answer showing, read control, digest, layout, layouts, default layout, page map, showing table, page path, read, job, first page, message, message answer, message table, no answer row, default message, what happened, what to do, copy, sticky region, main region, header, nav, footer, call's session, reload, link values, page the action was called from, header action, action controls, warned tap, confirm step, confirm control, cancel control, double-click, busy, style home, reached records, changed records, holding reads, nearest read, arrived records, callable actions, action refusal, screen, control's call, call outcome, answer wait, off, page, part, role, form, reversible, sign in, sign out, page-map order, message handling, signed-out action, done notice, warning, showing, left call, superseded answer, piece, request, undo offer, undo control, marked control, picked atom, script, script notice, taken away, page state table, server state, request carried, one response, browser held, own rule.
 
 [Open Page]: #open-page
 [Call Action]: #call-action
