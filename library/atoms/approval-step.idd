@@ -31,7 +31,7 @@ This is distinct from a permission (standing, reusable authority to do a class o
 
 Many actions in regulated systems require explicit human authorization before they may proceed. A journal entry above a materiality threshold needs a controller's approval before it posts. A clinical-trial protocol deviation needs the principal investigator's approval before the deviant procedure happens. A pharmaceutical batch release needs a qualified person under 21 CFR (Code of Federal Regulations) Part 211. An engineering change order needs a release chain. The structure is identical every time: something is submitted, a named actor reviews it, and the outcome is an auditable record that external evaluators rely on as evidence the required control existed and operated.
 
-This atom is that structure and nothing else. It records the gate, who the gate was for, the outcome, the actor who decided, and when — and it guarantees those records are present and immutable. Cryptographic protection against post-hoc modification, the bar for court-admissible evidence under SOX (Sarbanes-Oxley Act) section 404 and US Food and Drug Administration Part 11, is another pattern's and is not provided here.
+This atom is that structure and nothing else. It records the gate, who the gate was for, the outcome, the actor who decided or withdrew, and when — and it guarantees those records are present and that a resolved step never changes. Cryptographic protection against post-hoc modification, the bar for court-admissible evidence under SOX (Sarbanes-Oxley Act) section 404 and US Food and Drug Administration Part 11, is another pattern's and is not provided here.
 
 Three adjacent concepts are distinguished, and every distinction is load-bearing.
 
@@ -494,7 +494,7 @@ Operation 29: An admitted withdraw MUST record withdrawing actor, reason as with
 
 #### Read
 
-The read-only behavior that returns the steps matching a [Query], ordered by [Submission Instant] ascending with [Step Id] ascending as the tiebreaker. A well-formed [Query] matching no steps returns an empty sequence; a malformed one is rejected [Invalid Query]. It changes nothing.
+The read-only behavior that returns the steps matching a [Query], ordered by [Submission Instant] ascending with [Step Id] ascending as the tiebreaker. A [Query] the read admits that matches no steps returns an empty sequence; a refused one is rejected [Invalid Query]. It changes nothing.
 
 Kind: Operation
 
@@ -531,7 +531,7 @@ Projection:   query
 
 #### Invalid Query
 
-The rejection [Read] returns when a filter is malformed — a blank string-axis value, a string-axis value over the string cap, a [State] value outside the four states, a time range missing its start or its end, with end before start or with a start or an end that is not an instant, a value its field does not take (a time range on a field that is not an instant, or a single value on one that is), or an unrecognized filter key (rejected rather than silently ignored).
+The rejection [Read] returns when it refuses a query — a query that is not a selection of filters, a blank string-axis value, a string-axis value over the string cap, a [State] value outside the four states, a time range missing its start or its end, with end before start or with a start or an end that is not an instant, a value its field does not take (a time range on a field that is not an instant, or a single value on one that is), or an unrecognized filter key (rejected rather than silently ignored).
 
 Kind:       Member
 Member of:  the Read rejection
@@ -729,7 +729,7 @@ A cross-border entry needs both finance and tax sign-off. Two [Submit] calls pro
 - **Sarbanes-Oxley section 404 (15 U.S.C. (United States Code) section 7262)** — internal control over financial reporting. The approval step is the structural form of a financial reporting control: a gate that must be cleared before a material action proceeds, with an auditable record of who cleared it. SOX auditors reviewing control evidence query approval step records directly; Invariants 4, 6, and 8 are the structural guarantees the evidence must carry.
 - **Food and Drug Administration 21 CFR Part 11 (Electronic Records; Electronic Signatures)** — for Food and Drug Administration-regulated contexts (pharmaceutical manufacturing, clinical trials, medical device quality systems): each approval step by a named actor is the record an electronic signature on the action is linked to. Part 11 section 11.50 requires that electronic signatures are attributable to one individual and section 11.70 requires that they are linked to their respective records to prevent removal, substitution, or falsification. Composition with an attestation pattern provides the cryptographic binding; composition with a tamper-evidence pattern provides the linking and non-falsifiability. The Approval Step record is the gate; the composition is the compliant electronic signature system.
 - **ICH (International Council for Harmonisation of Technical Requirements for Pharmaceuticals for Human Use) E6(R3) Good Clinical Practice — Guideline** — the international standard for clinical trial conduct. Section 4 (Investigator's Responsibilities) and Section 5 (Sponsor's Responsibilities) require documented approval steps at multiple points in the trial lifecycle: investigator approval of protocol deviations, institutional review board approval of informed consent amendments, sponsor approval of site qualification assessments. Each maps to an Approval Step record whose [Scope] identifies the specific Good Clinical Practice obligation.
-- **ISO 9001:2015 clause 8.5.1 (Control of production and service provision)** — the International Organization for Standardization's quality-management standard; requires that production and service provision activities be controlled by documented procedures including approval of documents, products, and services at defined points. Approval steps are the documented approval records section 8.5.1 anticipates; the atom's immutability invariants satisfy the document control requirements.
+- **ISO (International Organization for Standardization) 9001:2015 clause 8.5.1 (Control of production and service provision)** — the quality-management standard; requires that production and service provision activities be controlled by documented procedures including approval of documents, products, and services at defined points. Approval steps are the documented approval records section 8.5.1 anticipates; the atom's immutability invariants satisfy the document control requirements.
 - **ISO 13485:2016 clause 4.2 (Documentation requirements)** — for medical device manufacturers: records of approval activities must be maintained. Approval Step records are the compliant implementation surface.
 
 ---
@@ -835,7 +835,7 @@ Term cited: malformed: Shared vocabulary.
 
 ## Status
 
-`done — 2026-11-27` — see the Ledger.
+`done — 2026-12-10` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -843,9 +843,9 @@ Term cited: malformed: Shared vocabulary.
 </summary>
 
 ```
-status: done — 2026-11-27
+status: done — 2026-12-10
 formal: verified — approval-step.tla + 3 twins (2026-06-03); approval-step.als + 10 twins (the static data model, 2026-11-11: Invariant 2.1, 4.1, 4.2, 5.1, 6.1 through 6.4, 7.1, 8.1, 8.2 and State 13 checked on every record [Submit] or one admitted resolve leaves, Invariant 4 and 5 a cross-check with the TLA+ model; nothing testable in Alloy for Invariant 1, 3, 9 and 10: each compares a step with a later version of it or with a second step, which a single state cannot show, so they are the TLA+ model's); coverage 2026-11-10 (unit formal: more coverage for the yes votes): owes TLA+ checks of Invariant 1 and Invariant 3 (across steps); owed rows: Invariant 1; Invariant 3, 2026-11-11
-last gate: 2026-11-27 — Final Critique 22, a delta round, frozen at dc8a1d17 — foundational count 0, clean
+last gate: 2026-12-10 — Final Critique 23, a delta round, frozen at 3e7d0434 — foundational count 0, clean
 
 retired labels: 52, listed in [the history](approval-step.hist.md)
 open: none
