@@ -275,7 +275,7 @@ Term elapsed: the consent record carries an expiry instant the evaluation instan
 
 Term candidate record: among the consent records carrying the call's subject reference and purpose, the one whose grant instant is the latest the resolved at time DOES NOT PRECEDE; a tie on grant instant resolves to the greatest consent id (Execution Contract Logic confinement 10); none where the call's at time is neither blank nor an instant.
 
-Term later write: a consent record written with a grant instant or a revocation instant the resolved at time PRECEDES.
+Term later write: a consent record written with a grant instant the resolved at time PRECEDES, or with a revocation instant the resolved at time PRECEDES.
 
 Term supported filter axes: consent id | subject reference | purpose | granting actor | state | a time range on grant instant | a time range on revocation instant | a time range on expiry instant.
 
@@ -521,7 +521,7 @@ The case space, and the rule that owns each case:
 |---|---|---|---|
 | [Read] | a well-formed query | the matching records, oldest first, each carrying its state at [Now] | none (Operation 47, Operation 48, Invariant 2.2) |
 | [Read] | a well-formed query matching nothing | an empty sequence | none (Operation 51) |
-| [Read] | a blank or over-cap filter value, a bad state, an inverted range, a range missing an end, an unknown key | [Invalid Query] | none (Operation 55 through 59, Operation 65, Operation 76) |
+| [Read] | a blank or over-cap filter value, a bad state, an inverted range, a range missing its start or its end, an unknown key, a query that is not a selection of filters | [Invalid Query] | none (Operation 55 through 59, Operation 65, Operation 76) |
 
 #### Query
 
@@ -542,7 +542,7 @@ Projection: consent_records
 
 #### Invalid Query
 
-The refusal [Read] returns when query parameters are malformed — a null/empty/whitespace filter value or one over the string cap, a [State] value outside {[Granted], [Revoked], [Expired]}, a time range missing its start or its end, a time range with end before start, or an unrecognized filter key.
+The refusal [Read] returns when query parameters are malformed — a null/empty/whitespace filter value or one over the string cap, a [State] value outside {[Granted], [Revoked], [Expired]}, a time range missing its start or its end, a time range with end before start, an unrecognized filter key, or a query that is not a selection of filters (Execution Contract Query 1).
 
 Kind:       Member
 Member of:  the Read rejection
@@ -635,7 +635,7 @@ NOTE: a revocation instant earlier than now ends the agreement from that instant
 
 ```
 Capability requirement 1: The deployment MUST supply now at the seam.
-Capability requirement 5: The deployment MUST supply the consent records PER Execution Contract Database 1 through 7, Execution Contract Read 1 through 4, Execution Contract Refusal 1, Execution Contract Query 1 through 4, Execution Contract Input 1 and Execution Contract Conformance 9.
+Capability requirement 5: The deployment MUST supply the consent records PER Execution Contract Database 1 through 7, Execution Contract Read 1 through 4, Execution Contract Refusal 1, Execution Contract Query 1 through 5, Execution Contract Input 1 through 3 and Execution Contract Conformance 9.
 Capability requirement 6: The deployment MAY declare the string cap PER Execution Contract Input 2.
 Capability requirement 7: The deployment MUST supply EVERY consent id PER Execution Contract Logic confinement 16.
 ```
@@ -652,7 +652,7 @@ Term seam: the atom's I/O (input and output) boundary, as Execution Contract Log
 
 Term transition: the atom's evaluation of one call against the consent records, as Execution Contract Logic confinement 14 declares it.
 
-Term now: the deployment's clock reading at the call — a [Now], as Execution Contract Logic confinement 11 declares it; Operation 8, Operation 9 and Operation 24 compare an instant the caller states with now as the call carries it, and Operation 25 compares one with a grant instant the atom stamped from now, so the atom spends no clock allowance (Execution Contract Logic confinement 18).
+Term now: the deployment's clock reading at the call — a [Now], as Execution Contract Logic confinement 11 declares it; Operation 8, Operation 9 and Operation 24 compare an instant the caller states with now as the call carries it, Operation 25 compares one with a grant instant the atom stamped from now, and [Check], [Read] and [Revoke] compare an instant a consent record holds with the evaluation instant, so the atom spends no clock allowance (Execution Contract Logic confinement 18).
 
 Term business caller: the party whose action the call carries, as Execution Contract Logic confinement 14 declares it; never the source of an injected value.
 
@@ -738,7 +738,7 @@ Before queuing a 30-day campaign: `check(subject_ref: user-5120, purpose: market
 
 - **Regulator audit — GDPR Article 7 validity challenge.** A data protection authority investigates whether a controller held valid consent for `analytics:behavioral` processing on a given date. The controller runs `read({subject_ref: user-4491, purpose: analytics:behavioral})` and three things are provable to the authority: whether a [Granted] record was in effect on the date, from [Grant Instant] against [Revocation Instant] and [Expiry Instant]; whether the agreement was specific and informed, from [Granting Actor] naming the collection point, [Purpose] naming the scope, and [Metadata] carrying the form version; and whether the [Granted] record's grant fields have stood unchanged since the grant, from its committed versions (Invariant 1.1; Execution Contract Database 5).
 - **Disputed revocation — the data subject claims non-compliance.** A complaint says marketing continued after withdrawal. `read({subject_ref: user-4491, purpose: marketing:email})` shows `cns-0042` granted `2025-03-01` and revoked `2026-01-15` by `privacy_portal`, with the stated ground. The atom's records fix exactly when the withdrawal took effect and which system recorded it; whether the sending system called [Check] first is the composing layer's conformance question, not this atom's (Non-goal 23, Composition note 2).
-- **Cross-purpose audit — HIPAA Authorization review.** A US Department of Health and Human Services (the federal agency that enforces HIPAA) inquiry asks whether patient `patient-7712` authorized disclosure of protected health information (individually identifiable health data covered by HIPAA) under `hipaa:research:partner-univ-cardiology`. `read(...)` returns a [Granted] record with `granted_at: 2025-09-01`, `expires_at: 2026-09-01`, `granted_by: clinical_consent_kiosk`. The disclosure occurred `2026-01-10`, and `check(..., at_time: 2026-01-10T00:00:00Z)` → granted settles it provably.
+- **Cross-purpose audit — HIPAA Authorization review.** A US Department of Health and Human Services (the federal agency that enforces HIPAA) inquiry of `2026-03-01` asks whether patient `patient-7712` authorized disclosure of protected health information (individually identifiable health data covered by HIPAA) under `hipaa:research:partner-univ-cardiology`. `read(...)` on that date returns a [Granted] record with `granted_at: 2025-09-01`, `expires_at: 2026-09-01`, `granted_by: clinical_consent_kiosk`. The disclosure occurred `2026-01-10`, and `check(..., at_time: 2026-01-10T00:00:00Z)` → granted settles it provably.
 - **Incident investigation — a consent banner that pre-ticked its box.** A security review finds that a release of the web consent banner, which records its grants as `cookie_banner_v3`, pre-ticked the marketing box from `2026-02-03T14:00:00Z` until the fix at `2026-02-11T09:00:00Z`, so what it recorded in that window may not be valid consent. The investigator runs `read({granted_by: cookie_banner_v3, granted_at: {start: 2026-02-03T14:00:00Z, end: 2026-02-11T09:00:00Z}})`, and the records alone bound the incident: every consent record naming the banner as [Granting Actor] and granted inside the window, both ends included, oldest first, each with its state at [Now], those since revoked or expired among them (Operation 47, Operation 48, Invariant 2.2, Invariant 8.1, Execution Contract Query 2). [Grant Instant] is the deployment's clock reading at each [Grant], never a value the banner supplied (Operation 10), so the window selects on when each agreement was recorded. Suspending processing on those records and asking each data subject again is the composing layer's (Composition note 3), and a fresh agreement is a fresh [Grant] (Composition note 10).
 
 ---
@@ -751,7 +751,7 @@ Before queuing a 30-day campaign: `check(subject_ref: user-5120, purpose: market
 - **GDPR Article 30** — record of processing activities must include the purpose of processing and the legal basis. Consent records with [Purpose] and [Grant Instant] supply the Article 30 documentation surface.
 - **CCPA / CPRA** — right to opt-out of sale or sharing of personal information; right to opt-in for sensitive personal information. [Grant] records an opt-in and [Revoke] the withdrawal of a recorded one; an opt-out of sale or sharing with no recorded opt-in behind it, and ending the sale or sharing, are the composing layer's (Non-goal 23). CPRA extends consent requirements to sensitive personal information categories.
 - **HIPAA section 164.508 (Authorization)** — required elements for a valid authorization include: a description of each purpose of the use or disclosure ([Purpose]), an expiration date or event ([Expiry Instant] holds a date), and a statement of the right to revoke ([Revoke] records the revocation). The atom holds no expiration event, and the authorization's other required elements — the information to be used or disclosed, who may make the disclosure and to whom, and the individual's signature and date — are the composing layer's.
-- **HIPAA section 164.522** — right of an individual to request restrictions on certain uses and disclosures of protected health information. Consent records with granular [Purpose] scoping are the mechanism.
+- **HIPAA section 164.522** — right of an individual to request restrictions on certain uses and disclosures of protected health information. Consent records with granular [Purpose] scoping record which uses an individual agreed to; taking a restriction request and honoring it are the composing layer's (Non-goal 23).
 - **21 CFR (Code of Federal Regulations) Part 11** — electronic records and signatures in US Food and Drug Administration-regulated contexts. Consent records for clinical trial participation are regulated records under Part 11; [Granting Actor] and [Revoking Actor] map to electronic signature requirements when composed with an attestation pattern.
 - **ICH E6 Good Clinical Practice section 4.8** — the International Council for Harmonisation's E6 guideline; informed consent requirements for clinical trial subjects, including documentation, right of withdrawal, and retention of consent records. The consent records document each subject's consent and its withdrawal, and the atom removes none of them (Invariant 8.1); their retention is a composing pattern's (Composition note 6), and the rest of section 4.8, such as what each subject is told, is the trial's.
 - **Children's Online Privacy Protection Act (COPPA)** — verifiable parental consent required for data collection from children under 13. Proxy consent (guardian granting on behalf of minor subject) is handled at the composing layer; the atom records the grant faithfully.
@@ -776,8 +776,8 @@ Check 2.3: An auditor MUST find EVERY consent record's grant fields unchanged ac
 Check 3.1: An auditor MUST find no revoked consent record whose revoking actor or revocation reason EQUALS blank (Invariant 4.1, Invariant 4.2).
 Check 3.2: An auditor MUST find no revoked consent record whose revocation instant PRECEDES the consent record's grant instant (Invariant 5.1).
 Check 4.1: An auditor MUST find [Check] answering granted, then revoked once a [Revoke] lands on the candidate record with a revocation instant the at time DOES NOT PRECEDE, then granted once a fresh [Grant]'s consent record is the candidate record (Invariant 3.1, Operation 44).
-Check 5.1: An auditor MUST find [Check] answering granted for an at time that PRECEDES the candidate record's expiry instant, where the candidate record carries no revocation instant (Operation 44).
-Check 5.3: An auditor MUST find [Check] answering expired for an at time that DOES NOT PRECEDE the candidate record's expiry instant, where the candidate record carries no revocation instant (Operation 42).
+Check 5.1: IF a candidate record EXISTS THEN an auditor MUST find [Check] answering granted for an at time that PRECEDES the candidate record's expiry instant, where the candidate record carries no revocation instant (Operation 44).
+Check 5.3: IF the candidate record carries an expiry instant THEN an auditor MUST find [Check] answering expired for an at time that DOES NOT PRECEDE the candidate record's expiry instant, where the candidate record carries no revocation instant (Operation 42).
 Check 7.1: An auditor MUST find EVERY revoked and expired consent record still answering to [Read] (Invariant 8.1; Execution Contract Generation acceptance 1).
 Check 8.2: An auditor MUST find a [Check] carrying an at time answering alike across a later [Grant] for the pair, where the at time PRECEDES the later consent record's grant instant (Invariant 10.3).
 Check 8.3: An auditor MUST find a [Check] carrying an at time answering alike across a later [Revoke] for the pair, where the at time PRECEDES the revocation instant (Invariant 10.3).
@@ -849,7 +849,7 @@ Term cited: malformed: Shared vocabulary.
 
 ## Status
 
-`done — 2026-11-28` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -857,9 +857,10 @@ Term cited: malformed: Shared vocabulary.
 </summary>
 
 ```
-status: done — 2026-11-28
+status: doing
 formal: verified — consent.als + 21 twins (the static data model: State 3, 4, 5, 6, 9 and 16, Expiry 5, Stored state 3, Invariant 2.1, 2.2, 4.1 through 4.3, 5.1, 6.2, 7.1, 7.2, 10.1 and 10.2, Instance 2, Operation 2 and 26 checked on every record admitted calls leave, at every instant it can be read against; Expiry 1 through 4 caught by the Invariant 2.1 check and Identity 3, 4 and 6 by the Instance 2 check); consent.tla + 9 twins (across steps, as the clock moves: Invariant 1.1, 1.2, 3.1, 3.2, 8.1, 9.1 and 10.3, Operation 1, 18, 36 and 49); the vote no of 2026-06-03 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; owed rows: Identity 5; Operation 47, 48, 50 through 59, 64, 65 and 76 ([Read]'s query); Operation 66 through 75 and 77 (malformed and over-cap inputs), 2026-11-11
-last gate: 2026-11-28 — Final Critique 26, a delta round, frozen at 62467934 — foundational count 0, clean
+last gate: 2026-12-11 — Final Critique 27, a delta round, frozen at 1256e6b7 — foundational count 1, not clean
+foundational: 2026-12-11 — Final Critique 27 — The HIPAA cross-purpose scenario asserted a [Granted] read and named no date for it, so a test compiled from it passed or failed by the clock it pinned.
 
 retired labels: 61, listed in [the history](consent.hist.md)
 open: none
