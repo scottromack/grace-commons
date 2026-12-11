@@ -65,7 +65,7 @@ Commit edge 4: A connection MUST show, from the database's own declaration, that
 
 ## Act probe
 
-Term act probe contract: a read of the database the act was made in, keyed by act key and the pairing datum, that answers EXACTLY ONE OF committed (with the act's outcome), not-committed, undecidable, unavailable.
+Term act probe contract: a read of the database the act was made in, keyed by act key and the pairing datum, that answers EXACTLY ONE OF committed (with the act's outcome), not-committed, undecidable (with the records of the database the act may have made, first to last in an order the connection states), unavailable.
 
 Term pairing datum: the value an app binds beside the act key so that the act probe tells one invocation's act from another's: a seam-injected now, an adopter-minted value the database stores, or none.
 
