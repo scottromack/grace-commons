@@ -48,7 +48,13 @@ Deleted: Reconciliation 26. Defensible Retention Re-drive 4 owns it for the one 
 Deleted: Reconciliation 27. Nothing owns it: the compensating leg is gone.
 Deleted: Check 2.15. Nothing owns it: a refused record action records no owed record to read.
 Deleted: Check 2.16. Nothing owns it: no owed record of the app's own owing patterns is discharged or flagged.
+Deleted: Instance start 12. Owner: Execution Contract Logic confinement 15, since purge completion bound has no default and an instance does not start while a required setting is blank.
 
 ## Gate history
 
+- last gate: 2026-12-10 — Final Critique 1, a full round, frozen at 39291ae4 — foundational count 4, not clean
+  - foundational: 2026-12-10 — Final Critique 1 — record action step 4.9 landed recording-failure on a placement with no answer, which Bonds Follow-up 10 obliges to answer state-unavailable
+  - foundational: 2026-12-10 — Final Critique 1 — the app supplied no stream to the audit log, so one build kept one order and another several, and a sealed range is of one order
+  - foundational: 2026-12-10 — Final Critique 1 — record action named no landing for Attest's mechanism-unavailable, which Constituent failure 2 passes through
+  - foundational: 2026-12-10 — Final Critique 1 — a record destruction repeated on a destroyed event read the attestation id from the unreadable payload
 - last gate: none
