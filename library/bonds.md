@@ -22,7 +22,7 @@ What each kind is, and what a later kind needed that it cannot say. Each kind's 
 | journal | records appended, kept unchanged and read back by range (Term journal) | a standing withdrawn, since a kept record stays (journal 1) and is never asked for by content (journal 5); an action run; a showing |
 | permission | a subject's standing to take an action of one scope, answered permitted or denied (Term permission) | an action run: it asks and changes nothing; a showing |
 | follow-up | an action the app calls after another atom's action answers a named answer, in that action's transaction (Term follow-up) | a call that gets no answer, which has answered nothing to follow; a showing, which is no action |
-| outcome | the showing of one case of a call that another atom says (Term outcome) | |
+| outcome | the showing of one case of a call that the needing atom leaves to another atom (Term outcome) | |
 
 ## The bond line
 
@@ -44,7 +44,7 @@ Term per-call field: a field whose value names, for each call of the line's call
 
 Term one-action field: a list field of one action, the needing or offering atom's own.
 
-Each field is, on a need and on an offer, of the kind the table gives it, a typed field, a list field, a typed list field, a per-call field or a one-action field, and of no other; a field the table gives no kind holds a word or words that Bond 2 never matches, and where a rule of its bond kind compares it, that rule says how (Outcome 7). The gate reads the typed and typed list rows (check.py `BOND_TYPED`, `BOND_TYPED_LISTS`), and a test holds the table to the field Terms below.
+Each field is, on a need and on an offer, of the kind the table gives it for that side, a typed field, a list field, a typed list field, a per-call field or a one-action field, and of no other; a field the table gives no kind holds a word or words that Bond 2 never matches, and where a rule of its bond kind compares it, that rule says how (Outcome 7). The gate reads the typed and typed list rows (check.py `BOND_TYPED`, `BOND_TYPED_LISTS`), and a test holds the table to the field Terms below.
 
 | Field | Kind | Need fields of | Offer fields of |
 |---|---|---|---|
@@ -82,7 +82,7 @@ Term constituent failure: a failure the Execution Contract answers, such as stat
 
 Term matches: two typed words match where the two name one word, the two name one declaration type, or one of the two names a declaration type and the other names a word of that type.
 
-Term ambiguous need: of an app, a need that meets one offer of the app's atom instances and a second offer of the app's atom instances, an atom the app lists more than once offering its one offer from each of its instances (Term atom instance).
+Term ambiguous need: of an app, a need that meets one offer of the app's atom instances and a second offer of the app's atom instances, the offers of two atoms and the offers of two instances of one atom alike, an atom the app lists more than once offering its one offer from each of its instances (Term atom instance).
 
 Term meets: a need meets an offer where the two lines satisfy Bond 1, Bond 2 and Bond 3, and journal 9 where the bond kind is journal and Outcome 7 where it is outcome.
 
@@ -119,7 +119,7 @@ Bond 7: IF a need of one of the app's atoms is an ambiguous need THEN the app MU
 Bond 8: IF a need of one of the app's atoms meets EXACTLY ONE offer of the app's atoms THEN that offer MUST serve the need.
 Bond 9: EXACTLY ONE instance of an atom MUST serve EVERY need of the app that meets one of the atom's offers AND is no ambiguous need.
 Bond 10: IF a need of one of the app's atoms is an unmet need THEN the app's build MUST fail.
-Bond 11: A need of an atom read alone, outside any app, MAY meet no offer.
+Bond 11: A need of an atom read alone, outside any app, MAY meet no offer, no call of the need's bond kind then being made for the need, and the atom's own rules own what the atom's writes and appends under the need come to (Bond 15).
 Bond 12: IF a need of one of the app's atoms is an ambiguous need THEN EXACTLY ONE instance of the atom whose offer the need's bond instance names MUST serve the need.
 Bond 13: An app's page MUST NOT carry an offer line.
 Bond 14: A bond instance MUST name EXACTLY ONE need and EXACTLY ONE offer, each by the atom's name, the kind and, where the atom declares two needs or makes two offers of that kind, the value of the first field in which the two differ, the fields taken in the order of the bond kind's Term need fields, or of the Term offer fields for an offer (the form of the NOTE above).
@@ -160,7 +160,7 @@ Term release: the guard call that ends the asking holder's grant.
 Term expiry instant: the instant a grant ends at unless the holder releases the guard first: the instant the offering host gives the grant, on the offering host's clock (guard 3), an answer from a clock of its own that Execution Contract Logic confinement 19 leaves the host's: its own reading at the giving and not the app action's one reading, which a take's wait outlasts, added to the span the take or the try_take asks for.
 
 ```
-guard 1: An action of the needing atom MUST write a record a guard need names under writes ONLY IF the needing atom reads the holder's grant on the need's key as left, as the offering atom's rules say.
+guard 1: An action of the needing atom MUST write a record a guard need names under writes ONLY IF a call the need names under calls answered the holder's grant on the need's key as left, in the app action that makes the write and before the write, as the offering atom's rules say.
 guard 2: IF a take, a try_take, a remaining or a release on a guard for a holder answers no answer THEN the needing atom MUST NOT read any of the holder's grant as left BEFORE a new grant is given to the holder (Term no answer).
 guard 3: A needing atom MUST NOT read a grant's expiry instant or a span on the guard from a clock other than the offering host's (Execution Contract Logic confinement 7).
 guard 4: IF a guard call for a holder answers no answer THEN the needing atom MUST NOT write a record the need names under writes BEFORE a new grant is given to the holder.
@@ -236,24 +236,24 @@ Every key starts on the atom that mints it (Scott, 2026-11-25 3:22 PM Central, "
 
 Why a bond kind: an atom that appends its records to a store it never changes and reads them back in order cannot say so with a guard or a key (their rows, under *What it is*), so journal is written.
 
-Term journal: records an atom appends, which the offer keeps, and which the atom reads back by range. The bond kind has three verbs and no more: append, keep, read by range.
+Term journal: records an atom appends, which the offer keeps, and which the atom reads back by range. The bond kind has two calls and no more, append and read by range; the offer's keeping of the records is its own (journal 1).
 
 Term journal need fields: records, the records the needing atom appends; calls, the journal calls the app makes for it (Term closed list); arms, the journal's answers it reads (Term closed list), a constituent failure none of them (Term constituent failure); keep, how long it needs each record it appends kept, where it needs a keeping period the offer's keep does not already give, a need that names none taking the offer's keep; tamper, how it needs a change to a kept record to show, where it needs the change to show; stream, the stream it appends to and reads from, where it names one.
 
-Term journal offer fields: calls, the journal calls offered; arms, every answer each of those calls gives, named per call; keep, how long the offer keeps a record: a length, or the type duration where the offer keeps each record for the keep of the needs it serves (journal 1) and, for a need that names no keep, as long as the offer's own rules say; tamper, how a change to a kept record shows: a word of the shared vocabulary, or the type opaque where the offer shows no change of its own and the app shows the change a need names (journal 11); order, the order a read by range answers in, per stream at least.
+Term journal offer fields: calls, the journal calls offered; arms, every answer each of those calls gives, named per call; keep, how long the offer keeps a record: a length, or the type duration where the offer keeps each record for the keep of the needs it serves (journal 1), such an offer meeting a need of any keep (Bond 2, journal 9), and, for a need that names no keep, as long as the offer's own rules say; tamper, how a change to a kept record shows: a word of the shared vocabulary, or the type opaque where the offer shows no change of its own and the app shows the change a need names (journal 11); order, the order a read by range answers in, per stream at least.
 
 Term append: the journal call that adds one record at the end of a stream and answers the record's place in the stream's order.
 
 Term read: the journal call that answers the records whose places lie in a range of one stream's order, in that order. A read of one record is a read of the range that holds the record's place and no other: the place an append answered names the record, and no call of its own looks a record up by that place.
 
-Term stream: records an offer keeps in one order, one for each need the offer serves that names no stream and one for each stream a need names, the needs that name one stream sharing it (journal 8).
+Term stream: records an offer keeps in one order, the order the offer names under order where it names one, one for each need the offer serves that names no stream and one for each stream a need names, the needs that name one stream sharing it (journal 8).
 
 Term place: a record's position in its stream's order.
 
 Term payload cap: the bound an offer sets on the size of one record an append admits, where the offer sets one, such as Event Log's Term payload cap; the host holds it: the cap the host declares or, where the host declares none, the offer's default, and an append of a record over the cap the host holds is refused as the offer's own rules say.
 
 ```
-journal 1: An offer MUST keep EVERY record an append answered a place for, unchanged, for the keep of EVERY need the offer serves that appends to the record's stream.
+journal 1: An offer MUST keep EVERY record an append answered a place for in a call whose write committed (Execution Contract Database 1), unchanged, for the keep of EVERY need the offer serves that appends to the record's stream.
 journal 2: A read MUST answer EVERY record whose place lies in the range AND no other record, in the stream's order.
 journal 3: IF a read is issued after an append answered AND the read's range holds the appended record's place AND the offer keeps the appended record THEN the read MUST answer the appended record.
 journal 4: A needing atom MUST read a range ONLY within one stream's order.
@@ -285,7 +285,7 @@ Term permission check: one permitted call, asked for one gated action under one 
 
 Term known caller: of a call of a gated action, the actor id the app page's Term caller gives the call, ahead of every permission check; a call to which that Term gives none has no known caller.
 
-A permission need stands on an app's page alone (permission 7), for an action the app gates before it calls an atom's action. An atom's gate on its own call is its admission check, a rule of its offer, the answer it lacks being an input the call takes (Direction 4). An app's gate is no admission check: the app's page offers nothing (Bond 13), so its need's edges run from the page to the offering atoms and none runs to the page (Direction 1).
+A permission need stands on an app's page alone (permission 7), for an action the app gates before it calls an atom's action. An atom's gate on its own call is its admission check, a rule of its offer, the answer it lacks being an input the call takes (Direction 4). An app's gate is no admission check: the app's page offers nothing (Bond 13), so its need's edges run from the page to the offering atoms and none runs to the page (Direction 1). The answer a call gets where a permission check answers denied, and where the call has no known caller, is the app's own, written in its answers (permission 2, permission 6).
 
 ```
 permission 1: An offer MUST answer permitted ONLY IF the offer's records hold the check's subject with the check's scope in force AND MUST answer denied where the offer's records hold none.
@@ -335,9 +335,9 @@ Why a kind: a render atom that shows what every call of an app comes to, but for
 
 Term outcome: the showing, on the needing atom's pages, of one case of a call that the needing atom leaves to another atom: the needing atom gives the case room, and the offering atom says what stands in it.
 
-Term outcome need fields: case, the case of a call the needing atom leaves, as a word its own rules name; calls, the app's calls whose case the needing atom leaves (Term closed list); places, the one or more areas on its pages it gives the case; row, the row of its message table naming the case's message, which the app words as its copy of Contact Layer words a message, where it has one, read only where the need meets no offer (Outcome 3).
+Term outcome need fields: case, the case of a call the needing atom leaves, as a word its own rules name; calls, the app's calls whose case the needing atom leaves, each named by the kind of call it is, action or read (Term closed list); places, the one or more areas on its pages it gives the case; row, the row of its message table naming the case's message, which the app words as its copy of Contact Layer words a message, where it has one, read only where the need meets no offer (Outcome 3).
 
-Term outcome offer fields: case, the case the offering atom shows; calls, the calls whose case it shows; places, the areas of a needing atom's pages it shows the case in (Term outcome); controls, the controls it puts in those places, where it puts any.
+Term outcome offer fields: case, the case the offering atom shows; calls, the calls whose case it shows, each named by the kind of call it is, action or read; places, the areas of a needing atom's pages it shows the case in (Term outcome); controls, the controls it puts in those places, where it puts any.
 
 Term outcome call: a call a need names under calls that comes to the case the need names under case.
 
@@ -379,6 +379,6 @@ Direction 6: IF a need of a layered bond kind meets an offer of an atom whose la
 
 ## Status
 
-`doing` — the units and rounds that made the page are in [the history](bonds.hist.md). The last round: Final Critique 16 (2026-12-12), a delta round of three readers in slot a, frozen at ab7a8a56, reading Final Critique 15's cures against f0ae40a2 and reaching the whole page: two foundational cured; not clean, and its cures owe a delta round.
+`doing` — the units and rounds that made the page are in [the history](bonds.hist.md). The last round: Final Critique 17 (2026-12-12), a full round of three readers in slot a, frozen at d063a534: three foundational cured; not clean, and its cures owe a delta round.
 
 NOTE: End of Bonds.
