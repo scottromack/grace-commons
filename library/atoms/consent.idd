@@ -635,7 +635,7 @@ NOTE: a revocation instant earlier than now ends the agreement from that instant
 
 ```
 Capability requirement 1: The deployment MUST supply now at the seam.
-Capability requirement 5: The deployment MUST supply the consent records PER Execution Contract Database 1 through 7, Execution Contract Read 1 through 4, Execution Contract Refusal 1, Execution Contract Query 1 through 5, Execution Contract Input 1 through 3 and Execution Contract Conformance 9.
+Capability requirement 5: The deployment MUST supply the consent records PER Execution Contract Database 1 through 8, Execution Contract Read 1 through 6, Execution Contract Refusal 1, Execution Contract Query 1 through 5, Execution Contract Input 1 through 3 and Execution Contract Conformance 9.
 Capability requirement 6: The deployment MAY declare the string cap PER Execution Contract Input 2.
 Capability requirement 7: The deployment MUST supply EVERY consent id PER Execution Contract Logic confinement 16.
 ```
@@ -849,7 +849,7 @@ Term cited: malformed: Shared vocabulary.
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-11` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -857,10 +857,9 @@ Term cited: malformed: Shared vocabulary.
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-11
 formal: verified — consent.als + 21 twins (the static data model: State 3, 4, 5, 6, 9 and 16, Expiry 5, Stored state 3, Invariant 2.1, 2.2, 4.1 through 4.3, 5.1, 6.2, 7.1, 7.2, 10.1 and 10.2, Instance 2, Operation 2 and 26 checked on every record admitted calls leave, at every instant it can be read against; Expiry 1 through 4 caught by the Invariant 2.1 check and Identity 3, 4 and 6 by the Instance 2 check); consent.tla + 9 twins (across steps, as the clock moves: Invariant 1.1, 1.2, 3.1, 3.2, 8.1, 9.1 and 10.3, Operation 1, 18, 36 and 49); the vote no of 2026-06-03 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; owed rows: Identity 5; Operation 47, 48, 50 through 59, 64, 65 and 76 ([Read]'s query); Operation 66 through 75 and 77 (malformed and over-cap inputs), 2026-11-11
-last gate: 2026-12-11 — Final Critique 27, a delta round, frozen at 1256e6b7 — foundational count 1, not clean
-foundational: 2026-12-11 — Final Critique 27 — The HIPAA cross-purpose scenario asserted a [Granted] read and named no date for it, so a test compiled from it passed or failed by the clock it pinned.
+last gate: 2026-12-11 — Final Critique 28, a delta round, frozen at 858cddcd — foundational count 0, clean
 
 retired labels: 61, listed in [the history](consent.hist.md)
 open: none
