@@ -227,6 +227,8 @@ Deleted: Check 7.3. The journal need owns it: the journal names each transition 
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- last gate: 2026-12-11 — Final Critique 23, a delta round, frozen at 717b3999 — foundational count 1, not clean
+  - foundational: 2026-12-11 — Final Critique 23 — [Read] declared no answer to a malformed query, so a query that is not a selection of filters, or a range with a start and no end, was refused invalid-query in one build and answered with a sequence in another; cured by Operation 69
 - last gate: 2026-12-09 — Final Critique 22, a delta round, frozen at ebce698b — foundational count 0, clean
 - last gate: 2026-12-09 — Final Critique 21, a delta round, frozen at c6962e13 — foundational count 2, not clean
   foundational: 2026-12-09 — Final Critique 21 — Operation 68 forbade a transitioning action to record any field on the transition record beyond the three rules it names while Operation 67, Check 4.7 and Check 4.8 carry the event id apart, so one build stored the event id on the record and failed Operation 68 and another stored none and failed Check 4.7; cured by the event id apart in Operation 68
