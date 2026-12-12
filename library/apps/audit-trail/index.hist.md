@@ -52,6 +52,10 @@ Deleted: Instance start 12. Owner: Execution Contract Logic confinement 15, sinc
 
 ## Gate history
 
+- last gate: 2026-12-12 — Final Critique 4, a delta round, frozen at 54f3fc95 — foundational count 3, not clean
+  - foundational: 2026-12-12 — Final Critique 4 — the slice read and the journal slice read enumerate and had no no-answer bound, so one build borrowed seal completion bound and another left the leg unbounded under the lock
+  - foundational: 2026-12-12 — Final Critique 4 — Capability requirement 8 named the audit log's Read alone while read record and verify record read the event by Read Event, so one build supplied content readable at the one and another at both
+  - foundational: 2026-12-12 — Final Critique 4 — the time resolution the leases are padded by was no cited term of the app, so two deployments padded by different values and a leg that overran by the difference landed differently
 - last gate: 2026-12-12 — Final Critique 3, a delta round, frozen at 5b3f9d7f — foundational count 2, not clean
   - foundational: 2026-12-12 — Final Critique 3 — the events arm counted the audit log's tail alone and an interval-based cadence could carry it alone, so the journal stream could stay unsealed without bound in depth or age, which Bonds journal 11 forbids of every record the journal need appends
   - foundational: 2026-12-12 — Final Critique 3 — seal now 21 and seal journal 17 released the sealing lock on return even where a call under the grant had answered no answer, which Lease Composition note 5c forbids, so one build released and another kept the lease to its instant

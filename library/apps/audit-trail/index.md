@@ -61,7 +61,7 @@ Had data been 80 kilobytes, the rejection would have arrived at step 1 as `inval
 
 *Banking — SOX section 404.* Every action against the general ledger is recorded with the controller's attested approval, retained 7 years per SOX section 802, sealed in a hash-chained log anchored to a qualified time-stamp authority; the external auditor walks the trail without privileged database access, and [Verify Record] over each in-scope action is what *adequate internal controls* operationally means.
 
-*Healthcare — HIPAA (US Health Insurance Portability and Accountability Act) section 164.312(b).* Every read, write or amendment of protected health information is recorded with the clinician's attestation, retained for the longer of HIPAA's 6-year baseline or state law, sealed in a per-patient Merkle tree; a section 164.524 access request and a breach investigation walk the same trail.
+*Healthcare — HIPAA (US Health Insurance Portability and Accountability Act) section 164.312(b).* Every read, write or amendment of protected health information is recorded with the clinician's attestation, retained for the longer of HIPAA's 6-year baseline or state law, sealed in a per-patient Merkle tree (a hash tree whose one root hash commits to every record beneath it); a section 164.524 access request and a breach investigation walk the same trail.
 
 *Payments — PCI DSS (Payment Card Industry Data Security Standard) Requirement 10.* Every access to cardholder data, every export, every key-management operation is recorded with the operator's attestation, retained per Requirement 3.1, chained by HMAC (Hash-based Message Authentication Code) per 10.5; the annual assessment by a Qualified Security Assessor (an auditor the card industry certifies) runs [Verify Record] over the year's high-risk actions.
 
@@ -129,10 +129,10 @@ Composes 13: The app MUST call the audit seal's Seal from [Seal Now] alone.
 Composes 13a: The app MUST call the journal seal's Seal from [Seal Journal] alone.
 Composes 14: The app MUST call the audit seal's Verify at [Verify Record] step 5 alone.
 Composes 14a: The app MUST call the journal seal's Verify at [Verify Journal Record] step 3 alone.
-Composes 18: EXACTLY ONE Owed Record instance MUST serve Defensible Retention's cascade over the audit log.
-Composes 19: EXACTLY ONE Sweep instance MUST serve Defensible Retention's cascade over the audit log.
-Composes 20: EXACTLY ONE Durable Intent instance MUST serve Defensible Retention's re-drive leg.
-Composes 21: EXACTLY ONE Condition Register instance MUST serve the app.
+Composes 18: IF a Defensible Retention cascade runs over the audit log THEN EXACTLY ONE Owed Record instance MUST serve the cascade.
+Composes 19: IF a Defensible Retention cascade runs over the audit log THEN EXACTLY ONE Sweep instance MUST serve the cascade.
+Composes 20: IF a Defensible Retention cascade runs over the audit log THEN EXACTLY ONE Durable Intent instance MUST serve the cascade's re-drive leg.
+Composes 21: IF a Defensible Retention cascade runs over the audit log THEN EXACTLY ONE Condition Register instance MUST serve the app.
 Composes 22: The Durable Intent instance and the Sweep instance MUST NOT append to the audit log (Composes 10a).
 ```
 
@@ -303,6 +303,8 @@ retention policy 8: The app MUST NOT bind the destruction of an event to the des
   seal cadence 5: The events arm MUST count the log tail less sealed through.
 seal cadence 5a: The starter MUST count the events arm by the open-upper-bound read beginning at sealed through plus one, sealed through read from the seal records.
 seal cadence 5b: The starter's count MUST NOT stand for the slice: [Seal Now] reads sealed through again under the sealing lock (seal now 17).
+seal cadence 5c: IF the count of the events arm EQUALS the events arm's N THEN [Seal Now] MUST run.
+seal cadence 5d: IF the count of the events arm EXCEEDS the events arm's N THEN [Seal Now] MUST run.
   seal cadence 6: IF seal cadence EQUALS per-event THEN [Seal Now] MUST run PER sweep cadence (Execution Contract Scheduled leg 1).
   seal cadence 6a: IF seal cadence EQUALS per-event THEN [Seal Journal] MUST run PER sweep cadence, in the firing that runs [Seal Now] (Execution Contract Scheduled leg 1).
   ```
@@ -351,7 +353,7 @@ seal cadence 5b: The starter's count MUST NOT stand for the slice: [Seal Now] re
   ```
   Term independently trusted substrate: a log substrate trusted apart from this app's seals — write-once storage, written once and read many times, an external replica.
 
-  Term standing false negative: the strict unsealed tail mode answering `failed-verification(unsealed)` for the whole of a coarse cadence interval.
+  Term standing false negative: the strict unsealed tail mode answering `failed-verification(unsealed)` for an event in the unsealed tail, for as long as the seal cadence leaves it there.
 
   Term Event Log's data field: the whole constructed object `{action_ref, actor_ref, attestation_id, data}` [Record Action] step 3 appends; the caller-supplied data is one member inside it.
 
@@ -418,9 +420,9 @@ purge completion bound 4: A deployment with no cascade MUST set purge completion
   seal completion bound 2: The deployment MUST include in seal completion bound twice the call pause bound (Lease Sizing 4).
   ```
 - **slice cap**
-  Term slice cap: the most events one seal covers. *Default:* none.
+  Term slice cap: a positive count, the most events one seal covers. *Default:* none.
   ```
-  slice cap 1: The deployment MUST set slice cap to a count of events one [Seal Now] or one [Seal Journal] seals inside seal completion bound.
+  slice cap 1: The deployment MUST set slice cap to a positive count of events one [Seal Now] or one [Seal Journal] seals inside seal completion bound.
   slice cap 2: The count of events one slice holds MUST NOT EXCEED slice cap.
   ```
 - **call pause bound**
@@ -438,6 +440,7 @@ purge completion bound 4: A deployment with no cascade MUST set purge completion
   NOTE: watch the fresh holder value (Per-act critical section 1c).
   Per-act critical section 1d: The app MUST bind Lease Sizing 1 through 9, with call pause bound as Lease's call pause bound and EVERY completion bound as Lease's work bounds.
 Per-act critical section 1e: The host MUST set a critical section's lease, the sealing lock's lease and the journal sealing lock's lease above the work's bound by at least the time resolution (Lease Sizing 4a).
+Per-act critical section 1f: The app MUST keep EVERY holder value to the holder the take that minted the value names, a critical section's, the sealing lock's and the journal sealing lock's alike (Lease Term holder, Lease Composition note 5a).
   Per-act critical section 2: The host MAY release the critical section ONLY IF the holder releases the critical section OR the lease EQUALS expired.
   Per-act critical section 2b: IF the holder abandoned no call THEN the holder MUST release the critical section on return.
   Per-act critical section 3: The host MUST NOT release the critical section on a belief that the holder has died.
@@ -450,7 +453,7 @@ Per-act critical section 17: A holder MUST NOT re-issue, within the holder's lea
 
   Term lease: live or expired as [Lease](../../atoms/lease.idd) Sizing 2 reads it, a remaining that answers none or no answer included.
 
-  Term no answer: as [Lease](../../atoms/lease.idd) declares it: a call with neither answer nor refusal inside call pause bound, or, for a blocking take, inside the longest duration declared for the key and call pause bound (Per-act critical section 15c); for a read that enumerates, inside the read's own bound and call pause bound — seal completion bound for the read of the seal records that gives sealed through (seal now 17), for the slice read (Term slice read), for the read of the journal seal records that gives journal sealed through (seal journal 10) and for the journal slice read (Term journal slice read) — a read inside its own bound is answered however long it runs against call pause bound; the lost answer of Execution Contract Error model 1, whose caller cannot tell whether the call landed. A read over content lost (Term content lost) withholds its answer by its own rule (read record step 4.4h, 4.7, 5.3; verify record step 2.6), which is no lost call and no write the database never answered, so a retry of the read meets content lost again.
+  Term no answer: as [Lease](../../atoms/lease.idd) declares it: a call with neither answer nor refusal inside call pause bound, or, for a blocking take, inside the longest duration declared for the key and call pause bound (Per-act critical section 15c); for a read that enumerates, inside the read's own bound and call pause bound — seal completion bound for the read of the seal records that gives sealed through (seal now 17), for the slice read (Term slice read), for the read of the journal seal records that gives journal sealed through (seal journal 10), for the journal slice read (Term journal slice read), for the read of the seal records that locates a covering seal and the audit log's read of that seal's range ([Read Record] step 4.3; [Verify Record] step 4), for the read of the journal seal records that locates the journal covering seal ([Verify Journal Record] step 2) and for the starter's count of the events arm (seal cadence 5a) — a read inside its own bound is answered however long it runs against call pause bound; the lost answer of Execution Contract Error model 1, whose caller cannot tell whether the call landed. A read over content lost (Term content lost) withholds its answer by its own rule (read record step 4.4h, 4.7, 5.3; verify record step 2.6), which is no lost call and no write the database never answered, so a retry of the read meets content lost again.
 
   Term holder: the party the critical section is held by; a cascade, a hold placement, a [Seal Now] or a [Seal Journal].
 
@@ -480,6 +483,7 @@ Primitive policy 11: The app MUST NOT inspect credential.
 Primitive policy 15: The app MUST NOT apply a length cap to credential.
 Primitive policy 16: The app MUST NOT read inside a caller's data.
 Primitive policy 17: A policy selector MAY inspect data at [Record Action] step 4's policy resolution.
+Primitive policy 17a: A policy selector's inspection under Primitive policy 17 MUST NOT count as the app's reading inside a caller's data (Primitive policy 16, Primitive policy 20).
 Primitive policy 18: The app MUST NOT retain what the selector reads.
 Primitive policy 19: The app MUST NOT log what the selector reads.
 Primitive policy 20: The app MAY read inside a payload's data member ONLY IF the payload's action reference EQUALS `audit.compensation` OR the payload's action reference EQUALS `audit.reconciliation`.
@@ -1000,7 +1004,7 @@ Steps:
    verify record step 3.3: [Verify Record] step 3 MUST route registry-unavailable to step 6.
    verify record step 3.4: [Verify Record] step 3 MUST land Actor Identity's not-known as failed-verification carrying attestation-not-known.
    verify record step 3.5: IF step 3 lands failed-verification AND the retention state DOES NOT EQUAL purged at the re-read THEN [Verify Record] MUST return the step-3 outcome.
-   verify record step 3.6: IF step 3 lands failed-verification THEN [Verify Record] MUST NOT run steps 4, 5 and 6.
+   verify record step 3.6: IF step 3.2 or step 3.4 lands failed-verification THEN [Verify Record] MUST NOT run steps 4, 5 and 6.
    verify record step 3.7: IF step 3 routes registry-unavailable THEN [Verify Record] MUST NOT run steps 4 and 5.
    verify record step 3.8: [Verify Record] MAY run steps 4 and 5 ONLY IF step 3 landed verified.
    ```
@@ -1207,7 +1211,7 @@ Term live content lost: content lost of a live event (Term live event), an event
 
 ```
 Instance start 15: IF no per-act critical section EXISTS THEN the instance MUST NOT start.
-Instance start 23: The instance MAY start ONLY IF purge completion bound EXCEEDS twice seal completion bound.
+Instance start 23: IF a Defensible Retention cascade runs over the instance THEN the instance MAY start ONLY IF purge completion bound EXCEEDS twice seal completion bound.
 Instance start 25: The instance MAY start ONLY IF EVERY completion bound EXCEEDS twice call pause bound (Lease Sizing 9).
 Instance start 27: IF no sealing lock EXISTS THEN the instance MUST NOT start.
 Instance start 28: IF no journal sealing lock EXISTS THEN the instance MUST NOT start.
@@ -1505,10 +1509,14 @@ Three legs run on a starter and on no caller's call (Execution Contract Schedule
 
 status: doing
 formal: none of its own; the composition's models stay in library/compositions/models and are not redrawn while new modelling is paused (budget.toml formal_new_models = false); model redraw deferred to Rocq: audit-trail-record.tla, record action step 7.11, 7.15 and 7.16, retired (record action is one transaction; Execution Contract Database 1, Bonds Follow-up 5); model redraw deferred to Rocq: audit-trail.als, record action step 7.10, reworded to every step, and record action step 7.11, retired; model redraw deferred to Rocq: audit-trail.als, the compensating placement, Reconciliation 19 through 23, retired; model redraw deferred to Rocq: audit-trail.als, verify record 1 through 4, the compensation-window qualifier, now cited from the shared vocabulary; model redraw deferred to Rocq: audit-trail.als, Composes 4d, seal journal 1 through 20, verify journal record step 1.1 through 4.1 and Invariant 3.3 (the journal seal), 2026-12-10
-last gate: 2026-12-12 — Final Critique 4, a delta round, frozen at 54f3fc95 — foundational count 3, not clean
-foundational: 2026-12-12 — Final Critique 4 — the slice read and the journal slice read enumerate and had no no-answer bound, so one build borrowed seal completion bound and another left the leg unbounded under the lock
-foundational: 2026-12-12 — Final Critique 4 — Capability requirement 8 named the audit log's Read alone while read record and verify record read the event by Read Event, so one build supplied content readable at the one and another at both
-foundational: 2026-12-12 — Final Critique 4 — the time resolution the leases are padded by was no cited term of the app, so two deployments padded by different values and a leg that overran by the difference landed differently
+last gate: 2026-12-12 — Final Critique 5, a full round, frozen at c6d71867 — foundational count 7, not clean
+foundational: 2026-12-12 — Final Critique 5 — verify record step 3.6 stopped steps 4, 5 and 6 after any failed-verification while step 3.3 routes registry-unavailable to step 6, so one build stopped with failed-verification and another reached unverifiable, which Check 6.1 requires
+foundational: 2026-12-12 — Final Critique 5 — Instance start 23 held purge completion bound above twice seal completion bound where no cascade runs and purge completion bound 4 fixes it at the longest Record Destruction, so no value obeyed both and the instance could never start
+foundational: 2026-12-12 — Final Critique 5 — no rule kept a holder value to the holder its take names, which Lease Term holder and Composition note 5a oblige of the composing pattern, so a value that left its take let a stranger release the sealing lock mid-seal
+foundational: 2026-12-12 — Final Critique 5 — Primitive policy 16 forbade the app any reading inside a caller's data while Primitive policy 17 let a policy selector inspect it, so one build served content-derived retention and another could not
+foundational: 2026-12-12 — Final Critique 5 — Term no answer gave no bound to the read that locates a covering seal, the read of its range, the journal covering seal's read or the starter's count of the events arm, so one build answered no answer at the call pause bound and another waited
+foundational: 2026-12-12 — Final Critique 5 — slice cap 0 was a count no start rule refused though it makes every [Seal Now] answer Nothing To Seal, so one build started and another refused
+foundational: 2026-12-12 — Final Critique 5 — unsealed tail mode 1 allowed lenient only over a standing false negative measured on an undefined coarse interval, so one build read any interval cadence as qualifying and another stayed strict
 retired labels: 31, listed in [the history](index.hist.md), beside the composition's 417, which stay reserved
 
 NOTE: End of Audit Trail as an app.
