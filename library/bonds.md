@@ -11,7 +11,7 @@ A bond is how two atoms connect without either naming the other (Scott, 2026-11-
 
 Atoms are siblings on one plane (Scott, with GLM, 2026-11-24). Each knows only its own joint: its needs and offers by bond kind. The route through them is the app's, and the app may call any atom of the app at any point of its flow, the same atom more than once. Bond kinds are the only doors between atoms. Direction 2 fails a cycle of needs, never an app calling an atom twice: the app's flow writes no edges.
 
-It holds the bond kinds lines have landed on, and no others: guard and key, which the first fifty bond-candidate lines landed on, journal, permission, which the offer line of an atom that holds grants landed on, follow-up, which the to-do app's glue line accept grants landed on, and outcome, which Contact Layer's no answer case landed on. A bond kind is written here when a line lands on it, and not before, and only when a need cannot be said with the bond kinds that exist, shown in writing beside the bond kind (Scott, 2026-11-24 7:36 to 7:52 AM Central: "as small as possible but not smaller"). The law of the bonds: needs bind to bond kinds, offers stand on atoms, and no name crosses an edge.
+It holds the bond kinds lines have landed on, and no others: guard and key, which the first fifty bond-candidate lines landed on, journal, permission, which the offer line of an atom that holds standings landed on, follow-up, which the to-do app's glue line accept grants landed on, and outcome, which Contact Layer's no answer case landed on. A bond kind is written here when a line lands on it, and not before, and only when a need cannot be said with the bond kinds that exist, shown in writing beside the bond kind (Scott, 2026-11-24 7:36 to 7:52 AM Central: "as small as possible but not smaller"). The law of the bonds: needs bind to bond kinds, offers stand on atoms, and no name crosses an edge.
 
 What each kind is, and what a later kind needed that it cannot say. Each kind's *Why a kind* names its own case and the rows above it that fail the case; a new kind adds a row.
 
@@ -122,7 +122,8 @@ Bond 10: IF a need of one of the app's atoms is an unmet need THEN the app's bui
 Bond 11: A need of an atom read alone, outside any app, MAY meet no offer.
 Bond 12: IF a need of one of the app's atoms is an ambiguous need THEN EXACTLY ONE instance of the atom whose offer the need's bond instance names MUST serve the need.
 Bond 13: An app's page MUST NOT carry an offer line.
-Bond 14: A bond instance MUST name EXACTLY ONE need.
+Bond 14: A bond instance MUST name EXACTLY ONE need and EXACTLY ONE offer, each by the atom's name, the kind and, where the atom declares two needs or makes two offers of that kind, the value of the first field in which the two differ (the form of the NOTE above).
+Bond 15: IF an action an offer names under ends or under after runs outside every app action of the app, alone or as a scheduled leg, THEN the app MUST make no on end call and no follow-up call for that action, and the needing atom's rules own what the needing atom's records then read (Bond 5, Bond 11).
 ```
 
 What a no answer stops, by kind, each by its own rule:
@@ -154,7 +155,7 @@ Term grant: a holder's hold of the guard on a key, from the take or try_take tha
 
 Term release: the guard call that ends the asking holder's grant.
 
-Term expiry instant: the instant a grant ends at unless the holder releases the guard first: the instant the offering host gives the grant, on the offering host's clock (guard 3; Execution Contract Logic confinement 19), added to the span the take or the try_take asks for.
+Term expiry instant: the instant a grant ends at unless the holder releases the guard first: the instant the offering host gives the grant, on the offering host's clock (guard 3; Execution Contract Logic confinement 19), its own reading at the giving and not the app action's one reading, which a take's wait outlasts, added to the span the take or the try_take asks for.
 
 ```
 guard 1: An action of the needing atom MUST write a record a guard need names under writes ONLY IF the needing atom reads the holder's grant on the need's key as left, as the offering atom's rules say.
@@ -331,7 +332,7 @@ Why a kind: a render atom that shows what every call of an app comes to, but for
 
 Term outcome: the showing, on the needing atom's pages, of one case of a call that the needing atom leaves to another atom: the needing atom gives the case room, and the offering atom says what stands in it.
 
-Term outcome need fields: case, the case of a call the needing atom leaves, as a word its own rules name; calls, the app's calls whose case the needing atom leaves (Term closed list); places, the one or more areas on its pages it gives the case; row, the row of its message table its copy words for the case, where it has one, read only where the need meets no offer (Outcome 3).
+Term outcome need fields: case, the case of a call the needing atom leaves, as a word its own rules name; calls, the app's calls whose case the needing atom leaves (Term closed list); places, the one or more areas on its pages it gives the case; row, the row of its message table naming the case's message, which the app words as its copy of Contact Layer words a message, where it has one, read only where the need meets no offer (Outcome 3).
 
 Term outcome offer fields: case, the case the offering atom shows; calls, the calls whose case it shows; places, the areas it shows the case in; controls, the controls it puts in those places, where it puts any.
 
@@ -342,7 +343,7 @@ Term render: the app's render, the pure function from projected state to the pag
 ```
 Outcome 1: IF an outcome need meets an offer of the app's atoms THEN the render MUST show EVERY outcome call as the rules of the atom whose offer serves the need say, in the places the need names under places, worded as the app's copy of Contact Layer words a message (Term render).
 Outcome 2: The render MUST show an outcome call's case ONLY in a place an outcome need that names the call and the case names under places.
-Outcome 3: IF an outcome need meets no offer of the app's atoms THEN the app MUST declare what an outcome call shows, as the needing atom's rules say.
+Outcome 3: IF an outcome need meets no offer of the app's atoms THEN the app MUST declare on the app's page what an outcome call shows, as the needing atom's rules say, worded as the app's copy of Contact Layer words a message (Term render).
 Outcome 4: A control an outcome offer names under controls MUST call ONLY a read of the app.
 Outcome 5: An outcome offer MUST NOT keep anything on the device but the view state of the page the render shows.
 Outcome 6: A needing atom's rules MUST NOT say what the render shows for an outcome call, the case of an outcome need that meets no offer excepted (Outcome 3).
@@ -375,6 +376,6 @@ Direction 6: IF a need of a layered bond kind meets an offer of an atom whose la
 
 ## Status
 
-`doing` — the units and rounds that made the page are in [the history](bonds.hist.md). The last round: Final Critique 11 (2026-12-11), a delta round of three readers in slot b, frozen at 6cc1b61e, reaching the whole page: one foundational cured; not clean, and its cures owe a delta round.
+`doing` — the units and rounds that made the page are in [the history](bonds.hist.md). The last round: Final Critique 12 (2026-12-12), a delta round of three readers in slot a, frozen at 05685bcd, reaching the whole page: three foundational cured; not clean, and its cures owe a full round, the last three rounds having been delta rounds each counting a foundational finding.
 
 NOTE: End of Bonds.
