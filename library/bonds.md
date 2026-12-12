@@ -44,7 +44,7 @@ Term per-call field: a field whose value names, for each call of the line's call
 
 Term one-action field: a list field of one action, the needing or offering atom's own.
 
-Term blank field: a field of a need line or an offer line that names nothing: no value, for a list field no word, for a per-call field no call.
+Term blank field: a field of a need line or an offer line that names nothing: no value, for a list field no word, for a per-call field no call. Two lines agree on a field both leave blank and differ on a field one leaves blank and the other names (Bond 16, Bond 17).
 
 Each field is, on a need and on an offer, of the kind the table gives it for that side, a typed field, a list field, a typed list field, a per-call field or a one-action field, and of no other; a field the table gives no kind holds a word or words that Bond 2 never matches, and where a rule of its bond kind compares it, that rule says how (Outcome 7). The gate reads the typed and typed list rows (check.py `BOND_TYPED`, `BOND_TYPED_LISTS`), and a test holds the table to the field Terms below.
 
@@ -96,7 +96,7 @@ Term call pause bound: of a need, the longest time from the issue of one call of
 
 Term call bound: of a call of a need's bond kind, the need's call pause bound; for a take, that bound plus the longest wait the offering atom's rules give a take (guard 5).
 
-Term no answer: a call of a need's bond kind that returns neither the call's answers nor a refusal within the call bound, or whose answer is lost (Execution Contract Error model 1), or that returns an answer the need's arms leave out (Term closed list). It stands from the first instant past the call bound, a lost answer's included, and for an answer the arms leave out from the instant that answer reaches the needing atom; an answer that reaches the needing atom later leaves the call no answer and is read as the answer of no call.
+Term no answer: a call of a need's bond kind that returns neither the call's answers nor a refusal within the call bound, or whose answer is lost (Execution Contract Error model 1), or that returns an answer the need's arms leave out (Term closed list). It stands from the first instant past the call bound, a lost answer's included, and for an answer the arms leave out from the instant that answer reaches the needing atom; an answer that reaches the needing atom later changes nothing: the call stays no answer, and the answer is read as the answer of no call.
 
 Term build: of an app, the making of the app from its page and the atoms its page lists; an app whose build fails is not made.
 
@@ -108,12 +108,12 @@ Term instance name: of an atom an app lists more than once, the name the app giv
 
 Term bond instance: the line an app writes naming an ambiguous need, the atom instance whose need it is where the app lists the needing atom more than once, and the one offer, of the offers the need meets, that serves it, with the atom instance whose offer it is where the app lists the offering atom more than once.
 
-NOTE: a bond instance names its need as `<atom>'s <kind> need [of <words>] [that pairs <records>]` and the serving offer as `<atom>'s <kind> offer [of <words>]`. `<atom>` is the instance name where the app lists the atom more than once, so two instances' lines read apart (Scott, 2026-12-08 3:48 PM Central, shape A). `<atom>` is `the app` where the need stands on the app's page (Term app page need). `that pairs` names the need's records under pairs, where it names any, and it alone names two key needs that pair different records. `of <words>` names the one need where the atom declares more than one of the kind and `that pairs` does not alone name it, and the one offer where the atom makes more than one of the kind: the named line's values of the fields in which the lines of that kind do not all agree, in the field order Bond 14 gives, separated by semicolons, until they name the line alone (Bond 14), a field the named line leaves blank written `no <field>`, a list field's value written as its line writes it, the words separated by commas, and a per-call field's value as Term per-call field writes it, the key word for two key needs that pair the same records (Scott, 2026-12-07 2:03 PM Central) and, on a key offer, the key the offer mints. `derive_bonds.describe` writes these lines, and its test holds its output to this form.
+NOTE: a bond instance names its need as `<atom>'s <kind> need [of <words>] [that pairs <records>]` and the serving offer as `<atom>'s <kind> offer [of <words>]`. `<atom>` is the instance name where the app lists the atom more than once, so two instances' lines read apart (Scott, 2026-12-08 3:48 PM Central, shape A). `<atom>` is `the app` where the need stands on the app's page (Term app page need). `that pairs` names the need's records under pairs, where it names any, and it alone names two key needs that pair different records. `of <words>` names the one need where the atom declares more than one of the kind and `that pairs` does not alone name it, and the one offer where the atom makes more than one of the kind: the named line's values of the fields in which the lines of that kind do not all agree, in the field order Bond 14 gives, separated by semicolons, until they name the line alone (Bond 14), a field the named line leaves blank written `no <field>`, a list field's value written as its line writes it, the words separated by commas, and a per-call field's value as Term per-call field writes it, and, since key is the first field of a key need and of a key offer, the key word for two key needs that pair the same records (Scott, 2026-12-07 2:03 PM Central) and, on a key offer, the key the offer mints. `derive_bonds.describe` writes these lines, and its test holds its output to this form.
 
 ```
 Bond 1: A need MAY meet an offer ONLY IF the two lines name one bond kind AND the two lines stand on two atoms, the instances of one atom being one atom (Term atom instance).
-Bond 2: A need MAY meet an offer ONLY IF, for EVERY typed field of the need, the need's field and the offer's field of the same name match, a keep for which the need and the offer each name a length excepted (journal 9).
-Bond 3: A need MAY meet an offer ONLY IF (a) EVERY word of the need's calls IS IN the offer's calls AND (b) EVERY word of the need's arms IS IN the arms the offer names for one or more of the calls the need's calls name AND (c) the need's takes names no more words than the offer's carries AND (d) EVERY word of the need's takes matches the word in the same place of the offer's carries.
+Bond 2: A need MAY meet an offer ONLY IF, for EVERY typed field of the need the need does not leave blank, the need's field and the offer's field of the same name match, a keep for which the need and the offer each name a length excepted (journal 9).
+Bond 3: A need MAY meet an offer ONLY IF (a) EVERY word of the need's calls IS IN the offer's calls AND (b) EVERY word of the need's arms IS IN the arms the offer names for one or more of the calls the need's calls name AND (c) the number of words of the need's takes DOES NOT EXCEED the number of words of the offer's carries AND (d) EVERY word of the need's takes matches the word in the same place of the offer's carries.
 Bond 4: An app MAY write a bond instance ONLY IF a need of one of the app's atoms is an ambiguous need.
 Bond 5: A bond instance MUST NOT stand outside an app.
 Bond 6: A need line MUST NOT name an atom.
@@ -124,17 +124,19 @@ Bond 10: IF a need of one of the app's atoms is an unmet need THEN the app's bui
 Bond 11: A need of an atom read alone, outside any app, MAY meet no offer, no call of the need's bond kind then being made for the need, and the atom's own rules own what the atom's writes and appends under the need come to (Bond 15).
 Bond 12: IF a need of one of the app's atoms is an ambiguous need THEN EXACTLY ONE instance of the atom whose offer the need's bond instance names MUST serve the need.
 Bond 13: An app's page MUST NOT carry an offer line.
-Bond 14: A bond instance MUST name EXACTLY ONE need and EXACTLY ONE offer, each by the atom's name (`the app` for a need on an app's page, Term app page need), the kind and, where the atom declares more than one need or makes more than one offer of that kind, the named line's values of the fields in which the lines of that kind do not all agree, the fields taken in the order of the bond kind's Term need fields, or of the Term offer fields for an offer, until the values taken name the named line alone, a field the named line leaves blank written `no <field>`, except two key needs that pair different records, named by `that pairs <records>` alone and by no `of <words>` (the form of the NOTE above).
-Bond 15: IF a run of an action an offer names under ends or under after takes place outside every app action of the app, alone or as a scheduled leg, THEN the app MUST make no key check, no on end call and no follow-up call for that run, and the needing atom's rules own what the needing atom's writes and appends under the need come to and what the needing atom's records then read for that run (Bond 5, Bond 11).
+Bond 14: A bond instance MUST name EXACTLY ONE need and EXACTLY ONE offer, each by the atom's name (the instance name where the app lists the atom more than once, Term instance name, and `the app` for a need on an app's page, Term app page need), the kind and, where the atom declares more than one need or makes more than one offer of that kind, the named line's values of the fields in which the lines of that kind do not all agree, the fields taken in the order of the bond kind's Term need fields, or of the Term offer fields for an offer, until the values taken name the named line alone, a field the named line leaves blank written `no <field>`, except two key needs that pair different records, named by `that pairs <records>` alone and by no `of <words>` (the form of the NOTE above).
+Bond 15: IF a run of an action an offer names under ends or under after, or of an action of the needing atom that writes or appends under the need, takes place outside every app action of the app, alone or as a scheduled leg, THEN the app MUST make no key check, no on end call and no follow-up call for that run, and the needing atom's rules own what the needing atom's writes and appends under the need come to and what the needing atom's records then read for that run (Bond 5, Bond 11).
 Bond 16: An atom MUST NOT declare two need lines of one bond kind that agree on EVERY field of the bond kind.
 Bond 17: An atom MUST NOT make two offer lines of one bond kind that agree on EVERY field of the bond kind.
+Bond 18: A need line MUST NOT leave blank a field that the bond kind's Term need fields does not say the need may leave blank.
+Bond 19: An offer line MUST NOT leave blank a field that the bond kind's Term offer fields does not say the offer may leave blank.
 ```
 
 What a no answer stops, by kind, each by its own rule:
 
 | Call that answers no answer | What follows | Rules |
 |---|---|---|
-| a guard call | no part of the holder's grant read as left, and no write the need names, until a call answers a new grant; the app action that makes the call answers state-unavailable, where no rule of the needing atom names another answer | guard 2, guard 4, guard 6 |
+| a guard call | no part of the holder's grant read as left, and no write the need names outside a run Bond 15 names, until a call answers a new grant; the app action that makes the call answers state-unavailable, where no rule of the needing atom names another answer | guard 2, guard 4, guard 6 |
 | a key check | the writing app action answers state-unavailable | Key 28 |
 | an on end call | the ending action's app action answers state-unavailable | Key 30 |
 | a permission check | the action is not taken, and the app action that asks the check answers state-unavailable where no rule of the needing atom names another answer | permission 5, permission 9 |
@@ -155,7 +157,7 @@ Term take: the guard call that asks for the guard on a key, for a holder and a s
 
 Term try_take: the guard call that asks for the guard without waiting, and gives no grant while the key is held, by the asking holder too.
 
-Term remaining: the guard call that answers how much of a holder's grant is left, or none, an answer of none reading no grant as left from that answer until a later call of the app action answers one as left (guard 1).
+Term remaining: the guard call that answers how much of a holder's grant is left, or none, an answer of none reading no grant as left from that answer until a later call answers one as left (guard 1, guard 2).
 
 Term grant: a holder's hold of the guard on a key, from the take or try_take that gives it until the holder releases the guard or the grant's expiry instant passes.
 
@@ -164,10 +166,10 @@ Term release: the guard call that ends the asking holder's grant.
 Term expiry instant: the instant a grant ends at unless the holder releases the guard first: the instant the offering host gives the grant, on the offering host's clock (guard 3), an answer from a clock of its own that Execution Contract Logic confinement 19 leaves the host's: its own reading at the giving and not the app action's one reading, which a take's wait outlasts, added to the span the take or the try_take asks for.
 
 ```
-guard 1: An action of the needing atom MUST write a record a guard need names under writes ONLY IF a call the need names under calls answered the holder's grant on the need's key as left, in the app action that makes the write and before the write, as the offering atom's rules say, a write in a run Bond 15 names excepted.
+guard 1: An action of the needing atom MUST write a record a guard need names under writes ONLY IF a call the need names under calls, made in the app action that makes the write, answered the holder's grant on the need's key as left before the write, as the offering atom's rules say, a write in a run Bond 15 names excepted.
 guard 2: IF a take, a try_take, a remaining or a release on a guard for a holder answers no answer THEN the needing atom MUST NOT read any of the holder's grant as left BEFORE a call answers a new grant given to the holder (Term no answer).
 guard 3: A needing atom MUST NOT read a grant's expiry instant or a span on the guard from a clock other than the offering host's (Execution Contract Logic confinement 7).
-guard 4: IF a guard call for a holder answers no answer THEN the needing atom MUST NOT write a record the need names under writes BEFORE a call answers a new grant given to the holder.
+guard 4: IF a guard call for a holder answers no answer THEN the needing atom MUST NOT write a record the need names under writes BEFORE a call answers a new grant given to the holder, a write in a run Bond 15 names excepted.
 guard 5: An offer MUST state when a holder reads a grant as left AND the longest wait the offer gives a take.
 guard 6: IF a guard call answers no answer AND no rule of the needing atom names an answer for the call THEN the app action that makes the call MUST answer state-unavailable (Execution Contract Read 3).
 ```
@@ -230,6 +232,7 @@ Key 28: IF the key check answers no answer THEN the app action whose call writes
 Key 29: IF two key needs of one atom each name an on end action THEN the two key needs MUST NOT name one record under pairs.
 Key 30: IF an on end call answers no answer THEN the ending action's app action MUST answer state-unavailable (Execution Contract Read 3).
 Key 31: A key offer MUST NOT name under ends an action that shreds a record or a value, or that hands a value to a party outside the deployment (Execution Contract Undo 1).
+Key 32: IF one call of an action an offer's ends names ends several values for which on end calls of one atom instance are owed (Key 3) THEN the instance's on end calls for the several values MUST leave the same records in EVERY order the app makes the on end calls.
 ```
 
 A key bond is a foreign key: it is checked on write and acted on at delete (Scott, 2026-11-25 11:10 PM Central, "Foreign keys are checked on write and acted on at delete"). The write half is the key check (Key 21 to 26 and Key 28), the delete half is on end (Key 3 to 8), each decided once here for every key need, an opaque one included. An atom's own rule that it does not confirm a reference stands: the app confirms it. The database runs no cascade (Execution Contract Database 4) and no atom calls another (Key 23): the on end call is the app's (Key 3), and each field names only its own atom's actions, so nothing looks up and no atom is named (Bond 6, Direction). Key 31 bars the two irreversible actions of Execution Contract Undo 1 that a refused on end call cannot roll back, shredding and handing a value outside the deployment; an action that erases or purges is not barred, since the ending action's transaction rolls it back (Key 8; Execution Contract Database 1, Database 5).
@@ -331,7 +334,7 @@ Follow-up 10: IF a follow-up call answers no answer THEN the followed action's a
 Follow-up 11: IF a follow-up call and a second follow-up call of one atom instance, or a follow-up call and an on end call of one atom instance, or two on end calls of one atom instance for one ended value, can be owed after one call of one action answers THEN the app's build MUST fail (Key 3, Follow-up 1).
 ```
 
-The follow-up call is the app's, made from the need line in the followed action's app action, so the followed atom never learns what follows it (Direction). Where needs of two atoms meet one offer, the app makes both calls (Follow-up 1): neither atom reads the other's records, so either order leaves the same records, a refusal of either undoes all (Follow-up 5), and the app action answers the refusal as the Execution Contract lands a constituent's (Execution Contract Constituent failure 1 to Constituent failure 3). Two calls of one atom instance that one answered call can owe, whether a follow-up call and a second follow-up call, a follow-up call and an on end call, or two on end calls for one ended value, fail the build (Follow-up 11), whether one offer serves the two needs or two offers name one action: their two calls act on the one set of records the instance keeps, so the order of the two calls would leave different records. A call that ends several values owes an on end call for each (Key 3), and one instance taking several of them fails no build. A follow-up need that meets no offer asks nothing of the app (Follow-up 6), as a need's on end meeting an offer with no ends never fires.
+The follow-up call is the app's, made from the need line in the followed action's app action, so the followed atom never learns what follows it (Direction). Where needs of two atoms meet one offer, the app makes both calls (Follow-up 1): neither atom reads the other's records, so either order leaves the same records, a refusal of either undoes all (Follow-up 5), and the app action answers the refusal as the Execution Contract lands a constituent's (Execution Contract Constituent failure 1 to Constituent failure 3). Two calls of one atom instance that one answered call can owe, whether a follow-up call and a second follow-up call, a follow-up call and an on end call, or two on end calls for one ended value, fail the build (Follow-up 11), whether one offer serves the two needs or two offers name one action: their two calls act on the one set of records the instance keeps, so the order of the two calls would leave different records. A call that ends several values owes an on end call for each (Key 3), and one instance taking several of them after that call fails no build, the calls leaving the same records in every order (Key 32). A follow-up need that meets no offer asks nothing of the app (Follow-up 6), as a need's on end meeting an offer with no ends never fires.
 
 ## Outcome
 
@@ -383,6 +386,6 @@ Direction 6: IF a need of a layered bond kind meets an offer of an atom whose la
 
 ## Status
 
-`doing` — the units and rounds that made the page are in [the history](bonds.hist.md). The last round: Final Critique 19 (2026-12-12), a delta round of three readers in slot a, frozen at 73991b0a, reading Final Critique 18's cures against b302aa49: four foundational cured; not clean, and its cures owe a delta round.
+`doing` — the units and rounds that made the page are in [the history](bonds.hist.md). The last round: Final Critique 20 (2026-12-12), a delta round of three readers in slot a, frozen at eb868ce0, reading Final Critique 19's cures against 73991b0a: five foundational cured; not clean, and its cures owe a delta round.
 
 NOTE: End of Bonds.
