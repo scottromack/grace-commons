@@ -52,6 +52,8 @@ Deleted: Instance start 12. Owner: Execution Contract Logic confinement 15, sinc
 
 ## Gate history
 
+- last gate: 2026-12-10 — Final Critique 2, a delta round, frozen at f333f9da — foundational count 1, not clean
+  - foundational: 2026-12-10 — Final Critique 2 — nothing the app wires checks the credential of Durable Intent's and the sweep's attested appends, which Durable Intent's Term attested append holds on the app's glue, so Sweep Invariant 5.2 is not met; the rule is Durable Intent's offer's to state (Scott's ruling of 2026-11-24)
 - last gate: 2026-12-10 — Final Critique 1, a full round, frozen at 39291ae4 — foundational count 4, not clean
   - foundational: 2026-12-10 — Final Critique 1 — record action step 4.9 landed recording-failure on a placement with no answer, which Bonds Follow-up 10 obliges to answer state-unavailable
   - foundational: 2026-12-10 — Final Critique 1 — the app supplied no stream to the audit log, so one build kept one order and another several, and a sealed range is of one order
