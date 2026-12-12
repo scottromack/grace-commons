@@ -76,7 +76,7 @@ Each field is of the kind the table gives it, a typed field, a list field, a typ
 | stream | | journal | |
 | order | | | journal |
 
-Term closed list: a need's calls, arms and actions, and an outcome need's calls, each of which states the whole of what it reaches where the need names it: the app makes for a need other than an outcome need no call its calls leave out and gates no action its actions leave out, the needing atom discards an answer its arms leave out, and an outcome need leaves no case of a call its calls leave out. A need that names no calls leaves out no call the rules oblige for it (Key 3, Key 22, Follow-up 1).
+Term closed list: a need's calls, arms and actions, and an outcome need's calls, each of which states the whole of what it reaches where the need names it: the app makes for a need other than an outcome need no call its calls leave out and gates no action its actions leave out, the needing atom reads an answer its arms leave out as no answer (Term no answer), and an outcome need leaves no case of a call its calls do not name. A need that names no calls leaves out no call the rules oblige for it (Key 3, Key 22, Follow-up 1).
 
 Term constituent failure: a failure the Execution Contract answers, such as state-unavailable or storage-failure, which is none of a bond kind's answers: the app action that makes the call lands it as the Execution Contract says (Read 1, Constituent failure 1 and Constituent failure 3).
 
@@ -94,7 +94,7 @@ Term call pause bound: of a need, the longest time from the issue of one call of
 
 Term call bound: of a call of a need's bond kind, the need's call pause bound; for a take, that bound plus the longest wait the offering atom's rules give a take (guard 5).
 
-Term no answer: a call of a need's bond kind that returns neither the call's answers nor a refusal within the call bound, or whose answer is lost (Execution Contract Error model 1). It stands from the instant the call bound passes, a lost answer's included, and an answer that reaches the needing atom later leaves the call no answer and is read as the answer of no call.
+Term no answer: a call of a need's bond kind that returns neither the call's answers nor a refusal within the call bound, or whose answer is lost (Execution Contract Error model 1), or that returns an answer the need's arms leave out (Term closed list). It stands from the instant the call bound passes, a lost answer's included, and for an answer the arms leave out from the instant that answer reaches the needing atom; an answer that reaches the needing atom later leaves the call no answer and is read as the answer of no call.
 
 Term build: of an app, the making of the app from its page and the atoms its page lists; an app whose build fails is not made.
 
@@ -106,7 +106,7 @@ Term instance name: of an atom an app lists more than once, the name the app giv
 
 Term bond instance: the line an app writes naming an ambiguous need, the atom instance whose need it is where the app lists the needing atom more than once, and the one offer, of the offers the need meets, that serves it, with the atom instance whose offer it is where the app lists the offering atom more than once.
 
-NOTE: a bond instance names its need as `<atom>'s <kind> need [of <word>] [that pairs <records>]` and the serving offer as `<atom>'s <kind> offer [of <key>]`. `<atom>` is the instance name where the app lists the atom more than once, so two instances' lines read apart (Scott, 2026-12-08 3:48 PM Central, shape A). `<atom>` is `the app` where the need stands on the app's page (Term app page need). `that pairs` names the need's records under pairs, where it names any. `of <word>` names the one need where the atom declares two of the kind, and the one offer where the atom makes two of the kind: the value of the first field in which the two differ (Bond 14), the key word for two key needs that pair the same records (Scott, 2026-12-07 2:03 PM Central) and, on a key offer, the key the offer mints. `derive_bonds.describe` writes these lines, and its test holds its output to this form.
+NOTE: a bond instance names its need as `<atom>'s <kind> need [of <word>] [that pairs <records>]` and the serving offer as `<atom>'s <kind> offer [of <key>]`. `<atom>` is the instance name where the app lists the atom more than once, so two instances' lines read apart (Scott, 2026-12-08 3:48 PM Central, shape A). `<atom>` is `the app` where the need stands on the app's page (Term app page need). `that pairs` names the need's records under pairs, where it names any. `of <word>` names the one need where the atom declares two of the kind, and the one offer where the atom makes two of the kind: the value of the first field in which the two differ (Bond 14), a list field's value written as its line writes it, the words separated by commas, the key word for two key needs that pair the same records (Scott, 2026-12-07 2:03 PM Central) and, on a key offer, the key the offer mints. `derive_bonds.describe` writes these lines, and its test holds its output to this form.
 
 ```
 Bond 1: A need MAY meet an offer ONLY IF the two lines name one bond kind AND the two lines stand on two atoms.
@@ -173,9 +173,9 @@ Term key need fields: key, the value the needing atom pairs on; pairs, the recor
 
 Term key offer fields: key, the value the offering atom mints; carried by, the offering atom's own records that carry the value; ends, the offering atom's own actions that end the record a value names, where the offer names any, each taking that value as an input or answering it; calls, the offering atom's existence read.
 
-Term ended value: the value whose record an action an offer's ends names ends.
+Term ended value: the value whose record an action an offer's ends names ends; from that end, no record of the offering atom carries it (Key 21, Key 24, Term existence read).
 
-Term on end call: the app's call of a need's on end action for one ended value.
+Term on end call: the app's call of a need's on end action for one ended value, made in the ending action's app action immediately after the ending action's call answers and before the next call of that app action's own flow.
 
 Term existence read: the offering atom's own read that answers, for one value, whether a record of the offering atom carries it; a key offer names it under calls.
 
@@ -194,7 +194,7 @@ Term one at a time: of an atom's actions on the atom's records, that no action m
 ```
 Key 1: EVERY record a key need names under pairs MUST carry the key the meeting offer mints.
 Key 2: Two atoms of an app MUST NOT offer one key, an ambiguous need the app writes a bond instance for excepted (Bond 7).
-Key 3: IF an action the meeting offer's ends names ends a value the need pairs on AND the need names an on end action THEN the app MUST make the need's on end call once, with the ended value as the on end action's one input, in the ending action's app action AND in the ending action's transaction (Execution Contract Database 1).
+Key 3: IF an action the meeting offer's ends names ends a value the need pairs on in an app action AND the need names an on end action THEN the app MUST make the need's on end call once, with the ended value as the on end action's one input, in the ending action's app action AND in the ending action's transaction (Execution Contract Database 1).
 Key 4: An app MUST NOT write a line for an on end call, the bond instance of an ambiguous need excepted (Bond 7, Bond 8).
 Key 5: An on end action MUST find the records the need names under pairs that carry the ended value in the needing atom's own state.
 Key 6: An app MUST NOT read an atom's records to make an on end call (Key 3).
@@ -308,10 +308,10 @@ Term follow-up offer fields: after, the one action of the offering atom's own wh
 
 Term followed action: the action a follow-up offer names under after.
 
-Term follow-up call: the app's call of a need's runs action for one answer of the followed action that the meeting offer names under answering.
+Term follow-up call: the app's call of a need's runs action for one answer of the followed action that the meeting offer names under answering, made in the followed action's app action immediately after the followed action's call answers and before the next call of that app action's own flow.
 
 ```
-Follow-up 1: IF a followed action answers an answer the meeting offer names under answering THEN the app MUST make the follow-up call once, in the followed action's app action AND in the followed action's transaction (Execution Contract Database 1).
+Follow-up 1: IF a followed action answers in an app action an answer the meeting offer names under answering THEN the app MUST make the follow-up call once, in the followed action's app action AND in the followed action's transaction (Execution Contract Database 1).
 Follow-up 2: The app MUST take EVERY value the need names under takes from the followed action's answer, the value in each place of the need's takes from the value in the same place of the answer.
 Follow-up 3: An app MUST NOT write a line for a follow-up call, the bond instance of an ambiguous need excepted (Bond 7, Bond 8).
 Follow-up 4: An app MUST NOT read an atom's records to make a follow-up call (Follow-up 2, Follow-up 8).
@@ -321,10 +321,10 @@ Follow-up 7: A follow-up offer MUST name under answering ONLY answers the action
 Follow-up 8: IF the runs action takes an input for which the need names no value under takes THEN the app MUST supply that input from the app's own action AND the app's Actions table MUST name the value.
 Follow-up 9: A follow-up offer MUST NOT name under after an action Execution Contract Undo 1 makes irreversible.
 Follow-up 10: IF a follow-up call answers no answer THEN the followed action's app action MUST answer state-unavailable (Execution Contract Read 3).
-Follow-up 11: One offer MUST NOT serve two follow-up needs of one atom instance.
+Follow-up 11: IF one offer serves two follow-up needs of one atom instance THEN the app's build MUST fail.
 ```
 
-The follow-up call is the app's, made from the need line in the followed action's app action, so the followed atom never learns what follows it (Direction). Where needs of two atoms meet one offer, the app makes both calls (Follow-up 1): neither atom reads the other's records, so either order leaves the same records, a refusal of either undoes all (Follow-up 5), and the app action answers the refusal as the Execution Contract lands a constituent's (Execution Contract Constituent failure 1 to Constituent failure 3). Two needs of one atom instance meeting one offer are barred (Follow-up 11): their two calls act on the one set of records the instance keeps, so the order of the two calls would leave different records. A follow-up need that meets no offer asks nothing of the app (Follow-up 6), as a need's on end meeting an offer with no ends never fires.
+The follow-up call is the app's, made from the need line in the followed action's app action, so the followed atom never learns what follows it (Direction). Where needs of two atoms meet one offer, the app makes both calls (Follow-up 1): neither atom reads the other's records, so either order leaves the same records, a refusal of either undoes all (Follow-up 5), and the app action answers the refusal as the Execution Contract lands a constituent's (Execution Contract Constituent failure 1 to Constituent failure 3). Two needs of one atom instance meeting one offer fail the build (Follow-up 11): their two calls act on the one set of records the instance keeps, so the order of the two calls would leave different records. A follow-up need that meets no offer asks nothing of the app (Follow-up 6), as a need's on end meeting an offer with no ends never fires.
 
 ## Outcome
 
@@ -334,7 +334,7 @@ Term outcome: the showing, on the needing atom's pages, of one case of a call th
 
 Term outcome need fields: case, the case of a call the needing atom leaves, as a word its own rules name; calls, the app's calls whose case the needing atom leaves (Term closed list); places, the one or more areas on its pages it gives the case; row, the row of its message table naming the case's message, which the app words as its copy of Contact Layer words a message, where it has one, read only where the need meets no offer (Outcome 3).
 
-Term outcome offer fields: case, the case the offering atom shows; calls, the calls whose case it shows; places, the areas it shows the case in; controls, the controls it puts in those places, where it puts any.
+Term outcome offer fields: case, the case the offering atom shows; calls, the calls whose case it shows; places, the areas of the needing atom's pages it shows the case in (Term outcome); controls, the controls it puts in those places, where it puts any.
 
 Term outcome call: a call a need names under calls that comes to the case the need names under case.
 
@@ -357,7 +357,7 @@ The view state is the render's own (the section titled `UI projection contract` 
 
 Needs reach down; offers never look up (Scott, with GLM, 2026-11-24 7:54 AM Central: "this flattening will restore one way data flow"). An offering atom never learns which atom needs it: the only thing that ever pointed backwards was a name, and Bond 6 forbids it. A follow-up stays one-way: its need names the bond kind and never the followed atom, and its edge runs from the following atom to the followed one, as every need's edge runs (Direction 1).
 
-Term layer: of an atom in an app, or of the app's page (Term app page need), a whole number: `layer(a) = 0` where `a` has no need of a layered bond kind, and otherwise `layer(a) = (1 + max { layer(b) : a need of a of a layered bond kind meets an offer of b })`. An atom sits at its layer by what it needs and never by what it offers.
+Term layer: of an atom in an app, or of the app's page (Term app page need), a whole number: `layer(a) = 0` where `a` has no need of a layered bond kind, and otherwise `layer(a) = (1 + max { layer(b) : a need of a of a layered bond kind meets an offer of b })`. A layered need that meets no offer is an unmet need (Bond 10): the build fails and no layer is computed. An atom sits at its layer by what it needs and never by what it offers.
 
 Term layered bond kind: guard, journal and permission, the middle bond kinds, each one a need on another atom's offer for something the needing atom cannot keep itself. A key is data a record carries and sets no layer, so an atom's key need and key offer never move it; a follow-up is the app's call and sets none either.
 
@@ -376,6 +376,6 @@ Direction 6: IF a need of a layered bond kind meets an offer of an atom whose la
 
 ## Status
 
-`doing` — the units and rounds that made the page are in [the history](bonds.hist.md). The last round: Final Critique 13 (2026-12-12), a full round of three readers in slot a, frozen at df818a53: two foundational cured; not clean, and its cures owe a delta round.
+`doing` — the units and rounds that made the page are in [the history](bonds.hist.md). The last round: Final Critique 14 (2026-12-12), a delta round of three readers in slot a, frozen at c6907e83, reaching the whole page: five foundational cured; not clean, and its cures owe a delta round.
 
 NOTE: End of Bonds.
