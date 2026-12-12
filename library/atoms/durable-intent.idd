@@ -36,12 +36,12 @@ Term constituent code: constituent_code — the refusal code a constituent retur
 ### Derived indexes
 
 - **open invocations**
-  Term open invocations: map from `(kind, act_key)` to the set of intent records (intent event id, invocation id, the payload) of every invocation of the act that has opened and not yet closed, refused, been abandoned or been escalated. Derived index. Past the horizon it holds no intent (open invocations 7), and no reader needs one there: every read drops an intent whose retention end has passed (sequence high water 5).
+  Term open invocations: map from `(kind, act_key)` to the set of intent records (intent event id, invocation id, the payload, and, once the next re-read has supplied them, the sequence number and recording instant: open step 5.1) of every invocation of the act that has opened and not yet closed, refused, been abandoned or been escalated. Derived index. Past the horizon it holds no intent (open invocations 7), and no reader needs one there: every read drops an intent whose retention end has passed (sequence high water 5).
 
   ```
   open invocations 1: IF service identity DOES NOT EQUAL none THEN two open intents MUST NOT share one `(kind, act key)`.
   open invocations 2: IF service identity EQUALS none THEN several open intents MAY share one `(kind, act key)`.
-  open invocations 3: The composition MUST rebuild open invocations from the range read's `<kind>.intended` records, less those a later closing record in the same read names through invocation id.
+  open invocations 3: The composition MUST rebuild open invocations from the `<kind>.intended` records of the range read from the journal's beginning, less those a later closing record in the same read names through invocation id.
   open invocations 4: [Open] MUST populate open invocations.
   open invocations 5: [Close], [Refuse], [Resolve] and the sweep MUST clear an intent from open invocations ONLY AFTER a closing record naming the intent's invocation id has landed.
   open invocations 6: [Open]'s pre-check, [Close]'s pre-check and the sweep MUST read open invocations.
@@ -169,7 +169,7 @@ Steps:
    open step 1.4: IF the sized intent payload EXCEEDS the substrate's payload cap OR the sized largest record EXCEEDS the substrate's payload cap THEN [Open] MUST land invalid-request.
    open step 1.5: A step-1 refusal MUST write nothing.
    open step 1.6: [Open] MUST NOT take the critical section BEFORE reading open invocations at `(kind, act key)` from the journal.
-   open step 1.7: IF the read of open step 1.6 shows an open intent open step 3.5 or open step 3.7 refuses THEN [Open] MUST land `act-in-flight(invocation id)` carrying the invocation id of that open intent, with no take.
+   open step 1.7: IF the read of open step 1.6 shows an open intent open step 3.5 or open step 3.7 refuses THEN [Open] MUST land `act-in-flight(invocation id)` carrying the invocation id open step 3.5 or open step 3.7 carries, with no take.
    open step 1.8: IF the read of open step 1.6 fails THEN [Open] MUST land journal-unavailable.
    open step 1.9: IF kind IS NOT IN the bindings table THEN [Open] MUST land invalid-request with no read and no take.
    open step 1.10: IF act key EQUALS blank OR actor reference EQUALS blank OR credential EQUALS blank THEN [Open] MUST land invalid-request.
@@ -187,7 +187,7 @@ Steps:
    open step 3.2: [Open] MUST read open invocations at `(kind, act key)`.
    open step 3.3: Step 3 MUST NOT decide BEFORE a step-3 re-read that answers has advanced open invocations and act closings (sequence high water 1).
    open step 3.4: [Open] MUST release for an in-flight open intent.
-   open step 3.5: [Open] MUST land `act-in-flight(invocation id)` for an in-flight open intent, carrying the invocation id of that open intent.
+   open step 3.5: [Open] MUST land `act-in-flight(invocation id)` for an in-flight open intent, carrying the invocation id of that open intent, or of the in-flight open intent of the lowest sequence number where more than one is in-flight.
    open step 3.6: IF service identity DOES NOT EQUAL none THEN [Open] MUST release for an aged open intent.
    open step 3.7: IF service identity DOES NOT EQUAL none THEN [Open] MUST land `act-in-flight(invocation id)` for an aged open intent, carrying the invocation id of that open intent.
    open step 3.8: WHEN service identity EQUALS none:
@@ -867,7 +867,7 @@ Term records: `<kind>.intended`, `<kind>.<outcome>`, `<kind>.refused`, `<kind>.r
 
 Term record verbs: write, read, read back, take, release, hold, yield, adopt, retry, refuse, return, surface, count, probe, close, examine, keep, drop, name, carry, size, validate, land, supersede, rebuild, populate, clear, discard, report, proceed, wait, persist, start, derive, sample, declare, bind, treat, transcribe, issue, mint, reach, reveal, escalate, abandon, open, advance, set, move, admit, exclude, stand, serialize, time, query, run, pass, decide, pair, share, stay, sum, rely, trigger, exist, answer, call, follow, re-read, leave, supply, perform, exempt, bound, block, use, re-run, match, map, make, export, classify, choose, cap, vary, update, touch, suppress, stamp, retain, resolve, remove, reject, recover, record, re-take, partition, own, owe, omit, offer, know, inspect, govern, free, fire, end, describe, corroborate, confirm, compare, collapse, check, charge, change, belong, add, commit, append, quantify, survive.
 
-Term cited: take, try_take, remaining, expiry instant, call in flight, no answer, key check: Bonds. invocation id, act key, critical section key, critical section holder, sealed, closing record, invocation journal, transitively, directly, separately: Shared vocabulary. pairing datum: Contracts. payload cap, reference length cap, attestation id width, recording instant, sequence number, next sequence number, event id, action reference, reserved namespace, invalid-credential, invalid-request(step-1), invalid-request(step-2), invalid-request(step-3), invalid-request(step-4), recording-failure(step-2), recording-failure(step-3), recording-failure(step-4): Audit Trail, held with the attested append (the app's glue). acting actor reference, recovery_intended, database candidates, recovered outcome payload: Sweep. compliance surface: Recoverable Invocation.
+Term cited: take, try_take, remaining, expiry instant, call in flight, no answer, key check: Bonds. invocation id, act key, critical section key, critical section holder, sealed, closing record, invocation journal, transitively, directly, separately: Shared vocabulary. pairing datum: Contracts. payload cap, reference length cap, attestation id width, recording instant, sequence number, next sequence number, event id, action reference, reserved namespace, invalid-credential, invalid-request(step-1), invalid-request(step-2), invalid-request(step-3), invalid-request(step-4), recording-failure(step-2), recording-failure(step-3), recording-failure(step-4): Audit Trail, held with the attested append (the app's glue). acting actor reference, recovery_intended, database candidates, recovered outcome payload, elapsed intent: Sweep. compliance surface: Recoverable Invocation.
 
 Term value sets: landing actor = invocation | sweep | operator. credential check = passed | failed. state = open | closed | refused | abandoned | escalated | resolved. disposition = outcome | abandoned | escalated. act probe answers committed | not-committed | undecidable | unavailable. commit partition = pre-commit | committed | unknown. repeatable = yes | no. service identity = an actor | none. findings = journal-unavailable | store-unavailable | credential-refused | closure-at-risk | unbound-kind | escalated. [Resolve]'s invalid-request causes = purged | malformed | too-young | already-abandoned | candidates-over-cap.
 
@@ -924,8 +924,8 @@ Term terms: (named expressions, each declared where it is used) credential check
 ```
 status: doing
 formal: pending — no model; the proof of record is Rocq against the generated code
-last gate: 2026-12-12 — Final Critique 29, a delta round, frozen at 653af5cc — foundational count 1, not clean
-foundational: 2026-12-12 — Final Critique 29 — Term sequence high water took the highest settled sequence number the composition had read and sequence high water 2 conditioned the advance on time alone, so a build could pass a record it had not read and a later delta read never revisited it, while another advanced only over records read in order; cured: the Term and sequence high water 2 require every record through the mark read and settled
+last gate: 2026-12-12 — Final Critique 30, a delta round, frozen at ff425364 — foundational count 1, not clean
+foundational: 2026-12-12 — Final Critique 30 — open step 1.7 and open step 3.5 landed act-in-flight carrying the invocation id of "that open intent", but where service identity EQUALS none a call whose one now was taken before an old intent aged finds two open intents in-flight and both refuse, so one build carried the lower sequence number's invocation id and another the higher's; cured: the invocation id of the in-flight open intent of the lowest sequence number
 retired labels: 4, listed in [the history](durable-intent.hist.md)
 open: none
 ```

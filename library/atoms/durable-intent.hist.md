@@ -17,6 +17,8 @@ Deleted: Invariant 8.4. Action wiring 10 owns it: a caller's retry is the caller
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-12 — Final Critique 29, a delta round, frozen at 653af5cc — foundational count 1, not clean
+  - foundational: 2026-12-12 — Final Critique 29 — Term sequence high water took the highest settled sequence number the composition had read and sequence high water 2 conditioned the advance on time alone, so a build could pass a record it had not read and a later delta read never revisited it, while another advanced only over records read in order; cured: the Term and sequence high water 2 require every record through the mark read and settled
 - 2026-12-11 — Final Critique 28, a delta round, frozen at ee186847 — foundational count 1, not clean
   - foundational: 2026-12-11 — Final Critique 28 — Term position's existing arm named `recording-failure(intent)` as [Open]'s only arm while open step 5.6 lands `recording-failure(outcome)` at [Open], so a release answering storage-failure at open step 5.5, with the intent written, landed one arm in one build and the other in the next (the caller retrying, or never re-running); cured: the Term names both arms at [Open]
 - 2026-12-04 — Final Critique 27, a full round, frozen at 9df7d430 — foundational count 0, clean
