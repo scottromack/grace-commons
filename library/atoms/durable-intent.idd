@@ -400,7 +400,7 @@ yield 4: [Yield] MUST NOT close the intent.
 yield 5: IF reply EQUALS answered THEN [Yield] MUST release the critical section.
 yield 6: IF reply EQUALS lost THEN [Yield] MUST NOT issue the guard's release for the grant.
 yield 7: The adopter's action MUST pass reply as lost for a bound commit that returned nothing AND as answered for a reply the constituent's contract declares neither pre-commit nor committed.
-yield 8: IF the release of yield 5 answers storage-failure OR no answer OR state-unavailable THEN [Yield] MUST answer ok with nothing written, the grant ending at the grant's instant (act section 15, act section 20, Execution Contract Constituent failure 1).
+yield 8: IF the release of yield 5 answers storage-failure OR no answer OR state-unavailable THEN [Yield] MUST answer ok with nothing written, the grant ending at the grant's instant (act section 15, act section 20, Execution Contract Constituent failure 1, Execution Contract Constituent failure 3).
 ```
 Term reply: reply — answered | lost: what the bound commit returned on the unknown partition.
 
@@ -595,9 +595,9 @@ NOTE: watch the constituent's failed read (Primitive policy 45).
 Capability requirement 8: EVERY range read issued after journal write bound has elapsed since a lost-reply append's issue MUST return the record.
 ```
 ```
-Capability requirement 13: EVERY read path MUST land an invalid-query where the read path lands unavailable, the landing opening no instance finding journal-unavailable (Capability requirement 14).
+Capability requirement 13: EVERY read path MUST land an invalid-query on the arm the read path lands unavailable on, the landing opening no instance finding journal-unavailable (Capability requirement 14).
 Capability requirement 14: The composition MUST NOT surface an invalid-query as the instance finding journal-unavailable.
-Capability requirement 15: EVERY read path that reads under the critical section MUST land a read that returns nothing within read bound where the read path lands unavailable.
+Capability requirement 15: EVERY read path that reads under the critical section MUST land a read that returns nothing within read bound on the arm the read path lands unavailable on.
 Capability requirement 16: The deployment MUST supply, at the seam of EVERY attested append, the credential check of the append's actor reference and credential (Execution Contract Logic confinement 8).
 ```
 Term delta range: the sequence-number range from `(sequence_high_water + 1)` with no upper bound.
@@ -746,11 +746,11 @@ A caller receives `recording-failure(outcome)`. The position says the act may ex
 
 ### Regulated adversarial scenarios
 
-**Regulator audit — "show me that every consequential act you took is accounted for."** The auditor enumerates the journal's `<kind>.intended` records inside the horizon and older than the bound, and for each finds exactly one closing record naming its invocation id — not since superseded, an abandoned carrying a later outcome with supersedes being the corrected-false-abandonment shape Check 2.4 reads; recovery_intended records are not closings and may be several — within closure window of its recording instant, under the allowance (Check 2.1 and Check 2.2). An intent with no closing record is younger than the bound (in flight), a conformance failure surfaced on compliance surface, or an intent of a kind the bindings table no longer serves, and the auditor can tell which from the stamps alone.
+**Regulator audit — "show me that every consequential act you took is accounted for."** The auditor enumerates the journal's `<kind>.intended` records inside the horizon and older than the bound, and for each finds exactly one closing record naming its invocation id — not since superseded, an abandoned carrying a later outcome with supersedes being the corrected-false-abandonment shape Check 2.4 reads; recovery_intended records are not closings and may be several — within closure window of its recording instant, under the allowance (Check 2.1 and Check 2.2). An intent with no closing record is younger than the bound (in flight), a conformance failure surfaced on compliance surface, or an intent of a kind the bindings table no longer serves, and the auditor can tell which from the stamps and the bindings table (External check 8).
 
 **Disputed act — "I never authorized that disclosure."** The outcome names invocation id; the intent record with that id is attested under the disputant's credential, verified before the database committed (Invariant 1), and sealed (the tamper of the atom's journal need). If the outcome carries `recovery = true` and no resolving actor, the sweep wrote it — under `ledger-reconciler`, behind a recovery_intended record — and acting actor reference still names the disputant. The structural rebuttal is the intent, not the outcome; the sweep changes who attests the outcome, never who attested the intent.
 
-**Breach investigation — "the reconciler's credential was compromised; what could it have written?"** Every record under the service identity is a closing record naming an invocation id whose intent stands under a human's credential; a service-identity record with no such intent is a write outside this composition (Check 1.1, for an outcome record), and an outcome the database does not corroborate is one the sweep could not have derived (Invariant 3.5). The compromised identity could close acts, never open them, and close only acts whose intents exist — the intent record is the control the service identity cannot forge.
+**Breach investigation — "the reconciler's credential was compromised; what could it have written?"** Every record under the service identity is a closing record or a recovery_intended record naming an invocation id whose intent stands under a human's credential; a service-identity record that is neither is a write outside this composition (Check 1.1, for an outcome record), and an outcome the database does not corroborate is one the sweep could not have derived (Invariant 3.5). The compromised identity could close acts, never open them, and close only acts whose intents exist — the intent record is the control the service identity cannot forge.
 
 ## Source
 
@@ -839,7 +839,7 @@ Projection: not_known
 The read-path outage code at [Open] step 1 and step 3, [Reconcile] step 1 and [Read Invocation]: nothing was written, retry. A read's failure, never a write's. [Close], [Refuse] and [Resolve] do not carry it — by the time they read, the act's existence is decided, so their read failures land on their position's recording-failure arm.
 
 Kind:       Member
-Member of:  the open rejections, the read rejections and the sweep's findings
+Member of:  the open rejections, the read rejections and the findings
 Role:       Rejection
 Projection: journal_unavailable
 
@@ -869,7 +869,7 @@ Term record verbs: write, read, read back, take, release, hold, yield, adopt, re
 
 Term cited: take, try_take, remaining, expiry instant, call in flight, no answer, key check: Bonds. invocation id, act key, critical section key, critical section holder, sealed, closing record, invocation journal, transitively, directly, separately: Shared vocabulary. pairing datum: Contracts. payload cap, reference length cap, attestation id width, recording instant, sequence number, next sequence number, event id, action reference, reserved namespace, invalid-credential, invalid-request(step-1), invalid-request(step-2), invalid-request(step-3), invalid-request(step-4), recording-failure(step-2), recording-failure(step-3), recording-failure(step-4): Audit Trail, held with the attested append (the app's glue). acting actor reference, recovery_intended, database candidates, recovered outcome payload, elapsed intent, sweep lease, sweep cadence, run bound, closure window: Sweep. compliance surface: Recoverable Invocation.
 
-Term value sets: landing actor = invocation | sweep | operator. credential check = passed | failed. state = open | closed | refused | abandoned | escalated | resolved. act probe answers committed | not-committed | undecidable | unavailable. commit partition = pre-commit | committed | unknown. repeatable = yes | no. service identity = an actor | none. findings = journal-unavailable | store-unavailable | credential-refused | closure-at-risk | unbound-kind | escalated. [Resolve]'s invalid-request causes = purged | malformed | too-young | already-abandoned | candidates-over-cap.
+Term value sets: landing actor = invocation | sweep | operator. credential check = passed | failed. state = open | closed | refused | abandoned | escalated | resolved. act probe answers committed | not-committed | undecidable | unavailable. commit partition = pre-commit | committed | unknown. repeatable = yes | no. service identity = an actor | none. findings = journal-unavailable | store-unavailable | credential-refused | closure-at-risk | unbound-kind | escalated.
 
 Term position: intent | outcome | refusal | resolution — the record a write lands: the intent at [Open], the outcome at [Close] or after [Yield], owed already at [Open] where open step 5.6 withholds the commit, the refusal at [Refuse], the resolution at [Resolve].
 
@@ -922,9 +922,8 @@ Term terms: (named expressions, each declared where it is used) credential check
 ```
 status: doing
 formal: pending — no model; the proof of record is Rocq against the generated code
-last gate: 2026-12-12 — Final Critique 31, a full round, frozen at df818a53 — foundational count 2, not clean
-foundational: 2026-12-12 — Final Critique 31 — close step 1.2 returns recording-failure(outcome) where the grant has ended or answers none, and close step 2.2 adopts the standing outcome for the same call, with no rule ordering the two (Refusal 1 orders refusals alone), so a build that adopted the sweep's outcome on a late [Close] answered the caller differently from one that returned the failure the Cross-record entry and Not Open 4 state; cured: close step 2.2 applies only where remaining EXCEEDS write floor, so close step 1.2 decides every call whose grant has ended
-foundational: 2026-12-12 — Final Critique 31 — close step 1.2b obliged [Close] to discard a commit's reply it never holds (it takes none and keeps no state, close 2) and bound no one who does, so two adopters could show the caller different things beside recording-failure(outcome) after a lease-lost [Close]; cured: close step 1.2b binds the adopter's action, which holds the reply
+last gate: 2026-12-12 — Final Critique 32, a delta round, frozen at 10f89bab — foundational count 1, not clean
+foundational: 2026-12-12 — Final Critique 32 — the Breach investigation scenario said every record under the service identity is a closing record, while the sweep writes `recovery_intended` records under that identity which are not closings, so the scenario, which compiles to an acceptance test, failed a conforming deployment that ran the sweep and left a forged `recovery_intended` record unclassified; cured: every record under the service identity is a closing record or a `recovery_intended` record naming an invocation id whose intent stands under a human's credential
 retired labels: 4, listed in [the history](durable-intent.hist.md)
 open: none
 ```
