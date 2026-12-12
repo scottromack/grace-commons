@@ -17,6 +17,8 @@ Deleted: Invariant 8.4. Action wiring 10 owns it: a caller's retry is the caller
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-12 — Final Critique 30, a delta round, frozen at ff425364 — foundational count 1, not clean
+  - foundational: 2026-12-12 — Final Critique 30 — open step 1.7 and open step 3.5 landed act-in-flight carrying the invocation id of "that open intent", but where service identity EQUALS none a call whose one now was taken before an old intent aged finds two open intents in-flight and both refuse, so one build carried the lower sequence number's invocation id and another the higher's; cured: the invocation id of the in-flight open intent of the lowest sequence number
 - 2026-12-12 — Final Critique 29, a delta round, frozen at 653af5cc — foundational count 1, not clean
   - foundational: 2026-12-12 — Final Critique 29 — Term sequence high water took the highest settled sequence number the composition had read and sequence high water 2 conditioned the advance on time alone, so a build could pass a record it had not read and a later delta read never revisited it, while another advanced only over records read in order; cured: the Term and sequence high water 2 require every record through the mark read and settled
 - 2026-12-11 — Final Critique 28, a delta round, frozen at ee186847 — foundational count 1, not clean
