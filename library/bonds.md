@@ -44,7 +44,7 @@ Term per-call field: a field whose value names, for each call of the line's call
 
 Term one-action field: a list field of one action, the needing or offering atom's own.
 
-Each field is of the kind the table gives it, a typed field, a list field, a typed list field, a per-call field or a one-action field, and of no other; a field the table gives no kind holds a word or words that Bond 2 never matches, and where a rule of its bond kind compares it, that rule says how (Outcome 7). The gate reads the typed and typed list rows (check.py `BOND_TYPED`, `BOND_TYPED_LISTS`), and a test holds the table to the field Terms below.
+Each field is, on a need and on an offer, of the kind the table gives it, a typed field, a list field, a typed list field, a per-call field or a one-action field, and of no other; a field the table gives no kind holds a word or words that Bond 2 never matches, and where a rule of its bond kind compares it, that rule says how (Outcome 7). The gate reads the typed and typed list rows (check.py `BOND_TYPED`, `BOND_TYPED_LISTS`), and a test holds the table to the field Terms below.
 
 | Field | Kind | Need fields of | Offer fields of |
 |---|---|---|---|
@@ -78,11 +78,11 @@ Each field is of the kind the table gives it, a typed field, a list field, a typ
 
 Term closed list: a need's calls, arms and actions, and an outcome need's calls, each of which states the whole of what it reaches where the need names it: the app makes for a need other than an outcome need no call its calls leave out and gates no action its actions leave out, the needing atom reads an answer its arms leave out as no answer (Term no answer), and an outcome need leaves no case of a call its calls do not name. A need that names no calls leaves out no call the rules oblige for it (Key 3, Key 22, Follow-up 1).
 
-Term constituent failure: a failure the Execution Contract answers, such as state-unavailable or storage-failure, which is none of a bond kind's answers: the app action that makes the call lands it as the Execution Contract says (Read 1, Constituent failure 1 and Constituent failure 3).
+Term constituent failure: a failure the Execution Contract answers, such as state-unavailable or storage-failure, which is none of a bond kind's answers: the app action that makes the call lands it as the Execution Contract says (Read 1, Constituent failure 1 to Constituent failure 3).
 
 Term matches: two typed words match where the two name one word, the two name one declaration type, or one of the two names a declaration type and the other names a word of that type.
 
-Term ambiguous need: of an app, a need that meets one offer of the app's atom instances and a second (Term atom instance).
+Term ambiguous need: of an app, a need that meets one offer of the app's atom instances and a second offer of the app's atom instances, an atom the app lists more than once offering its one offer from each of its instances (Term atom instance).
 
 Term meets: a need meets an offer where the two lines satisfy Bond 1, Bond 2 and Bond 3, and journal 9 where the bond kind is journal and Outcome 7 where it is outcome.
 
@@ -130,12 +130,14 @@ What a no answer stops, by kind, each by its own rule:
 
 | Call that answers no answer | What follows | Rules |
 |---|---|---|
-| a guard call | no part of the holder's grant read as left, and no write the need names, until a new grant | guard 2, guard 4 |
+| a guard call | no part of the holder's grant read as left, and no write the need names, until a new grant; the app action that makes the call answers state-unavailable, where no rule of the needing atom names another answer | guard 2, guard 4, guard 6 |
 | a key check | the writing app action answers state-unavailable | Key 28 |
 | an on end call | the ending action's app action answers state-unavailable | Key 30 |
 | a permission check | the action is not taken, and the app action that asks the check answers state-unavailable where no rule of the needing atom names another answer | permission 5, permission 9 |
 | a follow-up call | the followed action's app action answers state-unavailable | Follow-up 10 |
 | a journal call | the app action that makes the call answers state-unavailable, where no rule of the needing atom names another answer | journal 12 |
+
+The key check, the on end call and the follow-up call are the app's own, which no step of the needing atom makes, so no rule of the needing atom could name an answer for them and the rule of each states the app action's answer. A guard, a journal and a permission call are made as the needing atom's rules call for them, so those rules may name another answer first (guard 6, journal 12, permission 9).
 
 ## Guard
 
@@ -163,6 +165,7 @@ guard 2: IF a take, a try_take, a remaining or a release on a guard for a holder
 guard 3: A needing atom MUST NOT read a grant's expiry instant or a span on the guard from a clock other than the offering host's (Execution Contract Logic confinement 7).
 guard 4: IF a guard call for a holder answers no answer THEN the needing atom MUST NOT write a record the need names under writes BEFORE a new grant is given to the holder.
 guard 5: An offer MUST state when a holder reads a grant as left AND the longest wait the offer gives a take.
+guard 6: IF a guard call answers no answer AND no rule of the needing atom names an answer for the call THEN the app action that makes the call MUST answer state-unavailable (Execution Contract Read 3).
 ```
 
 ## Key
@@ -243,7 +246,7 @@ Term append: the journal call that adds one record at the end of a stream and an
 
 Term read: the journal call that answers the records whose places lie in a range of one stream's order, in that order. A read of one record is a read of the range that holds the record's place and no other: the place an append answered names the record, and no call of its own looks a record up by that place.
 
-Term stream: records an offer keeps in one order, one for each need the offer serves that names no stream and one for each stream a need names (journal 8).
+Term stream: records an offer keeps in one order, one for each need the offer serves that names no stream and one for each stream a need names, the needs that name one stream sharing it (journal 8).
 
 Term place: a record's position in its stream's order.
 
@@ -321,10 +324,10 @@ Follow-up 7: A follow-up offer MUST name under answering ONLY answers the action
 Follow-up 8: IF the runs action takes an input for which the need names no value under takes THEN the app MUST supply that input from the app's own action AND the app's Actions table MUST name the value.
 Follow-up 9: A follow-up offer MUST NOT name under after an action Execution Contract Undo 1 makes irreversible.
 Follow-up 10: IF a follow-up call answers no answer THEN the followed action's app action MUST answer state-unavailable (Execution Contract Read 3).
-Follow-up 11: IF two calls of one atom instance, a follow-up call and a second follow-up call or an on end call, can be owed after one call of one action answers THEN the app's build MUST fail (Key 3, Follow-up 1).
+Follow-up 11: IF two calls of one atom instance, a follow-up call and a second follow-up call, a follow-up call and an on end call, or two on end calls, can be owed after one call of one action answers THEN the app's build MUST fail (Key 3, Follow-up 1).
 ```
 
-The follow-up call is the app's, made from the need line in the followed action's app action, so the followed atom never learns what follows it (Direction). Where needs of two atoms meet one offer, the app makes both calls (Follow-up 1): neither atom reads the other's records, so either order leaves the same records, a refusal of either undoes all (Follow-up 5), and the app action answers the refusal as the Execution Contract lands a constituent's (Execution Contract Constituent failure 1 to Constituent failure 3). Two calls of one atom instance that one answered call can owe, a follow-up call beside a second follow-up call or an on end call, fail the build (Follow-up 11), whether one offer serves the two needs or two offers name one action: their two calls act on the one set of records the instance keeps, so the order of the two calls would leave different records. A follow-up need that meets no offer asks nothing of the app (Follow-up 6), as a need's on end meeting an offer with no ends never fires.
+The follow-up call is the app's, made from the need line in the followed action's app action, so the followed atom never learns what follows it (Direction). Where needs of two atoms meet one offer, the app makes both calls (Follow-up 1): neither atom reads the other's records, so either order leaves the same records, a refusal of either undoes all (Follow-up 5), and the app action answers the refusal as the Execution Contract lands a constituent's (Execution Contract Constituent failure 1 to Constituent failure 3). Two calls of one atom instance that one answered call can owe, a follow-up call and a second follow-up call, a follow-up call and an on end call, or two on end calls, fail the build (Follow-up 11), whether one offer serves the two needs or two offers name one action: their two calls act on the one set of records the instance keeps, so the order of the two calls would leave different records. A follow-up need that meets no offer asks nothing of the app (Follow-up 6), as a need's on end meeting an offer with no ends never fires.
 
 ## Outcome
 
@@ -376,6 +379,6 @@ Direction 6: IF a need of a layered bond kind meets an offer of an atom whose la
 
 ## Status
 
-`doing` — the units and rounds that made the page are in [the history](bonds.hist.md). The last round: Final Critique 15 (2026-12-12), a delta round of three readers in slot a, frozen at f0ae40a2, reading Final Critique 14's cures against c6907e83 and reaching the whole page: one foundational cured; not clean, and its cure owes a delta round.
+`doing` — the units and rounds that made the page are in [the history](bonds.hist.md). The last round: Final Critique 16 (2026-12-12), a delta round of three readers in slot a, frozen at ab7a8a56, reading Final Critique 15's cures against f0ae40a2 and reaching the whole page: two foundational cured; not clean, and its cures owe a delta round.
 
 NOTE: End of Bonds.
