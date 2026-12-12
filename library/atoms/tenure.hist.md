@@ -30,6 +30,8 @@ Deleted: Identity 12. Execution Contract Logic confinement 22 owns it.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- last gate: 2026-12-12 — Final Critique 10, a delta round, frozen at ff425364 — foundational count 1, not clean
+  - foundational: 2026-12-12 — Final Critique 10 — Operation 42 said the call that omits the date MUST NOT bound the matches at a day "in place of Execution Contract Query 5's refusal", which one build read as keeping Query 5's refusal for a blank date and another as the day-bound answer, so history_for("acme-supply", date="") answered a refusal in one build and every match in the other, and Tenure answers no refusal at all (its malformed answer is an empty list); cured by stating the answer without the clause, Operation 42 naming Term date, where a blank value is no date and not malformed, and Query 5, which keeps the specification's own answer for a filter value
 - last gate: 2026-12-11 — Final Critique 9, a delta round, frozen at 26f24a2d — foundational count 1, not clean
   - foundational: 2026-12-11 — Final Critique 9 — [History For] left a blank date unanswered, and its case row read "the date carried and not a date", which Term date's "a blank value is no date" also covers, so history_for("acme-supply", date="") answered every match in one build and an empty list in another; cured by Operation 42, with the row and the example saying malformed
 - last gate: 2026-11-28 — Final Critique 8, a delta round, frozen at 6c24586e — foundational count 0, clean
