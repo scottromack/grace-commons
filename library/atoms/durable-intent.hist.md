@@ -17,6 +17,8 @@ Deleted: Invariant 8.4. Action wiring 10 owns it: a caller's retry is the caller
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-11 — Final Critique 28, a delta round, frozen at ee186847 — foundational count 1, not clean
+  - foundational: 2026-12-11 — Final Critique 28 — Term position's existing arm named `recording-failure(intent)` as [Open]'s only arm while open step 5.6 lands `recording-failure(outcome)` at [Open], so a release answering storage-failure at open step 5.5, with the intent written, landed one arm in one build and the other in the next (the caller retrying, or never re-running); cured: the Term names both arms at [Open]
 - 2026-12-04 — Final Critique 27, a full round, frozen at 9df7d430 — foundational count 0, clean
 - 2026-12-04 — Final Critique 26, a delta round, frozen at 6318d62b — foundational count 1, not clean
   - foundational: 2026-12-04 — Final Critique 26 — Primitive policy 13b judged a start on a rebuild that could be read before an intent append issued before the restart had landed, so a kind newly given a service identity could start and then hold two open intents on one `(kind, act key)`; cured by Primitive policy 13c

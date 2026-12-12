@@ -29,7 +29,7 @@ The defaults sit together, well inside the start conditions over these settings 
 
 ### Journal terms
 
-Term position's existing arm: `recording-failure(intent)` at [Open], and `recording-failure(outcome)` at [Open] where open step 5.6 withholds the commit; `recording-failure(outcome)` at [Close]; `recording-failure(refusal, constituent_code)` at [Refuse]; `recording-failure(resolution)` at [Resolve]; at the sweep's writes, which follow the outcome position, the act left for the next run once the retry of Primitive policy 29 reaches the terminus (Primitive policy 30).
+Term position's existing arm: `recording-failure(intent)` at [Open], and `recording-failure(outcome)` at [Open] where open step 5.6 withholds the commit; `recording-failure(outcome)` at [Close]; `recording-failure(refusal, constituent_code)` at [Refuse]; `recording-failure(resolution)` at [Resolve]; at the sweep's writes, which follow the outcome position, the write left for the sweep's next run once the retry of Primitive policy 29 reaches the terminus (Primitive policy 30).
 
 Term constituent code: constituent_code — the refusal code a constituent returned, carried beside the composition's own.
 
@@ -55,17 +55,17 @@ Term constituent code: constituent_code — the refusal code a constituent retur
   act closings 2: [Open] step 3, [Resolve]'s supersession check, [Reconcile] step 2 and step 5 and [Read Invocation] MUST read act closings.
   ```
 - **sequence high water**
-  Term sequence high water: the highest sequence number the composition has read whose recording instant settle bound has passed (sequence high water 2). Derived index. Past the horizon it holds no record and no payload, only a sequence number, which a payload's destruction leaves as it was: still derived, and rebuilt from the log's beginning where lost (sequence high water 6).
+  Term sequence high water: the highest sequence number such that the composition has read every record of the journal from its first through the record at that number and settle bound has elapsed since each one's recording instant (sequence high water 2). Derived index. Past the horizon it holds no record and no payload, only a sequence number, which a payload's destruction leaves as it was: still derived, and rebuilt from the journal's beginning where lost (sequence high water 6).
 
   ```
   sequence high water 1: EVERY re-read of the journal MUST read the delta above sequence high water and advance open invocations, act closings and sweep closed ids by the delta.
-  sequence high water 2: The mark MAY advance past a sequence number ONLY AFTER settle bound has elapsed since the sequence number's recording instant.
+  sequence high water 2: The mark MAY advance past a sequence number ONLY AFTER the composition has read the record at that sequence number and settle bound has elapsed since the record's recording instant.
   sequence high water 3: EVERY instance MUST perform a full rebuild at process restart.
   sequence high water 4: EVERY instance MUST perform a full rebuild PER sweep cadence.
   sequence high water 5: IF a record's retention end PRECEDES now THEN EVERY read of open invocations and EVERY read of act closings MUST drop the record.
-  sequence high water 6: A lost mark MUST rebuild open invocations, act closings and sweep closed ids from the log's beginning.
+  sequence high water 6: IF the mark is lost THEN EVERY instance MUST rebuild open invocations, act closings, sweep closed ids and sequence high water from the journal's beginning.
   ```
-  Term sweep closed ids: the set of invocation id values the sweep has closed, the third derived index, kept by the sweep beside open invocations and act closings and advanced and rebuilt with them (sequence high water 1, sequence high water 6). Past the horizon it holds no id whose closing's payload the substrate destroyed, and no reader needs one there: only the sweep reads it, for an intent inside its retention.
+  Term sweep closed ids: the set of invocation id values the sweep has closed, the third derived index the mark advances, kept by the sweep beside open invocations and act closings and advanced and rebuilt with them (sequence high water 1, sequence high water 6). Past the horizon it holds no id whose closing's payload the substrate destroyed once the next full rebuild has run (sequence high water 4), and no reader needs one there: only the sweep reads it, for an intent inside its retention.
 
   Term settle bound: `(journal_write_bound + clock_allowance)`.
 
@@ -184,8 +184,8 @@ Steps:
 
    ```
    open step 3.1: [Open] MUST re-read the journal from sequence high water for the act key under the critical section.
-   open step 3.2: [Open] MUST read open invocations at `(kind, act key)` from the local maps.
-   open step 3.3: Step 3 MUST NOT decide BEFORE the step-3 re-read advances the local maps (sequence high water 1).
+   open step 3.2: [Open] MUST read open invocations at `(kind, act key)`.
+   open step 3.3: Step 3 MUST NOT decide BEFORE a step-3 re-read that answers has advanced open invocations and act closings (sequence high water 1).
    open step 3.4: [Open] MUST release for an in-flight open intent.
    open step 3.5: [Open] MUST land `act-in-flight(invocation id)` for an in-flight open intent, carrying the invocation id of that open intent.
    open step 3.6: IF service identity DOES NOT EQUAL none THEN [Open] MUST release for an aged open intent.
@@ -525,8 +525,6 @@ Term journal join: a pairing of two journal records on a field each carries, to 
 
 Term now: the deployment's clock reading at the call, as Execution Contract Logic confinement 11 declares it.
 
-NOTE: watch the fresh holder value.
-
 Term hard alert: an alert on the compliance surface naming the invocation id and the arm that raised it — beside the findings register and no part of it, and what a deployment's operators are paged by.
 
 Term instance finding: a record the register keeps of a condition standing over the instance and no one invocation, the condition one of findings (Term value sets).
@@ -630,7 +628,7 @@ Term read-your-writes: Capability requirement 8 and Execution Contract Database 
   ```
   act section 20: IF a release answers no answer OR state-unavailable THEN the holder MUST NOT decide an answer on the release (Execution Contract Read 1).
   NOTE: watch the constituent's failed read (Primitive policy 45).
-  act section 21: IF a release answers storage-failure THEN the composition MUST land the position's existing arm with nothing written, at [Open], [Close], [Refuse] and [Resolve] (Execution Contract Constituent failure 1).
+  act section 21: IF a release answers storage-failure THEN the composition MUST land the position's existing arm with nothing further written, at [Open], [Close], [Refuse] and [Resolve] (Execution Contract Constituent failure 1).
   ```
   Term critical section duration: invocation completion bound for an invocation; sweep lease for a sweep run or an operator; the longest a take on a key asks for is the larger of the two.
 
@@ -926,8 +924,8 @@ Term terms: (named expressions, each declared where it is used) credential check
 ```
 status: doing
 formal: pending — no model; the proof of record is Rocq against the generated code
-last gate: 2026-12-11 — Final Critique 28, a delta round, frozen at ee186847 — foundational count 1, not clean
-foundational: 2026-12-11 — Final Critique 28 — Term position's existing arm named `recording-failure(intent)` as [Open]'s only arm while open step 5.6 lands `recording-failure(outcome)` at [Open], so a release answering storage-failure at open step 5.5, with the intent written, landed one arm in one build and the other in the next (the caller retrying, or never re-running); cured: the Term names both arms at [Open]
+last gate: 2026-12-12 — Final Critique 29, a delta round, frozen at 653af5cc — foundational count 1, not clean
+foundational: 2026-12-12 — Final Critique 29 — Term sequence high water took the highest settled sequence number the composition had read and sequence high water 2 conditioned the advance on time alone, so a build could pass a record it had not read and a later delta read never revisited it, while another advanced only over records read in order; cured: the Term and sequence high water 2 require every record through the mark read and settled
 retired labels: 4, listed in [the history](durable-intent.hist.md)
 open: none
 ```
