@@ -52,6 +52,9 @@ Deleted: Instance start 12. Owner: Execution Contract Logic confinement 15, sinc
 
 ## Gate history
 
+- last gate: 2026-12-12 — Final Critique 3, a delta round, frozen at 5b3f9d7f — foundational count 2, not clean
+  - foundational: 2026-12-12 — Final Critique 3 — the events arm counted the audit log's tail alone and an interval-based cadence could carry it alone, so the journal stream could stay unsealed without bound in depth or age, which Bonds journal 11 forbids of every record the journal need appends
+  - foundational: 2026-12-12 — Final Critique 3 — seal now 21 and seal journal 17 released the sealing lock on return even where a call under the grant had answered no answer, which Lease Composition note 5c forbids, so one build released and another kept the lease to its instant
 - last gate: 2026-12-10 — Final Critique 2, a delta round, frozen at f333f9da — foundational count 1, not clean
   - foundational: 2026-12-10 — Final Critique 2 — nothing the app wires checks the credential of Durable Intent's and the sweep's attested appends, which Durable Intent's Term attested append holds on the app's glue, so Sweep Invariant 5.2 is not met; the rule is Durable Intent's offer's to state (Scott's ruling of 2026-11-24)
 - last gate: 2026-12-10 — Final Critique 1, a full round, frozen at 39291ae4 — foundational count 4, not clean

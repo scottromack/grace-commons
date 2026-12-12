@@ -212,7 +212,7 @@ No element: the app keeps nothing beside its atoms' records. A refused [Record A
 
 Retention state is Retention Window's, cited and not redeclared (GRACE-lang Closed vocabulary 17), with its two members, retained and purged: an event's retention state is that of the retention whose record reference is the event's event id, and an event no retention covers has none.
 
-Term live: an event whose retention state DOES NOT EQUAL purged, an event no retention covers included.
+Term live event: an event whose retention state DOES NOT EQUAL purged, an event no retention covers included.
 
 Term purged: said of an event whose retention state EQUALS purged, Retention Window's member, cited and not redeclared (GRACE-lang Closed vocabulary 15).
 
@@ -248,7 +248,7 @@ Capability requirement 6: The deployment MUST judge record set match against the
 Capability requirement 6a: IF the presented record set's count of events DOES NOT EQUAL the count the slice reference carries THEN the deployment MUST answer record set match no.
 Capability requirement 6b: The deployment MUST NOT answer record set match no on a ground other than the grounds of Capability requirement 6a and Capability requirement 6c.
 Capability requirement 6c: IF the presented record set's count of events DOES NOT EQUAL the count the journal slice reference carries THEN the deployment MUST answer record set match no at the journal seal's seam.
-Capability requirement 8: The deployment MUST supply content readable at the seam of the audit log's Read and of Actor Identity's declared read, for EVERY event and EVERY attestation the read answers.
+Capability requirement 8: The deployment MUST supply content readable at the seam of the audit log's Read and Read Event and of Actor Identity's Read, for EVERY event and EVERY attestation the read answers.
 Capability requirement 9: The deployment MUST wire a Retention Window instance whose purge is the state transition alone, the destruction of the content being Defensible Retention's (Defensible Retention Boundary one 2, Retention Window Record divergence 4).
 Capability requirement 10: The deployment MUST supply, at Tamper Evidence's Verify's seam, the cryptographic material of the mechanism that cut the seal.
 Capability requirement 10a: The deployment MUST record, for EVERY evidence id, the mechanism that cut the seal, for the life of the seal record.
@@ -260,7 +260,7 @@ Term open-upper-bound read: the audit log's Read over a sequence-number range be
 
 Record set match is Tamper Evidence's, cited and not redeclared (GRACE-lang Closed vocabulary 17): the host's answer at that atom's seam, which the atom cannot judge (its Capability requirement 5, Operation 22b). Tamper Evidence leaves what a record set is to the host (its Term record set reference), and this host knows a record set by the count of events the slice reference carries (Capability requirement 6a, 6b): a presentation carries no sequence number (Term verify-time presentation), and the app passes no record set it read itself (Invariant 7.3). So a presentation of that count is the record set the reference names, whatever events its payloads came from, and answers yes, its content for Tamper Evidence's Verify to judge, as Tamper Evidence's Term record set match has the named record set answer yes even where its content differs; a presentation of another count is a different record set and answers no. A presentation of that count that breaks Primitive policy 26 answers `failed-verification(seal-proof-invalid)` as altered content would, the caller's error read as the record's, which the app cannot tell apart without the payload's identity. A no surfaces as `failed-verification(seal-record-set-mismatch)` (verify record step 5.2).
 
-Term content readable: yes | no — the host's answer, at the seam of Event Log's read and of Actor Identity's read, to whether a returned event's data field, or a returned attestation's proof, can be read; neither atom's read declares it (Event Log State 2, Actor Identity Operation 28), and a conforming erasure mechanism is the one thing that turns it to no (Defensible Retention erasure mechanism 6a, 6b, 6c).
+Term content readable: yes | no — the host's answer, at the seam of Event Log's Read and Read Event and of Actor Identity's Read, to whether a returned event's data field, or a returned attestation's proof, can be read; neither atom's read declares it (Event Log State 2, Actor Identity Operation 28), and a conforming erasure mechanism is the one thing that turns it to no (Defensible Retention erasure mechanism 6a, 6b, 6c).
 
 Term unreadable: a data field or a proof for which content readable EQUALS no.
 
@@ -295,9 +295,9 @@ retention policy 8: The app MUST NOT bind the destruction of an event to the des
   Term seal cadence: `per-event` | interval-based | on-demand; an interval-based cadence carries a time arm (every T seconds), with an events arm (every N events) beside it or without. *Default:* none.
   ```
   seal cadence 1: The deployment MUST set seal cadence from the forensic window the deployment's regime tolerates.
-  seal cadence 1a: IF seal cadence EQUALS interval-based THEN seal cadence MUST carry the time arm, since the events arm counts the audit log's tail alone and the time arm is what bounds the journal stream's (Bonds journal 11).
+  seal cadence 1a: IF seal cadence EQUALS interval-based THEN seal cadence MUST carry the time arm, since the events arm counts the audit log's tail alone and the time arm is what bounds the unsealed depth and age of the journal stream (Bonds journal 11).
   seal cadence 2: A deployment whose auditor requires a bounded per-event tampering window MUST set per-event.
-  seal cadence 3: A per-event seal that failed at step 6 MUST stand as the alert of record action step 6.5 until a later [Record Action] or [Seal Now], or a cascade of Defensible Retention's, seals the event.
+  seal cadence 3: A per-event seal that failed at step 6 MUST stand as the alert of record action step 6.5 until a later [Record Action] or [Seal Now], or a cascade of Defensible Retention's, advances sealed through to or past the event's sequence number.
   seal cadence 4: IF seal cadence EQUALS interval-based THEN [Seal Now] MUST run on EVERY arm the cadence carries (Execution Contract Scheduled leg 1).
   seal cadence 4a: IF seal cadence EQUALS interval-based THEN [Seal Journal] MUST run on EVERY arm the cadence carries, in the firing that runs [Seal Now] (Execution Contract Scheduled leg 1).
   seal cadence 5: The events arm MUST count the log tail less sealed through.
@@ -321,7 +321,7 @@ seal cadence 5b: The starter's count MUST NOT stand for the slice: [Seal Now] re
   seal mechanism 5: The mechanism's seal-time rendering MUST match the verify-time presentation.
   seal mechanism 6: The deployment MUST declare the agreement of seal mechanism 5.
   ```
-  Term audit horizon: of a set of events, the span through which any of them is live: to the latest of their purge deadlines, or later while a hold keeps one of them retained (Defensible Retention purge event 5b); a seal's audit horizon is that of the events the seal covers, and the instance's that of EVERY event the app recorded.
+  Term audit horizon: of a set of events, the span through which any of them is a live event: to the latest of their purge deadlines, or later while a hold keeps one of them retained (Defensible Retention purge event 5b); a seal's audit horizon is that of the events the seal covers, and the instance's that of EVERY event the app recorded.
 
   Term chained mechanism: a mechanism under which each seal commits to its predecessor.
 
@@ -450,7 +450,7 @@ Per-act critical section 17: A holder MUST NOT re-issue, within the holder's lea
 
   Term lease: live or expired as [Lease](../../atoms/lease.idd) Sizing 2 reads it, a remaining that answers none or no answer included.
 
-  Term no answer: as [Lease](../../atoms/lease.idd) declares it: a call with neither answer nor refusal inside call pause bound, or, for a blocking take, inside the longest duration declared for the key and call pause bound (Per-act critical section 15c); for a read that enumerates, inside the read's own bound and call pause bound — seal completion bound for the read of the seal records that gives sealed through (seal now 17) and for the read of the journal seal records that gives journal sealed through (seal journal 10) — a read inside its own bound is answered however long it runs against call pause bound; the lost answer of Execution Contract Error model 1, whose caller cannot tell whether the call landed.
+  Term no answer: as [Lease](../../atoms/lease.idd) declares it: a call with neither answer nor refusal inside call pause bound, or, for a blocking take, inside the longest duration declared for the key and call pause bound (Per-act critical section 15c); for a read that enumerates, inside the read's own bound and call pause bound — seal completion bound for the read of the seal records that gives sealed through (seal now 17), for the slice read (Term slice read), for the read of the journal seal records that gives journal sealed through (seal journal 10) and for the journal slice read (Term journal slice read) — a read inside its own bound is answered however long it runs against call pause bound; the lost answer of Execution Contract Error model 1, whose caller cannot tell whether the call landed. A read over content lost (Term content lost) withholds its answer by its own rule (read record step 4.4h, 4.7, 5.3; verify record step 2.6), which is no lost call and no write the database never answered, so a retry of the read meets content lost again.
 
   Term holder: the party the critical section is held by; a cascade, a hold placement, a [Seal Now] or a [Seal Journal].
 
@@ -693,7 +693,7 @@ After every rejection but one whose seal call gave no answer, journal sealed thr
 
 | take answers | [Seal Now]: take, the sealing lock | [Seal Journal]: take, the journal sealing lock |
 |---|---|---|
-| granted | the read of sealed through (seal now 17) | the read of journal sealed through (seal journal 10) |
+| expires_at | the read of sealed through (seal now 17) | the read of journal sealed through (seal journal 10) |
 | unavailable | [Recording Failure], before-seal (seal now 20, 29) | [Recording Failure], before-seal (seal journal 13, 16) |
 | no answer | the lease expired for the grant: [Recording Failure], before-seal, no write (Per-act critical section 16; seal now 19, 20, 29) | the same (Per-act critical section 16; seal journal 12, 13, 16) |
 
@@ -1056,7 +1056,12 @@ verify_journal_record(event_id, original_journal_payload)
   answers outcome | not-known
 ```
 
-outcome is `verified` | `failed-verification(reason)` | `unverifiable(reason)`, with no qualifier: the journal stream carries no retention of the app's, so no compensation window opens on it.
+outcome is `verified` | `failed-verification(reason)` | `unverifiable(reason)`, with no compensation-window qualifier: the journal stream carries no retention of the app's, so no compensation window opens on it. The journal covering seal's range rides beside the outcome (verify journal record step 2.3).
+
+```
+verify journal record 1: The journal covering seal's range MUST ride a separate channel beside the outcome.
+verify journal record 2: The app MUST NOT fold the range into a reason.
+```
 
 The read that shows a change to a record of the journal stream (Bonds journal 11): it reads the record by its event id, locates the journal covering seal, and passes the caller's presentation to the journal seal's Verify. It changes no record. An intent or a closing record carries no attestation of this app's: Durable Intent checks the credential of its attested append at the seam (Durable Intent Primitive policy 6a, Durable Intent Capability requirement 16), so no step verifies one here.
 
@@ -1188,13 +1193,15 @@ Reconciliation 15: The app MUST record a sighting of the condition beyond horizo
 Reconciliation 17: The app MUST report EVERY dependency outage as a standing condition of dependency outage scoped by the dependency, on EVERY run that sees the outage.
 Reconciliation 28: The app MUST report a dependency outage clear on the first run whose calls to the dependency all answered.
 Reconciliation 29: EVERY call of Condition Register made for a run MUST carry the run id of the run.
+Reconciliation 30: IF a call of Condition Register made for a run answers duplicate or none-open THEN the app MUST count the call as landed (Condition Register Operation 4, Operation 24).
+Reconciliation 31: IF a call of Condition Register made for a run answers storage-failure or no answer THEN the app MUST NOT fail the rest of the run's work (Condition Register Composition note 3).
 ```
 
 Term conditions: the conditions the app declares to Condition Register (Condition Register Composition note 1) — beyond horizon, a sighting; dependency outage, a standing condition.
 
 Term content lost: an event whose data IS unreadable and that no destruction record names — content lost without record, a fact about one event and never an outage (Term dependency outage), answered no answer by a read that meets it (read record step 4.4h, 4.7, 5.3; verify record step 2.6). Restoring the content is the deployment's.
 
-Term live content lost: content lost of a live event (Term live), an event no retention covers included: the case read record step 4.7 and 5.3 and verify record step 2.6 answer no answer for.
+Term live content lost: content lost of a live event (Term live event), an event no retention covers included: the case read record step 4.7 and 5.3 and verify record step 2.6 answer no answer for.
 
 #### Instance start
 
@@ -1204,6 +1211,8 @@ Instance start 23: The instance MAY start ONLY IF purge completion bound EXCEEDS
 Instance start 25: The instance MAY start ONLY IF EVERY completion bound EXCEEDS twice call pause bound (Lease Sizing 9).
 Instance start 27: IF no sealing lock EXISTS THEN the instance MUST NOT start.
 Instance start 28: IF no journal sealing lock EXISTS THEN the instance MUST NOT start.
+Instance start 29: IF seal cadence EQUALS interval-based AND no time arm EXISTS THEN the instance MUST NOT start (seal cadence 1a).
+Instance start 30: IF reference length cap EXCEEDS reference headroom THEN the instance MUST NOT start (reference length cap 2).
 ```
 
 Term completion bound: record action completion bound, purge completion bound and seal completion bound.
@@ -1325,7 +1334,7 @@ Check 5.11: An auditor MUST read an instance answering verified for a live membe
 Check 5.12: IF no retention record EXISTS for an event AND content readable EQUALS yes for the event's data THEN an auditor MUST confirm the event carries the retention status `unresolved (compensation window)` (read record step 5.1, 5.2).
 Check 6.1: An auditor MUST confirm that verification could not be performed surfaces as unverifiable carrying a reason and never as failed-verification carrying a reason, for attestation-registry-unavailable, seal-mechanism-verification-unavailable and partially-purged-coverage.
 Check 8.1: An auditor MUST identify the composing patterns active in the deployment and the patterns' configuration.
-Check 8.2: An auditor MUST NOT run Check 1 through 7 BEFORE identifying Reverse Index, Legal Hold, Deletion Record composed for seal disposal, and Seal Lifecycle.
+Check 8.2: An auditor MUST NOT run Check 1 through 6 BEFORE identifying Reverse Index, Legal Hold, Deletion Record composed for seal disposal, and Seal Lifecycle.
 ```
 
 Term seal stamps: sealing instant, and anchoring instant where the mechanism anchors.
@@ -1345,6 +1354,7 @@ External check 14: An auditor MUST clear from the deployment's own read path tha
 External check 15: An auditor MUST clear from the deployment's own record which mechanism cut EVERY seal in the seal records (Capability requirement 10a).
 External check 17: An auditor MUST clear from the deployment's own wiring that EVERY one of the four constituent instances Composes 1 through 4 name is dedicated to this app, and that the wired Retention Window instance's purge is the state transition alone (Composes 4a, Capability requirement 9).
 External check 18: An auditor MUST clear from the deployment's own alerting surface that EVERY alert a rule of this app obliges, a compliance alert and a deployment fault alike, is surfaced there (Capability requirement 12).
+External check 19: An auditor MUST clear from the deployment's own record the instants from which and until which EVERY reconciliation operator held the role (reconciliation operator 3).
 ```
 
 Term external evidence: evidence outside the records — the mechanism's documentation and configuration, the registry's retention policy, cryptographic review, time-service logs, the deployment's regulations.
@@ -1413,7 +1423,7 @@ The app keeps no element, so a crash loses nothing of its own: a committed write
 #### Verification of the unsealed tail
 
 ```
-Unsealed tail 1: The deployment MUST monitor the depth and age of the unsealed tail and of the journal slice against seal cadence.
+Unsealed tail 1: The deployment MUST monitor the depth and age of the unsealed tail and of the journal stream past journal sealed through against seal cadence.
 Unsealed tail 2: The deployment MUST read a [Mechanism Failure] with a preconditions reason as a standing defect of configuration.
 Unsealed tail 3: The deployment MUST read a [Seal Now] invalid-request as a standing defect.
 ```
@@ -1434,7 +1444,7 @@ Term records: audit event — an Event Log event the app appends, its data field
 
 Term record verbs: discharge, open, serve, call, read, delete, evaluate, write, dispose, seal, expose, alert, surface, retry, sit, consult, treat, claim, modify, remove, populate, classify, take, re-key, resolve, ask, key, overlap, carry, flag, record, address, land, close, compute, keep, filter, cover, set, place, hold, retain, select, declare, pass, inspect, log, wire, rewrite, leave, report, name, evidence, measure, run, govern, provision, decide, hand, apply, size, widen, exclude, supply, release, skip, block, issue, implement, re-read, start, contain, validate, normalize, compare, consume, store, count, yield, present, canonicalize, return, adopt, guess, fall, depend, defer, invoke, advance, re-seal, change, produce, verify, assemble, fabricate, ride, fold, promote, route, proceed, locate, map, re-derive, share, reject, re-offer, re-drive, invent, resume, add, destroy, repair, remain, conclude, grow, suspend, stay, append, match, exist, condition, reconcile, commit, bound, answer, fetch, reserve, stand, obtain, confirm, enumerate, build, fail, walk, step, discard, regenerate, expect, identify, clear, specify, provide, invalidate, adjudicate, rotate, serialize, require, own, monitor, examine, test, delegate, compose, reference, raise, make, encode, judge, wait, include, namespace, bind, end, re-declare, re-run, go, re-issue, recompute, re-resolve, restart, shred.
 
-Term cited: append, read, read event, event id, sequence number, recording instant, data, next sequence number, supplied stream, invalid-stream, invalid-query, invalid-payload, storage-failure, appended, events: Event Log. attest, verify, read attestation, attestation id, action reference, actor reference, attestation instant, proof, invalid-credential, invalid-request, not-known, registry-unavailable, mechanism-unavailable: Actor Identity. place_under_retention, purge, purge eligible, retention id, policy reference, record reference, retention state, retention deadline, purge deadline, purge instant, retention-period-not-elapsed, not-retained, invalid-policy, policy-not-found, registry-unavailable, invalid-request, not-known, retention period: Retention Window. seal, evidence id, record set reference, record set match, mechanism credential, sealing instant, anchoring instant, `mechanism-failure(reason)`, mechanism-verification-unavailable, seal-record-set-mismatch, seal-proof-invalid: Tamper Evidence. record_destruction, read_deletion_record, deletion record, destroyed id, destroyed pattern, authority kind, authority reference, actor reference, key value, key word, retention-purge, recorded, duplicate: Deletion Record. discharge, flag, owed record, owing pattern, cause id, due-by window, due-by instant, fulfilment id, status, open, flagged, discharged: Owed Record. owed intent, owed closing, late owed intents, act probe, service identity, bindings table, sweep cadence, closure window, horizon edge, run id: Sweep. intent: Durable Intent. sighting, standing condition, condition, subject, scope: Condition Register. take, remaining, release: Lease. follow-up, bond instance, atom instance, guard: Bonds. owed id, invocation journal, verify outcome, unverifiable, compensation-window: Shared vocabulary.
+Term cited: append, read, read event, event id, sequence number, recording instant, data, next sequence number, supplied stream, invalid-stream, invalid-query, invalid-payload, storage-failure, appended, events: Event Log. attest, verify, read attestation, attestation id, action reference, actor reference, attestation instant, proof, invalid-credential, invalid-request, not-known, registry-unavailable, mechanism-unavailable: Actor Identity. place_under_retention, purge, purge eligible, retention id, policy reference, record reference, retention state, retention deadline, purge deadline, purge instant, retention-period-not-elapsed, not-retained, invalid-policy, policy-not-found, registry-unavailable, invalid-request, not-known, retention period, time resolution: Retention Window. seal, verify, evidence id, record set reference, record set match, mechanism credential, sealing instant, anchoring instant, `mechanism-failure(reason)`, mechanism-verification-unavailable, seal-record-set-mismatch, seal-proof-invalid: Tamper Evidence. record_destruction, read_deletion_record, deletion record, destroyed id, destroyed pattern, authority kind, authority reference, actor reference, key value, key word, retention-purge, recorded, duplicate: Deletion Record. discharge, flag, owed record, owing pattern, cause id, due-by window, due-by instant, fulfilment id, status, open, flagged, discharged: Owed Record. owed intent, owed closing, late owed intents, act probe, service identity, bindings table, sweep cadence, closure window, horizon edge, run id: Sweep. intent: Durable Intent. sighting, standing condition, condition, subject, scope: Condition Register. take, remaining, release: Lease. follow-up, bond instance, atom instance, guard: Bonds. owed id, invocation journal, invocation id, act key, verify outcome, unverifiable, compensation-window: Shared vocabulary.
 
 Term value sets: seal cadence = per-event | interval-based | on-demand. unsealed tail mode = strict | lenient. mechanism class = unkeyed | keyed | anchored. coverage status = covered | unsealed tail | records-purged | partially purged. subject = attestation | event. recording-failure step = step-2 | step-3 | step-4. seal position = before-seal | seal-no-answer. destruction-failure step = step-1 | step-2. invalid-request step = step-1 | step-2 | step-3 | step-4. lease = live | expired. retention status on the audit record = the retention record's state | unresolved (compensation window). attribution on the audit record = the surviving fields. reserved references = audit.compensation | audit.reconciliation. conditions = beyond horizon | dependency outage. event standing = retained | lawfully destroyed | held.
 
@@ -1444,7 +1454,7 @@ Term cadences: seal cadence.
 
 Term qualifiers: migrated — rewritten in GRACE lang v0.35 (2026-09-11).
 
-Term terms: (each declared where it is used) audit log, journal instance, audit seal, journal seal, journal stream, audit stream, attestation records, retention records, seal records, journal seal records, journal sealing lock, journal sealing lock key, journal slice, journal slice read, journal tail position, journal slice reference, journal seal coverage, journal sealed through, journal covering seal, original journal payload, journal slice first, journal member position, presented journal member, stored journal record, journal member mismatch, journal standing finding, owed records, surviving fields, open-upper-bound read, live, purged, purged events, covering seal, sealed through, unsealed tail, resolved policy, time arm, forensic window, audit horizon, chained mechanism, verify-time presentation, mechanism class, independently trusted substrate, standing false negative, `Event Log's data field`, serialized envelope, reference headroom, largest intended data, `act's kind`, lease, holder, pre-check, full constructed payload, reserved namespace, reconciliation path, subject-kind discriminator, non-storage refusal, slice, slice read, tail position, seal position, audit record, coverage status, pair, partly-purged coverage, slice first, member position, presented member, stored event, member mismatch, quiescence, `recorded through [Record Action]`, app-built query, reconciled policy, held critical section, truth-bearing write, `who / what / when`, seal disposal, re-sealing, dependency outage, compliance alert, event standing, seal stamps, invocation, malformed reference, standing finding, external evidence, sealing lock, sealing lock key, seal holder, no answer, call pause bound, completion bound, content readable, unreadable, deletion records, step-2 failure, conditions, content lost, recording failure, nothing to seal, mechanism failure, destruction failure; the seam-injected reading (Clock source 1; Execution Contract Logic confinement 11).
+Term terms: (each declared where it is used) audit log, journal instance, audit seal, journal seal, journal stream, audit stream, attestation records, retention records, seal records, journal seal records, journal sealing lock, journal sealing lock key, journal slice, journal slice read, journal tail position, journal slice reference, journal seal coverage, journal sealed through, journal covering seal, original journal payload, journal slice first, journal member position, presented journal member, stored journal record, journal member mismatch, journal standing finding, owed records, surviving fields, open-upper-bound read, live event, purged, purged events, covering seal, sealed through, unsealed tail, resolved policy, time arm, forensic window, audit horizon, chained mechanism, verify-time presentation, mechanism class, independently trusted substrate, standing false negative, `Event Log's data field`, serialized envelope, reference headroom, largest intended data, `act's kind`, lease, holder, pre-check, full constructed payload, reserved namespace, reconciliation path, subject-kind discriminator, non-storage refusal, slice, slice read, tail position, seal position, audit record, coverage status, pair, partly-purged coverage, slice first, member position, presented member, stored event, member mismatch, quiescence, `recorded through [Record Action]`, app-built query, reconciled policy, held critical section, truth-bearing write, `who / what / when`, seal disposal, re-sealing, dependency outage, compliance alert, event standing, seal stamps, invocation, malformed reference, standing finding, external evidence, sealing lock, sealing lock key, seal holder, no answer, call pause bound, completion bound, content readable, unreadable, deletion records, step-2 failure, conditions, content lost, recording failure, nothing to seal, mechanism failure, destruction failure; the seam-injected reading (Clock source 1; Execution Contract Logic confinement 11).
 
 Term recording failure: recording-failure — the app's rejection for a database that refused the write, a registry a constituent reads at its seam that could not be read, or a call that gave no answer, a placement's excepted (record action step 4.9): from [Record Action] carrying the step, nothing committed; from [Seal Now] or [Seal Journal] carrying its seal position (Term seal position, seal now 29, seal journal 16), not its cause, when the seal records would not persist a computed proof, when the sealing lock is not taken or its lease expires before the seal call has answered, or when the seal call or a call it issues before it gives no answer (seal now 20, 28, 30). The surface that failed is a database, a registry or a lease, not a mechanism.
 
@@ -1495,9 +1505,10 @@ Three legs run on a starter and on no caller's call (Execution Contract Schedule
 
 status: doing
 formal: none of its own; the composition's models stay in library/compositions/models and are not redrawn while new modelling is paused (budget.toml formal_new_models = false); model redraw deferred to Rocq: audit-trail-record.tla, record action step 7.11, 7.15 and 7.16, retired (record action is one transaction; Execution Contract Database 1, Bonds Follow-up 5); model redraw deferred to Rocq: audit-trail.als, record action step 7.10, reworded to every step, and record action step 7.11, retired; model redraw deferred to Rocq: audit-trail.als, the compensating placement, Reconciliation 19 through 23, retired; model redraw deferred to Rocq: audit-trail.als, verify record 1 through 4, the compensation-window qualifier, now cited from the shared vocabulary; model redraw deferred to Rocq: audit-trail.als, Composes 4d, seal journal 1 through 20, verify journal record step 1.1 through 4.1 and Invariant 3.3 (the journal seal), 2026-12-10
-last gate: 2026-12-12 — Final Critique 3, a delta round, frozen at 5b3f9d7f — foundational count 2, not clean
-foundational: 2026-12-12 — Final Critique 3 — the events arm counted the audit log's tail alone and an interval-based cadence could carry it alone, so the journal stream could stay unsealed without bound in depth or age, which Bonds journal 11 forbids of every record the journal need appends
-foundational: 2026-12-12 — Final Critique 3 — seal now 21 and seal journal 17 released the sealing lock on return even where a call under the grant had answered no answer, which Lease Composition note 5c forbids, so one build released and another kept the lease to its instant
+last gate: 2026-12-12 — Final Critique 4, a delta round, frozen at 54f3fc95 — foundational count 3, not clean
+foundational: 2026-12-12 — Final Critique 4 — the slice read and the journal slice read enumerate and had no no-answer bound, so one build borrowed seal completion bound and another left the leg unbounded under the lock
+foundational: 2026-12-12 — Final Critique 4 — Capability requirement 8 named the audit log's Read alone while read record and verify record read the event by Read Event, so one build supplied content readable at the one and another at both
+foundational: 2026-12-12 — Final Critique 4 — the time resolution the leases are padded by was no cited term of the app, so two deployments padded by different values and a leg that overran by the difference landed differently
 retired labels: 31, listed in [the history](index.hist.md), beside the composition's 417, which stay reserved
 
 NOTE: End of Audit Trail as an app.
