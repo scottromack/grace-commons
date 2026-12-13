@@ -78,7 +78,7 @@ Each field is, on a need and on an offer, of the kind the table gives it for tha
 | stream | | journal | |
 | order | | | journal |
 
-Term closed list: a need's calls, arms and actions, and an outcome need's calls, each of which states the whole of what it reaches where the need names it: the app makes for a need other than an outcome need no call its calls leave out and gates no action its actions leave out, the needing atom, where the need names arms, reads an answer its arms leave out, a refusal included, a constituent failure excepted (Term constituent failure), as no answer (Term no answer), and an outcome need leaves no case of a call its calls do not name. A need that names no calls leaves out no call the rules oblige for it (Key 3, Key 22, Follow-up 1).
+Term closed list: a need's calls, arms and actions, and an outcome need's calls, each of which states the whole of what it reaches where the need names it: the app makes for a need other than an outcome need no call its calls leave out and gates no action its actions leave out, the needing atom, where the need names arms (a guard, a journal and a permission need name them, Bond 18; the other needs name none), reads an answer its arms leave out, a refusal included, a constituent failure excepted (Term constituent failure), as no answer (Term no answer), and an outcome need leaves no case of a call its calls do not name. A need that names no calls does not exempt the app from a call the rules oblige for it (Key 3, Key 22, Follow-up 1).
 
 Term constituent failure: a failure the Execution Contract answers, such as state-unavailable or storage-failure, which is none of a bond kind's answers: the app action that makes the call lands it as the Execution Contract says (Read 1, Constituent failure 1 to Constituent failure 3).
 
@@ -96,7 +96,7 @@ Term call pause bound: of a need, the longest time, measured by the instance tha
 
 Term call bound: of a call of a need's bond kind, the need's call pause bound; for a take, that bound plus the longest wait the offering atom's rules give a take (guard 5).
 
-Term no answer: a call of a need's bond kind that returns neither the call's answers nor a refusal within the call bound, or whose answer is lost (Execution Contract Error model 1), or that returns an answer the need's arms leave out (Term closed list). It stands from the first instant past the call bound, a lost answer's included, and for an answer the arms leave out from the instant that answer reaches the needing atom; an answer that reaches the needing atom later changes nothing: the call stays no answer, and the answer is read as the answer of no call.
+Term no answer: a call of a need's bond kind that returns neither the call's answers nor a refusal within the call bound, or whose answer is lost (Execution Contract Error model 1), or that returns an answer or a refusal that Term closed list has the needing atom read as no answer. It stands from the first instant past the call bound, a lost answer's included, and for such an answer or refusal from the instant it reaches the needing atom; an answer or a refusal that reaches the needing atom later changes nothing: the call stays no answer, and the answer or refusal is read as the answer of no call.
 
 Term build: of an app, the making of the app from its page and the atoms its page lists; an app whose build fails is not made.
 
@@ -136,12 +136,12 @@ What a no answer stops, by kind, each by its own rule:
 
 | Call that answers no answer | What follows | Rules |
 |---|---|---|
-| a guard call | no part of the holder's grant read as left, and no write the need names outside a run Bond 15 names, until a call answers a new grant; the app action that makes the call answers state-unavailable outside a run Bond 15 names, where no rule of the needing atom names another answer | guard 2, guard 4, guard 6 |
+| a guard call | no part of the holder's grant read as left, and no write the need names outside a run Bond 15 names, until a call answers a new grant; the app action that makes the call answers state-unavailable where the call is made in an app action and no rule of the needing atom names another answer | guard 2, guard 4, guard 6 |
 | a key check | the writing app action answers state-unavailable | Key 28 |
 | an on end call | the ending action's app action answers state-unavailable | Key 30 |
 | a permission check | the action is not taken, and the app action that asks the check answers state-unavailable where no rule of the needing atom names another answer | permission 5, permission 9 |
 | a follow-up call | the followed action's app action answers state-unavailable | Follow-up 10 |
-| a journal call | the app action that makes the call answers state-unavailable outside a run Bond 15 names, where no rule of the needing atom names another answer | journal 12 |
+| a journal call | the app action that makes the call answers state-unavailable where the call is made in an app action and no rule of the needing atom names another answer | journal 12 |
 
 The key check, the on end call and the follow-up call are the app's own, which no step of the needing atom makes, so no rule of the needing atom could name an answer for them and the rule of each states the app action's answer. A guard, a journal and a permission call are made as the needing atom's rules call for them, so those rules may name another answer first (guard 6, journal 12, permission 9).
 
@@ -171,7 +171,7 @@ guard 2: IF a take, a try_take, a remaining or a release on a guard for a holder
 guard 3: A needing atom MUST NOT read a grant's expiry instant or a span on the guard from a clock other than the offering host's (Execution Contract Logic confinement 7).
 guard 4: IF a guard call for a holder answers no answer THEN the needing atom MUST NOT write a record the need names under writes BEFORE a call answers a new grant given to the holder, a write in a run Bond 15 names excepted.
 guard 5: An offer MUST state, in the rules of the atom that makes the offer, when a holder reads a grant as left AND the longest wait the offer gives a take, as a length.
-guard 6: IF a guard call answers no answer AND no rule of the needing atom names an answer for the call AND the call is not made in a run Bond 15 names THEN the app action that makes the call MUST answer state-unavailable (Execution Contract Read 3).
+guard 6: IF a guard call answers no answer AND no rule of the needing atom names an answer for the call AND the call is made in an app action THEN the app action that makes the call MUST answer state-unavailable (Execution Contract Read 3).
 ```
 
 ## Key
@@ -202,7 +202,7 @@ Term one at a time: of an atom's actions on the atom's records, that no action m
 
 ```
 Key 1: EVERY record a key need names under pairs MUST carry the key the meeting offer mints, the value the write put on the record (Key 21): a record paired on a value that has since ended still carries the value, and the need's on end action, where the need names one, finds the record that carries the ended value (Key 5).
-Key 2: IF two atoms of an app offer one key, whether or not a need meets the offers (Key 10), an ambiguous need the app writes a bond instance for excepted (Bond 7), THEN the app's build MUST fail.
+Key 2: IF two atoms of an app, the instances of one atom being one atom (Term atom instance), offer keys that match (Term matches), whether or not a need meets the offers (Key 10), AND no ambiguous need the app writes a bond instance for (Bond 7) meets both offers, THEN the app's build MUST fail.
 Key 3: IF an action the meeting offer's ends names ends a value the need pairs on in an app action AND the need names an on end action THEN the app MUST make the need's on end call once, with the ended value as the on end action's one input, in the ending action's app action AND in the ending action's transaction (Execution Contract Database 1).
 Key 4: An app MUST NOT write a line for an on end call, the bond instance of an ambiguous need excepted (Bond 7, Bond 8).
 Key 5: An on end action MUST find the records the need names under pairs that carry the ended value in the needing atom's own state.
@@ -257,7 +257,7 @@ Term stream: records an offer keeps in one order, the append order the offer nam
 
 Term place: a record's position in its stream's order.
 
-Term payload cap: the bound an offer sets on the size of one record an append admits, where the offer sets one, such as Event Log's Term payload cap, a cap with a default as Execution Contract Input 2 says; the host holds it: the cap the host declares or, where the host declares none, the default the rules of the atom that makes the offer state, and an append of a record over the cap the host holds is refused as the offer's own rules say.
+Term payload cap: the bound an offer sets on the size of one record an append admits, where the offer sets one, such as Event Log's Term payload cap, a cap with a default; the host holds it as Execution Contract Input 2 holds a cap, read at the instance's start: the cap the host declares or, where the host declares none, the default the rules of the atom that makes the offer state, and an append of a record over the cap the host holds is refused as the offer's own rules say.
 
 ```
 journal 1: An offer MUST keep EVERY record an append answered a place for in a call whose write committed (Execution Contract Database 1), unchanged, for the keep of EVERY need the offer serves that appends to the record's stream, the longest keep of those needs where the keeps differ.
@@ -271,7 +271,7 @@ journal 8: An offer MUST keep the records of EVERY need the offer serves in a st
 journal 9: IF a need and an offer each name a length under keep AND the need's keep EXCEEDS the offer's keep THEN the need MUST NOT meet the offer.
 journal 10: IF an offer sets a payload cap THEN the host MUST hold a payload cap AND the offer MUST refuse an append of a record the cap EXCEEDS, as the offer's own rules say.
 journal 11: IF a journal need names a tamper AND the offer that serves the need names the type opaque under tamper THEN the app MUST show a change to EVERY record the need appends, as the need names under tamper.
-journal 12: IF a journal call answers no answer AND no rule of the needing atom names an answer for the call AND the call is not made in a run Bond 15 names THEN the app action that makes the call MUST answer state-unavailable (Execution Contract Read 3).
+journal 12: IF a journal call answers no answer AND no rule of the needing atom names an answer for the call AND the call is made in an app action THEN the app action that makes the call MUST answer state-unavailable (Execution Contract Read 3).
 journal 13: A record's place MUST stay the place the record's append answered for as long as the offer keeps the record, the drop of another record changing no place.
 ```
 
@@ -387,6 +387,6 @@ Direction 6: IF a need of a layered bond kind is served by an offer of an atom w
 
 ## Status
 
-`doing` — the units and rounds that made the page are in [the history](bonds.hist.md). The last round: Final Critique 22 (2026-12-12), a delta round of three readers in slot a, frozen at 2f957011, reading Final Critique 21's cures against 5c69c1e3: two foundational cured; not clean, and its cures owe a delta round.
+`doing` — the units and rounds that made the page are in [the history](bonds.hist.md). The last round: Final Critique 23 (2026-12-13), a delta round of three readers in slot a, frozen at 0573013a, reading Final Critique 22's cures against 2f957011: two foundational cured; not clean, and its cures owe a delta round.
 
 NOTE: End of Bonds.
