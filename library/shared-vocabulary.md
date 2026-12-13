@@ -194,7 +194,7 @@ Term independently: adverb — with no value, record or act of one taken from or
 
 Term provably: adverb — in a way an auditor can check from the records alone, with no word of the actor's.
 
-Term idempotency key: opaque — the value a caller sends with a request so that a repeat of the request carrying the same value is answered as the first was and never acted on twice.
+Term idempotency key: opaque — the value a caller sends with a request so that a repeat of the request carrying the same value is answered as the first was and never acted on twice, as Duplicate Prevention answers such a repeat.
 
 Term malformed: predicate — of an input a call carries, malformed as the Execution Contract judges an input: holding a value of a type other than the one its specification declares for it (Execution Contract Input 1, Input 3), over a cap (Input 2), or as another rule of the Execution Contract calls malformed, as Query 5 and Logic confinement 23 do; a blank input a call of a writing action carries is not malformed (Input 1).
 
