@@ -365,6 +365,32 @@ The case space, and the rule that owns each case:
 |---|---|---|---|
 | [Read] | any call | every evidence, with its stored fields | none (Operation 27 through 29) |
 
+### Reaches
+
+#### Reaches
+
+The read-only query answering how far the evidence the atom holds reaches: the highest reach place the host answers for the record set reference of an evidence, or none. It changes nothing, and it is the second call of the seal bond kind (Bonds, Term reaches call).
+
+Kind: Operation
+
+```
+reaches()
+  answers reach place | none
+```
+
+```
+Operation 37: [Reaches] MUST answer the highest reach place that the host answers for the record set reference of an evidence the atom holds.
+Operation 38: [Reaches] MUST answer none where the atom holds no evidence.
+Operation 39: [Reaches] MUST NOT write.
+```
+
+The case space, and the rule that owns each case:
+
+| Call | Case | Answer | Effect on the seal records |
+|---|---|---|---|
+| [Reaches] | the atom holds an evidence | the highest reach place the host answers for an evidence's record set reference | none (Operation 37, Operation 39) |
+| [Reaches] | the atom holds no evidence | none | none (Operation 38, Operation 39) |
+
 ## What is and what should never be (Invariants)
 
 - **Invariant 1 — Evidence immutability.**
@@ -462,13 +488,16 @@ Capability requirement 12: The deployment MUST supply, at the seam, a seal check
 Capability requirement 13: The atom's contract MUST hold for EVERY sound mechanism whose verification function consults no source outside the verification set.
 Capability requirement 14: The deployment MUST NOT declare a mechanism whose verification function consults a source outside the verification set.
 Capability requirement 15: A deployment MUST NOT rest the detection of a change on a mechanism that is not sound.
+Capability requirement 16: The deployment MUST supply at the seam, for the record set reference of EVERY evidence the atom holds, the reach place of the record set the reference names, written in the one reach word the deployment's seal need names.
 ```
 
 Term cryptographic material: what the deployment's mechanism computes at the seam — at [Seal], either the proof, computed from the mechanism credential over the record set the record set reference names, together with the anchoring instant where the mechanism anchors at seal time, or, where the mechanism cannot compute the proof, the mechanism failure reason; at [Verify], the seal check.
 
 Term sealed record set: the record set the record set reference names at the call of [Seal], over which the mechanism computes the proof (Term cryptographic material); an original record set that differs from it is a changed one.
 
-Term seam: the atom's I/O boundary; the host injects the clock reading, the evidence id, the cryptographic material and record set match here.
+Term seam: the atom's I/O boundary; the host injects the clock reading, the evidence id, the cryptographic material, record set match and the reach place here.
+
+Term reach place: the host's answer, injected at the seam, to the place at which the record set a record set reference names ends, in a reach word such as sequence number. The atom reads no place out of the reference, which stays opaque (Non-goal 11).
 
 Term transition: the atom's evaluation of one call against the seal records.
 
@@ -492,9 +521,11 @@ Term contract: the rules of this specification, which a composing pattern relies
 
 ## Offers
 
-The bond this atom offers, of a bond kind [Bonds](../bonds.md) states.
+The bonds this atom offers, each of a bond kind [Bonds](../bonds.md) states.
 
 Term offer key: key evidence id; carried by evidence; calls Read.
+
+Term offer seal: calls Seal, Reaches; arms Seal: evidence id, mechanism-failure, invalid-request, storage-failure / Reaches: reach place, none; reach sequence number.
 
 ## Left to others
 
@@ -696,6 +727,7 @@ Term terms: now, evidence, evidence id, record set reference, seam, transition, 
 [Seal]: #seal
 [Verify]: #verify
 [Read]: #read
+[Reaches]: #reaches
 [Evidence Id]: #evidence-id
 [Record Set Reference]: #record-set-reference
 [Proof]: #proof

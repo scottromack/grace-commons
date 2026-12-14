@@ -222,9 +222,9 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints tag id. Needs key item. Offers key tag id.
 
-**[Tamper Evidence](./atoms/tamper-evidence.idd)** (751 lines). Tamper Evidence answers one question: has this set of records changed since it was sealed?
+**[Tamper Evidence](./atoms/tamper-evidence.idd)** (783 lines). Tamper Evidence answers one question: has this set of records changed since it was sealed?
 
-- Mints evidence id. Offers key evidence id.
+- Mints evidence id. Offers key evidence id; seal.
 
 **[Task](./atoms/task.idd)** (935 lines). Task keeps the tasks of a list: it records a task in one list, with a note beside its words where the person gives one, edits it while it is still open, marks it done and saves who did it, opens a done task again, removes it and gives a removed task back as it was, moves it to another list, and deletes every task of a list when the list ends.
 
