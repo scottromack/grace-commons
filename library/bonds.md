@@ -403,6 +403,6 @@ Direction 6: IF a need of a layered bond kind is served by an offer of an atom w
 
 ## Status
 
-`done — 2026-12-13` — the units and rounds that made the page are in [the history](bonds.hist.md). The last round: Final Critique 24 (2026-12-13), a delta round of three readers in slot a, frozen at 5b595ed1, reading Final Critique 23's cures against 0573013a: no foundational finding after both triages; clean, and no cure was owed.
+`doing` — reopened 2026-12-14 by the unit `bonds: the three churning ideas stated once` (204c87ac), which restated three ideas once and wrote the seal kind; a full round is next. The units and rounds that made the page are in [the history](bonds.hist.md). The last round before it: Final Critique 24 (2026-12-13), a delta round of three readers in slot a, frozen at 5b595ed1, reading Final Critique 23's cures against 0573013a: no foundational finding after both triages; clean, and no cure was owed.
 
 NOTE: End of Bonds.
