@@ -170,7 +170,7 @@ The table closes how a page comes to be shown, as the page state table closed wh
 
   Term reload: of an address the browser holds, the person's browser asking the render for that address again, with no tap of an action control of the page, no path the person types, no link the person follows and no move by the browser's back or forward.
 
-  Term link values: of a page opened by a link or by an address the person types, or shown at the address a success sends the browser to (Operation 86), the values the address carries, each name in lower case with its words joined by hyphens (Term page path), each named for an input of the page's read or of an action the page places, or, of the values Operation 86 adds, for the thing the page state table places under one response that the success shows, the thing's name being the words its row's first cell holds up to the first comma or colon, a leading article aside, and never the name of an input of the page's read or of an action the page places; a person who types the path alone carries none. A page the person reaches by the browser's back or forward counts as opened by a link carrying the values the address the browser asks the page at holds (Operation 73). The link values of a reload are the values the address the browser holds carries.
+  Term link values: of a page opened by a link or by an address the person types, or shown at the address a success sends the browser to (Operation 86), the values the address carries, each name in lower case with its words joined by hyphens (Term page path), the value of a blank input empty, each named for an input of the page's read or of an action the page places, or, of the values Operation 86 adds, for the thing the page state table places under one response that the success shows, the thing's name being the words its row's first cell holds up to the first comma or colon, a leading article aside, and never the name of an input of the page's read or of an action the page places; a person who types the path alone carries none. A page the person reaches by the browser's back or forward counts as opened by a link carrying the values the address the browser asks the page at holds (Operation 73). The link values of a reload are the values the address the browser holds carries.
 
   Term read: an action of the app that commits nothing and answers records, such as the to-do app's read list.
 
@@ -195,7 +195,7 @@ The table closes how a page comes to be shown, as the page state table closed wh
   Message 8: A message or a done notice MUST NOT show a value the person did not enter.
   Message 4: IF a form called the action AND the action answers a message answer AND the showing of the page the action was called from stands THEN a message MUST stand on the page the action was called from, beside the form that called the action, a form the render has taken away aside, a message Operation 83 takes away aside (Message 23, Operation 83, Term taken away).
   Message 6: IF no row of the message table names the refusal for the action that answers the refusal THEN the refusal's message MUST carry the words of the default message.
-  Message 24: The message table MUST NOT name ONE action in two rows of ONE refusal (Message 9, Term action refusal).
+  Message 24: The message table MUST NOT name ONE action in two rows of ONE refusal, state-unavailable and state-unavailable after a success being two refusals here (Message 9, Term message, Term action refusal).
   Message 10: IF a control outside a form calls an action AND the action answers a message answer AND the showing of the page the action was called from stands THEN a message MUST stand at the top of the main region of the page the action was called from, a message Operation 83 takes away aside (Operation 83).
   Message 28: IF a call of the page's read made under Operation 64 answers a message answer THEN a message MUST stand at the top of the main region of the page, an answer that comes once the showing of the page has ended aside, a superseded answer aside (Operation 41, Operation 50, Operation 64, Message 1, Term message answer).
   Message 23: IF a form called the action AND the action answers a message answer AND the render has taken the form away AND the showing of the page the action was called from stands THEN a message MUST stand at the top of the main region of the page the action was called from, a message Operation 83 takes away aside (Message 4, Operation 83, Term taken away).
@@ -338,7 +338,7 @@ The first screen of the to-do app (demos/todo/screen, Scott's review of 2026-12-
 
   Term taken away: of a form that called an action, no longer standing on the page the action was called from, or on the page the render shows again for the call, because the render drew a piece or the page again without the form: where the read's answer no longer shows the record of the row the form stood on, such as a task a later call deleted, or where a read's message answer leaves out what the read answered before (Page map 23, Operation 68); nothing else takes a form away.
 
-  Term undo offer: of the success of an action that another action of the app undoes (Execution Contract Undo 4), the control that calls the undoing action, standing where the person took the action: the row's own control where the success leaves the row standing, as a done task's checkbox, which is a `button` (Term role), calls reopen task, and an undo control in the row's place where the success takes the row away, as a deleted task's place calls restore task, both in the app Todo ([its page](./apps/todo/index.md)).
+  Term undo offer: of the success of an action that another action of the app undoes (Execution Contract Undo 4), where Operation 42 shows it, the control that calls the undoing action, standing where the person took the action: the row's own control where the success leaves the row standing, as a done task's checkbox, which is a `button` (Term role), calls reopen task, and an undo control in the row's place where the success takes the row away, as a deleted task's place calls restore task, both in the app Todo ([its page](./apps/todo/index.md)).
 
   Term undo control: the control an undo offer shows in the place of a row the success took away, carrying the id of the record the row showed as the value the input that names the record takes, beside the id Operation 37 gives the control, the id of the record being the id that the values of the request naming the offer carry (Term request, Operation 86, Operation 37). *Default:* it reads "Undo"; the app's copy changes it.
 
@@ -546,7 +546,7 @@ Projection: refusal
   ```
 - **Invariant 4 — One page, one call of an action but a read until its outcome shows.**
   ```
-  Invariant 4.1: The render MUST NOT make a call of an action but a read from a showing of a page BEFORE the render shows the call outcome of EVERY earlier call of an action but a read from the same showing.
+  Invariant 4.1: The render MUST NOT make a call of an action but a read from a showing of a page BEFORE the render shows the call outcome of EVERY earlier call of an action but a read from the same showing, the call outcome of a call that gets no answer being what the render shows for that call (Term call outcome, Execution Contract Error model 1).
   ```
 
 ## Optional
@@ -724,7 +724,7 @@ Check 24: EVERY copy MUST carry the release of `shadcn/ui` the copy was written 
 Check 25: The page map MUST name, for EVERY job of the app, EVERY page whose answer shows the job's check (Page map 5).
 Check 26: The page map MUST NOT hold a page that no read AND no action of the app gives (Page map 6).
 Check 27: The page map MUST NOT give ONE page the answers of two reads (Page map 16).
-Check 29: EVERY piece, EVERY row of a piece, EVERY control of a row and EVERY action control that stands in no row MUST carry an id built as Operation 36 and Operation 37 build the id, the same id in EVERY drawing (Operation 36, Operation 37).
+Check 29: EVERY piece, EVERY row of a piece, EVERY control of a row and EVERY action control that stands in no row MUST carry an id built as Operation 36 and Operation 37 build the id, the parts those rules name building the same id in EVERY drawing (Operation 36, Operation 37).
 Check 30: A page loaded by a request that names nothing open MUST show no confirm step AND nothing a person's tap opened, the render keeping nothing a tap opened on the device (Operation 38, Operation 39).
 Check 31: IF an action of the app answers at or after the instant the showing of the page the action was called from ends THEN the render MUST show nothing of what the action answered (Operation 41).
 Check 32: IF an action placed on the page of a read answers the action's success AND the page map places another action that undoes the action on the page of the read AND the showing of the page the action was called from stands THEN the render MUST show the success's undo offer until the person's next tap of an action control of the page that is not off at the tap, a left call aside (Operation 42, Operation 43, Page map 24).
@@ -823,7 +823,7 @@ Term terms: element, menu, menu button, grid, app's page, outcome met, outcome a
 
 ## Status
 
-`doing` — see the Ledger.
+`done — 2026-12-14` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -831,13 +831,9 @@ Term terms: element, menu, menu button, grid, app's page, outcome met, outcome a
 </summary>
 
 ```
-status: doing
+status: done — 2026-12-14
 formal: pending — no model; the proof of record is Rocq against the generated code
-last gate: 2026-12-14 — Final Critique 67, a full round, frozen at a5f163ea — foundational count 4, not clean
-foundational: 2026-12-14 — Final Critique 67 — Operation 37 and Check 29 gave a row and every control of the row an id built from the same record and the same place while no other part might carry it, so a row with one control could not meet both clauses and two builds spelled the controls' ids differently; cured in Operation 37 and Check 29, which build a control's id from the record, the row's place, the action and the control's place among the controls of the row
-foundational: 2026-12-14 — Final Critique 67 — Term control's call took the record input from the id the control carries and cited Operation 37 and Term undo control for it, which give an undo control two different ids, so one build restored the task and another answered not-known; cured in Term control's call and Term undo control, which take the record input from the id of the record the control carries, beside the id Operation 37 gives it
-foundational: 2026-12-14 — Final Critique 67 — the showing table named no event for the refusal or state-unavailable a read answers at a reload or a back or forward, and says an event no row names shows nothing, while Operation 4 and Operation 9 place the message for the read of [Open Page] alone, so one build showed the message and another showed nothing; cured in the two rows of the showing table
-foundational: 2026-12-14 — Final Critique 67 — Page map 3 placed accept and decline on the page of read list, whose answer shows the invitations to the list's author, while the Example and its page map put each on a page of its own, so one build seeded the table and another derived the page map and put both on read list; cured in Term reached records, which sets aside a record an action's inputs name by a token and by no id, and in the Example's prose
+last gate: 2026-12-14 — Final Critique 68, a delta round, frozen at ce7f3b79 — foundational count 0, clean
 retired labels: 52, listed in [the history](contact-layer.hist.md)
 open: none
 ```
