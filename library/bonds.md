@@ -387,6 +387,6 @@ Direction 6: IF a need of a layered bond kind is served by an offer of an atom w
 
 ## Status
 
-`doing` — the units and rounds that made the page are in [the history](bonds.hist.md). The last round: Final Critique 23 (2026-12-13), a delta round of three readers in slot a, frozen at 0573013a, reading Final Critique 22's cures against 2f957011: two foundational cured; not clean, and its cures owe a delta round.
+`done — 2026-12-13` — the units and rounds that made the page are in [the history](bonds.hist.md). The last round: Final Critique 24 (2026-12-13), a delta round of three readers in slot a, frozen at 5b595ed1, reading Final Critique 23's cures against 0573013a: no foundational finding after both triages; clean, and no cure was owed.
 
 NOTE: End of Bonds.
