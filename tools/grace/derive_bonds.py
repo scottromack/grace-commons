@@ -252,6 +252,37 @@ def describe(b: dict, atom: str) -> str:
     return out
 
 
+def name_line(b: dict, lines: list, atom: str, kinds: dict) -> str | None:
+    """A line as Term bond instance's steps name it among `lines`, the lines of one atom instance: `<atom>'s <kind>
+    <side>`, then `that pairs <records>` where a need names pairs, and `of <words>` where the atom has more than one
+    line of the kind and the pairs do not alone name this one (the values of the fields in which the lines of that
+    kind differ, in the bond kind's field order, taken until they name the line alone, a blank one written
+    `no <field>`). None where the atom's lines of the kind agree on every field, which Bond 16 and Bond 17 forbid."""
+    same = [l for l in lines if l["kind"] == b["kind"] and l["side"] == b["side"]]
+
+    def val(l: dict, f: str) -> str:
+        v = l["fields"].get(f)
+        if not v:
+            return f"no {f}"
+        return v if isinstance(v, str) else ", ".join(sorted(v))
+
+    head = f"{possessive(atom)} {b['kind']} {b['side']}"
+    mine = pairs(b) if b["side"] == "need" else ""
+    tail = f" that pairs {mine}" if mine else ""
+    if len(same) == 1:
+        return head + tail
+    others = [l for l in same if l is not b]
+    if mine and all(pairs(o) != mine for o in others):
+        return head + tail
+    order = kinds[b["kind"]][b["side"]]
+    differing = [f for f in order if len({val(l, f) for l in same}) > 1]
+    for i in range(1, len(differing) + 1):
+        taken = differing[:i]
+        if not any(all(val(o, f) == val(b, f) for f in taken) for o in others):
+            return head + " of " + "; ".join(val(b, f) for f in taken) + tail
+    return None
+
+
 # --- the comparison: reads the page's bond lines, after the derivation and apart from it ---
 
 EDGE_ROW = re.compile(r"^\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*$")

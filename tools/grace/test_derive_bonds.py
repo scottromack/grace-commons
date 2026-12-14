@@ -266,7 +266,7 @@ class DeriveTest(unittest.TestCase):
         import re
         root = Path(HERE).parents[1]
         text = (root / "library" / "bonds.md").read_text(encoding="utf-8")
-        note = next(l for l in text.splitlines() if l.startswith("NOTE: a bond instance names its need as"))
+        note = next(l for l in text.splitlines() if l.startswith("A bond instance names its need as"))
         templates = re.findall(r"`(<atom>'s <kind> (?:need|offer)[^`]*)`", note)
         self.assertEqual(len(templates), 2, note)
 
@@ -286,6 +286,44 @@ class DeriveTest(unittest.TestCase):
                 self.assertTrue(any(f.match(line) for f in forms), (path.name, line))
                 seen += 1
         self.assertGreater(seen, 0)
+
+    def test_name_line_follows_the_steps_of_term_bond_instance(self):
+        # unit `bonds: the three churning ideas stated once` (2026-12-14): the six findings that named a bond
+        # instance since 2026-12-11 (Final Critiques 18 to 24), each a case of the form
+        import check
+        kinds = {"key": {"need": ["key", "pairs", "on end"], "offer": ["key", "carried by", "ends", "calls"]},
+                 "guard": {"need": ["key", "holder", "span", "calls", "arms", "writes"],
+                           "offer": ["key", "holder", "span", "calls", "arms"]},
+                 "follow-up": {"need": ["runs", "takes"], "offer": ["after", "answering", "carries"]}}
+
+        def line(kind, side, **f):
+            return {"kind": kind, "side": side, "fields": {k.replace("_", " "): v for k, v in f.items()}}
+
+        # two follow-up offers of one atom (finding of 2026-12-12, the blind triage's O2): told apart by their after
+        o1, o2 = (line("follow-up", "offer", after="Verify", answering={"ok"}, carries={"credential id"}),
+                  line("follow-up", "offer", after="Reset", answering={"ok"}, carries={"credential id"}))
+        self.assertEqual(db.name_line(o1, [o1, o2], "Credential", kinds), "Credential's follow-up offer of Verify")
+        # the order of the fields is the bond kind's: two guard needs differing in holder and span are named by holder
+        g1, g2 = (line("guard", "need", key="list id", holder="actor id", span="a minute"),
+                  line("guard", "need", key="list id", holder="session id", span="an hour"))
+        self.assertEqual(db.name_line(g2, [g1, g2], "Task", kinds), "Task's guard need of session id")
+        # a field the named line leaves blank is written no <field>
+        k1, k2 = (line("key", "need", key="list id", pairs={"tasks"}),
+                  line("key", "need", key="list id", pairs={"tasks"}, on_end={"Delete List Tasks"}))
+        self.assertEqual(db.name_line(k1, [k1, k2], "Task", kinds), "Task's key need of no on end that pairs tasks")
+        # two key needs that pair different records are named by that pairs alone
+        a, b = (line("key", "need", key="alpha", pairs={"R1"}), line("key", "need", key="beta", pairs={"R2"}))
+        self.assertEqual(db.name_line(a, [a, b], "A", kinds), "A's key need that pairs R1")
+        # two that pair the same records are named by the key word, and a key offer by the key it mints
+        c, d = (line("key", "need", key="alpha", pairs={"R1"}), line("key", "need", key="beta", pairs={"R1"}))
+        self.assertEqual(db.name_line(d, [c, d], "A", kinds), "A's key need of beta that pairs R1")
+        m1, m2 = (line("key", "offer", key="task id"), line("key", "offer", key="list id"))
+        self.assertEqual(db.name_line(m1, [m1, m2], "Task", kinds), "Task's key offer of task id")
+        # an atom listed twice: the instance name stands for the atom, so two instances' lines read apart
+        self.assertEqual(db.name_line(m1, [m1], "task Ordering", kinds), "task Ordering's key offer")
+        # two lines of one kind that agree on every field name nothing apart: Bond 16 and Bond 17 bar them
+        e1, e2 = line("key", "offer", key="task id"), line("key", "offer", key="task id")
+        self.assertIsNone(db.name_line(e1, [e1, e2], "Task", kinds))
 
     def test_shared_todo_from_its_atoms_alone(self):
         root = Path(HERE).parents[1]
