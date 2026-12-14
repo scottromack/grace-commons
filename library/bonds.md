@@ -47,7 +47,7 @@ Term one-action field: a list field of one action, the needing or offering atom'
 
 Term blank field: a field of a need line or an offer line that names nothing: no value, for a list field no word, for a per-call field no call. Two lines agree on a field both leave blank and differ on a field one leaves blank and the other names (Bond 16, Bond 17).
 
-Each field is, on a need and on an offer, of the kind the table gives it for that side, a typed field, a list field, a typed list field, a per-call field or a one-action field, and of no other; a field the table gives no kind holds a word or words that Bond 2 never matches, and where a rule of its bond kind compares it, that rule says how (Outcome 7). The gate reads the typed and typed list rows (check.py `BOND_TYPED`, `BOND_TYPED_LISTS`), and a test holds the table to the field Terms below.
+Each field is, on a need and on an offer, of the kind the table gives it for that side, a typed field, a list field, a typed list field, a per-call field or a one-action field, and of no other; a field the table gives no kind holds a word or words that Bond 2 never matches, and where a rule of its bond kind compares it, that rule says how (Outcome 7, seal 1). The gate reads the typed and typed list rows (check.py `BOND_TYPED`, `BOND_TYPED_LISTS`), and a test holds the table to the field Terms below.
 
 | Field | Kind | Need fields of | Offer fields of |
 |---|---|---|---|
@@ -80,7 +80,7 @@ Each field is, on a need and on an offer, of the kind the table gives it for tha
 | stream | | journal | |
 | order | | | journal |
 
-Term closed list: a need's calls, arms and actions, and an outcome need's calls, each of which states the whole of what it reaches where the need names it: the app makes for a need other than an outcome need no call its calls leave out and gates no action its actions leave out, the needing atom, where the need names arms (a guard, a journal, a permission and a seal need name them, Bond 18; the other needs name none), reads an answer its arms leave out, a refusal included, a constituent failure excepted (Term constituent failure), as no answer (Term no answer), and an outcome need leaves no case of a call its calls do not name. A need that names no calls does not exempt the app from a call the rules oblige for it (Key 3, Key 22, Follow-up 1).
+Term closed list: a need's calls, arms and actions, and an outcome need's calls, each of which states the whole of what it reaches where the need names it: the app makes for a need other than an outcome need, and the host for a seal need (seal 2), no call its calls leave out and gates no action its actions leave out, the needing atom, where the need names arms (a guard, a journal, a permission and a seal need name them, Bond 18; the other needs name none), reads an answer its arms leave out, a refusal included, a constituent failure excepted (Term constituent failure), as no answer (Term no answer), and an outcome need leaves no case of a call its calls do not name. A need that names no calls does not exempt the app from a call the rules oblige for it (Key 3, Key 22, Follow-up 1).
 
 Term constituent failure: a failure the Execution Contract answers, such as state-unavailable or storage-failure, which is none of a bond kind's answers: the app action that makes the call lands it as the Execution Contract says (Read 1, Constituent failure 1 to Constituent failure 3).
 
@@ -88,7 +88,7 @@ Term matches: two typed words match where the two name one word, the two name on
 
 Term ambiguous need: of an app, a need that meets one offer of the app's atom instances and a second offer of the app's atom instances, the offers of two atoms and the offers of two instances of one atom alike, an atom the app lists more than once offering its one offer from each of its instances (Term atom instance).
 
-Term meets: a need meets an offer where the two lines satisfy Bond 1, Bond 2 and Bond 3, and journal 9 where the bond kind is journal and Outcome 7 where it is outcome.
+Term meets: a need meets an offer where the two lines satisfy Bond 1, Bond 2 and Bond 3, and journal 9 where the bond kind is journal, Outcome 7 where it is outcome and seal 1 where it is seal.
 
 Term meeting offer: of a need, the one offer that serves the need (Bond 7, Bond 8).
 
@@ -139,11 +139,11 @@ Bond 16: An atom MUST NOT declare two need lines of one bond kind that agree on 
 Bond 17: An atom MUST NOT make two offer lines of one bond kind that agree on EVERY field of the bond kind.
 Bond 18: A need line MUST NOT leave blank a field that the bond kind's Term need fields does not say the need may leave blank.
 Bond 19: An offer line MUST NOT leave blank a field that the bond kind's Term offer fields does not say the offer may leave blank.
-Bond 20: IF a guard call, a journal call, a permission check, a seal call, a key check, an on end call or a follow-up call answers no answer (Term no answer) AND the call is made in an app action AND no rule of the needing atom names an answer for the call THEN the app action that makes the call MUST answer state-unavailable (Execution Contract Read 3).
+Bond 20: IF a guard call, a journal call, a permission check, a key check, an on end call or a follow-up call answers no answer (Term no answer) AND the call is made in an app action AND no rule of the needing atom names an answer for the call THEN the app action that makes the call MUST answer state-unavailable (Execution Contract Read 3).
 Bond 21: The app MUST make EVERY owed call in the app action in which the owed call's owing call is made AND in the transaction of that app action (Execution Contract Database 1).
 ```
 
-The key check, the on end call and the follow-up call are owed calls, which no step of the needing atom makes, so no rule of the needing atom could name an answer for them and Bond 20 states the app action's answer. A guard, a journal, a permission and a seal call are made as the needing atom's rules call for them, so those rules may name another answer first. What else a no answer stops is each kind's own: guard 2 and guard 4 for a guard call, permission 5 for a permission check.
+The key check, the on end call and the follow-up call are owed calls, which no step of the needing atom makes, so no rule of the needing atom could name an answer for them and Bond 20 states the app action's answer. A guard, a journal and a permission call are made as the needing atom's rules call for them, so those rules may name another answer first. A seal call is the host's, made at the needing atom's seam (seal 2), and seal 4 states its answer where no rule of the needing atom names one. What else a no answer stops is each kind's own: guard 2 and guard 4 for a guard call, permission 5 for a permission check.
 
 ## Guard
 
@@ -229,7 +229,7 @@ Key 26: EVERY key offer MUST name the offering atom's existence read under calls
 Key 27: An atom MUST declare a key need for EVERY reference the atom holds to a record another atom keeps.
 Key 29: IF two key needs of one atom each name an on end action THEN the two key needs MUST NOT name one record under pairs.
 Key 31: A key offer MUST NOT name under ends an action that shreds a record or a value, or that hands a value to a party outside the deployment (Execution Contract Undo 1).
-Key 32: IF one call of an action an offer's ends names ends several values for which on end calls of one atom instance are owed (Key 3) THEN the instance's on end calls for the several values MUST leave the same records in EVERY order the app makes the on end calls.
+Key 32: IF one call of an action an offer's ends names ends several values for which on end calls of one atom instance are owed (Key 3) THEN the instance's on end calls for the several values MUST leave the same records, up to the ids the host supplies (Key 15), in EVERY order the app makes the on end calls.
 ```
 
 A key bond is a foreign key: it is checked on write and acted on at delete (Scott, 2026-11-25 11:10 PM Central, "Foreign keys are checked on write and acted on at delete"). The write half is the key check (Key 21 to 26 and Bond 20), the delete half is on end (Key 3 to 8), each decided once here for every key need, an opaque one included. An atom's own rule that it does not confirm a reference stands: the app confirms it. The database runs no cascade (Execution Contract Database 4) and no atom calls another (Key 23): the on end call is the app's (Key 3), and each field names only its own atom's actions, so nothing looks up and no atom is named (Bond 6, Direction). Key 31 bars the two irreversible actions of Execution Contract Undo 1 that a refused on end call cannot roll back, shredding and handing a value outside the deployment; an action that erases or purges is not barred, since the ending action's transaction rolls it back (Key 8; Execution Contract Database 1, Database 5).
@@ -329,7 +329,7 @@ Follow-up 9: A follow-up offer MUST NOT name under after an action Execution Con
 Follow-up 11: IF a follow-up call and a second follow-up call of one atom instance, or a follow-up call and an on end call of one atom instance, or two on end calls of one atom instance for one ended value, can be owed after one call of one action answers THEN the app's build MUST fail (Key 3, Follow-up 1).
 ```
 
-The follow-up call is the app's, made from the need line in the followed action's app action, so the followed atom never learns what follows it (Direction). Where needs of two atoms meet one offer, the app makes both calls (Follow-up 1): neither atom reads the other's records, so either order leaves the same records, a refusal of either undoes all (Follow-up 5), and the app action answers the refusal as the Execution Contract lands a constituent's (Execution Contract Constituent failure 1 to Constituent failure 3). Two calls of one atom instance that one answered call can owe, whether a follow-up call and a second follow-up call, a follow-up call and an on end call, or two on end calls for one ended value, fail the build (Follow-up 11), whether one offer serves the two needs or two offers name one action: their two calls act on the one set of records the instance keeps, so the order of the two calls would leave different records. A call that ends several values owes an on end call for each (Key 3), and one instance taking several of them after that call fails no build, the calls leaving the same records in every order (Key 32). A follow-up need that meets no offer asks nothing of the app (Follow-up 6), as a need's on end meeting an offer with no ends never fires.
+The follow-up call is the app's, made from the need line in the followed action's app action, so the followed atom never learns what follows it (Direction). Where needs of two atoms meet one offer, the app makes both calls (Follow-up 1): neither atom reads the other's records, so either order leaves the same records, a refusal of either undoes all (Follow-up 5), and the app action answers the refusal as the Execution Contract lands a constituent's (Execution Contract Constituent failure 1 to Constituent failure 3). Two calls of one atom instance that one answered call can owe, whether a follow-up call and a second follow-up call, a follow-up call and an on end call, or two on end calls for one ended value, fail the build (Follow-up 11), whether one offer serves the two needs or two offers name one action: their two calls act on the one set of records the instance keeps, so the order of the two calls would leave different records. A call that ends several values owes an on end call for each (Key 3), and one instance taking several of them after that call fails no build, the calls leaving the same records, up to the ids the host supplies, in every order (Key 32). A follow-up need that meets no offer asks nothing of the app (Follow-up 6), as a need's on end meeting an offer with no ends never fires.
 
 ## Outcome
 
@@ -337,7 +337,7 @@ Why a kind: a render atom that shows what every call of an app comes to, but for
 
 Term outcome: the showing, on the needing atom's pages, of one case of a call that the needing atom leaves to another atom: the needing atom gives the case room, and the offering atom says what stands in it.
 
-Term outcome need fields: case, the case of a call the needing atom leaves, as a word its own rules name; calls, the app's calls whose case the needing atom leaves, each named by the kind of call it is, action or read (Term closed list); places, the one or more areas on its pages it gives the case; row, the row of the app's message table (Contact Layer Term message table) naming the case's message, which the app words as its copy of Contact Layer words a message, where it has one, read only where the need meets no offer (Outcome 3).
+Term outcome need fields: case, the case of a call the needing atom leaves, as a word its own rules name; calls, the app's calls whose case the needing atom leaves, each named by the kind of call it is, action or read (Term closed list); places, the one or more areas on its pages it gives the case; row, the row of the app's message table (Contact Layer Term message table) naming the case's message, where the table has one, the app wording the message as its copy of Contact Layer words a message, read only where the need meets no offer (Outcome 3).
 
 Term outcome offer fields: case, the case the offering atom shows; calls, the calls whose case it shows, each named by the kind of call it is, action or read; places, the areas of a needing atom's pages it shows the case in (Term outcome); controls, the controls it puts in those places, where it puts any.
 
@@ -362,20 +362,21 @@ The view state is the render's own (the section titled `UI projection contract` 
 
 Why a kind: an atom that has another atom cut a proof over a record set it chose, and then reads how far that atom's proofs reach, cannot say so with the kinds before it (their rows, under *What it is*; Scott, 2026-12-14 12:21 PM Central, "yes and 'a'", to the Sealer draft's open line). A follow-up cannot carry it: a scheduled leg owes no follow-up call (Bond 15) and a guard is not held across an owed call. A contract is an outside system's. A journal appends and reads and proves nothing, and an outcome shows. So seal is written, offered by an atom that cuts proofs (Tamper Evidence) and needed by an atom that decides which records a proof covers and when (the Sealer draft).
 
-Term seal: the two calls a needing atom has the offering atom answer, the seal call and the reaches call, over records the offering atom proves unchanged and the needing atom names. The bond kind has two calls and no more.
+Term seal: the two calls a needing atom has the offering atom answer, the cut call and the reaches call, each a seal call, over records the offering atom proves unchanged and the needing atom names. The bond kind has two calls and no more.
 
-Term seal call: the seal call that has the offering atom cut one proof over one record set the needing atom names, with the mechanism credential the needing atom gives, and answers the evidence id of the proof or a refusal.
+Term cut call: the seal call that has the offering atom cut one proof over one record set the needing atom names, with the mechanism credential the needing atom gives, and answers the evidence id of the proof or a refusal.
 
-Term reaches call: the seal call that answers how far the offering atom's proofs reach, as a place in the reach word of the offer, or none where the offering atom holds no proof.
+Term reaches call: the seal call that answers how far the offering atom's proofs reach, as a place in the reach word of the offer, or none (seal 3).
 
-Term seal need fields: calls, the seal calls the needing atom makes for it (Term closed list); arms, the seal's answers it reads (Term closed list), a constituent failure none of them (Term constituent failure); reach, the word the needing atom reads the reach in.
+Term seal need fields: calls, the seal calls the host makes for it at the needing atom's seam (seal 2, Term closed list); arms, the seal's answers it reads (Term closed list), a constituent failure none of them (Term constituent failure); reach, the word the needing atom reads the reach in.
 
 Term seal offer fields: calls, the seal calls offered; arms, every answer each of those calls gives, named per call; reach, the word the offering atom writes the reach in.
 
 ```
 seal 1: A seal need MAY meet a seal offer ONLY IF the need's reach and the offer's reach name one word.
-seal 2: The needing atom MUST make EVERY seal call as a step of the needing atom's own rules AND the app MUST make no call for a seal need (Term owed call).
-seal 3: An offer's reaches call MUST answer the highest place, in the offer's reach word, that a proof the offer's seal call answered an evidence id for covers, AND MUST answer none where the offer holds no such proof.
+seal 2: The host MUST make EVERY seal call at the needing atom's seam, in a call of an action of the needing atom whose rules name the seal call (Execution Contract Logic confinement 8).
+seal 3: An offer's reaches call MUST answer the highest place, in the offer's reach word, at or below which EVERY place the offering atom keeps is covered by a proof the offer's cut call answered an evidence id for, AND MUST answer none where no place is so covered.
+seal 4: IF a seal call answers no answer (Term no answer) AND no rule of the needing atom names an answer for the seal call THEN the call of the needing atom in which the host makes the seal call MUST answer state-unavailable (Execution Contract Read 3).
 ```
 
 A needing atom keeps nothing of the proofs: the reach is read at each use and the proofs are the offering atom's (seal 3). `sealed` in a journal need's tamper field (journal 11) names that a change to a kept record shows once a proof covers it; the reach says how far the covering goes; both mean covered by a proof of the offering atom.
@@ -403,6 +404,6 @@ Direction 6: IF a need of a layered bond kind is served by an offer of an atom w
 
 ## Status
 
-`doing` — reopened 2026-12-14 by the unit `bonds: the three churning ideas stated once` (204c87ac), which restated three ideas once and wrote the seal kind; a full round is next. The units and rounds that made the page are in [the history](bonds.hist.md). The last round before it: Final Critique 24 (2026-12-13), a delta round of three readers in slot a, frozen at 5b595ed1, reading Final Critique 23's cures against 0573013a: no foundational finding after both triages; clean, and no cure was owed.
+`doing` — reopened 2026-12-14 by the unit `bonds: the three churning ideas stated once` (204c87ac), which restated three ideas once and wrote the seal kind. The units and rounds that made the page are in [the history](bonds.hist.md). The last round before it: Final Critique 25 (2026-12-14), a full round of three readers in slot b, frozen at 8d0c8059: foundational count 3, all cured in the round (seal 1 joins Term meets; the host makes every seal call at the needing atom's seam, with seal 4 for its no answer; seal 3 answers a reach with no gap below it); a delta round is next.
 
 NOTE: End of Bonds.
