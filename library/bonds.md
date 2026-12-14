@@ -80,7 +80,7 @@ Each field is, on a need and on an offer, of the kind the table gives it for tha
 | stream | | journal | |
 | order | | | journal |
 
-Term closed list: a need's calls, arms and actions, and an outcome need's calls, each of which states the whole of what it reaches where the need names it: the app makes for a need other than an outcome need, and the host for a seal need (seal 2), no call its calls leave out and gates no action its actions leave out, the needing atom, where the need names arms (a guard, a journal, a permission and a seal need name them, Bond 18; the other needs name none), reads an answer its arms leave out, a refusal included, a constituent failure excepted (Term constituent failure), as no answer (Term no answer), and an outcome need leaves no case of a call its calls do not name. A need that names no calls does not exempt the app from a call the rules oblige for it (Key 3, Key 22, Follow-up 1).
+Term closed list: a need's calls, arms and actions, and an outcome need's calls, each of which states the whole of what it reaches where the need names it: the app makes for a need other than an outcome need or a seal need, and the host for a seal need (seal 2), no call its calls leave out and gates no action its actions leave out, the needing atom, where the need names arms (a guard, a journal, a permission and a seal need name them, Bond 18; the other needs name none), reads an answer its arms leave out, a refusal included, a constituent failure excepted (Term constituent failure), as no answer (Term no answer), and an outcome need leaves no case of a call its calls do not name. A need that names no calls does not exempt the app from a call the rules oblige for it (Key 3, Key 22, Follow-up 1).
 
 Term constituent failure: a failure the Execution Contract answers, such as state-unavailable or storage-failure, which is none of a bond kind's answers: the app action that makes the call lands it as the Execution Contract says (Read 1, Constituent failure 1 to Constituent failure 3).
 
@@ -94,7 +94,7 @@ Term meeting offer: of a need, the one offer that serves the need (Bond 7, Bond 
 
 Term unmet need: of an app, a need of one of the app's atoms that meets no offer of the app's atoms, a follow-up need (Follow-up 6) and an outcome need (Outcome 3) excepted. A contract need is no bond need: the app meets it at the edge ([Contracts](./contracts.md), Contract 5).
 
-Term call pause bound: of a need, the longest time, measured by the instance that issues the call, from the issue of one call of the need's bond kind, an on end call and a follow-up call included, to the call's answer, a take's wait while the key is held not counted: one setting of the needing atom, of the app for an app page need, default 1 second, which the deployment overrides at the seam and an instance reads at its start (Execution Contract Logic confinement 17). A needing atom that names the bound its own way, such as pause bound, uses that value and that default in this one's place, and no needing atom owes a declaration of the bound.
+Term call pause bound: of a need, the longest time, measured by the instance that issues the call (the host, for a seal call, from its issue at the needing atom's seam), from the issue of one call of the need's bond kind, an on end call and a follow-up call included, to the call's answer, a take's wait while the key is held not counted: one setting of the needing atom, of the app for an app page need, default 1 second, which the deployment overrides at the seam and an instance reads at its start (Execution Contract Logic confinement 17). A needing atom that names the bound its own way, such as pause bound, uses that value and that default in this one's place, and no needing atom owes a declaration of the bound.
 
 Term call bound: of a call of a need's bond kind, the need's call pause bound; for a take, that bound plus the longest wait the offering atom's rules give a take (guard 5).
 
@@ -362,11 +362,13 @@ The view state is the render's own (the section titled `UI projection contract` 
 
 Why a kind: an atom that has another atom cut a proof over a record set it chose, and then reads how far that atom's proofs reach, cannot say so with the kinds before it (their rows, under *What it is*; Scott, 2026-12-14 12:21 PM Central, "yes and 'a'", to the Sealer draft's open line). A follow-up cannot carry it: a scheduled leg owes no follow-up call (Bond 15) and a guard is not held across an owed call. A contract is an outside system's. A journal appends and reads and proves nothing, and an outcome shows. So seal is written, offered by an atom that cuts proofs (Tamper Evidence) and needed by an atom that decides which records a proof covers and when (the Sealer draft).
 
-Term seal: the two calls a needing atom has the offering atom answer, the cut call and the reaches call, each a seal call, over records the offering atom proves unchanged and the needing atom names. The bond kind has two calls and no more.
+Term seal: the two calls a needing atom has the offering atom answer, the cut call and the reaches call, over records the offering atom proves unchanged and the needing atom names. The bond kind has two calls and no more.
+
+Term seal call: the cut call or the reaches call.
 
 Term cut call: the seal call that has the offering atom cut one proof over one record set the needing atom names, with the mechanism credential the needing atom gives, and answers the evidence id of the proof or a refusal.
 
-Term reaches call: the seal call that answers how far the offering atom's proofs reach, as a place in the reach word of the offer, or none (seal 3).
+Term reaches call: the seal call that answers how far the offering atom's proofs reach, as a place in the reach word of the offer (Term place), or none (seal 3); a proof covers a place where the proof's record set holds the record at that place, and no other place.
 
 Term seal need fields: calls, the seal calls the host makes for it at the needing atom's seam (seal 2, Term closed list); arms, the seal's answers it reads (Term closed list), a constituent failure none of them (Term constituent failure); reach, the word the needing atom reads the reach in.
 
@@ -374,12 +376,12 @@ Term seal offer fields: calls, the seal calls offered; arms, every answer each o
 
 ```
 seal 1: A seal need MAY meet a seal offer ONLY IF the need's reach and the offer's reach name one word.
-seal 2: The host MUST make EVERY seal call at the needing atom's seam, in a call of an action of the needing atom whose rules name the seal call (Execution Contract Logic confinement 8).
+seal 2: The host MUST make EVERY seal call at the needing atom's seam, in a call of an action of the needing atom whose rules name the seal call (Execution Contract Logic confinement 8), each as a call of the offering atom in a transaction apart from the needing atom's call (Execution Contract Database 1), so a proof the cut call answered an evidence id for stands whether the needing atom's call commits or refuses.
 seal 3: An offer's reaches call MUST answer the highest place, in the offer's reach word, at or below which EVERY place the offering atom keeps is covered by a proof the offer's cut call answered an evidence id for, AND MUST answer none where no place is so covered.
 seal 4: IF a seal call answers no answer (Term no answer) AND no rule of the needing atom names an answer for the seal call THEN the call of the needing atom in which the host makes the seal call MUST answer state-unavailable (Execution Contract Read 3).
 ```
 
-A needing atom keeps nothing of the proofs: the reach is read at each use and the proofs are the offering atom's (seal 3). `sealed` in a journal need's tamper field (journal 11) names that a change to a kept record shows once a proof covers it; the reach says how far the covering goes; both mean covered by a proof of the offering atom.
+A needing atom keeps nothing of the proofs: the reach is read at each use and the proofs are the offering atom's (seal 3). `sealed` in a journal need's tamper field (journal 11) names that a change to a kept record shows once a proof of the seal offer that serves the needing atom covers it; the reach says how far the covering goes; both mean covered by such a proof, and the seal offering atom need not be the journal offering atom.
 
 ## Direction
 
@@ -404,6 +406,6 @@ Direction 6: IF a need of a layered bond kind is served by an offer of an atom w
 
 ## Status
 
-`doing` — reopened 2026-12-14 by the unit `bonds: the three churning ideas stated once` (204c87ac), which restated three ideas once and wrote the seal kind. The units and rounds that made the page are in [the history](bonds.hist.md). The last round before it: Final Critique 25 (2026-12-14), a full round of three readers in slot b, frozen at 8d0c8059: foundational count 3, all cured in the round (seal 1 joins Term meets; the host makes every seal call at the needing atom's seam, with seal 4 for its no answer; seal 3 answers a reach with no gap below it); a delta round is next.
+`doing` — reopened 2026-12-14 by the unit `bonds: the three churning ideas stated once` (204c87ac), which restated three ideas once and wrote the seal kind. The units and rounds that made the page are in [the history](bonds.hist.md). The last round before it: Final Critique 26 (2026-12-14), a delta round in slot b, frozen at a5f163ea, one pass counted (EOS; the GRID and Linus passes closed at their budget with no report): foundational count 2, both cured in the round (a proof the cut call answered an evidence id for stands whether the needing atom's call commits or refuses; `sealed` names a proof of the seal offer that serves the needing atom, which need not be the journal offering atom); a delta round is next.
 
 NOTE: End of Bonds.
