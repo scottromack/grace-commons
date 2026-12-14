@@ -22,6 +22,9 @@ const signIn = async (s: Store, who: string): Promise<string> => {
 };
 const ok = (o: any) => { assert.equal(o.tag, "right", JSON.stringify(o)); return o.value.answer; };
 const refused = (o: any) => { assert.equal(o.tag, "left", JSON.stringify(o)); return o.value.tag; };
+/** read list's tasks: its answer carries them beside the persons on the list, its author and, to the author, the
+ *  pending invitations (App check 13, 55 to 63). */
+const tasksOf = (o: any) => ok(o).tasks;
 
 test("make list, then read my lists answers it with its name and author, a new list at the bottom (App check 6, 11, 52)", async () => {
   const s = await store(); const a = await signIn(s, "ana");
@@ -38,7 +41,7 @@ test("add task places each new task at the bottom; read list answers them in ord
   const l = ok(await act(s, deps(), "make list", a, { name: "home" }));
   const t1 = ok(await act(s, deps(), "add task", a, { "list id": l, description: "milk" }));
   const t2 = ok(await act(s, deps(), "add task", a, { "list id": l, description: "eggs" }));
-  const read = ok(await act(s, deps(), "read list", a, { "list id": l }));
+  const read = tasksOf(await act(s, deps(), "read list", a, { "list id": l }));
   assert.deepEqual(read.map((t: any) => [t.taskId, t.place]), [[t1, 1], [t2, 2]]);
 });
 
@@ -90,13 +93,13 @@ test("Job 1, keep work in priority order: the author reads the list in the autho
   const t3 = ok(await act(s, deps(), "add task", a, { "list id": l, description: "bread" }));
   ok(await act(s, deps(), "move task", a, { "list id": l, "task id": t3, place: 1 }));
   ok(await act(s, deps(), "move task", a, { "list id": l, "task id": t1, place: 3 }));
-  const read = ok(await act(s, deps(), "read list", a, { "list id": l }));
+  const read = tasksOf(await act(s, deps(), "read list", a, { "list id": l }));
   assert.deepEqual(read.map((t: any) => [t.taskId, t.place]), [[t3, 1], [t2, 2], [t1, 3]]);
   // a task the author removes and restores comes back in its place (Jobs 1's check)
   ok(await act(s, deps(), "delete task", a, { "list id": l, "task id": t2 }));
-  assert.ok(!ok(await act(s, deps(), "read list", a, { "list id": l })).some((t: any) => t.taskId === t2));
+  assert.ok(!tasksOf(await act(s, deps(), "read list", a, { "list id": l })).some((t: any) => t.taskId === t2));
   ok(await act(s, deps(), "restore task", a, { "list id": l, "task id": t2 }));
-  assert.deepEqual(ok(await act(s, deps(), "read list", a, { "list id": l })).map((t: any) => [t.taskId, t.place]),
+  assert.deepEqual(tasksOf(await act(s, deps(), "read list", a, { "list id": l })).map((t: any) => [t.taskId, t.place]),
                    [[t3, 1], [t2, 2], [t1, 3]]);
   // unless it is a done task past its week (App check 13): restored, and not shown
   ok(await act(s, deps(), "complete", a, { "list id": l, "task id": t2 }));
@@ -104,7 +107,7 @@ test("Job 1, keep work in priority order: the author reads the list in the autho
   clock += 7 * DAY + 1000;
   const a2 = await signIn(s, "ana");
   ok(await act(s, deps(), "restore task", a2, { "list id": l, "task id": t2 }));
-  assert.ok(!ok(await act(s, deps(), "read list", a2, { "list id": l })).some((t: any) => t.taskId === t2));
+  assert.ok(!tasksOf(await act(s, deps(), "read list", a2, { "list id": l })).some((t: any) => t.taskId === t2));
 });
 
 test("Job 3, know what is done and by whom: completer shown, crossed out a week, reopen, a second check-off refused", async () => {
@@ -114,7 +117,7 @@ test("Job 3, know what is done and by whom: completer shown, crossed out a week,
   const t = ok(await act(s, deps(), "add task", a, { "list id": l, description: "milk" }));
   ok(await act(s, deps(), "add task", a, { "list id": l, description: "eggs" }));
   ok(await act(s, deps(), "complete", a, { "list id": l, "task id": t }));
-  const done = ok(await act(s, deps(), "read list", a, { "list id": l })).find((x: any) => x.taskId === t);
+  const done = tasksOf(await act(s, deps(), "read list", a, { "list id": l })).find((x: any) => x.taskId === t);
   assert.equal(done.state.tag, "done");
   assert.deepEqual([done.completedBy.value, done.completedByShownName], ["ana", "Ana"]);
   // a second check-off inside the week: Task refuses it for complete; move answers not-known (App check 5)
@@ -122,7 +125,7 @@ test("Job 3, know what is done and by whom: completer shown, crossed out a week,
   assert.equal(refused(await act(s, deps(), "move task", a, { "list id": l, "task id": t, place: 2 })), "notKnown");
   // reopen task unchecks it
   ok(await act(s, deps(), "reopen task", a, { "list id": l, "task id": t }));
-  assert.notEqual(ok(await act(s, deps(), "read list", a, { "list id": l })).find((x: any) => x.taskId === t).state.tag, "done");
+  assert.notEqual(tasksOf(await act(s, deps(), "read list", a, { "list id": l })).find((x: any) => x.taskId === t).state.tag, "done");
   // crossed out a week, then gone: past the week a check-off and a move answer not-known (App check 7)
   ok(await act(s, deps(), "complete", a, { "list id": l, "task id": t }));
   // not while its words are taken: a pending task of the list with the same words refuses the reopen (Task
@@ -132,9 +135,9 @@ test("Job 3, know what is done and by whom: completer shown, crossed out a week,
   ok(await act(s, deps(), "delete task", a, { "list id": l, "task id": t2 }));
   clock += 7 * DAY;
   const a2 = await signIn(s, "ana");
-  assert.ok(ok(await act(s, deps(), "read list", a2, { "list id": l })).some((x: any) => x.taskId === t));
+  assert.ok(tasksOf(await act(s, deps(), "read list", a2, { "list id": l })).some((x: any) => x.taskId === t));
   clock += 1000;
-  assert.ok(!ok(await act(s, deps(), "read list", a2, { "list id": l })).some((x: any) => x.taskId === t));
+  assert.ok(!tasksOf(await act(s, deps(), "read list", a2, { "list id": l })).some((x: any) => x.taskId === t));
   assert.equal(refused(await act(s, deps(), "complete", a2, { "list id": l, "task id": t })), "notKnown");
   assert.equal(refused(await act(s, deps(), "move task", a2, { "list id": l, "task id": t, place: 1 })), "notKnown");
   // and reopen task answers not-known past its week (Jobs 3's check)
@@ -151,7 +154,7 @@ test("Job 4, keep it the author's list: a non-author's rename, delete list, add,
     ["move task", { "list id": l, "task id": t, place: 1 }], ["delete task", { "list id": l, "task id": t }],
   ];
   for (const [action, input] of tries) assert.equal(refused(await act(s, deps(), action, b, input)), "denied", action);
-  const read = ok(await act(s, deps(), "read list", a, { "list id": l }));
+  const read = tasksOf(await act(s, deps(), "read list", a, { "list id": l }));
   assert.deepEqual(read.map((x: any) => [x.taskId, x.description]), [[t, "milk"]]);
 });
 
@@ -191,7 +194,7 @@ test("a task carries a note: add task gives it, edit task replaces it, a blank n
   const t = ok(await act(s, deps(), "add task", a, { "list id": l, description: "milk", note: "  the oat kind " }));
   const plain = ok(await act(s, deps(), "add task", a, { "list id": l, description: "eggs" }));
   const note = async (id: string) =>
-    ok(await act(s, deps(), "read list", a, { "list id": l })).find((x: any) => x.taskId === id).note;
+    tasksOf(await act(s, deps(), "read list", a, { "list id": l })).find((x: any) => x.taskId === id).note;
   assert.deepEqual(await note(t), { tag: "given", value: "the oat kind" });
   assert.deepEqual(await note(plain), { tag: "none" });
   // the same words, a new note: the note alone changes
@@ -210,7 +213,7 @@ test("make list grants the author both scopes, as two calls (its row); read list
   const scopes = (await s.readSet(snap, ATOMS.Permissions.table, [])).map((g: any) => g.record.actionScope).sort();
   assert.deepEqual(scopes, [`${l}:author`, `${l}:member`]);
   ok(await act(s, deps(), "add task", a, { "list id": l, description: "milk" }));
-  const [t] = ok(await act(s, deps(), "read list", a, { "list id": l }));
+  const [t] = tasksOf(await act(s, deps(), "read list", a, { "list id": l }));
   assert.equal("completedByShownName" in t, false);
 });
 
@@ -404,8 +407,9 @@ test("a password's verifier is salted scrypt, a link's SHA-256 (App permission 1
   assert.match(derive("t\nann@example.com"), /^[0-9a-f]{64}$/);
 });
 
-// Shared Todo's sharing module (library/apps/shared-todo/index.md at fe060d81; unit `build: sharing reaches staging`):
-// invite, accept, accept and sign up, decline, claim, recall, reassign, the first check-off, and the records written
+// Shared Todo's sharing module (library/apps/shared-todo/index.md at b302aa49; units `build: sharing reaches staging`
+// and `build: the live app takes sharing`): invite, cancel invitation, accept, accept and sign up, decline, claim,
+// unclaim, reassign, the first check-off, who is on a list and who is invited, and the records written
 // before this build. Each person signs up through the app's own rows (request sign up, finish sign up) with a mailed
 // link the test's transport keeps, as a person does; no person or password is made up inside the app.
 const signUp = async (s: Store, email: string, name: string): Promise<{ session: string; actor: string }> => {
@@ -440,8 +444,8 @@ test("Job 7, share a list: A invites B by email; B accepts and signs up from the
   const B = joined.value.sessionTokenDigest;
   const theirs = ok(await act(s, deps(), "read my lists", B, {}));
   assert.deepEqual(theirs.map((x: any) => [x.listId, x.name, x.authorShownName]), [[l, "Groceries", "Ann"]]);
-  assert.deepEqual(ok(await act(s, deps(), "read list", B, { "list id": l })).map((x: any) => x.taskId), [t]);
-  assert.deepEqual(ok(await act(s, deps(), "read list", A.session, { "list id": l })).map((x: any) => x.taskId), [t]);
+  assert.deepEqual(tasksOf(await act(s, deps(), "read list", B, { "list id": l })).map((x: any) => x.taskId), [t]);
+  assert.deepEqual(tasksOf(await act(s, deps(), "read list", A.session, { "list id": l })).map((x: any) => x.taskId), [t]);
   // the link is one-use: a second accept and sign up on it answers failed-verification and writes nothing (App answer 7)
   assert.equal(refused(await act(s, deps(), "accept and sign up", null,
     { "actor id": mail.actorId, "invitation token": mail.token, email: "bea@example.com", password: "Bea pass phrase long" })),
@@ -475,32 +479,95 @@ test("Job 7, a person who holds an account accepts with a session; a decline lea
   assert.equal(refused(await act(s, deps(), "invite", A.session, { "list id": "no-such-list", email: "dee@example.com" })), "denied");
 });
 
-test("Job 2, know who is on what: B claims; B's recall is refused; A recalls; B claims again and A reassigns (App check 2, 22, 23)", async () => {
+test("Job 2, know who is on what: B claims; C's unclaim of it is refused; B unclaims; A unclaims; A reassigns (App check 2, 22, 23, 53, 54)", async () => {
   const s = await store(); const A = await signUp(s, "ann@example.com", "Ann");
   const B = await signUp(s, "bea@example.com", "Bea"); const C = await signUp(s, "cy@example.com", "Cy");
   const l = ok(await act(s, deps(), "make list", A.session, { name: "Groceries" }));
   const t = ok(await act(s, deps(), "add task", A.session, { "list id": l, description: "milk" }));
   ok(await act(s, deps(), "accept", B.session, { "invitation token": (await invite(s, A.session, l, "bea@example.com")).mail.token }));
+  const D = await signUp(s, "dee@example.com", "Dee");
+  ok(await act(s, deps(), "accept", D.session, { "invitation token": (await invite(s, A.session, l, "dee@example.com")).mail.token }));
   const first = ok(await act(s, deps(), "claim", B.session, { "list id": l, "task id": t }));   // the assignment id
-  let row = ok(await act(s, deps(), "read list", A.session, { "list id": l }))[0];
+  let row = tasksOf(await act(s, deps(), "read list", A.session, { "list id": l }))[0];
   assert.deepEqual([row.assignment.assignmentId, row.assignment.assigneeRef, row.assignment.assigneeShownName], [first, B.actor, "Bea"]);
-  // a second claim is Assignment's already-assigned; recall is the author's alone (App permission 1)
+  // a second claim is Assignment's already-assigned; a member's unclaim of another person's claim is refused (App
+  // check 54), and a non-member's is the gate's (App permission 2)
   assert.equal(refused(await act(s, deps(), "claim", A.session, { "list id": l, "task id": t })), "alreadyAssigned");
-  assert.equal(refused(await act(s, deps(), "recall", B.session, { "list id": l, "task id": t })), "denied");
-  // reassign of a task no one holds answers not-known (App check 23); recall of one answers ok
-  ok(await act(s, deps(), "recall", A.session, { "list id": l, "task id": t }));
-  assert.equal(ok(await act(s, deps(), "read list", A.session, { "list id": l }))[0].assignment, null);
+  assert.equal(refused(await act(s, deps(), "unclaim", D.session, { "list id": l, "task id": t })), "denied");
+  assert.equal(refused(await act(s, deps(), "unclaim", C.session, { "list id": l, "task id": t })), "denied");
+  // the person on a task unclaims their own claim (App check 53): claim's undo
+  ok(await act(s, deps(), "unclaim", B.session, { "list id": l, "task id": t }));
+  assert.equal(tasksOf(await act(s, deps(), "read list", A.session, { "list id": l }))[0].assignment, null);
+  ok(await act(s, deps(), "claim", B.session, { "list id": l, "task id": t }));
+  // the author unclaims any claim; reassign of a task no one holds answers not-known (App check 23)
+  ok(await act(s, deps(), "unclaim", A.session, { "list id": l, "task id": t }));
   assert.equal(refused(await act(s, deps(), "reassign", A.session, { "list id": l, "task id": t, "new assignee": B.actor })), "notKnown");
-  ok(await act(s, deps(), "recall", A.session, { "list id": l, "task id": t }));               // nothing to take back: ok
+  ok(await act(s, deps(), "unclaim", D.session, { "list id": l, "task id": t }));              // nothing to take back: ok
   ok(await act(s, deps(), "claim", B.session, { "list id": l, "task id": t }));
   // a reassign to someone the list is not shared with is refused denied (App check 22, Job 2)
   assert.equal(refused(await act(s, deps(), "reassign", A.session, { "list id": l, "task id": t, "new assignee": C.actor })), "denied");
   const second = ok(await act(s, deps(), "reassign", A.session, { "list id": l, "task id": t, "new assignee": A.actor }));
-  row = ok(await act(s, deps(), "read list", B.session, { "list id": l }))[0];
+  row = tasksOf(await act(s, deps(), "read list", B.session, { "list id": l }))[0];
   assert.deepEqual([row.assignment.assignmentId, row.assignment.assigneeShownName], [second, "Ann"]);
   // the history keeps every claim, the active one among them, earliest first (App check 24)
-  assert.deepEqual(row.history.map((h: any) => h.assigneeShownName), ["Bea", "Bea", "Ann"]);
-  assert.deepEqual(row.history.map((h: any) => h.status.tag), ["recalled", "transferred", "active"]);
+  assert.deepEqual(row.history.map((h: any) => h.assigneeShownName), ["Bea", "Bea", "Bea", "Ann"]);
+  assert.deepEqual(row.history.map((h: any) => h.status.tag), ["recalled", "recalled", "transferred", "active"]);
+});
+
+test("Job 2 and 7: read list answers the persons on the list and, to the author alone, the pending invitations (App check 55 to 63, 66)", async () => {
+  const s = await store(); const A = await signUp(s, "ann@example.com", "Ann"); const B = await signUp(s, "bea@example.com", "Bea");
+  const l = ok(await act(s, deps(), "make list", A.session, { name: "Groceries" }));
+  // a list no one but its author is on, with no pending invitation: the author alone, and no invitation
+  let read = ok(await act(s, deps(), "read list", A.session, { "list id": l }));
+  assert.deepEqual([read.persons, read.author, read.authorShownName, read.invitations],
+                   [[{ actorId: A.actor, shownName: "Ann" }], A.actor, "Ann", []]);
+  const toB = await invite(s, A.session, l, "bea@example.com");
+  clock += 1000;
+  const toC = await invite(s, A.session, l, " Cy@Example.com");
+  read = ok(await act(s, deps(), "read list", A.session, { "list id": l }));
+  // before the accept, the author alone reads each invitation as pending, by its invited email (App check 60, 63, 66)
+  assert.deepEqual(read.invitations.map((x: any) => x.invitedEmail), ["bea@example.com", "cy@example.com"]);
+  assert.ok(read.invitations.every((x: any) => typeof x.invitationId === "string" && x.invitationId.length > 0));
+  ok(await act(s, deps(), "accept", B.session, { "invitation token": toB.mail.token }));
+  // after it, both read B on the list by name, in the order of their grants, and no longer the invitation (App check 59, 62)
+  for (const who of [A.session, B.session]) {
+    const r = ok(await act(s, deps(), "read list", who, { "list id": l }));
+    assert.deepEqual(r.persons.map((p: any) => [p.actorId, p.shownName]), [[A.actor, "Ann"], [B.actor, "Bea"]]);
+    assert.equal(r.author, A.actor);
+  }
+  assert.deepEqual(ok(await act(s, deps(), "read list", A.session, { "list id": l })).invitations.map((x: any) => x.invitedEmail), ["cy@example.com"]);
+  // a member reads no invitation (App check 61)
+  assert.equal(ok(await act(s, deps(), "read list", B.session, { "list id": l })).invitations, undefined);
+  // an invitation of an email a person on the list holds is read by no one (Term pending invitation)
+  await invite(s, A.session, l, "bea@example.com");
+  assert.deepEqual(ok(await act(s, deps(), "read list", A.session, { "list id": l })).invitations.map((x: any) => x.invitedEmail), ["cy@example.com"]);
+  assert.ok(toC.mail.minted);
+});
+
+test("Job 7: the author cancels a pending invitation; no one reads it after, and its link answers as an answered one (App check 64, 65)", async () => {
+  const s = await store(); const A = await signUp(s, "ann@example.com", "Ann"); const B = await signUp(s, "bea@example.com", "Bea");
+  const l = ok(await act(s, deps(), "make list", A.session, { name: "Groceries" }));
+  const other = ok(await act(s, deps(), "make list", A.session, { name: "Other" }));
+  const toD = await invite(s, A.session, l, "dee@example.com");
+  const toB = await invite(s, A.session, l, "bea@example.com");
+  const [inv] = ok(await act(s, deps(), "read list", A.session, { "list id": l })).invitations;
+  // a non-author's cancel is the gate's (App permission 1); the invitation id under another list is not-known (App check 65)
+  ok(await act(s, deps(), "accept", B.session, { "invitation token": toB.mail.token }));
+  assert.equal(refused(await act(s, deps(), "cancel invitation", B.session, { "list id": l, "invitation id": inv.invitationId })), "denied");
+  assert.equal(refused(await act(s, deps(), "cancel invitation", A.session, { "list id": other, "invitation id": inv.invitationId })), "notKnown");
+  assert.equal(refused(await act(s, deps(), "cancel invitation", A.session, { "list id": l, "invitation id": "no-such-invitation" })), "notKnown");
+  assert.deepEqual(ok(await act(s, deps(), "cancel invitation", A.session, { "list id": l, "invitation id": inv.invitationId })), { tag: "ok" });
+  assert.deepEqual(ok(await act(s, deps(), "read list", A.session, { "list id": l })).invitations, []);
+  // a second cancel is Invitation's already-resolved, passed through (Invitation Operation 16)
+  assert.equal(refused(await act(s, deps(), "cancel invitation", A.session, { "list id": l, "invitation id": inv.invitationId })), "alreadyResolved");
+  // the mailed link answers as an answered invitation's does
+  assert.equal(refused(await act(s, deps(), "accept and sign up", null,
+    { "actor id": toD.mail.actorId, "invitation token": toD.mail.token, email: "dee@example.com", password: "Dee pass phrase long" })),
+    "alreadyResolved");
+  // an accepted invitation cannot be cancelled: Invitation's already-resolved
+  const snap = await s.snapshot();
+  const accepted = (await s.readSet(snap, ATOMS.Invitation.table, [])).map((r: any) => r.record).find((r: any) => r.status.tag === "accepted");
+  assert.equal(refused(await act(s, deps(), "cancel invitation", A.session, { "list id": l, "invitation id": accepted.invitationId })), "alreadyResolved");
 });
 
 test("Job 3, the first check-off wins and its completer shows; the second is refused", async () => {
@@ -511,12 +578,12 @@ test("Job 3, the first check-off wins and its completer shows; the second is ref
   ok(await act(s, deps(), "complete", B.session, { "list id": l, "task id": t }));
   assert.equal(refused(await act(s, deps(), "complete", A.session, { "list id": l, "task id": t })), "notPending");
   for (const who of [A.session, B.session]) {
-    const row = ok(await act(s, deps(), "read list", who, { "list id": l }))[0];
+    const row = tasksOf(await act(s, deps(), "read list", who, { "list id": l }))[0];
     assert.deepEqual([row.state.tag, row.completedBy.value, row.completedByShownName], ["done", B.actor, "Bea"]);
   }
   // a pending task carries no completer's shown name (App check 26)
   const u = ok(await act(s, deps(), "add task", A.session, { "list id": l, description: "eggs" }));
-  assert.equal(ok(await act(s, deps(), "read list", A.session, { "list id": l })).find((x: any) => x.taskId === u).completedByShownName, undefined);
+  assert.equal(tasksOf(await act(s, deps(), "read list", A.session, { "list id": l })).find((x: any) => x.taskId === u).completedByShownName, undefined);
   // claim of a done task answers not-known (App check 5)
   assert.equal(refused(await act(s, deps(), "claim", B.session, { "list id": l, "task id": t })), "notKnown");
 });
@@ -560,7 +627,7 @@ test("the person and lists written before this build still read: no list Orderin
   const now = ok(await act(s, deps(), "make list", A.session, { name: "After" }));
   // the list made before stands after the lists in the caller's order, until an action touches it
   assert.deepEqual(ok(await act(s, deps(), "read my lists", A.session, {})).map((x: any) => x.name), ["After", "Before"]);
-  assert.deepEqual(ok(await act(s, deps(), "read list", A.session, { "list id": before })).map((x: any) => [x.taskId, x.place]), [[oldTask, 1]]);
+  assert.deepEqual(tasksOf(await act(s, deps(), "read list", A.session, { "list id": before })).map((x: any) => [x.taskId, x.place]), [[oldTask, 1]]);
   ok(await act(s, deps(), "rename list", A.session, { "list id": before, name: "Before" }));   // a list touch places it
   assert.deepEqual(ok(await act(s, deps(), "read my lists", A.session, {})).map((x: any) => x.listId), [now, before]);
 });

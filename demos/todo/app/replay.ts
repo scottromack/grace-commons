@@ -7,7 +7,11 @@
 // holds (an expiry, the end of a done task's week), and what is due is dispatched: the app keeps no scheduled job, so a
 // due instant is read at the next call, which is what the jump exercises.
 //
-//   tsx app/replay.ts <previous build's demos/todo> [--seconds 60] [--seed 1] [--out REPLAY.md]
+//   tsx app/replay.ts <previous build's demos/todo> [--seconds 60] [--seed 1] [--out REPLAY.md] [--label <its name>]
+//
+// The explorer plays the previous build's actions, its sharing module's among them (invite, accept, decline, accept and
+// sign up, claim, recall, reassign), mostly where the caller may act (the lists they made or joined), with failures
+// among them; a step of an action this build renamed (recall, now unclaim) is replayed under its new name.
 //
 // The final states are compared table by table (each record as it stands, and each journal), ids mapped by the answers
 // that named them in both runs (a list id make list answered, a session sign in issued, an actor id a mail carried), and
@@ -42,12 +46,16 @@ function seedSeam(seed: number) {
 }
 function unseedSeam() { crypto.randomBytes = realBytes; crypto.randomUUID = realUUID; syncBuiltinESMExports(); }
 
-type Build = { act: any; TABLES: any[]; MemoryStore: any };
+type Build = { act: any; TABLES: any[]; MemoryStore: any; actions: Set<string> };
 async function load(dir: string): Promise<Build> {
   const app = await import(pathToFileURL(join(dir, "app/app.ts")).href);
   const mem = await import(pathToFileURL(join(dir, "store/memory.ts")).href);
-  return { act: app.act, TABLES: app.TABLES, MemoryStore: mem.MemoryStore };
+  const flow = await import(pathToFileURL(join(dir, "app/gen/shared_todo_flow.ts")).href).catch(() => ({ flows: {} }));
+  return { act: app.act, TABLES: app.TABLES, MemoryStore: mem.MemoryStore, actions: new Set(Object.keys(flow.flows ?? {})) };
 }
+/** An action the previous build had under a name this build changed (Shared Todo's recall is unclaim, by Scott's
+ *  "claim/unclaim", 2026-12-09 9:53 PM Central): a play's step of it is replayed under this build's name. */
+const RENAMED: Record<string, string> = { recall: "unclaim" };
 
 // ---- a play: symbolic steps, each naming people, lists, tasks and links by their place in the play
 
@@ -79,8 +87,13 @@ class Run {
     const input: Record<string, unknown> = { ...s.input };
     for (const [k, r] of Object.entries(s.refs)) {
       if (typeof r === "object" && r.person !== undefined) {   // a mail's link of that person: its parts
-        const m = [...this.mails].reverse().find((x) => x.person === r.person && (!k.startsWith("link") || true));
-        if (k === "link") { input["actor id"] = m?.mail.actorId ?? ""; input["link token"] = m?.mail.token ?? ""; }
+        const last = (kind?: string) => [...this.mails].reverse().find((x) => x.person === r.person && (!kind || x.mail.kind === kind));
+        if (k === "link") { const m = last(); input["actor id"] = m?.mail.actorId ?? ""; input["link token"] = m?.mail.token ?? ""; }
+        // an invitation's link of that person: its token (accept, decline), and its actor id too (accept and sign up)
+        if (k === "invite") input["invitation token"] = last("list invitation")?.mail.token ?? "no-such-token-at-all-xx";
+        if (k === "join") { const m = last("list invitation"); input["actor id"] = m?.mail.actorId ?? ""; input["invitation token"] = m?.mail.token ?? ""; }
+        // the person's actor id, from any link mailed to them (reassign's new assignee)
+        if (k === "new assignee") input[k] = last()?.mail.actorId ?? "no-such-actor";
         continue;
       }
       input[k] = this.value(r);
@@ -88,14 +101,24 @@ class Run {
     const session = s.who === null ? null : s.who === "stale" ? (this.stale[0] ?? "no-such-session") : (this.sessions[s.who] ?? "no-such-session");
     const person = (s.input as any).__person;
     delete input.__person;
-    const out = await this.b.act(this.store, this.deps(), s.action, session, input, (mail: any) => this.mails.push({ person, mail }));
+    const action = this.b.actions.size && !this.b.actions.has(s.action) && RENAMED[s.action] ? RENAMED[s.action] : s.action;
+    const out = await this.b.act(this.store, this.deps(), action, session, input, (mail: any) => this.mails.push({ person, mail }));
     this.answers.push(out);
+    // a session Validate answers invalid for (expired past its duration after a clock jump, or ended): both runs count
+    // the person signed out, and the explorer signs them in again before acting as them
+    if (out.tag === "left" && out.value?.tag === "invalid" && typeof s.who === "number" && this.sessions[s.who]) {
+      this.stale.push(this.sessions[s.who]!); this.sessions[s.who] = null;
+    }
     const ans = out.tag === "right" ? out.value.answer : undefined;
     if (out.tag === "right") {
       if (s.action === "make list") this.lists.push(ans);
       if (s.action === "add task") this.tasks.push(ans);
-      if (["sign in", "finish sign up"].includes(s.action) && ans?.tag === "issued") this.sessions[person] = ans.value.sessionTokenDigest;
+      if (["sign in", "finish sign up", "accept and sign up"].includes(s.action) && ans?.tag === "issued") this.sessions[person] = ans.value.sessionTokenDigest;
       if (s.action === "sign out" && typeof s.who === "number") { this.stale.push(this.sessions[s.who]!); this.sessions[s.who] = null; }
+      // a reset ends every session of the person (Term ending a person's sessions): both runs count them signed out
+      if (s.action === "finish reset" && typeof person === "number" && this.sessions[person]) {
+        this.stale.push(this.sessions[person]!); this.sessions[person] = null;
+      }
     }
   }
   /** The due instants the store holds after now: an expiry (a session's, a credential's), a done task's week end. */
@@ -124,19 +147,91 @@ async function explore(prev: Build, seed: number, length: number): Promise<{ ste
   const run = new Run(prev, "p"); await run.init();
   const steps: Step[] = [];
   const people: { email: string; password: string }[] = [];
-  const go = async (s: Step) => { steps.push(s); seedSeam(seed * 7919 + steps.length); await run.step(s); };
+  // what each person may reach, as the previous build answered: the lists they made or joined, and each list's tasks,
+  // so most steps act where the caller may (a play's failures are its own steps, not most of them)
+  const reach = new Map<number, Set<number>>(), taskList: number[] = [], invitedTo = new Map<number, number>();
+  const claimedBy = new Map<number, number>();   // task index -> the person whose claim the previous build recorded
+  const go = async (s: Step) => {
+    steps.push(s); seedSeam(seed * 7919 + steps.length);
+    const lists = run.lists.length, tasks = run.tasks.length;
+    await run.step(s);
+    if (s.kind !== "call") return;
+    const ok = run.answers[run.answers.length - 1]?.tag === "right", who = typeof s.who === "number" ? s.who : (s.input as any).__person;
+    const at = (x: Ref | string | undefined) => (typeof x === "object" ? x.list : undefined);
+    if (run.lists.length > lists && typeof who === "number") reach.set(who, (reach.get(who) ?? new Set()).add(lists));
+    if (run.tasks.length > tasks) taskList[tasks] = at(s.refs["list id"])!;
+    if (ok && s.action === "invite") invitedTo.set((s.input as any).__person, at(s.refs["list id"])!);
+    const t = typeof s.refs["task id"] === "object" ? (s.refs["task id"] as Ref).task : undefined;
+    if (ok && s.action === "claim" && t !== undefined && typeof who === "number") claimedBy.set(t, who);
+    if (ok && (s.action === "recall" || s.action === "reassign") && t !== undefined) claimedBy.delete(t);
+    if (ok && (s.action === "accept" || s.action === "accept and sign up") && typeof who === "number" && invitedTo.has(who))
+      reach.set(who, (reach.get(who) ?? new Set()).add(invitedTo.get(who)!));
+  };
+  const listFor = (me: number | null) => {
+    const mine = me === null ? [] : [...(reach.get(me) ?? [])];
+    return mine.length && r() < 0.8 ? { list: pick(mine) } : run.lists.length ? { list: Math.floor(r() * run.lists.length) } : "no-such-list";
+  };
+  const taskFor = (me: number | null) => {
+    const mine = me === null ? [] : [...(reach.get(me) ?? [])];
+    const ts = taskList.map((l, i) => [l, i]).filter(([l]) => mine.includes(l)).map(([, i]) => i);
+    return ts.length && r() < 0.8 ? { task: pick(ts) } : run.tasks.length ? { task: Math.floor(r() * run.tasks.length) } : "no-such-task";
+  };
   // a person signed in, most of the time: a play's failures are its own steps, not every call of a signed-out person
   const someone = () => {
     const live = people.map((_, i) => i).filter((i) => run.sessions[i]);
     if (live.length && r() < 0.85) return live[Math.floor(r() * live.length)];
     return people.length ? Math.floor(r() * people.length) : null;
   };
+  // the invited addresses no person holds yet, each a person of the play once they accept and sign up
+  const minted: number[] = [];
   for (let i = 0; i < length; i++) {
     const k = r();
     const me = someone();
-    const list = run.lists.length ? { list: Math.floor(r() * run.lists.length) } : "no-such-list";
-    const task = run.tasks.length ? { task: Math.floor(r() * run.tasks.length) } : "no-such-task";
+    const list = listFor(me);
+    const task = taskFor(me);
+    // a task's own list, where the task is the caller's to reach (most calls on a task carry its list)
+    const taskList_ = typeof task === "object" && taskList[task.task] !== undefined && r() < 0.9 ? { list: taskList[task.task] } : list;
+    // Shared Todo's sharing (the previous build's sharing module): a share of the steps once two people are in the play
+    if (people.length >= 2 && r() < 0.3) {
+      const j = r(), others = people.map((_, i) => i).filter((i) => i !== me && !minted.includes(i));
+      const other = others.length ? pick(others) : Math.floor(r() * people.length);
+      if (j < 0.22 && me !== null) {                 // invite a person of the play, a new address, or a bad one
+        const fresh = r() < 0.35, bad = !fresh && r() < 0.1;
+        const p = fresh ? people.length : other;
+        if (fresh) { people.push({ email: `n${p}-${seed}@example.com`, password: `pass phrase of ${p} long` }); minted.push(p); }
+        await go({ kind: "call", action: "invite", who: me, input: { email: bad ? "not an email" : people[p].email, __person: p },
+                   refs: { "list id": list } });
+      } else if (j < 0.44) {                         // accept, by the person the link was mailed to (or another)
+        const asked = [...invitedTo.keys()].filter((x) => !minted.includes(x));
+        const to = asked.length && r() < 0.9 ? pick(asked) : other;
+        await go({ kind: "call", action: "accept", who: r() < 0.85 ? to : me, input: {}, refs: { invite: { person: to } } });
+      } else if (j < 0.48) {
+        await go({ kind: "call", action: "decline", who: other, input: {}, refs: { invite: { person: other } } });
+      } else if (j < 0.58 && minted.length) {        // a new address joins from its link
+        const p = pick(minted);
+        await go({ kind: "call", action: "accept and sign up", who: null,
+                   input: { email: people[p].email, password: r() < 0.2 ? "short" : people[p].password, "user name": `N${p}`, __person: p },
+                   refs: { join: { person: p } } });
+      } else if (j < 0.74) {
+        await go({ kind: "call", action: "claim", who: me, input: {}, refs: { "list id": taskList_, "task id": task } });
+      } else if (j < 0.88) {                         // recall (this build's unclaim), by the author or by the claimant
+        const held = [...claimedBy.entries()];
+        if (held.length && r() < 0.5) {
+          const [t, by] = pick(held);
+          await go({ kind: "call", action: "recall", who: r() < 0.6 ? by : me, input: {}, refs: { "list id": { list: taskList[t] }, "task id": { task: t } } });
+        } else await go({ kind: "call", action: "recall", who: me, input: {}, refs: { "list id": taskList_, "task id": task } });
+      } else {
+        await go({ kind: "call", action: "reassign", who: me, input: {}, refs: { "list id": taskList_, "task id": task, "new assignee": { person: other } } });
+      }
+      continue;
+    }
     // a password's derivation is the host's scrypt (about a quarter second each), so a play keeps few of them
+    const live = people.some((_, i) => run.sessions[i]);
+    if (people.length >= 2 && !live && r() < 0.9) {    // no one signed in: someone signs in, as a person comes back
+      const p = Math.floor(r() * people.length);
+      await go({ kind: "call", action: "sign in", who: null, input: { email: people[p].email, password: people[p].password, __person: p }, refs: {} });
+      continue;
+    }
     if (people.length < 2 || (k < 0.02 && people.length < 4)) {   // a person signs up through the mailed link
       const p = people.length, email = `p${p}-${seed}@example.com`, password = `pass phrase of ${p} long`;
       people.push({ email, password });
@@ -164,17 +259,17 @@ async function explore(prev: Build, seed: number, length: number): Promise<{ ste
       await go({ kind: "call", action: "add task", who: me, input: { description: pick(["milk", "eggs", "bread", "tea", " ", "x".repeat(1100)]),
                  ...(r() < 0.3 ? { note: "a note" } : {}) }, refs: { "list id": list } });
     } else if (k < 0.50) {
-      await go({ kind: "call", action: "edit task", who: me, input: { "new description": pick(["milk", "oats", ""]) }, refs: { "list id": list, "task id": task } });
+      await go({ kind: "call", action: "edit task", who: me, input: { "new description": pick(["milk", "oats", ""]) }, refs: { "list id": taskList_, "task id": task } });
     } else if (k < 0.55) {
-      await go({ kind: "call", action: "move task", who: me, input: { place: pick([1, 2, 3, 0, 99]) }, refs: { "list id": list, "task id": task } });
+      await go({ kind: "call", action: "move task", who: me, input: { place: pick([1, 2, 3, 0, 99]) }, refs: { "list id": taskList_, "task id": task } });
     } else if (k < 0.62) {
-      await go({ kind: "call", action: "complete", who: me, input: {}, refs: { "list id": list, "task id": task } });
+      await go({ kind: "call", action: "complete", who: me, input: {}, refs: { "list id": taskList_, "task id": task } });
     } else if (k < 0.66) {
-      await go({ kind: "call", action: "reopen task", who: me, input: {}, refs: { "list id": list, "task id": task } });
+      await go({ kind: "call", action: "reopen task", who: me, input: {}, refs: { "list id": taskList_, "task id": task } });
     } else if (k < 0.70) {
-      await go({ kind: "call", action: "delete task", who: me, input: {}, refs: { "list id": list, "task id": task } });
+      await go({ kind: "call", action: "delete task", who: me, input: {}, refs: { "list id": taskList_, "task id": task } });
     } else if (k < 0.73) {
-      await go({ kind: "call", action: "restore task", who: me, input: {}, refs: { "list id": list, "task id": task } });
+      await go({ kind: "call", action: "restore task", who: me, input: {}, refs: { "list id": taskList_, "task id": task } });
     } else if (k < 0.82) {
       await go({ kind: "call", action: "read list", who: me, input: {}, refs: { "list id": list } });
     } else if (k < 0.88) {
@@ -245,10 +340,37 @@ const INTENDED: { name: string; table: RegExp; why: string; diff?: (prev: string
   { name: "a used link's revoked by reference", table: /^credentials$/,
     why: "finish sign up and finish reset revoke a used link with the principal Verify answers as revoked_by_ref, where Todo's build passed `shared todo` (Shared Todo's rows; Credential Composition note 15)",
     diff: (p, n) => p.replace(/"revoked_by_ref":"[^"]*"/, "") === n.replace(/"revoked_by_ref":"[^"]*"/, "") },
+  { name: "an invitation's record, Invitation rebuilt", table: /^invitations$/,
+    why: "invite passes the invited email as the invitation's invitee reference, never an actor id (Term invited email; Scott, 2026-12-09 9:17 PM Central), and Invitation, rebuilt at 59a16f7c, mints an invitation id for each invitation (Invitation Identity 15) and keys its table by the token digest as `_id`",
+    diff: (p, n) => invNorm(p) === invNorm(n) },
+  { name: "an invitation's journal record, Invitation rebuilt", table: /^journal invitations_journal$/,
+    why: "the journal record of Initiate, Accept, Decline and Revoke carries the record as above: the invited email as invitee, and the invitation id",
+    diff: (p, n) => invNorm(p) === invNorm(n) },
   { name: "a used link's journal record", table: /^journal credentials_journal$/,
     why: "the journal record of the same Revoke carries the same revoked by reference (Credential Operation 48's record of the call)",
     diff: (p, n) => p.replace(/"revokedByRef":\{[^}]*\}|"revokedByRef":"[^"]*"/, "") === n.replace(/"revokedByRef":\{[^}]*\}|"revokedByRef":"[^"]*"/, "") },
 ];
+
+/** An invitation's record (or its journal record) with what the rebuild and Term invited email change taken out: the
+ *  invitee reference, the invitation id, and the key column's name. */
+function invNorm(rec: string) {
+  const o = JSON.parse(rec);
+  const walk = (x: any): any => {
+    if (Array.isArray(x)) return x.map(walk);
+    if (!x || typeof x !== "object") return x;
+    const out: any = {};
+    // the previous build's row kept its key twice, as `token_digest` and as the key's JSON in `_id`; this build's keeps
+    // the digest once, as `_id`
+    const keyed = "token_digest" in x;
+    for (const [k, v] of Object.entries(x)) {
+      if (["invitee_ref", "inviteeRef", "invitation_id", "invitationId"].includes(k)) continue;
+      if (k === "_id" && keyed) continue;
+      out[k === "_id" ? "token_digest" : k] = walk(v);
+    }
+    return out;
+  };
+  return JSON.stringify(walk(o), Object.keys(walk(o)).sort());
+}
 
 function compare(a: Map<string, string[]>, b: Map<string, string[]>) {
   const named: Record<string, number> = {}, real: string[] = [];
@@ -264,6 +386,28 @@ function compare(a: Map<string, string[]>, b: Map<string, string[]>) {
   return { named, real };
 }
 
+/** Whether this build's run recalled, at an unclaim, a claim whose assignee was the caller: the caller's actor id from
+ *  the links mailed to them, and an assignment of the step's task, of that assignee, standing recalled. */
+function heldOwn(n: Run, s: { who: number | null | "stale"; refs: Record<string, any> }) {
+  if (typeof s.who !== "number") return false;
+  const actor = [...n.mails].reverse().find((x) => x.person === s.who)?.mail.actorId;
+  const task = typeof s.refs["task id"] === "object" ? n.tasks[s.refs["task id"].task] : undefined;
+  const rows = [...(n.store.image.tables.get("assignments")?.values() ?? [])].map((vs: any[]) => vs[vs.length - 1]?.row);
+  return !!actor && !!task && rows.some((r: any) => r && r.task_ref === task && r.assignee_ref === actor && JSON.stringify(r.status).includes("recalled"));
+}
+
+/** The first step whose answers differ in the two runs, ids mapped, or none. */
+function firstDiffering(a: Run, b: Run, steps: Step[], map: Map<string, string>): number | undefined {
+  const fix = (v: any): any => typeof v === "string" ? v.replace(ID, (x) => map.get(x) ?? "<id>") : Array.isArray(v) ? v.map(fix)
+    : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fix(x)])) : v;
+  for (let i = 0; i < steps.length; i++) {
+    const s = steps[i];
+    if (s.kind !== "call" || s.action === "read list") continue;   // read list's answer changes shape by intent
+    if (JSON.stringify(fix(a.answers[i])) !== JSON.stringify(fix(b.answers[i]))) return i;
+  }
+  return undefined;
+}
+
 /** Answers that differ, by action and reason: informative, since the check is on the final states. */
 function answersDiffer(a: Run, b: Run, steps: Step[], map: Map<string, string>) {
   const out: Record<string, number> = {};
@@ -275,7 +419,8 @@ function answersDiffer(a: Run, b: Run, steps: Step[], map: Map<string, string>) 
     if (x === y) return;
     let why = "other";
     if (s.action === "read my lists") why = "read my lists answers the caller's order of lists and each author's shown name (App check 11, App check 12)";
-    else if (s.action === "read list") why = "read list carries each task's assignment and history and a done task's completer's shown name (App check 24 to App check 26)";
+    else if (s.action === "read list") why = "read list answers its tasks beside the persons on the list, its author and, to the author, the pending invitations (App check 55 to App check 63, App check 66)";
+    else if (s.action === "recall") why = "recall is unclaim, gated on `member`: the person on a task unclaims their own claim, and anyone but the author is refused another's by App check 54 (App check 53, App check 54)";
     out[`${s.action}: ${why}`] = (out[`${s.action}: ${why}`] ?? 0) + 1;
   });
   return out;
@@ -290,15 +435,24 @@ async function main() {
   const prev = await load(prevDir), next = await load(resolve(import.meta.dirname, ".."));
   const t0 = Date.now(), plays: { seed: number; steps: Step[]; run: Run }[] = [];
   for (let seed = seed0; Date.now() - t0 < seconds * 1000; seed++) plays.push({ seed, ...(await explore(prev, seed, 30 + (seed % 3) * 15)) });
-  const named: Record<string, number> = {}, real: string[] = [], answers: Record<string, number> = {};
+  const named: Record<string, number> = {}, real: string[] = [], answers: Record<string, number> = {}, ownUnclaims: string[] = [];
   let steps = 0, jumps = 0, refusals = 0;
+  const landed: Record<string, number> = {};   // the calls the previous build answered right, by action
   for (const p of plays) {
     const n = await replay(next, p.seed, p.steps);
     steps += p.steps.length; jumps += p.steps.filter((s) => s.kind === "jump").length;
     refusals += p.run.answers.filter((x) => x?.tag === "left").length;
+    p.steps.forEach((s, i) => { if (s.kind === "call" && p.run.answers[i]?.tag === "right") landed[s.action] = (landed[s.action] ?? 0) + 1; });
     const map = idMap(p.run, n);
     const c = compare(state(p.run, map, new Set(map.values())), state(n, undefined, new Set(map.values())));
     for (const [k, v] of Object.entries(c.named)) named[k] = (named[k] ?? 0) + v;
+    // a play whose first differing answer is a member's recall of their own claim, which the previous build refused
+    // (`denied`, App permission 1) and this build's unclaim admits (App check 53): from that step on the two plays
+    // hold different claims by intent, so its final states differ as a whole and the play is named, not failed
+    const first = firstDiffering(p.run, n, p.steps, map);
+    const own = first !== undefined && (p.steps[first] as any).action === "recall" && p.run.answers[first]?.value?.tag === "denied"
+      && n.answers[first]?.tag === "right" && heldOwn(n, p.steps[first] as any);
+    if (c.real.length && own) { ownUnclaims.push(`play ${p.seed}, step ${first + 1}`); continue; }
     real.push(...c.real.map((r) => `play ${p.seed}: ${r}`));
     for (const [k, v] of Object.entries(answersDiffer(p.run, n, p.steps, map))) answers[k] = (answers[k] ?? 0) + v;
   }
@@ -307,10 +461,12 @@ async function main() {
     "# Replay report", "",
     `Generated by demos/todo/app/replay.ts; never edited. The previous build: ${label}. This build: demos/todo.`, "",
     `Plays: ${plays.length} (the order explorer within ${seconds} s, seeds ${seed0} to ${seed0 + plays.length - 1}); steps: ${steps}, of which clock jumps ${jumps} and refused calls ${refusals} on the previous build.`, "",
+    `Calls the previous build answered right, by action: ${Object.entries(landed).sort(([x], [y]) => (x < y ? -1 : 1)).map(([k, v]) => `${k} ${v}`).join(", ")}.`, "",
     `Divergences of the final states: ${real.length}.`, "",
     "## Intended differences, each named", "",
     ...Object.entries(named).map(([k, v]) => `- ${k}: ${v} records over all plays. ${INTENDED.find((i) => i.name === k)!.why}.`),
-    ...(Object.keys(named).length ? [] : ["- none met"]), "",
+    ...(ownUnclaims.length ? [`- a member's unclaim of their own claim: ${ownUnclaims.length} plays (${ownUnclaims.join("; ")}), each matching the previous build's answers up to that step. The previous build's recall was the author's alone and refused it \`denied\`; this build's unclaim admits the person on a task (App check 53; Scott, 2026-12-09 9:54 and 9:58 PM Central), so from that step on the two plays hold different claims, and the play's final states are not compared further.`] : []),
+    ...(Object.keys(named).length || ownUnclaims.length ? [] : ["- none met"]), "",
     "## Answers that differ (the check is on the final states; these are named for review)", "",
     ...Object.entries(answers).map(([k, v]) => `- ${k}: ${v} calls`), ...(Object.keys(answers).length ? [] : ["- none"]), "",
     "## Divergences", "", ...(real.length ? real.slice(0, 50).map((r) => `- ${r}`) : ["- none"]), "",

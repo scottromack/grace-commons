@@ -1,12 +1,12 @@
 # The app's actions (unit `build: the to-do app's actions, a first slice`; Shared Todo's sharing module, unit `build:
-# sharing reaches staging`). gen/shared_todo_flow.ts is generated from the page by tools/grace/lower_app.py, with the
+# sharing reaches staging`; the live build, unit `build: the live app takes sharing`). gen/shared_todo_flow.ts is generated from the page by tools/grace/lower_app.py, with the
 # module's actions named by --actions, and never edited; app.ts runs it, AI-built and counted in ../CORNERS.md.
-# Built from library/apps/shared-todo/index.md at fe060d81.
+# Built from library/apps/shared-todo/index.md at b302aa49.
 
 Spec: Shared Todo app actions (service)
 
 Purpose:
-  Run each action of library/apps/shared-todo/index.md at fe060d81 that the sharing module builds (Todo's actions, and claim, recall, reassign, invite, accept, decline and accept and sign up), as the page says it: Session's Validate of the session, the agent's denial, the gate, the refusal a malformed input answers, the action's own refusals on its inputs, the checks, the row's calls in its order, their on end calls, the answer, all in one transaction through the runner.
+  Run each action of library/apps/shared-todo/index.md at b302aa49 that the sharing module builds (Todo's actions, and claim, unclaim, reassign, invite, cancel invitation, accept, decline and accept and sign up), as the page says it: Session's Validate of the session, the agent's denial, the gate, the refusal a malformed input answers, the action's own refusals on its inputs, the checks, the row's calls in its order, their on end calls, the answer, all in one transaction through the runner.
 
 Owns:
   ./app.ts
@@ -32,6 +32,7 @@ Depends on:
 
 Exposes:
   act(store, deps, action, session, input, transport): one app action: its answer, or the refusal the page orders first (Term refusal order: invalid, denied, invalid-request, the action's own on its inputs, the checks' not-known and denied, then an atom's own, passed through); a link the action issues goes to transport once it commits
+  callerOf(store, deps, session): Term caller, the actor id Session's Validate answers for the session, or none; a read of one call, writing nothing, for the render to tell the reader among the persons on a list
   ATOMS, TABLES: the app's atoms as the runner takes them, an atom held twice by its instance's name (task Ordering, list Ordering), and every table they keep
 
 Must:
@@ -45,3 +46,7 @@ Must:
   Draw an invitation's token at the seam as a link token is drawn (128 bits, 22 characters of unpadded `base64url`), and hand Invitation's Initiate the token and its SHA-256 digest at the seam, and Accept and Decline the digest of the token the call carries (App permission 29, App permission 30).
   Keep each instance of an atom the app holds twice in tables of its own: task Ordering in the tables Todo's one Ordering kept, so the records written before the sharing build read as they stood, with no migration, and list Ordering in tables of its own prefix.
   Hand the mail transport, once invite commits, the invitation's link and the normalized email it is for, marked minted where the invite minted the invitee (App answer 19).
+  Answer read list as its tasks (each read's join) and, beside them, the persons on the list, each with its actor id and its shown name, in the order of their active grants on the scope `member` of the list, earliest first, then by actor id; the list's author List's Read List answers, with its shown name; and, where an active grant of the caller on the scope `author` of the list stands, each pending invitation of the list (Term pending invitation: Invitation's Read of the list id as the context and pending as the status, its effective status pending, of an invited email no person on the list holds) with its invitation id and its invited email, in the order Invitation's Read gives (App check 55 to App check 63, App check 66).
+  Run unclaim as its row says: Active For of the task id; where it answers an assignment whose assignee is not the caller, Permitted of the caller on the scope `author` of the list, `denied` where it does not answer permitted (App check 53, App check 54); then Recall For Task of the task id, whose answer is the action's; then the list touch.
+  Run cancel invitation as its row says: Invitation's Read of a filter naming the invitation id, `not-known` where it answers no invitation whose context is the list id the call carries (App check 64, App check 65); then Invitation's Revoke of the invitation id, the caller as revoked_by_ref and the reason `invitation cancelled`, its refusals passed through; the action answers ok (App answer 4).
+  Pass invite's Initiate the invited email, the normalized email the call carries, as the invitation's invitee reference, whether or not a person holds the email (Term invited email).

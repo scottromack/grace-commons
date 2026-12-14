@@ -1,12 +1,13 @@
 // ai-built: the to-do app's pages rendered thin, 1.0's and Shared Todo's sharing on them (screen.sdd): plain HTML from
 // Hono's own JSX on the backend, every
 // page calling the app's actions (../app/app.ts, `act`) and nothing else, each change shown only in the reply that follows
-// its commit. Built to assets/design/design.md and sketch-todo-1.0.md (Scott, 2026-12-03 to 2026-12-04). No React.
+// its commit. Built to assets/design/design.md and sketch-todo-1.0.md (Scott, 2026-12-03 to 2026-12-04), the list card
+// to assets/design/list-card-comp.md (Scott, 2026-12-09 10:12 PM Central). No React.
 import { Hono } from "hono";
 import type { Context } from "hono";
 import type { Child } from "hono/jsx";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
-import { act } from "../app/app.js";
+import { act, callerOf } from "../app/app.js";
 import type { Mail } from "../app/host.js";
 import type { Deps, Outcome } from "../store/runner.js";
 import type { Store } from "../store/store.js";
@@ -39,8 +40,8 @@ const ui = {
   cardTitle: "leading-none font-semibold",
   cardDescription: "text-muted-foreground text-sm",
   cardContent: "px-6",
-  // a menu's panel, from a details' summary (DropdownMenu's look, opened by the details element)
-  menu: "absolute right-0 top-full z-10 mt-1 grid min-w-40 gap-0.5 rounded-md border bg-card p-1 text-card-foreground shadow-md",
+  // a menu's panel (DropdownMenu's look), the browser's own popover, placed under its button by the page script
+  menu: "fixed inset-auto m-0 min-w-40 gap-0.5 rounded-md border bg-card p-1 text-card-foreground shadow-md [&:popover-open]:grid",
   menuItem: "flex w-full items-center rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent focus-visible:bg-accent cursor-pointer text-left",
   // the X where the device hovers: shown while its row is hovered or holds focus (Tailwind's group-hover is itself
   // under @media (hover: hover)); always shown where the device does not hover
@@ -308,15 +309,15 @@ function Invited({ token, message, declined }: { token: string; message?: string
  *  piece, or the page's address, which draws the page the same, Contact Layer Operation 87); the server keeps nothing
  *  between requests, and no clock. */
 type Shown = { rename?: string; edit?: string; confirm?: string; removed?: string; focus?: string; said?: string; on?: string;
-               invite?: string; invited?: string };
+               sharing?: string; invitecheck?: string; email?: string };
 const shown = (c: Context): Shown => {
   const q = (k: string) => c.req.query(k) || undefined;
   return { rename: q("rename"), edit: q("edit"), confirm: q("confirm"), removed: q("removed"), focus: q("focus"), said: q("said"), on: q("on"),
-           invite: q("invite"), invited: q("invited") };
+           sharing: q("sharing"), invitecheck: q("invitecheck"), email: q("email") };
 };
 /** The fragment a page loaded whole at a piece's address opens at: none where the page marks a control autofocus, since
  *  a browser skips autofocus on a page whose address names a fragment (HTML, the autofocus candidates' flush). */
-const at = (s: Shown, hash: string) => (s.focus || s.removed || s.rename || s.edit || s.confirm || s.invite ? "" : hash);
+const at = (s: Shown, hash: string) => (s.focus || s.removed || s.rename || s.edit || s.confirm || s.invitecheck ? "" : hash);
 const query = (s: Shown) => {
   const p = new URLSearchParams(Object.entries(s).filter(([, v]) => v) as [string, string][]).toString();
   return p ? `?${p}` : "";
@@ -324,11 +325,34 @@ const query = (s: Shown) => {
 
 type ListMeta = { listId: string; name: string; pendingTaskCount: number; author?: string; authorShownName?: string };
 
-/** Whether the caller is the list's author. No action answers the caller's own standing, so the page asks rename list
- *  with a name that is no string: the gate answers `denied` for anyone but the author, ahead of the `invalid-request`
- *  the author gets for the name (Term refusal order, App answer 32), and neither writes (screen.sdd). */
-async function isAuthor(s: Screen, session: string, listId: string) {
-  return refusalOf(await act(s.store, s.deps(), "rename list", session, { "list id": listId, name: 0 as unknown as string })) === "invalidRequest";
+/** The reader: Term caller, the actor id Session's Validate answers for the session (app.ts callerOf). The card tells
+ *  the reader among the persons on a list by it, and the list's author by read my lists' author (screen.sdd). */
+const readerOf = (s: Screen, session: string) => callerOf(s.store, s.deps(), session);
+
+/** The warning invite's confirm step and its form show (Contact Layer Copy 9, Check 8, Term warning): what cannot be
+ *  undone. Invite is irreversible (App answer 21): the mail cannot be unsent, though the invitation can be cancelled. */
+const INVITE_WARNING = "An invitation email can't be unsent. You can cancel the invitation later, which stops its link.";
+
+/** The render's own palette for the people's circles (comp rule 1): one colour a person, picked by the person's actor
+ *  id, the same on every list; white letters, readable on each in light and in dark. */
+const PALETTE = ["bg-rose-600", "bg-orange-600", "bg-amber-700", "bg-lime-700", "bg-emerald-600", "bg-teal-600", "bg-sky-600",
+                 "bg-indigo-600", "bg-violet-600", "bg-fuchsia-600"];
+const colourOf = (actorId: string) => {
+  let h = 0;
+  for (const ch of actorId) h = (h * 31 + ch.codePointAt(0)!) >>> 0;
+  return PALETTE[h % PALETTE.length];
+};
+const letterOf = (name: string) => ([...String(name ?? "").trim()][0] ?? "?").toUpperCase();
+type Person = { actorId: string; shownName: string };
+type Pending = { invitationId: string; invitedEmail: string };
+type ListRead = { tasks: any[]; persons: Person[]; author?: string; authorShownName?: string; invitations?: Pending[] };
+
+/** One circle: a person on the list (solid edge, the person's colour) or a pending invitation (dashed edge). */
+function Circle({ letter, colour, dashed, size = "size-7" }: { letter: string; colour?: string; dashed?: boolean; size?: string }) {
+  return (
+    <span aria-hidden="true" class={`inline-grid ${size} shrink-0 place-items-center rounded-full border-2 text-xs font-semibold ${dashed
+      ? "border-dashed border-muted-foreground bg-card text-foreground" : `border-card ${colour} text-white`}`}>{letter}</span>
+  );
 }
 
 /** The lists piece: every list read my lists answers, in its order, each list's card from its own handler. */
@@ -336,43 +360,61 @@ async function listsPiece(s: Screen, session: string, show: Shown) {
   const out = await act(s.store, s.deps(), "read my lists", session, {});
   if (refusalOf(out) === "invalid") return null;
   const lists: ListMeta[] = answerOf(out) ?? [];
+  // a warned tap of Send invite with a blank email shows no confirm step: the field says what is missing
+  if (show.invitecheck && !show.email?.trim())
+    show = { ...show, sharing: show.invitecheck, invitecheck: undefined, said: "invalidEmail", on: show.invitecheck, focus: `invite-email-${show.invitecheck}` };
   const message = out.tag === "right" ? (show.on === "lists" ? said(show.said) : undefined) : said(refusalOf(out));
   const confirming = lists.find((l) => l.listId === show.confirm);
+  // invite's confirm step (a warned tap of Send invite): only for an email the field holds, on the author's own list
+  const reader = await readerOf(s, session);
+  const checking = show.email?.trim() ? lists.find((l) => l.listId === show.invitecheck && l.author === reader) : undefined;
   const cards = [];
-  for (const l of lists) cards.push(await listCard(s, session, l, show, !!confirming));
+  for (const l of lists) cards.push(await listCard(s, session, l, show, !!confirming || !!checking, reader));
   return (
     <section id="lists" aria-label="Your lists" class="grid gap-4">
       <Said id="lists-said" text={message} />
       {lists.length === 0 ? <p class="text-muted-foreground text-sm">No lists yet. Make one with New list.</p> : ""}
       {cards}
       {confirming ? <ConfirmDelete l={confirming} /> : ""}
+      {checking ? <ConfirmInvite l={checking} email={show.email!.trim()} /> : ""}
     </section>
   );
 }
 
-/** One list's card, an island of its own (`list-<list id>`): read list's tasks under the list's name, its open count
- *  and progress ring, its menu and its add field. */
-async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, inert = false) {
-  const own = await isAuthor(s, session, l.listId);
+/** One list's card, an island of its own (`list-<list id>`), as the list card's comp draws it: the top row (the
+ *  progress circle holding the open count, the name, the people's circles, ⋯), Sharing where it stands open, the tasks,
+ *  New task…. */
+async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, inert = false, reader?: string) {
+  reader ??= await readerOf(s, session);
+  const own = l.author !== undefined && l.author === reader;
   const out = await act(s.store, s.deps(), "read list", session, { "list id": l.listId });
-  const tasks: any[] = answerOf(out) ?? [];
+  const read: ListRead = answerOf(out) ?? { tasks: [], persons: [] };
+  const tasks: any[] = read.tasks ?? [];
   const mine = show.on === l.listId;
-  const message = out.tag === "right" ? (mine ? (show.invited ? `Invitation sent to ${show.invited}.` : said(show.said)) : undefined)
-    : said(refusalOf(out));
-  const good = mine && !!show.invited && out.tag === "right";
+  const message = out.tag === "right" ? (mine && show.said !== "invalidEmail" ? said(show.said) : undefined) : said(refusalOf(out));
   const id = `list-${l.listId}`;
   // the task a delete just removed: the one the reply names that read list no longer shows (read list answers no
   // removed task); Restore answers what it is (App check 17), so a stale name's Undo says so
   const removed = show.removed && out.tag === "right" && !tasks.some((t) => t.taskId === show.removed) ? { taskId: show.removed } : undefined;
   const done = tasks.filter((t) => t.state.tag === "done").length;
   const renaming = show.rename === l.listId;
+  const sharing = show.sharing === l.listId || show.invitecheck === l.listId;
+  // the circles: everyone on the list but the reader, then, to the author, each pending invitation (comp rules 1 to 4)
+  const others = (read.persons ?? []).filter((p) => p.actorId !== reader);
+  const pending = own ? read.invitations ?? [] : [];
+  const circles = [...others.map((p) => ({ key: p.actorId, letter: letterOf(p.shownName), colour: colourOf(p.actorId), dashed: false, words: p.shownName })),
+                   ...pending.map((x) => ({ key: x.invitationId, letter: letterOf(x.invitedEmail), colour: undefined, dashed: true, words: `${x.invitedEmail}, invited` }))];
+  const shownCircles = circles.slice(0, 3);
+  const rest = circles.length - shownCircles.length;
+  const toggle = `/lists/${l.listId}/card${sharing ? "" : `?sharing=${l.listId}`}`;
   const rows = (
     <ol id={`tasks-${l.listId}`} class="grid gap-1 px-2">
       {tasks.map((t) => show.edit === t.taskId
         ? <EditRow t={t} listId={l.listId} />
-        : <TaskRow t={t} listId={l.listId} focus={show.focus === `check-${t.taskId}`} own={own} />)}
+        : <TaskRow t={t} listId={l.listId} focus={show.focus === `check-${t.taskId}`} own={own} reader={reader} />)}
     </ol>
   );
+  const right = (circles.length ? 12 + 30 * Math.min(circles.length, 3) + (rest ? 28 : 0) : 0) + 48;
   return (
     <section id={id} data-list={l.listId} aria-labelledby={`name-${l.listId}`} inert={inert}
              class="relative rounded-xl border bg-card text-card-foreground shadow-sm">
@@ -392,41 +434,51 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
         </>
       ) : (
         <details id={`open-${l.listId}`} open class="group/list">
-          <summary class="flex cursor-pointer list-none items-center gap-3 rounded-xl py-3 pl-4 pr-28 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
-            <Ring done={done} total={tasks.length} />
+          <summary class="flex cursor-pointer list-none items-center gap-3 rounded-xl py-3 pl-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden"
+                   style={`padding-right: ${right + 16}px`}>
+            <Ring done={done} total={tasks.length} open={l.pendingTaskCount} listId={l.listId} />
             <h2 id={`name-${l.listId}`} class="min-w-0 truncate font-semibold">{l.name}</h2>
-            <span id={`count-${l.listId}`} class="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-medium text-primary-foreground tabular-nums"
-                  aria-label={`${l.pendingTaskCount} open`} title={`${l.pendingTaskCount} open`}>{l.pendingTaskCount}</span>
             {Icon.chevron()}
           </summary>
-          {own ? "" : <p id={`by-${l.listId}`} class="-mt-2 pb-2 pl-12 text-sm text-muted-foreground">Shared by {l.authorShownName}</p>}
-          <Said id={`said-${l.listId}`} text={message} good={good} />
-          {own && show.invite === l.listId ? <InviteForm l={l} /> : ""}
+          {own ? "" : <p id={`by-${l.listId}`} class="-mt-2 pb-2 pl-13 text-sm text-muted-foreground">Shared by {l.authorShownName}</p>}
+          {sharing ? <Sharing l={l} others={others} pending={pending} own={own} show={show} /> : ""}
+          <Said id={`said-${l.listId}`} text={message} />
           {rows}
           {own ? (
             <form id={`add-form-${l.listId}`} class="px-4 pt-2 pb-4" method="post" action={`/lists/${l.listId}/tasks`}
                   fx-action={`/lists/${l.listId}/tasks`} fx-method="post" fx-target={`#${id}`} fx-swap="outerHTML">
-              <input id={`add-${l.listId}`} name="description" class={ui.input} placeholder="Add a task…" autocomplete="off"
-                     aria-label={`Add a task to ${l.name}`} autofocus={show.focus === `add-${l.listId}`} />
+              <input id={`add-${l.listId}`} name="description" class={ui.input} placeholder="New task…" autocomplete="off"
+                     aria-label={`New task in ${l.name}`} autofocus={show.focus === `add-${l.listId}`} />
             </form>
           ) : <p class="pb-2" />}
         </details>
       )}
-      {renaming || !own ? "" : (
-        <div why="the list's menu and its add jump sit over the summary's row, outside the summary, so a tap on them never opens or closes the list"
-             class="absolute right-2 top-1.5 flex items-center">
-          <details id={`menu-${l.listId}`} class="relative">
-            <summary class={`${ui.button} ${ui.ghostIcon} list-none [&::-webkit-details-marker]:hidden`} aria-label={`List actions: ${l.name}`}>{Icon.dots()}</summary>
-            <menu class={ui.menu}>
-              <li><a id={`rename-${l.listId}-go`} class={ui.menuItem} href={`/lists?rename=${l.listId}`}
-                     fx-action={`/lists/${l.listId}/card?rename=${l.listId}`} fx-method="get" fx-target={`#${id}`} fx-swap="morph">Rename</a></li>
-              <li><a id={`invite-${l.listId}-go`} class={ui.menuItem} href={`/lists?invite=${l.listId}`}
-                     fx-action={`/lists/${l.listId}/card?invite=${l.listId}`} fx-method="get" fx-target={`#${id}`} fx-swap="morph">Invite</a></li>
-              <li><a id={`delete-${l.listId}`} class={`${ui.menuItem} text-destructive`} href={`/lists?confirm=${l.listId}`}
-                     fx-action={`/lists/piece?confirm=${l.listId}`} fx-method="get" fx-target="#lists" fx-swap="morph">Delete</a></li>
-            </menu>
-          </details>
-          <label for={`add-${l.listId}`} id={`jump-${l.listId}`} class={`${ui.button} ${ui.ghostIcon}`} title="Add a task" aria-hidden="true">{Icon.plus()}</label>
+      {renaming || (!own && !circles.length) ? "" : (
+        <div why="the circles and the list's menu sit over the summary's row, outside the summary, so a tap on them never opens or closes the list"
+             class="absolute right-2 top-1.5 flex items-center gap-1">
+          {circles.length ? (
+            <a id={`people-${l.listId}`} href={`/lists?sharing=${l.listId}`} aria-expanded={sharing ? "true" : "false"}
+               aria-label={`Sharing: ${circles.map((x) => x.words).join(", ")}`}
+               fx-action={toggle} fx-method="get" fx-target={`#${id}`} fx-swap="morph"
+               class="flex h-11 items-center gap-0.5 rounded-full px-1 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+              {shownCircles.map((x) => <Circle letter={x.letter} colour={x.colour} dashed={x.dashed} />)}
+              {rest ? <span class="pl-1 text-xs font-medium text-muted-foreground tabular-nums" aria-hidden="true">+{rest}</span> : ""}
+            </a>
+          ) : ""}
+          {own ? (
+            <>
+              <button id={`menu-button-${l.listId}`} popovertarget={`menu-${l.listId}`} class={`${ui.button} ${ui.ghostIcon}`}
+                      aria-label={`List actions: ${l.name}`}>{Icon.dots()}</button>
+              <menu id={`menu-${l.listId}`} popover="auto" class={ui.menu}>
+                <li><a id={`rename-${l.listId}-go`} class={ui.menuItem} href={`/lists?rename=${l.listId}`}
+                       fx-action={`/lists/${l.listId}/card?rename=${l.listId}`} fx-method="get" fx-target={`#${id}`} fx-swap="morph">Rename</a></li>
+                <li><a id={`sharing-${l.listId}-go`} class={ui.menuItem} href={`/lists?sharing=${l.listId}`}
+                       fx-action={toggle} fx-method="get" fx-target={`#${id}`} fx-swap="morph">Sharing</a></li>
+                <li><a id={`delete-${l.listId}`} class={`${ui.menuItem} text-destructive`} href={`/lists?confirm=${l.listId}`}
+                       fx-action={`/lists/piece?confirm=${l.listId}`} fx-method="get" fx-target="#lists" fx-swap="morph">Delete</a></li>
+              </menu>
+            </>
+          ) : <span class="size-11 shrink-0" aria-hidden="true" />}
         </div>
       )}
       {removed ? <Removed t={removed} listId={l.listId} /> : ""}
@@ -434,55 +486,119 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
   );
 }
 
-/** Invite, from the author's ⋯ menu: one email field in the list's card and Send invite (invite); the reply says what
- *  was done beside it. The link goes to the mail transport once the invite commits, never into the page. */
-function InviteForm({ l }: { l: ListMeta }) {
+/** Sharing, inside the card (comp rule 5): each person the circles stand for by their full shown name; to the author,
+ *  each pending invitation by its invited email, the word invited and Cancel (cancel invitation), then the email field
+ *  and Send invite, the warning above it. Send invite is a warned tap: it asks for the lists piece with invite's confirm
+ *  step over it, the typed email kept, and calls nothing (Contact Layer Operation 28). A member's is the names alone. */
+function Sharing({ l, others, pending, own, show }: { l: ListMeta; others: Person[]; pending: Pending[]; own: boolean; show: Shown }) {
   const card = `#list-${l.listId}`;
+  const bad = show.on === l.listId && show.said === "invalidEmail";
   return (
-    <form id={`invite-${l.listId}`} method="post" action={`/lists/${l.listId}/invite`} class="flex items-end gap-2 px-4 pb-2"
-          fx-action={`/lists/${l.listId}/invite`} fx-method="post" fx-target={card} fx-swap="morph">
-      <p class="grid flex-1 gap-2">
-        <label class={ui.label} for={`invite-email-${l.listId}`}>Invite by email</label>
-        <input id={`invite-email-${l.listId}`} name="email" type="email" class={ui.input} autocomplete="off" autofocus placeholder="name@example.com" />
-      </p>
-      <button id={`invite-send-${l.listId}`} class={`${ui.button} ${ui.primary}`}>Send invite</button>
-      <a id={`invite-cancel-${l.listId}`} class={`${ui.button} ${ui.ghost}`} href={`/lists#list-${l.listId}`}
-         fx-action={`/lists/${l.listId}/card`} fx-method="get" fx-target={card} fx-swap="morph">Cancel</a>
-    </form>
+    <section id={`sharing-${l.listId}`} aria-label="Sharing" class="grid gap-2 px-4 pb-3">
+      <h3 class="text-sm font-semibold">Sharing</h3>
+      {others.length || pending.length ? (
+        <ul class="grid gap-1.5">
+          {others.map((p) => (
+            <li id={`person-${l.listId}-${p.actorId}`} class="flex items-center gap-2 text-sm">
+              <Circle letter={letterOf(p.shownName)} colour={colourOf(p.actorId)} size="size-6" />
+              <span class="min-w-0 truncate">{p.shownName}</span>
+            </li>
+          ))}
+          {pending.map((x) => (
+            <li id={`invitation-${x.invitationId}`} class="flex items-center gap-2 text-sm">
+              <Circle letter={letterOf(x.invitedEmail)} dashed size="size-6" />
+              <span class="min-w-0 truncate">{x.invitedEmail} <span class="text-muted-foreground">· invited</span></span>
+              <form class="ml-auto" method="post" action={`/invitations/${x.invitationId}/cancel?list=${l.listId}`}
+                    fx-action={`/invitations/${x.invitationId}/cancel?list=${l.listId}`} fx-method="post" fx-target={card} fx-swap="morph">
+                <button id={`cancel-${x.invitationId}`} class={`${ui.button} ${ui.ghost} h-8 text-xs`}
+                        aria-label={`Cancel the invitation to ${x.invitedEmail}`}>Cancel</button>
+              </form>
+            </li>
+          ))}
+        </ul>
+      ) : ""}
+      {own ? (
+        <form id={`invite-${l.listId}`} method="get" action="/lists" class="grid gap-1.5"
+              fx-action="/lists/piece" fx-method="get" fx-target="#lists" fx-swap="morph" novalidate>
+          <input type="hidden" name="invitecheck" value={l.listId} />
+          <input type="hidden" name="sharing" value={l.listId} />
+          <p id={`invite-warning-${l.listId}`} class="text-xs text-muted-foreground">{INVITE_WARNING}</p>
+          <p class="flex items-center gap-2">
+            <label class="sr-only" for={`invite-email-${l.listId}`}>Invite by email</label>
+            <input id={`invite-email-${l.listId}`} name="email" type="email" class={ui.input} autocomplete="off" placeholder="name@example.com"
+                   value={show.sharing === l.listId || show.invitecheck === l.listId ? show.email ?? "" : ""}
+                   aria-invalid={bad ? "true" : undefined} aria-describedby={bad ? `invite-said-${l.listId}` : `invite-warning-${l.listId}`}
+                   autofocus={show.focus === `invite-email-${l.listId}`} />
+            <button id={`invite-send-${l.listId}`} class={`${ui.button} ${ui.primary}`}
+                    autofocus={show.focus === `invite-send-${l.listId}`}>Send invite</button>
+          </p>
+          {bad ? <p id={`invite-said-${l.listId}`} role="status" class="text-sm text-destructive">{SAID.invalidEmail}</p> : ""}
+        </form>
+      ) : ""}
+    </section>
   );
 }
 
-/** The list's progress ring: it fills as its tasks are done (sketch-todo-1.0.md: ○, "his session's reading of his ○"),
- *  of the tasks read list shows. For the eye only: the count beside it says the open number. */
-function Ring({ done, total }: { done: number; total: number }) {
-  const c = 2 * Math.PI * 8, part = total ? (done / total) * c : 0;
+/** Invite's confirm step (Contact Layer Term confirm step, Operation 28, 95, 96): the warning, Cancel and Send invite,
+ *  server state the request names, as delete list's is; open, not modal, the lists behind it inert, Cancel taking focus.
+ *  Cancel puts focus back on Send invite with the typed email kept (Operation 46, 91); Send invite calls invite. */
+function ConfirmInvite({ l, email }: { l: ListMeta; email: string }) {
+  const back = new URLSearchParams({ sharing: l.listId, email, focus: `invite-send-${l.listId}` }).toString();
   return (
-    <svg viewBox="0 0 20 20" class="size-5 shrink-0 -rotate-90" aria-hidden="true">
-      <circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2" class="text-border" />
-      {done ? <circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                      class="text-primary" stroke-dasharray={`${part.toFixed(2)} ${c.toFixed(2)}`} /> : ""}
-    </svg>
+    <dialog id={`invite-confirm-${l.listId}`} open aria-labelledby={`invite-confirm-title-${l.listId}`}
+            class="fixed inset-0 z-30 m-auto grid h-fit w-[min(28rem,calc(100%-2rem))] gap-4 rounded-lg border bg-card p-6 text-card-foreground shadow-[0_0_0_100vmax_rgb(0_0_0/0.5)]">
+      <h2 id={`invite-confirm-title-${l.listId}`} class="text-lg font-semibold break-words">Invite {email} to {l.name}?</h2>
+      <p class="text-sm text-muted-foreground">{INVITE_WARNING}</p>
+      <footer class="flex justify-end gap-2">
+        <a id={`invite-confirm-cancel-${l.listId}`} class={`${ui.button} ${ui.outline}`} href={`/lists?${back}`} autofocus
+           fx-action={`/lists/piece?${back}`} fx-method="get" fx-target="#lists" fx-swap="morph">Cancel</a>
+        <form method="post" action={`/lists/${l.listId}/invite`}
+              fx-action={`/lists/${l.listId}/invite`} fx-method="post" fx-target="#lists" fx-swap="morph">
+          <input type="hidden" name="email" value={email} />
+          <button id={`invite-confirm-go-${l.listId}`} class={`${ui.button} ${ui.primary}`}>Send invite</button>
+        </form>
+      </footer>
+    </dialog>
+  );
+}
+
+/** The list's progress circle (comp rule 13): its ring fills as its tasks are done, of the tasks read list shows, and it
+ *  holds the count of the list's pending tasks read my lists answers; a screen reader hears "<n> open" once. */
+function Ring({ done, total, open, listId }: { done: number; total: number; open: number; listId: string }) {
+  const c = 2 * Math.PI * 12, part = total ? (done / total) * c : 0;
+  return (
+    <span id={`count-${listId}`} role="img" aria-label={`${open} open`} title={`${open} open`}
+          class="relative grid size-8 shrink-0 place-items-center text-[0.7rem] font-semibold tabular-nums">
+      <svg viewBox="0 0 28 28" class="absolute inset-0 size-8 -rotate-90" aria-hidden="true">
+        <circle cx="14" cy="14" r="12" fill="none" stroke="currentColor" stroke-width="2.5" class="text-border" />
+        {done ? <circle cx="14" cy="14" r="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+                        class="text-primary" stroke-dasharray={`${part.toFixed(2)} ${c.toFixed(2)}`} /> : ""}
+      </svg>
+      <span aria-hidden="true">{open}</span>
+    </span>
   );
 }
 
 /** A task's row (its id, and its checkbox's and X's, built from its task id: the island rule): a checkbox, the task's
- *  words and its note, an X. The words are the way to edit the task (sketch-todo-1.0.md: "clicking the text edits it and
- *  its note"): a redraw of the card, and a plain link to the page's address of it. */
-function TaskRow({ t, listId, focus, own = true }: { t: any; listId: string; focus: boolean; own?: boolean }) {
+ *  words and its note, the circle of the person on it or of its completer, Claim or Unclaim, an X. The words are the way
+ *  to edit the task (sketch-todo-1.0.md: "clicking the text edits it and its note"): a redraw of the card, and a plain
+ *  link to the page's address of it. */
+function TaskRow({ t, listId, focus, own = true, reader }: { t: any; listId: string; focus: boolean; own?: boolean; reader?: string }) {
   const done = t.state.tag === "done";
   const verb = done ? "reopen" : "complete";
   const card = `#list-${listId}`;
-  // who holds it (App check 24, 25) and who checked it off (App check 26), under its words
-  const who = done ? (t.completedByShownName ? `Done by ${t.completedByShownName}` : "")
-    : t.assignment ? `${t.assignment.assigneeShownName} is on it` : "";
-  // claim for anyone on the list, where no one holds it; recall for the author, where someone does (no reassign:
-  // it waits for the row of who is on the list)
-  const hold = done ? undefined : !t.assignment ? "claim" : own ? "recall" : undefined;
+  // who holds it (App check 24, 25) and who checked it off (App check 26): a circle on the row, the sentence its words
+  // (comp rule 7)
+  const whoId = done ? (t.completedBy?.tag === "given" ? t.completedBy.value : typeof t.completedBy === "string" ? t.completedBy : undefined)
+    : t.assignment?.assigneeRef;
+  const whoName = done ? t.completedByShownName : t.assignment?.assigneeShownName;
+  const who = whoName ? (done ? `Done by ${whoName}` : `${whoName} is on it`) : "";
+  // Claim where no one holds it; Unclaim to the person on it and to the author where someone does (comp rule 10)
+  const hold = done ? undefined : !t.assignment ? "claim" : own || t.assignment.assigneeRef === reader ? "unclaim" : undefined;
   const words = (
     <>
       <span class={done ? "line-through text-muted-foreground" : ""}>{t.description}</span>
       {t.note?.tag === "given" ? <span id={`note-${t.taskId}`} class="block text-sm text-muted-foreground">{t.note.value}</span> : ""}
-      {who ? <span id={`who-${t.taskId}`} class="block text-xs text-muted-foreground">{who}</span> : ""}
     </>
   );
   return (
@@ -501,13 +617,23 @@ function TaskRow({ t, listId, focus, own = true }: { t: any; listId: string; foc
           {words}
         </a>
       ) : <span id={`words-${t.taskId}`} class="min-w-0 flex-1 break-words py-2">{words}</span>}
-      {hold ? (
-        <form method="post" action={`/tasks/${t.taskId}/${hold}?list=${listId}`}
-              fx-action={`/tasks/${t.taskId}/${hold}?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
-          <button id={`${hold}-${t.taskId}`} class={`${ui.button} ${ui.ghost} h-8 text-xs`} aria-label={`${hold === "claim" ? "Claim" : "Recall"}: ${t.description}`}>
-            {hold === "claim" ? "Claim" : "Recall"}</button>
-        </form>
+      {who ? (
+        <span id={`who-${t.taskId}`} tabindex={0} role="img" aria-label={who} title={who}
+              class="group/who relative rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+          <Circle letter={letterOf(whoName)} colour={whoId ? colourOf(whoId) : "bg-muted-foreground"} size="size-6" />
+          <span aria-hidden="true" class="pointer-events-none absolute right-0 bottom-full z-10 mb-1 hidden whitespace-nowrap rounded-md border bg-card px-2 py-1 text-xs text-card-foreground shadow-md group-hover/who:block group-focus/who:block">{who}</span>
+        </span>
       ) : ""}
+      <div why="the row's button sits in a column of its own width, with or without a button, so each row's circle stands in one column as the comp draws it"
+           class="flex w-20 shrink-0 justify-end">
+        {hold ? (
+          <form method="post" action={`/tasks/${t.taskId}/${hold}?list=${listId}`}
+                fx-action={`/tasks/${t.taskId}/${hold}?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
+            <button id={`${hold}-${t.taskId}`} class={`${ui.button} ${ui.ghost} h-8 text-xs`} aria-label={`${hold === "claim" ? "Claim" : "Unclaim"}: ${t.description}`}>
+              {hold === "claim" ? "Claim" : "Unclaim"}</button>
+          </form>
+        ) : ""}
+      </div>
       {own ? (
         <form method="post" action={`/tasks/${t.taskId}/delete?list=${listId}`}
               fx-action={`/tasks/${t.taskId}/delete?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
@@ -578,14 +704,14 @@ function ConfirmDelete({ l }: { l: ListMeta }) {
  *  the line's 16rem, past which the email is cut short with an ellipsis and whole in its title. Change password reuses the reset flow (G's
  *  review): its page asks for the email. */
 const YouMenu = ({ email }: { email?: string }) => (
-  <details id="you" class="relative">
-    <summary class={`${ui.button} ${ui.ghost} list-none [&::-webkit-details-marker]:hidden`} aria-label="You">you {Icon.down()}</summary>
-    <menu class={`${ui.menu} w-max`}>
+  <>
+    <button id="you-button" popovertarget="you" class={`${ui.button} ${ui.ghost}`} aria-label="You">you {Icon.down()}</button>
+    <menu id="you" popover="auto" class={`${ui.menu} w-max`}>
       {email ? <li id="you-email" class="mb-0.5 max-w-64 truncate border-b px-2 pt-1.5 pb-2 text-sm text-muted-foreground" title={email}>{email}</li> : ""}
       <li><a id="you-password" class={ui.menuItem} href="/reset">Change password</a></li>
       <li><form method="post" action="/signout"><button id="you-signout" class={ui.menuItem}>Sign out</button></form></li>
     </menu>
-  </details>
+  </>
 );
 
 function MainPage({ lists, email }: { lists: Child; email?: string }) {
@@ -817,10 +943,11 @@ export function screen(s: Screen) {
   change("/tasks/:taskId/edit", "edit task", (c, f) => ({ ...task(c), "new description": str(f, "description"), "new note": str(f, "note") }),
          (c) => c.req.query("list") ?? "", (c) => ({ focus: `check-${c.req.param("taskId")}` }));
   change("/tasks/:taskId/claim", "claim", task, (c) => c.req.query("list") ?? "");
-  change("/tasks/:taskId/recall", "recall", task, (c) => c.req.query("list") ?? "");
+  change("/tasks/:taskId/unclaim", "unclaim", task, (c) => c.req.query("list") ?? "");
 
-  // invite, from the author's menu: the card read again, saying what was done; the link goes to the mail transport
-  // once the invite commits (App answer 19), never into the page
+  // invite, from its confirm step: the lists piece read again, the list's Sharing open, where the dashed circle and the
+  // invitation's line now show (comp rule 6); a refusal keeps the email in the field and says so. The link goes to the
+  // mail transport once the invite commits (App answer 19), never into the page
   app.post("/lists/:listId/invite", async (c) => {
     const session = sessionOf(c);
     if (!session) return signedOut(c);
@@ -831,7 +958,20 @@ export function screen(s: Screen) {
     const tag = refusalOf(out);
     if (tag === "invalid") return signedOut(c);
     if (out.tag === "right" && mail) s.mail?.(mail, linkOf(c, mail));
-    return cardPiece(c, session, listId, tag ? { invite: listId, said: tag, on: listId } : { invited: mail?.email ?? email, on: listId });
+    const show: Shown = tag ? { sharing: listId, email, said: tag, on: listId, focus: `invite-email-${listId}` } : { sharing: listId };
+    const lists = await listsPiece(s, session, show);
+    return lists ? piece(c, lists) : signedOut(c);
+  });
+
+  // cancel invitation, from Sharing: the list's card read again, Sharing left open (the dashed circle and the line gone)
+  app.post("/invitations/:invitationId/cancel", async (c) => {
+    const session = sessionOf(c);
+    if (!session) return signedOut(c);
+    const listId = c.req.query("list") ?? "";
+    const out = await act(s.store, s.deps(), "cancel invitation", session, { "list id": listId, "invitation id": c.req.param("invitationId") });
+    const tag = refusalOf(out);
+    if (tag === "invalid") return signedOut(c);
+    return cardPiece(c, session, listId, tag ? { sharing: listId, said: tag, on: listId } : { sharing: listId });
   });
 
   // ---- the links of an invitation (Shared Todo's invite row): to an email no person holds, accept and sign up; to a

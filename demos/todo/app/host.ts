@@ -74,7 +74,7 @@ export type Mail = { kind: "sign-up link" | "reset link" | "list invitation"; em
                      minted?: boolean };
 
 /** The deployment's declarations the app's rules bound (Shared Todo App permission 4, 5, 7, 9, 11, 17, 18, 19, 20, 21,
- *  22, 24, 25, 26, 27, 28, 31, 36, 55), each held against the runtime's declared bounds: the host checks them at start
+ *  22, 24, 25, 26, 27, 28, 31, 36, 55, 56, 57), each held against the runtime's declared bounds: the host checks them at start
  *  and refuses to serve where one fails. The runtime declares no material bound of Credential, so no link material and
  *  no password exceeds one (App permission 17, 27, 31). Form that replaces it: a deployment declaration read and checked
  *  against the rules that bound it. */
@@ -93,8 +93,16 @@ export const declarations = {
   idLength: 36,
 };
 /** Each declaration against the rule that bounds it: the labels of the rules that fail, none where every one holds. */
-export function deploymentFails(rt: { stringCap: number; maximumLength: number; lengthBound: number; patternNameCap: number }): string[] {
+export function deploymentFails(rt: { stringCap: number; maximumLength: number; lengthBound: number; patternNameCap: number;
+                                       payloadCap: number; descriptionCap: number; noteCap: number; emailCap: number }): string[] {
   const len = (s: string) => [...s].length;
+  // App permission 56: the bytes an events record the three journals append carries as data, at most: each text field
+  // at its cap, six bytes a code point (UTF-8's four, or JSON's `\uXXXX` escape of a control character), each id and
+  // instant 64 bytes, and 1,024 bytes of field names and punctuation
+  const text = (cp: number) => cp * 6, id = 64, frame = 1024;
+  const taskEvents = text(rt.descriptionCap) + text(rt.noteCap) + 6 * id + frame;                        // Task's record
+  const assignmentEvents = 8 * id + frame;                                                                 // ids and instants
+  const invitationEvents = text(rt.emailCap) + 5 * text(rt.stringCap) + 8 * id + frame;                   // Invitation's record
   const scope = declarations.idLength + len(":member");        // Term scope length: the list id's length plus 7
   const checks: [string, boolean][] = [
     ["App permission 4", scope <= rt.stringCap],                   // Permissions' string cap
@@ -113,6 +121,8 @@ export function deploymentFails(rt: { stringCap: number; maximumLength: number; 
     ["App permission 24", declarations.canonical("a1:member") === "a1:member"],
     ["App permission 25", declarations.canonical("a1:author") === "a1:author"],
     ["App permission 55", declarations.notificationPolicy.fail.length === 0 && declarations.notificationPolicy.expire.length === 0],
+    ["App permission 56", Math.max(taskEvents, assignmentEvents, invitationEvents) <= rt.payloadCap],
+    ["App permission 57", rt.emailCap <= rt.stringCap],                     // Profile's email cap within Invitation's string cap
   ];
   return checks.filter(([, ok]) => !ok).map(([label]) => label);
 }

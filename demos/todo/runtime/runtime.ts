@@ -160,6 +160,7 @@ export const rt = {
     for (const [k, v] of Object.entries(f)) {
       if (typeof v !== "string" || blank(v)) return false;
       if (k === "invitationToken") { if (i.tokenDigest !== rt.tokenDigest(v)) return false; }
+      else if (k === "invitationId") { if (i.invitationId !== v) return false; }
       else if (k === "context") { if (i.context !== v) return false; }
       else if (k === "status") { if (i.status?.tag !== v) return false; }
       else if (k === "acceptingIdentityRef") {

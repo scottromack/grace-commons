@@ -46,7 +46,7 @@ if (process.env.GRACE_DEMO) {
       for (const [description, note] of tasks) await act(store, deps(), "add task", session, { "list id": listId, description, note });
     }
     const groceries = (await act(store, deps(), "read my lists", session, {}) as any).value.answer.find((l: any) => l.name === "Groceries");
-    const bread = (await act(store, deps(), "read list", session, { "list id": groceries.listId }) as any).value.answer.find((t: any) => t.description === "Bread");
+    const bread = (await act(store, deps(), "read list", session, { "list id": groceries.listId }) as any).value.answer.tasks.find((t: any) => t.description === "Bread");
     await act(store, deps(), "complete", session, { "list id": groceries.listId, "task id": bread.taskId });
     await act(store, deps(), "sign out", session, {});
     console.log(`demo person: ${email}, password "${password}"`);

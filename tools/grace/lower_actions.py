@@ -240,8 +240,10 @@ class Lowering:
         for a in self.lx.actions.values():
             for i in a.inputs:
                 # (an input already structured by its `— a [Filter] naming` Term keeps the shared `filterMatches` where
-                # its read carries named fields, Session's; Invitation's Read, which carries none, takes its own)
-                if i in self.matcher_names or i in self.lx.fields or i in self.structured and self.carries_of(a) \
+                # its read carries named fields and the shared matcher is its own, Session's; Invitation's Read takes its
+                # own, whether or not it carries a field, as it does since Operation 67 carries the invitation id)
+                if i in self.matcher_names or i in self.lx.fields \
+                        or i in self.structured and self.carries_of(a) and self.lx.record == "session" \
                         or not re.search(rf"\ban? {re.escape(self.lx.record)} matches an? {re.escape(i)} when\b",
                                          self.lx.terms.get(i, "")):
                     continue
@@ -1514,6 +1516,13 @@ class Lowering:
             # `no due date EXISTS for the item reference` (Due Date Operation 5, 10, 14): the lookup by key, its one
             # part the input of its name
             return lower_camel(self.lx.record)
+        if rec and key and rec["text"] == f"no {self.lx.record}" and kd.get("input") in act.inputs \
+                and kd.get("input") in self.lx.fields and kd["input"] not in self.keys and self.unique(kd["input"]):
+            # `no invitation EXISTS for the invitation id` (Invitation Operation 69, since Revoke names the invitation by
+            # its id): the record looked up by a field no two records share (Identity 16: `Two invitations MUST NOT
+            # share an invitation id`), the input of its name, in place of the key
+            self.by_field = kd["input"]
+            return lower_camel(self.lx.record)
         if not (rec and key and rec["text"].startswith("no ") and (key.get("detail") or {}).get("input") == self.key
                 and self.key in act.inputs):
             raise NoForm(label, f"an EXISTS clause in no absence form: {json.dumps(c)[:100]}")
@@ -1592,8 +1601,18 @@ class Lowering:
         except NoForm:
             return False
 
+    def unique(self, field: str) -> bool:
+        """A field the page says no two records share (`Two invitations MUST NOT share an invitation id`)."""
+        rec = self.lx.record
+        return bool(re.search(rf"^(?:\s*)\S+ [\d.]+: Two {re.escape(rec)}s MUST NOT share an? {re.escape(field)}\.", self.text,
+                              re.M))
+
     def lookup_by_key(self) -> dict:
         t = "r"
+        if getattr(self, "by_field", None):
+            f = self.by_field
+            c = prim("equality.equal", project(self.rec_t, lower_camel(self.lx.fields[f]), V(t)), V(lower_camel(f)))
+            return prim("lists.find", lam(t, V(self.rec_t), c), project(self.read_t, lower_camel(self.lx.records), V("reads")))
         eqs = [prim("equality.equal", project(self.rec_t, lower_camel(self.lx.fields[k]), V(t)),
                     project(self.read_t, lower_camel(self.seam_keys[k]), V("reads")) if k in self.seam_keys
                     else V(lower_camel(self.key_inputs[k]))) for k in self.keys]
@@ -1830,6 +1849,7 @@ class Lowering:
 
     def lower_action(self, name: str) -> tuple[list[dict], list[str], list[dict]]:
         act = self.lx.actions[name]
+        self.by_field = None  # the unique field an absence of this action looks its record up by, where not the key
         g = self.groups[name]
         if self.answer_kind(act)[0] in ("records", "value list"):
             return self.lower_query(name)

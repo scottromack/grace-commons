@@ -274,7 +274,10 @@ def invitation_predicate(lx: R.Lexicon, body: str) -> str | None:
                       rf"(?P<s>{terms})s$", body)) and (ms := GT.state_set(m["s"], lx)):
         return (f"firstBad(h.records(), (t) => {json.dumps(ms)}.includes(t.{sf}.tag) && "
                 f"{count(term_fields(lx, m['t']))} !== 1)")
-    if (m := re.match(rf"^no two (?P<s>{terms})s carrying one (?P<t>{terms}) pattern$", body)) and (ms := GT.state_set(m["s"], lx)):
+    # (since Invitation Final Critique 30: `no two invitations standing in two different stored terminals carrying one
+    # resolution field pattern`, the same check said of the records)
+    if (m := re.match(rf"^no two (?:{rec}s standing in two different )?(?P<s>{terms})s carrying one (?P<t>{terms}) pattern$", body)) \
+            and (ms := GT.state_set(m["s"], lx)):
         fs = json.dumps(term_fields(lx, m["t"]))
         return (f"firstBad([h.records()], (rs) => {{ const by = new Map<string, Set<string>>(); for (const t of rs) {{ "
                 f"if (!{json.dumps(ms)}.includes(t.{sf}.tag)) continue; "
@@ -287,9 +290,18 @@ def invitation_predicate(lx: R.Lexicon, body: str) -> str | None:
                 f"!(present(t.{f}) && String(val(t.{f})).trim() !== \"\"))")
     if m := re.match(rf"^EVERY {rec}'s (?P<f>{F}) unchanged across EVERY committed version of the {rec}$", body):
         return f"firstBad(h.versionsByKey(), (vs) => new Set(vs.map((v) => JSON.stringify(v.{cf(lx, m['f'])}))).size > 1)"
+    if m := re.match(rf"^EVERY {rec}'s (?P<f>{F}) and (?P<g>{F}) unchanged across EVERY committed version of the {rec}$", body):
+        # two fields, each unchanged (Invitation Check 7.4: its invitation id and its token digest)
+        return (f"firstBad(h.versionsByKey(), (vs) => [{json.dumps(cf(lx, m['f']))}, {json.dumps(cf(lx, m['g']))}]"
+                f".some((f: string) => new Set(vs.map((v: any) => JSON.stringify(v[f]))).size > 1))")
     if m := re.match(rf"^no (?P<k>{F}) on two {rec}s$", body):
         if m["k"] != lx.key:
-            raise Stop(f"{m['k']!r} is not the record's key")
+            # a field no two records share that is no key (Invitation's invitation id, Identity 16, beside its key, the
+            # token digest): no value of it on two records the store holds
+            if not re.search(rf"^\s*(?:Identity|Invariant) [\d.]+: Two {rec}s MUST NOT share an? {re.escape(m['k'])}\.$", lx.text, re.M):
+                raise Stop(f"{m['k']!r} is not the record's key")
+            k = cf(lx, m["k"])
+            return f"firstBad(h.records().filter((t, i, rs) => rs.findIndex((u) => u.{k} === t.{k}) !== i), () => true)"
         return "firstBad([...h.creates.entries()], ([, n]) => n > 1)"
     if (m := re.match(rf"^An auditor MUST reproduce an admitted read's (?P<f>{F}) from the {rec}'s {re.escape(lx.state_proj)}, "
                       rf"the {rec}'s (?P<x>{F}) and a clock reading the auditor supplies as that read's now$", body)) \
@@ -997,6 +1009,10 @@ def harness(lx: R.Lexicon, ps: dict, edit_action: str | None, desc_field: str | 
         tok_pool = ', ...(p.kinds.includes("token") ? [...keys, ...keys].map((k) => `tok ${k}`) : [])'
         tok_inj = (f', {T.lower_camel(sk[0])}: ((t: any) => typeof t === "string" && t.startsWith("tok ") ? t.slice(4) : '
                    f'`d ${{t}}`)(args[a.inputs.indexOf({json.dumps(sk[1])})]), allocated{T.camel(sk[1])}: `tok n${{next}}`')
+        if f"{lx.record} id" in lx.fields and f"{lx.record} id" != sk[0]:
+            # the record's id the host allocates beside the digest it is keyed by (Invitation's invitation id, Identity
+            # 15), as the runner draws each allocated value for a call
+            tok_inj += f', allocated{T.camel(lx.record)}Id: `i${{next}}`'
         if any(re.match(r"the window reading of ", d) for d in lx.terms.values()):
             step_ms = 1800000   # half an hour a step, so a window of an hour or more opens and lapses within a sequence
     # an atom with a value the app supplies at the seam, or an owner's rows (Event Log): each call picks a supplied

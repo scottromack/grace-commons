@@ -226,7 +226,7 @@ export const flows = {
       },
       "window": {
        "term": "one week",
-       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone); a done task lies inside it where its completion instant does not precede now by more than that, the instant exactly one week back included (Task's Read; Execution Contract Query 2)."
+       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone); a done task lies inside it where its completion instant does not precede now by more than that (Task's Read; Execution Contract Query 2)."
       }
      },
      "answers not": {
@@ -304,7 +304,7 @@ export const flows = {
       },
       "window": {
        "term": "one week",
-       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone); a done task lies inside it where its completion instant does not precede now by more than that, the instant exactly one week back included (Task's Read; Execution Contract Query 2)."
+       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone); a done task lies inside it where its completion instant does not precede now by more than that (Task's Read; Execution Contract Query 2)."
       }
      },
      "answers not": {
@@ -389,7 +389,7 @@ export const flows = {
       },
       "window": {
        "term": "one week",
-       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone); a done task lies inside it where its completion instant does not precede now by more than that, the instant exactly one week back included (Task's Read; Execution Contract Query 2)."
+       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone); a done task lies inside it where its completion instant does not precede now by more than that (Task's Read; Execution Contract Query 2)."
       }
      },
      "answers not": {
@@ -533,7 +533,7 @@ export const flows = {
       },
       "window": {
        "term": "one week",
-       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone); a done task lies inside it where its completion instant does not precede now by more than that, the instant exactly one week back included (Task's Read; Execution Contract Query 2)."
+       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone); a done task lies inside it where its completion instant does not precede now by more than that (Task's Read; Execution Contract Query 2)."
       }
      },
      "answers not": {
@@ -568,7 +568,7 @@ export const flows = {
   ],
   "answer": 0
  },
- "recall": {
+ "unclaim": {
   "session": true,
   "inputs": [
    {
@@ -581,8 +581,8 @@ export const flows = {
    }
   ],
   "gate": {
-   "rule": "App permission 1",
-   "standing": "author",
+   "rule": "App permission 2",
+   "standing": "member",
    "on": "list id",
    "asks": [
     "Permissions",
@@ -617,7 +617,7 @@ export const flows = {
       },
       "window": {
        "term": "one week",
-       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone); a done task lies inside it where its completion instant does not precede now by more than that, the instant exactly one week back included (Task's Read; Execution Contract Query 2)."
+       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone); a done task lies inside it where its completion instant does not precede now by more than that (Task's Read; Execution Contract Query 2)."
       }
      },
      "answers not": {
@@ -642,6 +642,14 @@ export const flows = {
   "calls": [
    {
     "atom": "Assignment",
+    "action": "Active For"
+   },
+   {
+    "atom": "Permissions",
+    "action": "Permitted"
+   },
+   {
+    "atom": "Assignment",
     "action": "Recall For Task"
    },
    {
@@ -650,7 +658,7 @@ export const flows = {
     "of": "Ordering"
    }
   ],
-  "answer": 0
+  "answer": 2
  },
  "reassign": {
   "session": true,
@@ -705,7 +713,7 @@ export const flows = {
       },
       "window": {
        "term": "one week",
-       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone); a done task lies inside it where its completion instant does not precede now by more than that, the instant exactly one week back included (Task's Read; Execution Contract Query 2)."
+       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone); a done task lies inside it where its completion instant does not precede now by more than that (Task's Read; Execution Contract Query 2)."
       }
      },
      "answers not": {
@@ -797,7 +805,7 @@ export const flows = {
       },
       "window": {
        "term": "one week",
-       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone); a done task lies inside it where its completion instant does not precede now by more than that, the instant exactly one week back included (Task's Read; Execution Contract Query 2)."
+       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone); a done task lies inside it where its completion instant does not precede now by more than that (Task's Read; Execution Contract Query 2)."
       }
      },
      "answers not": {
@@ -871,7 +879,7 @@ export const flows = {
       },
       "window": {
        "term": "one week",
-       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone); a done task lies inside it where its completion instant does not precede now by more than that, the instant exactly one week back included (Task's Read; Execution Contract Query 2)."
+       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone); a done task lies inside it where its completion instant does not precede now by more than that (Task's Read; Execution Contract Query 2)."
       }
      },
      "answers not": {
@@ -983,6 +991,73 @@ export const flows = {
     "atom": "list Ordering",
     "action": "Place Item",
     "of": "Ordering"
+   }
+  ],
+  "answer": null,
+  "success": "ok"
+ },
+ "cancel invitation": {
+  "session": true,
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   },
+   {
+    "name": "invitation id",
+    "optional": false
+   }
+  ],
+  "gate": {
+   "rule": "App permission 1",
+   "standing": "author",
+   "on": "list id",
+   "asks": [
+    "Permissions",
+    "Permitted"
+   ]
+  },
+  "checks": [
+   {
+    "rule": "App check 3",
+    "form": "confirm",
+    "call": {
+     "atom": "List",
+     "action": "Read List"
+    },
+    "answers": {
+     "arm": "found",
+     "record": "list"
+    }
+   },
+   {
+    "rule": "App check 8",
+    "form": "refuse where",
+    "where": {
+     "call": {
+      "atom": "List",
+      "action": "Read List"
+     },
+     "inputs": {
+      "list id": {
+       "from": "the call"
+      }
+     },
+     "answers": {
+      "arm": "none"
+     }
+    },
+    "refusal": "not-known"
+   }
+  ],
+  "calls": [
+   {
+    "atom": "Invitation",
+    "action": "Read"
+   },
+   {
+    "atom": "Invitation",
+    "action": "Revoke"
    }
   ],
   "answer": null,
@@ -1486,7 +1561,7 @@ export const flows = {
         },
         "window": {
          "term": "one week",
-         "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone); a done task lies inside it where its completion instant does not precede now by more than that, the instant exactly one week back included (Task's Read; Execution Contract Query 2)."
+         "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone); a done task lies inside it where its completion instant does not precede now by more than that (Task's Read; Execution Contract Query 2)."
         }
        }
       },
@@ -1611,16 +1686,20 @@ export const flows = {
     "action": "Active For"
    },
    {
-    "atom": "Profile",
-    "action": "Read Profile"
-   },
-   {
     "atom": "Permissions",
     "action": "Read"
    },
    {
     "atom": "Profile",
     "action": "Read Profile"
+   },
+   {
+    "atom": "Profile",
+    "action": "Read Profile"
+   },
+   {
+    "atom": "Invitation",
+    "action": "Read"
    }
   ],
   "answer": null,
@@ -1642,7 +1721,7 @@ export const flows = {
         },
         "window": {
          "term": "one week",
-         "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone); a done task lies inside it where its completion instant does not precede now by more than that, the instant exactly one week back included (Task's Read; Execution Contract Query 2)."
+         "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone); a done task lies inside it where its completion instant does not precede now by more than that (Task's Read; Execution Contract Query 2)."
         }
        }
       }

@@ -231,7 +231,9 @@ class World:
         # holds it as the first record's key, and the token as `tok <key>`
         self.unstored = T.unstored(text, lx)
         self.seam_key = None
-        if not self.key and len(self.keys) == 1 and not any(self.keys[0] in a.inputs for a in lx.actions.values()) \
+        # (a key the page's Identity names in place of `<record> id`, Invitation's since it mints an invitation id too)
+        if (not self.key or getattr(self, "more_alloc", None)) and len(self.keys) == 1 \
+                and not any(self.keys[0] in a.inputs for a in lx.actions.values()) \
                 and re.search(r"\bcomputed at the seam\b", lx.terms.get(self.keys[0], "")):
             self.seam_key = self.keys[0]
             self.digest = self.tasks[0][self.seam_key]
@@ -423,15 +425,19 @@ class World:
                          None)
                 if i and self.lx.members.get(st) == self.lx.state:
                     return next((t for t in self.tasks if t[f] == self.inputs.get(i) and t[self.state] == st), None)
+        unique = [i for i in self.act.inputs if i in self.lx.fields and re.search(
+            rf"^\s*(?:Invariant|Identity) [\d.]+: Two {re.escape(self.lx.records)} MUST NOT share an? {re.escape(i)}\.$",
+            self.text, re.M)][:1]
         if getattr(self, "seam_key", None):
-            # the record the seam's digest of the call's token names (Invitation's resolving writes)
+            # the record the seam's digest of the call's token names (Invitation's resolving writes); or, where the call
+            # carries no token, the record a field no two share names (Invitation's Revoke, by the invitation id;
+            # Identity 16)
             if self.digest_of() not in self.act.inputs:
+                if unique:
+                    return next((t for t in self.tasks if t[unique[0]] == self.inputs.get(unique[0])), None)
                 return None
             return next((t for t in self.tasks if t[self.seam_key] == self.digest), None)
-        ks = self.keys if all(k in self.act.inputs for k in self.keys) else \
-            [i for i in self.act.inputs if i in self.lx.fields and re.search(
-                rf"^\s*Invariant [\d.]+: Two {re.escape(self.lx.records)} MUST NOT share an? {re.escape(i)}\.$",
-                self.text, re.M)][:1]
+        ks = self.keys if all(k in self.act.inputs for k in self.keys) else unique
         if not ks:
             ks = self.keys
         return next((t for t in self.tasks if ks and all(t[k] == self.inputs.get(k) for k in ks)), None)
@@ -791,10 +797,11 @@ def seconds(n: str, unit: str) -> int:
 
 def range_default(bound: str | None, lx=None) -> tuple[int, int] | None:
     """A range the deployment admits, at the page's default (Invitation's `Term lifespan bounds: the deployment's
-    admitted range for a lifespan ... *Default:* 1 hour through 90 days.`), in whole seconds; the runtime holds the same."""
+    admitted range for a lifespan ... *Default:* 1 hour through 90 days.`, the same in seconds after a comma since
+    Final Critique 30), in whole seconds; the runtime holds the same."""
     lx = lx or _LX
     d = lx.terms.get(bound or "", "") if lx else ""
-    m = re.match(r"the deployment's admitted range for an? .*\*Default:\* (\d+) ([a-z]+) through (\d+) ([a-z]+)\.?$", d)
+    m = re.match(r"the deployment's admitted range for an? .*\*Default:\* (\d+) ([a-z]+) through (\d+) ([a-z]+)(?:,[^.]*)?\.?$", d)
     return (seconds(m.group(1), m.group(2)), seconds(m.group(3), m.group(4))) if m else None
 
 

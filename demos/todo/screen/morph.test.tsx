@@ -5,11 +5,12 @@
 // focus there; (c) the X removes at once, Undo takes focus and brings the same task back in its place, done or not; (c2)
 // the Undo is gone after any other action; (d) with script off, a page shows only the notice "Javascript Required"
 // (Scott, 2026-12-06: JavaScript is required); (e) removing a task costs one round trip, timed; (f) the X shows on hover or focus where the device hovers,
-// always where it does not; (g) a list the person closed stays closed through a redraw, and its + opens it at its add
-// field; (h) New list's add field takes focus; (i) editing a task from its words; (j) delete list asks first, Cancel
+// always where it does not; (g) a list the person closed stays closed through a redraw (the card has no +, comp rule 9);
+// (h) New list's add field takes focus; (i) editing a task from its words; (j) delete list asks first, Cancel
 // keeps it; (k) the gateway with script: a refusal redraws its card alone, the eye shows the password, a sign-in goes
 // to the lists; (m) set password: a password under 15 characters is said beside its field, then 15 sign you in and
-// the you menu shows your email. With SCREEN_SHOTS naming a folder, states are pictured in
+// the you menu shows your email; (n) a menu (a list's ⋯, the you menu) closes on a tap outside it and on Escape, focus
+// back on its button (Contact Layer Operation 98 to 100). With SCREEN_SHOTS naming a folder, states are pictured in
 // dark mode (Scott, 2026-12-04 1:50 PM Central: "darkmode SS only please").
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -137,7 +138,11 @@ test("(c) the X removes at once, Undo takes focus and brings the same task back 
     await b.key(" ");
     await b.until(checked(t.bread));
     await settled();
-    await b.key("Tab"); await b.key("Tab");               // past its words to its X
+    await b.key("Tab"); await b.key("Tab");               // past its words to its completer's circle (comp rule 7)
+    assert.equal(await focused(), `who-${t.bread}`);
+    assert.equal(await b.eval(`getComputedStyle(document.querySelector('#who-${t.bread} > span[aria-hidden]:last-child')).display`), "block",
+                 "the circle's sentence shows on focus");
+    await b.key("Tab");                                   // then its X
     assert.equal(await focused(), `delete-${t.bread}`);
     await b.key(" ");
     await b.until(`document.activeElement?.id === 'undo-${t.bread}'`);
@@ -231,7 +236,7 @@ test("(f) where the device hovers the X shows on its row's hover or focus; where
   } finally { await b.hover(true); await srv.close(); }
 });
 
-test("(g) a list the person closed stays closed through a redraw; its + opens it at its add field", { skip }, async () => {
+test("(g) a list the person closed stays closed through a redraw", { skip }, async () => {
   const { L, W, t, srv } = await page();
   try {
     await b.eval(`document.querySelector('#open-${W} > summary').click()`);
@@ -243,9 +248,7 @@ test("(g) a list the person closed stays closed through a redraw; its + opens it
     assert.equal(await b.eval(`document.getElementById('open-${W}').open`), false, "closed still");
     assert.equal(await b.eval(`document.getElementById('open-${L}').open`), true);
     await pictures("g-one-list-closed");
-    await b.eval(`document.getElementById('jump-${W}').click()`);
-    assert.equal(await b.eval(`document.getElementById('open-${W}').open`), true);
-    assert.equal(await focused(), `add-${W}`);
+    assert.equal(await b.eval(`document.getElementById('jump-${W}')`), null, "no + at the card's top right");
   } finally { await srv.close(); }
 });
 
@@ -281,7 +284,7 @@ test("(i) a task's words open it for editing; Save shows the change and gives fo
 test("(j) delete list asks first: Cancel keeps the list and takes focus back; Delete list removes it", { skip }, async () => {
   const { W, srv } = await page();
   try {
-    await b.eval(`document.getElementById('menu-${W}').open = true`);
+    await b.eval(`document.getElementById('menu-${W}').showPopover()`);
     await b.eval(`document.getElementById('delete-${W}').click()`);
     await b.until(`document.getElementById('confirm-${W}')?.open`);
     await settled();
@@ -291,7 +294,7 @@ test("(j) delete list asks first: Cancel keeps the list and takes focus back; De
     await b.key("Enter");
     await b.until(`document.getElementById('confirm-${W}') === null`);
     assert.equal(await b.eval(`document.getElementById('list-${W}') !== null`), true);
-    await b.eval(`document.getElementById('menu-${W}').open = true`);
+    await b.eval(`document.getElementById('menu-${W}').showPopover()`);
     await b.eval(`document.getElementById('delete-${W}').click()`);
     await b.until(`document.getElementById('confirm-go-${W}')`);
     await b.eval(`document.getElementById('confirm-go-${W}').click()`);
@@ -347,3 +350,44 @@ test("(m) set password: under 15 characters is said beside the field; 15 land yo
     await b.send("Network.clearBrowserCookies");
   } finally { await srv.close(); }
 });
+
+test("(n) a menu closes on a tap outside it and on Escape, focus back on its button; a tap of its item takes it away", { skip }, async () => {
+  const { L, srv } = await page();
+  try {
+    const open = (id: string) => `document.getElementById('${id}').matches(':popover-open')`;
+    const click = async (x: number, y: number) => {
+      for (const type of ["mousePressed", "mouseReleased"])
+        await b.send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
+    };
+    // the list's ⋯: open by its button, placed under it, then a tap outside takes it away and focus goes back
+    await focusOn(`menu-button-${L}`); await b.key(" ");
+    await b.until(open(`menu-${L}`));
+    const [top, bottom] = await b.eval<number[]>(`[document.getElementById('menu-${L}').getBoundingClientRect().top, document.getElementById('menu-button-${L}').getBoundingClientRect().bottom]`);
+    assert.ok(top >= bottom, "the menu sits under its button");
+    await pictures("n-list-menu-open");
+    await click(5, 5);
+    await b.until(`!(${open(`menu-${L}`)})`);
+    await b.until(`document.activeElement?.id === 'menu-button-${L}'`);   // a tap outside: focus on the menu's button
+    // Escape
+    await b.key(" ");
+    await b.until(open(`menu-${L}`));
+    await b.key("Escape");
+    await b.until(`!(${open(`menu-${L}`)})`);
+    await b.until(`document.activeElement?.id === 'menu-button-${L}'`);   // Escape: focus on the menu's button
+    // the you menu, the same
+    await focusOn("you-button"); await b.key(" ");
+    await b.until(open("you"));
+    await b.until(`document.getElementById('you-email')?.textContent === 'ana@example.com'`);
+    await b.key("Escape");
+    await b.until(`!(${open("you")})`);
+    await b.until(`document.activeElement?.id === 'you-button'`);
+    // a tap of an item: Sharing opens Sharing in the card and the menu goes
+    await focusOn(`menu-button-${L}`); await b.key(" ");
+    await b.until(open(`menu-${L}`));
+    await b.eval(`document.getElementById('sharing-${L}-go').click()`);
+    await b.until(`document.getElementById('sharing-${L}') !== null`);
+    assert.equal(await b.eval(open(`menu-${L}`)), false);
+    await pictures("n-sharing-open");
+  } finally { await srv.close(); }
+});
+

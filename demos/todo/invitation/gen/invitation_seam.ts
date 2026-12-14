@@ -49,6 +49,10 @@ export interface Runtime {
    */
   readonly invitationFilterMatches: ((...args: any[]) => any);
   /**
+   * Term token digest: what makes a token digest malformed
+   */
+  readonly isMalformedTokenDigest: ((...args: any[]) => any);
+  /**
    * Execution Contract Input 1, by the input's declared type: not a whole number
    */
   readonly isMalformedInt: ((...args: any[]) => any);
@@ -56,6 +60,14 @@ export interface Runtime {
    * GRACE-lang Term blank, of a whole number: the call carries none
    */
   readonly isBlankInt: ((...args: any[]) => any);
+  /**
+   * an instant as a key whose text order is time order (Execution Contract Logic confinement 10; PRECEDES)
+   */
+  readonly instantKey: ((...args: any[]) => any);
+  /**
+   * an instant less a duration, the declared arithmetic (now - d)
+   */
+  readonly instantMinus: ((...args: any[]) => any);
   /**
    * an instant and a whole number of seconds after it, the declared arithmetic (`(issued_at + session_duration)`)
    */
@@ -72,9 +84,13 @@ export interface Read {
    */
   readonly now: string;
   /**
-   * Term token digest: the token digest of the value the seam allocates, computed at the seam
+   * Identity 2: the token digest the host allocates at the seam
    */
   readonly allocatedTokenDigest: string;
+  /**
+   * the invitation id the host allocates at the seam
+   */
+  readonly allocatedInvitationId: string;
   /**
    * the invitation token the host allocates at the seam
    */
@@ -106,9 +122,9 @@ export interface Event {
 
 
 /**
- * A write the runtime applies inside the call's transaction: a record stands as given, one journal record is appended through the atom's journal need, or the record with this key is taken out (a key of several parts, token digest: the record taken out, whose key the store reads from it)
+ * A write the runtime applies inside the call's transaction: a record stands as given, one journal record is appended through the atom's journal need, or the record with this key is taken out
  */
-export type Write = { readonly tag: "record"; readonly value: $type_invitation.Invitation } | { readonly tag: "append"; readonly value: Event } | { readonly tag: "takeOut"; readonly value: $type_invitation.Invitation };
+export type Write = { readonly tag: "record"; readonly value: $type_invitation.Invitation } | { readonly tag: "append"; readonly value: Event } | { readonly tag: "takeOut"; readonly value: string };
 
 
 /**
@@ -196,9 +212,11 @@ export interface RevokeListInvitationsOutcome {
 
 
 /**
- * One invitation as Read answers it: inviter reference, invitee reference, context, offered scope, initiation instant, expiry instant, status, accepting identity reference, acceptance instant, declination instant, revocation instant, revoked by reference, revocation reason, token digest, effective status
+ * One invitation as Read answers it: token digest, invitation id, inviter reference, invitee reference, context, offered scope, initiation instant, expiry instant, status, accepting identity reference, acceptance instant, declination instant, revocation instant, revoked by reference, revocation reason, effective status
  */
 export interface ReadInvitation {
+  readonly tokenDigest: string;
+  readonly invitationId: string;
   readonly inviterRef: string;
   readonly inviteeRef: { readonly tag: "given"; readonly value: string } | { readonly tag: "none" };
   readonly context: string;
@@ -218,7 +236,6 @@ export interface ReadInvitation {
   readonly revokedAt: { readonly tag: "given"; readonly value: string } | { readonly tag: "none" };
   readonly revokedByRef: { readonly tag: "given"; readonly value: string } | { readonly tag: "none" };
   readonly revocationReason: { readonly tag: "given"; readonly value: string } | { readonly tag: "none" };
-  readonly tokenDigest: string;
   readonly effectiveStatus: string;
 }
 

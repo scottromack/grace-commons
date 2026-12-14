@@ -5,8 +5,8 @@
 // the checks (App check 1, 3, 5, 7, 8, 17, 18), the row's calls, the answer (App answer 3, 4, 15), the inputs (the Actions
 // table's Inputs column), each read's join (App check 6, 10 to 16, 19) and a read of one field (App check 20, 21). What
 // the page says only in prose, and the evaluation of what the flow chooses, is the AI-built part, each piece counted in
-// ../CORNERS.md: ARGS, ON_END, SEAM, BEFORE and AFTER, EACH and SKIP, CARRY, Term shown name, Term caller's order of
-// lists and the join's evaluation.
+// ../CORNERS.md: ARGS, ON_END, SEAM, BEFORE and AFTER, EACH and SKIP, CARRY, BESIDE, Term shown name, Term caller's
+// order of lists, Term caller and the join's evaluation.
 import { flows } from "./gen/shared_todo_flow.js";
 import { runApp, type AppCall, type AppRefuse, type Atom, type Deps, type Outcome } from "../store/runner.js";
 import { type Store } from "../store/store.js";
@@ -83,8 +83,8 @@ type Ctx = { input: Record<string, any>; caller: string; session: string; answer
              token?: string; mail?: Mail };
 /** Term agent's actions: the actions an agent may call; every other action called with a session answers `denied` for
  *  an agent (App check 43). */
-const AGENTS_ACTIONS = new Set(["read list", "read completed", "claim", "complete", "reopen task", "mark important",
-                                "unmark important", "read my lists", "read today"]);
+const AGENTS_ACTIONS = new Set(["read list", "read completed", "claim", "unclaim", "complete", "reopen task",
+                                "mark important", "unmark important", "read my lists", "read today"]);
 /** Term agent domain: no mail reaches an address in it (App answer 31). */
 const AGENT_DOMAIN = "agent.invalid";
 /** The list id the scope `member` of a list names: the scope with its 7-code-point suffix `:member` taken off (Term
@@ -133,18 +133,21 @@ const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
   "restore task": (c, i) => [[c.input["task id"]], touch(c)][i],
   // claim: Assign of the task id, the caller as assignee (Bonds Key 19)
   "claim": (c, i) => [[c.input["task id"], c.caller], touch(c)][i],
-  "recall": (c, i) => [[c.input["task id"]], touch(c)][i],
+  // unclaim: Active For of the task id; where it answers an assignment whose assignee is not the caller, Permitted of
+  // the caller on the scope `author` of the list (App check 53's reads, SKIP otherwise); Recall For Task of the task id
+  "unclaim": (c, i) => [[c.input["task id"]], [c.caller, `${c.input["list id"]}:author`], [c.input["task id"]], touch(c)][i],
   // reassign: Permitted of the new assignee on the scope `member` of the list (App check 2's read); Active For of the
   // task id (App check 23's read); Reassign of the assignment it answers to the new assignee
   "reassign": (c, i) => [[c.input["new assignee"], `${c.input["list id"]}:member`], [c.input["task id"]],
                          [c.answers[1]?.value?.assignmentId, c.input["new assignee"]], touch(c)][i],
-  // invite: Find By Email; where none, Mint Actor Id, which mints the invitee before Register names it as principal
-  // (App permission 6, App permission 8); Initiate, the caller as inviter, the invitee found or minted, the
-  // list id as context, the scope `member` of the list as offered scope, no lifespan; where minted, Register of the
-  // invitee's `list invitation` link with the sign-up link life; Notification's Create of the invitee; the list touch
+  // invite: Find By Email; where none, Mint Actor Id, which mints the person before Register names it as principal
+  // (App permission 6, App permission 8); Initiate, the caller as inviter, the invited email as invitee (Term invited
+  // email: in this app an invitation's invitee is the invited email, never an actor id), the list id as context, the
+  // scope `member` of the list as offered scope, no lifespan; where minted, Register of the minted person's `list
+  // invitation` link with the sign-up link life; Notification's Create of the person found or minted; the list touch
   "invite": (c, i) => {
     const invitee = inviteeOf(c);
-    return [[c.input["email"]], [], [c.caller, invitee, c.input["list id"], `${c.input["list id"]}:member`, null],
+    return [[c.input["email"]], [], [c.caller, normal(c.input["email"]), c.input["list id"], `${c.input["list id"]}:member`, null],
             [invitee, linkMaterial(c.token!, normal(c.input["email"])), "list invitation", linkExpiry(c, SIGN_UP_LINK_LIFE)],
             [invitee, "list invitation"], touch(c)][i];
   },
@@ -157,6 +160,10 @@ const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
             [got?.acceptingIdentityRef, listOfScope(got?.offeredScope)]][i];
   },
   "decline": (c) => [c.input["invitation token"]],
+  // cancel invitation: Invitation's Read of a filter naming the invitation id (App check 64's read); Revoke of the
+  // invitation id, the caller as revoked_by_ref, the reason `invitation cancelled`
+  "cancel invitation": (c, i) => [[{ invitationId: c.input["invitation id"] }],
+                                  [c.input["invitation id"], c.caller, "invitation cancelled"]][i],
   // accept and sign up: finish sign up's calls but its last Verify and Issue, the invitation token as the link token and
   // `list invitation` as the credential type; Accept of the token, the principal as accepting identity, Grant following
   // it, the list touch of the accepting person; Verify of the password; Issue (App answer 15: its issued is the answer)
@@ -217,7 +224,8 @@ const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
             [who, c.input["new password"], "password", rt.noExpiry]][i];
   },
 };
-/** invite's invitee: the actor id Find By Email answers, or, where it answers none, the one Mint Actor Id answers. */
+/** invite's person: the actor id Find By Email answers, or, where it answers none, the one Mint Actor Id answers (the
+ *  principal of the link and the party of the notification; the invitation's invitee is the invited email). */
 const inviteeOf = (c: Ctx) => (c.answers[0]?.tag === "found" ? c.answers[0].value.actorId : c.answers[1]);
 /** Credential's Read answer, its effective-active credentials (Credential Term effective-active credential). */
 const activeOf = (read: unknown): any[] => (Array.isArray(read) ? read : []).filter((x: any) => x.effectiveStatus === "active");
@@ -230,6 +238,9 @@ const EACH: Record<string, (c: Ctx, i: number) => unknown[][] | undefined> = {
 // Form that replaces it: a branch on a call's answer's contents, beside `where it answers <answer>,`.
 const SKIP: Record<string, (c: Ctx, i: number) => boolean> = {
   "finish reset": (c, i) => (i === 4 ? activeOf(c.answers[3]).length === 0 : i === 5 ? activeOf(c.answers[3]).length > 0 : false),
+  // unclaim: Permitted of the caller on the scope `author` only where Active For answers an assignment whose assignee
+  // is not the caller (the row's `where it answers an assignment whose assignee is not the caller`)
+  "unclaim": (c, i) => i === 1 && !(c.answers[0]?.tag === "assignment" && c.answers[0].value.assigneeRef !== c.caller),
 };
 // AI-built: what the host supplies at the seam for one call (Credential's derivation and check functions, host.ts).
 // Form that replaces it: the deployment's derivation registry read at the seam (App permission 14).
@@ -302,6 +313,17 @@ const AFTER: Record<string, (c: Ctx, i: number, call: (a: string, x: string, arg
     if (i === 0 && c.answers[0] !== "permitted") refuse("denied");
     if (i === 1 && c.answers[1]?.tag !== "assignment") refuse("notKnown");
   },
+  // unclaim: App check 54, `denied` where another person's claim stands and Permitted of the caller on the scope
+  // `author` of the list does not answer permitted (App check 53 confirms the same)
+  "unclaim": async (c, i, _call, refuse) => {
+    if (i === 1 && c.answers[1] !== undefined && c.answers[1] !== "permitted") refuse("denied");
+  },
+  // cancel invitation: App check 65, `not-known` where Invitation's Read of the invitation id answers no invitation
+  // whose context is the list id the call carries (App check 64 confirms the same)
+  "cancel invitation": async (c, i, _call, refuse) => {
+    if (i === 0 && !(Array.isArray(c.answers[0]) && c.answers[0].some((x: any) =>
+      x.invitationId === c.input["invitation id"] && x.context === c.input["list id"]))) refuse("notKnown");
+  },
   // the mail the invite hands the transport once it commits (App answer 19): the invitation's link, to the email it is
   // for; a minted invitee's link opens accept and sign up, and a person's who holds an account opens accept
   "invite": async (c, i) => {
@@ -364,6 +386,8 @@ export async function act(store: Store, deps: Deps, action: string, session: str
   let mail: Mail | undefined;
   const out = await runApp(store, deps, async (call: AppCall, _a: unknown[], refuse: AppRefuse) => {
     const c = callOf(call);
+    // the refusal order (Term refusal order; App answer 32): each refusal below is decided in the order the page lists
+    // them, and the first that applies answers, so no later refusal answers where an earlier one applies
     const ctx: Ctx = { input: input as any, caller: "", session: session ?? "", answers: [], now: deps.clock() };
     mail = undefined;
     // App answer 34: a call of an action called with a session that carries none answers invalid carrying not-known,
@@ -414,7 +438,10 @@ export async function act(store: Store, deps: Deps, action: string, session: str
       }
     }
     if (flow.read?.field) return readField(c, ctx, flow.read);
-    if (flow.read) return readJoin(c, ctx, flow.read, read, action);
+    if (flow.read) {
+      const rows = await readJoin(c, ctx, flow.read, read, action);
+      return BESIDE[action] ? { tasks: rows, ...await BESIDE[action](c, ctx) } : rows;
+    }
     for (const [i, k] of flow.calls.entries()) {
       // a branch on an earlier call's answer (the flow's `when`, lowered from the row's `where it answers <answer>,`):
       // a call whose branch the answer does not take is not made, and keeps its place in the answers
@@ -535,6 +562,61 @@ async function readJoin(c: ReturnType<typeof callOf>, ctx: Ctx, spec: any, read:
     out.push(row);
   }
   return out;
+}
+
+// AI-built: what read list carries beside its tasks, where the resolver reads no form yet (App check 55 to 63 and 66;
+// the resolver stops on each: "no form for an action's rule with this verb and object yet", and on the carries of
+// App check 57, 63 and 66): the persons on the list (Term person on the list: the subjects of the active grants on the
+// scope `member` of the list, each once), each with its actor id and its shown name, in the order of the grant instants
+// of their active grants on that scope, earliest first, then by actor id (App check 59); the list's author List's Read
+// List answers (App check 58); and, to the author alone (App check 60, 61), each pending invitation of the list (Term
+// pending invitation: Invitation's Read of the list id as the context and pending as the status, its effective status
+// pending, of an invited email Profile's Read Profile answers for no person on the list; App check 62) with its
+// invitation id and its invited email (App check 63, 66), in the order Invitation's Read gives (Invitation Operation 66).
+// Form that replaces it: a join's lowering over Permissions' Read and Invitation's Read, and a Term's.
+const BESIDE: Record<string, (c: ReturnType<typeof callOf>, ctx: Ctx) => Promise<Record<string, unknown>>> = {
+  "read list": async (c, ctx) => {
+    const listId = ctx.input["list id"];
+    const all: any[] = await c("Permissions", "Read", []);
+    const grants = async () => all;
+    const scope = `${listId}:member`;
+    const active = all.filter((g) => g.actionScope === scope && g.status?.tag === "active")
+      .sort((x, y) => (rt.instantKey(x.grantedAt) < rt.instantKey(y.grantedAt) ? -1 : rt.instantKey(x.grantedAt) > rt.instantKey(y.grantedAt) ? 1
+        : x.subjectRef < y.subjectRef ? -1 : x.subjectRef > y.subjectRef ? 1 : 0));
+    const persons: { actorId: string; shownName: string }[] = [];
+    const emails = new Set<string>();
+    for (const g of active) {
+      if (persons.some((p) => p.actorId === g.subjectRef)) continue;   // each once (Term person on the list)
+      persons.push({ actorId: g.subjectRef, shownName: (await shownName(c, g.subjectRef, grants))! });
+      const p = await c("Profile", "Read Profile", [g.subjectRef]);
+      if (p?.tag === "found") emails.add(p.value.email);
+    }
+    const list = await c("List", "Read List", [listId]);
+    const author = list?.tag === "found" ? list.value.author : undefined;
+    const out: Record<string, unknown> = { persons, author, authorShownName: await shownName(c, given(author), grants) };
+    // the author alone reads the pending invitations: an active grant of the caller on the scope `author` of the list
+    if (all.some((g) => g.subjectRef === ctx.caller && g.actionScope === `${listId}:author` && g.status?.tag === "active")) {
+      const inv = await c("Invitation", "Read", [{ context: listId, status: "pending" }]);
+      out.invitations = (Array.isArray(inv) ? inv : [])
+        .filter((x: any) => x.effectiveStatus === "pending" && !emails.has(given(x.inviteeRef)))
+        .map((x: any) => ({ invitationId: x.invitationId, invitedEmail: given(x.inviteeRef) }));
+    }
+    return out;
+  },
+};
+
+// AI-built: Term caller, for the render: the actor id Session's Validate answers for the session, or none, one read
+// through the runner that writes nothing. The render tells the reader among the persons on a list by it (the card's
+// circles stand for everyone on the list but the reader; Unclaim shows to the person on the task). Form that replaces
+// it: a read of the page answering the caller.
+export async function callerOf(store: Store, deps: Deps, session: string | null): Promise<string | undefined> {
+  if (!session) return undefined;
+  const out = await runApp(store, deps, async (call: AppCall) => {
+    const v = await callOf(call)("Session", "Validate", [session], { refusal: "answer" });
+    return v?.tag === "valid" ? { tag: "caller", value: v.value.principalRef } : { tag: "none" };
+  }, []);
+  const a: any = out.tag === "right" ? out.value.answer : undefined;
+  return a?.tag === "caller" ? a.value : undefined;
 }
 
 // AI-built: what a read carries with each record where the resolver reads no form yet (App check 24, 25 and 26: read

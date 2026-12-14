@@ -12,6 +12,10 @@
 // the + of a closed list opens it before its add field takes focus. A call that gets no reply says so without
 // guessing whether it landed (Dropped Connection; Contact Layer Operation 79), the words typed kept. Script is required
 // (Scott, 2026-12-06): a page where this does not run shows only the layout's notice, "Javascript Required".
+// The menus (a list's ⋯ and the you menu) are the browser's own popovers, which close on a tap outside them, on Escape
+// and on a second tap of their button with no script (Contact Layer Operation 98, 99, 101); these lines place a menu
+// under its button, its right edge on the button's, close it on a tap of a control in it (Operation 102), and put focus
+// back on its button where focus went to no other control (Operation 100).
 (() => {
   // the no answer message: what happened, and that the outcome is not known (the to-do app's copy words, Dropped
   // Connection's example, but its Check again, which this page does not offer yet)
@@ -66,5 +70,28 @@
     }
     const jump = e.target.closest?.("label[for^='add-']");
     if (jump) document.getElementById(jump.htmlFor)?.closest("details")?.setAttribute("open", "");
+    // a tap of a control in an open menu takes the menu away, the focus left to the control's own call or link
+    const item = e.target.closest?.("[popover] a, [popover] button");
+    if (item) item.closest("[popover]")?.hidePopover?.();
   });
+  const buttonOf = (menu) => document.querySelector(`[popovertarget="${menu.id}"]`);
+  // placed before it shows (beforetoggle), so it never draws anywhere else: its top under the button, its right edge on
+  // the button's
+  document.addEventListener("beforetoggle", (e) => {
+    const menu = e.target, b = menu instanceof HTMLElement && menu.hasAttribute("popover") ? buttonOf(menu) : null;
+    if (e.newState !== "open" || !b) return;
+    const r = b.getBoundingClientRect();
+    menu.style.top = `${Math.round(r.bottom + 4)}px`;
+    menu.style.right = `${Math.max(8, Math.round(document.documentElement.clientWidth - r.right))}px`;
+  }, true);
+  document.addEventListener("toggle", (e) => {
+    const menu = e.target;
+    if (!(menu instanceof HTMLElement) || !menu.hasAttribute("popover")) return;
+    const b = buttonOf(menu);
+    if (e.newState === "closed" && b && b.isConnected) {
+      // focus moved to no other control after the tap or the press that took the menu away: back on its button
+      const f = document.activeElement;
+      if (!f || f === document.body || menu.contains(f)) b.focus();
+    }
+  }, true);
 })();

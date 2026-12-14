@@ -11,9 +11,11 @@ export type InvitationState = { readonly tag: "pending" } | { readonly tag: "acc
 
 
 /**
- * One invitation (Term records: invitation — one invitation issued by one inviter to join one list, carrying token digest, inviter reference (an actor id), context (a list id), offered scope (an action scope), initiation instant, expiry instant, a status and, where supplied or set, invitee reference, accepting identity reference (an actor id), acceptance instant, declination instant, revoked by reference, revocation reason and revocation instant.)
+ * One invitation (Term records: invitation — one invitation issued by one inviter to join one list, carrying invitation id, token digest, inviter reference (an actor id), context (a list id), offered scope (an action scope), initiation instant, expiry instant, a status and, where supplied or set, invitee reference, accepting identity reference (an actor id), acceptance instant, declination instant, revoked by reference, revocation reason and revocation instant)
  */
 export interface Invitation {
+  readonly tokenDigest: string;
+  readonly invitationId: string;
   readonly inviterRef: string;
   readonly inviteeRef: { readonly tag: "given"; readonly value: string } | { readonly tag: "none" };
   readonly context: string;
@@ -34,6 +36,5 @@ export interface Invitation {
   readonly revokedByRef: { readonly tag: "given"; readonly value: string } | { readonly tag: "none" };
   readonly revocationReason: { readonly tag: "given"; readonly value: string } | { readonly tag: "none" };
   readonly effectiveStatus: { readonly tag: "given"; readonly value: string } | { readonly tag: "none" };
-  readonly tokenDigest: string;
 }
 

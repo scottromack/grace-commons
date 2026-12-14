@@ -182,7 +182,7 @@ test("Job 6: set password refuses a password under 15 characters beside its fiel
 test("the you menu shows the signed-in email, then Change password and Sign out (App check 20)", async () => {
   const a = await fresh(); const s = await person(a, "Fay@Example.com");
   const html = await text(req(a, "/lists", { session: s }));
-  const menu = /<details id="you"[^>]*>(.*?)<\/details>/s.exec(html)?.[1] ?? "";
+  const menu = /<menu id="you"[^>]*>(.*?)<\/menu>/s.exec(html)?.[1] ?? "";
   assert.match(menu, /<li id="you-email"[^>]*title="fay@example.com"[^>]*>fay@example.com<\/li>/);
   assert.deepEqual([...menu.matchAll(/id="(you-[a-z]+)"/g)].map((m) => m[1]), ["you-email", "you-password", "you-signout"]);
   // another person's page shows their own email, never this one's
@@ -211,20 +211,26 @@ test("Job 5: the main page shows every list of mine by its name with its open co
   const html = await text(req(a, "/lists", { session: s }));
   assert.match(html, /<header[^>]*><h1[^>]*>Todo<\/h1>/);
   assert.match(html, /id="new-list"/);
-  assert.match(html, /<details id="you"/);
+  assert.match(html, /<button id="you-button" popovertarget="you"/);           // the you menu: the browser's popover
+  assert.match(html, /<menu id="you" popover="auto"/);
   for (const [name, { id }] of Object.entries(L)) {
     assert.match(html, new RegExp(`<section id="list-${id}" data-list="${id}" aria-labelledby="name-${id}"`));
     assert.match(html, new RegExp(`<details id="open-${id}" open=""`));
     assert.match(html, new RegExp(`<h2 id="name-${id}"[^>]*>${name}</h2>`));
-    assert.match(html, new RegExp(`id="add-${id}" name="description"[^>]*placeholder="Add a task…"`));
-    assert.match(html, new RegExp(`<label for="add-${id}" id="jump-${id}"`));   // + jumps to Add a task…
-    assert.match(html, new RegExp(`<details id="menu-${id}"`));                  // ⋯: rename, delete
+    // the add field at the card's foot says New task…, and its label names the list (comp rule 0)
+    assert.match(html, new RegExp(`id="add-${id}" name="description"[^>]*placeholder="New task…"[^>]*aria-label="New task in ${name}"`));
+    assert.doesNotMatch(html, new RegExp(`id="jump-${id}"`));                    // no + at the card's top right (comp rule 9)
+    assert.match(html, new RegExp(`<button id="menu-button-${id}" popovertarget="menu-${id}"`));
+    assert.match(html, new RegExp(`<menu id="menu-${id}" popover="auto"`));     // ⋯: Rename, Sharing, Delete
+    assert.deepEqual([...card(html, id).matchAll(/<li><a id="[^"]*" class="[^"]*"[^>]*>([A-Za-z]+)<\/a>/g)].map((m) => m[1]), ["Rename", "Sharing", "Delete"]);
+    assert.doesNotMatch(card(html, id), /id="people-/);                         // a list not shared shows no circle (comp rule 4)
   }
-  assert.match(html, new RegExp(`id="count-${L.Groceries.id}"[^>]*aria-label="2 open"[^>]*>2<`));
-  assert.match(html, new RegExp(`id="count-${L.Work.id}"[^>]*aria-label="1 open"[^>]*>1<`));
+  // the progress circle holds the open count, and no badge follows the name (comp rule 13)
+  assert.match(html, new RegExp(`id="count-${L.Groceries.id}" role="img" aria-label="2 open"[^>]*>.*?<span aria-hidden="true">2</span></span>`));
+  assert.match(html, new RegExp(`id="count-${L.Work.id}" role="img" aria-label="1 open"[^>]*>.*?<span aria-hidden="true">1</span></span>`));
   assert.deepEqual(words(html, L.Groceries.id), ["Milk", "Eggs", "Bread"]);
   assert.match(card(html, L.Groceries.id), /<span class="line-through text-muted-foreground">Bread<\/span>/);
-  assert.match(card(html, L.Groceries.id), /stroke-dasharray="16\.76 50\.27"/);   // the ring a third full: one of three done
+  assert.match(card(html, L.Groceries.id), /stroke-dasharray="25\.13 75\.40"/);   // the ring a third full: one of three done
   assert.doesNotMatch(html, /react/i);
   assert.doesNotMatch(html, /why=/);
   assert.match(html, /<link rel="manifest" href="\/manifest.webmanifest"\/>/);
@@ -451,26 +457,51 @@ test("the emailed link opens one page, and a reply to a signed-out form is its c
   }
 });
 
-// ---- Shared Todo's sharing (library/apps/shared-todo/index.md at fe060d81; unit `build: sharing reaches staging`)
+// ---- Shared Todo's sharing (library/apps/shared-todo/index.md at b302aa49; units `build: sharing reaches staging` and
+// `build: the live app takes sharing`), the list card to assets/design/list-card-comp.md
 
-/** The author's invite through the menu's form: the card's reply and the link the transport got. */
+/** The author's invite through Sharing's form: the warned tap of Send invite, which shows the confirm step and calls
+ *  nothing, then the step's Send invite; the lists piece's reply and the link the transport got. */
 async function inviteBy(a: App, session: string, listId: string, email: string) {
+  const step = await text(req(a, `/lists/piece?${new URLSearchParams({ invitecheck: listId, sharing: listId, email })}`, { session, fx: true }));
+  const before = a.sent.length;
+  if (email.trim()) assert.match(step, new RegExp(`<dialog id="invite-confirm-${listId}" open=""`));
+  assert.equal(a.sent.length, before);                                           // the warned tap calls nothing
   const html = await text(req(a, `/lists/${listId}/invite`, { body: { email }, session }));
-  return { html, link: a.sent.length ? new URL(a.sent.pop()!.link) : undefined };
+  return { html, step, link: a.sent.length ? new URL(a.sent.pop()!.link) : undefined };
 }
 
 test("Job 7: the author invites by email from the list's menu; a new address joins from the link and sees the list, shared by its author", async () => {
   const a = await fresh(); const ana = await person(a);
   const L = await withLists(a, ana, [["Groceries", ["Milk", "Eggs"]]]); const id = L.Groceries.id;
-  // the menu holds Invite for the author; it opens one email field in the card
+  // the menu holds Sharing for the author; it opens Sharing in the card: the email field, the warning and Send invite
   const page = await text(req(a, "/lists", { session: ana }));
-  assert.match(card(page, id), /id="invite-[^"]*-go"[^>]*>Invite<\/a>/);
-  const opened = await text(req(a, `/lists/${id}/card?invite=${id}`, { session: ana, fx: true }));
+  assert.match(card(page, id), new RegExp(`id="sharing-${id}-go"[^>]*>Sharing</a>`));
+  const opened = await text(req(a, `/lists/${id}/card?sharing=${id}`, { session: ana, fx: true }));
+  assert.match(opened, new RegExp(`<section id="sharing-${id}" aria-label="Sharing"`));
   assert.match(opened, /<input id="invite-email-[^"]*" name="email" type="email"/);
-  // a bad address is said beside the form; a good one is sent, and the reply says to whom
-  assert.equal(said((await inviteBy(a, ana, id, "not an email")).html, `said-${id}`), "Enter an email address, like name@example.com.");
+  assert.match(opened, new RegExp(`id="invite-warning-${id}"[^>]*>An invitation email can&#39;t be unsent\.`));   // Contact Layer Check 8
+  // a blank email shows no confirm step and says what is missing
+  const blank = await text(req(a, `/lists/piece?invitecheck=${id}&sharing=${id}&email=`, { session: ana, fx: true }));
+  assert.doesNotMatch(blank, /<dialog id="invite-confirm-/);
+  assert.equal(said(blank, `invite-said-${id}`), "Enter an email address, like name@example.com.");
+  // the confirm step's Cancel keeps the email and puts focus back on Send invite (Contact Layer Operation 46, 91)
+  const { step } = await inviteBy(a, ana, id, "not an email");
+  assert.match(step, /An invitation email can&#39;t be unsent/);
+  const back = /id="invite-confirm-cancel-[^"]*"[^>]*fx-action="([^"]*)"/.exec(step)![1].replace(/&amp;/g, "&");
+  const cancelled = await text(req(a, back, { session: ana, fx: true }));
+  assert.doesNotMatch(cancelled, /<dialog/);
+  assert.match(cancelled, new RegExp(`id="invite-email-${id}"[^>]*value="not an email"`));
+  assert.match(cancelled, new RegExp(`id="invite-send-${id}"[^>]*autofocus=""`));
+  // a bad address, sent from the step, is said beside the field, the email kept; a good one shows its dashed circle
+  // and its line in Sharing, and no line says it was sent (comp rule 6)
+  const bad = (await inviteBy(a, ana, id, "not an email")).html;
+  assert.equal(said(bad, `invite-said-${id}`), "Enter an email address, like name@example.com.");
   const { html, link } = await inviteBy(a, ana, id, "Bea@Example.com");
-  assert.equal(said(html, `said-${id}`), "Invitation sent to bea@example.com.");
+  assert.doesNotMatch(html, /Invitation sent/);
+  assert.match(card(html, id), /<li id="invitation-[^"]*"[^>]*>.*?bea@example\.com <span class="text-muted-foreground">· invited<\/span>/s);
+  assert.match(card(html, id), new RegExp(`id="people-${id}"[^>]*aria-label="Sharing: bea@example.com, invited"`));
+  assert.match(card(html, id), /border-dashed[^"]*"[^>]*>B</);
   assert.ok(!html.includes(link!.searchParams.get("t")!), "the link is never in the page (App answer 6)");
   assert.equal(link!.pathname, "/join");                                  // no person holds the email: the invite minted one
   // the link opens one page: Join a shared list, a password field and Join
@@ -485,8 +516,17 @@ test("Job 7: the author invites by email from the list's menu; a new address joi
   const hers = await text(req(a, "/lists", { session: bea }));
   assert.deepEqual(words(hers, id), ["Milk", "Eggs"]);
   assert.match(card(hers, id), /id="by-[^"]*"[^>]*>Shared by ana@example\.com</);
-  // a member sees no author control: no menu, no add field, no edit link, no X
+  // a member sees no author control: no menu, no add field, no edit link, no X; the author's circle opens Sharing,
+  // the names alone (comp rules 5, 8)
   assert.doesNotMatch(card(hers, id), /id="menu-|id="add-|<a id="words-|id="delete-/);
+  assert.match(card(hers, id), new RegExp(`id="people-${id}"[^>]*aria-label="Sharing: ana@example.com"`));
+  const herSharing = card(await text(req(a, `/lists/${id}/card?sharing=${id}`, { session: bea, fx: true })), id);
+  assert.match(herSharing, />ana@example\.com</);
+  assert.doesNotMatch(herSharing, /id="invite-|id="cancel-|invited/);
+  // the author now reads bea on the list: a solid circle in place of the dashed one
+  const now = card(await text(req(a, "/lists", { session: ana })), id);
+  assert.match(now, new RegExp(`id="people-${id}"[^>]*aria-label="Sharing: bea@example.com"`));
+  assert.doesNotMatch(now, /border-dashed/);
   // the link is one-use: a second Join says it has expired or was used
   assert.match(await text(req(a, "/join", { body: { ...body, password: "bea's long pass phrase" } })), /This invitation has expired or was already used\./);
 });
@@ -511,25 +551,58 @@ test("Job 7: an address that holds an account opens accept or decline, signed in
                "This invitation has expired or was already answered.");
 });
 
-test("Job 2 and 3 on the page: a member claims and the list shows who is on it; the author recalls; the first check-off shows its completer", async () => {
+test("Job 2 and 3 on the page: a member claims and unclaims; the author unclaims; the first check-off shows its completer's circle", async () => {
   const a = await fresh(); const ana = await person(a); const bo = await person(a, "bo@example.com");
   const L = await withLists(a, ana, [["Groceries", ["Milk"]]]); const id = L.Groceries.id; const milk = L.Groceries.tasks[0];
   const t = (await inviteBy(a, ana, id, "bo@example.com")).link!.searchParams.get("t")!;
   await req(a, "/invite/accept", { body: { t }, session: bo });
   assert.match(card(await text(req(a, "/lists", { session: bo })), id), new RegExp(`id="claim-${milk}"[^>]*>\\s*Claim`));
   let html = await text(req(a, `/tasks/${milk}/claim?list=${id}`, { body: {}, session: bo }));
-  assert.match(html, new RegExp(`id="who-${milk}"[^>]*>bo@example\\.com is on it<`));
-  assert.doesNotMatch(html, new RegExp(`id="(claim|recall)-${milk}"`));     // held, and bo is no author: no control
-  // the author sees who holds it and Recall; a second claim says someone is on it
+  // the person on it is a circle on the row, the sentence its words (comp rule 7); bo, on it, sees Unclaim
+  assert.match(html, new RegExp(`id="who-${milk}" tabindex="0" role="img" aria-label="bo@example\\.com is on it"`));
+  assert.match(html, new RegExp(`id="unclaim-${milk}"[^>]*>\\s*Unclaim`));
+  html = await text(req(a, `/tasks/${milk}/unclaim?list=${id}`, { body: {}, session: bo }));
+  assert.match(html, new RegExp(`id="claim-${milk}"`));
+  await req(a, `/tasks/${milk}/claim?list=${id}`, { body: {}, session: bo });
+  // the author sees who holds it and Unclaim; a second claim says someone is on it
   html = await text(req(a, "/lists", { session: ana }));
-  assert.match(card(html, id), new RegExp(`id="recall-${milk}"`));
+  assert.match(card(html, id), new RegExp(`id="unclaim-${milk}"`));
   assert.equal(said(await text(req(a, `/tasks/${milk}/claim?list=${id}`, { body: {}, session: ana })), `said-${id}`), "Someone is already on that task.");
-  html = await text(req(a, `/tasks/${milk}/recall?list=${id}`, { body: {}, session: ana }));
+  html = await text(req(a, `/tasks/${milk}/unclaim?list=${id}`, { body: {}, session: ana }));
   assert.match(html, new RegExp(`id="claim-${milk}"`));
   assert.doesNotMatch(html, new RegExp(`id="who-${milk}"`));
   // bo checks it off first; ana's check-off says it is done already, and both see bo as its completer
   await req(a, `/tasks/${milk}/complete?list=${id}`, { body: {}, session: bo });
   assert.equal(said(await text(req(a, `/tasks/${milk}/complete?list=${id}`, { body: {}, session: ana })), `said-${id}`), "Task already completed");
   for (const who of [ana, bo])
-    assert.match(card(await text(req(a, "/lists", { session: who })), id), new RegExp(`id="who-${milk}"[^>]*>Done by bo@example\\.com<`));
+    assert.match(card(await text(req(a, "/lists", { session: who })), id), new RegExp(`id="who-${milk}"[^>]*aria-label="Done by bo@example\\.com"`));
+});
+
+test("the list card: a member sees no button on another's claimed task; more than three circles show three and +N; Cancel withdraws an invitation (comp rules 3, 10, 11)", async () => {
+  const a = await fresh(); const ana = await person(a);
+  const L = await withLists(a, ana, [["Groceries", ["Milk", "Eggs"]]]); const id = L.Groceries.id; const [milk, eggs] = L.Groceries.tasks;
+  const bo = await person(a, "bo@example.com"); const cy = await person(a, "cy@example.com");
+  for (const [who, email] of [[bo, "bo@example.com"], [cy, "cy@example.com"]] as const)
+    await req(a, "/invite/accept", { body: { t: (await inviteBy(a, ana, id, email)).link!.searchParams.get("t")! }, session: who });
+  await req(a, `/tasks/${milk}/claim?list=${id}`, { body: {}, session: bo });
+  const cys = card(await text(req(a, "/lists", { session: cy })), id);
+  assert.doesNotMatch(cys, new RegExp(`id="(claim|unclaim)-${milk}"`));         // bo's claim: no button for cy
+  assert.match(cys, new RegExp(`id="claim-${eggs}"`));
+  // cy's circles: ana and bo, not cy herself
+  assert.match(cys, new RegExp(`id="people-${id}"[^>]*aria-label="Sharing: ana@example.com, bo@example.com"`));
+  // two more invited: ana reads bo, cy and two dashed, so three circles and +1
+  await inviteBy(a, ana, id, "dee@example.com");
+  const { html } = await inviteBy(a, ana, id, "eve@example.com");
+  const anas = card(html, id);
+  const people = new RegExp(`<a id="people-${id}"[^>]*>(.*?)</a>`, "s").exec(anas)![1];
+  assert.equal(people.match(/rounded-full border-2/g)?.length, 3);
+  assert.match(people, />\+1</);
+  // Cancel beside dee's invitation withdraws it: its line and circle go, and its link answers as an answered one
+  const dee = /<li id="invitation-([^"]*)"[^>]*>.*?dee@example\.com/s.exec(anas)![1];
+  const after = await text(req(a, `/invitations/${dee}/cancel?list=${id}`, { body: {}, session: ana }));
+  assert.doesNotMatch(after, /dee@example\.com/);
+  assert.match(after, new RegExp(`<section id="sharing-${id}"`));                // Sharing stays open
+  // a member's cancel is refused (App permission 1), and so is a second one (Invitation's already-resolved)
+  assert.equal(said(await text(req(a, `/invitations/${dee}/cancel?list=${id}`, { body: {}, session: ana })), `said-${id}`),
+               "This invitation has expired or was already answered.");
 });
