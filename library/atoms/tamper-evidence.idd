@@ -146,7 +146,7 @@ NOTE: watch the cap's refusal (Operation 15, Operation 34).
 
 NOTE: watch the cap's floor (Capability requirement 6).
 
-Term verification set: the evidence the lookup of the evidence id finds, or the lookup miss where it finds none; the presented original record set; the host-injected record set match, taken as given; where the mechanism's verification function consults one, that mechanism's own external anchor; the seal check computed over them at the seam; and a cached verification result Verification caching 2 permits — everything [Verify] is allowed to read, and nothing else.
+Term verification set: the evidence the lookup of the evidence id finds, or the lookup miss where it finds none; the presented original record set; the host-injected record set match, taken as given; where the mechanism's verification function consults one, that mechanism's own external anchor; the seal check computed over them at the seam; the deployment's mechanism of the call; and a cached verification result Verification caching 2 permits — everything [Verify] is allowed to read, and nothing else.
 
 Where two [Seal] cases hold at once, the refusal listed first on [Seal]'s refuses line answers (Execution Contract Refusal 1).
 
@@ -369,7 +369,7 @@ The case space, and the rule that owns each case:
 
 #### Reaches
 
-The read-only query answering how far the evidence the atom holds reaches: the highest reach place the host answers for the record set reference of an evidence, or none. It changes nothing, and it is the second call of the seal bond kind (Bonds, Term reaches call).
+The read-only query answering how far the evidence the atom holds reaches: the reach place the host answers over the record set references of every evidence the atom holds, or none. It changes nothing, and it is the second call of the seal bond kind (Bonds, Term reaches call).
 
 Kind: Operation
 
@@ -379,7 +379,7 @@ reaches()
 ```
 
 ```
-Operation 37: [Reaches] MUST answer the highest reach place that the host answers for the record set reference of an evidence the atom holds.
+Operation 37: [Reaches] MUST answer the reach place the host answers.
 Operation 38: [Reaches] MUST answer none where the atom holds no evidence.
 Operation 39: [Reaches] MUST NOT write.
 ```
@@ -388,7 +388,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the seal records |
 |---|---|---|---|
-| [Reaches] | the atom holds an evidence | the highest reach place the host answers for an evidence's record set reference | none (Operation 37, Operation 39) |
+| [Reaches] | the atom holds an evidence | the reach place the host answers over the record set references of every evidence the atom holds | none (Operation 37, Operation 39) |
 | [Reaches] | the atom holds no evidence | none | none (Operation 38, Operation 39) |
 
 ## What is and what should never be (Invariants)
@@ -421,7 +421,7 @@ The case space, and the rule that owns each case:
   ```
 - **Invariant 7 — Verification consistency under a fixed record set.**
   ```
-  Invariant 7.1: IF no verification answering mechanism-verification-unavailable EXISTS among two verifications of one evidence AND the original record set of the first verification EQUALS the original record set of the second AND the record set match of the first verification EQUALS the record set match of the second AND evidence EXISTS for the evidence id at both verifications AND no verification answering mechanism-verification-failure EXISTS among the two verifications AND no anchor change EXISTS between the two verifications THEN the two verifications MUST answer alike.
+  Invariant 7.1: IF no verification answering mechanism-verification-unavailable EXISTS among two verifications of one evidence AND the original record set of the first verification EQUALS the original record set of the second AND the record set match of the first verification EQUALS the record set match of the second AND the deployment's mechanism of the first verification EQUALS the deployment's mechanism of the second AND evidence EXISTS for the evidence id at both verifications AND no verification answering mechanism-verification-failure EXISTS among the two verifications AND no anchor change EXISTS between the two verifications THEN the two verifications MUST answer alike.
   ```
 - **Invariant 8 — Mechanism opacity.**
   ```
@@ -488,7 +488,7 @@ Capability requirement 12: The deployment MUST supply, at the seam, a seal check
 Capability requirement 13: The atom's contract MUST hold for EVERY sound mechanism whose verification function consults no source outside the verification set.
 Capability requirement 14: The deployment MUST NOT declare a mechanism whose verification function consults a source outside the verification set.
 Capability requirement 15: A deployment MUST NOT rest the detection of a change on a mechanism that is not sound.
-Capability requirement 16: The deployment MUST supply at the seam, for the record set reference of EVERY evidence the atom holds, the reach place of the record set the reference names, written in the one reach word the deployment's seal need names.
+Capability requirement 16: The deployment MUST supply at the seam the reach place over the record set references of EVERY evidence the atom holds, written in the reach word Term offer seal names.
 ```
 
 Term cryptographic material: what the deployment's mechanism computes at the seam — at [Seal], either the proof, computed from the mechanism credential over the record set the record set reference names, together with the anchoring instant where the mechanism anchors at seal time, or, where the mechanism cannot compute the proof, the mechanism failure reason; at [Verify], the seal check.
@@ -497,7 +497,7 @@ Term sealed record set: the record set the record set reference names at the cal
 
 Term seam: the atom's I/O boundary; the host injects the clock reading, the evidence id, the cryptographic material, record set match and the reach place here.
 
-Term reach place: the host's answer, injected at the seam, to the place at which the record set a record set reference names ends, in a reach word such as sequence number. The atom reads no place out of the reference, which stays opaque (Non-goal 11).
+Term reach place: the host's answer, injected at the seam, to the highest place, in a reach word such as sequence number, at or below which EVERY place the host's records hold lies in a record set that the record set reference of an evidence the atom holds names, or none where no place does; the places are ordered as the reach word orders them. The atom reads no place out of the reference, which stays opaque (Non-goal 11).
 
 Term transition: the atom's evaluation of one call against the seal records.
 
@@ -636,7 +636,7 @@ Three scenarios the atom must survive in regulated contexts:
 
 - **Regulator integrity audit.** A regulator asks *"how do I know these records weren't rewritten after the fact?"* The auditor takes the original record set from the host, the [Evidence Id] from the seal records, and runs [Verify] — independently, with their own implementation of the mechanism's verification function. [Verified] is a structural guarantee, not a procedural promise. Invariants 2 and 3 are the structural answer. A bound on when the records could have been forged is not the atom's to give: a qualified time-stamp authority's time on the [Evidence] sets one only through Trusted Timestamping *(forthcoming)* (Non-goal 9).
 - **Breach forensics — "when was the record altered?"** An incident responder discovers anomalous data. They read every [Evidence] with [Read], take each one whose [Record Set Reference] the host says covers the suspect records (Non-goal 11), and run [Verify] on each over the suspect records as they now stand: [Proof Invalid] says the records changed since that evidence was recorded, where no anchor change has reached its proof, and [Verified] says they have not. The atom answers that much for each evidence and no more. When the records were altered, and who altered them, is Forensic Attribution's *(forthcoming)*, which reads these answers against the times a trusted-timestamping pattern vouches for (Non-goal 9, Non-goal 15, Non-goal 16).
-- **False-tamper-claim disproof.** A counterparty claims *"you modified the contract after I signed."* The system presents the contract and the [Evidence]; `verify(evidence, contract) → verified`, where no anchor change has reached the proof (Invariant 3.1). The claim is structurally disproven against the unmodified record set the system retains; the counterparty's burden shifts to producing a different record set they claim is the authoritative one, at which point the dispute becomes about *which version is canonical* rather than *whether it was tampered with*. The atom answers the second question; the first belongs to a composing pattern that locks or versions the document.
+- **False-tamper-claim disproof.** A counterparty claims *"you modified the contract after I signed."* The system presents the contract and the [Evidence]; `verify(evidence, contract) → verified`, where the record set match is yes, the seal check is held and no anchor change has reached the proof (Invariant 3.1, Operation 19). The claim is structurally disproven against the unmodified record set the system retains; the counterparty's burden shifts to producing a different record set they claim is the authoritative one, at which point the dispute becomes about *which version is canonical* rather than *whether it was tampered with*. The atom answers the second question; the first belongs to a composing pattern that locks or versions the document.
 
 ---
 
@@ -752,7 +752,7 @@ Term terms: now, evidence, evidence id, record set reference, seam, transition, 
 
 ## Status
 
-`done — 2026-12-10` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -760,9 +760,11 @@ Term terms: now, evidence, evidence id, record set reference, seam, transition, 
 </summary>
 
 ```
-status: done — 2026-12-10
+status: doing
 formal: verified — tamper-evidence.als + 15 twins (the static data model: State 1, 3, 4 and 5, Identity 5 and 8, Invariant 5.1 and 6.1, Operation 1, 3, 4, 6 through 9, 11 and 34, and Non-goal 13 checked on every evidence an admitted [Seal] records, with Identity 2 and 4, Operation 5 and 25 checked through them); tamper-evidence.tla + 16 twins (across steps, while the clock moves and anchor changes arrive: Invariant 1.1, 2.1, 3.1, 3.2, 4.3, 7.1 and 9.1, State 2, Operation 2, 14 through 20, 27, 28, 29 and 33, with Invariant 5.2, State 6 and 7, Identity 6 and 7, Operation 22b and Concurrency 1 checked through them); the vote no of 2026-06-03 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; Capability requirement 13 and 15 (the mechanism's soundness, read from the Mechanism Registry), Invariant 8.2, Capability requirement 7 through 12 (the deployment's seal check, record set presentation and evidence id, the models' input), Capability requirement 14 (the mechanism the deployment declares) and Operation 13 and 26 cannot be stated; model redraw deferred to Rocq: tamper-evidence.tla, Operation 15 and Invariant 2.1; owed rows: Identity 1; Operation 10, 35 and 36; Concurrency 2; Verification caching 1, 2, 4 and 5, 2026-11-12
-last gate: 2026-12-10 — Final Critique 30, a delta round, frozen at ec093da4 — foundational count 0, clean
+last gate: 2026-12-14 — Final Critique 31, a delta round, frozen at 89a7f56a — foundational count 2, not clean
+foundational: 2026-12-14 — Final Critique 31 — Invariant 7.1 held two verifications alike without the deployment's mechanism, so after a restart under another declared mechanism, with an anchor change under the first mechanism's anchor before the first verification, one build answered failed-verification and the other verified
+foundational: 2026-12-14 — Final Critique 31 — [Reaches] answered the highest end place of any one evidence's record set, so evidences covering places 1 to 10 and 20 to 30 answered 30 where the seal bond kind's seal 3 answers 10, the highest place at or below which every place is covered
 
 retired labels: 37, listed in [the history](tamper-evidence.hist.md)
 open: none

@@ -156,6 +156,7 @@ Deleted: Composition note 5. GRACE-lang Hard invariant 26 owns it.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-10 — Final Critique 30, a delta round, frozen at ec093da4 — foundational count 0, clean
 - 2026-12-09 — Final Critique 29, a delta round, frozen at a9178068 — foundational count 1, not clean
   - foundational: 2026-12-09 — Final Critique 29 — a cached verification result was keyed on the evidence, the record set and the match but not on the deployment's mechanism, so after a restart under another declared mechanism one build answered the cached result and another the new mechanism's seal check
 - 2026-12-04 — Final Critique 28, a delta round, frozen at f740ebb1 — foundational count 0, clean
