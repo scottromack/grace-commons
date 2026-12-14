@@ -132,6 +132,10 @@ Deleted: Non-goal 8. Dropped Connection Non-goal 3 owns it.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-11 — Final Critique 60, a delta round, frozen at 858cddcd — foundational count 3, not clean
+  - foundational: 2026-12-11 — Final Critique 60 — a control outside a form, as the undo control in a deleted task's place, called its action with inputs no rule named, so one build called restore task with the task's id and another with none, which restore task refuses; cured in Term control's call and Term undo control, the control carrying the id of the record its row showed
+  - foundational: 2026-12-11 — Final Critique 60 — a menu had no closing arm for a tap of its menu button or of a control of it, and Operation 100 put the focus on a menu button the page no longer showed where a menu's link opened another page, so one build left the menu standing over the answer and another took it away; cured in Operation 100 through 102 and Check 99 through 101
+  - foundational: 2026-12-11 — Final Critique 60 — no rule shows the answer of an action that no read answers, as issue agent key's agent key, shown once, so one build showed it in the address Operation 86 sends and another showed it nowhere; cured in Operation 103 and Check 102, by Scott's ruling of 2026-12-12 (shown once in the page's body, never in the address)
 - 2026-12-06 — Final Critique 59, a delta round, frozen at b1cfd335 — foundational count 0, clean
 - 2026-12-06 — Final Critique 58, a delta round, frozen at d6de8a52 — foundational count 0, clean
 - 2026-12-06 — Final Critique 57, a delta round, frozen at 993ea17f — foundational count 0, clean
