@@ -299,11 +299,11 @@ The case space, and the rule that owns each case:
 | Call | Case | Answer | Effect on the seal records |
 |---|---|---|---|
 | [Verify] | no evidence under that id, or an id over the string cap | [Not Known] | none — the call reads (Operation 15, Operation 20) |
-| [Verify] | evidence found, wrong records presented | [Record Set Mismatch] | none (Operation 16) |
-| [Verify] | right records, seal check unavailable | [Mechanism Verification Unavailable] | none (Operation 17) |
-| [Verify] | right records, seal check faulted | [Mechanism Verification Failure] | none (Operation 35) |
-| [Verify] | right records, seal check failed | [Proof Invalid] | none (Operation 18) |
-| [Verify] | right records, proof holds | [Verified] | none (Operation 19, Operation 33) |
+| [Verify] | evidence found, record set match no | [Record Set Mismatch] | none (Operation 16) |
+| [Verify] | record set match yes, seal check unavailable | [Mechanism Verification Unavailable] | none (Operation 17) |
+| [Verify] | record set match yes, seal check faulted | [Mechanism Verification Failure] | none (Operation 35) |
+| [Verify] | record set match yes, seal check failed | [Proof Invalid] | none (Operation 18) |
+| [Verify] | record set match yes, seal check held | [Verified] | none (Operation 19, Operation 33) |
 
 #### Original Record Set
 
@@ -379,16 +379,18 @@ reaches()
 ```
 
 ```
-Operation 37: [Reaches] MUST answer the reach place the host answers.
+Operation 37: IF the host answers a reach place THEN [Reaches] MUST answer the reach place the host answers.
 Operation 38: [Reaches] MUST answer none where the atom holds no evidence.
 Operation 39: [Reaches] MUST NOT write.
+Operation 40: IF the host answers none THEN [Reaches] MUST answer none.
 ```
 
 The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the seal records |
 |---|---|---|---|
-| [Reaches] | the atom holds an evidence | the reach place the host answers over the record set references of every evidence the atom holds | none (Operation 37, Operation 39) |
+| [Reaches] | the atom holds an evidence and the host answers a reach place | the reach place the host answers over the record set references of every evidence the atom holds | none (Operation 37, Operation 39) |
+| [Reaches] | the atom holds an evidence and the host answers none | none | none (Operation 40, Operation 39) |
 | [Reaches] | the atom holds no evidence | none | none (Operation 38, Operation 39) |
 
 ## What is and what should never be (Invariants)
@@ -403,7 +405,7 @@ The case space, and the rule that owns each case:
   ```
 - **Invariant 3 — Record-set binding.**
   ```
-  Invariant 3.1: IF no anchor change EXISTS for a recorded proof AND the seal check DOES NOT EQUAL unavailable AND the seal check DOES NOT EQUAL faulted THEN the recorded proof MUST verify against the sealed record set.
+  Invariant 3.1: IF no anchor change EXISTS for a recorded proof AND the original record set EQUALS the sealed record set AND the seal check DOES NOT EQUAL unavailable AND the seal check DOES NOT EQUAL faulted THEN the recorded proof MUST verify against the sealed record set.
   Invariant 3.2: A recorded proof MUST NOT verify against a record set that differs from the sealed record set.
   ```
 - **Invariant 4 — Verification self-containment given the originating records.**
@@ -488,16 +490,16 @@ Capability requirement 12: The deployment MUST supply, at the seam, a seal check
 Capability requirement 13: The atom's contract MUST hold for EVERY sound mechanism whose verification function consults no source outside the verification set.
 Capability requirement 14: The deployment MUST NOT declare a mechanism whose verification function consults a source outside the verification set.
 Capability requirement 15: A deployment MUST NOT rest the detection of a change on a mechanism that is not sound.
-Capability requirement 16: The deployment MUST supply at the seam the reach place over the record set references of EVERY evidence the atom holds, written in the reach word Term offer seal names.
+Capability requirement 16: The deployment MUST supply at the seam the reach place over the record set references of EVERY evidence the atom holds in the state the call reads in Step 1, written in the reach word Term offer seal names.
 ```
 
 Term cryptographic material: what the deployment's mechanism computes at the seam — at [Seal], either the proof, computed from the mechanism credential over the record set the record set reference names, together with the anchoring instant where the mechanism anchors at seal time, or, where the mechanism cannot compute the proof, the mechanism failure reason; at [Verify], the seal check.
 
-Term sealed record set: the record set the record set reference names at the call of [Seal], over which the mechanism computes the proof (Term cryptographic material); an original record set that differs from it is a changed one.
+Term sealed record set: the record set the record set reference names at the call of [Seal], over which the mechanism computes the proof (Term cryptographic material); an original record set whose content differs from it is a changed one.
 
 Term seam: the atom's I/O boundary; the host injects the clock reading, the evidence id, the cryptographic material, record set match and the reach place here.
 
-Term reach place: the host's answer, injected at the seam, to the highest place, in a reach word such as sequence number, at or below which EVERY place the host's records hold lies in a record set that the record set reference of an evidence the atom holds names, or none where no place does; the places are ordered as the reach word orders them. The atom reads no place out of the reference, which stays opaque (Non-goal 11).
+Term reach place: the host's answer, injected at the seam, to the highest place, in a reach word such as sequence number, at or below which EVERY place the host's records hold lies in a record set that the record set reference of an evidence the atom holds names; where no place does, the host answers none in place of a reach place; the places are ordered as the reach word orders them. The atom reads no place out of the reference, which stays opaque (Non-goal 11).
 
 Term transition: the atom's evaluation of one call against the seal records.
 
@@ -716,7 +718,7 @@ Term cadences: empty — a seal cadence is the composing pattern's (Non-goal 14)
 
 Term qualifiers: migrated — rewritten in GRACE lang v0.35 (2026-09-11); sound — a mechanism with no known practical collision or forgery attack.
 
-Term terms: now, evidence, evidence id, record set reference, seam, transition, business caller, settled, proof, sealing instant, anchoring instant, mechanism credential, unkeyed mechanism, evidence field, deletion surface, revocation surface, cryptographic material, record set match, seal check, sealed record set, original record set, verification set, anchor change, external anchor, contract, mechanism failure reason, verification failure, string cap.
+Term terms: now, evidence, evidence id, record set reference, seam, transition, business caller, settled, proof, sealing instant, anchoring instant, mechanism credential, unkeyed mechanism, evidence field, deletion surface, revocation surface, cryptographic material, record set match, seal check, sealed record set, original record set, verification set, anchor change, external anchor, contract, mechanism failure reason, verification failure, reach place, string cap.
 
 <!-- Term registry — shortcut-reference definitions. These produce no visible
      output; each resolves a [Term] marker to its term entry heading above (kramdown
@@ -762,9 +764,8 @@ Term terms: now, evidence, evidence id, record set reference, seam, transition, 
 ```
 status: doing
 formal: verified — tamper-evidence.als + 15 twins (the static data model: State 1, 3, 4 and 5, Identity 5 and 8, Invariant 5.1 and 6.1, Operation 1, 3, 4, 6 through 9, 11 and 34, and Non-goal 13 checked on every evidence an admitted [Seal] records, with Identity 2 and 4, Operation 5 and 25 checked through them); tamper-evidence.tla + 16 twins (across steps, while the clock moves and anchor changes arrive: Invariant 1.1, 2.1, 3.1, 3.2, 4.3, 7.1 and 9.1, State 2, Operation 2, 14 through 20, 27, 28, 29 and 33, with Invariant 5.2, State 6 and 7, Identity 6 and 7, Operation 22b and Concurrency 1 checked through them); the vote no of 2026-06-03 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; Capability requirement 13 and 15 (the mechanism's soundness, read from the Mechanism Registry), Invariant 8.2, Capability requirement 7 through 12 (the deployment's seal check, record set presentation and evidence id, the models' input), Capability requirement 14 (the mechanism the deployment declares) and Operation 13 and 26 cannot be stated; model redraw deferred to Rocq: tamper-evidence.tla, Operation 15 and Invariant 2.1; owed rows: Identity 1; Operation 10, 35 and 36; Concurrency 2; Verification caching 1, 2, 4 and 5, 2026-11-12
-last gate: 2026-12-14 — Final Critique 31, a delta round, frozen at 89a7f56a — foundational count 2, not clean
-foundational: 2026-12-14 — Final Critique 31 — Invariant 7.1 held two verifications alike without the deployment's mechanism, so after a restart under another declared mechanism, with an anchor change under the first mechanism's anchor before the first verification, one build answered failed-verification and the other verified
-foundational: 2026-12-14 — Final Critique 31 — [Reaches] answered the highest end place of any one evidence's record set, so evidences covering places 1 to 10 and 20 to 30 answered 30 where the seal bond kind's seal 3 answers 10, the highest place at or below which every place is covered
+last gate: 2026-12-14 — Final Critique 32, a delta round, frozen at cc6d1647 — foundational count 1, not clean
+foundational: 2026-12-14 — Final Critique 32 — [Reaches] landed the reach place arm or the none arm where the atom held evidence and the host answered none, since Operation 37 answered the reach place the host answers and Operation 38 landed none only where the atom holds no evidence, so one build answered a reach place carrying none and another none
 
 retired labels: 37, listed in [the history](tamper-evidence.hist.md)
 open: none
