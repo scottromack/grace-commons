@@ -4,6 +4,10 @@
 
 Each round's `last gate:` entry as the Ledger held it, newest first.
 
+- last gate: 2026-12-15 — Final Critique 4, a delta round, frozen at a97146ea — foundational count 3, not clean
+  - foundational: 2026-12-15 — Final Critique 4 — seal 19c obliged the cut call with no condition while seal 3, seal 19, seal 20 and seal 28 forbid or end the run before it, so one build issued a cut call a rule forbade and another broke seal 19c
+  - foundational: 2026-12-15 — Final Critique 4 — seal cadence 4c bound a run to an events arm's N on every cadence though a cadence with no events arm declares no N, so one build read the blank N as zero and started runs for ever and another started none
+  - foundational: 2026-12-15 — Final Critique 4 — the events arm bound's origin moved on any append that left the tail holding N or more, so a steady stream of appends could move the deadline for ever in one build while another held it at the crossing
 - last gate: 2026-12-15 — Final Critique 3, a delta round, frozen at 089eee7f — foundational count 2, not clean
   - foundational: 2026-12-15 — Final Critique 3 — seal cadence 5 bound a run to the previous run's start with no condition, so one build chained runs for ever on a sealed log and another stopped once the tail was sealed, and the Term and the rule named different anchors
   - foundational: 2026-12-15 — Final Critique 3 — the events arm bound ran from the tail's holding N records, an instant the count never names where a batch append or a run's partial seal carries it past N, so two starters set the window's start differently

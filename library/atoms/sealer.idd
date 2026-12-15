@@ -76,7 +76,7 @@ seal 18: [Seal] MUST NOT read sealed through from a process-local cache.
 seal 19: IF the guard's lease EQUALS expired THEN [Seal] MUST NOT issue the cut call of seal 4.
 seal 19a: [Seal] MUST make one remaining call on the guard.
 seal 19b: [Seal] MUST issue the cut call of seal 4 ONLY AFTER the remaining call of seal 19a.
-seal 19c: IF [Seal] issues the cut call of seal 4 THEN [Seal] MUST issue it WITHIN the call pause bound of issuing the remaining call of seal 19a (Lease Sizing 3a).
+seal 19c: IF [Seal] issues the cut call of seal 4 THEN [Seal] MUST issue the cut call of seal 4 WITHIN the call pause bound of issuing the remaining call of seal 19a (Lease Sizing 3a).
 seal 20: IF the guard's lease EQUALS expired OR the take answers unavailable THEN [Seal] MUST refuse recording-failure.
 seal 21: IF the take answered expires_at AND no call [Seal] issued while holding the guard, the seal call included, answered no answer THEN [Seal] MUST release the guard on return.
 seal 21a: IF a call [Seal] issued ahead of the release, the take of seal 16 included, answered no answer THEN [Seal] MUST NOT release the guard, the lease ending at the lease's instant (Lease Composition note 5c).
@@ -119,18 +119,21 @@ Capability requirement 3: The deployment MUST supply a guard offer that holds th
   seal cadence 4: The events arm MUST count the log tail less sealed through.
   seal cadence 4a: The starter MUST count the events arm by the open-upper-bound read beginning at sealed through plus one, sealed through read by the reaches call.
   seal cadence 4b: The starter's count MUST NOT stand for the slice: [Seal] reads sealed through again under the guard (seal 17).
-  seal cadence 4c: IF the seal cadence carries an events arm AND the events arm's N DOES NOT EXCEED the count of the unsealed tail THEN a run MUST start WITHIN events arm bound (Execution Contract Scheduled leg 1).
+  seal cadence 4c: IF the seal cadence carries an events arm AND the events arm's N DOES NOT EXCEED the count of the unsealed tail at the events arm trigger THEN a run MUST start WITHIN events arm bound of the events arm trigger (Execution Contract Scheduled leg 1).
   seal cadence 5: IF seal cadence EQUALS per-event AND the unsealed tail holds a record the previous run did not seal THEN a run MUST start WITHIN seal completion bound of the previous run's start (Execution Contract Scheduled leg 1).
   seal cadence 5a: IF seal cadence EQUALS per-event THEN the pattern composing the atom MUST run [Seal] from the step that appends a record to the log the instance seals, on every record the step appends.
   seal cadence 6: IF seal cadence EQUALS interval-based THEN the deployment MUST set T as a positive count of seconds AND N as a positive count of records where the cadence carries an events arm.
+  seal cadence 6a: IF the deployment sets events arm bound THEN the deployment MUST set events arm bound as a positive count of seconds.
   ```
-  Under per-event cadence the writer's own run seals a record, and the record stays in the unsealed tail past that run only where the run's seal failed or the run lost the guard to another run, so the run of seal cadence 5 is the retry, and on an empty tail it refuses nothing-to-seal.
+  Under per-event cadence the writer's own run seals a record, and the record stays in the unsealed tail past that run only where the run's seal failed, the run lost the guard to another run or the writer's process ended before the run's seal call, so the run of seal cadence 5 is the retry, and on an empty tail it refuses nothing-to-seal.
 
   Term time arm: the every-T-seconds arm of an interval-based seal cadence.
 
   Term events arm: the arm of an interval-based seal cadence that starts a run where the unsealed tail holds N records, N a positive count of records.
 
-  Term events arm bound: the longest from the later of two instants, the instant an append brought the unsealed tail to hold N records or more from holding fewer and the end of the latest run that left it holding N records or more, to the start of the run the events arm starts; an append to a tail already holding N records or more moves neither instant. *Default:* T.
+  Term events arm trigger: the latest of the instants that exist among three: the start at which the instance read the seal cadence carrying the events arm, the instant an append brought the unsealed tail to hold N records or more from holding fewer, and the end of the latest run that left the unsealed tail holding N records or more, a run that ended with no answer ending at the instant its guard's lease ended; an append to a tail already holding N records or more moves no instant.
+
+  Term events arm bound: the longest time from the events arm trigger to the start of a run, whichever arm starts it. *Default:* T.
 
   Term forensic window: the interval a detected tampering is bounded to, from the latest seal that verifies to the first seal that fails, read on the seal stamps.
 
@@ -233,7 +236,7 @@ Check 2.1: A seal MUST exist for EVERY slice a [Seal] answered an evidence id fo
 #### External checks
 
 ```
-External check 10: An auditor MUST clear from external evidence that runs start as seal cadence 3, seal cadence 4c and seal cadence 5 state (Execution Contract Scheduled leg 1).
+External check 10: An auditor MUST clear from external evidence, read against the log's records, that runs start as seal cadence 3, seal cadence 4c and seal cadence 5 state (Execution Contract Scheduled leg 1).
 ```
 ### Vocabulary
 
@@ -261,10 +264,10 @@ Term cadences: seal cadence.
 ```
 status: doing
 formal: pending — no model; model redraw deferred to Rocq
-last gate: 2026-12-15 — Final Critique 4, a delta round, frozen at a97146ea — foundational count 3, not clean
-foundational: 2026-12-15 — Final Critique 4 — seal 19c obliged the cut call with no condition while seal 3, seal 19, seal 20 and seal 28 forbid or end the run before it, so one build issued a cut call a rule forbade and another broke seal 19c
-foundational: 2026-12-15 — Final Critique 4 — seal cadence 4c bound a run to an events arm's N on every cadence though a cadence with no events arm declares no N, so one build read the blank N as zero and started runs for ever and another started none
-foundational: 2026-12-15 — Final Critique 4 — the events arm bound's origin moved on any append that left the tail holding N or more, so a steady stream of appends could move the deadline for ever in one build while another held it at the crossing
+last gate: 2026-12-15 — Final Critique 5, a delta round, frozen at 41b7b9e1 — foundational count 3, not clean
+foundational: 2026-12-15 — Final Critique 5 — the events arm bound ran from the later of two instants, one of which a first crossing does not have, and named none for a start that read the arm over a tail already holding N, so one build computed the window and another could not, and the span ended at the run it bounded
+foundational: 2026-12-15 — Final Critique 5 — seal 19c carried the pronoun Hard invariant 4 rejects and left two calls for its bound to bind, so the line could not both parse and stand
+foundational: 2026-12-15 — Final Critique 5 — seal cadence 4c did not say when the count of the unsealed tail was read nor which run its bound counted, so one build owed a run to a window another judged closed
 retired labels: 3
 open:
 - 2026-12-14-b · refining · Needs · whether a seal call the host makes at this atom's seam takes the app action's one clock reading (Execution Contract Logic confinement 19) and whether its proof stays on a rollback (Database 1), the host making the call before the guards run (Bonds seal 2) → the atom's first round reads it, with Scott's review
