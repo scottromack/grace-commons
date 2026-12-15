@@ -37,13 +37,13 @@ Term slice read: the log's read of the records beginning at `(sealed_through + 1
 
 Term tail position: the highest sequence number among the records [Seal] takes from the slice read; a slice read that returns no record means no record past sealed through remains.
 
-Term next sequence number: the sequence number the log's own sequencing gives the next record the log appends, the log's, which [Seal] never reads.
+Term next sequence number: the sequence number the log's own sequencing gives the next record the log appends.
 
 ## What people do
 
 ### Seal
 
-Term seal run: seals the current unsealed tail of the log, one slice at most, under the guard on the instance's key. The starter starts it on every arm of an interval-based cadence and, under per-event cadence, on every seal completion bound; a caller starts it under on-demand cadence; a pattern composing this atom may run the same action from its own step where it needs the log's coverage alone, and runs it from its append step under per-event cadence (seal cadence 5a).
+Term seal run: seals the current unsealed tail of the log, one slice at most, under the guard on the instance's key. The starter starts it on every arm of an interval-based cadence and, under per-event cadence, within a seal completion bound of the run before it; a caller starts it under on-demand cadence; a pattern composing this atom may run the same action from its own step where it needs the log's coverage alone, and runs it from its append step under per-event cadence (seal cadence 5a).
 
 Kind: Operation
 
@@ -62,30 +62,35 @@ seal 1: [Seal] MUST read the tail position by the slice read.
 seal 1a: The count of records [Seal] takes from the read MUST NOT EXCEED slice cap.
 seal 2: [Seal] MUST NOT read next sequence number.
 seal 3: IF the slice read returns no record THEN [Seal] MUST refuse nothing-to-seal.
-seal 4: [Seal] MUST make the cut call over the slice with mechanism credential, the seal mechanism computing the seal over the slice at the seam (Execution Contract Logic confinement 8).
+seal 4: [Seal] MUST make the cut call over the slice with mechanism credential, the seal mechanism computing the seal over the slice at the seam (mechanism credential 7; Execution Contract Logic confinement 8).
 seal 6: [Seal] MUST refuse the seal's mechanism-failure carrying the reason unchanged.
 seal 7: [Seal] MUST pass invalid-request through unchanged.
 seal 8: [Seal] MUST refuse storage-failure as recording-failure.
 seal 9: IF [Seal] rejects THEN the seal of the run that rejects MUST NOT advance sealed through, a [Seal] whose seal call gave no answer excepted (seal 30; Execution Contract Error model 1).
 seal 11: IF [Seal] rejects THEN the next firing MUST recompute the slice and seal what is not covered.
 seal 12: The atom MUST NOT expose a re-sealing surface.
-seal 16: [Seal] MUST take the guard on the instance's key, for the seal holder and the span the guard need names, BEFORE the reaches call of seal 17.
+seal 16: [Seal] MUST take the guard on the instance's key, for the seal holder and the span the guard need names.
+seal 16a: [Seal] MUST make the reaches call of seal 17 ONLY AFTER the take of seal 16.
 seal 17: [Seal] MUST read sealed through by the reaches call under the guard.
 seal 18: [Seal] MUST NOT read sealed through from a process-local cache.
 seal 19: IF the guard's lease EQUALS expired THEN [Seal] MUST NOT issue the cut call of seal 4.
-seal 19a: [Seal] MUST make one remaining call on the guard BEFORE the cut call of seal 4.
-seal 20: IF the guard's lease EQUALS expired OR the take answers unavailable THEN [Seal] MUST refuse recording-failure, a [Seal] whose seal call of seal 4 has answered an evidence id excepted (seal 9).
+seal 19a: [Seal] MUST make one remaining call on the guard.
+seal 19b: [Seal] MUST issue the cut call of seal 4 ONLY AFTER the remaining call of seal 19a.
+seal 19c: [Seal] MUST issue the cut call of seal 4 WITHIN the call pause bound of the remaining call of seal 19a (Lease Sizing 3a).
+seal 20: IF the guard's lease EQUALS expired OR the take answers unavailable THEN [Seal] MUST refuse recording-failure.
 seal 21: IF the take answered expires_at AND no call [Seal] issued while holding the guard, the seal call included, answered no answer THEN [Seal] MUST release the guard on return.
-seal 21a: IF a call [Seal] issued while holding the guard ahead of the release answered no answer THEN [Seal] MUST NOT release the guard, the lease ending at the lease's instant (Lease Composition note 5c).
+seal 21a: IF a call [Seal] issued ahead of the release, the take of seal 16 included, answered no answer THEN [Seal] MUST NOT release the guard, the lease ending at the lease's instant (Lease Composition note 5c).
 seal 21b: The answer of the release call alone MUST NOT land a refusal of [Seal].
 seal 25: A [Seal] stopped by an expired lease under seal 19 MUST surface a compliance alert as a deployment fault.
-seal 26: IF a [Seal] is stopped under seal 19 THEN the deployment MUST declare seal completion bound anew and restart the instance, the new bound taking effect at that start (Execution Contract Logic confinement 17).
-seal 28: IF a call that [Seal] issues ahead of the seal call of seal 4 answers no answer AND no rule above names the arm THEN [Seal] MUST refuse recording-failure with no further write.
+seal 26: IF a [Seal] is stopped under seal 19 THEN the deployment MUST declare seal completion bound anew and restart the instance (Execution Contract Logic confinement 17).
+seal 28: IF a call that [Seal] issues ahead of the seal call of seal 4 answers no answer THEN [Seal] MUST refuse recording-failure with no further write.
 seal 29: A recording-failure from [Seal] MUST carry the seal position of the failure.
 seal 30: IF the seal call of seal 4 answers no answer THEN [Seal] MUST refuse recording-failure.
 seal 31: An action other than [Seal] MUST NOT take the guard on the instance's key.
 seal 32: A [Seal] over one instance MUST NOT read, write or take the guard of another instance of the atom.
 ```
+
+No cut of [Seal] is undone: Capability requirement 2 holds the reaches call's place from falling, so a cut stays final, and a later [Seal] cuts a later slice (Execution Contract Undo 4).
 
 ## While something is so
 
@@ -114,17 +119,18 @@ Capability requirement 3: The deployment MUST supply a guard offer that holds th
   seal cadence 4: The events arm MUST count the log tail less sealed through.
   seal cadence 4a: The starter MUST count the events arm by the open-upper-bound read beginning at sealed through plus one, sealed through read by the reaches call.
   seal cadence 4b: The starter's count MUST NOT stand for the slice: [Seal] reads sealed through again under the guard (seal 17).
-  seal cadence 4c: IF the count of the events arm EQUALS the events arm's N THEN [Seal] MUST run.
-  seal cadence 4d: IF the count of the events arm EXCEEDS the events arm's N THEN [Seal] MUST run.
-  seal cadence 5: IF seal cadence EQUALS per-event THEN [Seal] MUST run PER seal completion bound (Execution Contract Scheduled leg 1).
+  seal cadence 4c: IF the events arm's N DOES NOT EXCEED the count of the events arm THEN a run MUST start WITHIN events arm bound (Execution Contract Scheduled leg 1).
+  seal cadence 5: IF seal cadence EQUALS per-event THEN a run MUST start WITHIN seal completion bound of the previous run's start (Execution Contract Scheduled leg 1).
   seal cadence 5a: IF seal cadence EQUALS per-event THEN the pattern composing the atom MUST run [Seal] from the step that appends a record to the log the instance seals, on every record the step appends.
   seal cadence 6: IF seal cadence EQUALS interval-based THEN the deployment MUST set T as a positive count of seconds AND N as a positive count of records where the cadence carries an events arm.
   ```
-  Under per-event cadence the writer's own run seals a record, and the record stays in the unsealed tail past that run only where the run's seal failed or the run lost the guard to another run, so the run of seal cadence 5 is the retry, once every seal completion bound, on a log that has gone quiet, and on an empty tail it refuses nothing-to-seal.
+  Under per-event cadence the writer's own run seals a record, and the record stays in the unsealed tail past that run only where the run's seal failed or the run lost the guard to another run, so the run of seal cadence 5 is the retry, started within a seal completion bound of the run before it, on a log that has gone quiet, and on an empty tail it refuses nothing-to-seal.
 
   Term time arm: the every-T-seconds arm of an interval-based seal cadence.
 
   Term events arm: the arm of an interval-based seal cadence that starts a run where the unsealed tail holds N records, N a positive count of records.
+
+  Term events arm bound: the longest from the unsealed tail's holding N records to the start of the run the events arm starts. *Default:* T.
 
   Term forensic window: the interval a detected tampering is bounded to, from the latest seal that verifies to the first seal that fails, read on the seal stamps.
 
@@ -155,19 +161,19 @@ Capability requirement 3: The deployment MUST supply a guard offer that holds th
   Term seal completion bound: the longest a [Seal] may take between taking the guard and its seal call's answer (seal 4), the mechanism's round-trip included. *Default:* `(10 * call pause bound)`.
   ```
   seal completion bound 1: The deployment MUST set seal completion bound from the observed worst-case latency of a [Seal] over a slice of slice cap records, from taking the guard to the seal call's answer, with headroom, the read of sealed through included.
-  seal completion bound 2: The deployment MUST include in seal completion bound twice the call pause bound (Lease Sizing 4).
-  seal completion bound 3: IF seal completion bound is declared anew THEN the instance MUST run its start checks against the new bound at the instance's next start (Execution Contract Logic confinement 17).
+  seal completion bound 2: The deployment MUST set seal completion bound to a value that EXCEEDS twice the call pause bound (Lease Sizing 4).
+  seal completion bound 3: IF seal completion bound is declared anew THEN the instance MUST run the instance's start checks against the new bound (Execution Contract Logic confinement 17).
   seal completion bound 4: IF seal completion bound DOES NOT EXCEED `(2 * call pause bound)` THEN the instance MUST refuse to start.
   ```
 - **slice cap**
   Term slice cap: a positive count, the most records one seal covers. *Default:* 1000.
   ```
   slice cap 1: The deployment MUST set slice cap to a positive count of records one [Seal] seals inside seal completion bound.
-  slice cap 2: IF slice cap EQUALS zero THEN the instance MUST refuse to start.
+  slice cap 2: IF slice cap DOES NOT EXCEED zero THEN the instance MUST refuse to start.
   slice cap 3: The count of records one slice holds MUST NOT EXCEED slice cap.
   ```
 - **seal holder**
-  Term seal holder: opaque — the value naming one take of the guard, minted fresh for every [Seal] attempt, so that no two takes carry one value (Lease Term holder).
+  Term seal holder: opaque — the value naming one take of the guard, minted fresh for every [Seal] attempt, the host injecting it at the seam (Execution Contract Logic confinement 16), so that no two takes carry one value (Lease Term holder).
   ```
   seal holder 1: The atom MUST keep EVERY seal holder to the take that minted the seal holder.
   seal holder 2: A seal holder that left the take MUST NOT release the guard.
@@ -183,7 +189,9 @@ Term need journal: records log record; calls read; arms events, invalid-query; k
 
 Term need seal: calls Seal, Reaches; arms Seal: evidence id, mechanism-failure, invalid-request, storage-failure / Reaches: reach place, none; reach sequence number.
 
-The guard need's arms are the offer's, by call: the take answers expires_at or unavailable, the remaining call answers remaining_term or none, and the release answers released or not-held, each of them also no answer (Lease Term offer guard). The guard need is met by a guard offer, its key the instance's own and its holder the seal holder; its span is seal completion bound plus the time resolution (Lease Operation 3). The journal need is the read of the log's records beginning past sealed through and of its tail, over the stream the instance seals. The seal need is met by a seal offer whose reach word is sequence number (Bonds seal 1): its cut call is the cut call of [Seal] (seal 4) and its reaches call is how [Seal] reads sealed through (seal 17). The host makes both seal calls at this atom's seam, in a call of [Seal], whose rules name them (Bonds seal 2). The atom keeps no seal record and needs no key of the offering atom: what a cut answered is read back by the reaches call.
+Term guard span: `(seal completion bound + time resolution)`.
+
+The guard need's arms are the offer's, by call: the take answers expires_at or unavailable, the remaining call answers remaining_term or none, and the release answers released or not-held, each of them also no answer (Lease Term offer guard). The guard need is met by a guard offer, its key the instance's own and its holder the seal holder; its span is the guard span (Lease Operation 3). The journal need is the read of the log's records beginning past sealed through and of its tail, over the stream the instance seals. The seal need is met by a seal offer whose reach word is sequence number (Bonds seal 1): its cut call is the cut call of [Seal] (seal 4) and its reaches call is how [Seal] reads sealed through (seal 17). The host makes both seal calls at this atom's seam, in a call of [Seal], whose rules name them (Bonds seal 2). The atom keeps no seal record and needs no key of the offering atom: what a cut answered is read back by the reaches call.
 
 ## Left to others
 
@@ -225,7 +233,7 @@ Check 2.1: A seal MUST exist for EVERY slice a [Seal] answered an evidence id fo
 #### External checks
 
 ```
-External check 10: An auditor MUST clear from external evidence that runs start as seal cadence states (Execution Contract Scheduled leg 1).
+External check 10: An auditor MUST clear from external evidence that runs start as seal cadence 3, seal cadence 4c and seal cadence 5 state (Execution Contract Scheduled leg 1).
 ```
 ### Vocabulary
 
@@ -253,15 +261,12 @@ Term cadences: seal cadence.
 ```
 status: doing
 formal: pending — no model; model redraw deferred to Rocq
-last gate: 2026-12-15 — Final Critique 1, a full round, frozen at 0b2d3432 — foundational count 8, not clean
-foundational: 2026-12-15 — Final Critique 1 — no rule obliged [Seal] to take the guard, so two runs could cut one slice
-foundational: 2026-12-15 — Final Critique 1 — the per-event cadence had no obliged trigger and its retry cadence was declared nowhere
-foundational: 2026-12-15 — Final Critique 1 — seal 19 forbade a further write and seal 21 obliged the release, one state, two rules
-foundational: 2026-12-15 — Final Critique 1 — seal 9 bound its consequent to the rejecting run's seal or to sealed through flat
-foundational: 2026-12-15 — Final Critique 1 — Invariant 1 claimed exactly one seal while seal 30 and seal 11 oblige a second cut of a slice whose first cut gave no answer
-foundational: 2026-12-15 — Final Critique 1 — the release call's answers had no owner, and seal 21a read the release as a call that could forbid itself
-foundational: 2026-12-15 — Final Critique 1 — the slice read was a fixed range, so a log whose oldest records retention cleared sealed nothing again and again
-foundational: 2026-12-15 — Final Critique 1 — the guard's lease expired from no declared source, so one build read the take's expiry and another the remaining term
+last gate: 2026-12-15 — Final Critique 2, a delta round, frozen at b815b536 — foundational count 5, not clean
+foundational: 2026-12-15 — Final Critique 2 — seal 16 and seal 19a were written as positive MUST … BEFORE orderings, a form Timing 6 forbids and the parser rejects, so the take-before-read and remaining-before-cut orders were no rule
+foundational: 2026-12-15 — Final Critique 2 — the remaining call's reading was not tied to the cut call, so a cut issued long after a live reading could land after the lease lapsed and cut a slice another run had taken
+foundational: 2026-12-15 — Final Critique 2 — a take that answered no answer fell under neither seal 21 nor seal 21a, so one build released the guard and another let the lease lapse
+foundational: 2026-12-15 — Final Critique 2 — the per-event retry ran PER seal completion bound, a bound that names no period, so one build retried and another never did
+foundational: 2026-12-15 — Final Critique 2 — the events arm's run had no stated start bound, though Execution Contract Scheduled leg 1 has the specification state it, so two starters at different latencies both conformed
 retired labels: 3
 open:
 - 2026-12-14-b · refining · Needs · whether a seal call the host makes at this atom's seam takes the app action's one clock reading (Execution Contract Logic confinement 19) and whether its proof stays on a rollback (Database 1), the host making the call before the guards run (Bonds seal 2) → the atom's first round reads it, with Scott's review
