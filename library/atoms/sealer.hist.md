@@ -4,6 +4,9 @@
 
 Each round's `last gate:` entry as the Ledger held it, newest first.
 
+- last gate: 2026-12-15 — Final Critique 3, a delta round, frozen at 089eee7f — foundational count 2, not clean
+  - foundational: 2026-12-15 — Final Critique 3 — seal cadence 5 bound a run to the previous run's start with no condition, so one build chained runs for ever on a sealed log and another stopped once the tail was sealed, and the Term and the rule named different anchors
+  - foundational: 2026-12-15 — Final Critique 3 — the events arm bound ran from the tail's holding N records, an instant the count never names where a batch append or a run's partial seal carries it past N, so two starters set the window's start differently
 - last gate: 2026-12-15 — Final Critique 2, a delta round, frozen at b815b536 — foundational count 5, not clean
   - foundational: 2026-12-15 — Final Critique 2 — seal 16 and seal 19a were written as positive MUST … BEFORE orderings, a form Timing 6 forbids and the parser rejects, so the take-before-read and remaining-before-cut orders were no rule
   - foundational: 2026-12-15 — Final Critique 2 — the remaining call's reading was not tied to the cut call, so a cut issued long after a live reading could land after the lease lapsed and cut a slice another run had taken

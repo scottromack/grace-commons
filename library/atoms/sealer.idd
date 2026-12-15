@@ -76,7 +76,7 @@ seal 18: [Seal] MUST NOT read sealed through from a process-local cache.
 seal 19: IF the guard's lease EQUALS expired THEN [Seal] MUST NOT issue the cut call of seal 4.
 seal 19a: [Seal] MUST make one remaining call on the guard.
 seal 19b: [Seal] MUST issue the cut call of seal 4 ONLY AFTER the remaining call of seal 19a.
-seal 19c: [Seal] MUST issue the cut call of seal 4 WITHIN the call pause bound of issuing the remaining call of seal 19a (Lease Sizing 3a).
+seal 19c: IF [Seal] issues the cut call of seal 4 THEN [Seal] MUST issue it WITHIN the call pause bound of issuing the remaining call of seal 19a (Lease Sizing 3a).
 seal 20: IF the guard's lease EQUALS expired OR the take answers unavailable THEN [Seal] MUST refuse recording-failure.
 seal 21: IF the take answered expires_at AND no call [Seal] issued while holding the guard, the seal call included, answered no answer THEN [Seal] MUST release the guard on return.
 seal 21a: IF a call [Seal] issued ahead of the release, the take of seal 16 included, answered no answer THEN [Seal] MUST NOT release the guard, the lease ending at the lease's instant (Lease Composition note 5c).
@@ -119,18 +119,18 @@ Capability requirement 3: The deployment MUST supply a guard offer that holds th
   seal cadence 4: The events arm MUST count the log tail less sealed through.
   seal cadence 4a: The starter MUST count the events arm by the open-upper-bound read beginning at sealed through plus one, sealed through read by the reaches call.
   seal cadence 4b: The starter's count MUST NOT stand for the slice: [Seal] reads sealed through again under the guard (seal 17).
-  seal cadence 4c: IF the events arm's N DOES NOT EXCEED the count of the unsealed tail THEN a run MUST start WITHIN events arm bound (Execution Contract Scheduled leg 1).
+  seal cadence 4c: IF the seal cadence carries an events arm AND the events arm's N DOES NOT EXCEED the count of the unsealed tail THEN a run MUST start WITHIN events arm bound (Execution Contract Scheduled leg 1).
   seal cadence 5: IF seal cadence EQUALS per-event AND the unsealed tail holds a record the previous run did not seal THEN a run MUST start WITHIN seal completion bound of the previous run's start (Execution Contract Scheduled leg 1).
   seal cadence 5a: IF seal cadence EQUALS per-event THEN the pattern composing the atom MUST run [Seal] from the step that appends a record to the log the instance seals, on every record the step appends.
   seal cadence 6: IF seal cadence EQUALS interval-based THEN the deployment MUST set T as a positive count of seconds AND N as a positive count of records where the cadence carries an events arm.
   ```
-  Under per-event cadence the writer's own run seals a record, and the record stays in the unsealed tail past that run only where the run's seal failed or the run lost the guard to another run, so the run of seal cadence 5 is the retry, on a log that has gone quiet, and on an empty tail it refuses nothing-to-seal.
+  Under per-event cadence the writer's own run seals a record, and the record stays in the unsealed tail past that run only where the run's seal failed or the run lost the guard to another run, so the run of seal cadence 5 is the retry, and on an empty tail it refuses nothing-to-seal.
 
   Term time arm: the every-T-seconds arm of an interval-based seal cadence.
 
   Term events arm: the arm of an interval-based seal cadence that starts a run where the unsealed tail holds N records, N a positive count of records.
 
-  Term events arm bound: the longest from the instant the unsealed tail comes to hold N records or more, by an append or by the end of a run that leaves it so, to the start of the run the events arm starts. *Default:* T.
+  Term events arm bound: the longest from the later of two instants, the instant an append brought the unsealed tail to hold N records or more from holding fewer and the end of the latest run that left it holding N records or more, to the start of the run the events arm starts; an append to a tail already holding N records or more moves neither instant. *Default:* T.
 
   Term forensic window: the interval a detected tampering is bounded to, from the latest seal that verifies to the first seal that fails, read on the seal stamps.
 
@@ -261,9 +261,10 @@ Term cadences: seal cadence.
 ```
 status: doing
 formal: pending — no model; model redraw deferred to Rocq
-last gate: 2026-12-15 — Final Critique 3, a delta round, frozen at 089eee7f — foundational count 2, not clean
-foundational: 2026-12-15 — Final Critique 3 — seal cadence 5 bound a run to the previous run's start with no condition, so one build chained runs for ever on a sealed log and another stopped once the tail was sealed, and the Term and the rule named different anchors
-foundational: 2026-12-15 — Final Critique 3 — the events arm bound ran from the tail's holding N records, an instant the count never names where a batch append or a run's partial seal carries it past N, so two starters set the window's start differently
+last gate: 2026-12-15 — Final Critique 4, a delta round, frozen at a97146ea — foundational count 3, not clean
+foundational: 2026-12-15 — Final Critique 4 — seal 19c obliged the cut call with no condition while seal 3, seal 19, seal 20 and seal 28 forbid or end the run before it, so one build issued a cut call a rule forbade and another broke seal 19c
+foundational: 2026-12-15 — Final Critique 4 — seal cadence 4c bound a run to an events arm's N on every cadence though a cadence with no events arm declares no N, so one build read the blank N as zero and started runs for ever and another started none
+foundational: 2026-12-15 — Final Critique 4 — the events arm bound's origin moved on any append that left the tail holding N or more, so a steady stream of appends could move the deadline for ever in one build while another held it at the crossing
 retired labels: 3
 open:
 - 2026-12-14-b · refining · Needs · whether a seal call the host makes at this atom's seam takes the app action's one clock reading (Execution Contract Logic confinement 19) and whether its proof stays on a rollback (Database 1), the host making the call before the guards run (Bonds seal 2) → the atom's first round reads it, with Scott's review
