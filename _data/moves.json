@@ -113,5 +113,22 @@
  },
  "deleted": {
   "requested.md": "readme.md"
+ },
+ "served": {
+  "_about": "Since `site: the front and the docs split, Home first` (Scott and his session, 2026-12-07, revised by his plan of 2026-12-09): the docs are served under /docs/ with the sidebar, Community and its pages among them, and the front (What, Why, How, Proof, Start Here and the IP pledge) stands at the root without it. No file moved, so the tools, which read `dirs`, `files` and `deleted`, read nothing here: each page named below keeps its path and its address gains the prefix (a folder names every page under it), and its address before the split redirects to it (_plugins/moved.rb).",
+  "prefix": "docs/",
+  "pages": [
+   "corpus.md",
+   "library/",
+   "how.md",
+   "how/",
+   "evidence.md",
+   "evidence/",
+   "giants.md",
+   "project-log.md",
+   "log/",
+   "community.md",
+   "community/"
+  ]
  }
 }

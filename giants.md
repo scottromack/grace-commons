@@ -31,8 +31,16 @@ None of these is ours, and none was a revelation. They are ordinary engineering 
 - **Decide first, then act** (Gary Bernhardt's functional core, imperative shell).
 - **The strangler fig** (Martin Fowler). Replace an old system a piece at a time.
 
+## More we owe
+
+- **Emina Torlak, for Kodkod**, the relational model finder under Alloy, written for her PhD under Daniel Jackson at MIT.
+- **Rod Burstall and Joseph Goguen**, "Putting Theories Together to Make Specifications" (1977).
+- **Douglas R. Smith**, composition by colimit ("Composition by Colimit and Formal Software Development", 2006).
+- **Lea Verou**, eigensolutions ("Eigensolutions: composability as the antidote to overfit", 2023).
+- **Matthew Dwyer, George Avrunin and James Corbett**, specification patterns ("Patterns in Property Specifications for Finite-State Verification", 1999), which NASA's FRET draws on.
+
 ## What we added
 
 The patterns are the source and the code is derived.
 
-The full lineage is on [The Spec Layer](the-spec-layer.html).
+The full lineage is on [The Spec Layer](essays/the-spec-layer.md).

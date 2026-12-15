@@ -1,19 +1,19 @@
 ---
 title: Start Here
 nav_order: 1
-permalink: /
+permalink: /start-here.html
 ---
 
 # Start Here
 
-> {{ site.data.stats.patterns }} atoms and app pages ({{ site.data.stats.done }} done, and {{ site.data.stats.frozen }} compositions frozen until they dissolve), a methodology, formal models, and a verification harness is a lot of surface to land on. This is the short path through it: four stops, about an hour of focused attention, and at the end you will know what this library is, whether its claims hold, and whether it matters to you. Resist the nav sidebar until stop four — it will still be there.
+> {{ site.data.stats.patterns }} atoms and app pages ({{ site.data.stats.done }} done, and {{ site.data.stats.frozen }} compositions frozen until they dissolve), a methodology, formal models, and a verification harness is a lot of surface to land on. This is the short path through it: four stops, about an hour of focused attention, and at the end you will know what this library is, whether its claims hold, and whether it matters to you.
 
 > Grace wants the commons, not your gold: what is yours stays yours. Read [Our IP pledge](./ip-pledge.md).
 
 1. **Say** – You say what you need, in plain words.
 2. **Draft** – Grace finds the pattern that fits, or drafts a new one.
 3. **Review** – The council tests it until nothing breaks.
-4. **Build** – You get the bundle. Build it yourself, or we do.
+4. **Build** – You get the bundle. Build it yourself.
 
 <!-- grace-map:start -->
 ## Small pieces self-joined:

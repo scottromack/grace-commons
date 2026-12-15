@@ -1,0 +1,117 @@
+---
+---
+{%- comment -%}
+  The front (unit `site: the front and the docs split, Home first`; revised 2026-12-09 by Scott's plan, grace-council
+  assets/design/front-plan.md): What (Home), Why, How and Proof, with Start Here and the IP pledge, for the first-time
+  reader, with no docs sidebar. The docs keep the theme's default layout and its sidebar, under /docs/
+  (_data/moves.json's `served`).
+
+  - The bar (_data/front.yml): What, Why, How and Proof at its left, Docs at its right; the logo goes to What. Each
+    link carries its sentence as its title, which reads with no script; assets/js/front.js shows it as a popover.
+  - The look is the docs': the same background (the theme's topology.js, loaded as the docs load it) and the theme's
+    `raised` cards.
+  - The bar takes the docs' top bar's spacing (Scott, 2026-12-09 3:03 PM Central: "more padding on the menu (like the
+    rest of the site)"): the theme's components/header.html's height (h-26, here a floor, since the bar wraps on a
+    phone), its side padding and its gap along the row (px-6, gap-x-6), the docs' top bar buttons' gap (gap-2, aux_nav)
+    between the links, before Docs and between wrapped rows, and the page's blocks' padding (p-6) above and below. The
+    links and Docs grow as one group (`grow`, not `flex-1`), so on a phone they wrap under the logo as one row. Its links are
+    the docs' nav links (components/site_nav.html's nav_link_class, the current page `raised`), Docs is the docs' top bar
+    button (components/aux_nav.html) and the logo the docs' (components/header.html's site-title).
+  - Motion is the docs' and nothing else (Scott, 3:05 PM: "Hover transitions, page transitions all like current site"):
+    each link and button takes the theme's own `transition` and hover from the same template, and the popover the docs'
+    search panel's fade (front.js). The docs have no page transition, so the front has none. Under reduced motion
+    `motion-reduce:transition-none` stops each one.
+  - One hero style on all four pages (Scott, 3:08 PM: "what heading is bigger than the others should match others"):
+    the big line is What's lead line or, on a page without one, its sentence; on What the sentence stays under it.
+  - A page with `hero` in its front matter opens with a hero: its H1 in the HTML and visually hidden, the page's lead
+    line where it has one, and under it the page's sentence from the bar. The video slot is in the markup and unused
+    until a page names `hero.video` and `hero.poster` (a muted video with a poster, a pause control, and the still
+    alone under prefers-reduced-motion).
+  - A page with `front_bare` writes its own blocks; any other front page (Start Here, the IP pledge) is one card.
+  - The footer: GitHub, Discord and the IP pledge, and the year at its right. No link is in both bar and footer.
+  - Every link that leaves gracecommons.dev carries ↗ and opens a new tab (_plugins/front_links.rb for a page's own
+    links; the bar and footer write theirs here).
+{%- endcomment -%}
+<!DOCTYPE html>
+<html lang="{{ site.lang | default: 'en-US' }}" class="scroll-smooth motion-reduce:scroll-auto">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="{{ '/assets/css/app.css' | relative_url }}">
+  <script src="{{ '/assets/js/topology.js' | relative_url }}" defer></script>
+  <script src="{{ '/assets/js/front.js' | relative_url }}" defer></script>
+  {% include_cached favicon.html %}
+  {% seo %}
+  {% include head_custom.html %}
+</head>
+<body class="bg-white text-neutral-800 antialiased">
+  <a class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:ring-2 focus:ring-brand-600" href="#main-content">Skip to main content</a>
+  {%- assign bar = site.data.front.bar %}
+  {%- assign docs = site.data.front.docs %}
+  {%- assign here_sentence = nil %}
+  <header class="raised sticky top-0 z-50 border-x-0! border-t-0!">
+    <nav aria-label="Main" class="mx-auto flex min-h-26 max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 py-6">
+      <a href="{{ '/' | relative_url }}" class="flex shrink-0 items-center gap-3 text-xl opacity-80 transition hover:opacity-100 motion-reduce:transition-none"{% if page.url == "/" %} aria-current="page"{% endif %}>{% include title.html %}</a>
+      <div class="flex grow flex-wrap items-center justify-between gap-2">
+        <ul class="flex flex-wrap items-center gap-2 text-[0.95rem]">
+          {%- for item in bar %}
+            {%- assign target = site.pages | where: "path", item.page | first %}
+            {%- assign here = false %}{% if target.url == page.url %}{% assign here = true %}{% assign here_sentence = item.sentence %}{% endif %}
+          <li><a href="{{ target.url | relative_url }}" title="{{ item.sentence }}" data-front-say class="inline-block rounded-lg border border-transparent p-2 text-neutral-700 transition hover:bg-neutral-500/20 hover:text-neutral-950 aria-[current=page]:raised motion-reduce:transition-none{% if here %} font-bold text-neutral-950{% endif %}"{% if here %} aria-current="page"{% endif %}>{{ item.label }}</a></li>
+          {%- endfor %}
+        </ul>
+        {%- assign target = site.pages | where: "path", docs.page | first %}
+        <a href="{{ target.url | relative_url }}" title="{{ docs.sentence }}" data-front-say class="inline-block rounded-lg border px-3 py-2 text-sm font-medium text-neutral-800 no-underline transition hover:bg-neutral-500/20 hover:text-neutral-950 motion-reduce:transition-none">{{ docs.label }}</a>
+      </div>
+    </nav>
+  </header>
+  <main id="main-content" class="mx-auto w-full max-w-5xl px-6 pb-16">
+    {%- if page.hero %}
+    <section class="relative flex min-h-[42vh] flex-col justify-center py-16 md:min-h-[50vh] md:py-24" aria-labelledby="front-h1">
+      <h1 id="front-h1" class="sr-only">{{ page.hero.h1 }}</h1>
+      {%- if page.hero.video %}
+      <div class="absolute inset-0 -z-10 overflow-hidden rounded-2xl">
+        <img src="{{ page.hero.poster | relative_url }}" alt="" class="size-full object-cover">
+        <video id="front-hero-video" data-front-hero-video class="absolute inset-0 size-full object-cover motion-reduce:hidden" muted loop playsinline preload="none" poster="{{ page.hero.poster | relative_url }}" aria-hidden="true">
+          <source src="{{ page.hero.video | relative_url }}" type="video/mp4">
+        </video>
+      </div>
+      {%- endif %}
+      <p class="max-w-4xl text-3xl font-bold tracking-tight text-balance text-neutral-950 md:text-5xl">{{ page.hero.lead | default: here_sentence }}</p>
+      {%- if page.hero.lead %}
+      <p class="mt-6 max-w-3xl text-xl text-neutral-800 md:text-2xl">{{ here_sentence }}</p>
+      {%- endif %}
+      {%- if page.hero.video %}
+      <p class="mt-8"><button type="button" hidden data-front-hero-pause="front-hero-video" aria-pressed="false" class="raised rounded-md px-3 py-1.5 text-sm transition hover:bg-neutral-500/20 motion-reduce:transition-none">Pause</button></p>
+      {%- endif %}
+    </section>
+    {%- else %}
+    <div class="pt-12 md:pt-16"></div>
+    {%- endif %}
+    {%- if page.front_bare %}
+    {{ content }}
+    {%- else %}
+    <div class="raised rounded-2xl p-6 md:p-10">
+      <div class="prose max-w-3xl prose-a:font-normal prose-a:underline prose-a:decoration-current/30 prose-a:underline-offset-2 prose-code:before:content-none prose-code:after:content-none [&_details]:my-4 [&_summary]:cursor-pointer">
+        {{ content }}
+      </div>
+    </div>
+    {%- endif %}
+  </main>
+  <footer class="raised border-x-0! border-b-0!">
+    <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 py-6 text-sm text-neutral-700">
+      <ul class="flex flex-wrap gap-x-6 gap-y-1">
+        {%- for link in site.data.front.footer %}
+        {%- if link.url %}
+        <li><a class="inline-block py-2 hover:text-neutral-950 hover:underline" href="{{ link.url }}" target="_blank" rel="noopener">{{ link.label }} ↗<span class="sr-only"> (opens in a new tab)</span></a></li>
+        {%- else %}
+          {%- assign target = site.pages | where: "path", link.page | first %}
+        <li><a class="inline-block py-2 hover:text-neutral-950 hover:underline" href="{{ target.url | relative_url }}"{% if target.url == page.url %} aria-current="page"{% endif %}>{{ link.label }}</a></li>
+        {%- endif %}
+        {%- endfor %}
+      </ul>
+      <p>{{ site.data.front.year }}</p>
+    </div>
+  </footer>
+</body>
+</html>

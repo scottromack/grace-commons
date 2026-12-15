@@ -11,11 +11,15 @@
 
 /* The site's own templates (what it overrides in the theme) and its pages. */
 @source "./_includes";
+@source "./_layouts";
 @source "./*.md";
 @source "./atoms/*.md";
 @source "./compositions/*.md";
 /* Reserved words key's classes, written by the build (_plugins/reserved_words.rb). */
 @source "./_plugins/reserved_words.rb";
+/* The front's script (its popover's classes) and its link marks (unit `site: the front and the docs split, Home first`). */
+@source "./assets/js/front.js";
+@source "./_plugins/front_links.rb";
 
 /* The table of contents' label: the summary of the <details> that holds kramdown's
    <ol id="markdown-toc"> */
@@ -37,4 +41,30 @@ details.grace-fold > summary {
 }
 details.grace-fold > summary:hover {
   opacity: 1;
+}
+
+/* The page transition (Scott, 2026-12-09 5:29 PM Central, his CSS as written; unit `site: the front's preview takes
+   the page transition`): every page of the one site fades out and in on a same-site navigation, front and docs alike.
+   Held under no-preference, so with reduced motion set nothing moves; a browser without view transitions loads the
+   page as before. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  ::view-transition-old(root) {
+    animation: fade-out 200ms ease;
+  }
+
+  ::view-transition-new(root) {
+    animation: fade-in 200ms ease;
+  }
+}
+
+@keyframes fade-out {
+  to { opacity: 0; }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
 }

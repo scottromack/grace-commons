@@ -7,7 +7,7 @@ words on every pattern, one colour for each group`).
 
 _plugins/reserved_words.rb reads each reserved word's line from how/GRACE-lang.md (the `Term <WORD>: <line>` declarations under
 the heading Reserved words, each under its group's line) and writes it at the build: in the key, GRACE lang's own first
-section, how/GRACE-lang.html#reserved-words (unit `method: GRACE lang is its own overview, each section folded under a
+section, docs/how/GRACE-lang.html#reserved-words (unit `method: GRACE lang is its own overview, each section folded under a
 plain summary`), and as the title of the word in a rule's code block on each page _config.yml's `reserved_words:` switches on
 (`pages:` less `except:`, paths or globs). The key's old addresses, how/how-to-read-a-rule.html and each switched page's
 how/how-to-read-a-rule/<page>.html, redirect to that anchor. The colours are the theme's one table of classes, its
@@ -39,7 +39,22 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 GRAMMAR = "how/GRACE-lang.md"
 HEADING = "Reserved words"
-KEY = "how/GRACE-lang.html"                      # the key is GRACE lang's first section, under KEY_ID
+
+
+def served(root: Path, rel: str) -> str:
+    """where the build writes the page at `rel`: its own path as .html, under the prefix of _data/moves.json's `served` when
+    that names the page or a folder above it (unit `site: the front and the docs split, Home first`: the docs under docs/)"""
+    out = re.sub(r"\.(md|idd)$", ".html", rel)
+    path = root / "_data" / "moves.json"
+    if not path.exists():
+        return out
+    s = json.loads(path.read_text(encoding="utf-8")).get("served", {})
+    if s.get("prefix") and any(rel.startswith(p) if p.endswith("/") else rel == p for p in s.get("pages", [])):
+        return s["prefix"] + out
+    return out
+
+
+KEY = served(ROOT, GRAMMAR)                      # the key is GRACE lang's first section, under KEY_ID, where the page is served
 KEY_ID = "reserved-words"
 OLD_ID = "the-fixed-words"                     # the key's anchor before the rename, kept on the key
 OLD_KEY = "how/how-to-read-a-rule.html"         # the key's old page, now a redirect to it
@@ -229,7 +244,7 @@ def old_key(rel: str) -> str:
 def check_page(root: Path, site: Path, rel: str, ws: dict[str, str], tok: re.Pattern[str],
                col: dict[str, str] | None = None) -> tuple[list[str], int, int]:
     errs: list[str] = []
-    built = site / re.sub(r"\.(md|idd)$", ".html", rel)
+    built = site / served(root, rel)
     if not built.exists():
         return [f"{rel}: not built at {built.relative_to(site)}"], 0, 0
     doc = built.read_text(encoding="utf-8")

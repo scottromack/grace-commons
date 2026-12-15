@@ -117,6 +117,51 @@ defaults:
       path: "log/"
     values:
       parent: "Project Log"
+# The front and the docs (unit `site: the front and the docs split, Home first`, Scott and his session 2026-12-07,
+# revised by his plan of 2026-12-09): the front's pages (What, Why, How and Proof, with Start Here and the IP pledge)
+# take the front layout (_layouts/front.html), which has no docs sidebar, and stay out of that sidebar, which lists the
+# docs alone. The docs, Community and its pages among them, are served under /docs/ (_data/moves.json's `served`);
+# /docs/ itself leads to The Library.
+  - scope:
+      path: "index.md"
+    values:
+      layout: "front"
+      nav_exclude: true
+  - scope:
+      path: "readme.md"
+    values:
+      layout: "front"
+      nav_exclude: true
+  - scope:
+      path: "why.md"
+    values:
+      layout: "front"
+      nav_exclude: true
+  - scope:
+      path: "ip-pledge.md"
+    values:
+      layout: "front"
+      nav_exclude: true
+  - scope:
+      path: "how-it-works.md"
+    values:
+      layout: "front"
+      nav_exclude: true
+  - scope:
+      path: "proof.md"
+    values:
+      layout: "front"
+      nav_exclude: true
+  - scope:
+      path: "corpus.md"
+    values:
+      redirect_from:
+        - "/docs/"
+
+# Proof's stories (proof.md): the 1.1 modules live at todo.gracecommons.dev, by their names in _data/front.yml's
+# `modules`. A story of Shared Todo's Jobs shows on Proof once its module is named here; each module's build unit names
+# it in the commit that lands it.
+front_live_modules: []
 
 # What is not the site. This list replaces Jekyll's own default one, so it names the build's files
 # too (Gemfile, vendor/, node_modules/). Jekyll's watcher takes it as the paths to ignore: the

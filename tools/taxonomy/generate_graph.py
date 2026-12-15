@@ -147,7 +147,13 @@ def states_ledger_stats(root):
     together. `models` counts the models whose latest verdict is HOLDS and `twins` the
     twins whose latest verdict is CAUGHT (unit `site: Why says less`: the home page
     prints them), and `states_millions` is both state totals in millions to one decimal,
-    as text, rounded half up in integers so it cannot drift on a float."""
+    as text, rounded half up in integers so it cannot drift on a float. `states_counted` is
+    the newest date among the lines counted, the date the totals stand at (unit `site: the
+    front and the docs split, Home first`: Proof prints it beside them), or "" when none is.
+    `states_models_millions` is the models' own total alone, to one decimal the same way, and
+    `states_counted_from` the oldest date among the lines counted (unit `site: the front's
+    preview takes Scott's notes`: Proof's first line reads the models' own count, and its date
+    the span of the counted lines, from `states_counted_from` to `states_counted`)."""
     latest = {}
     path = pathlib.Path(root) / "tools" / "harness" / "states.tsv"
     if path.exists():
@@ -159,9 +165,13 @@ def states_ledger_stats(root):
             # read under its path now, it is the same file's line (tools/grace/layout.py)
             latest[layout.new_path(c[1], str(root))] = c
     out = {"states_models": 0, "states_twins": 0, "alloy_commands": 0, "models": 0, "twins": 0}
+    counted = ""
+    first = ""
     for c in latest.values():
         if c[11] == "ERROR":
             continue
+        counted = max(counted, c[0])
+        first = min(first, c[0]) if first else c[0]
         if c[2] == "model" and c[11] == "HOLDS":
             out["models"] += 1
         elif c[2] == "twin" and c[11] == "CAUGHT":
@@ -170,9 +180,17 @@ def states_ledger_stats(root):
             out["states_twins" if c[2] == "twin" else "states_models"] += int(c[4])
         elif c[3] == "als" and c[6].isdigit():
             out["alloy_commands"] += int(c[6])
-    tenths = (out["states_models"] + out["states_twins"] + 50_000) // 100_000
-    out["states_millions"] = f"{tenths // 10}.{tenths % 10}"
+    out["states_millions"] = millions(out["states_models"] + out["states_twins"])
+    out["states_models_millions"] = millions(out["states_models"])
+    out["states_counted"] = counted
+    out["states_counted_from"] = first
     return out
+
+
+def millions(states):
+    """A state total in millions to one decimal, as text, rounded half up in integers."""
+    tenths = (states + 50_000) // 100_000
+    return f"{tenths // 10}.{tenths % 10}"
 
 
 def corpus_stats(root, cards):

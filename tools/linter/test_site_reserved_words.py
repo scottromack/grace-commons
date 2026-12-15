@@ -72,7 +72,7 @@ add(id)
 MUST = '<span class="reserved-word" title="it has to happen. Anything else is a defect."><span class="text-blue-700">MUST</span></span>'
 MUST_NOT = '<span class="reserved-word" title="it is never allowed."><span class="text-blue-700">MUST NOT</span></span>'
 IF = '<span class="reserved-word" title="starts the condition a rule depends on."><span class="text-purple-700">IF</span></span>'
-KEY_LINK = '<p class="reserved-words-key"><a href="/how/GRACE-lang.html#reserved-words">How to read a rule</a></p>'
+KEY_LINK = '<p class="reserved-words-key"><a href="/docs/how/GRACE-lang.html#reserved-words">How to read a rule</a></p>'
 GRAY = '<span class="text-neutral-600">'
 
 
@@ -112,7 +112,7 @@ def key(lines: dict[str, str] | None = None, heads: dict[str, str] | None = None
             '<p>x</p>\n</details>\n</body></html>')
 
 
-REDIRECT = '<meta http-equiv="refresh" content="0; url=https://example.org/how/GRACE-lang.html#reserved-words">'
+REDIRECT = '<meta http-equiv="refresh" content="0; url=https://example.org/docs/how/GRACE-lang.html#reserved-words">'
 
 
 def build(task_html: str, key_html: str, theme: dict | None = None, redirect: str = REDIRECT) -> tuple[Path, Path]:
@@ -125,7 +125,8 @@ def build(task_html: str, key_html: str, theme: dict | None = None, redirect: st
     (root / "library/atoms/y.idd").write_text(SOURCE, encoding="utf-8")
     site = Path(tempfile.mkdtemp(prefix="reserved-words-site-"))
     (site / "how/how-to-read-a-rule").mkdir(parents=True)
-    (site / "how/GRACE-lang.html").write_text(key_html, encoding="utf-8")
+    (site / sfw.KEY).parent.mkdir(parents=True, exist_ok=True)
+    (site / sfw.KEY).write_text(key_html, encoding="utf-8")
     (site / "how/how-to-read-a-rule.html").write_text(REDIRECT, encoding="utf-8")
     (site / "how/how-to-read-a-rule/x.html").write_text(redirect, encoding="utf-8")
     (site / "library/atoms").mkdir(parents=True)
@@ -185,7 +186,7 @@ class ReservedWords(unittest.TestCase):
 
     def test_a_link_to_the_old_key_fails(self) -> None:
         other = page(key_link='<p class="reserved-words-key"><a href="/how/how-to-read-a-rule/x.html">How to read a rule</a></p>')
-        self.assertTrue(any("not one to how/GRACE-lang.html#reserved-words" in e for e in run(other, key())))
+        self.assertTrue(any(f"not one to {sfw.KEY}#reserved-words" in e for e in run(other, key())))
 
     def test_a_word_in_another_group_colour_fails(self) -> None:
         wrong = page().replace('<span class="text-purple-700">IF</span>', '<span class="text-blue-700">IF</span>')

@@ -150,8 +150,15 @@ module GraceReservedWords
     hit.call(conf["pages"]) && !hit.call(conf["except"])
   end
 
+  # the key's address: GRACE lang's page where the site serves it (under /docs/ since `site: the front and the docs
+  # split, Home first`), read from the page, so a move of the page moves the link
   def key_url(site)
-    "#{site.baseurl}/#{GRAMMAR.sub(/\.md\z/, ".html")}##{KEY_ID}"
+    "#{site.baseurl}#{grammar_url(site)}##{KEY_ID}"
+  end
+
+  def grammar_url(site)
+    page = site.pages.find { |p| p.relative_path.sub(%r{\A/}, "") == GRAMMAR } or raise "#{GRAMMAR}: no such page"
+    page.url
   end
 
   def slug(page)
@@ -173,7 +180,7 @@ module GraceReservedWords
     # one for each switched page, as the pages had them
     def generate(site)
       GraceReservedWords.groups(site) # the theme's groups; a word the theme and the grammar do not share stops the build
-      to = "/#{GRAMMAR_PATH}##{GraceReservedWords::KEY_ID}"
+      to = "#{GraceReservedWords.grammar_url(site)}##{GraceReservedWords::KEY_ID}"
       olds = ["#{GraceReservedWords::OLD_KEY}.html"]
       seen = {}
       site.pages.select { |p| GraceReservedWords.switched?(site, p.relative_path) }.sort_by(&:relative_path).each do |p|
@@ -189,8 +196,6 @@ module GraceReservedWords
         site.pages << page
       end
     end
-
-    GRAMMAR_PATH = GraceReservedWords::GRAMMAR.sub(/\.md\z/, ".html")
   end
 
   # The key, as GRACE lang's first section: its heading, then each group of the theme's table under its heading in its

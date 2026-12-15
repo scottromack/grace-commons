@@ -1,0 +1,53 @@
+# The front: its bar, its heroes and Proof's stories (unit `site: the front and the docs split, Home first`, revised
+# 2026-12-09 by Scott's plan, grace-council assets/design/front-plan.md, and its words, assets/design/front-copy.md).
+# _layouts/front.html reads it.
+
+# The bar, in order. Each sentence is the link's description in its own markup (it reads with no script) and the line
+# under the page's hero; assets/js/front.js shows it as a popover on hover and on keyboard focus. `page` is the file
+# the link goes to; Docs stands at the bar's right.
+bar:
+  - label: What
+    page: index.md
+    sentence: Software you can read, building you can enjoy.
+  - label: Why
+    page: why.md
+    sentence: Handoffs you can skip, meaning you can keep.
+  - label: How
+    page: how-it-works.md
+    sentence: Words you can say, choices you can make.
+  - label: Proof
+    page: proof.md
+    sentence: Numbers you can check, an app you can try.
+docs:
+  label: Docs
+  page: corpus.md
+  sentence: Patterns you can reuse, rules you can trace.
+
+# The footer: GitHub, Discord and the IP pledge at its left, the year at its right. No link is in both.
+footer:
+  - label: GitHub
+    url: https://github.com/scottromack/grace-commons
+  - label: Discord
+    url: https://discord.gg/mpKss4n6ef
+  - label: IP Pledge
+    page: ip-pledge.md
+year: "© 2027"
+
+# Proof's stories are Shared Todo's Jobs, read from its page by _plugins/front_jobs.rb, never retyped here. A story
+# shows once the module that brings it is live: a module is live when its name stands in _config.yml's
+# `front_live_modules`, which the module's build unit sets in the commit that lands it. A story carries "proven" once
+# `proof: Shared Todo's stories proven end to end` has proven it: that unit lists its Job's number under `proven`.
+modules:
+  - name: sharing
+    unit: "build: the live app takes sharing"
+    jobs: [1, 2, 3, 4, 5, 7]
+  - name: account
+    unit: "build: the live app takes social sign-in and your account"
+    jobs: [6]
+  - name: dates
+    unit: "build: the live app takes due dates and the completed view"
+    jobs: [8, 9, 10, 11]
+  - name: agents
+    unit: "build: the live app takes AI members"
+    jobs: [12]
+proven: []
