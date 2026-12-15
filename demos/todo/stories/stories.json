@@ -1,0 +1,39 @@
+{
+  "source": "library/apps/shared-todo/index.md, ## Jobs: each story is one Job's acceptance check read as people, acts in order, and what each then sees",
+  "stories": [
+    {
+      "job": 7, "title": "Share a list",
+      "people": ["ann", "bea"],
+      "steps": [
+        { "who": "ann", "do": "sign up", "email": "ann@example.com", "name": "Ann" },
+        { "who": "ann", "do": "make list", "in": { "name": "Groceries" }, "as": "list" },
+        { "who": "ann", "do": "add task", "in": { "list id": "$list", "description": "milk" }, "as": "milk" },
+        { "who": "ann", "do": "invite", "in": { "list id": "$list", "email": "bea@example.com" }, "as": "invite", "answers": { "tag": "ok" } },
+        { "who": "bea", "do": "accept and sign up", "in": { "email": "bea@example.com", "password": "Bea pass phrase long", "user name": "Bea" }, "link": "invite", "answers": { "tag": "issued" } },
+        { "who": "bea", "do": "read my lists", "in": {}, "sees": { "rows": ["listId", "name", "authorShownName"], "equals": [["$list", "Groceries", "Ann"]] } },
+        { "who": "bea", "do": "read list", "in": { "list id": "$list" }, "sees": { "of": "tasks", "rows": ["taskId"], "equals": [["$milk"]] } },
+        { "who": "bea", "do": "claim", "in": { "list id": "$list", "task id": "$milk" } },
+        { "who": "ann", "do": "read list", "in": { "list id": "$list" }, "sees": { "of": "tasks", "rows": ["assignment.assigneeShownName"], "equals": [["Bea"]] } },
+        { "who": "bea", "do": "complete", "in": { "list id": "$list", "task id": "$milk" } },
+        { "who": "ann", "do": "read list", "in": { "list id": "$list" }, "sees": { "of": "tasks", "rows": ["completedByShownName"], "equals": [["Bea"]] } },
+        { "who": "bea", "do": "rename list", "in": { "list id": "$list", "name": "Mine" }, "refused": "denied" }
+      ]
+    },
+    {
+      "job": 3, "title": "Know what is done and by whom",
+      "people": ["ann", "bea"],
+      "steps": [
+        { "who": "ann", "do": "sign up", "email": "ann@example.com", "name": "Ann" },
+        { "who": "bea", "do": "sign up", "email": "bea@example.com", "name": "Bea" },
+        { "who": "ann", "do": "make list", "in": { "name": "Groceries" }, "as": "list" },
+        { "who": "ann", "do": "add task", "in": { "list id": "$list", "description": "milk" }, "as": "milk" },
+        { "who": "ann", "do": "invite", "in": { "list id": "$list", "email": "bea@example.com" }, "as": "invite" },
+        { "who": "bea", "do": "accept", "in": {}, "token": "invite" },
+        { "who": "bea", "do": "complete", "in": { "list id": "$list", "task id": "$milk" } },
+        { "who": "ann", "do": "complete", "in": { "list id": "$list", "task id": "$milk" }, "refused": "notPending" },
+        { "who": "ann", "do": "read list", "in": { "list id": "$list" }, "sees": { "of": "tasks", "rows": ["completedByShownName"], "equals": [["Bea"]] } },
+        { "who": "bea", "do": "read list", "in": { "list id": "$list" }, "sees": { "of": "tasks", "rows": ["completedByShownName"], "equals": [["Bea"]] } }
+      ]
+    }
+  ]
+}
