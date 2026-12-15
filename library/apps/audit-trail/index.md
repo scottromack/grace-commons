@@ -1271,8 +1271,8 @@ Term mechanism failure: mechanism-failure — [Mechanism Failure], the app's rej
 Term destruction failure: destruction-failure — [Destruction Failure], the app's rejection from [Record Destruction] when a database refused the write, a call gave no answer or the pair cannot be read, carrying the step: step-1, the retention's purge; step-2, Deletion Record's record or the pair the deletion record carries. Under each the retention stands as found, a step-2 call that landed without an answer excepted (Execution Contract Read 4, Execution Contract Error model 1).
 
 [Record Action]: #record-action-contract
-[Seal Now]: #seal-now-contract
-[Seal Journal]: #seal-journal-contract
+[Seal Now]: ../../atoms/sealer.idd
+[Seal Journal]: ../../atoms/sealer.idd
 [Read Record]: #read-record-contract
 [Read Events]: #read-events-contract
 [Verify Record]: #verify-record-contract
