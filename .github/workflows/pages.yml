@@ -6,9 +6,8 @@ name: Deploy the site to Pages
 # every step here succeeds. No built stylesheet is committed.
 
 on:
-  push:
-    branches:
-      - main
+  schedule:
+    - cron: '0 * * * *'   # hourly (unit `tooling: a push costs one run, not ten`); `gh workflow run pages.yml` deploys at once
   workflow_dispatch:
 
 permissions:
@@ -22,8 +21,37 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  fresh:
+    name: Is there a commit this workflow has not built?
+    # unit `tooling: a push costs one run, not ten`: this workflow runs hourly, not on every push; a run whose commit
+    # is the one the last successful run of pages.yml built ends green here and builds nothing.
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      same: ${{ steps.guard.outputs.same }}
+    steps:
+      - name: Compare this commit with the last successful run's
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          last=$(gh run list --workflow pages.yml --branch main --status success --limit 1 --json headSha --jq '.[0].headSha // empty')
+          if [ "$last" = "${{ github.sha }}" ]; then
+            echo "same=true" >> "$GITHUB_OUTPUT"
+            echo "nothing new since $last" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "same=false" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
     name: Build the stylesheet and the site
+    needs: fresh
+    if: ${{ !cancelled() && needs.fresh.outputs.same != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -73,6 +101,7 @@ jobs:
   deploy:
     name: Deploy to Pages
     needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages

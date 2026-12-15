@@ -12,14 +12,46 @@ name: Lint spec corpus
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
+  schedule:
+    - cron: '0 * * * *'   # hourly (unit `tooling: a push costs one run, not ten`)
   pull_request:
 
+concurrency:
+  group: lint-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  fresh:
+    name: Is there a commit this workflow has not built?
+    # unit `tooling: a push costs one run, not ten`: this workflow runs hourly, not on every push; a run whose commit
+    # is the one the last successful run of lint.yml built ends green here and builds nothing.
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      same: ${{ steps.guard.outputs.same }}
+    steps:
+      - name: Compare this commit with the last successful run's
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          last=$(gh run list --workflow lint.yml --branch main --status success --limit 1 --json headSha --jq '.[0].headSha // empty')
+          if [ "$last" = "${{ github.sha }}" ]; then
+            echo "same=true" >> "$GITHUB_OUTPUT"
+            echo "nothing new since $last" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "same=false" >> "$GITHUB_OUTPUT"
+          fi
+
   lint:
     name: Spec-corpus linter
+    needs: fresh
+    if: ${{ !cancelled() && needs.fresh.outputs.same != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
