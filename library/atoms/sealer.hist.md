@@ -4,6 +4,12 @@
 
 Each round's `last gate:` entry as the Ledger held it, newest first.
 
+- last gate: 2026-12-15 — Final Critique 2, a delta round, frozen at b815b536 — foundational count 5, not clean
+  - foundational: 2026-12-15 — Final Critique 2 — seal 16 and seal 19a were written as positive MUST … BEFORE orderings, a form Timing 6 forbids and the parser rejects, so the take-before-read and remaining-before-cut orders were no rule
+  - foundational: 2026-12-15 — Final Critique 2 — the remaining call's reading was not tied to the cut call, so a cut issued long after a live reading could land after the lease lapsed and cut a slice another run had taken
+  - foundational: 2026-12-15 — Final Critique 2 — a take that answered no answer fell under neither seal 21 nor seal 21a, so one build released the guard and another let the lease lapse
+  - foundational: 2026-12-15 — Final Critique 2 — the per-event retry ran PER seal completion bound, a bound that names no period, so one build retried and another never did
+  - foundational: 2026-12-15 — Final Critique 2 — the events arm's run had no stated start bound, though Execution Contract Scheduled leg 1 has the specification state it, so two starters at different latencies both conformed
 - last gate: 2026-12-15 — Final Critique 1, a full round, frozen at 0b2d3432 — foundational count 8, not clean
   - foundational: 2026-12-15 — Final Critique 1 — no rule obliged [Seal] to take the guard, so two runs could cut one slice
   - foundational: 2026-12-15 — Final Critique 1 — the per-event cadence had no obliged trigger and its retry cadence was declared nowhere
