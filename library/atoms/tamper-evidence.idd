@@ -389,7 +389,7 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the seal records |
 |---|---|---|---|
-| [Reaches] | the atom holds an evidence and the host answers a reach place | the reach place the host answers over the record set references of every evidence the atom holds | none (Operation 37, Operation 39) |
+| [Reaches] | the atom holds an evidence and the host answers a reach place | the reach place the host answers over the record set references of every evidence the atom holds, taken together (Term reach place) | none (Operation 37, Operation 39) |
 | [Reaches] | the atom holds an evidence and the host answers none | none | none (Operation 40, Operation 39) |
 | [Reaches] | the atom holds no evidence | none | none (Operation 38, Operation 39) |
 
@@ -405,7 +405,7 @@ The case space, and the rule that owns each case:
   ```
 - **Invariant 3 — Record-set binding.**
   ```
-  Invariant 3.1: IF no anchor change EXISTS for a recorded proof AND the original record set EQUALS the sealed record set AND the seal check DOES NOT EQUAL unavailable AND the seal check DOES NOT EQUAL faulted THEN the recorded proof MUST verify against the sealed record set.
+  Invariant 3.1: IF no anchor change EXISTS for a recorded proof AND record set match EQUALS yes AND the original record set EQUALS the sealed record set AND the seal check DOES NOT EQUAL unavailable AND the seal check DOES NOT EQUAL faulted THEN the recorded proof MUST verify against the sealed record set.
   Invariant 3.2: A recorded proof MUST NOT verify against a record set that differs from the sealed record set.
   ```
 - **Invariant 4 — Verification self-containment given the originating records.**
@@ -467,7 +467,7 @@ Retention asymmetry 2: A composing pattern MUST own the cascading purge of an ev
 
 ```
 Verification caching 1: An implementation MAY cache a verification result ONLY IF the mechanism's verification function consults no external anchor.
-Verification caching 2: An implementation MAY answer a cached verification result ONLY IF the evidence id of the call EQUALS the evidence id the cached result was verified over AND the original record set of the call EQUALS the original record set the cached result was verified over AND the record set match of the call EQUALS the record set match the cached result was verified over AND the deployment's mechanism of the call EQUALS the deployment's mechanism the cached result was verified under AND evidence EXISTS for the evidence id.
+Verification caching 2: An implementation MAY answer a cached verification result Verification caching 1 permits ONLY IF the evidence id of the call EQUALS the evidence id the cached result was verified over AND the original record set of the call EQUALS the original record set the cached result was verified over AND the record set match of the call EQUALS the record set match the cached result was verified over AND the deployment's mechanism of the call EQUALS the deployment's mechanism the cached result was verified under AND evidence EXISTS for the evidence id.
 Verification caching 4: An implementation MUST NOT answer a cached verification result that answers not-known.
 Verification caching 5: An implementation MUST NOT answer a cached verification result that answers failed-verification carrying mechanism-verification-failure.
 ```
@@ -493,13 +493,13 @@ Capability requirement 15: A deployment MUST NOT rest the detection of a change 
 Capability requirement 16: The deployment MUST supply at the seam the reach place over the record set references of EVERY evidence the atom holds in the state the call reads in Step 1, written in the reach word Term offer seal names.
 ```
 
-Term cryptographic material: what the deployment's mechanism computes at the seam — at [Seal], either the proof, computed from the mechanism credential over the record set the record set reference names, together with the anchoring instant where the mechanism anchors at seal time, or, where the mechanism cannot compute the proof, the mechanism failure reason; at [Verify], the seal check.
+Term cryptographic material: what the deployment's mechanism computes at the seam — at [Seal], either the proof, computed from the mechanism credential over the record set the record set reference names, together with the anchoring instant where the mechanism anchors at seal time, or, where the mechanism cannot compute the proof, the mechanism failure reason, its result in the proof's place; at [Verify], the seal check.
 
 Term sealed record set: the record set the record set reference names at the call of [Seal], over which the mechanism computes the proof (Term cryptographic material); an original record set differs from the sealed record set where the original record set's content differs from the content of the sealed record set.
 
-Term seam: the atom's I/O boundary; the host injects the clock reading, the evidence id, the cryptographic material, record set match and the reach place here.
+Term seam: the atom's I/O boundary; the host injects the clock reading, the evidence id of each [Seal], the cryptographic material, record set match and the reach place here.
 
-Term reach place: the host's answer, injected at the seam, to the highest place, in a reach word such as sequence number, at or below which EVERY place the host's records hold lies in a record set that the record set reference of an evidence the atom holds names; where no place does, the host answers none in place of a reach place; the places are ordered as the reach word orders them. The atom reads no place out of the reference, which stays opaque (Non-goal 11).
+Term reach place: the host's answer, injected at the seam, to the highest place, in a reach word such as sequence number, at or below which EVERY place the host's records hold lies in a record set that the record set reference of at least one evidence the atom holds names; where no place does, the host answers none in place of a reach place; the places are ordered as the reach word orders them. The atom reads no place out of the reference, which stays opaque (Non-goal 11).
 
 Term transition: the atom's evaluation of one call against the seal records.
 
@@ -511,7 +511,7 @@ Term string cap: the bound on a string input's length in Unicode code points; 4,
 
 Term record set match: yes | no — the host's answer, injected at the seam, to whether the presented original record set is the record set the evidence's record set reference names. A record set that is not the named record set answers no; the named record set answers yes even where its content differs from the sealed record set, and the content difference is for seal check to decide. The atom cannot judge it: record set reference is opaque and Identity rules forbid interpreting it, so the party that resolved the reference at seal time is the party that answers here (council read 13).
 
-Term seal check: held | failed | unavailable | faulted — the result the deployment's mechanism supplies at the seam from running the mechanism's verification function over the presented original record set against the recorded proof; faulted where that function cannot run to a result at the seam for a cause other than an unavailable anchor, the counterpart of the mechanism failure reason mechanism-fault at [Seal]. Named for the seal because an attestation pattern declares its own proof check over an attestation, and an audit pattern may wire both: one name for two judgments is a collision a composition cannot resolve (council read 13).
+Term seal check: held | failed | unavailable | faulted — the result the deployment's mechanism supplies at the seam from running the mechanism's verification function over the presented original record set against the recorded proof; faulted where that function cannot run to a result at the seam for a cause other than an unavailable anchor, the counterpart at [Verify] of the mechanism failure reasons unreadable-records, keying-precondition and mechanism-fault at [Seal], as unavailable is of anchor-unreachable. Named for the seal because an attestation pattern declares its own proof check over an attestation, and an audit pattern may wire both: one name for two judgments is a collision a composition cannot resolve (council read 13).
 
 Term original record set: the record set a verifier presents at [Verify] — an [Original Record Set]; the proof commits to content, so the verifier holds the content; two original record sets are equal where their content is.
 
@@ -672,18 +672,18 @@ It inherits from:
 
 ### Generation acceptance
 
-This atom's acceptance is provable: an external auditor clears the conformance checks from the seal records, the originating record sets and the deployment's declared mechanism (External check 4), and the external checks from the source each one names.
+This atom's acceptance is provable: an external auditor clears the conformance checks from the seal records, the original record sets and the deployment's declared mechanism (External check 4), and the external checks from the source each one names.
 
 #### Conformance checks
 
 ```
 Check 1.1: An auditor MUST reconstruct EVERY evidence from the evidence's stored fields (Invariant 1.1, State 3).
-Check 1.2: An auditor MUST NOT need state beyond those fields, the originating record set and, where the mechanism's verification function consults one, the mechanism's own external anchor (Invariant 4.3, Capability requirement 14).
+Check 1.2: An auditor MUST NOT need state beyond those fields, the original record set and, where the mechanism's verification function consults one, the mechanism's own external anchor (Invariant 4.3, Capability requirement 14).
 Check 1.3: An auditor MUST confirm that EVERY evidence field of an evidence EQUALS the evidence field in EVERY committed version of the evidence (Invariant 1.1, Execution Contract Generation acceptance 1, Execution Contract Database 5).
 Check 2.1: An auditor MUST verify an evidence with the auditor's own implementation of the mechanism's verification function (Invariant 4.3, Operation 13).
 Check 2.2: An auditor MUST NOT need privileged access to the system to verify (Invariant 4.3).
-Check 3.1: IF the record set match of a verification over an original record set that differs from the sealed record set by one byte EQUALS yes AND the seal check of that verification IS NOT IN unavailable, faulted THEN an auditor MUST confirm that the verification answers failed-verification carrying proof-invalid (Invariant 2.1, Operation 18, Capability requirement 7).
-Check 3.2: IF the record set match of a verification over the sealed record set EQUALS yes AND the seal check of that verification IS NOT IN unavailable, faulted AND no anchor change EXISTS for the recorded proof THEN an auditor MUST confirm that the verification answers verified (Invariant 3.1, Operation 19).
+Check 3.1: IF the record set match of a verification over an original record set that differs from the sealed record set by one byte EQUALS yes AND the seal check of that verification EQUALS failed THEN an auditor MUST confirm that the verification answers failed-verification carrying proof-invalid (Invariant 2.1, Operation 18, Capability requirement 7).
+Check 3.2: IF the record set match of a verification over an original record set that does not differ from the sealed record set EQUALS yes AND the seal check of that verification EQUALS held AND no anchor change EXISTS for the recorded proof THEN an auditor MUST confirm that the verification answers verified (Invariant 3.1, Operation 19).
 Check 4.1: An auditor MUST read verified, failed-verification and not-known as three distinct answers (Operation 14).
 Check 4.2: An auditor MUST read record-set-mismatch, proof-invalid, mechanism-verification-unavailable and mechanism-verification-failure as four distinct reasons (Operation 16, Operation 17, Operation 18, Operation 35).
 ```
@@ -754,7 +754,7 @@ Term terms: now, evidence, evidence id, record set reference, seam, transition, 
 
 ## Status
 
-`done — 2026-12-14` — see the Ledger.
+`done — 2026-12-15` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -762,9 +762,9 @@ Term terms: now, evidence, evidence id, record set reference, seam, transition, 
 </summary>
 
 ```
-status: done — 2026-12-14
+status: done — 2026-12-15
 formal: verified — tamper-evidence.als + 15 twins (the static data model: State 1, 3, 4 and 5, Identity 5 and 8, Invariant 5.1 and 6.1, Operation 1, 3, 4, 6 through 9, 11 and 34, and Non-goal 13 checked on every evidence an admitted [Seal] records, with Identity 2 and 4, Operation 5 and 25 checked through them); tamper-evidence.tla + 16 twins (across steps, while the clock moves and anchor changes arrive: Invariant 1.1, 2.1, 3.1, 3.2, 4.3, 7.1 and 9.1, State 2, Operation 2, 14 through 20, 27, 28, 29 and 33, with Invariant 5.2, State 6 and 7, Identity 6 and 7, Operation 22b and Concurrency 1 checked through them); the vote no of 2026-06-03 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; Capability requirement 13 and 15 (the mechanism's soundness, read from the Mechanism Registry), Invariant 8.2, Capability requirement 7 through 12 (the deployment's seal check, record set presentation and evidence id, the models' input), Capability requirement 14 (the mechanism the deployment declares) and Operation 13 and 26 cannot be stated; model redraw deferred to Rocq: tamper-evidence.tla, Operation 15 and Invariant 2.1; owed rows: Identity 1; Operation 10, 35 and 36; Concurrency 2; Verification caching 1, 2, 4 and 5, 2026-11-12
-last gate: 2026-12-14 — Final Critique 33, a delta round, frozen at a511cb84 — foundational count 0, clean
+last gate: 2026-12-15 — Final Critique 34, a delta round, frozen at 0b2d3432 — foundational count 0, clean
 
 retired labels: 37, listed in [the history](tamper-evidence.hist.md)
 open: none

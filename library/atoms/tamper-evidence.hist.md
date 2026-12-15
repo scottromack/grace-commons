@@ -156,6 +156,7 @@ Deleted: Composition note 5. GRACE-lang Hard invariant 26 owns it.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-14 — Final Critique 33, a delta round, frozen at a511cb84 — foundational count 0, clean
 - 2026-12-14 — Final Critique 32, a delta round, frozen at cc6d1647 — foundational count 1, not clean
   - foundational: 2026-12-14 — Final Critique 32 — [Reaches] landed the reach place arm or the none arm where the atom held evidence and the host answered none, since Operation 37 answered the reach place the host answers and Operation 38 landed none only where the atom holds no evidence, so one build answered a reach place carrying none and another none
 - 2026-12-14 — Final Critique 31, a delta round, frozen at 89a7f56a — foundational count 2, not clean
