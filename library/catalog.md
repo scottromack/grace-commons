@@ -10,7 +10,7 @@ nav_order: 8
 
 Every atom and app in one page, small enough to keep loaded whole: what each one is, the ids it mints, and what it needs and offers, by bond kind and declared word ([Bonds](./bonds.md), [Shared vocabulary](./shared-vocabulary.md)). Read this first; open a page only for its rules. The [bond graph](./graph.md) draws the same needs and offers.
 
-56 atoms, 48 with bond lines; 3 app(s).
+57 atoms, 49 with bond lines; 3 app(s).
 
 ## Atoms
 
@@ -197,6 +197,10 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 **[Role](./atoms/role.idd)** (644 lines). Role lets a business name sets of allowed actions — member, moderator, admin — and put people in them.
 
 - Mints holding id. Offers key holding id.
+
+**[Sealer](./atoms/sealer.idd)** (254 lines). Sealer seals the unsealed tail of an append-only log on a cadence, under a guard: a scheduled runner that, each time its starter starts it, takes the guard on its one key, reads by the reaches call how far the log is already sealed, reads the next slice of the log past that point, has the seal cut over that slice, and releases the guard.
+
+- Needs guard opaque; journal log record; seal.
 
 **[Selective Disclosure](./atoms/selective-disclosure.idd)** (629 lines). Selective Disclosure keeps a permanent, add-only record of every time someone's data was shared with anyone other than that person — answering the question regulators and individuals routinely ask: what was shared about this person, with whom, under what authority, and when?
 

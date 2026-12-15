@@ -117,6 +117,7 @@ Composes 4a: EVERY instance Composes 1 through 4 names MUST serve this app alone
 Composes 4b: EXACTLY ONE Deletion Record instance MUST serve the app, and this app alone.
 Composes 4c: EXACTLY ONE Event Log instance MUST serve the app as the journal instance, and this app alone.
 Composes 4d: EXACTLY ONE Tamper Evidence instance MUST serve the app as the journal seal, and this app alone.
+Composes 4e: EXACTLY ONE Sealer instance MUST serve the audit log with the audit seal AND EXACTLY ONE Sealer instance MUST serve the journal instance with the journal seal, each taking the guard on a key of the instance alone.
 Composes 5: The app MUST call Actor Identity's Attest at [Record Action] step 2 alone.
 Composes 6: The app MUST call Actor Identity's Verify at [Verify Record] step 3 alone.
 Composes 7: The app MUST read an attestation's surviving fields through Actor Identity's declared read.
@@ -125,8 +126,6 @@ Composes 9a: The app MUST NOT place a retention over an event a retention alread
 Composes 10: The app MUST call Retention Window's Purge at [Record Destruction] step 1 alone.
 Composes 10b: The app MUST call Deletion Record's Record Destruction at [Record Destruction] step 2 alone.
 Composes 10a: The app MUST call the audit log's Append at [Record Action] step 3 alone.
-Composes 13: The app MUST call the audit seal's Seal from [Seal Now] alone.
-Composes 13a: The app MUST call the journal seal's Seal from [Seal Journal] alone.
 Composes 14: The app MUST call the audit seal's Verify at [Verify Record] step 5 alone.
 Composes 14a: The app MUST call the journal seal's Verify at [Verify Journal Record] step 3 alone.
 Composes 18: IF a Defensible Retention cascade runs over the audit log THEN EXACTLY ONE Owed Record instance MUST serve the cascade.
@@ -291,58 +290,6 @@ retention policy 8: The app MUST NOT bind the destruction of an event to the des
 
   Term resolved policy: retention policy where the knob is a policy reference; the policy reference the selector returns where the knob is a selector.
 
-- **seal cadence**
-  Term seal cadence: `per-event` | interval-based | on-demand; an interval-based cadence carries a time arm (every T seconds), with an events arm (every N events) beside it or without. *Default:* none.
-  ```
-  seal cadence 1: The deployment MUST set seal cadence from the forensic window the deployment's regime tolerates.
-  seal cadence 1a: IF seal cadence EQUALS interval-based THEN seal cadence MUST carry the time arm, since the events arm counts the audit log's tail alone and the time arm is what bounds the unsealed depth and age of the journal stream (Bonds journal 11).
-  seal cadence 2: A deployment whose auditor requires a bounded per-event tampering window MUST set per-event.
-  seal cadence 3: A per-event seal that failed at step 6 MUST stand as the alert of record action step 6.5 until a later [Record Action] or [Seal Now], or a cascade of Defensible Retention's, advances sealed through to or past the event's sequence number.
-  seal cadence 4: IF seal cadence EQUALS interval-based THEN [Seal Now] MUST run on EVERY arm the cadence carries (Execution Contract Scheduled leg 1).
-  seal cadence 4a: IF seal cadence EQUALS interval-based THEN [Seal Journal] MUST run on EVERY arm the cadence carries, in the firing that runs [Seal Now] (Execution Contract Scheduled leg 1).
-  seal cadence 5: The events arm MUST count the log tail less sealed through.
-seal cadence 5a: The starter MUST count the events arm by the open-upper-bound read beginning at sealed through plus one, sealed through read from the seal records.
-seal cadence 5b: The starter's count MUST NOT stand for the slice: [Seal Now] reads sealed through again under the sealing lock (seal now 17).
-seal cadence 5c: IF the count of the events arm EQUALS the events arm's N THEN [Seal Now] MUST run.
-seal cadence 5d: IF the count of the events arm EXCEEDS the events arm's N THEN [Seal Now] MUST run.
-  seal cadence 6: IF seal cadence EQUALS per-event THEN [Seal Now] MUST run PER sweep cadence (Execution Contract Scheduled leg 1).
-  seal cadence 6a: IF seal cadence EQUALS per-event THEN [Seal Journal] MUST run PER sweep cadence, in the firing that runs [Seal Now] (Execution Contract Scheduled leg 1).
-  ```
-  Under per-event cadence an event stays in the unsealed tail past its own [Record Action] only where its step-6 seal failed, so the run of seal cadence 6 is the retry that ends the alert of seal cadence 3 on a log that has gone quiet, and on an empty tail it answers [Nothing To Seal]. It runs as a leg of its own, apart from the sweep's runs; it borrows the sweep's cadence alone (Sweep Term sweep cadence), a per-event cadence carrying no time arm.
-  Term time arm: the every-T-seconds arm of an interval-based seal cadence.
-
-  Term forensic window: the interval a detected tampering is bounded to, from the latest seal that verifies to the first seal that fails, read on the seal stamps (Check 4.1).
-
-- **seal mechanism**
-  Term seal mechanism: a Tamper Evidence mechanism reference: hash chain, Merkle tree, RFC 3161-anchored timestamp (RFC 3161, Request for Comments 3161: the Internet Engineering Task Force's Time-Stamp Protocol). *Default:* none.
-  ```
-  seal mechanism 1: The deployment MUST select a mechanism sound for EVERY seal's audit horizon.
-  seal mechanism 2: A deployment requiring the forensic-window bound of Check 4 MUST select a chained mechanism.
-  seal mechanism 3: The deployment MUST set seal mechanism to the mechanism EVERY wired Tamper Evidence instance runs.
-  seal mechanism 4: The deployment MUST alert on a disagreement between seal mechanism and the wired instance's mechanism as a deployment fault.
-  seal mechanism 5: The mechanism's seal-time rendering MUST match the verify-time presentation.
-  seal mechanism 6: The deployment MUST declare the agreement of seal mechanism 5.
-  ```
-  Term audit horizon: of a set of events, the span through which any of them is a live event: to the latest of their purge deadlines, or later while a hold keeps one of them retained (Defensible Retention purge event 5b); a seal's audit horizon is that of the events the seal covers, and the instance's that of EVERY event the app recorded.
-
-  Term chained mechanism: a mechanism under which each seal commits to its predecessor.
-
-  Term verify-time presentation: the payloads of every event in the covering seal's range, byte-exact, in ascending sequence number order — no re-serialization, key reordering or encoding fixup.
-
-- **mechanism credential**
-  Mechanism credential is Tamper Evidence's, cited and not redeclared (GRACE-lang Closed vocabulary 17): here the deployment's setting for the material passed to Tamper Evidence's Seal on every seal, whatever the cadence — a signing key for a keyed mechanism, a client credential of a time-stamp authority (a trusted third party that signs proofs of when data existed) for an anchored one. *Default:* empty (unkeyed).
-  ```
-  mechanism credential 1: The app MUST pass mechanism credential to Tamper Evidence's Seal on every seal.
-  mechanism credential 2: The app MUST pass mechanism credential through unchanged.
-  mechanism credential 3: The app MUST NOT inspect mechanism credential.
-  mechanism credential 4: The app MUST NOT log mechanism credential.
-  mechanism credential 5: IF mechanism class DOES NOT EQUAL unkeyed THEN the deployment MUST set mechanism credential.
-  mechanism credential 6: IF mechanism class EQUALS unkeyed THEN the deployment MUST NOT set mechanism credential.
-  mechanism credential 7: A deployment requiring non-repudiation of the seal MUST set a credential whose nature supplies non-repudiation.
-  mechanism credential 8: IF mechanism credential EQUALS blank THEN the app MUST pass an empty credential.
-  ```
-  Term mechanism class: unkeyed | keyed | anchored: the class of the mechanism seal mechanism names, by the material it consumes at a seal: keyed where it consumes keying material, anchored where it consumes a client credential of the authority it anchors to and no keying material, unkeyed where it consumes neither.
-
 - **unsealed tail mode**
   Term unsealed tail mode: strict | lenient: what [Verify Record] returns for an event in the unsealed tail. *Default:* strict.
   ```
@@ -412,18 +359,6 @@ reconciliation operator 3: The deployment MUST keep, for EVERY reconciliation op
   purge completion bound 2: The deployment MUST include in purge completion bound twice the call pause bound (Lease Sizing 4).
 purge completion bound 3: The instance MUST carry purge completion bound whether or not a Defensible Retention cascade runs over the instance.
 purge completion bound 4: A deployment with no cascade MUST set purge completion bound to the longest [Record Destruction] may take (Capability requirement 14).
-  ```
-- **seal completion bound**
-  Term seal completion bound: the longest a [Seal Now] or a [Seal Journal] may take between taking its lock and its seal call's answer (seal now 4, seal journal 4), the mechanism's round-trip included. *Default:* none.
-  ```
-  seal completion bound 1: The deployment MUST set seal completion bound from the observed worst-case latency of a [Seal Now] or a [Seal Journal] over a slice of slice cap events, from taking the leg's lock to the answer of the leg's seal call, with headroom, the read of sealed through or of journal sealed through included.
-  seal completion bound 2: The deployment MUST include in seal completion bound twice the call pause bound (Lease Sizing 4).
-  ```
-- **slice cap**
-  Term slice cap: a positive count, the most events one seal covers. *Default:* none.
-  ```
-  slice cap 1: The deployment MUST set slice cap to a positive count of events one [Seal Now] or one [Seal Journal] seals inside seal completion bound.
-  slice cap 2: The count of events one slice holds MUST NOT EXCEED slice cap.
   ```
 - **call pause bound**
   Term call pause bound: this app's value of [Lease](../../atoms/lease.idd)'s call pause bound: the longest time from a holder's decision to issue one call — a lease take, a lease check, a write to a constituent, a delegation to the erasure mechanism, never a whole [Record Action] and never a read that enumerates (Term no answer) — to the moment the call has taken effect or failed. *Default:* none.
@@ -571,46 +506,6 @@ Every recording-failure and every invalid-request carries its step (record actio
 | [Seal Now], under per-event cadence | evidence id | the event id returned | record action step 6.1, 7.1 |
 | [Seal Now] | [Nothing To Seal] | the event id returned, no alert | record action step 6.4, 6.5 |
 | [Seal Now] | any other answer | the event id returned; an alert carrying the cause, standing until a later action seals the event; the next firing retries, under per-event cadence the run of seal cadence 6 | record action step 6.4 through 6.6; seal cadence 3, 6 |
-
-**[Seal Now].** [Seal Now] answers every call it makes, so its callers (the seal cadence's starter, [Record Action] step 6 and Defensible Retention's cascade at its step 0) always meet an answer; after a rejection the next firing cuts the slice again (seal now 11).
-
-| Call | Answer | Lands | Owner |
-|---|---|---|---|
-| the take of the sealing lock | its answers | the lease tables below | Term need guard; Lease Operation 3 |
-| the read of sealed through | Tamper Evidence's Read: every evidence | sealed through, the maximum of the seals' ranges, never read from a process cache; the slice read from the next sequence number | seal now 1, 17, 18; Composition state 12 |
-| the slice read | events | the slice: at most slice cap events, through the tail position | seal now 1, 1a; Term slice; Term slice read; Term tail position |
-| | no event | [Nothing To Seal] | seal now 3 |
-| Tamper Evidence's Seal | evidence id | the evidence id returned: the seal's record set reference is its coverage, and sealed through advances with it | seal now 4; Composition state 12 |
-| | mechanism-failure(reason) | [Mechanism Failure] carrying the reason | seal now 6 |
-| | invalid-request | passed through unchanged | seal now 7 |
-| | storage-failure | [Recording Failure], before-seal | seal now 8, 29 |
-| | state-unavailable | passed through unchanged | Execution Contract Read 1 through 3 |
-| | no answer | [Recording Failure], seal-no-answer, so a seal that landed is found by the next taker's read of sealed through | seal now 17, 29, 30 |
-| a read before the seal call | a failed read | state-unavailable, no seal cut | Execution Contract Read 1 through 3 |
-| | an invalid-query, at the slice read | the same, a deployment fault | Capability requirement 2, 3, 3a |
-| a call before the seal call | no answer, where no row above names its arm | [Recording Failure], before-seal, no further write | seal now 28, 29 |
-
-After every rejection but one whose seal call gave no answer, sealed through does not move (seal now 9, 30); once its seal call has answered an evidence id, [Seal Now] answers that evidence id though its lease expires (seal now 20).
-
-**[Seal Journal].** The seal cadence's starter is its one caller, in the firing that runs [Seal Now] (seal cadence 4a, 6a), or a caller under on-demand cadence; after a rejection the next firing cuts the journal slice again (seal journal 9).
-
-| Call | Answer | Lands | Owner |
-|---|---|---|---|
-| the take of the journal sealing lock | its answers | the lease tables below | Term need guard; Lease Operation 3 |
-| the read of journal sealed through | the journal seal's Read: every evidence | journal sealed through, the maximum of the journal seals' ranges, never read from a process cache; the journal slice read from the next sequence number | seal journal 1, 10, 11; Term journal seal coverage |
-| the journal slice read | events | the journal slice: at most slice cap events, through the journal tail position | seal journal 1, 2; Term journal slice; Term journal slice read; Term journal tail position |
-| | no event | [Nothing To Seal] | seal journal 3 |
-| the journal seal's Seal | evidence id | the evidence id returned: the seal's record set reference is its coverage, and journal sealed through advances with it | seal journal 4; Term journal seal coverage |
-| | mechanism-failure(reason) | [Mechanism Failure] carrying the reason | seal journal 5 |
-| | invalid-request | passed through unchanged | seal journal 6 |
-| | storage-failure | [Recording Failure], before-seal | seal journal 7, 16 |
-| | state-unavailable | passed through unchanged | Execution Contract Read 1 through 3 |
-| | no answer | [Recording Failure], seal-no-answer, so a seal that landed is found by the next taker's read of journal sealed through | seal journal 10, 14, 16 |
-| a read before the seal call | a failed read | state-unavailable, no seal cut | Execution Contract Read 1 through 3 |
-| | an invalid-query, at the journal slice read | the same, a deployment fault | Capability requirement 2, 3, 3a |
-| a call before the seal call | no answer, where no row above names its arm | [Recording Failure], before-seal, no further write | seal journal 15, 16 |
-
-After every rejection but one whose seal call gave no answer, journal sealed through does not move (seal journal 8, 14); once its seal call has answered an evidence id, [Seal Journal] answers that evidence id though its lease expires (seal journal 13).
 
 **[Read Record] and [Verify Record]: what the reads answer.**
 
@@ -787,99 +682,6 @@ Steps:
    record action step 7.14: IF [Record Action] step 2 lands storage-failure THEN [Record Action] MUST return recording-failure carrying step-2 (Execution Contract Constituent failure 1).
    ```
    Term non-storage refusal: invalid-payload at step 3; invalid-request, invalid-policy or policy-not-found at step 4 — the refusals record action step 7.5 keeps apart from [Recording Failure]; registry-unavailable, an outage, is none (record action step 2.14, 4.10).
-
-#### Seal Now contract
-
-```
-seal_now()
-  answers evidence_id
-  refuses nothing-to-seal | mechanism-failure(reason) | invalid-request | recording-failure(position)
-```
-
-The app's sealing leg, a scheduled leg (Execution Contract Scheduled leg 1): it seals the current unsealed tail under the guard the app needs on the sealing lock (Term need guard, under Concurrency). The seal cadence's starter starts it on every arm of an interval-based cadence (seal cadence 4) and, under per-event cadence, on the sweep cadence (seal cadence 6), the retry of a failed step-6 seal; under on-demand cadence a caller starts it; [Record Action] step 6 under per-event cadence and Defensible Retention's cascade at its step 0 run the same leg (seal now 31). Its settings are the app's: seal cadence, slice cap, seal completion bound and unsealed tail mode schedule the sealing of one journal, and Tamper Evidence leaves that schedule to the pattern that seals on a cadence (Tamper Evidence Non-goal 14), so no atom holds them.
-
-```
-seal now 1: [Seal Now] MUST read the tail position by the slice read.
-seal now 1a: The count of events [Seal Now] takes from the read MUST NOT EXCEED slice cap.
-seal now 2: [Seal Now] MUST NOT read next sequence number.
-seal now 3: IF the slice read returns no event THEN [Seal Now] MUST land [Nothing To Seal].
-seal now 4: [Seal Now] MUST call the audit seal's Seal of slice reference and mechanism credential over the slice.
-seal now 6: [Seal Now] MUST land the audit seal's mechanism-failure as [Mechanism Failure] carrying the reason unchanged.
-seal now 7: [Seal Now] MUST pass invalid-request through unchanged.
-seal now 8: [Seal Now] MUST land storage-failure as [Recording Failure].
-seal now 9: IF [Seal Now] rejects THEN sealed through MUST NOT advance, a [Seal Now] whose seal call gave no answer excepted (seal now 30; Execution Contract Error model 1).
-seal now 11: IF [Seal Now] rejects THEN the next cadence firing MUST recompute the slice and seal what is not covered.
-seal now 12: The app MUST NOT expose a re-sealing surface.
-seal now 17: [Seal Now] MUST read sealed through from the seal records under the sealing lock.
-seal now 18: [Seal Now] MUST NOT read sealed through from a process-local cache.
-seal now 19: IF the sealing lock's lease EQUALS expired THEN [Seal Now] MUST NOT issue a further write.
-seal now 20: IF the sealing lock's lease EQUALS expired OR the take answers unavailable THEN [Seal Now] MUST land [Recording Failure], a [Seal Now] whose seal call of seal now 4 has answered an evidence id excepted (seal now 9).
-seal now 21: IF no call [Seal Now] issued under the grant, the seal call included, answered no answer THEN [Seal Now] MUST release the sealing lock on return.
-seal now 21a: IF a call [Seal Now] issued under the grant answered no answer THEN [Seal Now] MUST NOT release the sealing lock, the lease ending at the lease's instant (Lease Composition note 5c).
-seal now 25: A [Seal Now] stopped by an expired lease under seal now 19 MUST surface a compliance alert as a deployment fault.
-seal now 26: IF a [Seal Now] is stopped under seal now 19 THEN the deployment MUST declare seal completion bound anew.
-seal now 27: IF seal completion bound is declared anew THEN the instance MUST run Instance start 23 and Instance start 25 against the new bound.
-seal now 28: IF a call that [Seal Now] issues ahead of the seal call of seal now 4 answers no answer AND no rule above names the arm THEN [Seal Now] MUST land [Recording Failure] with no further write.
-seal now 29: A [Recording Failure] from [Seal Now] MUST carry the seal position of the failure.
-seal now 30: IF the seal call of seal now 4 answers no answer THEN [Seal Now] MUST land [Recording Failure].
-seal now 31: An action other than [Seal Now] MUST NOT take the guard on the sealing lock key.
-```
-
-Term seal position: before-seal | seal-no-answer — where a failure of [Seal Now] or of [Seal Journal] stands against the seal's commit, the one thing a caller needs of it: before-seal where the seal call was not issued or was refused with no evidence written, so no seal stands and the next firing cuts the slice again; seal-no-answer where the seal call answered nothing (seal now 30), so a seal may stand and the next taker's read of sealed through, or of journal sealed through, finds it (seal now 17, seal journal 10). The cause of the failure, a database refusal or lock contention, changes nothing the caller does.
-
-Term slice: the sequence-number range from `(sealed_through + 1)` to the tail position, inclusive.
-
-Term slice read: the audit log's Read over the sequence-number range from `(sealed_through + 1)` through `(sealed_through + slice_cap)`.
-
-Term tail position: the highest sequence number the slice read returns; an empty result of that read means the unsealed tail is empty (Event Log State 5, State 6; Execution Contract Database 1).
-
-#### Seal Journal contract
-
-```
-seal_journal()
-  answers evidence_id
-  refuses nothing-to-seal | mechanism-failure(reason) | invalid-request | recording-failure(position)
-```
-
-The app's journal sealing leg, a scheduled leg (Execution Contract Scheduled leg 1): it seals the records of the journal stream past journal sealed through by the journal seal, under the guard the app needs on the journal sealing lock (Term need guard), so the intents and closing records Durable Intent and the sweep append show a change as the audit log's events do (Bonds journal 11). The seal cadence's starter starts it in the firing that runs [Seal Now] (seal cadence 4a, 6a), so one sealing run seals both logs; under on-demand cadence a caller starts it as it starts [Seal Now]. [Record Action] step 6 and Defensible Retention's cascade do not run it: each needs the audit log's coverage alone. It answers in [Seal Now]'s words, and slice cap and seal completion bound bound it as they bound [Seal Now].
-
-```
-seal journal 1: [Seal Journal] MUST read the journal tail position by the journal slice read.
-seal journal 2: The count of events [Seal Journal] takes from the read MUST NOT EXCEED slice cap.
-seal journal 3: IF the journal slice read returns no event THEN [Seal Journal] MUST land [Nothing To Seal].
-seal journal 4: [Seal Journal] MUST call the journal seal's Seal of journal slice reference and mechanism credential over the journal slice.
-seal journal 5: [Seal Journal] MUST land the journal seal's mechanism-failure as [Mechanism Failure] carrying the reason unchanged.
-seal journal 6: [Seal Journal] MUST pass invalid-request through unchanged.
-seal journal 7: [Seal Journal] MUST land storage-failure as [Recording Failure].
-seal journal 8: IF [Seal Journal] rejects THEN journal sealed through MUST NOT advance, a [Seal Journal] whose seal call gave no answer excepted (seal journal 14; Execution Contract Error model 1).
-seal journal 9: IF [Seal Journal] rejects THEN the next cadence firing MUST recompute the journal slice and seal what is not covered.
-seal journal 10: [Seal Journal] MUST read journal sealed through from the journal seal records under the journal sealing lock.
-seal journal 11: [Seal Journal] MUST NOT read journal sealed through from a process-local cache.
-seal journal 12: IF the journal sealing lock's lease EQUALS expired THEN [Seal Journal] MUST NOT issue a further write.
-seal journal 13: IF the journal sealing lock's lease EQUALS expired OR the take answers unavailable THEN [Seal Journal] MUST land [Recording Failure], a [Seal Journal] whose seal call of seal journal 4 has answered an evidence id excepted (seal journal 8).
-seal journal 14: IF the seal call of seal journal 4 answers no answer THEN [Seal Journal] MUST land [Recording Failure].
-seal journal 15: IF a call that [Seal Journal] issues ahead of the seal call of seal journal 4 answers no answer AND no rule above names the arm THEN [Seal Journal] MUST land [Recording Failure] with no further write.
-seal journal 16: A [Recording Failure] from [Seal Journal] MUST carry the seal position of the failure.
-seal journal 17: IF no call [Seal Journal] issued under the grant, the seal call included, answered no answer THEN [Seal Journal] MUST release the journal sealing lock on return.
-seal journal 17a: IF a call [Seal Journal] issued under the grant answered no answer THEN [Seal Journal] MUST NOT release the journal sealing lock, the lease ending at the lease's instant (Lease Composition note 5c).
-seal journal 18: A [Seal Journal] stopped by an expired lease under seal journal 12 MUST surface a compliance alert as a deployment fault.
-seal journal 19: IF a [Seal Journal] is stopped under seal journal 12 THEN the deployment MUST declare seal completion bound anew.
-seal journal 20: An action other than [Seal Journal] MUST NOT take the guard on the journal sealing lock key.
-```
-
-Term journal slice: the sequence-number range of the journal stream from `(journal_sealed_through + 1)` to the journal tail position, inclusive.
-
-Term journal slice read: the journal instance's Read of the journal stream over the sequence-number range from `(journal_sealed_through + 1)` through `(journal_sealed_through + slice_cap)`.
-
-Term journal tail position: the highest sequence number the journal slice read returns; an empty result of that read means no record of the journal stream lies past journal sealed through.
-
-Term journal slice reference: the record set reference [Seal Journal] passes to the seal: the host's encoding of the journal slice's first and last sequence number and of the count of events the journal slice holds (Tamper Evidence Term record set reference).
-
-Term journal seal coverage: for each evidence the journal seal records hold, the contiguous sequence-number range of the journal stream its record set reference names, read from the record set reference the seal record carries and kept nowhere else (Tamper Evidence State 3).
-
-Term journal sealed through: the maximum sequence number over every journal seal coverage range, read from the journal seal records at each read and never from a process-local cache (seal journal 10, 11); zero for empty journal seal records.
-
-Term journal covering seal: the evidence of the journal seal whose journal seal coverage range contains the sequence number of the record of the journal stream that a call names.
 
 #### Read Events contract
 

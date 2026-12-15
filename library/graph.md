@@ -24,14 +24,14 @@ The atoms that bond, grouped by layer: an arrow runs from an atom to each atom w
 flowchart TB
   layer3["Layer 3: 6 atoms<br/>Category, Due Date, Favorite, Ordering, Reaction, Tag"]
   layer2["Layer 2: 5 atoms<br/>Assignment, Comment, Escalation, Permissions, Sweep"]
-  layer1["Layer 1: 6 atoms<br/>Durable Intent, Invitation, Notification, Retention Window, Session, Task"]
+  layer1["Layer 1: 7 atoms"]
   layer0["Layer 0: 7 atoms"]
   layer3 -->|"6 bonds"| layer2
   layer3 -->|"6 bonds"| layer1
   layer3 -->|"12 bonds"| layer0
   layer2 -->|"5 bonds"| layer1
   layer2 -->|"5 bonds"| layer0
-  layer1 -->|"7 bonds"| layer0
+  layer1 -->|"8 bonds"| layer0
 ```
 
 ### Layer 3
@@ -121,6 +121,7 @@ flowchart LR
   b1_invitation["Invitation<br/><small>actor id · journal</small>"]
   b1_notification["Notification<br/><small>actor id</small>"]
   b1_retention_window["Retention Window"]
+  b1_sealer["Sealer<br/><small>journal</small>"]
   b1_session["Session<br/><small>actor id</small>"]
   b1_task["Task<br/><small>actor id · journal</small>"]
   b1_credential["Credential<br/><small>actor id</small>"]
@@ -133,13 +134,14 @@ flowchart LR
   b1_invitation -->|"list id"| b1_list
   b1_notification -->|"party"| b1_party_identity
   b1_retention_window -->|"Place Under Retention"| b1_event_log
+  b1_sealer -->|"opaque"| b1_lease
   b1_session -->|"credential id"| b1_credential
   b1_session -->|"Issue"| b1_credential
   b1_task -->|"list id"| b1_list
   classDef lower stroke-dasharray: 4 4
 ```
 
-Layer 1: [Durable Intent](./atoms/durable-intent.idd), [Invitation](./atoms/invitation.idd), [Notification](./atoms/notification.idd), [Retention Window](./atoms/retention-window.idd), [Session](./atoms/session.idd), [Task](./atoms/task.idd). A dashed box is an atom of a lower layer.
+Layer 1: [Durable Intent](./atoms/durable-intent.idd), [Invitation](./atoms/invitation.idd), [Notification](./atoms/notification.idd), [Retention Window](./atoms/retention-window.idd), [Sealer](./atoms/sealer.idd), [Session](./atoms/session.idd), [Task](./atoms/task.idd). A dashed box is an atom of a lower layer.
 
 ### Layer 0
 
@@ -164,11 +166,12 @@ flowchart TB
   b0_ordering["Ordering"]
   b0_reaction["Reaction<br/><small>actor id</small>"]
   b0_retention_window["Retention Window"]
+  b0_sealer["Sealer<br/><small>journal</small>"]
   b0_session["Session<br/><small>actor id</small>"]
   b0_sweep["Sweep<br/><small>journal</small>"]
   b0_tag["Tag"]
   b0_task["Task<br/><small>actor id · journal</small>"]
-  class b0_category,b0_comment,b0_due_date,b0_durable_intent,b0_escalation,b0_favorite,b0_invitation,b0_notification,b0_ordering,b0_reaction,b0_retention_window,b0_session,b0_sweep,b0_tag,b0_task lower
+  class b0_category,b0_comment,b0_due_date,b0_durable_intent,b0_escalation,b0_favorite,b0_invitation,b0_notification,b0_ordering,b0_reaction,b0_retention_window,b0_sealer,b0_session,b0_sweep,b0_tag,b0_task lower
   b0_category -->|"item"| b0_list
   b0_category -->|"item"| b0_medication_order
   b0_comment -->|"item"| b0_list
@@ -186,6 +189,7 @@ flowchart TB
   b0_reaction -->|"item"| b0_list
   b0_reaction -->|"item"| b0_medication_order
   b0_retention_window -->|"Place Under Retention"| b0_event_log
+  b0_sealer -->|"opaque"| b0_lease
   b0_session -->|"credential id"| b0_credential
   b0_session -->|"Issue"| b0_credential
   b0_sweep -->|"critical section key"| b0_lease
@@ -201,6 +205,8 @@ Layer 0: [Credential](./atoms/credential.idd), [Event Log](./atoms/event-log.idd
 A tag in an atom's box names a need met by an offer so many atoms need that it is drawn as no node and no arrows: Actor Identity's actor id and Event Log's journal. An app names the atom that meets it.
 
 Ordering holds a key need typed opaque, which any atom that offers a key meets, so it is drawn as no arrows; an app names which atom's key (a bond instance).
+
+Needs no atom's offer meets: Sealer (seal).
 
 ## Reverse leverage — atoms by fan-in
 
@@ -263,6 +269,7 @@ pattern count hides.
 | [Recurrence](./atoms/recurrence.html) | 0 | *(none yet)* |
 | [Restorable Delete](./atoms/restorable-delete.html) | 0 | *(none yet)* |
 | [Role](./atoms/role.html) | 0 | *(none yet)* |
+| [Sealer](./atoms/sealer.html) | 0 | *(none yet)* |
 | [Tag](./atoms/tag.html) | 0 | *(none yet)* |
 | [Tenure](./atoms/tenure.html) | 0 | *(none yet)* |
 | [Waitlist](./atoms/waitlist.html) | 0 | *(none yet)* |
@@ -379,6 +386,7 @@ flowchart LR
     a_restorable_delete["Restorable Delete"]
     a_retention_window["Retention Window · 4"]
     a_role["Role"]
+    a_sealer["Sealer"]
     a_selective_disclosure["Selective Disclosure · 3"]
     a_session["Session · 4"]
     a_state_machine["State Machine · 2"]
@@ -535,7 +543,7 @@ flowchart LR
   classDef atomSec fill:#16394a,stroke:#f7dc6f,color:#fdfbef;
   classDef comp fill:#3b2a52,stroke:#c7a8e8,color:#f2ebfa;
   classDef compReg fill:#52341f,stroke:#f0b27a,color:#fdf2e9;
-  class a_actor_identity,a_approval_step,a_assignment,a_calendar_time,a_capability,a_capacity_constraint_enforcement,a_cart,a_category,a_comment,a_communication,a_condition_register,a_consent,a_credential,a_deletion_record,a_dropped_connection,a_due_date,a_duplicate_prevention,a_durable_intent,a_escalation,a_event_log,a_favorite,a_gift_card,a_invitation,a_lease,a_legal_hold,a_list,a_medication_order,a_moderation,a_money,a_notification,a_notification_preference,a_observation,a_ordering,a_owed_record,a_party_identity,a_permissions,a_post,a_profile,a_provenance,a_provisional_commitment,a_punch_card,a_reaction,a_recurrence,a_restorable_delete,a_retention_window,a_role,a_selective_disclosure,a_session,a_state_machine,a_subscription,a_sweep,a_tag,a_tamper_evidence,a_task,a_tenure,a_waitlist atom;
+  class a_actor_identity,a_approval_step,a_assignment,a_calendar_time,a_capability,a_capacity_constraint_enforcement,a_cart,a_category,a_comment,a_communication,a_condition_register,a_consent,a_credential,a_deletion_record,a_dropped_connection,a_due_date,a_duplicate_prevention,a_durable_intent,a_escalation,a_event_log,a_favorite,a_gift_card,a_invitation,a_lease,a_legal_hold,a_list,a_medication_order,a_moderation,a_money,a_notification,a_notification_preference,a_observation,a_ordering,a_owed_record,a_party_identity,a_permissions,a_post,a_profile,a_provenance,a_provisional_commitment,a_punch_card,a_reaction,a_recurrence,a_restorable_delete,a_retention_window,a_role,a_sealer,a_selective_disclosure,a_session,a_state_machine,a_subscription,a_sweep,a_tag,a_tamper_evidence,a_task,a_tenure,a_waitlist atom;
   class a_actor_identity,a_approval_step,a_assignment,a_capability,a_credential,a_durable_intent,a_escalation,a_invitation,a_party_identity,a_permissions,a_session,a_sweep atomSec;
   class c_actor_suspension,c_attributed_permissions_admin,c_audit_trail,c_authenticated_actor,c_capability_backed_sharing,c_chain_of_custody,c_compensable_workflow,c_customer_onboarding,c_defensible_retention,c_execute_gated_workflow,c_external_onboarding,c_idempotent_reservation,c_immutable_ledger,c_login,c_multi_party_approval,c_notification_fanout,c_preference_aware_notification_fanout,c_privileged_access_provisioning,c_propagate_consent_revocation_downstream,c_recoverable_invocation,c_reserve_from_pool,c_resolve_a_persons_data_rights,c_session_gated_authorization,c_shared_cart,c_shared_todo,c_verified_repair comp;
   class c_actor_suspension,c_attributed_permissions_admin,c_audit_trail,c_authenticated_actor,c_capability_backed_sharing,c_chain_of_custody,c_compensable_workflow,c_customer_onboarding,c_defensible_retention,c_execute_gated_workflow,c_external_onboarding,c_idempotent_reservation,c_immutable_ledger,c_login,c_multi_party_approval,c_notification_fanout,c_preference_aware_notification_fanout,c_privileged_access_provisioning,c_propagate_consent_revocation_downstream,c_recoverable_invocation,c_reserve_from_pool,c_resolve_a_persons_data_rights,c_session_gated_authorization,c_shared_cart,c_shared_todo,c_verified_repair compReg;

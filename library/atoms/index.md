@@ -18,7 +18,7 @@ has_children: true
 
 The freestanding semantic units of Grace Commons — each fully specifiable without naming another atom. Atoms are stored flat (`library/atoms/<name>.md`); their classification is not a folder but a set of **lenses** over the Intent Graph. Overlays (regulated · security · standards) are read off the composition graph and **report usage, not essence** — a standard shows as *HIPAA via audit-trail*, an uncomposed atom as *composed by: (none yet)*, never a bare boolean. **Domain** is the one intrinsic axis: an optional, EOS-gated tag, default absent. The design and its rationale are in [the taxonomy note](./_TAXONOMY.md). An atom marked *recordless* holds no records and says so in its front matter (`recordless: true`); it is still an atom, no third kind ([the Execution Contract's Two kinds](../execution-contract.md#two-kinds)).
 
-_26 compositions (26 regulated) · 56 atoms · 97 composition→atom edges. Generated from `tools/taxonomy/reverse_index.py`; regenerate with `python3 tools/taxonomy/generate_views.py .`_
+_26 compositions (26 regulated) · 57 atoms · 97 composition→atom edges. Generated from `tools/taxonomy/reverse_index.py`; regenerate with `python3 tools/taxonomy/generate_views.py .`_
 
 ## All atoms
 
@@ -70,6 +70,7 @@ _26 compositions (26 regulated) · 56 atoms · 97 composition→atom edges. Gene
 | [Restorable Delete](./restorable-delete.idd) | — | — | — | *(none yet)* |
 | [Retention Window](./retention-window.idd) | — | yes (4) | — | audit-trail, customer-onboarding, defensible-retention, propagate-consent-revocation-downstream |
 | [Role](./role.idd) | — | — | — | *(none yet)* |
+| [Sealer](./sealer.idd) | — | — | — | *(none yet)* |
 | [Selective Disclosure](./selective-disclosure.idd) | — | yes (3) | — | capability-backed-sharing, immutable-ledger, resolve-a-persons-data-rights |
 | [Session](./session.idd) | — | yes (4) | yes | actor-suspension, login, privileged-access-provisioning, session-gated-authorization |
 | [State Machine](./state-machine.idd) | — | yes (2) | — | compensable-workflow, execute-gated-workflow |
@@ -197,6 +198,7 @@ Atoms no composition yet composes. The overlays say nothing about them — an ho
 - [Recurrence](./recurrence.idd)
 - [Restorable Delete](./restorable-delete.idd)
 - [Role](./role.idd)
+- [Sealer](./sealer.idd)
 - [Tag](./tag.idd)
 - [Tenure](./tenure.idd)
 - [Waitlist](./waitlist.idd)
