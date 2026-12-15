@@ -250,7 +250,7 @@ Term append: the journal call that adds one record at the end of a stream and an
 
 Term read: the journal call that answers the records the offer keeps whose places lie in a range of one stream's order, in that order. A read of one record is a read of the range that holds the record's place and no other: the place an append answered names the record, and no call of its own looks a record up by that place.
 
-Term stream: records an offer keeps in one order, the append order the offer names under order where it names one, one for each need the offer serves that names no stream and one for each stream a need names, the needs that name one stream sharing it (journal 8).
+Term stream: records an offer keeps in one order, the append order the offer names under order, one for each need the offer serves that names no stream and one for each stream a need names, the needs that name one stream sharing it (journal 8).
 
 Term place: a record's position in its stream's order.
 
@@ -337,7 +337,7 @@ Why a kind: a render atom that shows what every call of an app comes to, but for
 
 Term outcome: the showing, on the needing atom's pages, of one case of a call that the needing atom leaves to another atom: the needing atom gives the case room, and the offering atom says what stands in it.
 
-Term outcome need fields: case, the case of a call the needing atom leaves, as a word its own rules name; calls, the app's calls whose case the needing atom leaves, each named by the kind of call it is, action or read (Term closed list); places, the one or more areas on its pages it gives the case; row, the row of the app's message table (Contact Layer Term message table) naming the case's message, where the table has one, and blank where the table has none, the app wording the message as its copy of Contact Layer words a message, read only where the need meets no offer (Outcome 3).
+Term outcome need fields: case, the case of a call the needing atom leaves, as a word its own rules name; calls, the app's calls whose case the needing atom leaves, each named by the kind of call it is, action or read (Term closed list); places, the one or more areas on its pages it gives the case; row, the row of the app's message table (Contact Layer Term message table) naming the case's message, where the table has such a row, and blank where it has none, the app wording the message as its copy of Contact Layer words a message, read only where the need meets no offer (Outcome 3).
 
 Term outcome offer fields: case, the case the offering atom shows; calls, the calls whose case it shows, each named by the kind of call it is, action or read; places, the areas of a needing atom's pages it shows the case in (Term outcome); controls, the controls it puts in those places, where it puts any.
 
@@ -348,12 +348,12 @@ Term render: the app's render, the pure function from projected state to the pag
 ```
 Outcome 1: IF an outcome need meets an offer of the app's atoms THEN the render MUST show EVERY outcome call as the rules of the atom whose offer serves the need say, in the places the need names under places, worded as the app's copy of Contact Layer words a message (Term render).
 Outcome 2: The render MUST show an outcome call's case ONLY in a place an outcome need that names the call and the case names under places.
-Outcome 3: IF an outcome need meets no offer of the app's atoms THEN the need MUST name a row where the app's message table has one AND the app MUST declare on the app's page what an outcome call shows, the message the need's row names, where the need names a row (Term outcome need fields), in the places the need names under places, worded as the app's copy of Contact Layer words a message (Term render).
+Outcome 3: IF an outcome need meets no offer of the app's atoms THEN the need MUST name the row of the app's message table that names the case's message where the table has such a row AND the app MUST declare on the app's page what an outcome call shows, in the places the need names under places, worded as the app's copy of Contact Layer words a message (Term render), the message the need's row names where the need names a row (Term outcome need fields) and a message the app's page words where the need names none.
 Outcome 4: A control an outcome offer names under controls MUST call ONLY a read of the app.
 Outcome 5: An outcome offer MUST NOT keep anything on the device but the view state of the page the render shows.
 Outcome 6: A needing atom's rules MUST NOT say what the render shows for an outcome call, except as what the app declares where the need meets no offer of the app's atoms (Outcome 3).
 Outcome 7: An outcome need MAY meet an outcome offer ONLY IF the need's case and the offer's case name one word AND EVERY place the need names under places IS IN the offer's places.
-Outcome 8: The render MUST NOT show an outcome offer's case for a call that is no outcome call of a need of the app.
+Outcome 8: The render MUST NOT show an outcome offer's case for a call that is no outcome call of a need the offer serves (Term meeting offer).
 ```
 
 The view state is the render's own (the section titled `UI projection contract` in `execution-contract.md`). The offering atom never learns which atom needs it: it names its own case, calls, places and controls, the needing atom names the case it leaves, and the app writes nothing where one offer meets the need (Bond 8). A control in the case's places calls a read and never an action (Outcome 4), so the offering atom cannot send what the needing atom's page holds.
@@ -366,23 +366,23 @@ Term seal: the two calls the host makes of the offering atom for a needing atom 
 
 Term seal call: the cut call or the reaches call.
 
-Term cut call: the seal call that has the offering atom cut one proof over one record set the needing atom names, with the mechanism credential the needing atom gives, each as the rules of the action seal 2 names state it, and answers the evidence id of the proof or a refusal.
+Term cut call: the seal call that has the offering atom cut one proof over one record set the needing atom names, a record set of one stream, with the mechanism credential the needing atom gives, each as the rules of the action seal 2 names state it, and answers the evidence id of the proof or a refusal.
 
 Term reaches call: the seal call that answers how far the offering atom's proofs reach in one stream, as a place in the reach word of the offer (Term place), or none (seal 3); a proof covers a place where the proof's record set holds the record at that place, and no other place.
 
-Term seal need fields: calls, the seal calls the host makes for it at the needing atom's seam (seal 2, Term closed list); arms, the seal's answers it reads (Term closed list), a constituent failure none of them (Term constituent failure); reach, the word the needing atom reads the reach in; stream, the stream of the journal need it serves, where that need names one (seal 5).
+Term seal need fields: calls, the seal calls the host makes for it at the needing atom's seam (seal 2, Term closed list); arms, the seal's answers it reads (Term closed list), a constituent failure none of them (Term constituent failure); reach, the word the needing atom reads the reach in; stream, the stream of the journal need it serves (seal 5), blank where it serves none.
 
 Term seal offer fields: calls, the seal calls offered; arms, every answer each of those calls gives, named per call; reach, the word the offering atom writes the reach in, which orders the places of one stream (Term place).
 
 ```
 seal 1: A seal need MAY meet a seal offer ONLY IF the need's reach and the offer's reach name one word.
 seal 2: The host MUST make EVERY seal call at the needing atom's seam, in a call of an action of the needing atom whose rules name the seal call (Execution Contract Logic confinement 8), each as a call of the offering atom in a transaction apart from the transaction of the needing atom's call and of the app action that makes the needing atom's call (Execution Contract Database 1), so a proof the cut call answered an evidence id for stands whether the needing atom's call and that app action commit or refuse.
-seal 3: An offer's reaches call MUST answer, for the stream the seal need names or, where the seal need names none, the stream of the record set the offer's cut call proves over, the highest place, in the offer's reach word, at or below which EVERY place of that stream the offering atom keeps is covered by a proof the offer's cut call answered an evidence id for, AND MUST answer none where no place of that stream is so covered.
+seal 3: An offer's reaches call MUST answer, for the stream the seal need names or, where the seal need names none, the stream of the record set the offer's cut call proves over (Term cut call), the highest place, in the offer's reach word, at or below which EVERY place of that stream the offering atom keeps is covered by a proof the offer's cut call answered an evidence id for, AND MUST answer none where no place of that stream is so covered.
 seal 4: IF a seal call answers no answer (Term no answer) AND no rule of the needing atom names an answer for the seal call THEN the call of the needing atom in which the host makes the seal call MUST answer state-unavailable (Execution Contract Read 3).
-seal 5: IF a journal need of an atom names sealed under tamper THEN the atom MUST have a seal need whose reach is the word the journal offer that serves the journal need names under order AND whose stream is the stream the journal need names, where the journal need names one.
+seal 5: IF a journal need of an atom names sealed under tamper THEN the journal need MUST name a stream AND the atom MUST have a seal need whose reach is the word the journal offer that serves the journal need names under order for that stream AND whose stream is that stream.
 ```
 
-A needing atom keeps nothing of the proofs: the reach is read at each use and the proofs are the offering atom's (seal 3). `sealed` in a journal need's tamper field (journal 11) names that a change to a kept record shows exactly where the record's place, in the stream the journal offer that serves the need keeps it in, does not exceed the reach the reaches call of the seal offer that serves the needing atom answers for that stream (seal 3), the seal offer's reach word being the word the journal offer names under order (seal 5), and nowhere else; the seal offering atom need not be the journal offering atom.
+A needing atom keeps nothing of the proofs: the reach is read at each use and the proofs are the offering atom's (seal 3). `sealed` in a journal need's tamper field (journal 11) names that a change to a kept record shows exactly where the record's place, in the stream the journal offer that serves the need keeps it in, does not exceed the reach the reaches call of the seal offer that serves the needing atom answers for that stream (seal 3), the seal offer's reach word being the word the journal offer names under order for that stream (seal 5), and nowhere else; the seal offering atom need not be the journal offering atom.
 
 ## Direction
 
@@ -390,7 +390,7 @@ Needs reach down; offers never look up (Scott, with GLM, 2026-11-24 7:54 AM Cent
 
 Term layer: of an atom in an app, or of the app's page (Term app page need), a whole number: `layer(a) = 0` where `a` has no need of a layered bond kind, and otherwise `layer(a) = (1 + max { layer(b) : a need of a of a layered bond kind is served by an offer of b })`. A layered need that meets no offer is an unmet need (Bond 10): the build fails and no layer is computed. An atom sits at its layer by what it needs and never by what it offers.
 
-Term layered bond kind: guard, journal and permission, the middle bond kinds, each one a need on another atom's offer for something the needing atom cannot keep itself. A key is data a record carries and sets no layer, so an atom's key need and key offer never move it; a follow-up is the app's call and sets none either.
+Term layered bond kind: guard, journal and permission, the middle bond kinds, each one a need on another atom's offer for something the needing atom cannot keep itself. A key is data a record carries and sets no layer, so an atom's key need and key offer never move it; a follow-up is the app's call and sets none either; an outcome shows and its controls call only a read (Outcome 4), and a seal is the host's call at the needing atom's seam (seal 2), so neither sets a layer.
 
 Term admission check: an offering atom's own check of whether a call may happen.
 
@@ -407,6 +407,6 @@ Direction 6: IF a need of a layered bond kind is served by an offer of an atom w
 
 ## Status
 
-`doing` — reopened 2026-12-14 by the unit `bonds: the three churning ideas stated once` (204c87ac), which restated three ideas once and wrote the seal kind. The units and rounds that made the page are in [the history](bonds.hist.md). The last round before it: Final Critique 29 (2026-12-14), a full round in slot b, frozen at 68fdf3f4, three passes counted (GRID, EOS and Linus; the Claude reader off): foundational count 2, cured in the round (an outcome need that meets no offer names a row only where the app's message table has one, Outcome 3 and Term outcome need fields; a seal need names the stream of the journal need it serves and the reaches call answers for that stream, seal 3 and seal 5); refining cures scope Term outcome call to calls made from the needing atom's pages (Outcome 8) and put an unmet outcome's message in the places the need names (Outcome 3); a delta round is next.
+`doing` — reopened 2026-12-14 by the unit `bonds: the three churning ideas stated once` (204c87ac), which restated three ideas once and wrote the seal kind. The units and rounds that made the page are in [the history](bonds.hist.md). The last round before it: Final Critique 30 (2026-12-15), a delta round in slot a, frozen at 1bc70c4e, three passes counted (GRID, EOS and Linus; the Claude reader off): foundational count 2, cured in the round (a journal need that names `sealed` under tamper names a stream, so a seal need's stream is the stream of the journal need it serves and the reaches call never reads a stream the cut call's record set leaves open, seal 3, seal 5 and Term cut call; an outcome offer's case is shown only for a call of a need the offer serves, Outcome 8); refining cures state the unmet outcome's message where the need names no row (Outcome 3), the journal offer's order word for the stream (seal 5) and why an outcome and a seal set no layer (Term layered bond kind); a delta round is next.
 
 NOTE: End of Bonds.
