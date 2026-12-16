@@ -4,6 +4,8 @@
 
 Each round's `last gate:` entry as the Ledger held it, newest first.
 
+- last gate: 2026-12-16 — Final Critique 7, a delta round, frozen at 4bb71ae2 — foundational count 1, not clean
+  - foundational: 2026-12-16 — Final Critique 7 — the events arm counted a run of threshold one as its own, so one build started a run of threshold N each period and another started only runs of threshold one, and neither broke seal cadence 4c
 - last gate: 2026-12-16 — Final Critique 6, a full round, frozen at 8f6395c8 — foundational count 7, not clean
   - foundational: 2026-12-16 — Final Critique 6 — mechanism credential 5 and 6 branched on a mechanism class nothing set and no default named, so one build derived the class from the mechanism and another refused to start on a blank
   - foundational: 2026-12-16 — Final Critique 6 — the Term for the cadence kept the retired count trigger for the events arm and gave the time arm to interval-based alone, so one build fired the arm on a count the starter may not make and another on the period

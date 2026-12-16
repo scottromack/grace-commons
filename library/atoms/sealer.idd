@@ -14,7 +14,7 @@ audience: common
 
 ## What it is
 
-Sealer seals the unsealed tail of an append-only log on a schedule, its cadence. Each time its starter starts a run, the run takes the guard, a lock on its one key that keeps two runs from working at once; asks the seal's keeper, by the reaches call, how far the log is already sealed; reads the next stretch of the log past that point, the slice; has the seal cut over that slice; and releases the guard where seal 21 says to. It keeps no record of its own: every fact it holds, how far the log is sealed above all, is asked of the keeper at each run and never remembered. An app that wants two logs sealed declares two instances of it, each over its own log, its own seal and its own guard key.
+Sealer seals the unsealed tail of an append-only log on a schedule, its cadence. Each time its starter starts a run, the run takes the guard, a lock on the instance's key that keeps two runs from working at once; asks the seal offer, by the reaches call, how far the log is already sealed; reads the next stretch of the log past that point, the slice; has the seal cut over that slice; and releases the guard where seal 21 says to. It keeps no record of its own: every fact it holds, how far the log is sealed above all, is asked of the seal offer at each run and never remembered. An app that wants two logs sealed declares two instances of it, each over its own log, its own seal and its own guard key.
 
 <details markdown="block">
 <summary>WHY</summary>
@@ -43,7 +43,7 @@ Term next sequence number: the sequence number the log's own sequencing gives th
 
 ### Seal
 
-Term seal run: seals the current unsealed tail of the log, one slice at most, under the guard on the instance's key. The starter starts it on the time arm of a per-event or interval-based cadence and on the events arm of an interval-based one, an events arm's run carrying the threshold N and every other run the threshold one; a caller starts it under on-demand cadence; a pattern composing this atom may run the same action from its own step where it needs the log's coverage alone, and runs it after its append step's transaction committed under per-event cadence (seal cadence 5a).
+Term seal run: seals the current unsealed tail of the log, one slice at most, under the guard on the instance's key. The starter starts it on the time arm of a per-event or interval-based cadence and on the events arm of an interval-based one, an events arm's run carrying the threshold N and every other run the threshold one; a caller starts it under on-demand cadence; a pattern composing this atom may run the same action from its own step where it needs the log's coverage alone, and under per-event cadence runs it as a call of its own, after the appending app action's transaction committed (seal cadence 5a).
 
 Kind: Operation
 
@@ -55,7 +55,7 @@ seal(threshold)
 
 Term threshold: a positive count of records, the fewest records one run's slice read must return for the run to seal; one where a caller leaves it blank.
 
-Term seal position: before-seal | seal-no-answer — where a recording-failure of [Seal] stands against the seal's commit, the one thing a caller needs of it: before-seal where the cut call was not issued or was refused with no evidence written, so no seal stands and the next run cuts the slice again; seal-no-answer where the cut call answered no answer (seal 30), so a seal may stand and the next taker's read of sealed through finds it (seal 17). The cause of the failure, a database refusal or lock contention, changes nothing the caller does; every recording-failure carries before-seal except the one seal 30 gives.
+Term seal position: before-seal | seal-no-answer — where a recording-failure of [Seal] stands against the seal's commit, the one thing a caller needs of it: before-seal where the cut call was not issued or was refused with no evidence written, so no seal stands and the next run cuts the slice again; seal-no-answer where the cut call answered no answer (seal 30), so a seal may stand and the next run's read of sealed through finds it (seal 17). The cause of the failure, a database refusal or lock contention, changes nothing the caller does; every recording-failure carries before-seal except the one seal 30 gives.
 
 Term expired: the guard's lease as the remaining call of seal 19a reads it, by Lease Term expired: the call answered none, or answered a remaining term that leaves the lease not live (Lease Sizing 2a, Lease Sizing 2b); a remaining call that answered no answer is seal 28's.
 
@@ -63,14 +63,14 @@ Term expired: the guard's lease as the remaining call of seal 19a reads it, by L
 seal 1: [Seal] MUST read the tail position by the slice read.
 seal 1a: The count of records [Seal] takes from the read MUST NOT EXCEED slice cap.
 seal 2: [Seal] MUST NOT read next sequence number.
-seal 3: IF the slice read returns fewer records than threshold AND does not answer invalid-query THEN [Seal] MUST refuse nothing-to-seal (seal 8).
+seal 3: IF the slice read returns fewer records than threshold AND does not answer invalid-query THEN [Seal] MUST refuse nothing-to-seal (seal 8; Term slice read, which has no upper bound).
 seal 3a: IF threshold DOES NOT EXCEED zero THEN [Seal] MUST refuse invalid-request with no take of seal 16 issued.
 seal 4: [Seal] MUST make the cut call over the slice with mechanism credential, the seal mechanism computing the seal over the slice at the seam (mechanism credential 7; Execution Contract Logic confinement 8).
 seal 6: [Seal] MUST refuse the seal's mechanism-failure carrying the reason unchanged.
 seal 7: [Seal] MUST pass invalid-request through unchanged.
 seal 8: [Seal] MUST refuse storage-failure, and an invalid-query the slice read answers, as recording-failure.
 seal 9: IF [Seal] rejects THEN the seal of the run that rejects MUST NOT advance sealed through, a [Seal] whose cut call gave no answer excepted (seal 30; Execution Contract Error model 1).
-seal 11: IF [Seal] rejects THEN the next run of the instance MUST recompute the slice and, where seal 3 does not refuse the run, seal what is not covered.
+seal 11: IF [Seal] rejects THEN the next run of the instance MUST recompute the slice and, where seal 3 does not refuse the run, seal the slice.
 seal 12: The atom MUST NOT expose a re-sealing surface.
 seal 16: [Seal] MUST take the guard on the instance's key, for the seal holder and the span the guard need names.
 seal 16a: [Seal] MUST make the reaches call of seal 17 ONLY AFTER the take of seal 16.
@@ -121,6 +121,8 @@ Capability requirement 3: The deployment MUST supply a guard offer that holds th
 
 ### Settings the deployment declares, per instance
 
+A setting stated with a default holds it where the deployment declares none (Execution Contract Logic confinement 15), and a rule that the deployment MUST set it is met by the default wherever the default meets the rule's bound.
+
 - **seal cadence**
   Term seal cadence: `per-event` | interval-based | on-demand; a per-event or interval-based cadence carries a time arm (every T seconds), and an interval-based cadence MAY carry an events arm (runs of threshold N, seal cadence 4c) beside the time arm. *Default:* interval-based, every 300 seconds, with no events arm.
   ```
@@ -129,7 +131,8 @@ Capability requirement 3: The deployment MUST supply a guard offer that holds th
   seal cadence 3: IF seal cadence DOES NOT EQUAL on-demand THEN a run of threshold one MUST start WITHIN T of the window origin of the time arm (Execution Contract Scheduled leg 1).
   seal cadence 4: The starter MUST start every run of the time arm with threshold one and every run of the events arm with threshold N.
   seal cadence 4c: IF the seal cadence carries an events arm THEN a run whose threshold EQUALS N MUST start WITHIN the events arm period of the window origin of the events arm (Execution Contract Scheduled leg 1).
-  seal cadence 5a: IF seal cadence EQUALS per-event THEN a composing pattern MUST run [Seal] with threshold one once for EVERY app action that appends a record to the log the instance seals, ONLY AFTER that app action's transaction committed, the run standing outside every app action (Bonds Bond 15; Execution Contract Database 1).
+  seal cadence 5a: IF seal cadence EQUALS per-event THEN a composing pattern MUST run [Seal] with threshold one as a call of its own once for EVERY app action that appends a record to the log the instance seals, ONLY AFTER that app action's transaction committed, the run standing outside every app action (Bonds Bond 15; Execution Contract Database 1).
+  seal cadence 5b: IF seal cadence EQUALS per-event THEN the deployment MUST declare a composing pattern for the instance (seal cadence 5a).
   seal cadence 6: IF seal cadence DOES NOT EQUAL on-demand THEN the deployment MUST set T as a positive count of seconds.
   seal cadence 6a: IF the seal cadence carries an events arm THEN the deployment MUST set N as a positive count of records AND events arm period as a positive count of seconds.
   ```
@@ -141,7 +144,9 @@ Capability requirement 3: The deployment MUST supply a guard offer that holds th
 
   Term events arm period: the longest time the deployment lets pass between the starts of two runs whose threshold EQUALS N, a count of seconds (seal cadence 6a). *Default:* T.
 
-  Term window origin: the start of the latest run that counts for the arm, or the instant the instance last started or restarted where no such run has started since; a run counts for the time arm where its threshold is one, and for the events arm where its threshold EQUALS N.
+  Term run start: the instant the starter, a composing pattern or a caller issues the [Seal] call, ahead of the take of seal 16, so a run that waits on the guard has started.
+
+  Term window origin: the start of the latest run (Term run start) that counts for the arm, or the instant the instance last started or restarted where no such run has started since; a run counts for the time arm where its threshold is one, and for the events arm where its threshold EQUALS N.
 
   Term forensic window: the interval a detected tampering is bounded to, from the latest seal that verifies to the first seal that fails, read on each seal's anchoring instant where the seal mechanism anchors at seal time and on the seal's sealing instant otherwise (Tamper Evidence Operation 4).
 
@@ -224,7 +229,7 @@ NOTE: the owners — the proofs and their verify and reach (Tamper Evidence); th
 
 **An audit log and its journal.** An app declares two instances: one over its audit log, with the seal kept by one Tamper Evidence, and one over its invocation journal, with the seal kept by another and its own guard key. The cadence's starter fires both in one firing. The audit instance reads sealed through 8301, takes a slice of 1000 records, seals `[8302 .. 9301]` and releases its guard; the journal instance, over its own key, runs beside it and holds no lock the audit instance holds.
 
-**The seal that gave no answer.** The cut call answers nothing inside the call pause bound (Bonds Term no answer). [Seal] refuses recording-failure with the seal position seal-no-answer and does not release the guard; the lease ends at its own instant, and the next taker's read of sealed through finds the seal if it landed.
+**The seal that gave no answer.** The cut call answers nothing inside the call pause bound (Bonds Term no answer). [Seal] refuses recording-failure with the seal position seal-no-answer and does not release the guard; the lease ends at its own instant, and the next run's read of sealed through finds the seal if it landed.
 
 ## Source
 
@@ -240,17 +245,17 @@ A derived implementation of Sealer is acceptable when the following are provable
 
 ```
 Check 1.1: EVERY record whose sequence number DOES NOT EXCEED sealed through MUST fall inside a seal's coverage range.
-Check 1.2: An auditor MUST read sealed through, at each run, as the reaches call answers the place (seal 17, seal 18).
+Check 1.2: An auditor MUST read sealed through, at each run, as the place that run's reaches call answers (seal 17, seal 18).
 Check 2.1: A seal MUST exist for EVERY slice a [Seal] answered an evidence id for.
 ```
 #### External checks
 
 ```
-External check 10: An auditor MUST clear from external evidence, read against the record of every run's start, that runs start as seal cadence 3 and seal cadence 4c state (Execution Contract Scheduled leg 1).
+External check 10: An auditor MUST clear from external evidence, read against the deployment's record of every run's start, that runs start as seal cadence 3 and seal cadence 4c state (Term run start; Execution Contract Scheduled leg 1).
 ```
 ### Vocabulary
 
-Term actors: starter; caller; a composing pattern; deployment; auditor; guard host; host.
+Term actors: starter; caller; a composing pattern; deployment; auditor; host.
 
 Term records: empty.
 
@@ -274,8 +279,9 @@ Term cadences: seal cadence.
 ```
 status: doing
 formal: pending — no model; model redraw deferred to Rocq
-last gate: 2026-12-16 — Final Critique 7, a delta round, frozen at 4bb71ae2 — foundational count 1, not clean
-foundational: 2026-12-16 — Final Critique 7 — the events arm counted a run of threshold one as its own, so one build started a run of threshold N each period and another started only runs of threshold one, and neither broke seal cadence 4c
+last gate: 2026-12-16 — Final Critique 8, a delta round, frozen at 73171ca4 — foundational count 2, not clean
+foundational: 2026-12-16 — Final Critique 8 — the post-commit run of per-event cadence stood in a pattern's own step in one clause and outside every app action in another, and no rule bound the deployment to have a pattern make it, so one build ran it inside the append's transaction and another had no party to run it
+foundational: 2026-12-16 — Final Critique 8 — a run's start was never stated, so one build counted a run that waits on the guard as started at the starter's call and another at its take, and seal cadence 3 and External check 10 judged the same trace differently
 retired labels: 6
 open: none
 ```
