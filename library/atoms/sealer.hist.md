@@ -4,6 +4,10 @@
 
 Each round's `last gate:` entry as the Ledger held it, newest first.
 
+- last gate: 2026-12-15 — Final Critique 5, a delta round, frozen at 41b7b9e1 — foundational count 3, not clean
+  - foundational: 2026-12-15 — Final Critique 5 — the events arm bound ran from the later of two instants, one of which a first crossing does not have, and named none for a start that read the arm over a tail already holding N, so one build computed the window and another could not, and the span ended at the run it bounded
+  - foundational: 2026-12-15 — Final Critique 5 — seal 19c carried the pronoun Hard invariant 4 rejects and left two calls for its bound to bind, so the line could not both parse and stand
+  - foundational: 2026-12-15 — Final Critique 5 — seal cadence 4c did not say when the count of the unsealed tail was read nor which run its bound counted, so one build owed a run to a window another judged closed
 - last gate: 2026-12-15 — Final Critique 4, a delta round, frozen at a97146ea — foundational count 3, not clean
   - foundational: 2026-12-15 — Final Critique 4 — seal 19c obliged the cut call with no condition while seal 3, seal 19, seal 20 and seal 28 forbid or end the run before it, so one build issued a cut call a rule forbade and another broke seal 19c
   - foundational: 2026-12-15 — Final Critique 4 — seal cadence 4c bound a run to an events arm's N on every cadence though a cadence with no events arm declares no N, so one build read the blank N as zero and started runs for ever and another started none
