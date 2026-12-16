@@ -26,13 +26,13 @@ flowchart LR
   c_dropped_connection["Dropped Connection"]
   c_due_date["Due Date"]
   c_event_log["Event Log<br/><small>serves the journal tags</small>"]
-  c_favorite["Favorite<br/><small>actor id</small>"]
   c_invitation["Invitation<br/><small>actor id · journal</small>"]
   c_list["List<br/><small>actor id</small>"]
   c_notification["Notification<br/><small>actor id</small>"]
   c_ordering["Ordering"]
   c_permissions["Permissions<br/><small>actor id</small>"]
   c_profile["Profile<br/><small>actor id</small>"]
+  c_reaction["Reaction<br/><small>actor id</small>"]
   c_session["Session<br/><small>actor id</small>"]
   c_task["Task<br/><small>actor id · journal</small>"]
   c_assignment -->|"task id"| c_task
@@ -46,7 +46,7 @@ flowchart LR
   c_ordering -->|"instance 7: list id (list Ordering)"| c_list
   c_ordering -->|"instance 8: actor id (list Ordering)"| c_actor_identity
   c_due_date -->|"instance 9: task id"| c_task
-  c_favorite -->|"instance 10: task id"| c_task
+  c_reaction -->|"instance 10: task id"| c_task
   linkStyle 2 stroke:#5fb878,stroke-width:2px,color:#5fb878
   linkStyle 4 stroke:#5fb878,stroke-width:2px,color:#5fb878
   linkStyle 6 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
@@ -81,13 +81,13 @@ The app page's own need, no atom's bond and not counted above: permission actor 
 | Assignment | Actor Identity | key | actor id | tag |
 | Assignment | Event Log | journal | assignment events | tag |
 | Credential | Actor Identity | key | actor id | tag |
-| Favorite | Actor Identity | key | actor id | tag |
 | Invitation | Actor Identity | key | actor id | tag |
 | Invitation | Event Log | journal | invitation events | tag |
 | List | Actor Identity | key | actor id | tag |
 | Notification | Actor Identity | key | party | tag |
 | Permissions | Actor Identity | key | actor id | tag |
 | Profile | Actor Identity | key | actor id | tag |
+| Reaction | Actor Identity | key | actor id | tag |
 | Session | Actor Identity | key | actor id | tag |
 | Task | Actor Identity | key | actor id | tag |
 | Task | Event Log | journal | task events | tag |
@@ -96,4 +96,4 @@ The app page's own need, no atom's bond and not counted above: permission actor 
 | Ordering | List | key | list id (list Ordering) | bond instance 7 |
 | Ordering | Actor Identity | key | actor id (list Ordering) | bond instance 8 |
 | Due Date | Task | key | task id | bond instance 9 |
-| Favorite | Task | key | task id | bond instance 10 |
+| Reaction | Task | key | task id | bond instance 10 |

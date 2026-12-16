@@ -255,15 +255,13 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 - Sweep needs journal closing record, owed closing, recovery_intended: met by Event Log.
 - Audit Trail as an app needs guard opaque: met by Lease.
 
-**[Shared Todo as an app](./apps/shared-todo/index.md)**. Atoms: Actor Identity, Assignment, Calendar Time, Credential, Deletion Record, Dropped Connection, Due Date, Event Log, Favorite, Invitation, List, Notification, Ordering, Permissions, Profile, Session, Task.
+**[Shared Todo as an app](./apps/shared-todo/index.md)**. Atoms: Actor Identity, Assignment, Calendar Time, Credential, Deletion Record, Dropped Connection, Due Date, Event Log, Invitation, List, Notification, Ordering, Permissions, Profile, Reaction, Session, Task.
 
 - Assignment needs key task id: met by Task.
 - Assignment needs key actor id: met by Actor Identity.
 - Assignment needs journal assignment events: met by Event Log.
 - Credential needs key actor id: met by Actor Identity.
 - Due Date needs key item: met by List, Task.
-- Favorite needs key actor id: met by Actor Identity.
-- Favorite needs key item: met by List, Task.
 - Invitation needs key list id: met by List.
 - Invitation needs key actor id: met by Actor Identity.
 - Invitation needs journal invitation events: met by Event Log.
@@ -274,6 +272,8 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 - Permissions needs key actor id: met by Actor Identity.
 - Permissions needs follow-up Grant: met by Invitation.
 - Profile needs key actor id: met by Actor Identity.
+- Reaction needs key actor id: met by Actor Identity.
+- Reaction needs key item: met by List, Task.
 - Session needs key actor id: met by Actor Identity.
 - Session needs key credential id: met by Credential.
 - Session needs follow-up Issue: met by Credential.

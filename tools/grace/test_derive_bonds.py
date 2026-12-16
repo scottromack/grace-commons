@@ -340,11 +340,12 @@ class DeriveTest(unittest.TestCase):
         # every need derive exactly; the list id's kind item (unit `app: lists keep the person's order`) makes the item
         # needs of both Ordering instances, Due Date and Favorite meet task id and list id, and each Ordering
         # instance's sequence need, keyed on opaque, meets every key offer: six bond instances, each picking one offer
-        # the need meets, and the other 19 bonds derive exactly
+        # the need meets, and the other 19 bonds derive exactly; Reaction's item need took Favorite's (unit `app: Shared
+        # Todo's task row takes its date, its words in place, Take and Drop`, 2026-12-16)
         self.assertEqual(len(instances), 6)
         self.assertTrue(all(r["sort"] == "ambiguous" and "the page picks" in r["note"] for r in instances))
         self.assertEqual({r["need"]["atom"] for r in instances},
-                         {"task Ordering", "list Ordering", "Due Date", "Favorite"})
+                         {"task Ordering", "list Ordering", "Due Date", "Reaction"})
         self.assertEqual(len(c["rows"]), 25)
         self.assertTrue(all(r["sort"] == "exact" for r in c["rows"] if r not in instances))
         self.assertEqual([r for r in c["rows"] if r["sort"] == "missed"], [])

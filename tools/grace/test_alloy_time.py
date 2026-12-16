@@ -1002,8 +1002,9 @@ class SharedTodoAppTimeModel(unittest.TestCase):
         self.assertIn("(not holds[c, l, Member]) => refuse[Denied] else (not onList[t, l]) => refuse[NotKnown] else "
                       "(t in S.done) => refuse[NotKnown] else (some a: S.activeA | a.atask = t) => refuse[Refused]",
                       self.model)
-        # unclaim (the app's word for Assignment's recall, unit `app: Shared Todo's list shows who is on it and who is
-        # invited`): gated on `member`, and App check 54 refuses `denied` another person's claim to all but the author
+        # drop (the app's word for Assignment's recall, unclaim from unit `app: Shared Todo's list shows who is on it
+        # and who is invited`, drop from `app: Shared Todo's task row takes its date, its words in place, Take and
+        # Drop`): gated on `member`, and App check 54 refuses `denied` another person's claim to all but the author
         self.assertIn("(not holds[c, l, Member]) => refuse[Denied] else (not onList[t, l]) => refuse[NotKnown] else "
                       "(t in S.done) => refuse[NotKnown] else ((some a: S.activeA | a.atask = t and a.assignee != c) and "
                       "not holds[c, l, Author]) => refuse[Denied] else", self.model)

@@ -594,14 +594,14 @@ Composition note 4: An app where the outcome is not met MAY declare, beside the 
 
 ### The to-do app
 
-The Shared Todo app ([its page](./apps/shared-todo/index.md)) has thirty-eight actions and five reads, read my lists, read today, read my email, read list and read completed. The page map gives each read its page (Page map 2): read my lists' page holds make list, set user name, delete account and make agent, whose inputs carry no id a read takes, so each stands on the first holding read of its records in page-map order (a list, and the profile whose display name read my lists shows), and issue agent key and revoke agent key, whose agent no read takes as an input, so each stands there too, read my lists answering the agents the caller keeps, and read list's page holds every action whose inputs carry a list id, add agent and remove agent among them, the id read list takes, ahead of read completed's page, which takes the same id and so holds none (Page map 3); read today's page takes no id and holds none; accept and decline name their invitation by its token and by no id, so they reach no record (Term reached records), and change password reaches no record a read answers, so each takes a page of its own, and so does each of the seven signed-out actions, whatever it reaches (Page map 4). The page of finish sign up is the page a sign-up link opens, and accept and sign up's is the page the link of an invitation to a new person opens. Sign out is the header action: it sits in the header, on every screen (Layout 17), and in no row of the page map. The app names no layout for any page, so every page sits in the default layout (Layout 15).
+The Shared Todo app ([its page](./apps/shared-todo/index.md)) has thirty-nine actions and five reads, read my lists, read today, read my email, read list and read completed. The page map gives each read its page (Page map 2): read my lists' page holds make list, set user name, set my place, delete account and make agent, whose inputs carry no id a read takes, so each stands on the first holding read of its records in page-map order (a list, and the profile whose display name read my lists shows), and issue agent key and revoke agent key, whose agent no read takes as an input, so each stands there too, read my lists answering the agents the caller keeps, and read list's page holds every action whose inputs carry a list id, add agent and remove agent among them, the id read list takes, ahead of read completed's page, which takes the same id and so holds none (Page map 3); read today's page takes no id and holds none; accept and decline name their invitation by its token and by no id, so they reach no record (Term reached records), and change password reaches no record a read answers, so each takes a page of its own, and so does each of the seven signed-out actions, whatever it reaches (Page map 4). The page of finish sign up is the page a sign-up link opens, and accept and sign up's is the page the link of an invitation to a new person opens. Sign out is the header action: it sits in the header, on every screen (Layout 17), and in no row of the page map. The app names no layout for any page, so every page sits in the default layout (Layout 15).
 
 | Page | Path | Read shown | Actions called from it | Jobs it shows |
 |---|---|---|---|---|
-| My lists | `/read-my-lists` | read my lists | make list, set user name, delete account, make agent, issue agent key, revoke agent key | 5, 6 and 12 |
+| My lists | `/read-my-lists` | read my lists | make list, set user name, set my place, delete account, make agent, issue agent key, revoke agent key | 5, 6 and 12 |
 | Today | `/read-today` | read today | none | 8 and 9 |
 | Your email | `/read-my-email` | read my email | none | 6 |
-| List | `/read-list` | read list | rename list, delete list, add task, edit task, move task, delete task, restore task, claim, unclaim, reassign, complete, reopen task, invite, cancel invitation, move to list, set due date, clear due date, mark important, unmark important, add agent, remove agent | 1, 2, 3, 4, 6, 7, 8, 9, 10 and 12 |
+| List | `/read-list` | read list | rename list, delete list, add task, edit task, move task, delete task, restore task, take, drop, reassign, complete, reopen task, invite, cancel invitation, move to list, set due date, clear due date, set reaction, clear reaction, add agent, remove agent | 1, 2, 3, 4, 6, 7, 8, 9, 10 and 12 |
 | Completed | `/read-completed` | read completed | none | 3, 11 and 12 |
 | Sign in | `/sign-in` | none | sign in | none |
 | Accept | `/accept` | none | accept | none |
@@ -642,11 +642,12 @@ The message table for the to-do app, one row for each wording of a refusal its a
 | `unknown-profile` | set user name | Your account is not set up. | Sign in again. |
 | `denied` | rename list, delete list, add task, edit task, move task, delete task, restore task, invite, cancel invitation, set due date, clear due date (App permission 1) | Only the list's author can do that. | Ask the author. |
 | `denied` | move to list (App permission 1, App permission 37) | Only the author of both lists can move a task between them. | Ask the author. |
-| `denied` | read list, read completed, claim, complete, reopen task, mark important, unmark important (App permission 2) | Only people on this list can do that. | Ask the author to invite you. |
+| `denied` | read list, read completed, take, complete, reopen task, set reaction (App permission 2) | Only people on this list can do that. | Ask the author to invite you. |
 | `denied` | reassign (App permission 1, App check 22) | Only the list's author can reassign, and only to a person on the list. | Ask the author, or invite the person first. |
-| `denied` | unclaim (App permission 2, App check 54) | Only the person on that task, or the list's author, can unclaim it. | Ask the person on it, or the author. |
-| `not-known` | edit task, delete task, complete, reopen task, mark important, unmark important (App check 7), restore task (App check 18) | That task is not on this list any more. | Read the list again. |
-| `not-known` | claim, unclaim, move task, set due date, clear due date (App check 7, App check 5) | That task is done, or is not on this list any more. | Read the list again. |
+| `denied` | drop (App permission 2, App check 54) | Only the person on that task, or the list's author, can drop it. | Ask the person on it, or the author. |
+| `denied` | clear reaction (App permission 2, App check 71) | Only the person who set that emoji, or the list's author, can clear it. | Ask the person who set it, or the author. |
+| `not-known` | edit task, delete task, complete, reopen task, set reaction, clear reaction (App check 7), restore task (App check 18) | That task is not on this list any more. | Read the list again. |
+| `not-known` | take, drop, move task, set due date, clear due date (App check 7, App check 5) | That task is done, or is not on this list any more. | Read the list again. |
 | `not-known` | move to list (App check 7, App check 5, App check 28) | That task is done or gone, or the list you picked is gone. | Read your lists again. |
 | `not-known` | add task, invite, read list, read completed (App check 8) | That list is gone. | Make a new list. |
 | `not-known` | cancel invitation (App check 8, App check 65; Invitation Operation 69) | That list or that invitation is gone. | Read the list again. |
@@ -658,7 +659,8 @@ The message table for the to-do app, one row for each wording of a refusal its a
 | `expired` | cancel invitation | That invitation has already run out. | Read the list again. |
 | `already-resolved` | accept, decline, accept and sign up | That invitation was already answered. | Open the list. |
 | `already-resolved` | cancel invitation | That invitation was already answered or cancelled. | Read the list again. |
-| `already-assigned` | claim | Someone has already claimed that task. | Pick another task. |
+| `already-assigned` | take | Someone has already taken that task. | Pick another task. |
+| `already-reacted` | set reaction (App check 68) | Someone has already put an emoji on that task. | Ask the person who set it, or the list's author, to clear it. |
 | `not-active` | reassign | That claim has ended. | Read the list again. |
 | `not-pending` | complete | That task is already done. | Nothing to do. |
 | `not-editable` | edit task | A done task cannot be changed. | Add a new task. |

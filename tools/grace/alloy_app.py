@@ -17,7 +17,7 @@ What it reads, from the page and its atoms alone:
   Permitted of the new assignee on the scope `member` of the list ... does not answer permitted` (App check 22),
   `... MUST answer `not-known` where Assignment's Active For of the task id the call carries answers none` (App
   check 23), `... MUST answer `not-known` where List's Read List of the new list id ... answers none` (App check 28),
-  `unclaim MUST answer `denied` where the task App check 1's read answers has an active assignee other than the caller
+  `drop MUST answer `denied` where the task App check 1's read answers has an active assignee other than the caller
   AND Permissions' Permitted of the caller on the scope `author` of the list ... does not answer permitted` (App check
   54),
   `IF the new list id the call carries EQUALS the list id the call carries THEN move to list MUST answer
@@ -33,7 +33,7 @@ What it reads, from the page and its atoms alone:
   <records>` (Delete List Tasks); `take out the <record>` (Delete List). A sentence not found leaves that call's
   writes out, and the report names it.
 
-What it leaves out, each reported: the records no stated rule reads (Ordering's two instances, Due Date, Favorite,
+What it leaves out, each reported: the records no stated rule reads (Ordering's two instances, Due Date, Reaction,
 Invitation, Profile, Credential, Session, Notification, Event Log, Deletion Record, Calendar Time); the actions whose
 rows write only those (each still a step where it is gated, writing nothing the model holds); time (Term one week: a
 done task is shown at every step); a description and a note (Task's description policy: an add always records).
@@ -469,9 +469,9 @@ class AppPrinter:
                     "assignee member": "not holds[x, l, Member]", "active": "no a: S.activeA | a.atask = t",
                     "new list": "nl not in S.lists", "distinct": "nl = l",
                     "own or author": "(some a: S.activeA | a.atask = t and a.assignee != c) and not holds[c, l, Author]"}[kind]
-            if plant == "assign-unchecked" and a == "claim" and labl in ("App check 7", "App check 5"):
+            if plant == "assign-unchecked" and a == "take" and labl in ("App check 7", "App check 5"):
                 continue
-            if plant == "unassigned-for-unknown" and a == "unclaim" and labl in ("App check 7", "App check 5"):
+            if plant == "unassigned-for-unknown" and a == "drop" and labl in ("App check 7", "App check 5"):
                 continue
             cks.append((cond, ans, labl))
         if plant == "read-before-gate" and any(c[2] == "App check 7" for c in cks):

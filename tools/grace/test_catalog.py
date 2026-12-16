@@ -183,10 +183,13 @@ class Connections(unittest.TestCase):
         # instance's sequence need, keyed on opaque, meets every key offer: six bond instances, orange arrows, 7 lines
         # step 0 of `build: the live app takes sharing` (96bb3190, Scott 2026-12-07 1:11 PM Central: "claim's glue line
         # goes"): claim calls Assign with the caller as assignee, and the page has no glue
+        # unit `app: Shared Todo's task row takes its date, its words in place, Take and Drop` (2026-12-16): Reaction
+        # takes Favorite's place, its item need Bond instance 10 and its actor id a tag, so the tally stands
         self.assertIn("**25 bonds**: 2 follow-up arrows, 4 key arrows, 13 tags (actor id 10, journal 3), and 6 bond instances. "
                       "**No glue lines.**", page)
         self.assertIn('  c_due_date -->|"instance 9: task id"| c_task', page)
-        self.assertIn('  c_favorite -->|"instance 10: task id"| c_task', page)
+        self.assertIn('  c_reaction -->|"instance 10: task id"| c_task', page)
+        self.assertNotIn("c_favorite", page)
         self.assertIn('  c_ordering -->|"instance 7: list id (list Ordering)"| c_list', page)
         self.assertIn('  c_ordering -->|"instance 8: actor id (list Ordering)"| c_actor_identity', page)
         self.assertIn("| Notification | Actor Identity | key | party | tag |", page)
