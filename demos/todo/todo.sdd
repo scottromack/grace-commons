@@ -9,7 +9,7 @@ Spec: To-do list
 Platform: Hono on Bun, XTDB
 
 Purpose:
-  The render of the to-do app, grown from Todo for one person (1.0) into Shared Todo (1.1) one module at a time: a person signs up and signs in, keeps lists in their own order, adds, edits, orders and checks off tasks, shares a list by inviting people by email, who accept or decline, and everyone on a list reads it, sees who else is on it, claims its tasks and unclaims their own claims, checks them off, and sees who is on each and who did it; the author sees who is invited and cancels an invitation. The modules of Shared Todo after sharing (sign in with a provider, your account, due dates and the completed view, AI members) wait for their own builds.
+  The render of the to-do app, grown from Todo for one person (1.0) into Shared Todo (1.1) one module at a time: a person signs up and signs in, keeps lists in their own order, adds, edits, orders and checks off tasks, shares a list by inviting people by email, who accept or decline, and everyone on a list reads it, sees who else is on it, claims its tasks and unclaims their own claims, checks them off, and sees who is on each and who did it; the author sees who is invited and cancels an invitation. Sign in with a provider and your account are built, then due dates and the completed view: the author gives a task a due day and moves a task between two of their lists, anyone on a list hearts a task for themselves, a list marks a task overdue or due today in the app place (America/Chicago), the Today page gathers what is due, and each list has a Completed page. AI members wait for their own build.
   The intent is the app page and its pinned atoms in `.grace/`; this spec carries the render's target and no rule of the app.
 
 Structure:

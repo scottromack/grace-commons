@@ -65,7 +65,7 @@ sys.path.insert(0, str(HERE))
 import rocq_statements as RS  # noqa: E402
 
 import built_page  # noqa: E402
-PAGE = built_page.page("task")  # Task as its demo was built from it, the pin task.sdd names
+PAGE = built_page.page("task", proof=True)  # Task as its proof folder was printed from it (proof/pin.txt), else its demo's pin
 LIVE = ROOT / "library" / "atoms" / "task.idd"   # the page as it stands, which rocq-check.sh prints the proof folder from
 PROOF = ROOT / "demos" / "todo" / "task" / "proof"
 PRINTED = PROOF / "printed"

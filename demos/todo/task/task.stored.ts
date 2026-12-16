@@ -10,6 +10,7 @@ export const complete = s["complete"];
 export const delete_ = s["delete"];
 export const deleteListTasks = s["deleteListTasks"];
 export const edit = s["edit"];
+export const move = s["move"];
 export const read = s["read"];
 export const readTask = s["readTask"];
 export const reopen = s["reopen"];

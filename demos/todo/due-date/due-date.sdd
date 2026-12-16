@@ -1,0 +1,22 @@
+# Built from library/atoms/due-date.idd at f90c68a5 by tools/grace/emit_demo.py; never edited.
+
+Spec: Due date (module)
+
+Purpose:
+  The Due date atom (library/atoms/due-date.idd), lowered by form.
+
+Structure:
+  ./due-date.model.ts
+  ./due-date.service.ts
+  ./due-date.store.ts
+  ./due-date.stored.ts
+  ./due-date.test.ts
+  ./gen/
+
+Depends on:
+  ../runtime/
+  ../store/
+
+Must:
+  Be built from library/atoms/due-date.idd at f90c68a5 and never edited: change the pattern and build again.
+

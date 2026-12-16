@@ -484,6 +484,436 @@ export const flows = {
   ],
   "answer": 0
  },
+ "move to list": {
+  "session": true,
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   },
+   {
+    "name": "task id",
+    "optional": false
+   },
+   {
+    "name": "new list id",
+    "optional": false
+   }
+  ],
+  "gate": {
+   "rule": "App permission 1",
+   "standing": "author",
+   "on": "list id",
+   "asks": [
+    "Permissions",
+    "Permitted"
+   ]
+  },
+  "checks": [
+   {
+    "rule": "App check 1",
+    "form": "confirm",
+    "call": {
+     "atom": "Task",
+     "action": "Read"
+    },
+    "answers": {
+     "record carrying": "task id",
+     "value": "the call's",
+     "of": "task"
+    }
+   },
+   {
+    "rule": "App check 7",
+    "form": "refuse where",
+    "where": {
+     "call": {
+      "atom": "Task",
+      "action": "Read"
+     },
+     "inputs": {
+      "list id": {
+       "from": "the call"
+      },
+      "window": {
+       "term": "one week",
+       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone); a done task lies inside it where its completion instant does not precede now by more than that (Task's Read; Execution Contract Query 2)."
+      }
+     },
+     "answers not": {
+      "record carrying": "task id",
+      "value": "the call's",
+      "of": "task"
+     }
+    },
+    "refusal": "not-known"
+   },
+   {
+    "rule": "App check 5",
+    "form": "refuse where",
+    "where": {
+     "read of": "App check 1",
+     "record": "task",
+     "state": "done"
+    },
+    "refusal": "not-known"
+   }
+  ],
+  "calls": [
+   {
+    "atom": "Task",
+    "action": "Move"
+   },
+   {
+    "atom": "task Ordering",
+    "action": "Remove Item",
+    "of": "Ordering"
+   },
+   {
+    "atom": "task Ordering",
+    "action": "Place Item",
+    "of": "Ordering"
+   },
+   {
+    "atom": "Assignment",
+    "action": "Active For"
+   },
+   {
+    "atom": "Permissions",
+    "action": "Permitted"
+   },
+   {
+    "atom": "Assignment",
+    "action": "Recall For Task"
+   },
+   {
+    "atom": "list Ordering",
+    "action": "Place Item",
+    "of": "Ordering"
+   }
+  ],
+  "answer": 0
+ },
+ "set due date": {
+  "session": true,
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   },
+   {
+    "name": "task id",
+    "optional": false
+   },
+   {
+    "name": "due day",
+    "optional": false
+   }
+  ],
+  "gate": {
+   "rule": "App permission 1",
+   "standing": "author",
+   "on": "list id",
+   "asks": [
+    "Permissions",
+    "Permitted"
+   ]
+  },
+  "checks": [
+   {
+    "rule": "App check 1",
+    "form": "confirm",
+    "call": {
+     "atom": "Task",
+     "action": "Read"
+    },
+    "answers": {
+     "record carrying": "task id",
+     "value": "the call's",
+     "of": "task"
+    }
+   },
+   {
+    "rule": "App check 7",
+    "form": "refuse where",
+    "where": {
+     "call": {
+      "atom": "Task",
+      "action": "Read"
+     },
+     "inputs": {
+      "list id": {
+       "from": "the call"
+      },
+      "window": {
+       "term": "one week",
+       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone); a done task lies inside it where its completion instant does not precede now by more than that (Task's Read; Execution Contract Query 2)."
+      }
+     },
+     "answers not": {
+      "record carrying": "task id",
+      "value": "the call's",
+      "of": "task"
+     }
+    },
+    "refusal": "not-known"
+   },
+   {
+    "rule": "App check 5",
+    "form": "refuse where",
+    "where": {
+     "read of": "App check 1",
+     "record": "task",
+     "state": "done"
+    },
+    "refusal": "not-known"
+   }
+  ],
+  "calls": [
+   {
+    "atom": "Due Date",
+    "action": "Set"
+   },
+   {
+    "atom": "list Ordering",
+    "action": "Place Item",
+    "of": "Ordering"
+   }
+  ],
+  "answer": 0
+ },
+ "clear due date": {
+  "session": true,
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   },
+   {
+    "name": "task id",
+    "optional": false
+   }
+  ],
+  "gate": {
+   "rule": "App permission 1",
+   "standing": "author",
+   "on": "list id",
+   "asks": [
+    "Permissions",
+    "Permitted"
+   ]
+  },
+  "checks": [
+   {
+    "rule": "App check 1",
+    "form": "confirm",
+    "call": {
+     "atom": "Task",
+     "action": "Read"
+    },
+    "answers": {
+     "record carrying": "task id",
+     "value": "the call's",
+     "of": "task"
+    }
+   },
+   {
+    "rule": "App check 7",
+    "form": "refuse where",
+    "where": {
+     "call": {
+      "atom": "Task",
+      "action": "Read"
+     },
+     "inputs": {
+      "list id": {
+       "from": "the call"
+      },
+      "window": {
+       "term": "one week",
+       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone); a done task lies inside it where its completion instant does not precede now by more than that (Task's Read; Execution Contract Query 2)."
+      }
+     },
+     "answers not": {
+      "record carrying": "task id",
+      "value": "the call's",
+      "of": "task"
+     }
+    },
+    "refusal": "not-known"
+   },
+   {
+    "rule": "App check 5",
+    "form": "refuse where",
+    "where": {
+     "read of": "App check 1",
+     "record": "task",
+     "state": "done"
+    },
+    "refusal": "not-known"
+   }
+  ],
+  "calls": [
+   {
+    "atom": "Due Date",
+    "action": "Clear"
+   },
+   {
+    "atom": "list Ordering",
+    "action": "Place Item",
+    "of": "Ordering"
+   }
+  ],
+  "answer": 0
+ },
+ "mark important": {
+  "session": true,
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   },
+   {
+    "name": "task id",
+    "optional": false
+   }
+  ],
+  "gate": {
+   "rule": "App permission 2",
+   "standing": "member",
+   "on": "list id",
+   "asks": [
+    "Permissions",
+    "Permitted"
+   ]
+  },
+  "checks": [
+   {
+    "rule": "App check 1",
+    "form": "confirm",
+    "call": {
+     "atom": "Task",
+     "action": "Read"
+    },
+    "answers": {
+     "record carrying": "task id",
+     "value": "the call's",
+     "of": "task"
+    }
+   },
+   {
+    "rule": "App check 7",
+    "form": "refuse where",
+    "where": {
+     "call": {
+      "atom": "Task",
+      "action": "Read"
+     },
+     "inputs": {
+      "list id": {
+       "from": "the call"
+      },
+      "window": {
+       "term": "one week",
+       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone); a done task lies inside it where its completion instant does not precede now by more than that (Task's Read; Execution Contract Query 2)."
+      }
+     },
+     "answers not": {
+      "record carrying": "task id",
+      "value": "the call's",
+      "of": "task"
+     }
+    },
+    "refusal": "not-known"
+   }
+  ],
+  "calls": [
+   {
+    "atom": "Favorite",
+    "action": "Mark"
+   },
+   {
+    "atom": "list Ordering",
+    "action": "Place Item",
+    "of": "Ordering"
+   }
+  ],
+  "answer": 0
+ },
+ "unmark important": {
+  "session": true,
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   },
+   {
+    "name": "task id",
+    "optional": false
+   }
+  ],
+  "gate": {
+   "rule": "App permission 2",
+   "standing": "member",
+   "on": "list id",
+   "asks": [
+    "Permissions",
+    "Permitted"
+   ]
+  },
+  "checks": [
+   {
+    "rule": "App check 1",
+    "form": "confirm",
+    "call": {
+     "atom": "Task",
+     "action": "Read"
+    },
+    "answers": {
+     "record carrying": "task id",
+     "value": "the call's",
+     "of": "task"
+    }
+   },
+   {
+    "rule": "App check 7",
+    "form": "refuse where",
+    "where": {
+     "call": {
+      "atom": "Task",
+      "action": "Read"
+     },
+     "inputs": {
+      "list id": {
+       "from": "the call"
+      },
+      "window": {
+       "term": "one week",
+       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone); a done task lies inside it where its completion instant does not precede now by more than that (Task's Read; Execution Contract Query 2)."
+      }
+     },
+     "answers not": {
+      "record carrying": "task id",
+      "value": "the call's",
+      "of": "task"
+     }
+    },
+    "refusal": "not-known"
+   }
+  ],
+  "calls": [
+   {
+    "atom": "Favorite",
+    "action": "Unmark"
+   },
+   {
+    "atom": "list Ordering",
+    "action": "Place Item",
+    "of": "Ordering"
+   }
+  ],
+  "answer": 0
+ },
  "claim": {
   "session": true,
   "inputs": [
@@ -1777,6 +2207,39 @@ export const flows = {
    }
   }
  },
+ "read today": {
+  "session": true,
+  "inputs": [],
+  "gate": null,
+  "checks": [],
+  "calls": [
+   {
+    "atom": "Permissions",
+    "action": "Read"
+   },
+   {
+    "atom": "List",
+    "action": "Read List"
+   },
+   {
+    "atom": "Task",
+    "action": "Read"
+   },
+   {
+    "atom": "Due Date",
+    "action": "Read"
+   },
+   {
+    "atom": "Calendar Time",
+    "action": "Day"
+   },
+   {
+    "atom": "Favorite",
+    "action": "Look Up"
+   }
+  ],
+  "answer": null
+ },
  "read my email": {
   "session": true,
   "inputs": [],
@@ -1994,7 +2457,103 @@ export const flows = {
     ]
    }
   }
+ },
+ "read completed": {
+  "session": true,
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   }
+  ],
+  "gate": {
+   "rule": "App permission 2",
+   "standing": "member",
+   "on": "list id",
+   "asks": [
+    "Permissions",
+    "Permitted"
+   ]
+  },
+  "checks": [
+   {
+    "rule": "App check 3",
+    "form": "confirm",
+    "call": {
+     "atom": "List",
+     "action": "Read List"
+    },
+    "answers": {
+     "arm": "found",
+     "record": "list"
+    }
+   },
+   {
+    "rule": "App check 8",
+    "form": "refuse where",
+    "where": {
+     "call": {
+      "atom": "List",
+      "action": "Read List"
+     },
+     "inputs": {
+      "list id": {
+       "from": "the call"
+      }
+     },
+     "answers": {
+      "arm": "none"
+     }
+    },
+    "refusal": "not-known"
+   }
+  ],
+  "calls": [
+   {
+    "atom": "List",
+    "action": "Read List"
+   },
+   {
+    "atom": "Task",
+    "action": "Read"
+   },
+   {
+    "atom": "Profile",
+    "action": "Read Profile"
+   },
+   {
+    "atom": "Permissions",
+    "action": "Read"
+   },
+   {
+    "atom": "Profile",
+    "action": "Read Profile"
+   }
+  ],
+  "answer": null,
+  "read": {
+   "carries": {
+    "rule": "App check 41",
+    "items": [
+     {
+      "field": "completion instant",
+      "projection": "completed_at"
+     },
+     {
+      "term": "shown name",
+      "of field": "completer",
+      "projection": "completed_by",
+      "calls": [
+       {
+        "atom": "Profile",
+        "action": "Read Profile"
+       }
+      ]
+     }
+    ]
+   }
+  }
  }
 } as const;
 /** Actions left out, each with the atoms it waits for. */
-export const waiting = {"move to list": ["another module"], "set due date": ["another module"], "clear due date": ["another module"], "mark important": ["another module"], "unmark important": ["another module"], "read today": ["another module"], "read completed": ["another module"], "make agent": ["another module"], "issue agent key": ["another module"], "revoke agent key": ["another module"], "add agent": ["another module"], "remove agent": ["another module"]} as const;
+export const waiting = {"make agent": ["another module"], "issue agent key": ["another module"], "revoke agent key": ["another module"], "add agent": ["another module"], "remove agent": ["another module"]} as const;

@@ -170,4 +170,11 @@ export const rt = {
     }
     return true;
   },
+  // Due Date's Term calendar date: the year, the month and the day a value names, read from it as written, ISO 8601's
+  // extended calendar date form `YYYY-MM-DD` (four digits, two, two); a value in no such form names no month (month 0),
+  // so whether it makes a date of the date range (generated: inDateRange) answers no
+  readDate: (s: unknown) => {
+    const m = typeof s === "string" ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(s) : null;
+    return m ? { year: +m[1], month: +m[2], day: +m[3] } : { year: 0, month: 0, day: 0 };
+  },
 };

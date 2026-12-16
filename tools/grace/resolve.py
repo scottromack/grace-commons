@@ -750,7 +750,9 @@ def resolve(ws: list[str], lx: Lexicon, acts: list[Action]) -> Res:
         raise Stop(phrase, f"a writing action is given: {x!r} is no input of a writing action")
     # Earned vocabulary 28: "the X the call carries", "a supplied X"
     if s.endswith(" the call carries"):
-        return resolve(core[:-3], lx, acts) if " ".join(core[:-3]) not in inputs else Res("input", phrase, {"input": " ".join(core[:-3])})
+        # (`another task in the active set of the list id the call carries`, Task Operation 90: `another` kept, so the
+        # set leaves out the addressed record, as `of the task's list` keeps it in Operation 9)
+        return resolve(ws[:-3] if quant == "another" else core[:-3], lx, acts) if " ".join(core[:-3]) not in inputs else Res("input", phrase, {"input": " ".join(core[:-3])})
     if core[0] == "supplied" and " ".join(core[1:]) in inputs:
         return Res("input", phrase, {"input": " ".join(core[1:])})
     # `a supplied expiry instant` (Credential Operation 5, 12, 80): the field named for the input that fills it (Expiry
@@ -2446,6 +2448,9 @@ def row_calls(row: str, atoms: dict[str, Lexicon]) -> tuple[list[Call], list[str
                         if re.match(rf"{re.escape(x)}\b", rest)), None)
             if act and re.match(rf"{re.escape(act)} (?:answers|answering)\b", rest):
                 continue   # `Credential's Read answering its effective status`: the answer of a call, and no call
+            if act and re.match(rf"{re.escape(act)}'s answer\b", rest):
+                continue   # `the action answers ok, Task's Move's answer` (move to list): the answer of a call the
+                #            row already makes, and no call
             if act:
                 calls.append(Call(a, act, m.start()))
             else:

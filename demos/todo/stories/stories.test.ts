@@ -6,7 +6,7 @@
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { act, TABLES } from "../app/app.js";
+import { act, TABLES, openAppPlace } from "../app/app.js";
 import { type Deps } from "../store/runner.js";
 import { type Store } from "../store/store.js";
 import { end, fresh } from "../store/fixtures.js";
@@ -25,7 +25,7 @@ type Person = { session: string; actor: string; name: string };
 
 for (const story of file.stories) {
   test(`Job ${story.job}, ${story.title}: ${story.people.join(", ")} (a story of the page's Jobs)`, async () => {
-    const s: Store = fresh(); for (const t of TABLES) await s.declare(t);
+    const s: Store = fresh(); for (const t of TABLES) await s.declare(t); await openAppPlace(s, deps());
     const people = new Map<string, Person>(); const vars = new Map<string, any>(); const mails = new Map<string, any>();
     const sub = (v: any): any => typeof v === "string" && v.startsWith("$") ? vars.get(v.slice(1)) : v;
     const input = (i: any = {}) => Object.fromEntries(Object.entries(i).map(([k, v]) => [k, sub(v)]));

@@ -18,7 +18,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { MemoryStore } from "../store/memory.js";
 import type { Deps } from "../store/runner.js";
-import { act, TABLES } from "../app/app.js";
+import { act, TABLES, openAppPlace } from "../app/app.js";
 import type { Mail } from "../app/host.js";
 import { COOKIE, screen } from "./screen.js";
 import { Browser, hasChrome, serve, CHROME } from "./browser.js";
@@ -40,6 +40,7 @@ const answer = (o: any) => { assert.equal(o.tag, "right", JSON.stringify(o)); re
 async function page({ signedIn = true } = {}) {
   const store = new MemoryStore();
   for (const t of TABLES) await store.declare(t);
+  await openAppPlace(store, deps());
   let link: Mail | undefined;
   answer(await act(store, deps(), "request sign up", null, { email: "ana@example.com" }, (m) => { link = m; }));
   const issued = answer(await act(store, deps(), "finish sign up", null,
@@ -138,7 +139,7 @@ test("(c) the X removes at once, Undo takes focus and brings the same task back 
     await b.key(" ");
     await b.until(checked(t.bread));
     await settled();
-    await b.key("Tab"); await b.key("Tab");               // past its words to its completer's circle (comp rule 7)
+    await b.key("Tab"); await b.key("Tab"); await b.key("Tab");   // past its words and its heart to its completer's circle (comp rule 7)
     assert.equal(await focused(), `who-${t.bread}`);
     assert.equal(await b.eval(`getComputedStyle(document.querySelector('#who-${t.bread} > span[aria-hidden]:last-child')).display`), "block",
                  "the circle's sentence shows on focus");
@@ -225,9 +226,12 @@ test("(f) where the device hovers the X shows on its row's hover or focus; where
     await b.mouse(0, 0);
     await focusOn(`check-${t.milk}`);                     // focus in the row shows its X
     await b.until(`${opacity(t.milk)} === '1' && ${opacity(t.bread)} === '0'`);
-    // the row's order: the checkbox, the words, Claim (a pending task no one holds, Shared Todo's sharing), the X
+    // the row's order: the checkbox, the words, the heart (the due-dates module), Claim (a pending task no one holds,
+    // Shared Todo's sharing), the X
     await b.key("Tab"); await b.key("Tab");
-    assert.equal(await focused(), `claim-${t.milk}`, "Claim follows the words in the row's order");
+    assert.equal(await focused(), `heart-${t.milk}`, "the heart follows the words in the row's order");
+    await b.key("Tab");
+    assert.equal(await focused(), `claim-${t.milk}`, "Claim follows the heart in the row's order");
     await b.key("Tab");
     assert.equal(await focused(), `delete-${t.milk}`, "a hidden X still takes focus in the row's order");
     await b.eval(`document.activeElement.blur()`);
@@ -391,3 +395,70 @@ test("(n) a menu closes on a tap outside it and on Escape, focus back on its but
   } finally { await srv.close(); }
 });
 
+
+// The due-dates module in a browser (unit `build: the live app takes due dates and the completed view`): (o) a heart
+// toggles by keyboard and focus stays on it, the same node; (p) the date picker sets a due day and the row shows its
+// mark, focus on the task's checkbox; (q) Move takes a task to another list, both cards redrawn in place; (r) Today and
+// Completed open from the header. The clock reads 2026-12-04 00:00Z, the evening of 2026-12-03 in America/Chicago.
+test("(o) a heart toggles by keyboard; focus stays on the same heart, pressed, then not", { skip }, async () => {
+  const { t, srv } = await page();
+  try {
+    await focusOn(`heart-${t.milk}`);
+    await b.eval(`document.getElementById('heart-${t.milk}').kept = true`);
+    await b.key(" ");
+    await b.until(`document.getElementById('heart-${t.milk}')?.getAttribute('aria-pressed') === 'true'`);
+    await settled();
+    await b.until(`document.activeElement?.id === 'heart-${t.milk}'`);
+    assert.equal(await b.eval(`document.getElementById('heart-${t.milk}').kept`), true, "the morph kept the node");
+    await pictures("o-heart");
+    await b.key(" ");
+    await b.until(`document.getElementById('heart-${t.milk}')?.getAttribute('aria-pressed') === 'false'`);
+    assert.equal(await focused(), `heart-${t.milk}`);
+  } finally { await srv.close(); }
+});
+
+test("(p) the date picker in a task's editor sets its due day; the row shows Due today, focus on its checkbox", { skip }, async () => {
+  const { t, srv } = await page();
+  try {
+    await b.eval(`document.getElementById('words-${t.bread}').click()`);
+    await b.until(`document.getElementById('due-${t.bread}')?.type === 'date'`);
+    await b.eval(`document.getElementById('due-${t.bread}').value = '2026-12-03'`);
+    await pictures("p-due-picker");
+    await b.eval(`document.getElementById('due-go-${t.bread}').click()`);
+    await b.until(`document.getElementById('today-${t.bread}')?.textContent === 'Due today'`);
+    await settled();
+    await b.until(`document.activeElement?.id === 'check-${t.bread}'`);
+    assert.equal(await b.eval(`document.getElementById('due-line-${t.bread}').textContent`), "Due Dec 3, 2026Due today");
+  } finally { await srv.close(); }
+});
+
+test("(q) Move in a task's editor takes it to the bottom of another list; both cards redraw in place", { skip }, async () => {
+  const { L, W, t, srv } = await page();
+  try {
+    await b.eval(`document.getElementById('words-${t.coffee}').click()`);
+    await b.until(`document.getElementById('move-to-${t.coffee}') !== null`);
+    assert.equal(await b.eval(`document.getElementById('move-to-${t.coffee}').value`), W);
+    await b.eval(`document.getElementById('move-go-${t.coffee}').click()`);
+    await b.until(`document.querySelector('#tasks-${W} #task-${t.coffee}') !== null`);
+    assert.deepEqual(await rowsOf(L), ["Milk", "Bread"]);
+    assert.deepEqual(await rowsOf(W), ["Invoice", "Coffee beans"]);
+    await pictures("q-moved");
+  } finally { await srv.close(); }
+});
+
+test("(r) Today and Completed open from the header, each a page of its own with the way back", { skip }, async () => {
+  const { L, t, srv, session, store } = await page();
+  try {
+    await act(store, deps(), "set due date", session, { "list id": L, "task id": t.milk, "due day": "2026-12-01" });
+    await act(store, deps(), "complete", session, { "list id": L, "task id": t.bread });
+    await b.eval(`document.getElementById('today-go').click()`);
+    await b.until(`document.getElementById('today-task-${t.milk}') !== null`);
+    assert.equal(await b.eval(`document.getElementById('overdue-${t.milk}')?.textContent`), "Overdue");
+    await pictures("r-today");
+    await b.eval(`document.getElementById('back-to-lists').click()`);
+    await b.until(`document.getElementById('completed-go') !== null`);
+    await b.eval(`document.getElementById('completed-go').click()`);
+    await b.until(`document.getElementById('done-${t.bread}') !== null`);
+    await pictures("r-completed");
+  } finally { await srv.close(); }
+});

@@ -180,6 +180,21 @@ export interface RestoreOutcome {
 
 
 /**
+ * The refusals Move's guards answer, in its refuses line's order
+ */
+export type MoveRejection = { readonly tag: "notKnown" } | { readonly tag: "invalidListId" } | { readonly tag: "duplicateActive" };
+
+
+/**
+ * What Move answers when admitted (ok), and the writes it asks of the transaction
+ */
+export interface MoveOutcome {
+  readonly answer: string;
+  readonly writes: ReadonlyArray<Write>;
+}
+
+
+/**
  * What Delete List Tasks answers when admitted (task ids), and the writes it asks of the transaction
  */
 export interface DeleteListTasksOutcome {

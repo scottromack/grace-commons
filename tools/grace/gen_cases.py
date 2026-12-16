@@ -275,6 +275,34 @@ def clause_forms(c: Case):
                 for t in k.w.tasks) == want))
         return mk
 
+    def target_match(fld, want):
+        # Task Operation 90 (Move): the addressed record's own field against the active records of the list the call's
+        # list id names, the addressed record left out; the call names another list than the record's own, so the
+        # record leaves its list
+        def mk(k):
+            me = k.w.addressed()
+            g = k.w.group_field
+            if me is None or g not in act.inputs:
+                raise Stop(f"`the {g} the call carries` against no addressed {lx.record}")
+            if k.w.inputs[g] == me[g]:
+                k.w.inputs[g] = next((t[g] for t in k.w.tasks if t[g] != me[g]), f"another {g}")
+            to = k.w.inputs[g]
+            others = [t for t in k.w.tasks if t is not me and t[g] == to and GT.active(k.w, t)]
+            if want:
+                if not others:
+                    raise Stop(f"no active {lx.record} of the other list in the world")
+                others[0][fld] = me[fld]
+            else:
+                for o in others:
+                    if GT.normalize(o[fld]) == GT.normalize(me[fld]):
+                        o[fld] = f"another {fld}"
+                GT.removed_decoy(k.w, me, to, fld, me[fld])
+            k.holds.append((f"{'a' if want else 'no'} match of its {fld} in the active set of the list the call names",
+                            lambda: any(t is not k.w.addressed() and t[g] == k.w.inputs[g] and GT.active(k.w, t)
+                                        and GT.normalize(t[fld]) == GT.normalize(k.w.addressed()[fld])
+                                        for t in k.w.tasks) == want))
+        return mk
+
     def matches_member(i, m):
         def mk(k):
             t = next((t for t in k.w.tasks if t[k.w.group_field] == k.group() and t[k.w.state] == m), None)
@@ -681,6 +709,14 @@ def clause_forms(c: Case):
             k.set_form(m["i"], "valid"),
             k.holds.append((f"the {m['i']} given, not blank", lambda: bool(k.w.inputs.get(m["i"]))
                             and GT.normalize(k.w.inputs[m["i"]]) != "")))]),
+        # Task's Move rows (Operation 87 to 90, since a2dec5d5): the list the call names against the record's own and
+        # its active set
+        (rf"no other {rec} of the active set of the (?P<i>{I}) the call carries matches its (?P<f>{F})",
+         lambda m: [target_match(m["f"], False)]),
+        (rf"its (?P<f>{F}) matches another {rec} in the active set of the (?P<i>{I}) the call carries",
+         lambda m: [target_match(m["f"], True)]),
+        (rf"the (?P<i>{I}) the call carries is the {rec}'s own", lambda m: [own(m["i"], True)]),
+        (rf"(?:the )?{KEY} names an? {rec} that is (?P<neg>not )?(?P<q>{QT})", lambda m: [qual(m["q"], not m["neg"])]),
         (rf"the (?P<i>{I}) differs", lambda m: [own(m["i"], False)]),
         (rf"the (?P<i>{I}) is its own", lambda m: [own(m["i"], True)]),
         (rf"no {rec} exists for the (?P<i>{I}), (?P<s>{V}(?:(?:, | or ){V})*) one included",
@@ -1827,7 +1863,8 @@ def read_answer(k: Case, s: str, prev: str | None) -> tuple[str, list[str]]:
     if s.startswith("as above, the window the default window") and prev:
         return read_answer(k, prev, None)
     if m := re.fullmatch(rf"the list's (?P<a>{M}) {lx.record}s and its (?P<b>{M}) {lx.record}s inside the window, "
-                         rf"with their stored fields(?:, earliest added first)?", s):
+                         rf"(?:with their stored fields|each with the fields Operation \d+ names)(?:, earliest added first)?", s):
+        # (`each with the fields Operation 29 names`, Task since bc38febb: the same answer, its fields the rule's)
         # `, earliest added first` (Operation 85): the order the answer is checked in below, addition instant then key
         start = k.window_start()
         f = "completion instant"
@@ -2085,6 +2122,20 @@ def read_effect(k: Case, s: str) -> list[str]:
                                            f"{json.dumps(sorted(cf(x) for x in named))});"]),
             (rf"not the (?P<f>{F})", lambda m: [f"assert.deepEqual({rec_of_me}.{cf(m['f'])}, me.{cf(m['f'])});"]),
             (r"no field changes", lambda m: [f"assert.ok(!{rec_of_me} || changed(me, {rec_of_me}).length === 0);"]),
+            # Task's Move rows (Operation 91, 92): the record carries the field of the call's input, the new one;
+            # `still done`, its state as it stood; the named fields, and every instant, as they stood
+            (rf"the {re.escape(lx.record)} carries the new (?P<f>{F})",
+             lambda m: named.append(m["f"]) or [f"assert.ok({rec_of_me});",
+                                                f"assert.equal({rec_of_me}.{cf(m['f'])}, {json.dumps(w.inputs[m['f']])});"]),
+            (rf"still (?P<m>{M})",
+             lambda m: [f'assert.deepEqual({rec_of_me}.{sf}, {{ tag: {json.dumps(m["m"].lower())} }});',
+                        f"assert.deepEqual({rec_of_me}.{sf}, me.{sf});"]),
+            (rf"its (?P<fs>(?:{F})(?:, (?:{F}))*,? and (?:{F})) as they were",
+             lambda m: [f"assert.deepEqual({rec_of_me}.{cf(x)}, me.{cf(x)});" for x in re.split(r",? and |, ", m["fs"])]),
+            (rf"its (?P<fs>(?:{F}|state)(?:, (?:{F}|state))*),? and every instant stand",
+             lambda m: [f"assert.deepEqual({rec_of_me}.{cf(x) if x != 'state' else sf}, me.{cf(x) if x != 'state' else sf});"
+                        for x in re.split(r",? and |, ", m["fs"])]
+             + [f"assert.deepEqual({rec_of_me}.{cf(x)}, me.{cf(x)});" for x in lx.fields if x.endswith(" instant")]),
             # `the new task carries the normalized note` (Task's Add row, Operation 77): the new record holds the input,
             # normalized, in the field of its name
             (rf"the new {re.escape(lx.record)} carries the normalized (?P<i>{alt(i for i in k.act.inputs if i in lx.fields)})",

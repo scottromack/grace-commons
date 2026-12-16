@@ -46,12 +46,13 @@ function seedSeam(seed: number) {
 }
 function unseedSeam() { crypto.randomBytes = realBytes; crypto.randomUUID = realUUID; syncBuiltinESMExports(); }
 
-type Build = { act: any; TABLES: any[]; MemoryStore: any; actions: Set<string> };
+type Build = { act: any; TABLES: any[]; MemoryStore: any; actions: Set<string>; openAppPlace?: (s: any, d: any) => Promise<string> };
 async function load(dir: string): Promise<Build> {
   const app = await import(pathToFileURL(join(dir, "app/app.ts")).href);
   const mem = await import(pathToFileURL(join(dir, "store/memory.ts")).href);
   const flow = await import(pathToFileURL(join(dir, "app/gen/shared_todo_flow.ts")).href).catch(() => ({ flows: {} }));
-  return { act: app.act, TABLES: app.TABLES, MemoryStore: mem.MemoryStore, actions: new Set(Object.keys(flow.flows ?? {})) };
+  return { act: app.act, TABLES: app.TABLES, MemoryStore: mem.MemoryStore, actions: new Set(Object.keys(flow.flows ?? {})),
+           openAppPlace: app.openAppPlace };
 }
 /** An action the previous build had under a name this build changed (Shared Todo's recall is unclaim, by Scott's
  *  "claim/unclaim", 2026-12-09 9:53 PM Central): a play's step of it is replayed under this build's name. */
@@ -73,7 +74,11 @@ class Run {
   sessions: (string | null)[] = []; stale: string[] = [];
   lists: string[] = []; tasks: string[] = []; clock = START; n = 0;
   constructor(readonly b: Build, readonly tag: string) {}
-  async init() { this.store = new this.b.MemoryStore(); for (const t of this.b.TABLES) await this.store.declare(t); }
+  async init() {
+    this.store = new this.b.MemoryStore(); for (const t of this.b.TABLES) await this.store.declare(t);
+    // a build with Calendar Time opens the app place before its first action, as its deployment does (App permission 39)
+    await this.b.openAppPlace?.(this.store, this.deps());
+  }
   deps() { return { clock: () => new Date(this.clock).toISOString(), id: () => `${this.tag}-${++this.n}` }; }
   value(ref: Ref | string): unknown {
     if (typeof ref === "string") return ref;
@@ -335,6 +340,8 @@ function state(run: Run, map?: Map<string, string>, mapped?: Set<string>): Map<s
 
 /** The differences this build intends, each by its rule: a difference matched here is named in the report. */
 const INTENDED: { name: string; table: RegExp; why: string; diff?: (prev: string, next: string) => boolean }[] = [
+  { name: "the app place", table: /^places$|^journal places_journal$/,
+    why: "the deployment opens the app place before the app's first action, Calendar Time's Open of America/Chicago under the declared place id, new with the due-dates build (App permission 38, App permission 39; Term app place)" },
   { name: "list Ordering's records", table: /^list_entries|^journal list_entries/,
     why: "Shared Todo keeps each person's lists in their own order: list Ordering, a second instance of Ordering, new with this build (Term list Ordering; App check 52, Term list touch)" },
   { name: "a used link's revoked by reference", table: /^credentials$/,
@@ -419,7 +426,7 @@ function answersDiffer(a: Run, b: Run, steps: Step[], map: Map<string, string>) 
     if (x === y) return;
     let why = "other";
     if (s.action === "read my lists") why = "read my lists answers the caller's order of lists and each author's shown name (App check 11, App check 12)";
-    else if (s.action === "read list") why = "read list answers its tasks beside the persons on the list, its author and, to the author, the pending invitations (App check 55 to App check 63, App check 66)";
+    else if (s.action === "read list") why = "read list answers each task with its due day, the caller's heart and, for a pending task with a due day, the marks overdue and due today (App check 29 to App check 32), new with the due-dates build";
     else if (s.action === "recall") why = "recall is unclaim, gated on `member`: the person on a task unclaims their own claim, and anyone but the author is refused another's by App check 54 (App check 53, App check 54)";
     out[`${s.action}: ${why}`] = (out[`${s.action}: ${why}`] ?? 0) + 1;
   });

@@ -74,7 +74,13 @@ const SAID: Record<string, string> = {
   stateUnavailable: "That could not be read just now. Try again in a moment.",
   storageFailure: "That was not saved. Try again in a moment.",
   noAnswer: "No connection. That may not have gone through. Your words are still here.",
+  invalidDate: "That date will not work. Pick a day on the calendar.",
+  // move to list's refusals, where its words differ from the shared ones (the design draft's table)
+  moveDuplicateActive: "The other list already has that task.",
+  moveDenied: "Only the author of both lists can move a task between them.",
+  moveNotKnown: "That list or task is gone. The lists show what is there now.",
 };
+
 const said = (tag: string | undefined) => (tag ? SAID[tag] ?? "That was not done. Try again." : undefined);
 const refusalOf = (o: Outcome) => (o.tag === "left" ? o.value.tag : o.tag === "noAnswer" ? "noAnswer" : undefined);
 const answerOf = (o: Outcome): any => (o.tag === "right" ? o.value.answer : undefined);
@@ -104,6 +110,7 @@ const Icon = {
   dots: () => <svg viewBox="0 0 24 24" class="size-4" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.75" /><circle cx="12" cy="12" r="1.75" /><circle cx="19" cy="12" r="1.75" /></svg>,
   chevron: () => <svg viewBox="0 0 24 24" class="size-4 transition-transform -rotate-90 group-open/list:rotate-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>,
   down: () => <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>,
+  heart: (filled: boolean) => <svg viewBox="0 0 24 24" class="size-4" fill={filled ? "currentColor" : "none"} stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" /></svg>,
   eye: () => <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>,
 };
 
@@ -386,7 +393,7 @@ async function listsPiece(s: Screen, session: string, show: Shown) {
   const reader = await readerOf(s, session);
   const checking = show.email?.trim() ? lists.find((l) => l.listId === show.invitecheck && l.author === reader) : undefined;
   const cards = [];
-  for (const l of lists) cards.push(await listCard(s, session, l, show, !!confirming || !!checking, reader));
+  for (const l of lists) cards.push(await listCard(s, session, l, show, !!confirming || !!checking, reader, lists));
   return (
     <section id="lists" aria-label="Your lists" class="grid gap-4">
       <Said id="lists-said" text={message} />
@@ -401,8 +408,11 @@ async function listsPiece(s: Screen, session: string, show: Shown) {
 /** One list's card, an island of its own (`list-<list id>`), as the list card's comp draws it: the top row (the
  *  progress circle holding the open count, the name, the people's circles, ⋯), Sharing where it stands open, the tasks,
  *  New task…. */
-async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, inert = false, reader?: string) {
+async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, inert = false, reader?: string, lists?: ListMeta[]) {
   reader ??= await readerOf(s, session);
+  // the lists a task of this one may move to: the other lists the reader is the author of (App permission 1, 37)
+  lists ??= answerOf(await act(s.store, s.deps(), "read my lists", session, {})) ?? [];
+  const targets = (lists ?? []).filter((x) => x.listId !== l.listId && x.author === reader);
   const own = l.author !== undefined && l.author === reader;
   const out = await act(s.store, s.deps(), "read list", session, { "list id": l.listId });
   const read: ListRead = answerOf(out) ?? { tasks: [], persons: [] };
@@ -427,7 +437,7 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
   const rows = (
     <ol id={`tasks-${l.listId}`} class="grid gap-1 px-2">
       {tasks.map((t) => show.edit === t.taskId
-        ? <EditRow t={t} listId={l.listId} />
+        ? <EditRow t={t} listId={l.listId} targets={targets} />
         : <TaskRow t={t} listId={l.listId} focus={show.focus === `check-${t.taskId}`} own={own} reader={reader} />)}
     </ol>
   );
@@ -491,6 +501,7 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
                        fx-action={`/lists/${l.listId}/card?rename=${l.listId}`} fx-method="get" fx-target={`#${id}`} fx-swap="morph">Rename</a></li>
                 <li><a id={`sharing-${l.listId}-go`} class={ui.menuItem} href={`/lists?sharing=${l.listId}`}
                        fx-action={toggle} fx-method="get" fx-target={`#${id}`} fx-swap="morph">Sharing</a></li>
+                <li><a id={`completed-${l.listId}-go`} class={ui.menuItem} href={`/lists/${l.listId}/completed`}>Completed</a></li>
                 <li><a id={`delete-${l.listId}`} class={`${ui.menuItem} text-destructive`} href={`/lists?confirm=${l.listId}`}
                        fx-action={`/lists/piece?confirm=${l.listId}`} fx-method="get" fx-target="#lists" fx-swap="morph">Delete</a></li>
               </menu>
@@ -616,8 +627,10 @@ function TaskRow({ t, listId, focus, own = true, reader }: { t: any; listId: str
     <>
       <span class={done ? "line-through text-muted-foreground" : ""}>{t.description}</span>
       {t.note?.tag === "given" ? <span id={`note-${t.taskId}`} class="block text-sm text-muted-foreground">{t.note.value}</span> : ""}
+      <Due t={t} />
     </>
   );
+  const hearted = t.heart === "marked";
   return (
     <li id={`task-${t.taskId}`} class="group/row flex items-center gap-1 rounded-md text-sm" data-task={t.taskId}>
       <form method="post" action={`/tasks/${t.taskId}/${verb}?list=${listId}`}
@@ -634,6 +647,11 @@ function TaskRow({ t, listId, focus, own = true, reader }: { t: any; listId: str
           {words}
         </a>
       ) : <span id={`words-${t.taskId}`} class="min-w-0 flex-1 break-words py-2">{words}</span>}
+      <form method="post" action={`/tasks/${t.taskId}/${hearted ? "unimportant" : "important"}?list=${listId}`}
+            fx-action={`/tasks/${t.taskId}/${hearted ? "unimportant" : "important"}?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
+        <button id={`heart-${t.taskId}`} aria-pressed={hearted ? "true" : "false"} aria-label={`Important: ${t.description}`}
+                class={`${ui.button} ${ui.ghostIcon} ${hearted ? "text-rose-600 dark:text-rose-400" : "text-muted-foreground"}`}>{Icon.heart(hearted)}</button>
+      </form>
       {who ? (
         <span id={`who-${t.taskId}`} tabindex={0} role="img" aria-label={who} title={who}
               class="group/who relative rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
@@ -662,10 +680,11 @@ function TaskRow({ t, listId, focus, own = true, reader }: { t: any; listId: str
 }
 
 /** A task's row while it is edited: its words and its note, Save and Cancel (edit task). */
-function EditRow({ t, listId }: { t: any; listId: string }) {
+function EditRow({ t, listId, targets = [] }: { t: any; listId: string; targets?: ListMeta[] }) {
   const card = `#list-${listId}`;
+  const pending = t.state?.tag === "pending";
   return (
-    <li id={`task-${t.taskId}`} class="rounded-md border p-2 text-sm" data-task={t.taskId}>
+    <li id={`task-${t.taskId}`} class="grid gap-2 rounded-md border p-2 text-sm" data-task={t.taskId}>
       <form id={`edit-${t.taskId}`} method="post" action={`/tasks/${t.taskId}/edit?list=${listId}`} class="grid gap-2"
             fx-action={`/tasks/${t.taskId}/edit?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
         <label class="sr-only" for={`edit-words-${t.taskId}`}>Task</label>
@@ -678,7 +697,53 @@ function EditRow({ t, listId }: { t: any; listId: string }) {
           <button id={`edit-go-${t.taskId}`} class={`${ui.button} ${ui.primary}`}>Save</button>
         </p>
       </form>
+      {pending ? (
+        <div why="the due day and the move are actions of their own (set due date, clear due date, move to list), each its own form beside the edit's"
+             class="grid gap-2 border-t pt-2">
+          <form id={`due-form-${t.taskId}`} method="post" action={`/tasks/${t.taskId}/due?list=${listId}`} class="flex items-center gap-2"
+                fx-action={`/tasks/${t.taskId}/due?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
+            <label class={`${ui.label} w-16 shrink-0`} for={`due-${t.taskId}`}>Due</label>
+            <input id={`due-${t.taskId}`} name="due day" type="date" class={ui.input} value={t.dueDay ?? ""} min="0001-01-01" max="9999-12-31" />
+            <button id={`due-go-${t.taskId}`} class={`${ui.button} ${ui.outline}`}>Set date</button>
+          </form>
+          {t.dueDay ? (
+            <form method="post" action={`/tasks/${t.taskId}/due/clear?list=${listId}`} class="flex justify-end"
+                  fx-action={`/tasks/${t.taskId}/due/clear?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
+              <button id={`due-clear-${t.taskId}`} class={`${ui.button} ${ui.ghost} h-8 text-xs`}>Clear due date</button>
+            </form>
+          ) : ""}
+          {targets.length ? (
+            <form id={`move-form-${t.taskId}`} method="post" action={`/tasks/${t.taskId}/move?list=${listId}`} class="flex items-center gap-2"
+                  fx-action={`/tasks/${t.taskId}/move?list=${listId}`} fx-method="post" fx-target="#lists" fx-swap="morph">
+              <label class={`${ui.label} w-16 shrink-0`} for={`move-to-${t.taskId}`}>Move to</label>
+              <select id={`move-to-${t.taskId}`} name="to" class={ui.input}>
+                {targets.map((x) => <option value={x.listId}>{x.name}</option>)}
+              </select>
+              <button id={`move-go-${t.taskId}`} class={`${ui.button} ${ui.outline}`}>Move</button>
+            </form>
+          ) : ""}
+        </div>
+      ) : ""}
     </li>
+  );
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** A due day as a person reads it, `Dec 12, 2026`: the calendar date as written, with no time and no place. */
+const dayWords = (day: string) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  return m ? `${MONTHS[+m[2] - 1]} ${+m[3]}, ${+m[1]}` : day;
+};
+/** A task's due day and its mark (App check 29, 31, 32): `Due Dec 12, 2026`, then Overdue or Due today where read list
+ *  marks it; none where the task has no due day. */
+function Due({ t, id = `due-line-${t.taskId}` }: { t: any; id?: string }) {
+  if (!t.dueDay) return <></>;
+  return (
+    <span id={id} class="block text-xs text-muted-foreground">
+      Due <time datetime={t.dueDay}>{dayWords(t.dueDay)}</time>
+      {t.overdue ? <span id={`overdue-${t.taskId}`} class="ml-1.5 font-semibold text-destructive">Overdue</span>
+        : t.dueToday ? <span id={`today-${t.taskId}`} class="ml-1.5 font-semibold text-amber-700 dark:text-amber-400">Due today</span> : ""}
+    </span>
   );
 }
 
@@ -772,6 +837,8 @@ function MainPage({ lists, email }: { lists: Child; email?: string }) {
     <Page title="Todo">
       <header class="mx-auto flex max-w-2xl items-center gap-2 px-4 pt-6 pb-4">
         <h1 class="mr-auto text-xl font-semibold tracking-tight">Todo</h1>
+        <a id="today-go" class={`${ui.button} ${ui.ghost}`} href="/today">Today</a>
+        <a id="completed-go" class={`${ui.button} ${ui.ghost}`} href="/completed">Completed</a>
         <form method="post" action="/lists" fx-action="/lists" fx-method="post" fx-target="#lists" fx-swap="morph">
           <button id="new-list" class={`${ui.button} ${ui.outline}`}>{Icon.plus()} New list</button>
         </form>
@@ -801,6 +868,77 @@ function AccountCard({ card, name, done, message }: { card: "name" | "password";
           <Said id="password-said" text={done ? "Password changed." : message === "At least 15 characters." ? undefined : message} good={done} />
         </form>
       </AuthCard>;
+}
+
+/** The row actions whose refusal keeps the row's editor open, the refusal said in it. */
+const EDITOR = ["edit task", "set due date", "clear due date"];
+
+/** A read-only page of the signed-in app (Today, Completed): the header with the way back, then its sections. */
+function ReadPage({ title, h1, children }: { title: string; h1: string; children: Child }) {
+  return (
+    <Page title={title}>
+      <header class="mx-auto flex max-w-2xl items-center gap-2 px-4 pt-6 pb-4">
+        <h1 class="mr-auto text-xl font-semibold tracking-tight">{h1}</h1>
+        <a id="back-to-lists" class={`${ui.button} ${ui.ghost}`} href="/lists">← Your lists</a>
+      </header>
+      <main class="mx-auto grid max-w-2xl gap-4 px-4 pb-24">{children}</main>
+    </Page>
+  );
+}
+
+/** Today (read today, App check 33 to 37): every open task due today or overdue of every list the person may read, the
+ *  earliest due first, each with its list's name, its due day, Overdue where it is, and the person's heart. Read-only:
+ *  a task's list is a link to the list. */
+function TodayPage({ tasks, message }: { tasks: any[]; message?: string }) {
+  return (
+    <ReadPage title="Today · Todo" h1="Today">
+      <Said id="today-said" text={message} />
+      {tasks.length ? (
+        <ol id="today" class="grid gap-1 rounded-xl border bg-card p-2 text-card-foreground shadow-sm">
+          {tasks.map((t) => (
+            <li id={`today-task-${t.taskId}`} class="flex items-center gap-3 rounded-md px-2 py-2 text-sm">
+              <span class="min-w-0 flex-1 break-words">
+                <span>{t.description}</span>
+                <Due t={{ ...t, dueToday: !t.overdue }} id={`today-due-${t.taskId}`} />
+              </span>
+              {t.heart === "marked" ? <span id={`today-heart-${t.taskId}`} role="img" aria-label="Important" class="text-rose-600 dark:text-rose-400">{Icon.heart(true)}</span> : ""}
+              <a id={`today-list-${t.taskId}`} class={`${ui.link} text-xs text-muted-foreground`} href={`/lists#list-${t.listId}`}>{t.listName}</a>
+            </li>
+          ))}
+        </ol>
+      ) : <p id="today-none" class="text-sm text-muted-foreground">Nothing is due today or overdue.</p>}
+    </ReadPage>
+  );
+}
+
+/** Completed (read completed, App check 38 to 41): each list's tasks checked off in the completed reach, the latest
+ *  first, each with who did it and when. Read-only. `one`: a single list's page. */
+function CompletedPage({ parts, one }: { parts: { l: ListMeta; tasks: any[] }[]; one?: boolean }) {
+  const when = (t: any) => {
+    const at = t.completedAt?.tag === "given" ? t.completedAt.value : t.completedAt;
+    return typeof at === "string" ? at.slice(0, 10) : "";
+  };
+  return (
+    <ReadPage title={one ? `${parts[0].l.name} · Completed · Todo` : "Completed · Todo"} h1={one ? `Completed in ${parts[0].l.name}` : "Completed"}>
+      <p class="text-sm text-muted-foreground">Tasks checked off in the last 30 days, the latest first.</p>
+      {parts.map(({ l, tasks }) => (
+        <section id={`completed-${l.listId}`} aria-labelledby={`completed-name-${l.listId}`} class="rounded-xl border bg-card p-2 text-card-foreground shadow-sm">
+          <h2 id={`completed-name-${l.listId}`} class={`px-2 pt-1 pb-2 font-semibold ${one ? "sr-only" : ""}`}>
+            {one ? l.name : <a class={ui.link} href={`/lists/${l.listId}/completed`}>{l.name}</a>}</h2>
+          {tasks.length ? (
+            <ol class="grid gap-1">
+              {tasks.map((t) => (
+                <li id={`done-${t.taskId}`} class="flex items-center gap-3 rounded-md px-2 py-2 text-sm">
+                  <span class="min-w-0 flex-1 break-words line-through text-muted-foreground">{t.description}</span>
+                  <span id={`done-by-${t.taskId}`} class="text-xs text-muted-foreground">Done by {t.completedByShownName}{when(t) ? <>, <time datetime={when(t)}>{dayWords(when(t))}</time></> : ""}</span>
+                </li>
+              ))}
+            </ol>
+          ) : <p id={`completed-none-${l.listId}`} class="px-2 pb-2 text-sm text-muted-foreground">Nothing checked off in the last 30 days.</p>}
+        </section>
+      ))}
+    </ReadPage>
+  );
 }
 
 function NotFound() {
@@ -1002,7 +1140,7 @@ export function screen(s: Screen) {
     // a list gone or not the caller's: the lists piece, which says so
     if (!l) return fx(c) ? piece(c, listsPiece(s, session, { said: "invalidListId", on: "lists" }))
                          : c.redirect(`/lists?said=invalidListId&on=lists`, 303);
-    return fx(c) ? piece(c, listCard(s, session, l, show)) : c.redirect(`/lists${query(show)}${at(show, `#list-${listId}`)}`, 303);
+    return fx(c) ? piece(c, listCard(s, session, l, show, false, undefined, answerOf(out))) : c.redirect(`/lists${query(show)}${at(show, `#list-${listId}`)}`, 303);
   };
   app.get("/lists/:listId/card", async (c) => {
     const session = sessionOf(c);
@@ -1015,7 +1153,7 @@ export function screen(s: Screen) {
     const out = await act(s.store, s.deps(), "read my lists", session, {});
     if (refusalOf(out) === "invalid") return signedOut(c);
     const l = (answerOf(out) ?? []).find((x: ListMeta) => x.listId === listId);
-    return piece(c, l ? listCard(s, session, l, show) : listsPiece(s, session, { said: "invalidListId", on: "lists" }));
+    return piece(c, l ? listCard(s, session, l, show, false, undefined, answerOf(out)) : listsPiece(s, session, { said: "invalidListId", on: "lists" }));
   };
 
   // make list: a blank name takes the next free letter; the new list's add field takes focus
@@ -1064,7 +1202,7 @@ export function screen(s: Screen) {
       const out = await act(s.store, s.deps(), action, session, { "list id": listId, ...input(c, f) });
       const tag = refusalOf(out);
       if (tag === "invalid") return signedOut(c);
-      const show: Shown = tag ? { said: tag, on: listId, ...(action === "edit task" ? { edit: c.req.param("taskId") } : {}) }
+      const show: Shown = tag ? { said: tag, on: listId, ...(EDITOR.includes(action) ? { edit: c.req.param("taskId") } : {}) }
         : after?.(c) ?? (action === "add task" ? { focus: `add-${listId}` } : {});
       return cardPiece(c, session, listId, show);
     });
@@ -1078,6 +1216,58 @@ export function screen(s: Screen) {
          (c) => c.req.query("list") ?? "", (c) => ({ focus: `check-${c.req.param("taskId")}` }));
   change("/tasks/:taskId/claim", "claim", task, (c) => c.req.query("list") ?? "");
   change("/tasks/:taskId/unclaim", "unclaim", task, (c) => c.req.query("list") ?? "");
+  // the due-dates module: a heart (mark important, unmark important), anyone on the list's; the due day, from the
+  // row's editor (set due date, clear due date), the author's
+  change("/tasks/:taskId/important", "mark important", task, (c) => c.req.query("list") ?? "", (c) => ({ focus: `heart-${c.req.param("taskId")}` }));
+  change("/tasks/:taskId/unimportant", "unmark important", task, (c) => c.req.query("list") ?? "", (c) => ({ focus: `heart-${c.req.param("taskId")}` }));
+  change("/tasks/:taskId/due", "set due date", (c, f) => ({ ...task(c), "due day": str(f, "due day") }), (c) => c.req.query("list") ?? "",
+         (c) => ({ focus: `check-${c.req.param("taskId")}` }));
+  change("/tasks/:taskId/due/clear", "clear due date", task, (c) => c.req.query("list") ?? "", (c) => ({ focus: `check-${c.req.param("taskId")}` }));
+
+  // move to list, from the row's editor: the lists piece read again, since two cards change; a refusal keeps the editor
+  // open on the task's own list and says why in move's words
+  app.post("/tasks/:taskId/move", async (c) => {
+    const session = sessionOf(c);
+    if (!session) return signedOut(c);
+    const listId = c.req.query("list") ?? "", taskId = c.req.param("taskId");
+    const to = str(await formOf(c), "to");
+    const out = await act(s.store, s.deps(), "move to list", session, { "list id": listId, "task id": taskId, "new list id": to });
+    const tag = refusalOf(out);
+    if (tag === "invalid") return signedOut(c);
+    const word = tag && `move${tag[0].toUpperCase()}${tag.slice(1)}`;
+    const show: Shown = tag ? { edit: taskId, said: SAID[word!] ? word : tag, on: listId } : { focus: `check-${taskId}` };
+    const lists = await listsPiece(s, session, show);
+    return lists ? piece(c, lists) : signedOut(c);
+  });
+
+  // read today and read completed: pages of their own, read-only
+  app.get("/today", async (c) => {
+    const session = sessionOf(c);
+    if (!session) return signedOut(c, "/today");
+    const out = await act(s.store, s.deps(), "read today", session, {});
+    if (refusalOf(out) === "invalid") return signedOut(c, "/today");
+    return html(c, <TodayPage tasks={answerOf(out) ?? []} message={out.tag === "right" ? undefined : said(refusalOf(out))} />);
+  });
+  app.get("/completed", async (c) => {
+    const session = sessionOf(c);
+    if (!session) return signedOut(c, "/completed");
+    const mine = await act(s.store, s.deps(), "read my lists", session, {});
+    if (refusalOf(mine) === "invalid") return signedOut(c, "/completed");
+    const lists: ListMeta[] = answerOf(mine) ?? [];
+    const parts = [];
+    for (const l of lists) parts.push({ l, tasks: answerOf(await act(s.store, s.deps(), "read completed", session, { "list id": l.listId })) ?? [] });
+    return html(c, <CompletedPage parts={parts} />);
+  });
+  app.get("/lists/:listId/completed", async (c) => {
+    const session = sessionOf(c), listId = c.req.param("listId");
+    if (!session) return signedOut(c, `/lists/${listId}/completed`);
+    const mine = await act(s.store, s.deps(), "read my lists", session, {});
+    if (refusalOf(mine) === "invalid") return signedOut(c, `/lists/${listId}/completed`);
+    const l = ((answerOf(mine) ?? []) as ListMeta[]).find((x) => x.listId === listId);
+    const out = await act(s.store, s.deps(), "read completed", session, { "list id": listId });
+    if (!l || out.tag !== "right") return html(c, <NotFound />, 404);
+    return html(c, <CompletedPage parts={[{ l, tasks: answerOf(out) ?? [] }]} one />);
+  });
 
   // invite, from its confirm step: the lists piece read again, the list's Sharing open, where the dashed circle and the
   // invitation's line now show (comp rule 6); a refusal keeps the email in the field and says so. The link goes to the

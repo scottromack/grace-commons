@@ -74,7 +74,7 @@ export type Mail = { kind: "sign-up link" | "reset link" | "list invitation"; em
                      minted?: boolean };
 
 /** The deployment's declarations the app's rules bound (Shared Todo App permission 4, 5, 7, 9, 11, 17, 18, 19, 20, 21,
- *  22, 24, 25, 26, 27, 28, 31, 36, 55, 56, 57), each held against the runtime's declared bounds: the host checks them at start
+ *  22, 24, 25, 26, 27, 28, 31, 36, 40, 55, 56, 57), each held against the runtime's declared bounds: the host checks them at start
  *  and refuses to serve where one fails. The runtime declares no material bound of Credential, so no link material and
  *  no password exceeds one (App permission 17, 27, 31). Form that replaces it: a deployment declaration read and checked
  *  against the rules that bound it. */
@@ -94,6 +94,13 @@ export const declarations = {
   passwordMinimum: 15,
   /** The longest id the host mints (Actor Identity's, List's, Task's and Credential's: a UUID, 36 code points). */
   idLength: 36,
+  /** Term app place (App permission 38, 39): the one place, opened by Calendar Time's Open before the app's first action,
+   *  in whose calendar the app reads which day is today; its place id is the one the deployment supplies at the seam to
+   *  that Open, and its time zone America/Chicago, the council's (the design's question 5, Scott's yes of 2026-12-07),
+   *  its weeks starting on Sunday as in the United States (Calendar Time Term week start). */
+  appPlace: { placeId: "app place", timeZone: "America/Chicago", weekStart: "sunday" },
+  /** Term completed reach, in seconds (App permission 40): thirty days of 86400 seconds each. */
+  completedReach: 2592000,
 };
 /** Each declaration against the rule that bounds it: the labels of the rules that fail, none where every one holds. */
 export function deploymentFails(rt: { stringCap: number; maximumLength: number; lengthBound: number; patternNameCap: number;
@@ -126,6 +133,7 @@ export function deploymentFails(rt: { stringCap: number; maximumLength: number; 
     ["App permission 55", declarations.notificationPolicy.fail.length === 0 && declarations.notificationPolicy.expire.length === 0],
     ["App permission 56", Math.max(taskEvents, assignmentEvents, invitationEvents) <= rt.payloadCap],
     ["App permission 57", rt.emailCap <= rt.stringCap],                     // Profile's email cap within Invitation's string cap
+    ["App permission 40", declarations.completedReach > 0],                // the completed reach is more than zero seconds
   ];
   return checks.filter(([, ok]) => !ok).map(([label]) => label);
 }

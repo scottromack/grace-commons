@@ -154,7 +154,17 @@ def predicate(lx: R.Lexicon, body: str, edit_action: str | None, run: dict | Non
         absent = f" && !present(t.{cf(lx, na.group(1))})" if na and na.group(1) in lx.fields else ""
         return (f"firstBad([h.records().filter((t) => t.state.tag === {json.dumps(first)}{absent})], (act) => "
                 f"new Set(act.map((t) => t.{cf(lx, g)} + '\\u0000' + rt.normalize(t.{cf(lx, m['f'])}))).size !== act.length)")
-    if m := re.match(rf"^an edit changing no field beside (?P<fs>(?:{F})(?:, (?:{F}))*) AND (?P<b>{F})$", body):
+    if m := re.match(rf"^no {rec} whose (?P<f>{F}) changes between two committed versions of the {rec} where the commit "
+                     rf"that wrote the later version appends no \[(?P<a>[A-Z][A-Za-z ]+)\] for the {rec}$", body):
+        # Check 2.5 since Move (Task Final Critique 34): every change of the field across a record's versions is a
+        # version the named action wrote, its journal record, appended in the same commit, carrying that very version
+        f, ev = cf(lx, m["f"]), T.lower_camel(lx.record)
+        return (f"firstBad(h.versionsByKey(), (vs) => vs.some((v, i) => i > 0 && JSON.stringify(vs[i - 1].{f}) !== "
+                f"JSON.stringify(v.{f}) && !h.journal.some((e: any) => e.action === {json.dumps(m['a'])} && "
+                f"JSON.stringify(e.{ev}) === JSON.stringify(v))))")
+    if m := re.match(rf"^(?:an edit changing no field beside|no edit changing a field other than) "
+                     rf"(?P<fs>(?:{F})(?:, (?:{F}))*) AND (?P<b>{F})$", body):
+        # (`no edit changing a field other than ...`, Task since bc38febb: the same Check, reworded)
         # Check 3.3, two fields or a list (`description, note AND last edit instant`, since Task's note)
         ok = json.dumps(sorted([cf(lx, x) for x in m["fs"].split(", ")] + [cf(lx, m["b"])]))
         return f"firstBad(h.edits, (e) => e.after && changed(e.before, e.after).some((f) => !{ok}.includes(f)))"
@@ -200,6 +210,23 @@ def derived_predicate(lx: R.Lexicon, body: str) -> str | None:
         fs = [cf(lx, f) for f in re.split(r",? AND the |, the ", m["fs"])]
         return (f"firstBad(h.versionsByKey(), (vs) => vs.some((v, i) => i > 0 && {json.dumps(fs)}.some((f) => "
                 f"JSON.stringify(vs[i - 1][f]) !== JSON.stringify(v[f]))))")
+    if (m := re.match(rf"^EVERY {rec} standing in EXACTLY ONE OF (?P<ms>.+)$", body)) and lx.state_proj:
+        # Favorite Check 1.2: the record's state field holds one member of the listed ones
+        ms = [x.strip() for x in m["ms"].split(",")]
+        if not all(x in lx.members for x in ms):
+            raise Stop(f"members {ms} not all of the page")
+        return f"firstBad(h.records(), (t) => !{json.dumps(ms)}.includes(t.{T.lower_camel(lx.state_proj)}?.tag))"
+    if (m := re.match(rf"^no two {rec}s sharing an? (?P<t>[a-z ]+)$", body)) and m["t"] in lx.terms \
+            and len(lx.keys) > 1 and all(k in lx.terms[m["t"]] for k in lx.keys):
+        # Favorite Check 2.1: a Term naming the key's parts (Term pair: the person reference and the item reference),
+        # a key no call creates twice
+        return "firstBad([...h.creates.entries()], ([, n]) => n > 1)"
+    if m := re.match(rf"^EVERY version of an? {rec} carrying the (?P<f>{F}) of the {rec}'s first version$", body):
+        # a field no version changes (Due Date Check 3.1, Favorite Check 3.1 to 3.3): every version of a record holds
+        # its first version's value
+        f = cf(lx, m["f"])
+        return (f"firstBad(h.versionsByKey(), (vs) => vs.some((v) => JSON.stringify(v.{f}) !== "
+                f"JSON.stringify(vs[0].{f})))")
     if (m := re.match(rf"^EVERY {rec}'s (?P<f>{F}) in the (?P<t>[a-z ]+)$", body)) and m["t"] in lx.terms:
         return f"firstBad(h.records(), (t) => !rt.in{T.camel(m['t'])}(t.{cf(lx, m['f'])}))"
     return None
@@ -360,6 +387,12 @@ def tombstone_predicate(lx: R.Lexicon, body: str) -> str | None:
             raise Stop(f"State {m['s']}: no rule naming the fields")
         fs = json.dumps(known(fields(re.sub(r"\b(?:an?|the) ", "", sm.group(1)))))
         return f"firstBad(h.records(), (t) => Object.keys(t).some((k) => !{fs}.includes(k)))"
+    if (m := re.match(rf"^no {rec} whose (?P<f>[a-z ]+) IS NOT IN the (?P<t>[a-z ]+)$", body)) and m["t"] == "date range" \
+            and GT.date_input(lx, m["f"]):
+        # Term date range over a calendar date as written (Due Date Check 4.1): the generator's own membership
+        lo, hi = GT.date_range_of(lx)
+        inr = GT.DATE_IN_TS.replace("LO", json.dumps(lo)).replace("HI", json.dumps(hi))
+        return f"firstBad(h.records(), (t) => !{inr}(t.{known([m['f']])[0]}))"
     if (m := re.match(rf"^no {rec} whose (?P<f>[a-z ]+) IS NOT IN the (?P<t>[a-z ]+)$", body)) and m["t"] in lx.terms:
         return f"firstBad(h.records(), (t) => !rt.in{T.camel(m['t'])}(t.{known([m['f']])[0]}))"
     if m := re.match(rf"^no {rec} whose (?P<fs>.+) EQUALS blank$", body):
@@ -883,6 +916,12 @@ def pools(lx: R.Lexicon, text: str, grp: dict, res: dict, run: dict | None = Non
                 # a value a Term lists (Term recognized kinds): each listed one, twice, and one it does not list
                 per[i] = {"vals": ks + ks + ["cleanup", GT.BLANK, GT.MALFORMED], "kinds": []}
                 continue
+            if GT.date_input(lx, i):
+                # a calendar date the call carries (Due Date's due day): dates of the range, a leap day, one the
+                # calendar holds no day for, one below the range, and the edge cases
+                per[i] = {"vals": [GT.DATE_OK, GT.DATE_OK, "2026-12-10", "2028-02-29", GT.DATE_NOT, GT.DATE_BELOW,
+                                   "not a date", GT.BLANK, GT.MALFORMED], "kinds": []}
+                continue
             if GT.instant_term(lx, i):
                 # an instant the call carries (Term window start, window end): the sequences' span, now, and the edge cases
                 per[i] = {"vals": [GT.T0, GT.T0, "2026-11-20T12:00:00Z", GT.LATER, GT.LATER, GT.BLANK, "not an instant"],
@@ -1037,6 +1076,9 @@ def harness(lx: R.Lexicon, ps: dict, edit_action: str | None, desc_field: str | 
     x_rec = " h.order.push(w.value); h.writes++;" if x else ""
     # the creating action's writes, counted by key, where a Check reads them (h.creates)
     creates_field = " creates = new Map<string, number>();" if creator else ""
+    # a take-out of the record itself, keyed by a value the call names (Due Date's `[Clear] MUST take out the due date
+    # carrying the item reference`): its key read from it; otherwise the write carries the key
+    take = kx("w.value") if re.search(rf"MUST take out the {re.escape(lx.record)} carrying the ", lx.text) else "w.value"
     # the store after each step, with the step's instant, where a Check reads past readings (h.snaps)
     snaps_field = " snaps: any[] = [];" if snaps else ""
     snaps_step = "\n    h.snaps.push({ now: inj.now, records: h.records() });" if snaps else ""
@@ -1098,7 +1140,7 @@ async function run(seed: number, steps: number, checks: ((h: History) => string 
     for (const w of r.value.writes) {{
       if (w.tag === "record") {{ h.store.set({kx('w.value')}, w.value);
         h.versions.set({kx('w.value')}, [...(h.versions.get({kx('w.value')}) ?? []), w.value]);{x_rec} }}
-      else if (w.tag === "takeOut") {{ h.store.delete(w.value); h.deleted.add(w.value); }}{x_rows}
+      else if (w.tag === "takeOut") {{ h.store.delete({take}); h.deleted.add({take}); }}{x_rows}
       else h.journal.push(w.value);
     }}{snaps_step}
     for (const [i, check] of checks.entries()) {{
@@ -1281,6 +1323,12 @@ def gen_checks(lx: R.Lexicon, text: str, res: dict, grp: dict) -> tuple[str, lis
                 pred = seam_predicate(lx, b, sv, sf) or predicate(lx, body, edit_action)
             else:
                 pred = predicate(lx, body, edit_action, run)
+            if isinstance(pred, str) and "h.creates" in pred and creator is None and lx.keys:
+                # no action allocates or assigns the key (Due Date's item reference, Favorite's pair): a call names the
+                # key, and the store keeps one record for each, so a second record under one key is no write a call
+                # sequence can make; a replace of the record's own fields is no create
+                pred = (f"LISTED: held by the key: the store keeps one {lx.record} for each "
+                        f"{' and '.join(lx.keys)} (Identity 1), so a call sequence cannot break it")
             if isinstance(pred, str) and pred.startswith("LISTED: "):
                 tests.append(f"// no test of its own: {label}, {pred[len('LISTED: '):]} ({body})\n")
                 continue

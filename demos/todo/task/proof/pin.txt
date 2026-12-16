@@ -1,0 +1,1 @@
+Built from library/atoms/task.idd at 7cd780cb: the page this proof folder's printed modules and statements were printed from (tools/grace/rocq-check.sh). The demo moved to bc38febb with Task's Move (unit `build: the live app takes due dates and the completed view`); the proof folder's redraw for Move, Operation 86 to 92 and Invariant 9.1, is owed to a proof unit.

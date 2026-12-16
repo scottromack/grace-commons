@@ -3,12 +3,14 @@
 # (default) Or super thick"). Built to assets/design/design.md and assets/design/sketch-todo-1.0.md in grace-council,
 # designed with Scott 2026-12-03 to 2026-12-04. AI-built and counted in ../CORNERS.md. Sharing's pages built from
 # library/apps/shared-todo/index.md at b302aa49 (units `build: sharing reaches staging` and `build: the live app takes
-# sharing`), the list card to assets/design/list-card-comp.md in grace-council (Scott, 2026-12-09 10:12 PM Central).
+# sharing`), the list card to assets/design/list-card-comp.md in grace-council (Scott, 2026-12-09 10:12 PM Central). The
+# due-dates module's pages (unit `build: the live app takes due dates and the completed view`) to the design draft
+# rounds/side/todo-dates/report.md in grace-council (Scott's yes, 2026-12-07 2:03 PM Central).
 
 Spec: To-do pages (component)
 
 Purpose:
-  The pages of the to-do app, its 1.0 pages for one person and Shared Todo's sharing on them (the list card with who is on a list and who is invited, Sharing, invite and cancel invitation, accept, accept and sign up, decline, claim and unclaim, who did each): plain HTML rendered on the backend by Hono's own JSX, every page calling the app's actions through the app runner (../app/app.ts) and nothing else, each change shown only in the reply that follows its commit. The pages need script: with script off a page shows only the layout's notice (Contact Layer Operation 90; Scott, 2026-12-06 8:21 AM Central), and every other line here speaks of a page where script runs.
+  The pages of the to-do app, its 1.0 pages for one person and Shared Todo's sharing on them (the list card with who is on a list and who is invited, Sharing, invite and cancel invitation, accept, accept and sign up, decline, claim and unclaim, who did each), and its due-dates module (a task's due day and its marks, a heart, moving a task, the Today page and the Completed pages): plain HTML rendered on the backend by Hono's own JSX, every page calling the app's actions through the app runner (../app/app.ts) and nothing else, each change shown only in the reply that follows its commit. The pages need script: with script off a page shows only the layout's notice (Contact Layer Operation 90; Scott, 2026-12-06 8:21 AM Central), and every other line here speaks of a page where script runs.
 
 Owns:
   ./screen.tsx
@@ -64,6 +66,11 @@ Exposes:
   POST /lists, POST /lists/:listId/rename, POST /lists/:listId/delete: make list, rename list, delete list, then the lists piece or the list's card read again
   POST /lists/:listId/tasks, POST /tasks/:taskId/complete, /reopen, /delete, /restore, /edit: add task, complete, reopen task, delete task, restore task, edit task, then the list's card read again
   POST /tasks/:taskId/claim, /unclaim: claim and unclaim, then the list's card read again
+  POST /tasks/:taskId/important, /unimportant: mark important and unmark important, then the list's card read again
+  POST /tasks/:taskId/due, POST /tasks/:taskId/due/clear: set due date and clear due date, from the row's editor, then the list's card read again
+  POST /tasks/:taskId/move: move to list, from the row's editor, then the lists piece read again
+  GET /today: the Today page (read today)
+  GET /completed, GET /lists/:listId/completed: the Completed pages (read completed), every list's and one list's
   GET /lists/:listId/card?sharing=, GET /lists/piece?sharing=: a list's card with its Sharing open; `&invitecheck=` with `&email=`, the lists piece with invite's confirm step over it
   POST /lists/:listId/invite: invite, from its confirm step, then the lists piece read again with the list's Sharing open
   POST /invitations/:invitationId/cancel: cancel invitation, then the list's card read again with its Sharing open
@@ -91,10 +98,10 @@ Must:
   Give the card no + at its top right (comp rule 9): New task… at the card's foot is the one way to add, and the keyboard's way in.
   Draw before the list's name one progress circle, a little larger than 1.0's ring, its ring filled by the share of the tasks read list shows that are done (no arc where none is), holding inside it the count of the list's pending tasks read my lists answers (App check 19; 0 where none), with no badge after the name; a screen reader hears the circle's words and the count once, together, "<n> open" (comp rule 13).
   Make New list make a list at once, named the next free letter (List A, then List B; a blank name takes the next free letter, design.md), and give the new list's add field focus.
-  Put Rename, Sharing and Delete in each list's ⋯ menu. Rename shows the name in a field with Save and Cancel; a blank name takes the next free letter.
+  Put Rename, Sharing, Completed and Delete in each list's ⋯ menu (Completed the due-dates module's, a link to the list's Completed page). Rename shows the name in a field with Save and Cancel; a blank name takes the next free letter.
   Make each menu (a list's ⋯ and the you menu) the browser's own popover: the attribute `popover` on the menu and `popovertarget` on its button, which take it away on a tap outside it, on Escape and on a second tap of its button; a few lines of the page script place it under its button, take it away on a tap of a control in it, and put focus back on its button where focus went to no other control (Contact Layer Operation 98 to 102).
   Ask before delete list, in a dialog held as the server's state (eda06640's polarity), open, not modal, the lists behind it inert, Cancel taking focus: no action of the app brings a deleted list back, so it is the one confirm (design.md: a confirm only where undo cannot exist).
-  Show each task as one row, in this order and nothing else: a checkbox, the task's words with its note under them, the circle of the person on it or of its completer, the row's Claim or Unclaim where it has one, an X (comp rule 7).
+  Show each task as one row, in this order and nothing else: a checkbox, the task's words with its note and its due day under them, a heart, the circle of the person on it or of its completer, the row's Claim or Unclaim where it has one, an X (comp rule 7; the heart and the due day the due-dates module's, which the comp predates).
   Show a task's note, where it has one, under the task's words, in a smaller muted line; a done task's words struck through and its note not.
   Make the task's words a link that opens the task and its note for editing in its row, with Save and Cancel (edit task); a blank note leaves the task with none (App check 1).
   Add a task with the add field's words alone and a blank note; Enter adds, the field empties and keeps focus for the next.
@@ -129,6 +136,15 @@ Must:
   Say "Someone is already on that task." where claim answers already-assigned, on the list that met it.
   Open from the link of an invitation to an email no person holds (the invite minted the person) a page that stands alone, "Join a shared list", "Set a password to join, for " and the email, one password field and Join; accept and sign up lands the person signed in on the main page, says "At least 15 characters." beside the field for password-too-short, and answers a used, expired, cancelled or answered invitation "This invitation has expired or was already used. Ask for a new one."
   Open from the link of an invitation to a person who holds an account (/invite) the gateway, returning to the link, for a person signed out, and, signed in, a card "Join a shared list" with Accept and Decline: Accept lands on the main page with the list on it, Decline says "You declined. The list stays off your lists.", and an answered, cancelled, expired or unknown invitation says "This invitation has expired or was already answered."
+
+  # Shared Todo's due-dates module (library/apps/shared-todo/index.md at b302aa49; unit `build: the live app takes due dates and the completed view`), the design draft rounds/side/todo-dates/report.md.
+  Show under a task's words, where read list answers a due day, "Due " and the day as `Dec 12, 2026` in a `time` element, then "Overdue" where read list marks it overdue and "Due today" where it marks it due today (App check 29, 31, 32); nothing where it has none.
+  Give every row of every person on the list a heart, a button with aria-pressed, named "Important: " and the task's words, posting mark important where the reader's heart is off and unmark important where it is on (App check 30; App permission 2); the reader's own heart alone shows.
+  Hold in the author's row editor (a task's words open it), for a pending task, the browser's own date picker (`input type=date`) with Set date, which posts set due date, and Clear due date where the task has a due day; and Move to, a select of the reader's other lists that the reader is the author of, with Move, which posts move to list (App permission 1, 37). A member's row has no editor, so neither.
+  Say "That date will not work. Pick a day on the calendar." where set due date answers invalid-date; where move to list answers duplicate-active "The other list already has that task.", denied "Only the author of both lists can move a task between them.", not-known "That list or task is gone. The lists show what is there now."; each on the list that met it, the editor left open.
+  Show at the main page's header Today and Completed, each a link to its page.
+  Show the Today page (read today): every task it answers in its order, each with its words, its due day and Overdue or Due today, a heart where the reader's is on, and its list's name, a link to the list; "Nothing is due today or overdue." where it answers none. Read-only: it calls no action that writes.
+  Show the Completed pages (read completed): for one list, or for each of the reader's lists, each task it answers, its words struck through, "Done by " its completer's shown name and the day it was done; "Nothing checked off in the last 30 days." where it answers none. Read-only; a list the reader may not read answers the not-here page.
 
 Must not:
   Use React.

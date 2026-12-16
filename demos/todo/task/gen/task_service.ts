@@ -449,6 +449,92 @@ export function edit (rt: any, reads: any, taskId: string, newDescription: strin
 }
 
 /**
+ * Move (move): Operation 86 (guard, not-known); Operation 87 (guard, not-known: the lookup by key); Operation 87 (guard, not-known: where the lookup finds the task); Operation 88 (guard, invalid-list-id); Operation 89 (guard, invalid-list-id); Operation 90 (guard, duplicate-active); Operation 48 (effect, append); Operation 75 (effect, carry: the journal record holds the action's name and the task as the call leaves it); Operation 91 (effect, give); Operation 92 (frame: the call sets no field of the task but list id); answer: ok (Move's signature block)
+ */
+export function move (rt: any, reads: any, taskId: string, listId: string) : any {
+  return $mod_core_lib_logic.ifElse (
+    rt.isMalformed (taskId),
+    () => ({
+      tag : "left",
+      value : ({
+        tag : "notKnown"} as any)} as any),
+    () => (() => {
+      const lookupTask = $mod_core_lib_lists.find ((r: any) => $mod_core_lib_equality.equal (r.taskId, taskId), reads.tasks);
+      return $mod_core_lib_optionals.match (
+        lookupTask,
+        () => ({
+          tag : "left",
+          value : ({
+            tag : "notKnown"} as any)} as any),
+        (task: any) => $mod_core_lib_logic.ifElse (
+          $mod_core_lib_optionals.isGiven (task.removedAt),
+          () => ({
+            tag : "left",
+            value : ({
+              tag : "notKnown"} as any)} as any),
+          () => $mod_core_lib_logic.ifElse (
+            rt.isBlank (listId),
+            () => ({
+              tag : "left",
+              value : ({
+                tag : "invalidListId"} as any)} as any),
+            () => $mod_core_lib_logic.ifElse (
+              rt.isMalformed (listId),
+              () => ({
+                tag : "left",
+                value : ({
+                  tag : "invalidListId"} as any)} as any),
+              () => (() => {
+                const matchedTask = $mod_core_lib_lists.find (
+                  (t: any) => $mod_core_lib_equality.equal (rt.normalize (task.description), rt.normalize (t.description)),
+                  $mod_core_lib_lists.filter (
+                    (o: any) => $mod_core_lib_logic.not ($mod_core_lib_equality.equal (o.taskId, task.taskId)),
+                    $mod_core_lib_lists.filter (
+                      (r: any) => $mod_core_lib_logic.and (
+                        $mod_core_lib_logic.and (
+                          $mod_core_lib_equality.equal (r.listId, listId),
+                          $mod_core_lib_equality.equal (r.state, ({
+                            tag : "pending"} as any))),
+                        $mod_core_lib_logic.not ($mod_core_lib_optionals.isGiven (r.removedAt))),
+                      reads.tasks)));
+                return $mod_core_lib_logic.ifElse (
+                  $mod_core_lib_logic.and (
+                    $mod_core_lib_equality.equal (task.state, ({
+                      tag : "pending"} as any)),
+                    $mod_core_lib_optionals.isGiven (matchedTask)),
+                  () => ({
+                    tag : "left",
+                    value : ({
+                      tag : "duplicateActive"} as any)} as any),
+                  () => (() => {
+                    const changedTask = {
+                      description : task.description,
+                      note : task.note,
+                      addedAt : task.addedAt,
+                      lastEditedAt : task.lastEditedAt,
+                      completedAt : task.completedAt,
+                      completedBy : task.completedBy,
+                      removedAt : task.removedAt,
+                      taskId : task.taskId,
+                      listId : listId,
+                      state : task.state};
+                    return ({
+                      tag : "right",
+                      value : {
+                        answer : "ok",
+                        writes : [({
+                          tag : "record",
+                          value : changedTask} as any), ({
+                          tag : "append",
+                          value : {
+                            action : "Move",
+                            task : changedTask}} as any)]}} as any);
+                  }) ());
+              }) ()))));
+    }) ());
+}
+
+/**
  * Read (read): Operation 44 (binding: an omitted window is blank, Earned vocabulary 22, and takes the default window); Operation 29 (answer: each record whole); Operation 30 (frame: the query writes nothing); answer: each task whole; its removal instant always none, since Operation 28, Operation 45 admit only a task carrying none; Operation 46 (frame: no record it names is admitted; disjoint from Operation 28, Operation 45 by form); Operation 68 (frame: no record it names is admitted; disjoint from Operation 28, Operation 45 by form); Operation 47 (answer: no tasks, by form: every admitted record carries the list id); Operation 28 (answer: admits the records it names); Operation 45 (answer: admits the records it names); Operation 85 (the order: addition instant, then task id, rising); Operation 49 (answer: no tasks where it holds); answer: tasks (Read's signature block)
  */
 export function read (rt: any, reads: any, listId: string, window_: string) : any {

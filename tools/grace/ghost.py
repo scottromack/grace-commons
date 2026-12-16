@@ -182,6 +182,13 @@ def enforce_atom(a: Atom, label: str, text: str) -> tuple[str, str] | None:
             return "signature", f"{a.rel(a.store_path)} (every action's read plan takes inputs that are fields of the atom's own table or the list read's window and continuation, {sorted(ins)}: no input is named for a field of the destroyed record)"
     if (re.search(r"MUST NOT share an? ", t) or re.search(r"MUST NOT name two|MUST NOT allocate", t) or "EXACTLY ONE" in t):
         other_keys = [c for c in [camel(re.sub(r" ", "_", w)) for w in re.findall(r"share an? ([a-z ]+?)$", t)] if c]
+        # `Two favorites MUST NOT share a pair` (Favorite Invariant 1.1): a Term of the page naming the record's key
+        # fields (Term pair: `the person reference and the item reference a favorite carries`) is that key
+        for w in re.findall(r"share an? ([a-z ]+?)$", t):
+            d = a.lx.terms.get(w) or ""
+            named = [camel(a.lx.fields[f]) for f in a.lx.fields if re.search(rf"\bthe {re.escape(f)}\b", d)]
+            if named and fields == []:
+                fields = named
         for k, tname in keys.items():
             if (fields and set(fields) <= set(k)) or (len(fields) == 1 and fields[0] in k) or any(o in k for o in other_keys):
                 return "store key", f"{a.rel(a.store_path)} table `{tname}` key {list(k)} (a second record under a key fails the commit's check)"
@@ -281,7 +288,6 @@ def enforce_atom(a: Atom, label: str, text: str) -> tuple[str, str] | None:
 # (the Status section's modules: sign in with a provider, your account, due dates and the completed view, AI members)
 MODULE_WORDS = [
     (r"\bprovider\b", "social sign-in"),
-    (r"Calendar Time|app place|completed reach|Due Date|Favorite|overdue|due today", "due dates and the completed view"),
     (r"\bagent\b|agents|agent key|key token|connector|bearer", "AI members"),
     (r"Deletion Record|account deleted|delete account", "your account"),
 ]
@@ -355,6 +361,30 @@ def main(argv: list[str]) -> int:
     rows, bad, waits = [], [], []
     app_pin = next(p for p in pins if p[1].startswith("library/apps/"))
     built = [p for p in pins if p[1].startswith("library/atoms/") and (render / p[0] / "gen").is_dir()]
+    # an atom AI-built where its form has no lowering yet (Calendar Time: `<atom>/<atom>.service.ts` under its .sdd, no
+    # gen/): each invariant at the line of the piece that names its label, or, where it binds an action the piece does
+    # not hold (its contract's Must not), waiting for the atom's lowering
+    for name, path, commit, _sha in [p for p in pins if p[1].startswith("library/atoms/") and not (render / p[0] / "gen").is_dir()
+                                     and (render / p[0] / f"{p[0]}.service.ts").is_file()]:
+        src = (render / name / f"{name}.service.ts").read_text(encoding="utf-8")
+        held = set(re.findall(r"^export function (\w+) ", src, re.M))
+        for m in RULE.finditer(at_pin(path, commit)):
+            if not m.group(1).startswith("Invariant"):
+                continue
+            hit = re.search(rf"\b{re.escape(m.group(1))}\b", src)
+            acts = [a for a in re.findall(r"\[([A-Z][A-Za-z ]+)\]", m.group(2))]
+            if hit:
+                row = (f"{name} {m.group(1)}", m.group(2), "guard",
+                       f"demos/todo/{name}/{name}.service.ts:{src[:hit.start()].count(chr(10)) + 1} (AI-built, {name}.sdd), "
+                       f"each call one transaction through store/runner.ts")
+            elif acts and not any(a[0].lower() + a[1:].replace(" ", "") in held for a in acts):
+                waits.append((f"{name} {m.group(1)}", m.group(2), "waits",
+                              f"the atom's lowering: {', '.join(acts)}, which no action of the app calls ({name}.sdd, Must not)"))
+                continue
+            else:
+                row = (f"{name} {m.group(1)}", m.group(2), "", "")
+                bad.append(row)
+            rows.append(row)
     for name, path, commit, _sha in built:
         a = Atom(render, name, path, commit)
         tests = (render / name / "gen" / f"{name}.test.ts").read_text()

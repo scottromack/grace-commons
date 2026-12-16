@@ -35,6 +35,12 @@ import * as invService from "../invitation/gen/invitation_service.js";
 import * as delService from "../deletion-record/gen/deletion_record_service.js";
 import * as delStore from "../deletion-record/gen/deletion_record_store.js";
 import * as invStore from "../invitation/gen/invitation_store.js";
+import * as dueService from "../due-date/gen/due_date_service.js";
+import * as dueStore from "../due-date/gen/due_date_store.js";
+import * as favService from "../favorite/gen/favorite_service.js";
+import * as favStore from "../favorite/gen/favorite_store.js";
+import * as calService from "../calendar-time/calendar-time.service.js";
+import * as calStore from "../calendar-time/calendar-time.store.js";
 import { declarations, derive, drawLinkToken, linkMaterial, registerPasswordSeam, registerSeam, verifyPasswordSeam, verifySeam, type Mail } from "./host.js";
 
 const atom = (service: any, st: any, journal: string): Atom =>
@@ -62,6 +68,12 @@ export const ATOMS: Record<string, Atom> = {
   Assignment: atom(asgService, asgStore, "assignments_journal"),
   Invitation: atom(invService, invStore, "invitations_journal"),
   "Deletion Record": atom(delService, delStore, "deletion_records_journal"),
+  // the due-dates module: Due Date and Favorite lowered by form, Calendar Time AI-built (calendar-time.sdd); none of
+  // the three journals (Due Date and Favorite need no journal, Shared Todo's journal paragraph), so each stand-in
+  // journal stays empty
+  "Due Date": atom(dueService, dueStore, "due_dates_journal"),
+  Favorite: atom(favService, favStore, "favorites_journal"),
+  "Calendar Time": atom(calService, calStore, "places_journal"),
 };
 /** Every table the app's atoms keep, for a store to declare. */
 export const TABLES = Object.values(ATOMS).flatMap((a) => [a.table, ...Object.values(a.tables ?? {})]);
@@ -230,6 +242,16 @@ const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
   },
   // set user name: Set User Name of the caller and the user name (App answer 3)
   "set user name": (c) => [c.caller, c.input["user name"]],
+  // set due date: Due Date's Set of the task id and the due day (Term due day), the task id its item reference (Bond
+  // instance 9: Task's key offer of task id serves Due Date's key need); the list touch
+  "set due date": (c, i) => [[c.input["task id"], c.input["due day"]], touch(c)][i],
+  // clear due date: Due Date's Clear of the task id; the list touch
+  "clear due date": (c, i) => [[c.input["task id"]], touch(c)][i],
+  // mark important and unmark important: Favorite's Mark and Unmark, the caller as person reference and the task id as
+  // item reference (Bond instance 10: Task's key offer of task id serves Favorite's key need of item; Bonds Key 19: the
+  // person the heart is for is the caller); the list touch
+  "mark important": (c, i) => [[c.caller, c.input["task id"]], touch(c)][i],
+  "unmark important": (c, i) => [[c.caller, c.input["task id"]], touch(c)][i],
   // change password: Verify of the caller, `password` and the current password; Issue; Rotate of the credential id Verify
   // answers with the new password and Credential's no expiry as the expiry instant (Operation 86); (ending the caller's
   // sessions, AFTER); Verify of the caller, `password` and the new password; Issue, the caller's new session
@@ -320,6 +342,8 @@ const BEFORE: Record<string, (c: Ctx, refuse: AppRefuse) => void> = {
   "finish reset": (c, refuse) => { if (tooShort(c.input["new password"])) refuse("passwordTooShort"); },
   // App answer 26: password-too-short ahead of every call the row names
   "change password": (c, refuse) => { if (tooShort(c.input["new password"])) refuse("passwordTooShort"); },
+  // App answer 27: a move to the list the task is on answers invalid-request ahead of every call the row names
+  "move to list": (c, refuse) => { if (c.input["new list id"] === c.input["list id"]) refuse("invalidRequest"); },
   // a provider the deployment declares (App permission 35): google or github; another answers invalid-request
   "sign in with a provider": (c, refuse) => { if (!PROVIDERS.includes(String(c.input["provider"]))) refuse("invalidRequest"); },
 };
@@ -405,10 +429,11 @@ const ON_END: Record<string, (id: string, answer: any) => [string, string, unkno
   "List Delete List": (id) => [["Task", "Delete List Tasks", [id]], ["task Ordering", "Remove List Sequence", [id]],
                                ["list Ordering", "Remove Item Everywhere", [id]], ["Invitation", "Revoke List Invitations", [id]]],
   // Task's Delete List Tasks ends each task id it answers, the two-level case: task Ordering's Remove Item Everywhere
-  // (Bond instance 5) and Assignment's Recall For Task, the on end actions of Task's offer that name one; Due Date's
-  // Clear joins them with the due-date module, which builds Due Date
+  // (Bond instance 5), Assignment's Recall For Task and Due Date's Clear (Bond instance 9; Due Date's need: `on end
+  // Clear`), the on end actions of the three of Task's offer's four needs that name one; Favorite's need names none, so
+  // a heart on a task taken out stays and no read answers it (the Bonds section's `Not ended by deleting a list`)
   "Task Delete List Tasks": (_id, ids) => (Array.isArray(ids) ? ids : []).flatMap((t: string) =>
-    [["task Ordering", "Remove Item Everywhere", [t]], ["Assignment", "Recall For Task", [t]]] as [string, string, unknown[]][]),
+    [["task Ordering", "Remove Item Everywhere", [t]], ["Assignment", "Recall For Task", [t]], ["Due Date", "Clear", [t]]] as [string, string, unknown[]][]),
   // Credential's Revoke ends a credential id (its offer: `ends Revoke`); Session's Revoke Sessions For Credential
   // follows in the same transaction (Bonds Key 3; App permission 10 names it for a Revoke outside an action's flow).
   // Rotate ends none: a reset ends the person's sessions by the app's own calls (Term ending a person's sessions)
@@ -428,7 +453,33 @@ const ON_END: Record<string, (id: string, answer: any) => [string, string, unkno
 // destroyed, Deletion Record's Record Destruction of `profile`, the actor id, `erasure-request`, the caller as authority
 // reference and as actor reference (Profile Composition note 2).
 // Form that replaces it: a row's iteration over a call's answer, `each`, in lower_app.py.
-const CUSTOM: Record<string, (call: AppCall, c: Ctx, read: ReturnType<typeof callOf>, refuse: AppRefuse) => Promise<void>> = {
+const CUSTOM: Record<string, (call: AppCall, c: Ctx, read: ReturnType<typeof callOf>, refuse: AppRefuse) => Promise<unknown>> = {
+  // AI-built: move to list's row (App answer 27, App check 1, 5, 27, 28, 42, App answer 3; App permission 37's gate is
+  // asked with the action's own, GATES below): App check 27 and 28, List's Read List of the new list id, `not-known`
+  // where it answers none; Task's Move of the task id to the new list id, its refusals passed through (duplicate-active,
+  // Task Operation 90); task Ordering's Remove Item of the list id and the task id; task Ordering's Place Item of the new
+  // list id and the task id, at the bottom (Ordering 2); Assignment's Active For of the task id and, where it answers an
+  // assignment, Permissions' Permitted of its assignee on the scope `member` of the new list, and, where Permitted does
+  // not answer permitted, Assignment's Recall For Task of the task id (App check 42); the due day and the hearts stay
+  // with the task id; list Ordering's Place Item of the list id and of the new list id, the caller as the sequence key
+  // (App check 52); the action answers Task's Move's answer, ok (App answer 3).
+  // Form that replaces it: the row's branch on a call's answer and a call made once for each of two inputs, read by
+  // lower_app.py, with the resolver reading App check 27, 28 and 42 (it stops on each: "no input of List's Read List
+  // reads it", "'call': no form for an action's rule with this verb and object yet").
+  "move to list": async (call, ctx, r, refuse) => {
+    const from = ctx.input["list id"], to = ctx.input["new list id"], task = ctx.input["task id"];
+    if ((await r("List", "Read List", [to]))?.tag !== "found") refuse("notKnown");   // App check 27, 28
+    const moved = await runCall(call, "Task", "Move", [task, to]);
+    await runCall(call, "task Ordering", "Remove Item", [from, task]);
+    await runCall(call, "task Ordering", "Place Item", [to, task]);
+    const a: any = await r("Assignment", "Active For", [task]);
+    if (a?.tag === "assignment"
+        && await r("Permissions", "Permitted", [a.value.assigneeRef, `${to}:member`]) !== "permitted")
+      await runCall(call, "Assignment", "Recall For Task", [task]);                   // App check 42
+    await runCall(call, "list Ordering", "Place Item", [ctx.caller, from]);
+    await runCall(call, "list Ordering", "Place Item", [ctx.caller, to]);
+    return moved;
+  },
   "delete account": async (call, ctx, read) => {
     const me = ctx.caller, r = callOf(call), why = "account deleted";
     const grants: any[] = await r("Permissions", "Read", []);
@@ -503,11 +554,15 @@ export async function act(store: Store, deps: Deps, action: string, session: str
       const p = await c("Permissions", "Permitted", [ctx.caller, `${input[flow.gate.on]}:${flow.gate.standing}`]);
       if (p !== "permitted") refuse("denied");
     }
+    for (const g of GATES[action] ?? []) {   // a second gate of the action (App permission 37), the same refusal
+      const p = await c("Permissions", "Permitted", [ctx.caller, `${input[g.on]}:${g.standing}`]);
+      if (p !== "permitted") refuse("denied");
+    }
     // App answer 9 and App answer 10 (AI-built: the form is the atom's own Input 1 guard): an input of the flow's Inputs that is no
     // string answers invalid-request ahead of the checks, as the Actions section orders it; an optional one may be omitted
     for (const { name: n, optional } of flow.inputs as readonly { name: string; optional: boolean }[])
       if (!(optional && input[n] === undefined) && typeof input[n] !== "string" && !(n === "place" && Number.isInteger(input[n])))
-        refuse("invalidRequest");
+        refuse(MALFORMED_AS[action]?.[n] ?? "invalidRequest");
     // the action's own refusals decided on the call's inputs alone (App answer 8, 22, 23, 31), which the refusal order
     // puts after a malformed input's and ahead of the checks (Term refusal order)
     BEFORE[action]?.(ctx, refuse);
@@ -533,14 +588,15 @@ export async function act(store: Store, deps: Deps, action: string, session: str
         if (read[w["read of"]]?.state?.tag === w.state) refuse(k.refusal.replace(/-(.)/g, (_: string, x: string) => x.toUpperCase()));
       }
     }
+    if (READS[action]) return READS[action](c, ctx);
     if (flow.read?.field) return readField(c, ctx, flow.read);
     if (flow.read) {
       const rows = await readJoin(c, ctx, flow.read, read, action);
       return BESIDE[action] ? { tasks: rows, ...await BESIDE[action](c, ctx) } : rows;
     }
     if (CUSTOM[action]) {   // a row whose calls repeat over what earlier calls answer, run by its own function (CORNERS.md)
-      await CUSTOM[action](call, ctx, c, refuse);
-      return flow.success ? { tag: flow.success } : undefined;
+      const answered = await CUSTOM[action](call, ctx, c, refuse);
+      return flow.success ? { tag: flow.success } : answered;
     }
     for (const [i, k] of flow.calls.entries()) {
       // a branch on an earlier call's answer (the flow's `when`, lowered from the row's `where it answers <answer>,`):
@@ -658,7 +714,7 @@ async function readJoin(c: ReturnType<typeof callOf>, ctx: Ctx, spec: any, read:
           .filter((t: any) => !it.state || t[camel(it["state field"])]?.tag === it.state).length;
       }
     }
-    await CARRY[action]?.(c, row, grants);
+    await CARRY[action]?.(c, row, grants, ctx);
     out.push(row);
   }
   return out;
@@ -722,8 +778,8 @@ export async function callerOf(store: Store, deps: Deps, session: string | null)
 // AI-built: what a read carries with each record where the resolver reads no form yet (App check 24, 25 and 26: read
 // list's active assignment and history with each assignee's shown name, and a done task's completer's shown name).
 // Form that replaces it: a carry of a call's answer of the record's key, and of a Term under a condition.
-const CARRY: Record<string, (c: ReturnType<typeof callOf>, row: any, grants: () => Promise<any[]>) => Promise<void>> = {
-  "read list": async (c, row, grants) => {
+const CARRY: Record<string, (c: ReturnType<typeof callOf>, row: any, grants: () => Promise<any[]>, ctx: Ctx) => Promise<void>> = {
+  "read list": async (c, row, grants, ctx) => {
     const active = await c("Assignment", "Active For", [row.taskId]);
     const history: any[] = await c("Assignment", "History For", [row.taskId]);
     const named = async (a: any) => ({ ...a, assigneeShownName: await shownName(c, a.assigneeRef, grants) });
@@ -733,5 +789,112 @@ const CARRY: Record<string, (c: ReturnType<typeof callOf>, row: any, grants: () 
     // App check 26: where the completer is not blank, its shown name (a pending task's completer is blank)
     const completer = given(row.completedBy);
     if (completer !== undefined) row.completedByShownName = await shownName(c, completer, grants);
+    // App check 29 to 32, 49, 50: the due day Due Date's Read of the task id answers, or none; the caller's heart, the
+    // status Favorite's Look Up of the caller and the task id answers; and, for a pending task with a due day, the mark
+    // overdue or the mark due today, read from Calendar Time's Day of the app place and the due day (Term overdue, Term
+    // due today; a done task is never overdue)
+    Object.assign(row, await dueOf(c, ctx, row));
+    row.heart = await c("Favorite", "Look Up", [ctx.caller, row.taskId]);
   },
 };
+
+/** A task's due day, and where it is pending, the marks overdue and due today (Term due day span, Term overdue, Term
+ *  due today): Due Date's Read of the task id, then Calendar Time's Day of the app place's place id and the due day;
+ *  now against the day span's day start and day end (Term now: no clock allowance spent). */
+async function dueOf(c: ReturnType<typeof callOf>, ctx: Ctx, task: any): Promise<{ dueDay: string | null; overdue?: boolean; dueToday?: boolean }> {
+  const due: any = await c("Due Date", "Read", [task.taskId]);
+  if (due?.tag !== "found") return { dueDay: null };
+  const out: any = { dueDay: due.value.dueDay };
+  if (task.state?.tag !== "pending") return out;
+  const span: any = await c("Calendar Time", "Day", [declarations.appPlace.placeId, due.value.dueDay]);
+  const now = rt.instantKey(ctx.now);
+  out.overdue = !(now < rt.instantKey(span.dayEnd));
+  out.dueToday = !(now < rt.instantKey(span.dayStart)) && now < rt.instantKey(span.dayEnd);
+  return out;
+}
+
+/** Term completed reach as the window Task's Read takes, a duration (Term window): whole days, or hours and minutes. */
+const reachWindow = (seconds: number) => seconds % 86400 === 0 ? `P${seconds / 86400}D`
+  : `PT${Math.floor(seconds / 3600)}H${Math.floor((seconds % 3600) / 60)}M`;
+
+/** The list ids of the caller's lists (Term caller's lists): an active grant of the caller on the scope `member` of
+ *  the list names it, and List's Read List answers found; with each list's name. */
+async function callersLists(c: ReturnType<typeof callOf>, ctx: Ctx): Promise<{ listId: string; name: string }[]> {
+  const grants: any[] = await c("Permissions", "Read", []);
+  const ids = [...new Set(grants.filter((g) => g.subjectRef === ctx.caller && g.status?.tag === "active"
+    && String(g.actionScope).endsWith(":member")).map((g) => listOfScope(g.actionScope)))];
+  const out = [];
+  for (const id of ids) {
+    const l: any = await c("List", "Read List", [id]);
+    if (l?.tag === "found") out.push({ listId: id, name: l.value.name });
+  }
+  return out;
+}
+
+// AI-built: the two reads of the due-dates module, where the resolver reads no form yet (read today: App check 33 to
+// 37 and 51, it stops on `'answer': no form`, `'mark': no form` and the order; read completed: App check 38 to 40, it
+// stops the same way, and reads App check 41's carry alone). Form that replaces it: a join's lowering over a read of
+// several lists, an order of two keys and a mark under a Term's condition.
+const READS: Record<string, (c: ReturnType<typeof callOf>, ctx: Ctx) => Promise<unknown>> = {
+  // read today: every pending task due by today (Term due by today: overdue or due today in the app place) that Task's
+  // Read of one of the caller's lists with a window of one week answers, and no other; each with its list id and its
+  // list's name, its due day, the caller's heart and, for an overdue task, the mark overdue; the earliest due day
+  // first, then by task id ascending (App check 33 to 37, 51)
+  "read today": async (c, ctx) => {
+    const out: any[] = [];
+    for (const l of await callersLists(c, ctx)) {
+      const tasks: any[] = await c("Task", "Read", [l.listId, ONE_WEEK]);
+      for (const t of Array.isArray(tasks) ? tasks : []) {
+        if (t.state?.tag !== "pending") continue;
+        const d = await dueOf(c, ctx, t);
+        if (d.dueDay === null || !(d.overdue || d.dueToday)) continue;
+        out.push({ ...t, listId: l.listId, listName: l.name, dueDay: d.dueDay, overdue: !!d.overdue,
+                   heart: await c("Favorite", "Look Up", [ctx.caller, t.taskId]) });
+      }
+    }
+    return out.sort((x, y) => (x.dueDay < y.dueDay ? -1 : x.dueDay > y.dueDay ? 1 : x.taskId < y.taskId ? -1 : x.taskId > y.taskId ? 1 : 0));
+  },
+  // read completed: every done task Task's Read of the list id with a window of the completed reach answers, and no
+  // pending task; each with its completion instant and its completer's shown name; the latest completed first, then by
+  // task id ascending (App check 38 to 41); App check 3's not-known is asked before, as for every read of a list
+  "read completed": async (c, ctx) => {
+    let grantSet: any[] | undefined;
+    const grants = async () => (grantSet ??= await c("Permissions", "Read", []));
+    const tasks: any[] = await c("Task", "Read", [ctx.input["list id"], reachWindow(declarations.completedReach)]);
+    const done = (Array.isArray(tasks) ? tasks : []).filter((t) => t.state?.tag === "done");
+    const at = (t: any) => rt.instantKey(given(t.completedAt));
+    done.sort((x, y) => (at(x) > at(y) ? -1 : at(x) < at(y) ? 1 : x.taskId < y.taskId ? -1 : x.taskId > y.taskId ? 1 : 0));
+    const out = [];
+    for (const t of done)
+      out.push({ ...t, completedByShownName: await shownName(c, given(t.completedBy), grants) });
+    return out;
+  },
+};
+
+/** An action's second gate (App permission 37: move to list on the scope `author` of the new list), asked as the
+ *  first is, `denied` where Permitted does not answer permitted (App answer 33; Term refusal order: either gate). */
+const GATES: Record<string, { on: string; standing: string }[]> = {
+  "move to list": [{ on: "new list id", standing: "author" }],
+};
+/** The refusal App answer 9 gives a malformed input that is an input of an atom call one of whose rules answers a
+ *  refusal for it: the due day, Due Date's Set's (Due Date Operation 4, invalid-date). Every other input that is no
+ *  string answers invalid-request, as before. */
+const MALFORMED_AS: Record<string, Record<string, string>> = {
+  "set due date": { "due day": "invalidDate" },
+};
+
+/** The deployment opens the app place before the app's first action (App permission 38, 39): Calendar Time's Read of
+ *  the declared place id, and, where it answers not-known, Calendar Time's Open of the declared time zone and week
+ *  start, the declared place id the one the seam supplies, which no place has carried (Calendar Time Capability
+ *  requirement 1); one action of the deployment, in one transaction. It answers the app place's place id. */
+export async function openAppPlace(store: Store, deps: Deps): Promise<string> {
+  const { placeId, timeZone, weekStart } = declarations.appPlace;
+  const out = await runApp(store, { ...deps, id: () => placeId }, async (call: AppCall) => {
+    const c = callOf(call);
+    const got = await c("Calendar Time", "Read", [placeId], { refusal: "answer" });
+    return got?.refused ? { tag: "opened", value: await c("Calendar Time", "Open", [timeZone, weekStart]) }
+      : { tag: "found", value: got.placeId };
+  }, []);
+  if (out.tag !== "right") throw new Error(`the app place did not open: ${JSON.stringify(out)}`);
+  return placeId;
+}

@@ -122,6 +122,8 @@ PIECES = [
      "a lowering of Term continuation key's malformed clause to a record type (instant, destroyed id) and a predicate on it"),
     ("listingKeyAfter", "Deletion Record: Term listing key; Term matching deletion record; Operation 15, 16",
      "a lowering of Term listing key's order (instant, then id by code point) to a comparison"),
+    ("readDate", "Due Date: Term calendar date (the year, the month and the day a due day names, as written); Operation 3",
+     "a lowering of ISO 8601's extended calendar date form (YYYY-MM-DD) to a parse in Hydra's string primitives"),
 ]
 
 

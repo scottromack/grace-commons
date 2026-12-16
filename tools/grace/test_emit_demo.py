@@ -20,7 +20,11 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 PAGE = ROOT / "library" / "atoms" / "task.idd"
 N = 6
-BUILT = Path("/Users/sromack/Develop/grace-scratch/hydra-ts/build-out/gen/src/main/typescript/grace")
+# the built dir: GRACE_TASK_BUILT where it names one (lower_build.py's output, with gen_tests.py's tests beside it), or
+# the demo's own gen/, which is that output as emit_demo.py copied it, unedited (the scratch build-out of 2026-11-30 is
+# gone from the machine)
+import os  # noqa: E402
+BUILT = Path(os.environ.get("GRACE_TASK_BUILT") or ROOT / "demos/todo/task/gen")
 
 
 def main() -> int:
@@ -52,8 +56,8 @@ def main() -> int:
             print(f"test_emit_demo: 0 of {N}")
             return 1
         m = re.search(r"(\d+) rules kinded, built from library/atoms/task.idd at (\w+)", p.stdout)
-        if not m or int(m[1]) != 158:  # Operation 84 and 85 since be9b1936
-            fails.append(f"not Task's 158 rules kinded: {p.stdout.splitlines()[:1]}")
+        if not m or int(m[1]) != 165:  # Operation 84 and 85 since be9b1936; Move's Operation 86 to 92 since a2dec5d5
+            fails.append(f"not Task's 165 rules kinded: {p.stdout.splitlines()[:1]}")
         pin = subprocess.run(["git", "-C", str(ROOT), "log", "-1", "--format=%h", "--", "library/atoms/task.idd"],
                              capture_output=True, text=True).stdout.strip()
         labels = set(re.findall(r"^\s*([A-Z][a-z-]+(?: [a-z]+)*? \d+[a-z]?(?:\.\d+)?): ", PAGE.read_text(), re.M))

@@ -41,7 +41,41 @@ MALFORMED = "x\udc00"   # the test runtime's isMalformed answers yes for a lone 
 BLANK = "  "            # GRACE-lang Term blank: White_Space only
 T0, T1, NOW = "2026-11-20T09:00:00Z", "2026-11-25T09:00:00Z", "2026-11-30T12:00:00Z"
 LATER = "2026-12-31T09:00:00Z"   # an instant after now (Credential's supplied expiry instant, well-formed and live)
-RESERVED = {"delete", "new", "class", "function", "default", "in", "var"}
+RESERVED = {"delete", "new", "class", "function", "default", "in", "var", "set"}
+# a calendar date as a call carries it (Due Date's due day, Term calendar date): one of the date range, one the calendar
+# holds no day for (Term calendar date: `2028-02-29 but not 2026-02-29`), and one below the range's first date
+DATE_OK, DATE_NOT, DATE_BELOW = "2026-12-09", "2026-02-29", "0000-12-31"
+
+
+def date_range_of(lx) -> tuple[str, str] | None:
+    """Term date range: `the calendar dates from 0001-01-01 through 9999-12-31` (Due Date, Calendar Time): its ends."""
+    m = re.match(r"the calendar dates from (\d{4}-\d\d-\d\d) through (\d{4}-\d\d-\d\d)", (lx.terms.get("date range") or "")
+                 if lx else "")
+    return (m.group(1), m.group(2)) if m else None
+
+
+def date_input(lx, i: str | None) -> bool:
+    """An input or field the page's Term says is a calendar date (Due Date's `Term due day: the calendar date ...`)."""
+    return bool(i and lx and date_range_of(lx) and (lx.terms.get(i) or "").startswith("the calendar date"))
+
+
+def in_date_range(lx, v) -> bool:
+    """Whether a value names a calendar date of the date range, as written `YYYY-MM-DD` (rt.readDate) and by Term
+    calendar date's month lengths (the generated inDateRange)."""
+    m = re.match(r"^(\d{4})-(\d\d)-(\d\d)$", v) if isinstance(v, str) else None
+    if not m:
+        return False
+    y, mo, d = (int(x) for x in m.groups())
+    leap = y % 4 == 0 and (y % 100 != 0 or y % 400 == 0)
+    days = 29 if mo == 2 and leap else 28 if mo == 2 else 30 if mo in (4, 6, 9, 11) else 31
+    lo, hi = date_range_of(lx)
+    return 1 <= mo <= 12 and 1 <= d <= days and lo <= v <= hi
+
+# the same membership in the harness's TypeScript, for a Check over records (Due Date Check 4.1)
+DATE_IN_TS = ("((s: any) => { const m = typeof s === \"string\" ? /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(s) : null; if (!m) "
+              "return false; const y = +m[1], mo = +m[2], d = +m[3]; const leap = y % 4 === 0 && (y % 100 !== 0 || "
+              "y % 400 === 0); const n = mo === 2 ? (leap ? 29 : 28) : [4, 6, 9, 11].includes(mo) ? 30 : 31; "
+              "return mo >= 1 && mo <= 12 && d >= 1 && d <= n && s >= LO && s <= HI; })")
 
 
 class Stop(Exception):
@@ -261,6 +295,8 @@ class World:
                 self.inputs[i] = self.tasks[0][key_in[i]]  # the input that fills the key: the first record's
             elif i in self.example_fields:
                 self.inputs[i] = EXAMPLES[self.example_fields[i]][0](f"{self.p}4")  # a member no record holds
+            elif date_input(lx, i):
+                self.inputs[i] = DATE_OK   # a calendar date of the date range (Due Date's due day)
             elif instant_term(lx, i):
                 # an instant the call carries (Deletion Record's window start and end, Term window: from the start to
                 # the end): the start at T0, the end after now, so the window holds every record of the world
@@ -378,7 +414,7 @@ class World:
             if r.get(p) is None:
                 ft = T.field_type(self.lx, p)
                 r[p] = [97] if ft == {"literal": "binary"} else 1 if ft == {"literal": {"integer": "int32"}} else \
-                    T0 if "instant" in p else f"a {p} {key}" if p in getattr(self, "more_alloc", []) else f"a {p}"
+                    DATE_OK if date_input(self.lx, p) else T0 if "instant" in p else f"a {p} {key}" if p in getattr(self, "more_alloc", []) else f"a {p}"
         # a field Term matches compares a record by (Permissions' pair): each record its own value, so no match
         # finds two records of the world (Permissions Invariant 11.1: no two active grants share a pair)
         # the fields Term pair joins (Credential's `principal reference and credential type together`): each record
@@ -708,6 +744,9 @@ def form(a: dict) -> str:
             return "state-not"   # `the notification's status DOES NOT EQUAL pending` (Notification Operation 9)
         if a["cmp"] == "NotEquals" and side_input(l) and r["shape"] == "field":
             return "differs"
+        if a["cmp"] == "NotIn" and side_input(l) and r["shape"] == "constant" and r["detail"].get("bound") == "date range" \
+                and date_input(_LX, side_input(l)):
+            return "not-a-date"      # `the due day IS NOT IN the date range` (Due Date Operation 3)
         if a["cmp"] == "NotIn" and side_input(l) and r["shape"] == "constant" and range_default(r["detail"].get("bound")):
             return "out-of-bounds"   # `the lifespan IS NOT IN the lifespan bounds` (Invitation Operation 3)
         if a["cmp"] == "NotIn" and side_input(l) and r["shape"] == "derived" and r["detail"].get("range"):
@@ -819,6 +858,15 @@ def reads_window(w: World, t: dict, term: str) -> bool:
     return t[w.state] == st and t[f] is not None and (NOW < t[f]) == precedes
 
 
+def matched_group(w: World, a: dict, me: dict):
+    """The list whose active set a `matches` compares the addressed record's field against: the one the lookup names by
+    an input the call carries (Task Operation 90, Move: `the active set of the list id the call carries`), or the
+    addressed record's own (Operation 64, Reopen: `of the task's list`)."""
+    of = ((a["pred"]["detail"].get("right") or {}).get("detail") or {}).get("filter", {}).get("of") or {}
+    i = (of.get("detail") or {}).get("input") if of.get("shape") == "input" else None
+    return w.inputs.get(i) if i else me[w.group_field]
+
+
 def active(w: World, t: dict) -> bool:
     # Term active set: the records of one list whose state EQUALS the first member (pending), and, where the Term says
     # `that carry no <field>` (Task's removal instant, since Restore), that hold none of that field
@@ -902,7 +950,8 @@ def truth(w: World, a: dict) -> bool:
         if me is None:
             return False
         fld = a["pred"]["detail"]["left"]["detail"]["field"]
-        return any(t is not me and t[w.group_field] == me[w.group_field] and active(w, t)
+        g = matched_group(w, a, me)
+        return any(t is not me and t[w.group_field] == g and active(w, t)
                    and normalize(t[fld]) == normalize(me[fld]) for t in w.tasks)
     if f == "present":
         d = a["pred"]["detail"]
@@ -972,6 +1021,8 @@ def truth(w: World, a: dict) -> bool:
     if f == "not-listed":
         v = value_of(w, a["left"])
         return v not in kinds_of(w.lx, w.text, side_input(a["left"]))
+    if f == "not-a-date":
+        return not in_date_range(w.lx, w.inputs[side_input(a["left"])])
     if f == "out-of-bounds":
         v = w.inputs[side_input(a["left"])]
         lo, hi = range_default(a["right"]["detail"]["bound"])
@@ -1131,7 +1182,8 @@ def make(w: World, a: dict, want: bool):
     elif f == "matches-own":
         me = w.addressed()
         fld = a["pred"]["detail"]["left"]["detail"]["field"]
-        others = [t for t in w.tasks if t is not me and t[w.group_field] == me[w.group_field] and active(w, t)]
+        g = matched_group(w, a, me)
+        others = [t for t in w.tasks if t is not me and t[w.group_field] == g and active(w, t)]
         if want:
             if not others:
                 raise Stop("no other active record of the addressed record's list in the world")
@@ -1140,7 +1192,7 @@ def make(w: World, a: dict, want: bool):
             for o in others:
                 if normalize(o[fld]) == normalize(me[fld]):
                     o[fld] = f"another {fld}"
-            removed_decoy(w, me, me[w.group_field], fld, me[fld])
+            removed_decoy(w, me, g, fld, me[fld])
     elif f in ("present", "field-blank"):
         me = w.addressed()
         if me is None:
@@ -1244,6 +1296,8 @@ def make(w: World, a: dict, want: bool):
     elif f == "not-listed":
         i = side_input(a["left"])
         w.inputs[i] = "cleanup" if want else kinds_of(w.lx, w.text, i)[0]
+    elif f == "not-a-date":
+        w.inputs[side_input(a["left"])] = DATE_NOT if want else DATE_OK   # no day of the calendar, or one of the range
     elif f == "out-of-bounds":
         lo, hi = range_default(a["right"]["detail"]["bound"])
         w.inputs[side_input(a["left"])] = lo - 1 if want else lo   # just under the range, or its first value
@@ -1370,6 +1424,10 @@ def gen(page: Path, pretest: dict, names: list[str] | None = None) -> tuple[str,
                             above = deepcopy(fire)
                             above.inputs[side_input(a["left"])] = range_default(a["right"]["detail"]["bound"])[1] + 1
                             worlds.append((above, worlds[-1][1] + " (above the last)"))
+                        if form(a) == "not-a-date":
+                            below = deepcopy(fire)
+                            below.inputs[side_input(a["left"])] = DATE_BELOW
+                            worlds.append((below, worlds[-1][1] + " (below the first)"))
                         if form(a) == "out-of-range":
                             below = deepcopy(fire)
                             below.inputs[side_input(a["left"])] = below.run["first"] - 1

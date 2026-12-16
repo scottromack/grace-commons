@@ -5823,7 +5823,23 @@ class Lowering:
 
     def lookup_conj(self, d: dict, label: str, env: dict) -> list[dict]:
         """`EVERY <state> <record> that carries the <input>`: conjuncts on `t`."""
-        f = d.get("filter") or {}
+        f = dict(d.get("filter") or {})
+        if "in" in f:
+            # `EVERY task in the active set of the list id the call carries` (Task Operation 28): a set the page's Term
+            # defines over one key (Term active set: `of one list, the tasks that carry the list's list id, whose task
+            # state EQUALS pending and that carry no removal instant`), read as the filter its clauses name
+            defn = self.lx.terms.get(f["in"]) or ""
+            key = re.search(r"\bthat carry the [a-z]+'s ([a-z ]+?)(?=,| and |$)", defn)
+            st = re.search(r"\bwhose [a-z ]+? EQUALS ([a-z-]+)", defn)
+            no = re.search(r"\bthat carry no ([a-z ]+?)(?=,| and |\.|$)", defn)
+            if not key or key.group(1) not in self.lx.fields or (st and st.group(1) not in self.lx.members):
+                raise NoForm(label, f"a set {f['in']!r} whose Term names no key field of the record")
+            of = f.pop("in"), f.pop("of")
+            f["carrying"] = of[1]
+            if st:
+                f["state"] = st.group(1)
+            if no:
+                f["absent"] = no.group(1)
         if set(f) - {"state", "carrying", "absent"} or d.get("quant") not in (None, "every"):
             raise NoForm(label, f"a lookup in no form the query reads: {json.dumps(d)[:80]}")
         out = [self.state_is(f["state"])] if f.get("state") else []
