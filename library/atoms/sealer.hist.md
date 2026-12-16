@@ -4,6 +4,14 @@
 
 Each round's `last gate:` entry as the Ledger held it, newest first.
 
+- last gate: 2026-12-16 — Final Critique 6, a full round, frozen at 8f6395c8 — foundational count 7, not clean
+  - foundational: 2026-12-16 — Final Critique 6 — mechanism credential 5 and 6 branched on a mechanism class nothing set and no default named, so one build derived the class from the mechanism and another refused to start on a blank
+  - foundational: 2026-12-16 — Final Critique 6 — the Term for the cadence kept the retired count trigger for the events arm and gave the time arm to interval-based alone, so one build fired the arm on a count the starter may not make and another on the period
+  - foundational: 2026-12-16 — Final Critique 6 — seal cadence 5a named no site for the run after the commit, so one build ran it at the append step inside the transaction and another had no step to run in
+  - foundational: 2026-12-16 — Final Critique 6 — the append-step run carried no threshold, so one build passed N and never sealed a record per event while another passed one
+  - foundational: 2026-12-16 — Final Critique 6 — seal 33 and seal 34 compared against instances and a guard key nothing declared, so one build refused to start and another started two instances over one log
+  - foundational: 2026-12-16 — Final Critique 6 — seal 3 read a slice read that answered invalid-query as returning fewer records than the threshold, so one build answered nothing-to-seal on a broken read and another recording-failure
+  - foundational: 2026-12-16 — Final Critique 6 — seal cadence 1 set the cadence from the forensic window alone, so a deployment that obeyed it breached the window when a burst outran the slice cap
 - last gate: 2026-12-15 — Final Critique 5, a delta round, frozen at 41b7b9e1 — foundational count 3, not clean
   - foundational: 2026-12-15 — Final Critique 5 — the events arm bound ran from the later of two instants, one of which a first crossing does not have, and named none for a start that read the arm over a tail already holding N, so one build computed the window and another could not, and the span ended at the run it bounded
   - foundational: 2026-12-15 — Final Critique 5 — seal 19c carried the pronoun Hard invariant 4 rejects and left two calls for its bound to bind, so the line could not both parse and stand
