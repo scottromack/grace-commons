@@ -4,6 +4,9 @@
 
 Each round's `last gate:` entry as the Ledger held it, newest first.
 
+- last gate: 2026-12-16 — Final Critique 8, a delta round, frozen at 73171ca4 — foundational count 2, not clean
+  - foundational: 2026-12-16 — Final Critique 8 — the post-commit run of per-event cadence stood in a pattern's own step in one clause and outside every app action in another, and no rule bound the deployment to have a pattern make it, so one build ran it inside the append's transaction and another had no party to run it
+  - foundational: 2026-12-16 — Final Critique 8 — a run's start was never stated, so one build counted a run that waits on the guard as started at the starter's call and another at its take, and seal cadence 3 and External check 10 judged the same trace differently
 - last gate: 2026-12-16 — Final Critique 7, a delta round, frozen at 4bb71ae2 — foundational count 1, not clean
   - foundational: 2026-12-16 — Final Critique 7 — the events arm counted a run of threshold one as its own, so one build started a run of threshold N each period and another started only runs of threshold one, and neither broke seal cadence 4c
 - last gate: 2026-12-16 — Final Critique 6, a full round, frozen at 8f6395c8 — foundational count 7, not clean
