@@ -45,6 +45,7 @@ Deleted: Bond instance 4. Favorite's item need, keyed on the kind item, meets Ta
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-12 — Final Critique 40, a full round, frozen at 68322505 — foundational count 0, clean
 - 2026-12-12 — Final Critique 39, a delta round, frozen at c6d71867 — foundational count 3, not clean
   - foundational: 2026-12-12 — Final Critique 39 — the undo paragraph named cancel invitation as ending an invite's link while the cancel invitation row left the mailed link standing until its expiry, so one build revoked the `list invitation` credential and answered an accept of the cancelled token failed-verification and another left it live and answered already-resolved; cured by the undo paragraph, which names the invitation the invite registers as the thing cancel invitation ends
   - foundational: 2026-12-12 — Final Critique 39 — Bonds Follow-up 11 failed the build for two on end calls of one atom instance owed after one call of one action, which delete list's cascade owes task Ordering once per task Delete List Tasks ends, so one build refused to build this page; cured by Follow-up 11 in a held cure to bonds.md (held.md)
