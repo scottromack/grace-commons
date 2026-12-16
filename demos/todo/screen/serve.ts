@@ -15,6 +15,7 @@ import { act, TABLES } from "../app/app.js";
 import { deploymentFails, type Mail } from "../app/host.js";
 import { rt } from "../runtime/runtime.js";
 import { mailer } from "../app/mail.js";
+import { providers, settingsOf } from "../app/provider.js";
 import { screen } from "./screen.js";
 
 const here = (f: string) => fileURLToPath(new URL(f, import.meta.url));
@@ -57,7 +58,8 @@ const origin = process.env.APP_ORIGIN ? new URL(process.env.APP_ORIGIN).origin :
 /** The link with the deployment's own origin in place of the one the request named. */
 const at = (url: string) => (origin ? origin + url.slice(new URL(url).origin.length) : url);
 const send = mailer();
-const app = screen({ store, deps, mail: (m, url) => { void send(m, at(url)); }, secure: origin?.startsWith("https:") });
+const app = screen({ store, deps, mail: (m, url) => { void send(m, at(url)); }, secure: origin?.startsWith("https:"),
+                    providers: providers(settingsOf(process.env)), origin });
 const files: Record<string, [string, string]> = {
   "/screen.css": ["./screen.built.css", "text/css"],
   "/guard.js": ["./guard.js", "text/javascript"],

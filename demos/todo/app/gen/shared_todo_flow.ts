@@ -1138,6 +1138,84 @@ export const flows = {
   ],
   "answer": 2
  },
+ "sign in with a provider": {
+  "session": false,
+  "inputs": [
+   {
+    "name": "provider",
+    "optional": false
+   },
+   {
+    "name": "email",
+    "optional": false
+   },
+   {
+    "name": "provider id",
+    "optional": false
+   },
+   {
+    "name": "provider name",
+    "optional": false
+   }
+  ],
+  "gate": null,
+  "checks": [],
+  "calls": [
+   {
+    "atom": "Profile",
+    "action": "Find By Email"
+   },
+   {
+    "atom": "Credential",
+    "action": "Read",
+    "when": {
+     "call": 0,
+     "answers": "found"
+    }
+   },
+   {
+    "atom": "Credential",
+    "action": "Register",
+    "when": {
+     "call": 0,
+     "answers": "found"
+    }
+   },
+   {
+    "atom": "Actor Identity",
+    "action": "Mint Actor Id",
+    "when": {
+     "call": 0,
+     "answers": "none"
+    }
+   },
+   {
+    "atom": "Profile",
+    "action": "Create",
+    "when": {
+     "call": 0,
+     "answers": "none"
+    }
+   },
+   {
+    "atom": "Credential",
+    "action": "Register",
+    "when": {
+     "call": 0,
+     "answers": "none"
+    }
+   },
+   {
+    "atom": "Credential",
+    "action": "Verify"
+   },
+   {
+    "atom": "Session",
+    "action": "Issue"
+   }
+  ],
+  "answer": 7
+ },
  "sign out": {
   "session": true,
   "inputs": [],
@@ -1420,6 +1498,134 @@ export const flows = {
    {
     "atom": "Credential",
     "action": "Register"
+   }
+  ],
+  "answer": null,
+  "success": "ok"
+ },
+ "set user name": {
+  "session": true,
+  "inputs": [
+   {
+    "name": "user name",
+    "optional": false
+   }
+  ],
+  "gate": null,
+  "checks": [],
+  "calls": [
+   {
+    "atom": "Profile",
+    "action": "Set User Name"
+   }
+  ],
+  "answer": 0
+ },
+ "change password": {
+  "session": true,
+  "inputs": [
+   {
+    "name": "current password",
+    "optional": false
+   },
+   {
+    "name": "new password",
+    "optional": false
+   }
+  ],
+  "gate": null,
+  "checks": [],
+  "calls": [
+   {
+    "atom": "Credential",
+    "action": "Verify"
+   },
+   {
+    "atom": "Session",
+    "action": "Issue"
+   },
+   {
+    "atom": "Credential",
+    "action": "Rotate"
+   },
+   {
+    "atom": "Credential",
+    "action": "Verify"
+   },
+   {
+    "atom": "Session",
+    "action": "Issue"
+   }
+  ],
+  "answer": 4
+ },
+ "delete account": {
+  "session": true,
+  "inputs": [],
+  "gate": null,
+  "checks": [],
+  "calls": [
+   {
+    "atom": "Permissions",
+    "action": "Read"
+   },
+   {
+    "atom": "List",
+    "action": "Delete List"
+   },
+   {
+    "atom": "task Ordering",
+    "action": "Read Order",
+    "of": "Ordering"
+   },
+   {
+    "atom": "Task",
+    "action": "Read Task"
+   },
+   {
+    "atom": "Assignment",
+    "action": "Active For"
+   },
+   {
+    "atom": "Assignment",
+    "action": "Recall"
+   },
+   {
+    "atom": "Credential",
+    "action": "Read"
+   },
+   {
+    "atom": "Credential",
+    "action": "Revoke"
+   },
+   {
+    "atom": "Permissions",
+    "action": "Revoke"
+   },
+   {
+    "atom": "Credential",
+    "action": "Read"
+   },
+   {
+    "atom": "Credential",
+    "action": "Revoke"
+   },
+   {
+    "atom": "Session",
+    "action": "Revoke Sessions For Credential"
+   },
+   {
+    "atom": "list Ordering",
+    "action": "Remove List Sequence",
+    "of": "Ordering"
+   },
+   {
+    "atom": "Profile",
+    "action": "Destroy"
+   },
+   {
+    "atom": "Deletion Record",
+    "action": "Record Destruction"
    }
   ],
   "answer": null,
@@ -1791,4 +1997,4 @@ export const flows = {
  }
 } as const;
 /** Actions left out, each with the atoms it waits for. */
-export const waiting = {"move to list": ["another module"], "set due date": ["another module"], "clear due date": ["another module"], "mark important": ["another module"], "unmark important": ["another module"], "sign in with a provider": ["another module"], "set user name": ["another module"], "change password": ["another module"], "delete account": ["another module"], "read today": ["another module"], "read completed": ["another module"], "make agent": ["another module"], "issue agent key": ["another module"], "revoke agent key": ["another module"], "add agent": ["another module"], "remove agent": ["another module"]} as const;
+export const waiting = {"move to list": ["another module"], "set due date": ["another module"], "clear due date": ["another module"], "mark important": ["another module"], "unmark important": ["another module"], "read today": ["another module"], "read completed": ["another module"], "make agent": ["another module"], "issue agent key": ["another module"], "revoke agent key": ["another module"], "add agent": ["another module"], "remove agent": ["another module"]} as const;

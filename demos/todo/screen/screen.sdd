@@ -44,13 +44,16 @@ References:
 Depends on:
   ../app/app.ts
   ../app/host.ts
+  ../app/provider.ts
   ../app/mail.ts
   ../store/runner.ts
 
 Exposes:
-  screen({ store, deps, mail, secure }): the pages' handlers, a Hono app; `mail` is the transport an emailed link is handed to once its action commits, with the address it opens
+  screen({ store, deps, mail, secure, providers, origin }): the pages' handlers, a Hono app; `mail` is the transport an emailed link is handed to once its action commits, with the address it opens
   GET /: to /lists for a signed-in person, to /signin for anyone else
   GET /signin, POST /signin: the gateway, and sign in
+  GET /auth/:provider, GET /auth/:provider/callback: sign in with a provider (a button on the gateway for each provider whose settings are set; the provider's answer checked at the seam before the action is called; state in a cookie)
+  GET /account, POST /account/name, POST /account/password, GET /account/delete, POST /account/delete: your account (set user name, change password, delete account with its confirm step)
   GET /signup, POST /signup and GET /reset, POST /reset: request sign up and request reset, one email field each
   GET /signup/finish, POST /signup/finish and GET /reset/finish, POST /reset/finish: the page an emailed link opens, and finish sign up or finish reset
   POST /signout: sign out

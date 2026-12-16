@@ -161,6 +161,25 @@ def enforce_atom(a: Atom, label: str, text: str) -> tuple[str, str] | None:
     acts = re.findall(r"\[([A-Z][A-Za-z ]+)\]", t)
     fn_of = lambda x: R.snake(x) if hasattr(R, "snake") else x
     # store key: two records never share the key (or the key names one record, or resolves to exactly one)
+    # store key, the commit's own wording: `the database MUST NOT commit a write recording a second <record> for one <field>
+    # and one <field>` (Deletion Record Invariant 2.2): the fields the rule names are the table's key, so a second record
+    # under the key fails the commit's check
+    m2 = re.search(r"MUST NOT commit a write recording a second [a-z ]+? for one ([a-z ]+?)(?: and one ([a-z ]+?))?$", t)
+    if m2:
+        named = {camel(re.sub(r" ", "_", w)) for w in m2.groups() if w}
+        for k, tname in keys.items():
+            if named and named <= set(k):
+                return "store key", f"{a.rel(a.store_path)} table `{tname}` key {list(k)} (a second record under the key fails the commit's check)"
+    # signature: `The atom MUST NOT accept an input whose name EQUALS a field name of <the destroyed record> other than <A>
+    # and <B>` (Deletion Record Invariant 3.2): every input of every action's read plan is a field of the atom's own
+    # table, so the atom takes no input named for a field of the record it records the destruction of
+    m3 = re.search(r"MUST NOT accept an input whose name EQUALS a field name of .+? other than ", t)
+    if m3:
+        own = {c["field"] for c in a.table["columns"]}
+        ins = {i for m in re.finditer(r'\{"inputs": \[([^\]]*)\]', a.store_path.read_text()) for i in re.findall(r'"(\w+)"', m.group(1))}
+        paging = {"windowStart", "windowEnd", "continuationKey"}   # the list read's own window and continuation, no record field
+        if ins and ins <= own | paging | {"keyValues"}:
+            return "signature", f"{a.rel(a.store_path)} (every action's read plan takes inputs that are fields of the atom's own table or the list read's window and continuation, {sorted(ins)}: no input is named for a field of the destroyed record)"
     if (re.search(r"MUST NOT share an? ", t) or re.search(r"MUST NOT name two|MUST NOT allocate", t) or "EXACTLY ONE" in t):
         other_keys = [c for c in [camel(re.sub(r" ", "_", w)) for w in re.findall(r"share an? ([a-z ]+?)$", t)] if c]
         for k, tname in keys.items():

@@ -32,6 +32,8 @@ import * as actorStore from "../actor-identity/gen/actor_identity_store.js";
 import * as asgService from "../assignment/gen/assignment_service.js";
 import * as asgStore from "../assignment/gen/assignment_store.js";
 import * as invService from "../invitation/gen/invitation_service.js";
+import * as delService from "../deletion-record/gen/deletion_record_service.js";
+import * as delStore from "../deletion-record/gen/deletion_record_store.js";
 import * as invStore from "../invitation/gen/invitation_store.js";
 import { declarations, derive, drawLinkToken, linkMaterial, registerPasswordSeam, registerSeam, verifyPasswordSeam, verifySeam, type Mail } from "./host.js";
 
@@ -59,6 +61,7 @@ export const ATOMS: Record<string, Atom> = {
   "Actor Identity": atom(actorService, actorStore, "actors_journal"),
   Assignment: atom(asgService, asgStore, "assignments_journal"),
   Invitation: atom(invService, invStore, "invitations_journal"),
+  "Deletion Record": atom(delService, delStore, "deletion_records_journal"),
 };
 /** Every table the app's atoms keep, for a store to declare. */
 export const TABLES = Object.values(ATOMS).flatMap((a) => [a.table, ...Object.values(a.tables ?? {})]);
@@ -104,6 +107,8 @@ const SIGN_UP_LINK_LIFE = declarations.signUpLinkLife;
 const RESET_LINK_LIFE = declarations.resetLinkLife;
 // Term password minimum, in Unicode code points (the deployment may declare another, not under 15, App permission 26)
 const PASSWORD_MINIMUM = declarations.passwordMinimum;
+/** Term provider (App permission 35): the providers the deployment declares. */
+const PROVIDERS = declarations.providers;
 /** App answer 22, 23: the password minimum EXCEEDS the password's length, counted in code points as Execution
  *  Contract Input 2 counts a string's (a blank password's length is zero). */
 const tooShort = (password: unknown) => [...String(password)].length < PASSWORD_MINIMUM;
@@ -223,6 +228,29 @@ const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
             [live?.credentialId, c.input["new password"], rt.noExpiry],
             [who, c.input["new password"], "password", rt.noExpiry]][i];
   },
+  // set user name: Set User Name of the caller and the user name (App answer 3)
+  "set user name": (c) => [c.caller, c.input["user name"]],
+  // change password: Verify of the caller, `password` and the current password; Issue; Rotate of the credential id Verify
+  // answers with the new password and Credential's no expiry as the expiry instant (Operation 86); (ending the caller's
+  // sessions, AFTER); Verify of the caller, `password` and the new password; Issue, the caller's new session
+  "change password": (c, i) => {
+    const who = c.answers[0]?.value?.principalRef;
+    return [[c.caller, "password", c.input["current password"]], [who, c.answers[0]?.value?.credentialId, "shared todo", null],
+            [c.answers[0]?.value?.credentialId, c.input["new password"], rt.noExpiry],
+            [c.caller, "password", c.input["new password"]], [who, c.answers[3]?.value?.credentialId, "shared todo", null]][i];
+  },
+  // sign in with a provider: Find By Email; where found, Read of the owner's credentials of the provider's type and,
+  // where none is effective-active (SKIP), Register of the owner, the provider's id, the type and no expiry; where none,
+  // Mint Actor Id, Create (the provider's name as the user name, none where trimmed it exceeds the user name cap), Register
+  // of the minted person; Verify of the person, the type and the provider's id; Issue (App answer 15)
+  "sign in with a provider": (c, i) => {
+    const type = String(c.input["provider"]), pid = c.input["provider id"];
+    const found = c.answers[0]?.tag === "found", owner = found ? c.answers[0].value.actorId : c.answers[3];
+    const nm = String(c.input["provider name"]).trim();
+    return [[c.input["email"]], [{ principalRef: owner, credentialType: type }], [owner, pid, type, rt.noExpiry], [],
+            [owner, c.input["email"], [...nm].length > rt.userNameCap ? "" : nm], [owner, pid, type, rt.noExpiry],
+            [owner, type, pid], [c.answers[6]?.value?.principalRef, c.answers[6]?.value?.credentialId, "shared todo", null]][i];
+  },
 };
 /** invite's person: the actor id Find By Email answers, or, where it answers none, the one Mint Actor Id answers (the
  *  principal of the link and the party of the notification; the invitation's invitee is the invited email). */
@@ -238,6 +266,8 @@ const EACH: Record<string, (c: Ctx, i: number) => unknown[][] | undefined> = {
 // Form that replaces it: a branch on a call's answer's contents, beside `where it answers <answer>,`.
 const SKIP: Record<string, (c: Ctx, i: number) => boolean> = {
   "finish reset": (c, i) => (i === 4 ? activeOf(c.answers[3]).length === 0 : i === 5 ? activeOf(c.answers[3]).length > 0 : false),
+  // sign in with a provider: Register on the found branch only where no credential of the provider's type is effective-active
+  "sign in with a provider": (c, i) => i === 2 && activeOf(c.answers[1]).length > 0,
   // unclaim: Permitted of the caller on the scope `author` only where Active For answers an assignment whose assignee
   // is not the caller (the row's `where it answers an assignment whose assignee is not the caller`)
   "unclaim": (c, i) => i === 1 && !(c.answers[0]?.tag === "assignment" && c.answers[0].value.assigneeRef !== c.caller),
@@ -261,6 +291,11 @@ const SEAM: Record<string, (c: Ctx, i: number) => Record<string, unknown> | unde
     : i === 8 ? verifyPasswordSeam(String(c.input["password"])) : undefined),
   "finish reset": (c, i) => (i === 0 ? verifySeam(linkMaterial(String(c.input["link token"]), normal(c.input["email"])))
     : i === 4 || i === 5 ? registerPasswordSeam(String(c.input["new password"])) : undefined),
+  "change password": (c, i) => (i === 0 ? verifyPasswordSeam(String(c.input["current password"]))
+    : i === 2 ? registerPasswordSeam(String(c.input["new password"])) : i === 3 ? verifyPasswordSeam(String(c.input["new password"])) : undefined),
+  // a provider's credential: the provider's id is its material, derived as a link's is (App permission 14)
+  "sign in with a provider": (c, i) => (i === 2 || i === 5 ? registerSeam(String(c.input["provider id"]))
+    : i === 6 ? verifySeam(String(c.input["provider id"])) : undefined),
 };
 // AI-built: the action's own checks before its calls (App answer 8, 22, 23) and after a call (App answer 2, 7, 13, 14;
 // App check 4, 9). Form that replaces them: a refuse-where on the call's input, and on a call's answer (the resolver
@@ -283,6 +318,10 @@ const BEFORE: Record<string, (c: Ctx, refuse: AppRefuse) => void> = {
   // the refusal a malformed input answers (the Actions section's order), so a short password uses no link
   "finish sign up": (c, refuse) => { if (tooShort(c.input["password"])) refuse("passwordTooShort"); },
   "finish reset": (c, refuse) => { if (tooShort(c.input["new password"])) refuse("passwordTooShort"); },
+  // App answer 26: password-too-short ahead of every call the row names
+  "change password": (c, refuse) => { if (tooShort(c.input["new password"])) refuse("passwordTooShort"); },
+  // a provider the deployment declares (App permission 35): google or github; another answers invalid-request
+  "sign in with a provider": (c, refuse) => { if (!PROVIDERS.includes(String(c.input["provider"]))) refuse("invalidRequest"); },
 };
 /** App answer 7, 20 and App check 4, 9 after a Verify of a finish: the failure unchanged, nothing committed. */
 const afterVerify = async (c: Ctx, i: number, call: (a: string, x: string, args: unknown[]) => Promise<any>, refuse: AppRefuse) => {
@@ -302,6 +341,16 @@ const AFTER: Record<string, (c: Ctx, i: number, call: (a: string, x: string, arg
       if (!Array.isArray(got) || got.length === 0) refuse("notKnown");
     }
   },
+  // App answer 11, 25, App check 4, 9 after each Verify; Term ending a person's sessions after the Rotate (the caller's own
+  // sessions too, App answer 24), in the action's one transaction, before the Verify and Issue of the new session
+  "change password": async (c, i, call, refuse) => {
+    if (i === 0 || i === 3) await afterVerify(c, i, call, refuse);
+    if (i === 2) {
+      const all = await call("Credential", "Read", [{ principalRef: c.caller }]);
+      for (const x of Array.isArray(all) ? all : []) await call("Session", "Revoke Sessions For Credential", [x.credentialId]);
+    }
+  },
+  "sign in with a provider": async (c, i, call, refuse) => { if (i === 6) await afterVerify(c, i, call, refuse); },
   "request sign up": async (c, i) => {
     if (i === 3) c.mail = { kind: "sign-up link", email: normal(c.input["email"]), actorId: c.answers[1], token: c.token! };
   },
@@ -364,6 +413,53 @@ const ON_END: Record<string, (id: string, answer: any) => [string, string, unkno
   // follows in the same transaction (Bonds Key 3; App permission 10 names it for a Revoke outside an action's flow).
   // Rotate ends none: a reset ends the person's sessions by the app's own calls (Term ending a person's sessions)
   "Credential Revoke": (id) => [["Session", "Revoke Sessions For Credential", [id]]],
+};
+
+// AI-built: delete account's row (App answer 4): the calls the row names, in its order, each repeated over what the earlier
+// call answers, in the one transaction. Permissions' Read; List's Delete List of each list id an active grant of the
+// caller on a scope `author` names; task Ordering's Read Order of each other list an active grant of the caller on a
+// scope `member` names, Task's Read Task and Assignment's Active For of each task id, and Assignment's Recall of each
+// active assignment whose assignee is the caller and whose task carries no completion instant; Credential's Read of the
+// `agent key` credentials of each agent whose scope `keeper` an active grant of the caller stands on, and Credential's
+// Revoke of each effective-active one (the reason `account deleted`, the on end calls follow); Permissions' Revoke of
+// each active grant of the caller; Credential's Read of the caller's credentials, Credential's Revoke of each
+// effective-active one, and Session's Revoke Sessions For Credential of each that is not (Term ending a person's
+// sessions); list Ordering's Remove List Sequence of the caller; Profile's Destroy of the caller; where it answers
+// destroyed, Deletion Record's Record Destruction of `profile`, the actor id, `erasure-request`, the caller as authority
+// reference and as actor reference (Profile Composition note 2).
+// Form that replaces it: a row's iteration over a call's answer, `each`, in lower_app.py.
+const CUSTOM: Record<string, (call: AppCall, c: Ctx, read: ReturnType<typeof callOf>, refuse: AppRefuse) => Promise<void>> = {
+  "delete account": async (call, ctx, read) => {
+    const me = ctx.caller, r = callOf(call), why = "account deleted";
+    const grants: any[] = await r("Permissions", "Read", []);
+    const mine = grants.filter((g) => g.subjectRef === me && g.status?.tag === "active");
+    const ended = (n: string) => mine.filter((g) => String(g.actionScope).endsWith(`:${n}`))
+      .map((g) => String(g.actionScope).slice(0, -(n.length + 1)));
+    const authored = ended("author");
+    for (const l of authored) await runCall(call, "List", "Delete List", [l]);
+    for (const l of ended("member").filter((x) => !authored.includes(x))) {
+      const ids: string[] = await r("task Ordering", "Read Order", [l]);
+      for (const t of Array.isArray(ids) ? ids : []) {
+        const task: any = await r("Task", "Read Task", [t]);
+        const a: any = await r("Assignment", "Active For", [t]);
+        const pending = !given(task?.completedAt) && !given(task?.value?.completedAt);
+        if (a?.tag === "assignment" && a.value.assigneeRef === me && pending) await runCall(call, "Assignment", "Recall", [a.value.assignmentId]);
+      }
+    }
+    for (const agent of ended("keeper")) {
+      const keys: any[] = await r("Credential", "Read", [{ principalRef: agent, credentialType: "agent key" }]);
+      for (const x of activeOf(keys)) await runCall(call, "Credential", "Revoke", [x.credentialId, me, why]);
+    }
+    for (const g of mine) await runCall(call, "Permissions", "Revoke", [g.grantId]);
+    const creds: any[] = await r("Credential", "Read", [{ principalRef: me }]);
+    for (const x of Array.isArray(creds) ? creds : []) {
+      if (x.effectiveStatus === "active") await runCall(call, "Credential", "Revoke", [x.credentialId, me, why]);
+      else await runCall(call, "Session", "Revoke Sessions For Credential", [x.credentialId]);
+    }
+    await runCall(call, "list Ordering", "Remove List Sequence", [me]);
+    const gone: any = await runCall(call, "Profile", "Destroy", [me]);
+    if (gone?.tag === "destroyed") await runCall(call, "Deletion Record", "Record Destruction", ["profile", me, "erasure-request", me, me]);
+  },
 };
 
 async function runCall(call: AppCall, atomName: string, action: string, args: unknown[], seam?: Record<string, unknown>) {
@@ -441,6 +537,10 @@ export async function act(store: Store, deps: Deps, action: string, session: str
     if (flow.read) {
       const rows = await readJoin(c, ctx, flow.read, read, action);
       return BESIDE[action] ? { tasks: rows, ...await BESIDE[action](c, ctx) } : rows;
+    }
+    if (CUSTOM[action]) {   // a row whose calls repeat over what earlier calls answer, run by its own function (CORNERS.md)
+      await CUSTOM[action](call, ctx, c, refuse);
+      return flow.success ? { tag: flow.success } : undefined;
     }
     for (const [i, k] of flow.calls.entries()) {
       // a branch on an earlier call's answer (the flow's `when`, lowered from the row's `where it answers <answer>,`):

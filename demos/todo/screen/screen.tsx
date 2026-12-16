@@ -9,12 +9,15 @@ import type { Child } from "hono/jsx";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { act, callerOf } from "../app/app.js";
 import type { Mail } from "../app/host.js";
+import type { Provider, Providers } from "../app/provider.js";
+import { randomUUID } from "node:crypto";
 import type { Deps, Outcome } from "../store/runner.js";
 import type { Store } from "../store/store.js";
 
 /** The store, the seam's clock and ids, and the mail transport: what the app hands it once an action commits (App
  *  answer 19), with the address the link opens. The deployment's transport sends it; a test's keeps it. */
-export type Screen = { store: Store; deps: () => Deps; mail?: (m: Mail, link: string) => void; secure?: boolean };
+export type Screen = { store: Store; deps: () => Deps; mail?: (m: Mail, link: string) => void; secure?: boolean;
+                       providers?: Providers; origin?: string };
 
 /** The cookie that carries the session the app's actions are called with (App answer 1): what Session's Validate takes,
  *  as the slices' tests hand it. HttpOnly, SameSite Lax, so no other site's page can post with it. */
@@ -60,6 +63,7 @@ const SAID: Record<string, string> = {
   invalidName: "That name is longer than the cap. Shorten it.",
   invalidListId: "That list is not there. Go back to your lists.",
   passwordTooShort: "At least 15 characters.",
+  failedVerification: "That is not your current password.",
   notEditable: "That task can no longer change.",
   denied: "That list is not yours. Your lists are below.",
   alreadyAssigned: "Someone is already on that task.",
@@ -204,12 +208,25 @@ const Said = ({ id, text, good }: { id: string; text?: string; good?: boolean })
 const authForm = (action: string, card: string) =>
   ({ method: "post", action, "fx-action": action, "fx-method": "post", "fx-target": `#${card}`, "fx-swap": "outerHTML", novalidate: true, class: "grid gap-4" });
 
-function Gateway({ email = "", message, next = "/lists" }: { email?: string; message?: string; next?: string }) {
+const PROVIDER_NAME: Record<Provider, string> = { google: "Google", github: "GitHub" };
+
+/** One button for each provider the deployment has settings for, above the email form; none where none is set (App
+ *  permission 35). A plain link: the provider's own page opens, and its answer comes back to /auth/<provider>/callback. */
+const ProviderButtons = ({ offered }: { offered: Provider[] }) => offered.length ? (
+  <>
+    {offered.map((p) => <a id={`provider-${p}`} class={`${ui.button} ${ui.outline} w-full`} href={`/auth/${p}`}>Continue with {PROVIDER_NAME[p]}</a>)}
+    <p class="text-center text-sm text-muted-foreground">Or continue with your email</p>
+  </>
+) : "";
+
+function Gateway({ email = "", message, next = "/lists", offered = [] }:
+  { email?: string; message?: string; next?: string; offered?: Provider[] }) {
   return (
     <AuthCard id="signin" title="Todo" line="Sign in with your email and password." below={<>
       <a class={ui.link} href="/reset">Forgot password?</a>
       <span>New here? <a class={ui.link} href="/signup">Sign up</a></span>
     </>}>
+      <ProviderButtons offered={offered} />
       <form {...authForm("/signin", "signin")}>
         <input type="hidden" name="next" value={next} />
         <EmailField value={email} autofocus={!email} />
@@ -703,12 +720,48 @@ function ConfirmDelete({ l }: { l: ListMeta }) {
  *  a line of text above the two controls, none where the read answers none; the menu takes the email's width, up to
  *  the line's 16rem, past which the email is cut short with an ellipsis and whole in its title. Change password reuses the reset flow (G's
  *  review): its page asks for the email. */
+/** Your account: set user name, change password and delete account, each its own card (the you menu's page). */
+function AccountPage({ email, name }: { email?: string; name?: string }) {
+  return (
+    <Page title="Your account · Todo">
+      <header class="mx-auto flex max-w-2xl items-center gap-2 px-4 pt-6 pb-4">
+        <h1 class="mr-auto text-xl font-semibold tracking-tight">Your account</h1>
+        <a id="account-back" class={`${ui.button} ${ui.ghost}`} href="/lists">← Your lists</a>
+      </header>
+      <main class="mx-auto grid max-w-2xl gap-6 px-4 pb-24">
+        {email ? <p id="account-email" class="text-sm text-muted-foreground">{email}</p> : ""}
+        <AccountCard card="name" name={name} />
+        <AccountCard card="password" />
+        <AuthCard id="delete" title="Delete account" line="Your lists, your sign-ins and your profile are erased. This cannot be undone.">
+          <a id="delete-account" class={`${ui.button} ${ui.destructive} w-full`} href="/account/delete">Delete account…</a>
+        </AuthCard>
+      </main>
+    </Page>
+  );
+}
+
+/** The confirm step of an irreversible action (App answer 21; Contact Layer Copy 9, Operation 28): what is lost, a way
+ *  out that is the page's default, and the destructive button named for what it does. */
+function DeleteConfirm({ message }: { message?: string }) {
+  return (
+    <AuthPage title="Delete account · Todo">
+      <AuthCard id="delete-confirm" title="Delete your account?" line="Your lists, your claims on others' tasks, your sign-ins and your profile are erased for good. A task you finished stays, shown as done by a former member. The same email can sign up again as a new person.">
+        <form method="post" action="/account/delete" class="grid gap-4">
+          <button id="delete-go" class={`${ui.button} ${ui.destructive} w-full`}>Delete my account</button>
+          <Said id="delete-said" text={message} />
+        </form>
+        <a id="delete-cancel" class={`${ui.button} ${ui.outline} w-full`} href="/account" autofocus>Keep my account</a>
+      </AuthCard>
+    </AuthPage>
+  );
+}
+
 const YouMenu = ({ email }: { email?: string }) => (
   <>
     <button id="you-button" popovertarget="you" class={`${ui.button} ${ui.ghost}`} aria-label="You">you {Icon.down()}</button>
     <menu id="you" popover="auto" class={`${ui.menu} w-max`}>
       {email ? <li id="you-email" class="mb-0.5 max-w-64 truncate border-b px-2 pt-1.5 pb-2 text-sm text-muted-foreground" title={email}>{email}</li> : ""}
-      <li><a id="you-password" class={ui.menuItem} href="/reset">Change password</a></li>
+      <li><a id="you-account" class={ui.menuItem} href="/account">Your account</a></li>
       <li><form method="post" action="/signout"><button id="you-signout" class={ui.menuItem}>Sign out</button></form></li>
     </menu>
   </>
@@ -727,6 +780,27 @@ function MainPage({ lists, email }: { lists: Child; email?: string }) {
       <main class="mx-auto max-w-2xl px-4 pb-24">{lists}</main>
     </Page>
   );
+}
+
+/** One card of the account page, whole on the page and alone in its form's answer, drawn in place of itself. */
+function AccountCard({ card, name, done, message }: { card: "name" | "password"; name?: string; done?: boolean; message?: string }) {
+  return card === "name"
+    ? <AuthCard id="name" title="Your name" line="The name other people see beside what you do.">
+        <form {...authForm("/account/name", "name")}>
+          <p class="grid gap-2"><label class={ui.label} for="user-name">User name</label>
+            <input id="user-name" name="user name" class={ui.input} autocomplete="nickname" value={name ?? ""} /></p>
+          <button id="name-go" class={`${ui.button} ${ui.primary} w-full`}>Save name</button>
+          <Said id="name-said" text={done ? "Saved." : message} good={done} />
+        </form>
+      </AuthCard>
+    : <AuthCard id="password" title="Change password" line="Your other sessions end, and you stay signed in here.">
+        <form {...authForm("/account/password", "password")}>
+          <PasswordField id="current-password" name="current password" autocomplete="current-password" label="Current password" />
+          <PasswordField id="new-password" name="new password" autocomplete="new-password" label="New password" message={message === "At least 15 characters." ? message : undefined} />
+          <button id="password-go" class={`${ui.button} ${ui.primary} w-full`}>Change password</button>
+          <Said id="password-said" text={done ? "Password changed." : message === "At least 15 characters." ? undefined : message} good={done} />
+        </form>
+      </AuthCard>;
 }
 
 function NotFound() {
@@ -751,12 +825,14 @@ export function screen(s: Screen) {
    *  86): FX-Location for the page's own request, which the guard follows; a redirect for a plain post (sign out). */
   const go = (c: Context, to: string) => (fx(c) ? c.body(null, 204, { "FX-Location": to }) : c.redirect(to, 303));
   const sessionOf = (c: Context) => getCookie(c, COOKIE) ?? null;
+  const offered: Provider[] = s.providers?.offered ?? [];
+  const originOf = (c: Context) => s.origin ?? new URL(c.req.url).origin;
   // the session token of the Issue the action answers, handed to its caller in the session's cookie (App answer 24)
   const signIn = (c: Context, issued: any) =>
     setCookie(c, COOKIE, issued.value.sessionTokenDigest, { httpOnly: true, sameSite: "Lax", path: "/", secure: !!s.secure });
   const signedOut = (c: Context, next = "/lists") => {
     deleteCookie(c, COOKIE, { path: "/" });
-    return fx(c) ? go(c, "/signin") : html(c, <AuthPage title="Sign in · Todo"><Gateway next={next} /></AuthPage>);
+    return fx(c) ? go(c, "/signin") : html(c, <AuthPage title="Sign in · Todo"><Gateway offered={offered} next={next} /></AuthPage>);
   };
   const safeNext = (n: unknown) => (typeof n === "string" && /^\/(?!\/)/.test(n) ? n : "/lists");
   const formOf = async (c: Context) =>
@@ -767,7 +843,32 @@ export function screen(s: Screen) {
   app.get("/", (c) => c.redirect(sessionOf(c) ? "/lists" : "/signin", 303));
 
   // ---- signed out
-  app.get("/signin", (c) => html(c, <AuthPage title="Sign in · Todo"><Gateway next={safeNext(c.req.query("next"))} /></AuthPage>));
+  app.get("/signin", (c) => html(c, <AuthPage title="Sign in · Todo"><Gateway offered={offered} next={safeNext(c.req.query("next"))}
+    message={c.req.query("said") === "provider" ? "Signing in with that provider did not work. Try again, or use your email and password." : undefined} /></AuthPage>));
+
+  // ---- sign in with a provider (App permission 15, 34, 35): the provider's page, then its answer, checked at the seam
+  // before the action is called, which is handed only the checked answer's email, id and name
+  const isProvider = (p: string): p is Provider => (offered as string[]).includes(p);
+  app.get("/auth/:provider", (c) => {
+    const p = c.req.param("provider");
+    if (!isProvider(p)) return c.redirect("/signin", 303);
+    const state = randomUUID();
+    setCookie(c, "todo_oauth", state, { httpOnly: true, sameSite: "Lax", path: "/auth", maxAge: 600, secure: !!s.secure });
+    return c.redirect(s.providers!.authorizeUrl(p, `${originOf(c)}/auth/${p}/callback`, state)!, 303);
+  });
+  app.get("/auth/:provider/callback", async (c) => {
+    const p = c.req.param("provider");
+    const state = getCookie(c, "todo_oauth");
+    deleteCookie(c, "todo_oauth", { path: "/auth" });
+    if (!isProvider(p) || !state || state !== c.req.query("state") || !c.req.query("code")) return c.redirect("/signin?said=provider", 303);
+    const checked = await s.providers!.check(p, c.req.query("code")!, `${originOf(c)}/auth/${p}/callback`);
+    if (!checked) return c.redirect("/signin?said=provider", 303);
+    const out = await act(s.store, s.deps(), "sign in with a provider", null,
+      { provider: p, email: checked.email, "provider id": checked.id, "provider name": checked.name });
+    if (out.tag !== "right") return c.redirect("/signin?said=provider", 303);
+    signIn(c, answerOf(out));
+    return c.redirect("/lists", 303);
+  });
   app.post("/signin", async (c) => {
     const f = await formOf(c);
     const email = str(f, "email").trim(), password = str(f, "password"), next = safeNext(f.get("next"));
@@ -779,7 +880,7 @@ export function screen(s: Screen) {
       message = refusalOf(out) === "failedVerification" ? "Wrong email or password." : said(refusalOf(out));
     }
     // after a refusal the email stays and the password blanks (Scott, 2026-12-04)
-    return piece(c, <Gateway email={email} message={message} next={next} />);
+    return piece(c, <Gateway offered={offered} email={email} message={message} next={next} />);
   });
 
   for (const kind of ["signup", "reset"] as const) {
@@ -838,6 +939,39 @@ export function screen(s: Screen) {
     if (session) await act(s.store, s.deps(), "sign out", session, {});
     deleteCookie(c, COOKIE, { path: "/" });
     return go(c, "/signin");
+  });
+
+  // ---- your account: set user name, change password, delete account (the you menu's page)
+  app.get("/account", async (c) => {
+    const session = sessionOf(c);
+    if (!session) return signedOut(c, "/account");
+    const mine = await act(s.store, s.deps(), "read my email", session, {});
+    if (refusalOf(mine) === "invalid") return signedOut(c, "/account");
+    const email = answerOf(mine);
+    return html(c, <AccountPage email={typeof email === "string" ? email : undefined} />);
+  });
+  app.post("/account/name", async (c) => {
+    const session = sessionOf(c); if (!session) return signedOut(c, "/account");
+    const name = str(await formOf(c), "user name").trim();
+    const out = await act(s.store, s.deps(), "set user name", session, { "user name": name });
+    if (refusalOf(out) === "invalid") return signedOut(c, "/account");
+    return piece(c, <AccountCard card="name" name={name} done={out.tag === "right"} message={out.tag === "right" ? undefined : said(refusalOf(out))} />);
+  });
+  app.post("/account/password", async (c) => {
+    const session = sessionOf(c); if (!session) return signedOut(c, "/account");
+    const f = await formOf(c);
+    const out = await act(s.store, s.deps(), "change password", session, { "current password": str(f, "current password"), "new password": str(f, "new password") });
+    if (refusalOf(out) === "invalid") return signedOut(c, "/account");
+    if (out.tag === "right") { signIn(c, answerOf(out)); return piece(c, <AccountCard card="password" done />); }
+    return piece(c, <AccountCard card="password" message={said(refusalOf(out))} />);
+  });
+  app.get("/account/delete", (c) => (sessionOf(c) ? html(c, <DeleteConfirm />) : signedOut(c, "/account")));
+  app.post("/account/delete", async (c) => {
+    const session = sessionOf(c); if (!session) return signedOut(c, "/account");
+    const out = await act(s.store, s.deps(), "delete account", session, {});
+    if (out.tag !== "right") return refusalOf(out) === "invalid" ? signedOut(c, "/account") : html(c, <DeleteConfirm message={said(refusalOf(out))} />);
+    deleteCookie(c, COOKIE, { path: "/" });
+    return c.redirect("/signin", 303);
   });
 
   // ---- signed in: the main page, its lists piece, a list's card

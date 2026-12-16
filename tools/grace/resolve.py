@@ -2471,9 +2471,16 @@ def row_calls(row: str, atoms: dict[str, Lexicon]) -> tuple[list[Call], list[str
         before = [k for k, c in enumerate(calls) if c.at < at]
         if not before:
             raise SystemExit(f"stop: {row[:40]!r}: `where it answers {answer}` follows no call")
+        # a second clause after a branch (`where it answers found, ...; where it answers none, ...`) speaks of the same
+        # call as the branch before it: `it` is the call that branch hangs on, never a call made inside that branch
+        # (Shared Todo's sign in with a provider: the Register inside the found branch answers no `none`)
+        ref = before[-1]
+        inner = getattr(calls[ref], "when", None)
+        if i > 0 and inner is not None and inner[0] < ref and inner[0] in before:
+            ref = inner[0]
         for c in calls:
             if at < c.at < end:
-                c.when = (before[-1], answer)
+                c.when = (ref, answer)
     for m in re.finditer(r"\bwhere the [a-z ]+? was minted,", row):
         mint = [c for c in calls if c.at < m.start() and c.action == "Mint Actor Id"]
         if not mint or not getattr(mint[-1], "when", None):

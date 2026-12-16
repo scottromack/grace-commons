@@ -10,6 +10,7 @@ import type { Deps } from "../store/runner.js";
 import { act, TABLES } from "../app/app.js";
 import type { Mail } from "../app/host.js";
 import { COOKIE, nextFreeName, screen } from "./screen.js";
+import { providers, settingsOf } from "../app/provider.js";
 
 let ids = 0;
 const deps = (): Deps => ({ clock: () => new Date(Date.UTC(2026, 11, 4, 0, 0, ids)).toISOString(), id: () => `id${++ids}` });
@@ -179,12 +180,12 @@ test("Job 6: set password refuses a password under 15 characters beside its fiel
   assert.match(short, />Choose a new password</);
 });
 
-test("the you menu shows the signed-in email, then Change password and Sign out (App check 20)", async () => {
+test("the you menu shows the signed-in email, then Your account and Sign out (App check 20)", async () => {
   const a = await fresh(); const s = await person(a, "Fay@Example.com");
   const html = await text(req(a, "/lists", { session: s }));
   const menu = /<menu id="you"[^>]*>(.*?)<\/menu>/s.exec(html)?.[1] ?? "";
   assert.match(menu, /<li id="you-email"[^>]*title="fay@example.com"[^>]*>fay@example.com<\/li>/);
-  assert.deepEqual([...menu.matchAll(/id="(you-[a-z]+)"/g)].map((m) => m[1]), ["you-email", "you-password", "you-signout"]);
+  assert.deepEqual([...menu.matchAll(/id="(you-[a-z]+)"/g)].map((m) => m[1]), ["you-email", "you-account", "you-signout"]);
   // another person's page shows their own email, never this one's
   const other = await text(req(a, "/lists", { session: await person(a, "gus@example.com") }));
   assert.match(other, />gus@example.com<\/li>/);
@@ -605,4 +606,82 @@ test("the list card: a member sees no button on another's claimed task; more tha
   // a member's cancel is refused (App permission 1), and so is a second one (Invitation's already-resolved)
   assert.equal(said(await text(req(a, `/invitations/${dee}/cancel?list=${id}`, { body: {}, session: ana })), `said-${id}`),
                "This invitation has expired or was already answered.");
+});
+
+// ---- the social sign-in and account module: provider buttons, the provider's answer, your account
+
+/** A fresh app whose deployment has settings for the given providers and a stand-in for GitHub's answers. */
+async function freshWith(env: Record<string, string>, github: unknown = { token: { access_token: "at" }, user: { id: 7, name: "Dee", login: "dee" },
+    emails: [{ email: "dee@example.com", primary: true, verified: true }] }) {
+  const a = await fresh();
+  const g: any = github;
+  const reply = (body: unknown) => ({ ok: true, status: 200, json: async () => body });
+  const fake = async (url: string) => url.includes("login/oauth/access_token") ? reply(g.token) : url.endsWith("/user") ? reply(g.user) : reply(g.emails);
+  const app = screen({ store: a.store, deps, mail: (mail, link) => a.sent.push({ mail, link }),
+                       providers: providers(settingsOf(env), fake as any), origin: "https://todo.example.org" });
+  return { ...a, app };
+}
+const ON = { GITHUB_CLIENT_ID: "hid", GITHUB_CLIENT_SECRET: "hs", GOOGLE_CLIENT_ID: "gid", GOOGLE_CLIENT_SECRET: "gs" };
+
+test("the gateway shows a button for each provider whose settings are set, and none for one whose are not", async () => {
+  assert.doesNotMatch(await text((await freshWith({})).app.request("/signin")), /Continue with/);
+  const only = await text((await freshWith({ GITHUB_CLIENT_ID: "hid", GITHUB_CLIENT_SECRET: "hs" })).app.request("/signin"));
+  assert.match(only, /id="provider-github"[^>]*href="\/auth\/github">Continue with GitHub</);
+  assert.doesNotMatch(only, /Google/);
+  const both = await text((await freshWith(ON)).app.request("/signin"));
+  assert.match(both, /Continue with Google/); assert.match(both, /Continue with GitHub/);
+});
+
+test("a provider's button goes to the provider's page with a state; its answer, checked, signs the person in", async () => {
+  const a = await freshWith(ON);
+  const go = await a.app.request("/auth/github");
+  assert.equal(go.status, 303);
+  const to = new URL(go.headers.get("location")!);
+  assert.equal(to.origin + to.pathname, "https://github.com/login/oauth/authorize");
+  assert.equal(to.searchParams.get("redirect_uri"), "https://todo.example.org/auth/github/callback");
+  const state = to.searchParams.get("state")!;
+  const jar = /todo_oauth=([^;]*)/.exec(go.headers.get("set-cookie")!)![1];
+  const back = await a.app.request(`/auth/github/callback?code=c1&state=${state}`, { headers: { cookie: `todo_oauth=${jar}` } });
+  assert.deepEqual([back.status, back.headers.get("location")], [303, "/lists"]);
+  const session = cookieOf(back)!;
+  const you = await text(a.app.request("/lists", { headers: { cookie: `${COOKIE}=${session}` } }));
+  assert.match(you, /dee@example\.com/);
+});
+
+test("a provider's answer with a wrong state, no code or no verified email signs no one in", async () => {
+  const a = await freshWith(ON);
+  const jar = { cookie: "todo_oauth=right" };
+  for (const q of ["code=c&state=wrong", "state=right", ""]) {
+    const r = await a.app.request(`/auth/github/callback?${q}`, { headers: jar });
+    assert.deepEqual([r.status, r.headers.get("location"), cookieOf(r)], [303, "/signin?said=provider", undefined]);
+  }
+  const b = await freshWith(ON, { token: { access_token: "at" }, user: { id: 7 }, emails: [{ email: "x@y.io", primary: true, verified: false }] });
+  const r = await b.app.request("/auth/github/callback?code=c&state=right", { headers: jar });
+  assert.equal(r.headers.get("location"), "/signin?said=provider");
+  assert.match(await text(b.app.request("/signin?said=provider")), /did not work/);
+  assert.equal((await a.app.request("/auth/facebook")).headers.get("location"), "/signin");   // no such provider: no route
+});
+
+test("your account: set user name, change password and delete account, each by its own card; delete asks first and signs the person out", async () => {
+  const a = await fresh(); const s = await person(a);
+  const page = await text(req(a, "/account", { session: s }));
+  assert.match(page, /id="name-go"/); assert.match(page, /id="password-go"/); assert.match(page, /href="\/account\/delete"/);
+  const name = await text(req(a, "/account/name", { body: { "user name": "Annie" }, session: s }));
+  assert.equal(said(name, "name-said"), "Saved.");
+  assert.match(name, /value="Annie"/);
+  const short = await text(req(a, "/account/password", { body: { "current password": "correct horse staple", "new password": "short" }, session: s }));
+  assert.match(short, /At least 15 characters\./);
+  const wrong = await text(req(a, "/account/password", { body: { "current password": "nope nope nope nope", "new password": "a brand new pass phrase" }, session: s }));
+  assert.equal(said(wrong, "password-said"), "That is not your current password.");
+  const changed = await req(a, "/account/password", { body: { "current password": "correct horse staple", "new password": "a brand new pass phrase" }, session: s });
+  assert.equal(said(await changed.text(), "password-said"), "Password changed.");
+  const s2 = cookieOf(changed)!;
+  assert.notEqual(s2, s);
+  assert.match(await text(req(a, "/lists", { session: s })), /id="signin-title"/);                 // the old session ended
+  const confirm = await text(req(a, "/account/delete", { session: s2 }));
+  assert.match(confirm, /Delete your account\?/); assert.match(confirm, /id="delete-cancel"[^>]*href="\/account"/);
+  const gone = await req(a, "/account/delete", { method: "POST", body: {}, session: s2, fx: false });
+  assert.deepEqual([gone.status, gone.headers.get("location")], [303, "/signin"]);
+  const again = await req(a, "/signin", { body: { email: "ana@example.com", password: "a brand new pass phrase" } });
+  assert.match(await again.text(), /Wrong email or password/);
 });

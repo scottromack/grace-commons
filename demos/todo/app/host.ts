@@ -87,6 +87,9 @@ export const declarations = {
   notificationPolicy: { fail: [] as string[], expire: [] as string[] },
   /** Term sign-up link life, Term reset link life, in seconds (App permission 18). */
   signUpLinkLife: 604800, resetLinkLife: 3600,
+  /** Term provider (App permission 35): the sign-in providers the deployment declares; a provider's value is its credential
+   *  type, its material the provider's id for the person, derived as a link's is (SHA-256, hex). */
+  providers: ["google", "github"],
   /** Term password minimum, in code points (App permission 26). */
   passwordMinimum: 15,
   /** The longest id the host mints (Actor Identity's, List's, Task's and Credential's: a UUID, 36 code points). */
