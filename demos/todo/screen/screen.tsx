@@ -4,7 +4,8 @@
 // its commit. Built to assets/design/design.md and sketch-todo-1.0.md (Scott, 2026-12-03 to 2026-12-04), the list card
 // to assets/design/list-card-comp.md (Scott, 2026-12-09 10:12 PM Central), the task row, the lists and the top menu to
 // library/apps/shared-todo/index.md at 1b6778f3 and assets/design/task-row-comp.md (Scott, 2026-12-16 11:18 AM to 3:48
-// PM Central), the page standing where the two differ. No React.
+// PM Central), the page standing where the two differ; its second pass to rule 22 and its third (Sharing a popover,
+// nothing opened inside a card but a refusal's words) to rule 23 (Scott, 2026-12-17 11:02 AM Central). No React.
 import { Hono } from "hono";
 import type { Context } from "hono";
 import type { Child } from "hono/jsx";
@@ -52,6 +53,14 @@ const ui = {
   // the X where the device hovers: shown while its row is hovered or holds focus (Tailwind's group-hover is itself
   // under @media (hover: hover)); always shown where the device does not hover
   hoverShown: "[@media(hover:hover)]:opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100",
+  // a row's X where the device hovers: at 30% until its row is hovered or holds focus (the task row comp's rule 23c);
+  // full where the device does not hover, since no row is ever hovered there (rule 8: always shown)
+  faint: "[@media(hover:hover)]:opacity-30 group-hover/row:opacity-100 group-focus-within/row:opacity-100",
+  // shadcn/ui's Tooltip, its content and its arrow (new-york v4: bg-foreground text-background, rounded-md px-3 py-1.5
+  // text-xs, fade-in and zoom-in-95, delayDuration 0), drawn by CSS on hover and on keyboard focus of its trigger
+  // (`group/tip`), nothing on a phone (the task row comp's rules 22f and 23h)
+  tooltip: "pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 w-fit -translate-x-1/2 whitespace-nowrap rounded-md bg-foreground px-3 py-1.5 text-xs text-balance text-background opacity-0 scale-95 transition-[opacity,scale] duration-150 hidden [@media(hover:hover)]:block group-hover/tip:opacity-100 group-hover/tip:scale-100 group-focus-visible/tip:opacity-100 group-focus-visible/tip:scale-100",
+  tooltipArrow: "absolute top-full left-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[2px] bg-foreground",
 };
 
 /** What a refusal says (Execution Contract: a failure says what happened and what to do next). */
@@ -119,6 +128,8 @@ const Icon = {
   dots: () => <svg viewBox="0 0 24 24" class="size-4" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.75" /><circle cx="12" cy="12" r="1.75" /><circle cx="19" cy="12" r="1.75" /></svg>,
   chevron: () => <svg viewBox="0 0 24 24" class="size-4 transition-transform -rotate-90 group-open/list:rotate-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>,
   down: () => <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>,
+  // Lucide's user-round-plus (lucide.dev/icons/user-round-plus), Share's icon (the task row comp's rule 23i)
+  userRoundPlus: () => <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 21a8 8 0 0 1 13.292-6" /><circle cx="10" cy="8" r="5" /><path d="M19 16v6" /><path d="M22 19h-6" /></svg>,
   eye: () => <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>,
 };
 
@@ -372,8 +383,8 @@ const readerOf = (s: Screen, session: string) => callerOf(s.store, s.deps(), ses
 const openList = (lists: ListMeta[], show: Shown) =>
   (lists.find((l) => l.listId === show.open) ?? lists[0])?.listId;
 
-/** The warning invite's confirm step and its form show (Contact Layer Copy 9, Check 8, Term warning): what cannot be
- *  undone. Invite is irreversible (App answer 21): the mail cannot be unsent, though the invitation can be cancelled. */
+/** The warning invite's confirm step shows (Contact Layer Copy 9, Check 8, Term warning): what cannot be undone. Since
+ *  the third pass it is not a line of Sharing's popover (the task row comp's rule 23e), only the confirm step's. Invite is irreversible (App answer 21): the mail cannot be unsent, though the invitation can be cancelled. */
 const INVITE_WARNING = "An invitation email can't be unsent. You can cancel the invitation later, which stops its link.";
 
 /** The render's own palette for the people's circles (comp rule 1): one colour a person, picked by the person's actor
@@ -390,11 +401,12 @@ type Person = { actorId: string; shownName: string };
 type Pending = { invitationId: string; invitedEmail: string };
 type ListRead = { tasks: any[]; persons: Person[]; author?: string; authorShownName?: string; invitations?: Pending[] };
 
-/** One circle: a person on the list (solid edge, the person's colour) or a pending invitation (dashed edge). */
+/** One circle: a person on the list (solid edge, the person's colour) or a pending invitation (dashed edge, the same
+ *  dashed border as New list's card, `border border-dashed`: the task row comp's rule 23d). */
 function Circle({ letter, colour, dashed, size = "size-7" }: { letter: string; colour?: string; dashed?: boolean; size?: string }) {
   return (
-    <span aria-hidden="true" class={`inline-grid ${size} shrink-0 place-items-center rounded-full border-2 text-xs font-semibold ${dashed
-      ? "border-dashed border-muted-foreground bg-card text-foreground" : `border-card ${colour} text-white`}`}>{letter}</span>
+    <span aria-hidden="true" class={`inline-grid ${size} shrink-0 place-items-center rounded-full text-xs font-semibold ${dashed
+      ? "border border-dashed bg-card text-foreground" : `border-2 border-card ${colour} text-white`}`}>{letter}</span>
   );
 }
 
@@ -461,7 +473,6 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
                    ...pending.map((x) => ({ key: x.invitationId, letter: letterOf(x.invitedEmail), colour: undefined, dashed: true, words: `${x.invitedEmail}, invited` }))];
   const shownCircles = circles.slice(0, 3);
   const rest = circles.length - shownCircles.length;
-  const toggle = `/lists/${l.listId}/card${sharing ? "" : `?sharing=${l.listId}`}`;
   // Take and Drop show only on a list someone else is on (the Take and Drop bullet; App check 55)
   const shared = others.length > 0;
   const rows = (
@@ -469,8 +480,8 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
       {tasks.map((t) => <TaskRow t={t} listId={l.listId} focus={show.focus === `check-${t.taskId}`} own={own} reader={reader} shared={shared} />)}
     </ol>
   );
-  // to the author, a list with no circle shows `👤+ Share` in the circles' place, the same control (the top row and
-  // Sharing bullets; the task row comp's rule 22d); a member always reads the author's circle
+  // to the author, a list with no circle shows Share in the circles' place, the same control (the top row and Sharing
+  // bullets; the task row comp's rules 22d and 23i); a member always reads the author's circle
   const offer = own && !circles.length;
   const right = (circles.length ? 12 + 30 * Math.min(circles.length, 3) + (rest ? 28 : 0) : offer ? 88 : 0) + 48;
   const isOpen = show.open === l.listId;
@@ -478,7 +489,7 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
     <section id={id} data-list={l.listId} aria-labelledby={`name-${l.listId}`} inert={inert}
              class="relative rounded-xl border bg-card text-card-foreground shadow-sm">
       <details id={`open-${l.listId}`} name="lists" open={isOpen} class="group/list">
-        <summary class="flex cursor-pointer list-none items-center gap-3 rounded-xl py-3 pl-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden"
+        <summary class="flex cursor-pointer list-none items-center gap-3 rounded-xl py-3 pl-3 outline-none transition-colors hover:bg-muted/30 focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden"
                  style={`padding-right: ${right + 16}px`}>
           <Ring done={done} total={tasks.length} open={l.pendingTaskCount} listId={l.listId} />
           {own ? (
@@ -493,7 +504,6 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
           <span id={`arrow-${l.listId}`} data-arrow="" aria-hidden="true" class="grid size-6 shrink-0 place-items-center">{Icon.chevron()}</span>
         </summary>
         {own ? "" : <p id={`by-${l.listId}`} class="-mt-2 pb-2 pl-14 text-sm text-muted-foreground">Shared by {l.authorShownName}</p>}
-        {sharing ? <Sharing l={l} others={others} pending={pending} own={own} show={show} /> : ""}
         <Said id={`said-${l.listId}`} text={message} />
         {rows}
         {own ? (
@@ -507,28 +517,26 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
         ) : <p class="pb-2" />}
       </details>
       {!own && !circles.length ? "" : (
-        <div why="the circles and the list's menu sit over the summary's row, outside the summary, so a tap on them never opens or closes the list"
-             class="absolute right-2 top-1.5 flex items-center gap-1">
+        <div why="the circles, the list's menu and Sharing's popover sit over the summary's row, outside the summary and outside the details, so a tap on them never opens or closes the list and Sharing opens on a closed list too"
+             data-top="" class="absolute right-2 top-1.5 flex items-center gap-1">
           {circles.length ? (
-            <a id={`people-${l.listId}`} href={`/lists?sharing=${l.listId}`} aria-expanded={sharing ? "true" : "false"}
+            <button type="button" id={`people-${l.listId}`} popovertarget={`sharing-${l.listId}`}
                aria-label={`Sharing: ${circles.map((x) => x.words).join(", ")}`}
-               fx-action={toggle} fx-method="get" fx-target={`#${id}`} fx-swap="morph"
-               class="flex h-11 items-center gap-0.5 rounded-full px-1 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+               class="flex h-11 cursor-pointer items-center gap-0.5 rounded-full px-1 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 touch-manipulation">
               {shownCircles.map((x) => <Circle letter={x.letter} colour={x.colour} dashed={x.dashed} />)}
               {rest ? <span class="pl-1 text-xs font-medium text-muted-foreground tabular-nums" aria-hidden="true">+{rest}</span> : ""}
-            </a>
+            </button>
           ) : offer ? (
-            <a id={`people-${l.listId}`} href={`/lists?sharing=${l.listId}`} aria-expanded={sharing ? "true" : "false"}
-               fx-action={toggle} fx-method="get" fx-target={`#${id}`} fx-swap="morph"
-               class={`${ui.button} h-11 px-2 text-muted-foreground hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50`}><span aria-hidden="true">👤+</span> Share</a>
+            <button type="button" id={`people-${l.listId}`} popovertarget={`sharing-${l.listId}`}
+               class={`${ui.button} h-11 px-2 text-muted-foreground hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50`}>{Icon.userRoundPlus()} Share</button>
           ) : ""}
+          <Sharing l={l} others={others} pending={pending} own={own} show={show} open={sharing && !inert} />
           {own ? (
             <>
               <button id={`menu-button-${l.listId}`} popovertarget={`menu-${l.listId}`} class={`${ui.button} ${ui.ghostIcon}`}
                       aria-label={`List actions: ${l.name}`}>{Icon.dots()}</button>
               <menu id={`menu-${l.listId}`} popover="auto" class={ui.menu}>
-                <li><a id={`sharing-${l.listId}-go`} class={ui.menuItem} href={`/lists?sharing=${l.listId}`}
-                       fx-action={toggle} fx-method="get" fx-target={`#${id}`} fx-swap="morph">Sharing</a></li>
+                <li><button type="button" id={`sharing-${l.listId}-go`} class={ui.menuItem} popovertarget={`sharing-${l.listId}`}>Sharing</button></li>
                 <li><a id={`completed-${l.listId}-go`} class={ui.menuItem} href={`/lists/${l.listId}/completed`}>Completed</a></li>
                 <li><a id={`delete-${l.listId}`} class={`${ui.menuItem} text-destructive`} href={`/lists?confirm=${l.listId}`}
                        fx-action={`/lists/piece?confirm=${l.listId}`} fx-method="get" fx-target="#lists" fx-swap="morph">Delete</a></li>
@@ -543,15 +551,20 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
   );
 }
 
-/** Sharing, inside the card (comp rule 5): each person the circles stand for by their full shown name; to the author,
- *  each pending invitation by its invited email, the word invited and Cancel (cancel invitation), then the email field
- *  and Send invite, the warning above it. Send invite is a warned tap: it asks for the lists piece with invite's confirm
- *  step over it, the typed email kept, and calls nothing (Contact Layer Operation 28). A member's is the names alone. */
-function Sharing({ l, others, pending, own, show }: { l: ListMeta; others: Person[]; pending: Pending[]; own: boolean; show: Shown }) {
+/** Sharing, a popover (shadcn/ui's Popover look, the browser's own `popover`, as the date picker and the emoji are),
+ *  under the circles or Share, which open it on an open list or a closed one, as ⋯'s Sharing does; never a panel inside
+ *  the card (the task row comp's rule 23e and f). It holds each person the circles stand for by their full shown name;
+ *  to the author, each pending invitation by its invited email, the word invited and Cancel (cancel invitation), then
+ *  the email field and Send invite, with no line of warning (23e). Send invite is a warned tap: it asks for the lists
+ *  piece with invite's confirm step over it, the typed email kept, and calls nothing (Contact Layer Operation 28). A
+ *  member's is the names alone. `open` (the request's `sharing`) marks it `data-show`, which the page script opens
+ *  after a reply that leaves Sharing open (an invite, a cancel, a refused email, the confirm's Cancel). */
+function Sharing({ l, others, pending, own, show, open }: { l: ListMeta; others: Person[]; pending: Pending[]; own: boolean; show: Shown; open: boolean }) {
   const card = `#list-${l.listId}`;
   const bad = show.on === l.listId && show.said === "invalidEmail";
   return (
-    <section id={`sharing-${l.listId}`} aria-label="Sharing" class="grid gap-2 px-4 pb-3">
+    <section id={`sharing-${l.listId}`} popover="auto" aria-label="Sharing" data-sharing="" data-show={open ? "" : undefined}
+             class="fixed inset-auto m-0 w-80 max-w-[calc(100vw-1rem)] gap-3 rounded-md border bg-card p-4 text-card-foreground shadow-md outline-none [&:popover-open]:grid">
       <h3 class="text-sm font-semibold">Sharing</h3>
       {others.length || pending.length ? (
         <ul class="grid gap-1.5">
@@ -579,12 +592,11 @@ function Sharing({ l, others, pending, own, show }: { l: ListMeta; others: Perso
               fx-action="/lists/piece" fx-method="get" fx-target="#lists" fx-swap="morph" novalidate>
           <input type="hidden" name="invitecheck" value={l.listId} />
           <input type="hidden" name="sharing" value={l.listId} />
-          <p id={`invite-warning-${l.listId}`} class="text-xs text-muted-foreground">{INVITE_WARNING}</p>
           <p class="flex items-center gap-2">
             <label class="sr-only" for={`invite-email-${l.listId}`}>Invite by email</label>
             <input id={`invite-email-${l.listId}`} name="email" type="email" class={ui.input} autocomplete="off" placeholder="name@example.com"
                    value={show.sharing === l.listId || show.invitecheck === l.listId ? show.email ?? "" : ""}
-                   aria-invalid={bad ? "true" : undefined} aria-describedby={bad ? `invite-said-${l.listId}` : `invite-warning-${l.listId}`}
+                   aria-invalid={bad ? "true" : undefined} aria-describedby={bad ? `invite-said-${l.listId}` : undefined}
                    autofocus={show.focus === `invite-email-${l.listId}`} />
             <button id={`invite-send-${l.listId}`} class={`${ui.button} ${ui.primary}`}
                     autofocus={show.focus === `invite-send-${l.listId}`}>Send invite</button>
@@ -684,10 +696,10 @@ function TaskRow({ t, listId, focus, own = true, reader, shared }: { t: any; lis
         <DateCell t={t} listId={listId} own={own} />
       </div>
       {who ? (
-        <span id={`who-${t.taskId}`} tabindex={0} role="img" aria-label={who} title={who}
-              class="group/who relative rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+        <span id={`who-${t.taskId}`} tabindex={0} role="img" aria-label={who}
+              class="group/tip relative rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
           <Circle letter={letterOf(whoName)} colour={whoId ? colourOf(whoId) : "bg-muted-foreground"} size="size-6" />
-          <span aria-hidden="true" class="pointer-events-none absolute right-0 bottom-full z-10 mb-1 hidden whitespace-nowrap rounded-md border bg-card px-2 py-1 text-xs text-card-foreground shadow-md group-hover/who:block group-focus/who:block">{who}</span>
+          <span aria-hidden="true" data-tooltip="" class={ui.tooltip}>{who}<span class={ui.tooltipArrow} /></span>
         </span>
       ) : ""}
       <div why="the row's Take or Drop sits in a column of its own width, with or without a button, so each row's emoji stands in one column as the comp draws it"
@@ -704,7 +716,7 @@ function TaskRow({ t, listId, focus, own = true, reader, shared }: { t: any; lis
       {own ? (
         <form method="post" action={`/tasks/${t.taskId}/delete?list=${listId}`}
               fx-action={`/tasks/${t.taskId}/delete?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
-          <button id={`delete-${t.taskId}`} class={`${ui.button} ${ui.ghostIcon}`} aria-label={`Delete: ${t.description}`}>{Icon.x()}</button>
+          <button id={`delete-${t.taskId}`} class={`${ui.button} ${ui.ghostIcon} ${ui.faint}`} aria-label={`Delete: ${t.description}`}>{Icon.x()}</button>
         </form>
       ) : ""}
     </li>
@@ -898,12 +910,14 @@ const YouMenu = ({ email }: { email?: string }) => (
  *  moving background. On the left the title, TOTO 🐕, with its tagline beside it on a wide screen; beside the title,
  *  Today and Completed, the completed view of the list that stands open (the page script follows the list the person
  *  opens), not shown where read my lists answers no list; on the right the person's menu alone; on a phone its items
- *  wrap. Below it the lists, at the page's width and the bar's items' edges (rule 22b), not a phone's column. */
+ *  wrap. Below it the lists, at the page's width and the bar's items' edges (rule 22b), not a phone's column. The bar's
+ *  items and the lists each keep a padding of 12 (`p-12`) on a wide screen, so their edges still meet (rule 23 a, b);
+ *  a phone keeps the second pass's tighter padding. */
 function MainPage({ lists, email, completed }: { lists: Child; email?: string; completed?: string }) {
   return (
     <Page title="Todo">
       <header id="top" class="border-b bg-background">
-        <div class="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-6 py-4">
+        <div class="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-6 py-4 sm:p-12">
           <div class="flex shrink-0 items-baseline gap-x-3">
             <h1 class="text-xl font-semibold tracking-tight">TOTO 🐕</h1>
             <p id="tagline" class="hidden text-sm text-muted-foreground sm:block">your AI native everything list</p>
@@ -915,7 +929,7 @@ function MainPage({ lists, email, completed }: { lists: Child; email?: string; c
           </nav>
         </div>
       </header>
-      <main class="mx-auto w-full max-w-5xl px-6 pt-6 pb-24">{lists}</main>
+      <main class="mx-auto w-full max-w-5xl px-6 pt-6 pb-24 sm:p-12 sm:pb-24">{lists}</main>
     </Page>
   );
 }

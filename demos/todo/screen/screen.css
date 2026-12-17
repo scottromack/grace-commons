@@ -74,3 +74,9 @@
 [data-toast] { animation: toast-in 200ms ease-out; transition: opacity 200ms ease-out, translate 200ms ease-out; }
 [data-toast][data-fading] { opacity: 0; translate: 0 4px; }
 @keyframes toast-in { from { opacity: 0; translate: 0 4px; } }
+/* a list's top row lights on hover as a task's row does, `hover:bg-muted/30` with its colour transition (the task row
+   comp's rule 23g): the summary carries the class itself; the circles, Share and ⋯ sit over the row outside the
+   summary, so the row lights while they are hovered too */
+@media (hover: hover) {
+  [data-list]:has(> [data-top]:hover) > details > summary { @apply bg-muted/30; }
+}

@@ -16,6 +16,10 @@
 // and on a second tap of their button with no script (Contact Layer Operation 98, 99, 101); these lines place a menu
 // under its button, its right edge on the button's, close it on a tap of a control in it (Operation 102), and put focus
 // back on its button where focus went to no other control (Operation 100).
+// Sharing (the task row comp's rule 23e and f, the third pass) is a popover too, under the circles or Share, opened by
+// them or by ⋯'s Sharing with no call; a tap of a control in it (Cancel, Send invite) leaves it open, and after every
+// reply it stands open where the server marks it `data-show` (an invite, a cancel, a refused email, the confirm's
+// Cancel) and is closed where it does not (the confirm step over the page), placed again under its button.
 // The task row (library/apps/shared-todo/index.md at 1b6778f3; the task row comp): a task's words and a list's name
 // edit in place, Enter or a tap outside saving them by the form beside them, Esc putting the old words back and calling
 // nothing; the date's words drawn in the reader's own day with Temporal (dates.js; temporal-polyfill loaded where the
@@ -40,7 +44,14 @@
   // a reply that names a new address: go there, and swap nothing
   document.addEventListener("fx:after", (e) => {
     const to = e.detail.cfg.response.headers.get("FX-Location");
-    if (to) { e.preventDefault(); location.assign(to); }
+    if (to) { e.preventDefault(); location.assign(to); return; }
+    // an open Sharing the reply draws and does not keep open (the confirm step over the page) goes before the swap,
+    // so it never stands over the confirm while the swap's transition plays
+    const text = e.detail.cfg.text ?? "";
+    document.querySelectorAll("[data-sharing]").forEach((pop) => {
+      const tag = new RegExp(`<section id="${pop.id}"[^>]*>`).exec(text)?.[0];
+      if (tag && !tag.includes("data-show") && pop.matches(":popover-open")) pop.hidePopover();
+    });
   });
   const refocus = () => {
     if (takes(document.activeElement)) return;
@@ -57,7 +68,7 @@
   // person has put focus somewhere else meanwhile.
   document.addEventListener("fx:swapped", (e) => {
     closed.forEach((id) => document.getElementById(id)?.removeAttribute("open"));
-    dates(); toasts();
+    dates(); toasts(); sharing();
     const t = e.detail.cfg.target, piece = t.isConnected ? t : document.getElementById(t.id);
     const a = piece?.matches("[autofocus]") ? piece : piece?.querySelector("[autofocus]");
     const moved = takes(document.activeElement) && document.activeElement.id !== held;
@@ -87,19 +98,38 @@
     if (jump) document.getElementById(jump.htmlFor)?.closest("details")?.setAttribute("open", "");
     // a tap of a control in an open menu takes the menu away, the focus left to the control's own call or link
     const item = e.target.closest?.("[popover] a, [popover] button");
-    if (item) item.closest("[popover]")?.hidePopover?.();
+    if (item && !item.closest("[data-sharing]")) item.closest("[popover]")?.hidePopover?.();
   });
   const buttonOf = (menu) => document.querySelector(`[popovertarget="${menu.id}"]`);
   // placed before it shows (beforetoggle), so it never draws anywhere else: its top under the button, its right edge on
   // the button's
+  const place = (menu, b) => {
+    const r = b.getBoundingClientRect();
+    menu.style.top = `${Math.round(r.bottom + 4)}px`;
+    menu.style.right = `${Math.max(8, Math.round(document.documentElement.clientWidth - r.right))}px`;
+    // one wider than the room left of its button's right edge (Sharing, on a phone) keeps 8 px off the window's left
+    // edge, moved before the frame is drawn
+    requestAnimationFrame(() => {
+      const w = menu.getBoundingClientRect();
+      if (w.width && w.left < 8) menu.style.right = `${Math.max(8, Math.round(document.documentElement.clientWidth - 8 - w.width))}px`;
+    });
+  };
   document.addEventListener("beforetoggle", (e) => {
     const menu = e.target, b = menu instanceof HTMLElement && menu.hasAttribute("popover") ? buttonOf(menu) : null;
     if (e.newState !== "open" || !b) return;
     if (menu.hasAttribute("data-date-picker")) { delete menu.dataset.month; picker(menu); }
-    const r = b.getBoundingClientRect();
-    menu.style.top = `${Math.round(r.bottom + 4)}px`;
-    menu.style.right = `${Math.max(8, Math.round(document.documentElement.clientWidth - r.right))}px`;
+    place(menu, b);
   }, true);
+  // Sharing after a reply: open where the server marks it, closed where not, and placed again, since the morph takes
+  // the server's attributes and so the placing's style
+  const sharing = () => document.querySelectorAll("[data-sharing]").forEach((pop) => {
+    const b = buttonOf(pop), want = "show" in pop.dataset && !pop.closest("[inert]") && b;
+    // a field or a button the reply marks autofocus inside it takes focus once it shows (the browser skips autofocus
+    // on a hidden popover)
+    if (want && !pop.matches(":popover-open")) { pop.showPopover(); pop.querySelector("[autofocus]")?.focus(); }
+    else if (want) place(pop, b);
+    else if (!want && pop.matches(":popover-open")) pop.hidePopover();
+  });
   document.addEventListener("toggle", (e) => {
     // a list opened: the one the person opened last, kept for the next load; the top menu's Completed follows it
     const d = e.target;
@@ -216,7 +246,7 @@
   // ---- set my place (the set my place row), once on the load of a page that draws a date: the time zone the browser
   // reads with Temporal and the week start its locale gives; the reply redraws the piece the page names
   document.addEventListener("DOMContentLoaded", () => {
-    toasts();
+    toasts(); sharing();
     withTemporal(() => {
       dates();
       const place = document.getElementById("place");
