@@ -847,7 +847,8 @@ test("the Completed pages: a list's checked-off tasks of the last 30 days, lates
   assert.deepEqual([...html.matchAll(/<li id="done-([^"]*)"/g)].map((m) => m[1]), [eggs, milk]);   // the latest first
   // the completion instant, which the page script reads as a local date in the reader's zone and draws in the date's words
   assert.match(html, new RegExp(`id="done-by-${milk}"[^>]*>Done by ana@example\\.com, <time datetime="2026-12-04T[^"]*" data-instant="2026-12-04T[^"]*">Dec 4</time>`));
-  assert.doesNotMatch(html.replace(/<form id="place".*?<\/form>/s, ""), /<form|<button id="check-/);   // read-only: no control calls an action of a list
+  // read-only: no control calls an action of a list (the top menu's Sign out, rule 23j, and set my place aside)
+  assert.doesNotMatch(html.replace(/<header id="top".*?<\/header>/s, "").replace(/<form id="place".*?<\/form>/s, ""), /<form|<button id="check-/);
   const all = await text(req(a, "/completed", { session: ana }));
   assert.match(all, new RegExp(`<section id="completed-${id}"`));
   // someone the list is not shared with reads none of it
@@ -1028,4 +1029,29 @@ test("the task row comp, rule 23 a to i: p-12, the X at 30%, the dashed border, 
   // (i) Share's icon is Lucide's user-round-plus, drawn in the page, not the 👤 emoji
   assert.match(w, /<svg viewBox="0 0 24 24"[^>]*><path d="M2 21a8 8 0 0 1 13\.292-6"><\/path><circle cx="10" cy="8" r="5"><\/circle><path d="M19 16v6"><\/path><path d="M22 19h-6"><\/path><\/svg> Share<\/button>/);
   assert.doesNotMatch(page, /👤/);
+});
+
+test("the task row comp, rule 23j: Today, Completed, a list's Completed and Your account wear the lists page's top menu and main, each with its own heading and the way back", async () => {
+  const a = await fresh(); const ana = await person(a);
+  const L = await withLists(a, ana, [["Groceries", ["Milk"]], ["Work", ["Invoice"]]]);
+  const open = (path: string) => text(a.app.request(path, { headers: { cookie: `${COOKIE}=${ana}; todo_open=${L.Work.id}` } }));
+  const bar = (html: string) => /<header id="top".*?<\/header>/s.exec(html)![0];
+  const same = (html: string) => bar(html).replace(/href="\/lists\/[^"]*\/completed"/, 'href="…"');
+  const lists = await open("/lists");
+  const main = /<main class="[^"]*">/.exec(lists)![0];
+  for (const [path, h1, back] of [["/today", "Today", "back-to-lists"], ["/completed", "Completed", "back-to-lists"],
+                                  [`/lists/${L.Groceries.id}/completed`, "Completed in Groceries", "back-to-lists"], ["/account", "Your account", "account-back"]]) {
+    const page = await open(path);
+    // the one top menu, the title a line of text in place of the h1, so the page's own heading is its one h1
+    assert.equal(same(page), same(lists).replace(/<h1 ([^>]*)>TOTO 🐕<\/h1>/, "<p $1>TOTO 🐕</p>"), `${path}: the lists page's top menu`);
+    assert.match(page, /id="you-email"[^>]*>ana@example\.com</);
+    assert.ok(page.includes(`</header>${main}`), `${path}: the lists page's main`);
+    assert.equal(page.match(/<h1[^>]*>/g)?.[0], '<h1 class="mr-auto text-xl font-semibold tracking-tight">');
+    assert.match(page, new RegExp(`<h1 [^>]*>${h1}</h1><a id="${back}"[^>]*href="/lists">← Your lists</a>`));
+    assert.doesNotMatch(page, /max-w-2xl|class="raised/);
+    // Completed: the list that stands open, or, on a list's Completed page, that list
+    assert.match(bar(page), new RegExp(`id="completed-go"[^>]*href="/lists/${path.startsWith("/lists/") ? L.Groceries.id : L.Work.id}/completed"`));
+  }
+  // the sign-in pages keep their own card, no top menu
+  assert.doesNotMatch(await text(req(a, "/signin")), /id="top"/);
 });

@@ -563,8 +563,9 @@ test("(r) Today and Completed open from the top menu, each a page of its own wit
     assert.match(await b.eval<string>(`document.getElementById('today-due-${t.milk}').className`), /text-destructive/);
     assert.equal(await b.eval(`document.getElementById('today-due-${t.milk}').textContent`), await b.eval(`todoDates.words('2026-12-01', todoDates.today())`));
     await pictures("r-today");
+    // the way back; the top menu stands on Today too (rule 23j), so wait for the lists page itself
     await b.eval(`document.getElementById('back-to-lists').click()`);
-    await b.until(`document.getElementById('completed-go') !== null`);
+    await b.until(`location.pathname === '/lists' && document.getElementById('completed-go') !== null`);
     await b.eval(`document.getElementById('completed-go').click()`);
     await b.until(`document.getElementById('done-${t.bread}') !== null`);
     const at = await b.eval<string>(`document.querySelector('#done-by-${t.bread} time').dataset.instant`);
@@ -779,5 +780,41 @@ test("(x) rule 23 a to i: p-12; the X at 30% until hovered; the dashed border; S
     const narrow = await rect(`#sharing-${W}`), vw = await b.eval<number>(`document.documentElement.clientWidth`);
     assert.ok(narrow.left >= 8 && narrow.right <= vw - 8, JSON.stringify(narrow));
     assert.equal(await b.eval(`document.documentElement.scrollWidth`), vw, "no sideways scroll");
+  } finally { await b.size(); await srv.close(); }
+});
+
+// ---- the read pages (unit `app: Shared Todo's screen, third pass, the read pages`; the comp's rule 23j, Scott
+// 2026-12-17 12:29 PM and 1:04 PM Central): Today, Completed and Your account wear the lists page's top menu and main.
+test("(y) rule 23j at 1280 px and a phone's 390: Today, Completed, a list's Completed and Your account draw the lists page's top menu, its items and the main where the lists page draws them", { skip }, async () => {
+  const { L, t, srv, session, store } = await page();
+  await act(store, deps(), "set due date", session, { "list id": L, "task id": t.milk, "due day": "2026-12-01" });
+  await act(store, deps(), "complete", session, { "list id": L, "task id": t.bread });
+  const box = (sel: string) => b.eval<number[]>(
+    `(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom].map(Math.round); })()`);
+  const pad = () => b.eval<string>(`(() => { const s = getComputedStyle(document.querySelector('main')); return [s.paddingLeft, s.paddingRight, s.paddingTop].join(' '); })()`);
+  try {
+    for (const width of [1280, 390]) {
+      await b.size(width);
+      await b.go(`${srv.url}/lists`); await placed();
+      const top = await box("#top"), title = await box("#top > div > div > :first-child"), you = await box("#you-button"),
+            today = await box("#today-go"), main = await pad(), lists = await box("#lists");
+      await pictures(`y-lists-${width}`);
+      for (const [path, name, h1] of [["/today", "today", "Today"], ["/completed", "completed", "Completed"],
+                                      [`/lists/${L}/completed`, "list-completed", "Completed in Groceries"], ["/account", "account", "Your account"]]) {
+        await b.go(`${srv.url}${path}`);
+        await b.until(`document.querySelector('main h1')?.textContent === ${JSON.stringify(h1)}`);
+        assert.deepEqual(await box("#top"), top, `${path} at ${width}: the top menu where the lists page draws it`);
+        assert.deepEqual(await box("#top > div > div > :first-child"), title, `${path} at ${width}: the title`);
+        assert.deepEqual(await box("#today-go"), today, `${path} at ${width}: Today`);
+        assert.deepEqual(await box("#you-button"), you, `${path} at ${width}: the you menu`);
+        assert.equal(await pad(), main, `${path} at ${width}: the main's padding`);
+        const head = await box("main h1");
+        assert.equal(head[0], lists[0], `${path} at ${width}: its heading at the lists' left edge`);
+        assert.ok(head[2] >= top[3], `${path} at ${width}: its heading below the bar`);
+        assert.equal(await b.eval(`document.documentElement.scrollWidth`), width, `${path} at ${width}: no sideways scroll`);
+        assert.equal(await b.eval(`document.getElementById('tagline').offsetParent !== null`), width >= 640, "the tagline on a wide screen alone");
+        await pictures(`y-${name}-${width}`);
+      }
+    }
   } finally { await b.size(); await srv.close(); }
 });
