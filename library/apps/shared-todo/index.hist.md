@@ -10,6 +10,8 @@ The dated record of how [Shared Todo](./index.md) got here, moved out of the app
 
 ## Decisions
 
+- **2026-12-17 — Today and Completed are deleted.** *Chose:* the app has no read today and no read completed, and so no Today page, no completed view of a list and no Today or Completed in the top menu or the ⋯ menu; Job 11's check, App permission 40, App check 33 to App check 41 and App check 51 are retired with them, Term completed reach and Term due by today, which only they used, leave, and read completed leaves App permission 2, App check 3, App check 8, the permission need and Term agent's actions; read today leaves App permission 3 and Term agent's actions, and read list alone reads in the caller's place (Term caller's place, Term now). Due days, read list's overdue and due today marks on a task's row, set my place and Due Date's one-week window of read list stay; a done task still stays crossed out on its list a week (Job 3). Contact Layer's Example loses the Today and Completed pages with them. *Over:* keeping the two reads and dropping only their pages, or dropping only two lines of the report Scott was reading. *Because:* Scott, 2026-12-17 1:47 PM Central, on trying the third pass: "just fucking delete that"; asked whether he meant the pages or only two report lines, he answered: delete both pages.
+
 - **2026-12-17 — The screen's third pass: Sharing a popover, nothing opened inside a card.** *Chose:* Sharing is a popover under the circles or Share, as the date picker and the emoji open theirs, on an open or a closed list, holding the people, each pending invitation with Cancel, the email field and Send invite, and no line of warning; nothing opens inside a card but a refusal's words, a name edited where it stands adding nothing to it; Share takes Lucide's user-round-plus icon in place of `👤+`; the dashed circle takes New list's dashed border; a task's X stands at 30% until its row is hovered; a list's top row lights on hover as a task's row does; the person's circle on a row says who in shadcn/ui's Tooltip; the top menu and the lists keep a padding of 12; Today, the completed views and Your account share the list page's top menu and spacing, each with its own heading and the way back. No action, read, check, answer or Term changed. *Over:* Sharing opened as a panel inside the card (2026-12-09, kept by the second pass), its warning line above the email field; `👤+ Share` drawn with an emoji; the hand-made hover span on the person's circle. *Because:* Scott, 2026-12-17 11:02 AM Central, trying the second pass on his Mac (council assets/design/task-row-comp.md, rule 23 a to i): "looks pretty good", "Many minor consistancy tweaks. but the major one", Sharing injected into the card, and nothing to be morphed into a card inline but an error; 11:09 AM, "use a real icon rather than emoji +"; the dashed circle "because consistancy"; 12:29 PM, the read pages under the same top menu, "yes, queue it in this pass", and 1:04 PM, after /today looked like a different page, yes, in this pass.
 
 - **2026-12-16 — The screen's second pass: the top menu as the site's header, a page's width, TOTO 🐕, Share on the list.** *Chose:* the list page's top menu is a bar across the whole width of the window with a line under it, drawn as gracecommons.dev's header is, without its moving background, its items lined up with the lists below: the title `TOTO 🐕` at the left with the tagline `your AI native everything list` beside or under it on a wide screen, Today and Completed beside the title, the person's menu at the right; the lists stand at a page's width; to its author a list no one else is on shows `👤+ Share` where the circles would stand, opening Sharing, and ⋯ keeps Sharing; `☺` stays shown on hover and on focus. No action, read, check, answer or Term changed. *Over:* the top menu as one `.raised` bar (2026-12-16, 2:55 PM Central), a small card at the column's width; the lists in a phone's narrow column; Sharing reached only by the circles and ⋯, so that a list no one else is on showed no way to share it but ⋯; `☺` always shown, since sharing and not the emoji is what the app is for. *Because:* Scott, 2026-12-16 10:50 to 11:23 PM Central, trying the task row build on his Mac (council assets/design/task-row-comp.md, rule 22 a to e), "yes" to queue it: "The top bar should look like the other sites and not a tiny little bar thing", "minus the background thing"; "The main menu is full width. The main page should be page size not phone size", "we arent paying for pixels"; Sharing as it stood was "a hidden feature that no one will ever find"; 11:21 PM, "emojis are not core functionality".
@@ -35,6 +37,27 @@ The dated record of how [Shared Todo](./index.md) got here, moved out of the app
 ## Deleted rules
 
 The labels retired since the page was grown from Todo, each reserved so that a citation still names the same rule (GRACE-lang Hard invariant 25 and Hard invariant 27): no rule of [Shared Todo](./index.md) may carry one again.
+
+### The app's permission need
+
+```
+Deleted: App permission 40. The completed reach is out of the app with read completed, since Scott deleted the Completed page on 2026-12-17.
+```
+
+### The app's checks and answers
+
+```
+Deleted: App check 33. Read today is out of the app, since Scott deleted the Today page on 2026-12-17.
+Deleted: App check 34. Read today is out of the app, since Scott deleted the Today page on 2026-12-17.
+Deleted: App check 35. Read today is out of the app, since Scott deleted the Today page on 2026-12-17.
+Deleted: App check 36. Read today is out of the app, since Scott deleted the Today page on 2026-12-17.
+Deleted: App check 37. Read today is out of the app, since Scott deleted the Today page on 2026-12-17.
+Deleted: App check 51. Read today is out of the app, since Scott deleted the Today page on 2026-12-17.
+Deleted: App check 38. Read completed is out of the app, since Scott deleted the Completed page on 2026-12-17.
+Deleted: App check 39. Read completed is out of the app, since Scott deleted the Completed page on 2026-12-17.
+Deleted: App check 40. Read completed is out of the app, since Scott deleted the Completed page on 2026-12-17.
+Deleted: App check 41. Read completed is out of the app, since Scott deleted the Completed page on 2026-12-17.
+```
 
 ### Bonds
 
