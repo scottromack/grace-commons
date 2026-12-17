@@ -812,9 +812,10 @@ test("delete account: the caller's lists, grants, credentials, sessions, order a
 // Shared Todo's due-dates module (library/apps/shared-todo/index.md at b302aa49; unit `build: the live app takes due
 // dates and the completed view`), and the task row (library/apps/shared-todo/index.md at 1b6778f3; unit `build: the live
 // app takes the task row`): set due date, clear due date, the marks overdue and due today in the caller's place, set
-// my place, read today, set reaction and clear reaction (one emoji a task, shared, the first set winning, the author
-// overriding), move to list and read completed. The app place is America/Chicago (app/host.ts), opened by the store's
-// setup as the deployment opens it (App permission 38, 39).
+// my place, set reaction and clear reaction (one emoji a task, shared, the first set winning, the author overriding)
+// and move to list; read today and read completed left with the unit `build: the live app drops Today and Completed`.
+// The app place is America/Chicago (app/host.ts), opened by the store's setup as the deployment opens it (App
+// permission 38, 39).
 /** The clock at a Chicago wall time: CST is UTC-6 in winter, so 2026-12-09 09:00 in Chicago is 15:00Z. */
 const chicago = (iso: string) => Date.parse(iso) + 6 * 3600_000;
 /** An optional field's value as a read answers it (`{ tag: "given", value }`), or none. */
@@ -886,41 +887,7 @@ test("Job 8: read list marks a pending task overdue once its day has ended in th
   clock = before;
 });
 
-test("Job 8: read today answers every pending task due today or overdue of every list the person may read, earliest due first, and no undated, later or done task (App check 33 to 37, 51)", async () => {
-  const before = clock; clock = chicago("2026-12-09T09:00:00Z");
-  const s = await store(); const A = await signUp(s, "ann@example.com", "Ann"); const B = await signUp(s, "bea@example.com", "Bea");
-  const C = await signUp(s, "cy@example.com", "Cy");
-  const home = ok(await act(s, deps(), "make list", A.session, { name: "Home" }));
-  const work = ok(await act(s, deps(), "make list", B.session, { name: "Work" }));
-  const other = ok(await act(s, deps(), "make list", C.session, { name: "Cy's" }));
-  await sharedWith(s, B, A, work, "ann@example.com");
-  const add = async (who: string, l: string, d: string, due?: string) => {
-    const t = ok(await act(s, deps(), "add task", who, { "list id": l, description: d }));
-    if (due) ok(await act(s, deps(), "set due date", who, { "list id": l, "task id": t, "due day": due }));
-    return t;
-  };
-  const rent = await add(A.session, home, "rent", "2026-12-01");
-  const milk = await add(A.session, home, "milk", "2026-12-09");
-  await add(A.session, home, "paint", "2026-12-10");          // later: not in it
-  await add(A.session, home, "someday");                      // undated: not in it
-  const done = await add(A.session, home, "laundry", "2026-12-02");
-  ok(await act(s, deps(), "complete", A.session, { "list id": home, "task id": done }));   // done: not in it
-  const invoice = await add(B.session, work, "invoice", "2026-12-05");
-  await add(C.session, other, "not Ann's", "2026-12-01");     // a list Ann may not read: not in it
-  const today = ok(await act(s, deps(), "read today", A.session, {}));
-  assert.deepEqual(today.map((t: any) => [t.taskId, t.listId, t.listName, t.dueDay, t.overdue]),
-    [[rent, home, "Home", "2026-12-01", true], [invoice, work, "Work", "2026-12-05", true], [milk, home, "Home", "2026-12-09", false]]);
-  // earliest due first, then by task id: two tasks due one day stand in task id order (App check 35)
-  const eggs = await add(A.session, home, "eggs", "2026-12-09");
-  const two = ok(await act(s, deps(), "read today", A.session, {})).filter((t: any) => t.dueDay === "2026-12-09").map((t: any) => t.taskId);
-  assert.deepEqual(two, [milk, eggs].sort());
-  // a person with no due task reads none; read today is called with a session (App answer 34)
-  assert.deepEqual(ok(await act(s, deps(), "read today", C.session, {})).map((t: any) => t.description), ["not Ann's"]);
-  assert.equal(refused(await act(s, deps(), "read today", null, {})), "invalid");
-  clock = before;
-});
-
-test("Job 9: anyone on a list sets one emoji on a task, the same for everyone, with its setter's shown name, on read list and read today; the setter clears it (App check 30, 36, 67, 72; App permission 2)", async () => {
+test("Job 9: anyone on a list sets one emoji on a task, the same for everyone, with its setter's shown name, on read list; the setter clears it (App check 30, 67, 72; App permission 2)", async () => {
   const before = clock; clock = chicago("2026-12-09T09:00:00Z");
   const s = await store(); const A = await signUp(s, "ann@example.com", "Ann"); const B = await signUp(s, "bea@example.com", "Bea");
   const C = await signUp(s, "cy@example.com", "Cy");
@@ -933,7 +900,6 @@ test("Job 9: anyone on a list sets one emoji on a task, the same for everyone, w
   assert.equal(ok(await act(s, deps(), "set reaction", B.session, { "list id": l, "task id": t, "reaction name": "fire" })), "ok");
   const set = { reactionName: "fire", setter: B.actor, setterShownName: "Bea" };
   assert.deepEqual([await emoji(B.session), await emoji(A.session)], [set, set]);          // the same for everyone, no count
-  assert.deepEqual(ok(await act(s, deps(), "read today", A.session, {})).map((x: any) => x.reaction), [set]);
   // its setter sets it again: ok, nothing changes (Reaction Operation 9; App check 67)
   ok(await act(s, deps(), "set reaction", B.session, { "list id": l, "task id": t, "reaction name": "fire" }));
   assert.deepEqual(await emoji(A.session), set);
@@ -1007,7 +973,7 @@ test("Job 9: an emoji whose setter has left stays with `a former member` as its 
   assert.equal(tasksOf(await act(s, deps(), "read list", A.session, { "list id": l }))[0].reaction, null);
 });
 
-test("Job 8: set my place keeps the caller's own time zone; read list and read today mark overdue and due today in it, the app place for a caller with none (Term caller's place; App permission 60)", async () => {
+test("Job 8: set my place keeps the caller's own time zone; read list marks overdue and due today in it, the app place for a caller with none (Term caller's place; App permission 60)", async () => {
   const before = clock; clock = Date.parse("2026-12-10T03:00:00Z");   // 21:00 on 12-09 in Chicago; 12-10 in Tokyo
   const s = await store(); const A = await signUp(s, "ann@example.com", "Ann"); const B = await signUp(s, "bea@example.com", "Bea");
   const l = ok(await act(s, deps(), "make list", A.session, { name: "Groceries" }));
@@ -1020,8 +986,6 @@ test("Job 8: set my place keeps the caller's own time zone; read list and read t
   // B is in Tokyo: there 12-09 has ended
   assert.deepEqual(ok(await act(s, deps(), "set my place", B.session, { "time zone": "Asia/Tokyo", "week start": "sunday" })), { tag: "ok" });
   assert.deepEqual([await marks(A.session), await marks(B.session)], [[false, true], [true, false]]);
-  assert.deepEqual(ok(await act(s, deps(), "read today", B.session, {})).map((x: any) => [x.taskId, x.overdue]), [[t, true]]);
-  assert.deepEqual(ok(await act(s, deps(), "read today", A.session, {})).map((x: any) => [x.taskId, x.overdue]), [[t, false]]);
   // a second call changes the place under the same place id; the same zone and week start write nothing (Calendar Time
   // Operation 6, 7); the person's place id is their actor id (App permission 60)
   ok(await act(s, deps(), "set my place", B.session, { "time zone": "America/Los_Angeles", "week start": "monday" }));
@@ -1103,36 +1067,6 @@ test("Job 10: a move is refused duplicate-active where the new list shows the wo
   assert.equal(refused(await act(s, deps(), "move to list", A.session, { "list id": home, "task id": t, "new list id": work })), "notKnown");
 });
 
-test("Job 11: read completed answers the done tasks of the last thirty days, latest first, each with its completer's shown name, and no pending task; a non-member is refused (App check 38 to 41; App permission 2)", async () => {
-  const before = clock; clock = chicago("2026-12-09T09:00:00Z");
-  const s = await store(); const A = await signUp(s, "ann@example.com", "Ann"); const B = await signUp(s, "bea@example.com", "Bea");
-  const C = await signUp(s, "cy@example.com", "Cy");
-  const l = ok(await act(s, deps(), "make list", A.session, { name: "Groceries" }));
-  await sharedWith(s, A, B, l, "bea@example.com");
-  const add = async (d: string) => ok(await act(s, deps(), "add task", A.session, { "list id": l, description: d }));
-  const old = await add("old"), mid = await add("mid"), last = await add("last"), open = await add("open");
-  const doneAt = async (who: string, t: string, days: number) => {
-    clock = chicago("2026-12-09T09:00:00Z") - days * DAY;
-    ok(await act(s, deps(), "complete", who, { "list id": l, "task id": t }));
-  };
-  await doneAt(A.session, old, 31);    // past the thirty days: not in it
-  await doneAt(B.session, mid, 10);    // past the week, inside the reach
-  await doneAt(A.session, last, 1);
-  clock = chicago("2026-12-09T09:00:00Z");
-  const view = ok(await act(s, deps(), "read completed", B.session, { "list id": l }));
-  assert.deepEqual(view.map((t: any) => [t.taskId, t.completedByShownName]), [[last, "Ann"], [mid, "Bea"]]);
-  assert.ok(view.every((t: any) => given(t.completedAt)));
-  // read list still shows a done task a week, so `mid`, done ten days ago, is not on it (App check 13)
-  assert.deepEqual(tasksOf(await act(s, deps(), "read list", A.session, { "list id": l })).map((t: any) => t.taskId).sort(), [last, open].sort());
-  // read-only: a done task past its week answers not-known to reopen (App check 7)
-  assert.equal(refused(await act(s, deps(), "reopen task", A.session, { "list id": l, "task id": mid })), "notKnown");
-  assert.equal(refused(await act(s, deps(), "read completed", C.session, { "list id": l })), "denied");
-  assert.equal(refused(await act(s, deps(), "read completed", A.session, { "list id": "no-such-list" })), "denied");
-  ok(await act(s, deps(), "delete list", A.session, { "list id": l }));
-  assert.equal(refused(await act(s, deps(), "read completed", A.session, { "list id": l })), "notKnown");   // App check 8
-  clock = before;
-});
-
 test("delete list clears the due days of its tasks by Due Date's on end call (Bond instance 9; Bonds Key 3)", async () => {
   const s = await store(); const A = await signUp(s, "ann@example.com", "Ann");
   const l = ok(await act(s, deps(), "make list", A.session, { name: "Groceries" }));
@@ -1144,7 +1078,6 @@ test("delete list clears the due days of its tasks by Due Date's on end call (Bo
   assert.deepEqual(await s.readSet(snap, ATOMS["Due Date"].table, []), []);
   // Reaction's need names no on end: the emoji stays, and no read answers it (the Bonds section)
   assert.equal((await s.readSet(snap, ATOMS.Reaction.table, [])).length, 1);
-  assert.deepEqual(ok(await act(s, deps(), "read today", A.session, {})), []);
 });
 
 test("the lists and tasks written before this build still read: no due day, no emoji, nothing due today; the app place opens once (App permission 38, 39)", async () => {
@@ -1152,9 +1085,7 @@ test("the lists and tasks written before this build still read: no due day, no e
   const l = ok(await act(s, deps(), "make list", A.session, { name: "Groceries" }));
   const t = ok(await act(s, deps(), "add task", A.session, { "list id": l, description: "milk" }));
   const row = tasksOf(await act(s, deps(), "read list", A.session, { "list id": l }))[0];
-  assert.deepEqual([row.taskId, row.dueDay, row.reaction, row.overdue], [t, null, null, undefined]);
-  assert.deepEqual(ok(await act(s, deps(), "read today", A.session, {})), []);
-  assert.deepEqual(ok(await act(s, deps(), "read completed", A.session, { "list id": l })), []);
+  assert.deepEqual([row.taskId, row.dueDay, row.reaction, row.overdue, row.dueToday], [t, null, null, undefined, undefined]);
   // a later start of the deployment finds the app place standing and opens no second one
   assert.equal(await openAppPlace(s, deps()), "app place");
   const snap = await s.snapshot();

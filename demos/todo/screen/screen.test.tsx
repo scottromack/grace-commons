@@ -229,8 +229,8 @@ test("Job 5: the main page shows every list of mine by its name with its open co
     assert.match(html, new RegExp(`id="add-${id}" name="description"[^>]*placeholder="New task…"[^>]*aria-label="New task in ${name}"`));
     assert.doesNotMatch(html, new RegExp(`id="jump-${id}"`));                    // no + at the card's top right (comp rule 9)
     assert.match(html, new RegExp(`<button id="menu-button-${id}" popovertarget="menu-${id}"`));
-    assert.match(html, new RegExp(`<menu id="menu-${id}" popover="auto"`));     // ⋯: Sharing, Completed, Delete; no Rename
-    assert.deepEqual([...card(html, id).matchAll(/<li><(?:a|button)[^>]* id="[^"]*" class="[^"]*"[^>]*>([A-Za-z]+)<\/(?:a|button)>/g)].map((m) => m[1]), ["Sharing", "Completed", "Delete"]);
+    assert.match(html, new RegExp(`<menu id="menu-${id}" popover="auto"`));     // ⋯: Sharing, Delete; no Rename, no Completed
+    assert.deepEqual([...card(html, id).matchAll(/<li><(?:a|button)[^>]* id="[^"]*" class="[^"]*"[^>]*>([A-Za-z]+)<\/(?:a|button)>/g)].map((m) => m[1]), ["Sharing", "Delete"]);
     // a list not shared shows no circle (comp rule 4); to its author, Share in the circles' place, its icon Lucide's
     // user-round-plus (the task row comp's rules 22d and 23i)
     assert.match(card(html, id), new RegExp(`<button type="button" id="people-${id}" popovertarget="sharing-${id}"[^>]*><svg[^>]*>.*?</svg> Share</button>`));
@@ -240,8 +240,8 @@ test("Job 5: the main page shows every list of mine by its name with its open co
   assert.match(html, new RegExp(`id="count-${L.Work.id}" role="img" aria-label="1 open"[^>]*>.*?<span aria-hidden="true">1</span></span>`));
   assert.deepEqual(words(html, L.Groceries.id), ["Milk", "Eggs", "Bread"]);
   assert.match(card(html, L.Groceries.id), /line-through text-muted-foreground">Bread<\/span>/);
-  // the top menu's Completed opens the completed view of the list that stands open (the top menu bullet)
-  assert.match(html, new RegExp(`<a id="completed-go"[^>]*href="/lists/${L.Groceries.id}/completed"`));
+  // no Today and no Completed, in the top menu or in a list's ⋯ (Scott deleted both pages, 2026-12-17)
+  assert.doesNotMatch(html, /id="today-go"|id="completed-go"|href="\/today"|\/completed"/);
   assert.match(card(html, L.Groceries.id), /stroke-dasharray="25\.13 75\.40"/);   // the ring a third full: one of three done
   assert.doesNotMatch(html, /React|react(-dom)?(\.production)?(\.min)?\.js/);   // no React (screen.sdd; the routes /react and /unreact are the emoji's)
   assert.doesNotMatch(html, /why=/);
@@ -713,8 +713,8 @@ test("your account: set user name, change password and delete account, each by i
 });
 
 // ---- Shared Todo's due-dates module and the task row on the pages (units `build: the live app takes due dates and the
-// completed view` and `build: the live app takes the task row`): the date on a row and its popover, the emoji, the
-// Today page and the Completed pages. The tests' clock reads 2026-12-04 00:00Z, the evening of 2026-12-03 in the app
+// completed view` and `build: the live app takes the task row`): the date on a row and its popover, the emoji, set my
+// place; the Today and Completed pages left with `build: the live app drops Today and Completed`. The tests' clock reads 2026-12-04 00:00Z, the evening of 2026-12-03 in the app
 // place (America/Chicago), so that is today where the reader holds no place of their own.
 test("Job 8 on the page: the author's date is a button opening the date picker popover; set due date and No date; an overdue date alone is red; a day that is no date says so", async () => {
   const a = await fresh(); const ana = await person(a);
@@ -802,58 +802,27 @@ test("Job 10 on the page: no row offers Move to now; a move to list redraws both
   assert.equal(said(html, `said-${L.Home.id}`), "Only the author of both lists can move a task between them.");
 });
 
-test("the Today page: every open task due today or overdue from every list I may read, earliest first, each with its list and its emoji; an overdue date red; set my place on load", async () => {
-  const a = await fresh(); const ana = await person(a); const bo = await person(a, "bo@example.com");
-  const L = await withLists(a, ana, [["Home", ["Rent", "Milk", "Paint", "Someday"]]]); const [rent, milk, paint] = L.Home.tasks;
-  const B = await withLists(a, bo, [["Work", ["Invoice"]]]);
-  await req(a, "/invite/accept", { body: { t: (await inviteBy(a, bo, B.Work.id, "ana@example.com")).link!.searchParams.get("t")! }, session: ana });
-  for (const [t, d, who, l] of [[rent, "2026-11-30", ana, L.Home.id], [milk, "2026-12-03", ana, L.Home.id], [paint, "2026-12-04", ana, L.Home.id],
-                                [B.Work.tasks[0], "2026-12-01", bo, B.Work.id]])
-    await act(a.store, deps(), "set due date", who, { "list id": l, "task id": t, "due day": d });
-  await act(a.store, deps(), "set reaction", ana, { "list id": L.Home.id, "task id": milk, "reaction name": "heart" });
-  const main = await text(req(a, "/lists", { session: ana }));
-  assert.match(main, /<a id="today-go"[^>]*href="\/today">Today<\/a>/);
-  const html = await text(req(a, "/today", { session: ana }));
-  assert.ok(html.startsWith("<!doctype html>"));
-  assert.deepEqual([...html.matchAll(/<li id="today-task-([^"]*)"/g)].map((m) => m[1]), [rent, B.Work.tasks[0], milk]);
-  assert.match(html, new RegExp(`id="today-due-${rent}" class="[^"]*text-destructive[^"]*"><time datetime="2026-11-30" data-day="2026-11-30">Nov 30</time>`));
-  assert.match(html, new RegExp(`id="today-due-${milk}" class="shrink-0 text-xs text-muted-foreground"><time datetime="2026-12-03" data-day="2026-12-03">`));
-  assert.match(html, new RegExp(`id="today-emoji-${milk}" role="img" title="Set by ana@example.com" aria-label="heart, Set by ana@example.com"[^>]*>♥`));
-  assert.doesNotMatch(html, new RegExp(`id="today-emoji-${rent}"`));
-  assert.match(html, new RegExp(`<a id="today-list-${B.Work.tasks[0]}"[^>]*href="/lists#list-${B.Work.id}">Work</a>`));
-  // the page calls set my place on load, then reads Today again in that place (Term caller's place)
-  assert.match(html, /<form id="place" method="post" action="\/place" hidden="" fx-action="\/place" fx-method="post" fx-target="#today-piece" fx-swap="morph">/);
-  // in Tokyo, 2026-12-04 has begun: paint is due today there, and milk overdue
-  const there = await text(req(a, "/place", { body: { "time zone": "Asia/Tokyo", "week start": "monday", then: "today" }, session: ana, fx: true }));
-  assert.ok(there.startsWith('<section id="today-piece"'));
-  assert.deepEqual([...there.matchAll(/<li id="today-task-([^"]*)"/g)].map((m) => m[1]), [rent, B.Work.tasks[0], milk, paint]);
-  assert.match(there, new RegExp(`id="today-due-${milk}" class="[^"]*text-destructive`));
-  // bo reads only Work: one task, and nothing of ana's own list
-  assert.deepEqual([...(await text(req(a, "/today", { session: bo }))).matchAll(/<li id="today-task-([^"]*)"/g)].map((m) => m[1]), [B.Work.tasks[0]]);
-  // signed out, the gateway, returning to Today
-  assert.match(await text(req(a, "/today")), /name="next" value="\/today"/);
-});
-
-test("the Completed pages: a list's checked-off tasks of the last 30 days, latest first, who did each; read-only; from the author's menu and the header", async () => {
+test("set my place on the lists page's load: the lists read again in the reader's own day; /today, /completed and a list's /completed answer the app's not-found", async () => {
   const a = await fresh(); const ana = await person(a);
-  const L = await withLists(a, ana, [["Groceries", ["Milk", "Eggs", "Bread"]]]); const id = L.Groceries.id; const [milk, eggs] = L.Groceries.tasks;
-  await act(a.store, deps(), "complete", ana, { "list id": id, "task id": milk });
-  await act(a.store, deps(), "complete", ana, { "list id": id, "task id": eggs });
+  const L = await withLists(a, ana, [["Home", ["Milk"]]]); const id = L.Home.id; const [milk] = L.Home.tasks;
+  await act(a.store, deps(), "set due date", ana, { "list id": id, "task id": milk, "due day": "2026-12-03" });
   const main = await text(req(a, "/lists", { session: ana }));
-  assert.match(card(main, id), new RegExp(`<a id="completed-${id}-go"[^>]*href="/lists/${id}/completed">Completed</a>`));
-  assert.match(main, new RegExp(`<a id="completed-go"[^>]*href="/lists/${id}/completed" data-completed="">Completed</a>`));
-  const html = await text(req(a, `/lists/${id}/completed`, { session: ana }));
-  assert.match(html, /<h1[^>]*>Completed in Groceries<\/h1>/);
-  assert.deepEqual([...html.matchAll(/<li id="done-([^"]*)"/g)].map((m) => m[1]), [eggs, milk]);   // the latest first
-  // the completion instant, which the page script reads as a local date in the reader's zone and draws in the date's words
-  assert.match(html, new RegExp(`id="done-by-${milk}"[^>]*>Done by ana@example\\.com, <time datetime="2026-12-04T[^"]*" data-instant="2026-12-04T[^"]*">Dec 4</time>`));
-  // read-only: no control calls an action of a list (the top menu's Sign out, rule 23j, and set my place aside)
-  assert.doesNotMatch(html.replace(/<header id="top".*?<\/header>/s, "").replace(/<form id="place".*?<\/form>/s, ""), /<form|<button id="check-/);
-  const all = await text(req(a, "/completed", { session: ana }));
-  assert.match(all, new RegExp(`<section id="completed-${id}"`));
-  // someone the list is not shared with reads none of it
-  const cy = await person(a, "cy@example.com");
-  assert.equal((await req(a, `/lists/${id}/completed`, { session: cy })).status, 404);
+  // the page calls set my place on load, then reads the lists again in that place (Term caller's place)
+  assert.match(main, /<form id="place" method="post" action="\/place" hidden="" fx-action="\/place" fx-method="post" fx-target="#lists" fx-swap="morph">/);
+  assert.doesNotMatch(/<form id="place".*?<\/form>/s.exec(main)![0], /name="then"/);
+  assert.doesNotMatch(new RegExp(`id="date-${milk}"[^>]*>`).exec(main)![0], /destructive/);   // due today in Chicago
+  // in Tokyo, 2026-12-04 has begun: milk is overdue there, its date red
+  const there = await text(req(a, "/place", { body: { "time zone": "Asia/Tokyo", "week start": "monday" }, session: ana, fx: true }));
+  assert.ok(there.startsWith('<section id="lists"'));
+  assert.match(there, new RegExp(`id="date-${milk}"[^>]*class="[^"]*text-destructive`));
+  // the deleted pages: the app's own not-found, signed in or out (Scott, 2026-12-17 1:47 PM Central)
+  for (const path of ["/today", "/completed", `/lists/${id}/completed`]) {
+    for (const session of [ana, undefined]) {
+      const r = await req(a, path, session ? { session } : {});
+      assert.equal(r.status, 404, path);
+      assert.match(await r.text(), />That page is not here</);
+    }
+  }
 });
 
 // ---- the task row comp (assets/design/task-row-comp.md in grace-council; library/apps/shared-todo/index.md at
@@ -891,9 +860,6 @@ test("the task row comp, rules 2, 4, 11, 16: the date's words in the reader's ow
   assert.deepEqual(m.weeks.map((w: (string | null)[]) => w.map((d) => (d ? Number(d.slice(8)) : 0))),
                    [[0, 0, 1, 2, 3, 4, 5], [6, 7, 8, 9, 10, 11, 12], [13, 14, 15, 16, 17, 18, 19], [20, 21, 22, 23, 24, 25, 26], [27, 28, 29, 30, 31, 0, 0]]);
   assert.deepEqual(D.month(2026, 12, "monday").heads, ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]);
-  // rule 16: a completion instant is read as a local date in the reader's zone (the Completed view's dates)
-  assert.equal(D.localDate("2026-12-17T03:00:00Z", "America/Chicago"), "2026-12-16");
-  assert.equal(D.localDate("2026-12-17T03:00:00Z", "Asia/Tokyo"), "2026-12-17");
   assert.equal(D.weekStart("en-US"), "sunday");
   assert.equal(D.weekStart("en-GB"), "monday");
 });
@@ -907,20 +873,16 @@ test("the task row comp, rules 19 and 20: one list open at a time, the one opene
   const withOpen = (open: string) => a.app.request("/lists", { headers: { cookie: `${COOKIE}=${s}; todo_open=${open}` } });
   const html = await text(withOpen(L.Work.id));
   assert.deepEqual(opens(html), [L.Work.id]);
-  assert.match(html, new RegExp(`<a id="completed-go"[^>]*href="/lists/${L.Work.id}/completed"`));   // the top menu's Completed follows it
   assert.deepEqual(opens(await text(withOpen("gone"))), [L.Groceries.id]);
   // a new list opens itself and is kept as the one opened last
   const r = await req(a, "/lists", { body: {}, session: s });
   const made = /id="add-([^"]*)"[^>]*autofocus=""/.exec(await r.text())![1];
   assert.match(r.headers.get("set-cookie") ?? "", new RegExp(`todo_open=${made}`));
-  // rule 20 as rule 22 redraws it: the top menu, the title on the left, Today and Completed beside it, you on the
-  // right, its items wrapping; below it only the lists, then a rule and New list, shaped like a closed list
+  // rule 20 as rule 22 redraws it: the top menu, the title on the left, you on the right (no Today, no Completed), its
+  // items wrapping; below it only the lists, then a rule and New list, shaped like a closed list
   const page = await text(withOpen(L.Work.id));
-  assert.match(page, /<header id="top" class="[^"]*"><div class="[^"]*flex-wrap[^"]*"><div[^>]*><h1[^>]*>TOTO 🐕<\/h1>.*?<\/div><nav[^>]*><a id="today-go"[^>]*>Today<\/a><a id="completed-go"[^>]*>Completed<\/a><div class="ml-auto"><button id="you-button"/s);
+  assert.match(page, /<header id="top" class="[^"]*"><div class="[^"]*flex-wrap[^"]*"><div[^>]*><h1[^>]*>TOTO 🐕<\/h1>.*?<\/div><nav[^>]*><div class="ml-auto"><button id="you-button"/s);
   assert.match(page, /<\/section><hr class="my-1 border-border"\/><form id="new-list-form"[^>]*><button id="new-list" class="flex w-full[^"]*rounded-xl border[^"]*"/);
-  // no list: no Completed in the bar
-  const b = await fresh(); const t = await person(b, "t@example.com");
-  assert.doesNotMatch(await text(req(b, "/lists", { session: t })), /id="completed-go"/);
 });
 
 // ---- the second pass (unit `build: the live app takes the task row, second pass`; library/apps/shared-todo/index.md at
@@ -937,8 +899,8 @@ test("the task row comp, rule 22 a to e: the top menu as the site's header, the 
   assert.doesNotMatch(/^<header[^>]*>/.exec(header)![0], /raised|rounded|shadow|max-w-|mx-auto|sticky/);
   assert.match(header, /^<header[^>]*><div class="mx-auto flex max-w-5xl [^"]*px-6[^"]*">/);
   assert.doesNotMatch(header, /<canvas|<video|animate-|background-image|bg-\[url/);
-  // the title at the left, Today and Completed beside it, the you menu alone at the right
-  assert.match(header, /<h1[^>]*>TOTO 🐕<\/h1><p id="tagline" class="hidden [^"]*sm:block[^"]*">your AI native everything list<\/p><\/div><nav aria-label="The app" class="[^"]*grow[^"]*"><a id="today-go"[^>]*>Today<\/a><a id="completed-go"[^>]*>Completed<\/a><div class="ml-auto"><button id="you-button"/);
+  // the title at the left, the you menu alone at the right
+  assert.match(header, /<h1[^>]*>TOTO 🐕<\/h1><p id="tagline" class="hidden [^"]*sm:block[^"]*">your AI native everything list<\/p><\/div><nav aria-label="The app" class="[^"]*grow[^"]*"><div class="ml-auto"><button id="you-button"/);
   assert.equal(page.match(/<h1/g)?.length, 1);
   // (b) the lists at the page's width, the header's items' width and edges, not a phone's column
   assert.match(page, /<\/header><main class="mx-auto w-full max-w-5xl px-6 [^"]*">/);
@@ -1031,16 +993,15 @@ test("the task row comp, rule 23 a to i: p-12, the X at 30%, the dashed border, 
   assert.doesNotMatch(page, /👤/);
 });
 
-test("the task row comp, rule 23j: Today, Completed, a list's Completed and Your account wear the lists page's top menu and main, each with its own heading and the way back", async () => {
+test("the task row comp, rule 23j: Your account wears the lists page's top menu and main, with its own heading and the way back", async () => {
   const a = await fresh(); const ana = await person(a);
   const L = await withLists(a, ana, [["Groceries", ["Milk"]], ["Work", ["Invoice"]]]);
   const open = (path: string) => text(a.app.request(path, { headers: { cookie: `${COOKIE}=${ana}; todo_open=${L.Work.id}` } }));
   const bar = (html: string) => /<header id="top".*?<\/header>/s.exec(html)![0];
-  const same = (html: string) => bar(html).replace(/href="\/lists\/[^"]*\/completed"/, 'href="…"');
+  const same = bar;
   const lists = await open("/lists");
   const main = /<main class="[^"]*">/.exec(lists)![0];
-  for (const [path, h1, back] of [["/today", "Today", "back-to-lists"], ["/completed", "Completed", "back-to-lists"],
-                                  [`/lists/${L.Groceries.id}/completed`, "Completed in Groceries", "back-to-lists"], ["/account", "Your account", "account-back"]]) {
+  for (const [path, h1, back] of [["/account", "Your account", "account-back"]]) {
     const page = await open(path);
     // the one top menu, the title a line of text in place of the h1, so the page's own heading is its one h1
     assert.equal(same(page), same(lists).replace(/<h1 ([^>]*)>TOTO 🐕<\/h1>/, "<p $1>TOTO 🐕</p>"), `${path}: the lists page's top menu`);
@@ -1049,8 +1010,6 @@ test("the task row comp, rule 23j: Today, Completed, a list's Completed and Your
     assert.equal(page.match(/<h1[^>]*>/g)?.[0], '<h1 class="mr-auto text-xl font-semibold tracking-tight">');
     assert.match(page, new RegExp(`<h1 [^>]*>${h1}</h1><a id="${back}"[^>]*href="/lists">← Your lists</a>`));
     assert.doesNotMatch(page, /max-w-2xl|class="raised/);
-    // Completed: the list that stands open, or, on a list's Completed page, that list
-    assert.match(bar(page), new RegExp(`id="completed-go"[^>]*href="/lists/${path.startsWith("/lists/") ? L.Groceries.id : L.Work.id}/completed"`));
   }
   // the sign-in pages keep their own card, no top menu
   assert.doesNotMatch(await text(req(a, "/signin")), /id="top"/);

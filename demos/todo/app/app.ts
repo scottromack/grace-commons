@@ -102,8 +102,8 @@ type Ctx = { input: Record<string, any>; caller: string; session: string; answer
              token?: string; mail?: Mail; place?: string };
 /** Term agent's actions: the actions an agent may call; every other action called with a session answers `denied` for
  *  an agent (App check 43). */
-export const AGENTS_ACTIONS = new Set(["read list", "read completed", "take", "drop", "complete", "reopen task",
-                                "set reaction", "clear reaction", "read my lists", "read today"]);
+export const AGENTS_ACTIONS = new Set(["read list", "take", "drop", "complete", "reopen task",
+                                "set reaction", "clear reaction", "read my lists"]);
 /** Term agent domain: no mail reaches an address in it (App answer 31). */
 const AGENT_DOMAIN = "agent.invalid";
 /** The list id the scope `member` of a list names: the scope with its 7-code-point suffix `:member` taken off (Term
@@ -655,7 +655,6 @@ export async function act(store: Store, deps: Deps, action: string, session: str
         if (read[w["read of"]]?.state?.tag === w.state) refuse(k.refusal.replace(/-(.)/g, (_: string, x: string) => x.toUpperCase()));
       }
     }
-    if (READS[action]) return READS[action](c, ctx);
     if (flow.read?.field) return readField(c, ctx, flow.read);
     if (flow.read) {
       const rows = await readJoin(c, ctx, flow.read, read, action);
@@ -883,7 +882,7 @@ async function taskReaction(c: ReturnType<typeof callOf>, listId: string, taskId
   }
   return undefined;
 }
-/** What read list and read today carry of a task's emoji (App check 30, 36): its reaction name, its setter and the
+/** What read list carries of a task's emoji (App check 30): its reaction name, its setter and the
  *  setter's shown name, a person no longer on the list included (`a former member` once their profile is gone); null
  *  where the task has none. */
 async function reactionOf(c: ReturnType<typeof callOf>, listId: string, taskId: string, grants: () => Promise<any[]>) {
@@ -912,66 +911,6 @@ async function dueOf(c: ReturnType<typeof callOf>, ctx: Ctx, task: any): Promise
   out.dueToday = !(now < rt.instantKey(span.dayStart)) && now < rt.instantKey(span.dayEnd);
   return out;
 }
-
-/** Term completed reach as the window Task's Read takes, a duration (Term window): whole days, or hours and minutes. */
-const reachWindow = (seconds: number) => seconds % 86400 === 0 ? `P${seconds / 86400}D`
-  : `PT${Math.floor(seconds / 3600)}H${Math.floor((seconds % 3600) / 60)}M`;
-
-/** The list ids of the caller's lists (Term caller's lists): an active grant of the caller on the scope `member` of
- *  the list names it, and List's Read List answers found; with each list's name. */
-async function callersLists(c: ReturnType<typeof callOf>, ctx: Ctx): Promise<{ listId: string; name: string }[]> {
-  const grants: any[] = await c("Permissions", "Read", []);
-  const ids = [...new Set(grants.filter((g) => g.subjectRef === ctx.caller && g.status?.tag === "active"
-    && String(g.actionScope).endsWith(":member")).map((g) => listOfScope(g.actionScope)))];
-  const out = [];
-  for (const id of ids) {
-    const l: any = await c("List", "Read List", [id]);
-    if (l?.tag === "found") out.push({ listId: id, name: l.value.name });
-  }
-  return out;
-}
-
-// AI-built: the two reads of the due-dates module, where the resolver reads no form yet (read today: App check 33 to
-// 37 and 51, it stops on `'answer': no form`, `'mark': no form` and the order; read completed: App check 38 to 40, it
-// stops the same way, and reads App check 41's carry alone). Form that replaces it: a join's lowering over a read of
-// several lists, an order of two keys and a mark under a Term's condition.
-const READS: Record<string, (c: ReturnType<typeof callOf>, ctx: Ctx) => Promise<unknown>> = {
-  // read today: every pending task due by today (Term due by today: overdue or due today in the caller's place) that
-  // Task's Read of one of the caller's lists with a window of one week answers, and no other; each with its list id and
-  // its list's name, its due day, its emoji's reaction name and its setter's shown name where it has one, and, for an
-  // overdue task, the mark overdue; the earliest due day first, then by task id ascending (App check 33 to 37, 51)
-  "read today": async (c, ctx) => {
-    const out: any[] = [];
-    let grantSet: any[] | undefined;
-    const grants = async () => (grantSet ??= await c("Permissions", "Read", []));
-    for (const l of await callersLists(c, ctx)) {
-      const tasks: any[] = await c("Task", "Read", [l.listId, ONE_WEEK]);
-      for (const t of Array.isArray(tasks) ? tasks : []) {
-        if (t.state?.tag !== "pending") continue;
-        const d = await dueOf(c, ctx, t);
-        if (d.dueDay === null || !(d.overdue || d.dueToday)) continue;
-        out.push({ ...t, listId: l.listId, listName: l.name, dueDay: d.dueDay, overdue: !!d.overdue,
-                   reaction: await reactionOf(c, l.listId, t.taskId, grants) });
-      }
-    }
-    return out.sort((x, y) => (x.dueDay < y.dueDay ? -1 : x.dueDay > y.dueDay ? 1 : x.taskId < y.taskId ? -1 : x.taskId > y.taskId ? 1 : 0));
-  },
-  // read completed: every done task Task's Read of the list id with a window of the completed reach answers, and no
-  // pending task; each with its completion instant and its completer's shown name; the latest completed first, then by
-  // task id ascending (App check 38 to 41); App check 3's not-known is asked before, as for every read of a list
-  "read completed": async (c, ctx) => {
-    let grantSet: any[] | undefined;
-    const grants = async () => (grantSet ??= await c("Permissions", "Read", []));
-    const tasks: any[] = await c("Task", "Read", [ctx.input["list id"], reachWindow(declarations.completedReach)]);
-    const done = (Array.isArray(tasks) ? tasks : []).filter((t) => t.state?.tag === "done");
-    const at = (t: any) => rt.instantKey(given(t.completedAt));
-    done.sort((x, y) => (at(x) > at(y) ? -1 : at(x) < at(y) ? 1 : x.taskId < y.taskId ? -1 : x.taskId > y.taskId ? 1 : 0));
-    const out = [];
-    for (const t of done)
-      out.push({ ...t, completedByShownName: await shownName(c, given(t.completedBy), grants) });
-    return out;
-  },
-};
 
 /** An action's second gate (App permission 37: move to list on the scope `author` of the new list), asked as the
  *  first is, `denied` where Permitted does not answer permitted (App answer 33; Term refusal order: either gate). */

@@ -36,8 +36,6 @@
     if (ahead >= 2 && ahead <= 6) return WEEKDAYS[d.dayOfWeek - 1];
     return `${MONTHS[d.month - 1]} ${d.day}`;
   }
-  /** A completion instant's local date in a time zone (the Completed view's dates). */
-  const localDate = (instant, tz) => T().Instant.from(instant).toZonedDateTimeISO(tz ?? zone()).toPlainDate().toString();
   /** The first day of the week that holds a date, the week taken by a week start. */
   function weekOf(d, start) {
     const s = DAYS.indexOf(start) + 1;   // ISO day number of the week's first day
@@ -71,5 +69,5 @@
     }
     return { name, heads, weeks };
   }
-  root.todoDates = { zone, today, weekStart, words, localDate, picks, month };
+  root.todoDates = { zone, today, weekStart, words, picks, month };
 })(globalThis);

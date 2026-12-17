@@ -99,8 +99,6 @@ export const declarations = {
    *  that Open, and its time zone America/Chicago, the council's (the design's question 5, Scott's yes of 2026-12-07),
    *  its weeks starting on Sunday as in the United States (Calendar Time Term week start). */
   appPlace: { placeId: "app place", timeZone: "America/Chicago", weekStart: "sunday" },
-  /** Term completed reach, in seconds (App permission 40): thirty days of 86400 seconds each. */
-  completedReach: 2592000,
   /** Reaction's reaction set (App permission 58; Reaction Term reaction set): the six names the render draws as
    *  ♥ 🔥 🧊 👍 👎 👀. */
   reactionSet: ["heart", "fire", "ice", "thumbs-up", "thumbs-down", "eyes"],
@@ -140,7 +138,6 @@ export function deploymentFails(rt: { stringCap: number; maximumLength: number; 
     ["App permission 55", declarations.notificationPolicy.fail.length === 0 && declarations.notificationPolicy.expire.length === 0],
     ["App permission 56", Math.max(taskEvents, assignmentEvents, invitationEvents) <= rt.payloadCap],
     ["App permission 57", rt.emailCap <= rt.stringCap],                     // Profile's email cap within Invitation's string cap
-    ["App permission 40", declarations.completedReach > 0],                // the completed reach is more than zero seconds
     ["App permission 58", declarations.reactionSet.join(",") === "heart,fire,ice,thumbs-up,thumbs-down,eyes"],
     ["App permission 59", declarations.holdingRule === "one-per-item"],
     // App permission 61, 62: the app place's place id is no actor id the host mints (a UUID), so no person's place id,

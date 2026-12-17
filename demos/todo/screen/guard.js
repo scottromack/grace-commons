@@ -26,8 +26,7 @@
 // browser has none), and the date picker drawn in its popover as it opens; set my place sent once on the load of a page
 // that draws a date; the toast faded in, held 6 seconds (paused while the pointer is on it or the person's own focus is
 // in it), faded out, closed at its X, and an older one taken away by a newer; the list a person opens kept in a cookie
-// for the next load (one open at a time is the browser's own `<details name>`), and the top menu's Completed following
-// it; an empty New task… sending nothing.
+// for the next load (one open at a time is the browser's own `<details name>`); an empty New task… sending nothing.
 (() => {
   // the no answer message: what happened, and that the outcome is not known (the to-do app's copy words, Dropped
   // Connection's example, but its Check again, which this page does not offer yet)
@@ -131,15 +130,11 @@
     else if (!want && pop.matches(":popover-open")) pop.hidePopover();
   });
   document.addEventListener("toggle", (e) => {
-    // a list opened: the one the person opened last, kept for the next load; the top menu's Completed follows it
+    // a list opened: the one the person opened last, kept for the next load
     const d = e.target;
     if (d instanceof HTMLDetailsElement && d.name === "lists" && d.open) {
       const id = d.closest("[data-list]")?.dataset.list;
-      if (id) {
-        document.cookie = `todo_open=${encodeURIComponent(id)}; path=/; max-age=31536000; samesite=lax`;
-        const done = document.getElementById("completed-go");
-        if (done) done.href = `/lists/${id}/completed`;
-      }
+      if (id) document.cookie = `todo_open=${encodeURIComponent(id)}; path=/; max-age=31536000; samesite=lax`;
       return;
     }
     const menu = e.target;
@@ -193,7 +188,6 @@
     if (!window.Temporal || !D()) return;
     const tz = D().zone(), now = D().today(tz);
     document.querySelectorAll("time[data-day]").forEach((t) => { t.textContent = D().words(t.dataset.day, now); });
-    document.querySelectorAll("time[data-instant]").forEach((t) => { t.textContent = D().words(D().localDate(t.dataset.instant, tz), now); });
   };
   const PICK = "inline-flex h-8 w-full items-center rounded-sm px-2 text-left text-sm hover:bg-accent focus-visible:bg-accent outline-none cursor-pointer touch-manipulation";
   const CELL = "grid size-8 place-items-center rounded-sm text-xs tabular-nums hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 outline-none cursor-pointer touch-manipulation";

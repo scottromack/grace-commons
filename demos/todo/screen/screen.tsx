@@ -448,7 +448,7 @@ async function listsPiece(s: Screen, session: string, show: Shown) {
 /** One list's card, an island of its own (`list-<list id>`), as the list card's comp and the task row's draw it: one
  *  `<details name="lists">`, so the browser closes the others as one opens (the lists bullet), its top line the progress
  *  circle holding the open count, the name (to the author, edited in place, calling rename list), the arrow that opens
- *  and closes it, the people's circles and ⋯ (Sharing, Completed, Delete; no Rename); then Sharing where it stands
+ *  and closes it, the people's circles and ⋯ (Sharing, Delete; no Rename); then Sharing where it stands
  *  open, the tasks, New task…. */
 async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, inert = false, reader?: string, lists?: ListMeta[]) {
   reader ??= await readerOf(s, session);
@@ -537,7 +537,6 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
                       aria-label={`List actions: ${l.name}`}>{Icon.dots()}</button>
               <menu id={`menu-${l.listId}`} popover="auto" class={ui.menu}>
                 <li><button type="button" id={`sharing-${l.listId}-go`} class={ui.menuItem} popovertarget={`sharing-${l.listId}`}>Sharing</button></li>
-                <li><a id={`completed-${l.listId}-go`} class={ui.menuItem} href={`/lists/${l.listId}/completed`}>Completed</a></li>
                 <li><a id={`delete-${l.listId}`} class={`${ui.menuItem} text-destructive`} href={`/lists?confirm=${l.listId}`}
                        fx-action={`/lists/piece?confirm=${l.listId}`} fx-method="get" fx-target="#lists" fx-swap="morph">Delete</a></li>
               </menu>
@@ -901,14 +900,13 @@ const YouMenu = ({ email }: { email?: string }) => (
 /** The top menu (the top menu bullet; the task row comp's rule 22 a to c, in place of rule 20's `.raised` bar): a bar
  *  across the whole width of the window with a line under it, drawn as gracecommons.dev's header is (_layouts/front.html:
  *  the bar spans the window, its items keep to the page's width, `max-w-5xl px-6`), not a card, and without the site's
- *  moving background. On the left the title, TOTO 🐕, with its tagline beside it on a wide screen; beside the title,
- *  Today and Completed, the completed view of the list that stands open (the page script follows the list the person
- *  opens), not shown where read my lists answers no list; on the right the person's menu alone; on a phone its items
- *  wrap. Below it the lists, at the page's width and the bar's items' edges (rule 22b), not a phone's column. The bar's
+ *  moving background. On the left the title, TOTO 🐕, with its tagline beside it on a wide screen; on the right the
+ *  person's menu alone; on a phone its items wrap (no Today and no Completed: Scott deleted both pages, 2026-12-17).
+ *  Below it the lists, at the page's width and the bar's items' edges (rule 22b), not a phone's column. The bar's
  *  items and the lists each keep a padding of 12 (`p-12`) on a wide screen, so their edges still meet (rule 23 a, b);
- *  a phone keeps the second pass's tighter padding. The read pages (Today, Completed, Your account) wear the same top
- *  menu over the same main (the comp's rule 23j): one shell for every signed-in page. */
-function TopBar({ email, completed, home }: { email?: string; completed?: string; home?: boolean }) {
+ *  a phone keeps the second pass's tighter padding. Your account wears the same top menu over the same main (the comp's
+ *  rule 23j): one shell for every signed-in page. */
+function TopBar({ email, home }: { email?: string; home?: boolean }) {
   // the title is the main page's one h1; on a read page its own heading is the h1, and the title a line of text
   const title = "TOTO 🐕", titleClass = "text-xl font-semibold tracking-tight";
   return (
@@ -919,8 +917,6 @@ function TopBar({ email, completed, home }: { email?: string; completed?: string
           <p id="tagline" class="hidden text-sm text-muted-foreground sm:block">your AI native everything list</p>
         </div>
         <nav aria-label="The app" class="flex grow flex-wrap items-center gap-1">
-          <a id="today-go" class={`${ui.button} ${ui.ghost}`} href="/today">Today</a>
-          {completed ? <a id="completed-go" class={`${ui.button} ${ui.ghost}`} href={`/lists/${completed}/completed`} data-completed="">Completed</a> : ""}
           <div class="ml-auto"><YouMenu email={email} /></div>
         </nav>
       </div>
@@ -931,10 +927,10 @@ function TopBar({ email, completed, home }: { email?: string; completed?: string
  *  of 12 on a wide screen (rule 22b, 23 a, b). */
 const shellMain = "mx-auto w-full max-w-5xl px-6 pt-6 pb-24 sm:p-12 sm:pb-24";
 
-function MainPage({ lists, email, completed }: { lists: Child; email?: string; completed?: string }) {
+function MainPage({ lists, email }: { lists: Child; email?: string }) {
   return (
     <Page title="Todo">
-      <TopBar email={email} completed={completed} home />
+      <TopBar email={email} home />
       <main class={shellMain}>{lists}</main>
     </Page>
   );
@@ -961,14 +957,14 @@ function AccountCard({ card, name, done, message }: { card: "name" | "password";
       </AuthCard>;
 }
 
-/** A read page of the signed-in app (Today, Completed, Your account): the top menu, then, in the lists' main, its own
- *  heading with the way back, then its sections (the comp's rule 23j). */
-type Top = { email?: string; completed?: string };
+/** A read page of the signed-in app (Your account): the top menu, then, in the lists' main, its own heading with the
+ *  way back, then its sections (the comp's rule 23j). */
+type Top = { email?: string };
 function ReadPage({ title, h1, top, back = "back-to-lists", gap = "gap-4", children }:
   { title: string; h1: string; top: Top; back?: string; gap?: string; children: Child }) {
   return (
     <Page title={title}>
-      <TopBar email={top.email} completed={top.completed} />
+      <TopBar email={top.email} />
       <main class={shellMain}>
         <div class="mb-4 flex flex-wrap items-center gap-2">
           <h1 class="mr-auto text-xl font-semibold tracking-tight">{h1}</h1>
@@ -980,85 +976,16 @@ function ReadPage({ title, h1, top, back = "back-to-lists", gap = "gap-4", child
   );
 }
 
-/** Today (read today, App check 33 to 37): every open task due today or overdue of every list the person may read, the
- *  earliest due first, each with its list's name, its due day in the date's words (red where it is overdue), and its
- *  emoji with who set it. Read-only: a task's list is a link to the list. */
-function TodayPage({ tasks, message, top }: { tasks: any[]; message?: string; top: Top }) {
+/** Set my place, on the load of the lists page, the one page that draws a date (the set my place row): the page script
+ *  fills the time zone the browser reads with Temporal and the week start its locale gives, and sends it once; the
+ *  reply is the lists piece, read again in that place. */
+function PlaceForm() {
   return (
-    <ReadPage title="Today · Todo" h1="Today" top={top}>
-      <Said id="today-said" text={message} />
-      <TodayList tasks={tasks} />
-      <PlaceForm then="today" />
-    </ReadPage>
-  );
-}
-/** Today's tasks, a piece of its own (`today-piece`), read again after set my place. */
-function TodayList({ tasks }: { tasks: any[] }) {
-  return (
-    <section id="today-piece" aria-label="Due today or overdue">
-      {tasks.length ? (
-        <ol id="today" class="grid gap-1 rounded-xl border bg-card p-2 text-card-foreground shadow-sm">
-          {tasks.map((t) => (
-            <li id={`today-task-${t.taskId}`} class="flex items-center gap-3 rounded-md px-2 py-2 text-sm transition-colors hover:bg-muted/30">
-              <span class="min-w-0 flex-1 break-words">{t.description}</span>
-              <span id={`today-due-${t.taskId}`} class={`shrink-0 text-xs ${t.overdue ? "text-destructive font-medium" : "text-muted-foreground"}`}>
-                <time datetime={t.dueDay} data-day={t.dueDay}>{shortDate(t.dueDay)}</time></span>
-              {t.reaction ? <span id={`today-emoji-${t.taskId}`} role="img" title={`Set by ${t.reaction.setterShownName}`}
-                                  aria-label={`${t.reaction.reactionName}, Set by ${t.reaction.setterShownName}`} class="text-base">{glyphOf(t.reaction.reactionName)}</span> : ""}
-              <a id={`today-list-${t.taskId}`} class={`${ui.link} text-xs text-muted-foreground`} href={`/lists#list-${t.listId}`}>{t.listName}</a>
-            </li>
-          ))}
-        </ol>
-      ) : <p id="today-none" class="text-sm text-muted-foreground">Nothing is due today or overdue.</p>}
-    </section>
-  );
-}
-
-/** Set my place, on the load of a page that draws a date (the set my place row): the page script fills the time zone
- *  the browser reads with Temporal and the week start its locale gives, and sends it once; the reply is the piece the
- *  page names, read again in that place. */
-function PlaceForm({ then }: { then: "lists" | "today" | "completed" }) {
-  const target = then === "lists" ? "#lists" : then === "today" ? "#today-piece" : "body";
-  return (
-    <form id="place" method="post" action="/place" hidden fx-action="/place" fx-method="post" fx-target={target}
-          fx-swap={then === "completed" ? "none" : "morph"}>
+    <form id="place" method="post" action="/place" hidden fx-action="/place" fx-method="post" fx-target="#lists"
+          fx-swap="morph">
       <input type="hidden" name="time zone" value="" />
       <input type="hidden" name="week start" value="" />
-      <input type="hidden" name="then" value={then} />
     </form>
-  );
-}
-
-/** Completed (read completed, App check 38 to 41): each list's tasks checked off in the completed reach, the latest
- *  first, each with who did it and when. Read-only. `one`: a single list's page. */
-function CompletedPage({ parts, one, top }: { parts: { l: ListMeta; tasks: any[] }[]; one?: boolean; top: Top }) {
-  // the completion instant, which the page script reads as a local date in the reader's time zone and draws in the
-  // date's words (the date bullet); the server writes its UTC date until it does
-  const when = (t: any) => {
-    const at = t.completedAt?.tag === "given" ? t.completedAt.value : t.completedAt;
-    return typeof at === "string" ? at : "";
-  };
-  return (
-    <ReadPage title={one ? `${parts[0].l.name} · Completed · Todo` : "Completed · Todo"} h1={one ? `Completed in ${parts[0].l.name}` : "Completed"} top={top}>
-      <p class="text-sm text-muted-foreground">Tasks checked off in the last 30 days, the latest first.</p>
-      {parts.map(({ l, tasks }) => (
-        <section id={`completed-${l.listId}`} aria-labelledby={`completed-name-${l.listId}`} class="rounded-xl border bg-card p-2 text-card-foreground shadow-sm">
-          <h2 id={`completed-name-${l.listId}`} class={`px-2 pt-1 pb-2 font-semibold ${one ? "sr-only" : ""}`}>
-            {one ? l.name : <a class={ui.link} href={`/lists/${l.listId}/completed`}>{l.name}</a>}</h2>
-          {tasks.length ? (
-            <ol class="grid gap-1">
-              {tasks.map((t) => (
-                <li id={`done-${t.taskId}`} class="flex items-center gap-3 rounded-md px-2 py-2 text-sm">
-                  <span class="min-w-0 flex-1 break-words line-through text-muted-foreground">{t.description}</span>
-                  <span id={`done-by-${t.taskId}`} class="text-xs text-muted-foreground">Done by {t.completedByShownName}{when(t) ? <>, <time datetime={when(t)} data-instant={when(t)}>{shortDate(when(t).slice(0, 10))}</time></> : ""}</span>
-                </li>
-              ))}
-            </ol>
-          ) : <p id={`completed-none-${l.listId}`} class="px-2 pb-2 text-sm text-muted-foreground">Nothing checked off in the last 30 days.</p>}
-        </section>
-      ))}
-      <PlaceForm then="completed" />
-    </ReadPage>
   );
 }
 
@@ -1098,14 +1025,8 @@ export function screen(s: Screen) {
     /form/.test(c.req.header("content-type") ?? "") ? await c.req.formData() : new FormData();
   const str = (f: FormData, k: string) => String(f.get(k) ?? "");
   /** The top menu of a read page (the comp's rule 23j), as the main page reads it: the you menu's email, read my
-   *  email's answer; Completed, the completed view of the list that stands open, else of the list that opens on load,
-   *  none where read my lists answers no list. A handler that has made a read already hands its answer in (`email`,
-   *  `lists`); `completed` names the list a list's Completed page shows. */
-  const topOf = async (c: Context, session: string, o: { email?: unknown; lists?: ListMeta[]; completed?: string } = {}): Promise<Top> => {
-    const email = "email" in o ? o.email : answerOf(await act(s.store, s.deps(), "read my email", session, {}));
-    const mine: ListMeta[] = o.lists ?? answerOf(await act(s.store, s.deps(), "read my lists", session, {})) ?? [];
-    return { email: typeof email === "string" ? email : undefined, completed: o.completed ?? openList(mine, { open: openOf(c) }) };
-  };
+   *  email's answer, handed in by the handler that read it. */
+  const topOf = (email: unknown): Top => ({ email: typeof email === "string" ? email : undefined });
 
   // `/` goes to the lists for a signed-in person and to sign in for anyone else
   app.get("/", (c) => c.redirect(sessionOf(c) ? "/lists" : "/signin", 303));
@@ -1215,7 +1136,7 @@ export function screen(s: Screen) {
     if (!session) return signedOut(c, "/account");
     const mine = await act(s.store, s.deps(), "read my email", session, {});
     if (refusalOf(mine) === "invalid") return signedOut(c, "/account");
-    const top = await topOf(c, session, { email: answerOf(mine) });
+    const top = topOf(answerOf(mine));
     return html(c, <AccountPage email={top.email} top={top} />);
   });
   app.post("/account/name", async (c) => {
@@ -1251,9 +1172,7 @@ export function screen(s: Screen) {
     if (!lists) return signedOut(c);
     // the you menu's email: read my email's answer, a string where Profile's Read Profile found the caller's profile
     const email = answerOf(await act(s.store, s.deps(), "read my email", session, {}));
-    // the top menu's Completed: the completed view of the list that opens on load (the lists bullet)
-    const completed = openList(answerOf(await act(s.store, s.deps(), "read my lists", session, {})) ?? [], show);
-    return html(c, <MainPage lists={<>{lists}<PlaceForm then="lists" /></>} email={typeof email === "string" ? email : undefined} completed={completed} />);
+    return html(c, <MainPage lists={<>{lists}<PlaceForm /></>} email={typeof email === "string" ? email : undefined} />);
   });
   app.get("/lists/piece", async (c) => {
     const session = sessionOf(c);
@@ -1384,55 +1303,18 @@ export function screen(s: Screen) {
     return lists ? piece(c, lists) : signedOut(c);
   });
 
-  // read today and read completed: pages of their own, read-only
-  app.get("/today", async (c) => {
-    const session = sessionOf(c);
-    if (!session) return signedOut(c, "/today");
-    const out = await act(s.store, s.deps(), "read today", session, {});
-    if (refusalOf(out) === "invalid") return signedOut(c, "/today");
-    return html(c, <TodayPage tasks={answerOf(out) ?? []} message={out.tag === "right" ? undefined : said(refusalOf(out))} top={await topOf(c, session)} />);
-  });
-  // set my place (the set my place row): the page script calls it on every load of a page that draws a date, with the
-  // time zone the browser reads with Temporal and the week start its locale gives; then the piece the page names is
-  // read again, its reads made in the place just set (Term caller's place)
+  // set my place (the set my place row): the page script calls it on every load of the lists page, with the time zone
+  // the browser reads with Temporal and the week start its locale gives; then the lists piece is read again, its reads
+  // made in the place just set (Term caller's place)
   app.post("/place", async (c) => {
     const session = sessionOf(c);
     if (!session) return signedOut(c);
     const f = await formOf(c);
     const out = await act(s.store, s.deps(), "set my place", session, { "time zone": str(f, "time zone"), "week start": str(f, "week start") });
     if (refusalOf(out) === "invalid") return signedOut(c);
-    const then = str(f, "then");
-    if (then === "lists") {
-      const lists = await listsPiece(s, session, { ...(out.tag === "right" ? {} : { said: refusalOf(out), on: "lists" }), open: openOf(c) });
-      return lists ? piece(c, lists) : signedOut(c);
-    }
-    if (then === "today") {
-      const today = await act(s.store, s.deps(), "read today", session, {});
-      return piece(c, <TodayList tasks={answerOf(today) ?? []} />);
-    }
-    return c.body(null, 204);
+    const lists = await listsPiece(s, session, { ...(out.tag === "right" ? {} : { said: refusalOf(out), on: "lists" }), open: openOf(c) });
+    return lists ? piece(c, lists) : signedOut(c);
   });
-  app.get("/completed", async (c) => {
-    const session = sessionOf(c);
-    if (!session) return signedOut(c, "/completed");
-    const mine = await act(s.store, s.deps(), "read my lists", session, {});
-    if (refusalOf(mine) === "invalid") return signedOut(c, "/completed");
-    const lists: ListMeta[] = answerOf(mine) ?? [];
-    const parts = [];
-    for (const l of lists) parts.push({ l, tasks: answerOf(await act(s.store, s.deps(), "read completed", session, { "list id": l.listId })) ?? [] });
-    return html(c, <CompletedPage parts={parts} top={await topOf(c, session, { lists })} />);
-  });
-  app.get("/lists/:listId/completed", async (c) => {
-    const session = sessionOf(c), listId = c.req.param("listId");
-    if (!session) return signedOut(c, `/lists/${listId}/completed`);
-    const mine = await act(s.store, s.deps(), "read my lists", session, {});
-    if (refusalOf(mine) === "invalid") return signedOut(c, `/lists/${listId}/completed`);
-    const l = ((answerOf(mine) ?? []) as ListMeta[]).find((x) => x.listId === listId);
-    const out = await act(s.store, s.deps(), "read completed", session, { "list id": listId });
-    if (!l || out.tag !== "right") return html(c, <NotFound />, 404);
-    return html(c, <CompletedPage parts={[{ l, tasks: answerOf(out) ?? [] }]} one top={await topOf(c, session, { lists: answerOf(mine) ?? [], completed: listId })} />);
-  });
-
   // invite, from its confirm step: the lists piece read again, the list's Sharing open, where the dashed circle and the
   // invitation's line now show (comp rule 6); a refusal keeps the email in the field and says so. The link goes to the
   // mail transport once the invite commits (App answer 19), never into the page

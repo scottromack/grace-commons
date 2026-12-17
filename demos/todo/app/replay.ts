@@ -14,7 +14,8 @@
 // important, move to list, read today, read completed), mostly where the caller may act (the lists they made or
 // joined), with failures among them; a step of an action this build renamed (recall, then unclaim, now drop; claim,
 // now take) is replayed under its new name, and a step of an action this build dropped (mark important and unmark
-// important, which left with Favorite) is not replayed, its answer recorded as dropped.
+// important, which left with Favorite; read today and read completed, which left with the Today and Completed pages) is
+// not replayed, its answer recorded as dropped.
 //
 // The final states are compared table by table (each record as it stands, and each journal), ids mapped by the answers
 // that named them in both runs (a list id make list answered, a session sign in issued, an actor id a mail carried), and
@@ -62,9 +63,10 @@ async function load(dir: string): Promise<Build> {
  *  2026-12-16 12:13 PM Central): a play's step of it is replayed under this build's name. */
 const RENAMED: Record<string, string[]> = { recall: ["unclaim", "drop"], claim: ["take"], unclaim: ["drop"] };
 /** An action the previous build had that this build no longer has (mark important and unmark important left with
- *  Favorite, the task row's emoji in their place: Scott, 2026-12-16 12:45 PM Central): a play's step of it is not
- *  replayed on this build. */
-const DROPPED = new Set(["mark important", "unmark important"]);
+ *  Favorite, the task row's emoji in their place: Scott, 2026-12-16 12:45 PM Central; read today and read completed
+ *  left with the Today and Completed pages: Scott, 2026-12-17 1:47 PM Central): a play's step of it is not replayed on
+ *  this build. */
+const DROPPED = new Set(["mark important", "unmark important", "read today", "read completed"]);
 
 // ---- a play: symbolic steps, each naming people, lists, tasks and links by their place in the play
 
@@ -435,9 +437,9 @@ function firstDiffering(a: Run, b: Run, steps: Step[], map: Map<string, string>)
     : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fix(x)])) : v;
   for (let i = 0; i < steps.length; i++) {
     const s = steps[i];
-    // read list's and read today's answers change shape by intent (the emoji in place of the caller's heart); a dropped
-    // action has no answer on this build
-    if (s.kind !== "call" || s.action === "read list" || s.action === "read today" || DROPPED.has(s.action)) continue;
+    // read list's answers change shape by intent (the emoji in place of the caller's heart); a dropped action has no
+    // answer on this build
+    if (s.kind !== "call" || s.action === "read list" || DROPPED.has(s.action)) continue;
     if (JSON.stringify(fix(a.answers[i])) !== JSON.stringify(fix(b.answers[i]))) return i;
   }
   return undefined;
@@ -455,7 +457,7 @@ function answersDiffer(a: Run, b: Run, steps: Step[], map: Map<string, string>) 
     let why = "other";
     if (s.action === "read my lists") why = "read my lists answers the caller's order of lists and each author's shown name (App check 11, App check 12)";
     else if (s.action === "read list") why = "read list answers each task's emoji, its reaction name, its setter and the setter's shown name, in place of the caller's heart (App check 30; Term task's reaction), new with the task row";
-    else if (s.action === "read today") why = "read today answers each task's emoji with its setter's shown name in place of the caller's heart (App check 36), new with the task row";
+    else if (s.action === "read today" || s.action === "read completed") why = "read today and read completed left the app with the Today and Completed pages (Scott, 2026-12-17 1:47 PM Central); the step is not replayed, and a read writes nothing";
     else if (DROPPED.has(s.action)) why = "mark important and unmark important left the app with Favorite; the step is not replayed (the task row, Reaction in Favorite's place)";
     else if (s.action === "recall") why = "recall is drop, gated on `member`: the person on a task drops their own claim, and anyone but the author is refused another's by App check 54 (App check 53, App check 54)";
     out[`${s.action}: ${why}`] = (out[`${s.action}: ${why}`] ?? 0) + 1;

@@ -70,8 +70,7 @@
         { "who": "bea", "do": "set due date", "in": { "list id": "$list", "task id": "$milk", "due day": "2026-12-01" }, "refused": "denied" },
         { "who": "bea", "do": "set my place", "in": { "time zone": "Pacific/Kiritimati", "week start": "monday" } },
         { "who": "ann", "do": "read list", "in": { "list id": "$list" }, "sees": { "of": "tasks", "rows": ["dueDay", "overdue", "dueToday"], "equals": [["2026-11-30", false, true]] } },
-        { "who": "bea", "do": "read list", "in": { "list id": "$list" }, "sees": { "of": "tasks", "rows": ["dueDay", "overdue", "dueToday"], "equals": [["2026-11-30", true, false]] } },
-        { "who": "bea", "do": "read today", "in": {}, "sees": { "rows": ["taskId", "overdue"], "equals": [["$milk", true]] } }
+        { "who": "bea", "do": "read list", "in": { "list id": "$list" }, "sees": { "of": "tasks", "rows": ["dueDay", "overdue", "dueToday"], "equals": [["2026-11-30", true, false]] } }
       ]
     }
   ]

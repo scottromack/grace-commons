@@ -270,7 +270,6 @@ test("(g) one list open at a time (comp rule 19): opening one closes the other, 
     assert.deepEqual([await open(L), await open(W)], [true, false]);
     await openCard(W);
     assert.deepEqual([await open(L), await open(W)], [false, true], "the browser closed the other");
-    assert.equal(await b.eval(`document.getElementById('completed-go').getAttribute('href')`), `/lists/${W}/completed`, "the top menu's Completed follows it");
     await b.go(`${srv.url}/lists`); await placed();
     assert.deepEqual([await open(L), await open(W)], [false, true], "the list opened last opens on load");
     await b.eval(`document.getElementById('arrow-${W}').click()`);   // close it: none open
@@ -449,8 +448,9 @@ test("(n) a menu closes on a tap outside it and on Escape, focus back on its but
 
 // The due-dates module and the task row in a browser (units `build: the live app takes due dates and the completed
 // view` and `build: the live app takes the task row`): (o) the emoji; (p) the date's words and its picker; (q) the
-// toast; (r) Today and Completed; (s) a list's name in place; (u) set my place on load. The server's clock reads
-// 2026-12-04 00:00Z; the browser's date words read the browser's own clock, as a person's do.
+// toast; (s) a list's name in place; (u) set my place on load ((r), Today and Completed, left with the unit `build:
+// the live app drops Today and Completed`). The server's clock reads 2026-12-04 00:00Z; the browser's date words read
+// the browser's own clock, as a person's do.
 const today = () => b.eval<string>(`todoDates.today()`);
 test("(o) the emoji (comp rule 18): ☺ opens the six, one tap sets it; the setter's tap clears it; focus stays on the same node", { skip }, async () => {
   const { t, srv } = await page();
@@ -552,29 +552,7 @@ test("(q) the toast (comp rule 13): it fades in, stays 6 seconds, holds while th
   } finally { await srv.close(); }
 });
 
-test("(r) Today and Completed open from the top menu, each a page of its own with the way back, their dates in the reader's words", { skip }, async () => {
-  const { L, t, srv, session, store } = await page();
-  try {
-    await act(store, deps(), "set due date", session, { "list id": L, "task id": t.milk, "due day": "2026-12-01" });
-    await act(store, deps(), "complete", session, { "list id": L, "task id": t.bread });
-    await b.eval(`document.getElementById('today-go').click()`);
-    await b.until(`document.getElementById('today-task-${t.milk}') !== null`);
-    await b.until(`performance.getEntriesByType('resource').some((e) => e.name.endsWith('/place'))`, 5000);
-    assert.match(await b.eval<string>(`document.getElementById('today-due-${t.milk}').className`), /text-destructive/);
-    assert.equal(await b.eval(`document.getElementById('today-due-${t.milk}').textContent`), await b.eval(`todoDates.words('2026-12-01', todoDates.today())`));
-    await pictures("r-today");
-    // the way back; the top menu stands on Today too (rule 23j), so wait for the lists page itself
-    await b.eval(`document.getElementById('back-to-lists').click()`);
-    await b.until(`location.pathname === '/lists' && document.getElementById('completed-go') !== null`);
-    await b.eval(`document.getElementById('completed-go').click()`);
-    await b.until(`document.getElementById('done-${t.bread}') !== null`);
-    const at = await b.eval<string>(`document.querySelector('#done-by-${t.bread} time').dataset.instant`);
-    assert.equal(await b.eval(`document.querySelector('#done-by-${t.bread} time').textContent`), await b.eval(`todoDates.words(todoDates.localDate('${at}'), todoDates.today())`));
-    await pictures("r-completed");
-  } finally { await srv.close(); }
-});
-
-test("(s) a list's name edits in place (comp rule 7): a tap on it opens and closes nothing; Enter renames; ⋯ holds Sharing, Completed and Delete", { skip }, async () => {
+test("(s) a list's name edits in place (comp rule 7): a tap on it opens and closes nothing; Enter renames; ⋯ holds Sharing and Delete", { skip }, async () => {
   const { L, srv } = await page();
   try {
     await b.eval(`document.getElementById('name-${L}').click()`);
@@ -583,7 +561,7 @@ test("(s) a list's name edits in place (comp rule 7): a tap on it opens and clos
     await b.type("Big ");
     await b.key("Enter");
     await b.until(`document.getElementById('name-${L}').dataset.was === 'Big Groceries'`);
-    assert.deepEqual(await b.eval(`[...document.querySelectorAll('#menu-${L} li > :is(a, button)')].map((x) => x.textContent)`), ["Sharing", "Completed", "Delete"]);
+    assert.deepEqual(await b.eval(`[...document.querySelectorAll('#menu-${L} li > :is(a, button)')].map((x) => x.textContent)`), ["Sharing", "Delete"]);
   } finally { await srv.close(); }
 });
 
@@ -637,14 +615,13 @@ test("(w) at 1280 px wide (comp rule 22): the top menu spans the window with a l
     assert.equal(h1.left, lists.left, "the title at the lists' left edge");
     assert.equal(you.right, lists.right, "the you menu at the lists' right edge");
     assert.ok(header.bottom <= lists.top, "the lists below the bar");
-    // (c) the title, its tagline beside it on a wide screen; Today and Completed beside the title, before the you menu
+    // (c) the title, its tagline beside it on a wide screen; no Today and no Completed, the you menu alone at the right
     assert.equal(await b.eval(`document.querySelector('header h1').textContent`), "TOTO 🐕");
     const tagline = await rect("#tagline");
     assert.equal(await b.eval(`document.getElementById('tagline').textContent`), "your AI native everything list");
     assert.ok(tagline.width > 0 && tagline.left > h1.right && tagline.top < h1.bottom, "the tagline beside the title");
-    const today = await rect("#today-go"), completed = await rect("#completed-go");
-    assert.ok(tagline.right < today.left && today.left - tagline.right <= 48, "Today beside the title");
-    assert.ok(today.right <= completed.left && completed.right < you.left - 200, "Completed beside Today, the you menu alone at the right");
+    assert.equal(await b.eval(`document.querySelectorAll('#today-go, #completed-go, header a[href$="/today"], header a[href$="/completed"]').length`), 0, "no Today, no Completed");
+    assert.ok(tagline.right < you.left - 200, "the you menu alone at the right");
     // (d) to the author, a list no one else is on shows 👤+ Share on its top row, at the right beside ⋯, the name not
     // under it; a tap opens Sharing, as the circles do
     const share = await rect(`#people-${L}`), menu = await rect(`#menu-button-${L}`), name = await rect(`#name-${L}`), summary = await rect(`#open-${L} > summary`);
@@ -784,11 +761,10 @@ test("(x) rule 23 a to i: p-12; the X at 30% until hovered; the dashed border; S
 });
 
 // ---- the read pages (unit `app: Shared Todo's screen, third pass, the read pages`; the comp's rule 23j, Scott
-// 2026-12-17 12:29 PM and 1:04 PM Central): Today, Completed and Your account wear the lists page's top menu and main.
-test("(y) rule 23j at 1280 px and a phone's 390: Today, Completed, a list's Completed and Your account draw the lists page's top menu, its items and the main where the lists page draws them", { skip }, async () => {
-  const { L, t, srv, session, store } = await page();
-  await act(store, deps(), "set due date", session, { "list id": L, "task id": t.milk, "due day": "2026-12-01" });
-  await act(store, deps(), "complete", session, { "list id": L, "task id": t.bread });
+// 2026-12-17 12:29 PM and 1:04 PM Central): Your account wears the lists page's top menu and main (Today and Completed
+// left with the unit `build: the live app drops Today and Completed`).
+test("(y) rule 23j at 1280 px and a phone's 390: Your account draws the lists page's top menu, its items and the main where the lists page draws them", { skip }, async () => {
+  const { srv } = await page();
   const box = (sel: string) => b.eval<number[]>(
     `(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom].map(Math.round); })()`);
   const pad = () => b.eval<string>(`(() => { const s = getComputedStyle(document.querySelector('main')); return [s.paddingLeft, s.paddingRight, s.paddingTop].join(' '); })()`);
@@ -797,15 +773,13 @@ test("(y) rule 23j at 1280 px and a phone's 390: Today, Completed, a list's Comp
       await b.size(width);
       await b.go(`${srv.url}/lists`); await placed();
       const top = await box("#top"), title = await box("#top > div > div > :first-child"), you = await box("#you-button"),
-            today = await box("#today-go"), main = await pad(), lists = await box("#lists");
+            main = await pad(), lists = await box("#lists");
       await pictures(`y-lists-${width}`);
-      for (const [path, name, h1] of [["/today", "today", "Today"], ["/completed", "completed", "Completed"],
-                                      [`/lists/${L}/completed`, "list-completed", "Completed in Groceries"], ["/account", "account", "Your account"]]) {
+      for (const [path, name, h1] of [["/account", "account", "Your account"]]) {
         await b.go(`${srv.url}${path}`);
         await b.until(`document.querySelector('main h1')?.textContent === ${JSON.stringify(h1)}`);
         assert.deepEqual(await box("#top"), top, `${path} at ${width}: the top menu where the lists page draws it`);
         assert.deepEqual(await box("#top > div > div > :first-child"), title, `${path} at ${width}: the title`);
-        assert.deepEqual(await box("#today-go"), today, `${path} at ${width}: Today`);
         assert.deepEqual(await box("#you-button"), you, `${path} at ${width}: the you menu`);
         assert.equal(await pad(), main, `${path} at ${width}: the main's padding`);
         const head = await box("main h1");
