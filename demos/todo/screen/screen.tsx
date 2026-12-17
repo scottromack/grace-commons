@@ -469,7 +469,10 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
       {tasks.map((t) => <TaskRow t={t} listId={l.listId} focus={show.focus === `check-${t.taskId}`} own={own} reader={reader} shared={shared} />)}
     </ol>
   );
-  const right = (circles.length ? 12 + 30 * Math.min(circles.length, 3) + (rest ? 28 : 0) : 0) + 48;
+  // to the author, a list with no circle shows `👤+ Share` in the circles' place, the same control (the top row and
+  // Sharing bullets; the task row comp's rule 22d); a member always reads the author's circle
+  const offer = own && !circles.length;
+  const right = (circles.length ? 12 + 30 * Math.min(circles.length, 3) + (rest ? 28 : 0) : offer ? 88 : 0) + 48;
   const isOpen = show.open === l.listId;
   return (
     <section id={id} data-list={l.listId} aria-labelledby={`name-${l.listId}`} inert={inert}
@@ -514,6 +517,10 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
               {shownCircles.map((x) => <Circle letter={x.letter} colour={x.colour} dashed={x.dashed} />)}
               {rest ? <span class="pl-1 text-xs font-medium text-muted-foreground tabular-nums" aria-hidden="true">+{rest}</span> : ""}
             </a>
+          ) : offer ? (
+            <a id={`people-${l.listId}`} href={`/lists?sharing=${l.listId}`} aria-expanded={sharing ? "true" : "false"}
+               fx-action={toggle} fx-method="get" fx-target={`#${id}`} fx-swap="morph"
+               class={`${ui.button} h-11 px-2 text-muted-foreground hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50`}><span aria-hidden="true">👤+</span> Share</a>
           ) : ""}
           {own ? (
             <>
@@ -885,21 +892,30 @@ const YouMenu = ({ email }: { email?: string }) => (
   </>
 );
 
-/** The top menu (the top menu bullet; the comp's rule 20): one `.raised` bar, the app's title on the left; Today,
- *  Completed, the completed view of the list that stands open (the page script follows the list the person opens), not
- *  shown where read my lists answers no list, and the person's menu on the right; on a phone its items wrap. */
+/** The top menu (the top menu bullet; the task row comp's rule 22 a to c, in place of rule 20's `.raised` bar): a bar
+ *  across the whole width of the window with a line under it, drawn as gracecommons.dev's header is (_layouts/front.html:
+ *  the bar spans the window, its items keep to the page's width, `max-w-5xl px-6`), not a card, and without the site's
+ *  moving background. On the left the title, TOTO 🐕, with its tagline beside it on a wide screen; beside the title,
+ *  Today and Completed, the completed view of the list that stands open (the page script follows the list the person
+ *  opens), not shown where read my lists answers no list; on the right the person's menu alone; on a phone its items
+ *  wrap. Below it the lists, at the page's width and the bar's items' edges (rule 22b), not a phone's column. */
 function MainPage({ lists, email, completed }: { lists: Child; email?: string; completed?: string }) {
   return (
     <Page title="Todo">
-      <header class="raised mx-auto mt-4 mb-4 flex max-w-2xl flex-wrap items-center gap-x-1 gap-y-1 px-4 py-3">
-        <h1 class="mr-auto text-xl font-semibold tracking-tight">Todo</h1>
-        <nav class="flex flex-wrap items-center gap-1" aria-label="The app">
-          <a id="today-go" class={`${ui.button} ${ui.ghost}`} href="/today">Today</a>
-          {completed ? <a id="completed-go" class={`${ui.button} ${ui.ghost}`} href={`/lists/${completed}/completed`} data-completed="">Completed</a> : ""}
-          <YouMenu email={email} />
-        </nav>
+      <header id="top" class="border-b bg-background">
+        <div class="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-6 py-4">
+          <div class="flex shrink-0 items-baseline gap-x-3">
+            <h1 class="text-xl font-semibold tracking-tight">TOTO 🐕</h1>
+            <p id="tagline" class="hidden text-sm text-muted-foreground sm:block">your AI native everything list</p>
+          </div>
+          <nav aria-label="The app" class="flex grow flex-wrap items-center gap-1">
+            <a id="today-go" class={`${ui.button} ${ui.ghost}`} href="/today">Today</a>
+            {completed ? <a id="completed-go" class={`${ui.button} ${ui.ghost}`} href={`/lists/${completed}/completed`} data-completed="">Completed</a> : ""}
+            <div class="ml-auto"><YouMenu email={email} /></div>
+          </nav>
+        </div>
       </header>
-      <main class="mx-auto max-w-2xl px-4 pb-24">{lists}</main>
+      <main class="mx-auto w-full max-w-5xl px-6 pt-6 pb-24">{lists}</main>
     </Page>
   );
 }

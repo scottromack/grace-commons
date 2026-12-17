@@ -101,6 +101,12 @@ export class Browser {
   async hover(can: boolean) { await this.send("Emulation.setTouchEmulationEnabled", { enabled: !can, ...(can ? {} : { maxTouchPoints: 1 }) }); }
   /** The mouse moved to a point of the page. */
   async mouse(x: number, y: number) { await this.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y }); }
+  /** The window's width and height in CSS pixels, a computer's screen's; none puts back the window Chrome opened with
+   *  (480 by 800, a phone's). */
+  async size(width?: number, height = 800) {
+    if (width === undefined) await this.send("Emulation.clearDeviceMetricsOverride");
+    else await this.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+  }
   async shot(): Promise<Buffer> { return Buffer.from((await this.send("Page.captureScreenshot", { format: "png" })).data, "base64"); }
 
   async close() {

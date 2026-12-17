@@ -277,8 +277,10 @@ test("(g) one list open at a time (comp rule 19): opening one closes the other, 
     assert.deepEqual([await open(L), await open(W)], [false, false], "closed still");
     await pictures("g-lists-closed");
     assert.equal(await b.eval(`document.getElementById('jump-${W}')`), null, "no + at the card's top right");
-    // rule 20: the top menu's items wrap on a phone, with no hamburger: every item inside the 500 px window
-    assert.ok(await b.eval<boolean>(`[...document.querySelectorAll('header.raised a, header.raised button')].every((e) => e.getBoundingClientRect().right <= innerWidth)`));
+    // rule 20: the top menu's items wrap on a phone, with no hamburger: every item inside the 480 px window, and no
+    // tagline on a phone (rule 22c: on a wide screen)
+    assert.ok(await b.eval<boolean>(`[...document.querySelectorAll('header a, header button')].every((e) => e.getBoundingClientRect().right <= innerWidth)`));
+    assert.equal(await b.eval(`getComputedStyle(document.getElementById('tagline')).display`), "none");
     assert.equal(await b.eval(`document.documentElement.scrollWidth <= innerWidth`), true, "no sideways scroll");
   } finally { await srv.close(); }
 });
@@ -603,4 +605,70 @@ test("(v) a browser with no Temporal (Safari on iOS): the page loads temporal-po
     assert.equal(await b.eval(`typeof Temporal`), "object");
     assert.equal(await b.eval(`document.getElementById('date-${t.milk}').textContent`), await b.eval(`todoDates.words('2026-12-01', todoDates.today())`));
   } finally { await b.send("Page.removeScriptToEvaluateOnNewDocument", { identifier }); await srv.close(); }
+});
+
+// The second pass (unit `build: the live app takes the task row, second pass`; the page at 386f4ca4 and the task row
+// comp's rule 22 a to e): (w) on a computer's screen, 1280 px wide.
+test("(w) at 1280 px wide (comp rule 22): the top menu spans the window with a line under it, its items at the lists' edges; the lists a page's width; TOTO 🐕 and its tagline; 👤+ Share on a list no one else is on, the circles once shared; ☺ hidden until hover or focus", { skip }, async () => {
+  await b.size(1280);
+  const { L, W, t, srv, session, store } = await page();
+  const rect = (sel: string) => b.eval<{ left: number; right: number; top: number; bottom: number; width: number }>(
+    `(() => { const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom), width: Math.round(r.width) }; })()`);
+  try {
+    const width = await b.eval<number>(`document.documentElement.clientWidth`);
+    assert.equal(width, 1280);
+    // (a) the bar spans the window, a line under it and no other edge, no card's corner or shadow, no moving background
+    const header = await rect("header");
+    assert.deepEqual([header.left, header.width], [0, width], "the top menu spans the window");
+    assert.deepEqual(await b.eval(`(() => { const s = getComputedStyle(document.querySelector('header')); return [s.borderBottomWidth, s.borderBottomStyle, s.borderTopWidth, s.borderLeftWidth, s.borderRightWidth, s.borderTopLeftRadius, s.boxShadow, s.backgroundImage, s.animationName]; })()`),
+                     ["1px", "solid", "0px", "0px", "0px", "0px", "none", "none", "none"]);
+    assert.notEqual(await b.eval(`getComputedStyle(document.querySelector('header')).borderBottomColor`),
+                    await b.eval(`getComputedStyle(document.body).backgroundColor`), "the line shows against the page");
+    // (b) the lists at the page's width (max-w-5xl less its padding), far wider than a phone's column, and the top
+    // menu's items keep to the lists' edges: the title at the left one, the you menu at the right one
+    const lists = await rect("#lists");
+    assert.equal(lists.width, 1024 - 48, "the lists at the page's width");
+    assert.equal(lists.left, (width - 1024) / 2 + 24);
+    const h1 = await rect("header h1"), you = await rect("#you-button");
+    assert.equal(h1.left, lists.left, "the title at the lists' left edge");
+    assert.equal(you.right, lists.right, "the you menu at the lists' right edge");
+    assert.ok(header.bottom <= lists.top, "the lists below the bar");
+    // (c) the title, its tagline beside it on a wide screen; Today and Completed beside the title, before the you menu
+    assert.equal(await b.eval(`document.querySelector('header h1').textContent`), "TOTO 🐕");
+    const tagline = await rect("#tagline");
+    assert.equal(await b.eval(`document.getElementById('tagline').textContent`), "your AI native everything list");
+    assert.ok(tagline.width > 0 && tagline.left > h1.right && tagline.top < h1.bottom, "the tagline beside the title");
+    const today = await rect("#today-go"), completed = await rect("#completed-go");
+    assert.ok(tagline.right < today.left && today.left - tagline.right <= 48, "Today beside the title");
+    assert.ok(today.right <= completed.left && completed.right < you.left - 200, "Completed beside Today, the you menu alone at the right");
+    // (d) to the author, a list no one else is on shows 👤+ Share on its top row, at the right beside ⋯, the name not
+    // under it; a tap opens Sharing, as the circles do
+    const share = await rect(`#people-${L}`), menu = await rect(`#menu-button-${L}`), name = await rect(`#name-${L}`), summary = await rect(`#open-${L} > summary`);
+    assert.equal(await b.eval(`document.getElementById('people-${L}').textContent`), "👤+ Share");
+    assert.ok(share.right <= menu.left && menu.left - share.right <= 8, "Share beside ⋯");
+    assert.ok(share.top >= summary.top - 8 && share.bottom <= summary.bottom + 8, "Share on the top row");
+    assert.ok(name.right < share.left, "the name is not under Share");
+    await pictures("w-wide-share");
+    await b.eval(`document.getElementById('people-${L}').click()`);
+    await b.until(`document.getElementById('sharing-${L}') !== null`);
+    assert.equal(await b.eval(`document.getElementById('people-${L}').getAttribute('aria-expanded')`), "true");
+    // once the author invites, the dashed circle takes Share's place
+    answer(await act(store, deps(), "invite", session, { "list id": L, email: "bo@example.com" }, () => {}));
+    await b.go(`${srv.url}/lists`); await placed();
+    assert.equal(await b.eval(`document.getElementById('people-${L}').textContent`), "B");
+    assert.equal(await b.eval(`getComputedStyle(document.querySelector('#people-${L} span')).borderTopStyle`), "dashed");
+    assert.equal(await b.eval(`document.getElementById('people-${W}').textContent`), "👤+ Share", "the other list keeps its Share");
+    // (e) ☺ hidden until its row's hover or focus where the device hovers (rule 18)
+    await b.hover(true);
+    await b.mouse(0, 0);
+    const opacity = (id: string) => `getComputedStyle(document.getElementById('${id}')).opacity`;
+    await b.until(`${opacity(`emoji-${t.milk}`)} === '0' && ${opacity(`emoji-${t.bread}`)} === '0'`);
+    const row = await rect(`#task-${t.bread}`);
+    await b.mouse((row.left + row.right) / 2, (row.top + row.bottom) / 2);
+    await b.until(`${opacity(`emoji-${t.bread}`)} === '1' && ${opacity(`emoji-${t.milk}`)} === '0'`);
+    await b.mouse(0, 0);
+    await focusOn(`check-${t.milk}`);
+    await b.until(`${opacity(`emoji-${t.milk}`)} === '1' && ${opacity(`emoji-${t.bread}`)} === '0'`);
+    await pictures("w-wide-shared");
+  } finally { await b.size(); await srv.close(); }
 });
