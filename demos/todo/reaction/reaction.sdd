@@ -1,0 +1,45 @@
+# The Reaction atom (library/atoms/reaction.idd at 702c5d43), AI-built where its form has no lowering yet:
+# tools/grace/lower_build.py stops on every action of the page (React at Operation 5, `the triple of the call`;
+# Withdraw at Operation 14, the addressed record's status; Look Up at `an admitted answer of 'reaction_names'`; Count
+# at `an admitted answer of 'tallies'`), and tools/grace/resolve.py on twelve rules (Operation 5, 9, 11, 18, 20, 21,
+# 26 to 30). The app calls React, Withdraw, Look Up and Count (set reaction, clear reaction, move to list, read list,
+# read today); this piece holds the four and nothing else. Counted in ../CORNERS.md.
+
+Spec: Reaction (module)
+
+Purpose:
+  One person's answer to one item in one reaction name (library/atoms/reaction.idd): React records the reaction for the triple, held, or stands a withdrawn one held again, and under the holding rule one-per-item stands the person's other held reactions on the item withdrawn; Withdraw stands a held reaction withdrawn; Look Up answers the names a person holds on an item; Count answers each name held on an item with its tally (the sections titled Every action, React, Withdraw, Look Up and Count).
+
+Owns:
+  ./reaction.service.ts
+  ./reaction.store.ts
+  ./reaction.test.ts
+
+Can modify:
+  ./reaction.service.ts
+  ./reaction.store.ts
+  ./reaction.test.ts
+
+References:
+  ../../../library/atoms/reaction.idd
+  ../store/runner.sdd
+
+Depends on:
+  ../runtime/
+  ../store/
+
+Exposes:
+  react(rt, reads, person reference, item reference, reaction name): ok (Operation 5 to 12); invalid-person-reference, invalid-item-reference, invalid-reaction-name (Operation 1 to 4, 23 to 25), in the refuses line's order
+  withdraw(rt, reads, person reference, item reference, reaction name): ok, writing only where the reaction stands held (Operation 13 to 16); the same refusals, in the same order
+  lookUp(rt, reads, person reference, item reference): the reaction name of every held reaction carrying the pair, in code point order; an empty list for a pair none carries and for a blank, over-cap or malformed reference (Operation 17 to 19, 26, 27, 29)
+  count(rt, reads, item reference): each reaction name held on the item with its tally, in code point order of reaction name; an empty list for an item none is held on and for a blank, over-cap or malformed reference (Operation 20 to 22, 28, 30)
+  table, plans: the reactions table, keyed on the triple (Identity 1), and each action's read, in the shape tools/grace/lower_store.py writes, so store/runner.ts runs it as it runs a lowered atom
+
+Must:
+  Take the reaction set and the holding rule from the deployment's declarations handed in the runtime (`rt.reactionSet`, `rt.holdingRule`), the single name like and one-per-item where the deployment declares none (Term reaction set, Term holding rule).
+  Compare person references, item references and reaction names code point for code point, normalizing none (Identity 2 to 7), and count a string's length in Unicode code points against the string cap (`rt.stringCap`; Term string cap).
+  Stamp a new reaction's first reacted instant from the injected now and never change it, nor its person reference, item reference or reaction name (Operation 6; Invariant 2.1 to 2.4).
+  Remove no reaction (State 3): a withdrawal stands it withdrawn.
+
+Must not:
+  Hold a call the page does not name, or a reaction set or holding rule of its own.

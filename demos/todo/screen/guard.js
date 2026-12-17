@@ -16,6 +16,14 @@
 // and on a second tap of their button with no script (Contact Layer Operation 98, 99, 101); these lines place a menu
 // under its button, its right edge on the button's, close it on a tap of a control in it (Operation 102), and put focus
 // back on its button where focus went to no other control (Operation 100).
+// The task row (library/apps/shared-todo/index.md at 1b6778f3; the task row comp): a task's words and a list's name
+// edit in place, Enter or a tap outside saving them by the form beside them, Esc putting the old words back and calling
+// nothing; the date's words drawn in the reader's own day with Temporal (dates.js; temporal-polyfill loaded where the
+// browser has none), and the date picker drawn in its popover as it opens; set my place sent once on the load of a page
+// that draws a date; the toast faded in, held 6 seconds (paused while the pointer is on it or the person's own focus is
+// in it), faded out, closed at its X, and an older one taken away by a newer; the list a person opens kept in a cookie
+// for the next load (one open at a time is the browser's own `<details name>`), and the top menu's Completed following
+// it; an empty New task… sending nothing.
 (() => {
   // the no answer message: what happened, and that the outcome is not known (the to-do app's copy words, Dropped
   // Connection's example, but its Check again, which this page does not offer yet)
@@ -49,6 +57,7 @@
   // person has put focus somewhere else meanwhile.
   document.addEventListener("fx:swapped", (e) => {
     closed.forEach((id) => document.getElementById(id)?.removeAttribute("open"));
+    dates(); toasts();
     const t = e.detail.cfg.target, piece = t.isConnected ? t : document.getElementById(t.id);
     const a = piece?.matches("[autofocus]") ? piece : piece?.querySelector("[autofocus]");
     const moved = takes(document.activeElement) && document.activeElement.id !== held;
@@ -59,6 +68,12 @@
     if (status) { status.textContent = NO_ANSWER; status.className = status.className.replace("sr-only", "text-destructive"); }
   });
   document.addEventListener("click", (e) => {
+    // a tap on a list's name edits it in place, and opens or closes nothing: the arrow does that
+    if (e.target.closest?.("summary [data-words]")) { e.preventDefault(); return; }
+    const shut = e.target.closest?.("[data-toast-close]");
+    if (shut) { fade(shut.closest("[data-toast]")); return; }
+    const step = e.target.closest?.("[data-month-step]");
+    if (step) { const pop = step.closest("[data-date-picker]"); pop.dataset.month = step.dataset.monthStep; picker(pop); return; }
     const eye = e.target.closest?.("[data-eye]");
     if (eye) {
       const field = document.getElementById(eye.dataset.eye);
@@ -80,11 +95,23 @@
   document.addEventListener("beforetoggle", (e) => {
     const menu = e.target, b = menu instanceof HTMLElement && menu.hasAttribute("popover") ? buttonOf(menu) : null;
     if (e.newState !== "open" || !b) return;
+    if (menu.hasAttribute("data-date-picker")) { delete menu.dataset.month; picker(menu); }
     const r = b.getBoundingClientRect();
     menu.style.top = `${Math.round(r.bottom + 4)}px`;
     menu.style.right = `${Math.max(8, Math.round(document.documentElement.clientWidth - r.right))}px`;
   }, true);
   document.addEventListener("toggle", (e) => {
+    // a list opened: the one the person opened last, kept for the next load; the top menu's Completed follows it
+    const d = e.target;
+    if (d instanceof HTMLDetailsElement && d.name === "lists" && d.open) {
+      const id = d.closest("[data-list]")?.dataset.list;
+      if (id) {
+        document.cookie = `todo_open=${encodeURIComponent(id)}; path=/; max-age=31536000; samesite=lax`;
+        const done = document.getElementById("completed-go");
+        if (done) done.href = `/lists/${id}/completed`;
+      }
+      return;
+    }
     const menu = e.target;
     if (!(menu instanceof HTMLElement) || !menu.hasAttribute("popover")) return;
     const b = buttonOf(menu);
@@ -94,4 +121,109 @@
       if (!f || f === document.body || menu.contains(f)) b.focus();
     }
   }, true);
+
+  // ---- words edited in place: a task's words and a list's name (the words bullet)
+  const commit = (w) => {
+    const v = w.textContent.trim(), list = w.dataset.words.startsWith("name-value-");
+    if ((!v && !list) || v === w.dataset.was) { w.textContent = w.dataset.was; if (document.activeElement === w) w.blur(); return; }
+    document.getElementById(w.dataset.words).value = v;   // a blank list name takes the next free letter (the server's)
+    w.dataset.saving = "";
+    w.blur();
+    w.closest("form").requestSubmit();
+  };
+  document.addEventListener("keydown", (e) => {
+    const w = e.target.closest?.("[data-words]");
+    if (!w) return;
+    if (e.key === "Enter") { e.preventDefault(); commit(w); }
+    else if (e.key === "Escape") { e.preventDefault(); w.textContent = w.dataset.was; w.dataset.saving = ""; w.blur(); delete w.dataset.saving; }
+  });
+  // a space typed in a list's name stays in the name, and opens or closes nothing
+  document.addEventListener("keyup", (e) => { if (e.key === " " && e.target.closest?.("summary [data-words]")) e.preventDefault(); });
+  document.addEventListener("focusout", (e) => {
+    const w = e.target.closest?.("[data-words]");
+    if (w && !("saving" in w.dataset)) commit(w);
+    else if (w) delete w.dataset.saving;
+  });
+  // an empty New task… sends nothing and says nothing (the comp's rule 21)
+  document.addEventListener("fx:config", (e) => {
+    const f = e.target;
+    if (f.matches?.("form[id^='add-form-']") && !f.elements.description.value.trim()) e.preventDefault();
+  });
+
+  // ---- dates in the reader's own day (the date bullet), with Temporal: the browser's, or the polyfill
+  const D = () => window.todoDates;
+  const withTemporal = (go) => {
+    if (window.Temporal) return go();
+    const s = document.createElement("script");
+    s.src = "/temporal.js";
+    s.onload = go;
+    document.head.append(s);
+  };
+  const dates = () => {
+    if (!window.Temporal || !D()) return;
+    const tz = D().zone(), now = D().today(tz);
+    document.querySelectorAll("time[data-day]").forEach((t) => { t.textContent = D().words(t.dataset.day, now); });
+    document.querySelectorAll("time[data-instant]").forEach((t) => { t.textContent = D().words(D().localDate(t.dataset.instant, tz), now); });
+  };
+  const PICK = "inline-flex h-8 w-full items-center rounded-sm px-2 text-left text-sm hover:bg-accent focus-visible:bg-accent outline-none cursor-pointer touch-manipulation";
+  const CELL = "grid size-8 place-items-center rounded-sm text-xs tabular-nums hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 outline-none cursor-pointer touch-manipulation";
+  const esc = (x) => String(x).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+  // the date picker (the date bullet): today already picked, the shortcuts, the month calendar; each choice a button of
+  // the row's form, whose post is set due date with that day; No date the server's own button
+  const picker = (pop) => {
+    if (!window.Temporal || !D()) return;
+    const body = pop.querySelector("[data-date-body]");
+    const tz = D().zone(), now = D().today(tz), start = D().weekStart(), due = pop.dataset.datePicker;
+    const [y, m] = (pop.dataset.month || now.slice(0, 7)).split("-").map(Number);
+    const cal = D().month(y, m, start);
+    const prev = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
+    const next = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
+    const cell = (d) => d === null ? `<span class="size-8"></span>`
+      : `<button name="due day" value="${d}" class="${CELL} ${d === now ? "bg-primary text-primary-foreground hover:bg-primary/90" : ""} ${d === due ? "ring-2 ring-ring" : ""}"`
+        + ` aria-label="${esc(d)}"${d === now ? ` aria-current="date" data-picked` : ""}${d === due ? ` aria-pressed="true"` : ""}>${Number(d.slice(8))}</button>`;
+    body.innerHTML = D().picks(now, start).map(([w, d]) => `<button name="due day" value="${d}" class="${PICK}" data-pick="${esc(w)}">${esc(w)}</button>`).join("")
+      + `<p class="flex items-center justify-between px-1 pt-1 text-sm font-medium">`
+      + `<button type="button" data-month-step="${prev}" aria-label="Previous month" class="${CELL}">‹</button>`
+      + `<span data-month-name>${esc(cal.name)}</span>`
+      + `<button type="button" data-month-step="${next}" aria-label="Next month" class="${CELL}">›</button></p>`
+      + `<p class="grid grid-cols-7 justify-items-center text-[0.7rem] text-muted-foreground">${cal.heads.map((h) => `<span>${h}</span>`).join("")}</p>`
+      + cal.weeks.map((w) => `<p class="grid grid-cols-7 justify-items-center">${w.map(cell).join("")}</p>`).join("");
+  };
+
+  // ---- the toast (the X bullet): fades in (CSS), stays 6 seconds, the time paused while the pointer is on it or the
+  // person's own focus is in it, fades out; its X closes it at once with the same fade; a newer takes an older's place
+  const fade = (t) => {
+    if (!t || "fading" in t.dataset) return;
+    t.dataset.fading = "";
+    clearInterval(t.__tick);
+    setTimeout(() => t.remove(), 200);
+  };
+  const toasts = () => {
+    const all = [...document.querySelectorAll("[data-toast]")];
+    const fresh = all.filter((t) => !t.__tick && !("fading" in t.dataset));
+    if (!fresh.length) return;
+    all.filter((t) => !fresh.includes(t)).forEach(fade);
+    fresh.slice(0, -1).forEach(fade);
+    const t = fresh[fresh.length - 1];
+    let left = 6000;
+    t.__tick = setInterval(() => {
+      const held = t.matches(":hover") || !!t.querySelector(":focus-visible");
+      if (!held) left -= 250;
+      if (left <= 0) fade(t);
+    }, 250);
+  };
+
+  // ---- set my place (the set my place row), once on the load of a page that draws a date: the time zone the browser
+  // reads with Temporal and the week start its locale gives; the reply redraws the piece the page names
+  document.addEventListener("DOMContentLoaded", () => {
+    toasts();
+    withTemporal(() => {
+      dates();
+      const place = document.getElementById("place");
+      if (!place || !place.__fixi || !D()) return;
+      place.elements["time zone"].value = D().zone();
+      place.elements["week start"].value = D().weekStart();
+      place.requestSubmit();
+    });
+  });
 })();

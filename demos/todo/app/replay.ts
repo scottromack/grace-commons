@@ -10,8 +10,11 @@
 //   tsx app/replay.ts <previous build's demos/todo> [--seconds 60] [--seed 1] [--out REPLAY.md] [--label <its name>]
 //
 // The explorer plays the previous build's actions, its sharing module's among them (invite, accept, decline, accept and
-// sign up, claim, recall, reassign), mostly where the caller may act (the lists they made or joined), with failures
-// among them; a step of an action this build renamed (recall, now unclaim) is replayed under its new name.
+// sign up, claim, recall, reassign) and its due-dates module's (set due date, clear due date, mark important, unmark
+// important, move to list, read today, read completed), mostly where the caller may act (the lists they made or
+// joined), with failures among them; a step of an action this build renamed (recall, then unclaim, now drop; claim,
+// now take) is replayed under its new name, and a step of an action this build dropped (mark important and unmark
+// important, which left with Favorite) is not replayed, its answer recorded as dropped.
 //
 // The final states are compared table by table (each record as it stands, and each journal), ids mapped by the answers
 // that named them in both runs (a list id make list answered, a session sign in issued, an actor id a mail carried), and
@@ -54,9 +57,14 @@ async function load(dir: string): Promise<Build> {
   return { act: app.act, TABLES: app.TABLES, MemoryStore: mem.MemoryStore, actions: new Set(Object.keys(flow.flows ?? {})),
            openAppPlace: app.openAppPlace };
 }
-/** An action the previous build had under a name this build changed (Shared Todo's recall is unclaim, by Scott's
- *  "claim/unclaim", 2026-12-09 9:53 PM Central): a play's step of it is replayed under this build's name. */
-const RENAMED: Record<string, string> = { recall: "unclaim" };
+/** An action the previous build had under a name this build changed (Shared Todo's recall became unclaim, by Scott's
+ *  "claim/unclaim", 2026-12-09 9:53 PM Central; claim and unclaim became take and drop, by his "(Take - Drop)",
+ *  2026-12-16 12:13 PM Central): a play's step of it is replayed under this build's name. */
+const RENAMED: Record<string, string[]> = { recall: ["unclaim", "drop"], claim: ["take"], unclaim: ["drop"] };
+/** An action the previous build had that this build no longer has (mark important and unmark important left with
+ *  Favorite, the task row's emoji in their place: Scott, 2026-12-16 12:45 PM Central): a play's step of it is not
+ *  replayed on this build. */
+const DROPPED = new Set(["mark important", "unmark important"]);
 
 // ---- a play: symbolic steps, each naming people, lists, tasks and links by their place in the play
 
@@ -106,9 +114,15 @@ class Run {
     const session = s.who === null ? null : s.who === "stale" ? (this.stale[0] ?? "no-such-session") : (this.sessions[s.who] ?? "no-such-session");
     const person = (s.input as any).__person;
     delete input.__person;
-    const action = this.b.actions.size && !this.b.actions.has(s.action) && RENAMED[s.action] ? RENAMED[s.action] : s.action;
-    const out = await this.b.act(this.store, this.deps(), action, session, input, (mail: any) => this.mails.push({ person, mail }));
-    this.answers.push(out);
+    // the first of the action's later names this build has, where it lacks the name the play gives
+    const action = this.b.actions.size && !this.b.actions.has(s.action)
+      ? (RENAMED[s.action] ?? []).find((x) => this.b.actions.has(x)) ?? s.action : s.action;
+    // a dropped action is not replayed; its session is still asked, by a read that writes nothing (read my lists), so a
+    // session the step found ended counts the person signed out in both runs, as the previous build's call did
+    const dropped = this.b.actions.size && !this.b.actions.has(action) && DROPPED.has(action);
+    const out = dropped ? await this.b.act(this.store, this.deps(), "read my lists", session, {})
+      : await this.b.act(this.store, this.deps(), action, session, input, (mail: any) => this.mails.push({ person, mail }));
+    this.answers.push(dropped ? (out.tag === "left" ? out : { tag: "dropped" }) : out);
     // a session Validate answers invalid for (expired past its duration after a clock jump, or ended): both runs count
     // the person signed out, and the explorer signs them in again before acting as them
     if (out.tag === "left" && out.value?.tag === "invalid" && typeof s.who === "number" && this.sessions[s.who]) {
@@ -275,9 +289,19 @@ async function explore(prev: Build, seed: number, length: number): Promise<{ ste
       await go({ kind: "call", action: "delete task", who: me, input: {}, refs: { "list id": taskList_, "task id": task } });
     } else if (k < 0.73) {
       await go({ kind: "call", action: "restore task", who: me, input: {}, refs: { "list id": taskList_, "task id": task } });
-    } else if (k < 0.82) {
+    } else if (k < 0.78) {
       await go({ kind: "call", action: "read list", who: me, input: {}, refs: { "list id": list } });
-    } else if (k < 0.88) {
+    } else if (k < 0.86) {                          // the due-dates module: a due day, a heart, a move, its two reads
+      const j = r();
+      const days = ["2026-12-01", "2026-12-02", "2026-12-05", "2026-12-12", "2027-01-31", "2026-02-30", ""];
+      if (j < 0.3) await go({ kind: "call", action: "set due date", who: me, input: { "due day": pick(days) }, refs: { "list id": taskList_, "task id": task } });
+      else if (j < 0.4) await go({ kind: "call", action: "clear due date", who: me, input: {}, refs: { "list id": taskList_, "task id": task } });
+      else if (j < 0.55) await go({ kind: "call", action: "mark important", who: me, input: {}, refs: { "list id": taskList_, "task id": task } });
+      else if (j < 0.6) await go({ kind: "call", action: "unmark important", who: me, input: {}, refs: { "list id": taskList_, "task id": task } });
+      else if (j < 0.75) await go({ kind: "call", action: "move to list", who: me, input: {}, refs: { "list id": taskList_, "task id": task, "new list id": list } });
+      else if (j < 0.9) await go({ kind: "call", action: "read today", who: me, input: {}, refs: {} });
+      else await go({ kind: "call", action: "read completed", who: me, input: {}, refs: { "list id": list } });
+    } else if (k < 0.89) {
       await go({ kind: "call", action: "read my lists", who: r() < 0.1 ? "stale" : me, input: {}, refs: {} });
     } else if (k < 0.90) {
       await go({ kind: "call", action: "read my email", who: me, input: {}, refs: {} });
@@ -342,6 +366,8 @@ function state(run: Run, map?: Map<string, string>, mapped?: Set<string>): Map<s
 const INTENDED: { name: string; table: RegExp; why: string; diff?: (prev: string, next: string) => boolean }[] = [
   { name: "the app place", table: /^places$|^journal places_journal$/,
     why: "the deployment opens the app place before the app's first action, Calendar Time's Open of America/Chicago under the declared place id, new with the due-dates build (App permission 38, App permission 39; Term app place)" },
+  { name: "Favorite's hearts", table: /^favorites$|^journal favorites_journal$/,
+    why: "Favorite leaves the app with the task row, and mark important and unmark important with it: the hearts the previous build kept are not carried over and its table is no longer declared, no migration, since the page holds no heart; set reaction's one emoji a task takes its place (Scott, 2026-12-16 12:45 PM Central: \"replace it with a default optional reaction field\"; the Atoms section, Reaction)" },
   { name: "list Ordering's records", table: /^list_entries|^journal list_entries/,
     why: "Shared Todo keeps each person's lists in their own order: list Ordering, a second instance of Ordering, new with this build (Term list Ordering; App check 52, Term list touch)" },
   { name: "a used link's revoked by reference", table: /^credentials$/,
@@ -409,7 +435,9 @@ function firstDiffering(a: Run, b: Run, steps: Step[], map: Map<string, string>)
     : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fix(x)])) : v;
   for (let i = 0; i < steps.length; i++) {
     const s = steps[i];
-    if (s.kind !== "call" || s.action === "read list") continue;   // read list's answer changes shape by intent
+    // read list's and read today's answers change shape by intent (the emoji in place of the caller's heart); a dropped
+    // action has no answer on this build
+    if (s.kind !== "call" || s.action === "read list" || s.action === "read today" || DROPPED.has(s.action)) continue;
     if (JSON.stringify(fix(a.answers[i])) !== JSON.stringify(fix(b.answers[i]))) return i;
   }
   return undefined;
@@ -426,8 +454,10 @@ function answersDiffer(a: Run, b: Run, steps: Step[], map: Map<string, string>) 
     if (x === y) return;
     let why = "other";
     if (s.action === "read my lists") why = "read my lists answers the caller's order of lists and each author's shown name (App check 11, App check 12)";
-    else if (s.action === "read list") why = "read list answers each task with its due day, the caller's heart and, for a pending task with a due day, the marks overdue and due today (App check 29 to App check 32), new with the due-dates build";
-    else if (s.action === "recall") why = "recall is unclaim, gated on `member`: the person on a task unclaims their own claim, and anyone but the author is refused another's by App check 54 (App check 53, App check 54)";
+    else if (s.action === "read list") why = "read list answers each task's emoji, its reaction name, its setter and the setter's shown name, in place of the caller's heart (App check 30; Term task's reaction), new with the task row";
+    else if (s.action === "read today") why = "read today answers each task's emoji with its setter's shown name in place of the caller's heart (App check 36), new with the task row";
+    else if (DROPPED.has(s.action)) why = "mark important and unmark important left the app with Favorite; the step is not replayed (the task row, Reaction in Favorite's place)";
+    else if (s.action === "recall") why = "recall is drop, gated on `member`: the person on a task drops their own claim, and anyone but the author is refused another's by App check 54 (App check 53, App check 54)";
     out[`${s.action}: ${why}`] = (out[`${s.action}: ${why}`] ?? 0) + 1;
   });
   return out;

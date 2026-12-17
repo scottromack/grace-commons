@@ -3,7 +3,7 @@
 // Midnight that never comes, and a day skipped whole).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { day, open, read } from "./calendar-time.service.js";
+import { change, day, open, read } from "./calendar-time.service.js";
 
 const rt = {};
 const place = (placeId: string, timeZone: string) => ({ placeId, timeZone, weekStart: "sunday" });
@@ -74,4 +74,22 @@ test("Day refuses in the refuses line's order: not-known, invalid-date, out-of-r
   assert.equal(tag(day(rt, p, "p1", "2028-02-29")), "right");
   assert.equal(tag(day(rt, p, "p1", "9999-12-31")), "right");
   assert.equal(tag(day(rt, p, "p1", "0001-01-01")), "right");
+});
+
+test("Change gives a place the call's time zone and week start, its place id standing (Operation 6, 8; Invariant 2.1)", () => {
+  const r: any = change(rt, reads(place("p1", "America/Chicago")), "p1", "Europe/Paris", "monday");
+  assert.equal(r.value.answer, "ok");
+  assert.deepEqual(r.value.writes, [{ tag: "record", value: { placeId: "p1", timeZone: "Europe/Paris", weekStart: "monday" } }]);
+});
+
+test("Change writes nothing where both are the place's own (Operation 7)", () => {
+  const r: any = change(rt, reads(place("p1", "America/Chicago")), "p1", "America/Chicago", "sunday");
+  assert.equal(r.value.answer, "ok");
+  assert.deepEqual(r.value.writes, []);
+});
+
+test("Change refuses in its refuses line's order: not-known, unknown-time-zone, invalid-week-start (Operation 5, 1, 2)", () => {
+  assert.equal(tag(change(rt, reads(), "p1", "Mars/Olympus", "funday")), "left:notKnown");
+  assert.equal(tag(change(rt, reads(place("p1", "America/Chicago")), "p1", "Mars/Olympus", "funday")), "left:unknownTimeZone");
+  assert.equal(tag(change(rt, reads(place("p1", "America/Chicago")), "p1", "America/Chicago", "funday")), "left:invalidWeekStart");
 });

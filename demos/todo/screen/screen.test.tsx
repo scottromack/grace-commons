@@ -11,6 +11,9 @@ import { act, TABLES, openAppPlace } from "../app/app.js";
 import type { Mail } from "../app/host.js";
 import { COOKIE, nextFreeName, screen } from "./screen.js";
 import { providers, settingsOf } from "../app/provider.js";
+import { rt } from "../runtime/runtime.js";
+import "./dates.js";
+const D = (globalThis as any).todoDates;
 
 let ids = 0;
 const deps = (): Deps => ({ clock: () => new Date(Date.UTC(2026, 11, 4, 0, 0, ids)).toISOString(), id: () => `id${++ids}` });
@@ -55,9 +58,9 @@ async function withLists(a: App, session: string, lists: [string, string[]][]) {
   }
   return made;
 }
-const wordsIn = (html: string) => [...html.matchAll(/<(?:a|span) id="words-[^"]*"[^>]*><span[^>]*>([^<]*)</g)].map((m) => m[1]);
+const wordsIn = (html: string) => [...html.matchAll(/<span id="words-[^"]*"[^>]*>([^<]*)</g)].map((m) => m[1]);
 const words = (html: string, listId: string) => wordsIn(card(html, listId));
-const card = (html: string, listId: string) => new RegExp(`<section id="list-${listId}"[^>]*>(.*?)</section>(?=<section id="list-|<dialog|</section>|$)`, "s").exec(html)?.[1] ?? "";
+const card = (html: string, listId: string) => new RegExp(`<section id="list-${listId}"[^>]*>(.*?)</section>(?=<section id="list-|<hr|<dialog|</section>|$)`, "s").exec(html)?.[1] ?? "";
 const said = (html: string, id: string) => new RegExp(`id="${id}" role="status"[^>]*>([^<]*)<`).exec(html)?.[1];
 
 // ---- signed out, and the way in
@@ -131,7 +134,8 @@ test("Job 6: sign up by an email and the link mailed to it; the same words wheth
   const done = await req(a, "/signup/finish", { body: { a: u.searchParams.get("a")!, t: u.searchParams.get("t")!, e: "cy@example.com", password: "first pass phrase" } });
   assert.deepEqual(sentTo(done), [204, "/lists"]);   // you land signed in on the main page
   const lists = await text(req(a, "/lists", { session: cookieOf(done) }));
-  assert.match(lists, /No lists yet/);
+  assert.doesNotMatch(lists, /<section id="list-/);   // no list yet: below the top menu only New list (the top menu bullet)
+  assert.match(lists, /id="new-list"/);
   // again for an email with an account: the same words, and no mail
   assert.equal(said(await text(req(a, "/signup", { body: { email: "cy@example.com" } })), "signup-said"), "Check your email for a link.");
   assert.equal(a.sent.length, 1);
@@ -217,23 +221,26 @@ test("Job 5: the main page shows every list of mine by its name with its open co
   assert.match(html, /<menu id="you" popover="auto"/);
   for (const [name, { id }] of Object.entries(L)) {
     assert.match(html, new RegExp(`<section id="list-${id}" data-list="${id}" aria-labelledby="name-${id}"`));
-    assert.match(html, new RegExp(`<details id="open-${id}" open=""`));
+    // one list open at a time, the browser's own accordion; the top list on a first visit (the lists bullet)
+    assert.match(html, new RegExp(`<details id="open-${id}" name="lists"${name === "Groceries" ? ` open=""` : ` class=`}`));
     assert.match(html, new RegExp(`<h2 id="name-${id}"[^>]*>${name}</h2>`));
     // the add field at the card's foot says New task…, and its label names the list (comp rule 0)
     assert.match(html, new RegExp(`id="add-${id}" name="description"[^>]*placeholder="New task…"[^>]*aria-label="New task in ${name}"`));
     assert.doesNotMatch(html, new RegExp(`id="jump-${id}"`));                    // no + at the card's top right (comp rule 9)
     assert.match(html, new RegExp(`<button id="menu-button-${id}" popovertarget="menu-${id}"`));
-    assert.match(html, new RegExp(`<menu id="menu-${id}" popover="auto"`));     // ⋯: Rename, Sharing, Completed, Delete
-    assert.deepEqual([...card(html, id).matchAll(/<li><a id="[^"]*" class="[^"]*"[^>]*>([A-Za-z]+)<\/a>/g)].map((m) => m[1]), ["Rename", "Sharing", "Completed", "Delete"]);
+    assert.match(html, new RegExp(`<menu id="menu-${id}" popover="auto"`));     // ⋯: Sharing, Completed, Delete; no Rename
+    assert.deepEqual([...card(html, id).matchAll(/<li><a id="[^"]*" class="[^"]*"[^>]*>([A-Za-z]+)<\/a>/g)].map((m) => m[1]), ["Sharing", "Completed", "Delete"]);
     assert.doesNotMatch(card(html, id), /id="people-/);                         // a list not shared shows no circle (comp rule 4)
   }
   // the progress circle holds the open count, and no badge follows the name (comp rule 13)
   assert.match(html, new RegExp(`id="count-${L.Groceries.id}" role="img" aria-label="2 open"[^>]*>.*?<span aria-hidden="true">2</span></span>`));
   assert.match(html, new RegExp(`id="count-${L.Work.id}" role="img" aria-label="1 open"[^>]*>.*?<span aria-hidden="true">1</span></span>`));
   assert.deepEqual(words(html, L.Groceries.id), ["Milk", "Eggs", "Bread"]);
-  assert.match(card(html, L.Groceries.id), /<span class="line-through text-muted-foreground">Bread<\/span>/);
+  assert.match(card(html, L.Groceries.id), /line-through text-muted-foreground">Bread<\/span>/);
+  // the top menu's Completed opens the completed view of the list that stands open (the top menu bullet)
+  assert.match(html, new RegExp(`<a id="completed-go"[^>]*href="/lists/${L.Groceries.id}/completed"`));
   assert.match(card(html, L.Groceries.id), /stroke-dasharray="25\.13 75\.40"/);   // the ring a third full: one of three done
-  assert.doesNotMatch(html, /react/i);
+  assert.doesNotMatch(html, /React|react(-dom)?(\.production)?(\.min)?\.js/);   // no React (screen.sdd; the routes /react and /unreact are the emoji's)
   assert.doesNotMatch(html, /why=/);
   assert.match(html, /<link rel="manifest" href="\/manifest.webmanifest"\/>/);
 });
@@ -262,16 +269,16 @@ test("New list: a blank name takes the next free letter, and the new list's add 
   assert.match(await text(req(a, `/lists?focus=add-${id}`, { session: s })), new RegExp(`id="add-${id}"[^>]*autofocus=""`));
 });
 
-test("Rename: the menu's link opens the name for editing; Save renames; a blank name takes the next free letter", async () => {
+test("Rename: the list's name edits in place, as a task's words do, calling rename list; a blank name takes the next free letter (the top row bullet)", async () => {
   const a = await fresh(); const s = await person(a);
   const L = await withLists(a, s, [["Groceries", ["Milk"]]]); const id = L.Groceries.id;
-  const form = await text(req(a, `/lists/${id}/card?rename=${id}`, { session: s, fx: true }));
-  assert.ok(form.startsWith(`<section id="list-${id}"`));
-  assert.match(form, new RegExp(`<input id="name-input-${id}" name="name"[^>]*value="Groceries" autofocus=""`));
-  const whole = await req(a, `/lists/${id}/card?rename=${id}`, { session: s });   // the card's address, opened whole
-  assert.equal(whole.headers.get("location"), `/lists?rename=${id}`);
-  assert.match(await text(req(a, `/lists?rename=${id}`, { session: s })), new RegExp(`id="rename-${id}"`));
+  const html = await text(req(a, "/lists", { session: s }));
+  assert.match(html, new RegExp(`<form id="rename-${id}" method="post" action="/lists/${id}/rename"`));
+  assert.match(html, new RegExp(`<h2 id="name-${id}" contenteditable="plaintext-only" role="textbox" aria-label="List name: Groceries" data-words="name-value-${id}" data-was="Groceries"`));
+  assert.match(html, new RegExp(`<input type="hidden" id="name-value-${id}" name="name" value="Groceries"/>`));
+  assert.doesNotMatch(html, /\?rename=|name-input-/);
   const renamed = await text(req(a, `/lists/${id}/rename`, { body: { name: "Shop" }, session: s, fx: true }));
+  assert.ok(renamed.startsWith(`<section id="list-${id}"`));
   assert.match(renamed, />Shop<\/h2>/);
   assert.match(await text(req(a, `/lists/${id}/rename`, { body: { name: " " }, session: s, fx: true })), />List A<\/h2>/);
 });
@@ -291,7 +298,7 @@ test("Delete list asks first, the server's confirm open over the lists made iner
   const after = await text(req(a, "/lists", { session: s }));
   assert.doesNotMatch(after, /Groceries/);
   assert.doesNotMatch(after, /<dialog/);
-  assert.match(await text(req(a, `/lists/${L.Work.id}/delete`, { body: {}, session: s, fx: true })), /No lists yet/);
+  assert.doesNotMatch(await text(req(a, `/lists/${L.Work.id}/delete`, { body: {}, session: s, fx: true })), /<section id="list-/);
 });
 
 // ---- a list's tasks
@@ -305,8 +312,12 @@ test("add: the card read again after the commit, the add field empty and holding
   assert.deepEqual(wordsIn(piece), ["Milk", "Eggs"]);
   assert.match(piece, new RegExp(`id="add-${id}"[^>]*autofocus=""`));
   assert.match(piece, /aria-label="2 open"/);
-  assert.equal(said(await text(req(a, `/lists/${id}/tasks`, { body: { description: " " }, session: s, fx: true })), `said-${id}`),
-               "A task needs a few words, and no more than the cap. Write it again.");
+  // words over the cap are refused under the field, lined up with it, saying the number (the comp's rule 21)
+  const over = await text(req(a, `/lists/${id}/tasks`, { body: { description: "x".repeat(rt.descriptionCap + 1) }, session: s, fx: true }));
+  assert.equal(said(over, `add-said-${id}`), `Keep a task under ${rt.descriptionCap} characters.`);
+  assert.match(over, new RegExp(`<form id="add-form-${id}" class="grid gap-1.5 px-4[^"]*"`));
+  assert.match(over, new RegExp(`id="add-${id}"[^>]*aria-invalid="true" aria-describedby="add-said-${id}"`));
+  assert.match(over, new RegExp(`<p id="add-said-${id}" role="status" class="px-3 text-sm text-destructive">`));
 });
 
 test("Job 3: a check crosses a task out and a second check says Task already completed; reopen unchecks it", async () => {
@@ -314,7 +325,7 @@ test("Job 3: a check crosses a task out and a second check says Task already com
   const L = await withLists(a, s, [["Groceries", ["Milk", "Eggs"]]]); const id = L.Groceries.id; const milk = L.Groceries.tasks[0];
   const done = await text(req(a, `/tasks/${milk}/complete?list=${id}`, { body: {}, session: s, fx: true }));
   assert.match(done, new RegExp(`id="check-${milk}" role="checkbox" aria-checked="true" aria-label="Reopen: Milk"`));
-  assert.match(done, /<span class="line-through text-muted-foreground">Milk<\/span>/);
+  assert.match(done, /line-through text-muted-foreground">Milk<\/span>/);
   assert.match(done, /aria-label="1 open"/);
   const again = await text(req(a, `/tasks/${milk}/complete?list=${id}`, { body: {}, session: s, fx: true }));
   assert.equal(said(again, `said-${id}`), "Task already completed");
@@ -330,9 +341,11 @@ test("Job 1: the X removes at once; its reply alone shows Task removed. and Undo
   const L = await withLists(a, s, [["Groceries", ["Milk", "Eggs", "Bread"]]]); const id = L.Groceries.id; const eggs = L.Groceries.tasks[1];
   const gone = await text(req(a, `/tasks/${eggs}/delete?list=${id}`, { body: {}, session: s, fx: true }));
   assert.doesNotMatch(gone, new RegExp(`id="task-${eggs}"`));
-  assert.match(gone, new RegExp(`<form id="removed-${eggs}"[^>]*action="/tasks/${eggs}/restore\\?list=${id}"`));
+  assert.match(gone, new RegExp(`<form id="removed-${eggs}" data-toast=""[^>]*action="/tasks/${eggs}/restore\\?list=${id}"`));
   assert.match(gone, /<span role="status">Task removed\.<\/span>/);
   assert.match(gone, new RegExp(`<button id="undo-${eggs}"[^>]*autofocus="">Undo</button>`));
+  // its X closes it at once (the page script fades it; the X bullet)
+  assert.match(gone, new RegExp(`<button type="button" id="removed-${eggs}-close" data-toast-close="" aria-label="Close"`));
   // the next action's reply leaves it out, with no clock
   const next = await text(req(a, `/tasks/${L.Groceries.tasks[0]}/complete?list=${id}`, { body: {}, session: s, fx: true }));
   assert.doesNotMatch(next, /removed-/);
@@ -346,22 +359,23 @@ test("Job 1: the X removes at once; its reply alone shows Task removed. and Undo
                "That task is already back.");
 });
 
-test("edit: the words open the task and its note for editing; Save changes both; a blank note leaves none", async () => {
+test("edit: a task's words edit in place, the same words in the same spot, no Edit view; Enter saves by edit task, the note kept (the words bullet)", async () => {
   const a = await fresh(); const s = await person(a);
   const L = await withLists(a, s, [["Groceries", ["Milk"]]]); const id = L.Groceries.id; const milk = L.Groceries.tasks[0];
+  await act(a.store, deps(), "edit task", s, { "list id": id, "task id": milk, "new description": "Milk", "new note": "the big carton" });
   const html = await text(req(a, "/lists", { session: s }));
-  assert.match(html, new RegExp(`<a id="words-${milk}" href="/lists\\?edit=${milk}" aria-label="Edit: Milk"`));
-  const form = await text(req(a, `/lists/${id}/card?edit=${milk}`, { session: s, fx: true }));
-  assert.match(form, new RegExp(`<input id="edit-words-${milk}" name="description"[^>]*value="Milk" autofocus=""`));
-  assert.match(form, new RegExp(`<input id="edit-note-${milk}" name="note"[^>]*value=""`));
+  assert.match(html, new RegExp(`<form id="edit-${milk}" method="post" action="/tasks/${milk}/edit\\?list=${id}"`));
+  assert.match(html, new RegExp(`<span id="words-${milk}" contenteditable="plaintext-only" role="textbox" aria-label="Task: Milk" data-words="words-value-${milk}" data-was="Milk"[^>]*class="block cursor-text break-words outline-none">Milk</span>`));
+  // the note as read list answers it rides with the words, so the note stays; it is not on the row
+  assert.match(html, new RegExp(`<input type="hidden" name="note" value="the big carton"/>`));
+  assert.doesNotMatch(html, /\?edit=|edit-words-|edit-note-|note-/);
   const saved = await text(req(a, `/tasks/${milk}/edit?list=${id}`, { body: { description: "Oat milk", note: "the big carton" }, session: s, fx: true }));
-  assert.match(saved, new RegExp(`<span class="">Oat milk</span><span id="note-${milk}" class="block text-sm text-muted-foreground">the big carton</span>`));
-  assert.match(saved, new RegExp(`id="check-${milk}"[^>]*autofocus=""`));
-  const cleared = await text(req(a, `/tasks/${milk}/edit?list=${id}`, { body: { description: "Oat milk", note: "" }, session: s, fx: true }));
-  assert.doesNotMatch(cleared, /note-/);
-  const blank = await text(req(a, `/tasks/${milk}/edit?list=${id}`, { body: { description: "", note: "" }, session: s, fx: true }));
-  assert.match(blank, new RegExp(`id="edit-${milk}"`));   // the form stays open with what happened
-  assert.equal(said(blank, `said-${id}`), "A task needs a few words, and no more than the cap. Write it again.");
+  assert.deepEqual(wordsIn(saved), ["Oat milk"]);
+  const row = ((await act(a.store, deps(), "read list", s, { "list id": id })) as any).value.answer.tasks[0];
+  assert.deepEqual([row.description, row.note], ["Oat milk", { tag: "given", value: "the big carton" }]);
+  // a done task's words are plain text (Task Operation 8)
+  await act(a.store, deps(), "complete", s, { "list id": id, "task id": milk });
+  assert.doesNotMatch(await text(req(a, "/lists", { session: s })), new RegExp(`id="words-${milk}" contenteditable`));
 });
 
 test("Job 4: another person's calls on my list are refused, and say so; my list is unchanged", async () => {
@@ -386,6 +400,8 @@ test("ids on every island and every row in it, built from the record, the same o
   const one = await text(req(a, "/lists", { session: s }));
   for (const x of ["lists", `list-${id}`, `open-${id}`, `menu-${id}`, `add-${id}`, `count-${id}`, `tasks-${id}`, `task-${milk}`,
                    `check-${milk}`, `words-${milk}`, `delete-${milk}`])
+    assert.match(one, new RegExp(`id="${x}"`), x);
+  for (const x of [`date-${milk}`, `date-pop-${milk}`, `emoji-${milk}`, `emoji-pop-${milk}`, `edit-${milk}`, `rename-${id}`])
     assert.match(one, new RegExp(`id="${x}"`), x);
   assert.equal(await text(req(a, "/lists", { session: s })), one);
 });
@@ -520,7 +536,7 @@ test("Job 7: the author invites by email from the list's menu; a new address joi
   assert.match(card(hers, id), /id="by-[^"]*"[^>]*>Shared by ana@example\.com</);
   // a member sees no author control: no menu, no add field, no edit link, no X; the author's circle opens Sharing,
   // the names alone (comp rules 5, 8)
-  assert.doesNotMatch(card(hers, id), /id="menu-|id="add-|<a id="words-|id="delete-/);
+  assert.doesNotMatch(card(hers, id), /id="menu-|id="add-|contenteditable|id="delete-/);
   assert.match(card(hers, id), new RegExp(`id="people-${id}"[^>]*aria-label="Sharing: ana@example.com"`));
   const herSharing = card(await text(req(a, `/lists/${id}/card?sharing=${id}`, { session: bea, fx: true })), id);
   assert.match(herSharing, />ana@example\.com</);
@@ -553,26 +569,30 @@ test("Job 7: an address that holds an account opens accept or decline, signed in
                "This invitation has expired or was already answered.");
 });
 
-test("Job 2 and 3 on the page: a member claims and unclaims; the author unclaims; the first check-off shows its completer's circle", async () => {
+test("Job 2 and 3 on the page: a member takes and drops; the author drops; the first check-off shows its completer's circle", async () => {
   const a = await fresh(); const ana = await person(a); const bo = await person(a, "bo@example.com");
   const L = await withLists(a, ana, [["Groceries", ["Milk"]]]); const id = L.Groceries.id; const milk = L.Groceries.tasks[0];
+  // a list no one else is on shows no Take or Drop (the Take and Drop bullet)
+  assert.doesNotMatch(await text(req(a, "/lists", { session: ana })), new RegExp(`id="(take|drop)-${milk}"`));
   const t = (await inviteBy(a, ana, id, "bo@example.com")).link!.searchParams.get("t")!;
   await req(a, "/invite/accept", { body: { t }, session: bo });
-  assert.match(card(await text(req(a, "/lists", { session: bo })), id), new RegExp(`id="claim-${milk}"[^>]*>\\s*Claim`));
-  let html = await text(req(a, `/tasks/${milk}/claim?list=${id}`, { body: {}, session: bo }));
-  // the person on it is a circle on the row, the sentence its words (comp rule 7); bo, on it, sees Unclaim
+  assert.match(card(await text(req(a, "/lists", { session: bo })), id), new RegExp(`id="take-${milk}"[^>]*>\\s*Take`));
+  let html = await text(req(a, `/tasks/${milk}/take?list=${id}`, { body: {}, session: bo }));
+  // the person on it is a circle on the row, the sentence its words (comp rule 7); bo, on it, sees Drop
   assert.match(html, new RegExp(`id="who-${milk}" tabindex="0" role="img" aria-label="bo@example\\.com is on it"`));
-  assert.match(html, new RegExp(`id="unclaim-${milk}"[^>]*>\\s*Unclaim`));
-  html = await text(req(a, `/tasks/${milk}/unclaim?list=${id}`, { body: {}, session: bo }));
-  assert.match(html, new RegExp(`id="claim-${milk}"`));
-  await req(a, `/tasks/${milk}/claim?list=${id}`, { body: {}, session: bo });
-  // the author sees who holds it and Unclaim; a second claim says someone is on it
+  assert.match(html, new RegExp(`id="drop-${milk}"[^>]*>\\s*Drop`));
+  html = await text(req(a, `/tasks/${milk}/drop?list=${id}`, { body: {}, session: bo }));
+  assert.match(html, new RegExp(`id="take-${milk}"`));
+  await req(a, `/tasks/${milk}/take?list=${id}`, { body: {}, session: bo });
+  // the author sees who holds it and Drop; a second take says someone is on it
   html = await text(req(a, "/lists", { session: ana }));
-  assert.match(card(html, id), new RegExp(`id="unclaim-${milk}"`));
-  assert.equal(said(await text(req(a, `/tasks/${milk}/claim?list=${id}`, { body: {}, session: ana })), `said-${id}`), "Someone is already on that task.");
-  html = await text(req(a, `/tasks/${milk}/unclaim?list=${id}`, { body: {}, session: ana }));
-  assert.match(html, new RegExp(`id="claim-${milk}"`));
+  assert.match(card(html, id), new RegExp(`id="drop-${milk}"`));
+  assert.equal(said(await text(req(a, `/tasks/${milk}/take?list=${id}`, { body: {}, session: ana })), `said-${id}`), "Someone is already on that task.");
+  html = await text(req(a, `/tasks/${milk}/drop?list=${id}`, { body: {}, session: ana }));
+  assert.match(html, new RegExp(`id="take-${milk}"`));
   assert.doesNotMatch(html, new RegExp(`id="who-${milk}"`));
+  // the old addresses are gone
+  assert.equal((await req(a, `/tasks/${milk}/claim?list=${id}`, { body: {}, session: bo })).status, 404);
   // bo checks it off first; ana's check-off says it is done already, and both see bo as its completer
   await req(a, `/tasks/${milk}/complete?list=${id}`, { body: {}, session: bo });
   assert.equal(said(await text(req(a, `/tasks/${milk}/complete?list=${id}`, { body: {}, session: ana })), `said-${id}`), "Task already completed");
@@ -580,16 +600,16 @@ test("Job 2 and 3 on the page: a member claims and unclaims; the author unclaims
     assert.match(card(await text(req(a, "/lists", { session: who })), id), new RegExp(`id="who-${milk}"[^>]*aria-label="Done by bo@example\\.com"`));
 });
 
-test("the list card: a member sees no button on another's claimed task; more than three circles show three and +N; Cancel withdraws an invitation (comp rules 3, 10, 11)", async () => {
+test("the list card: a member sees no button on another's taken task; more than three circles show three and +N; Cancel withdraws an invitation (comp rules 3, 10, 11)", async () => {
   const a = await fresh(); const ana = await person(a);
   const L = await withLists(a, ana, [["Groceries", ["Milk", "Eggs"]]]); const id = L.Groceries.id; const [milk, eggs] = L.Groceries.tasks;
   const bo = await person(a, "bo@example.com"); const cy = await person(a, "cy@example.com");
   for (const [who, email] of [[bo, "bo@example.com"], [cy, "cy@example.com"]] as const)
     await req(a, "/invite/accept", { body: { t: (await inviteBy(a, ana, id, email)).link!.searchParams.get("t")! }, session: who });
-  await req(a, `/tasks/${milk}/claim?list=${id}`, { body: {}, session: bo });
+  await req(a, `/tasks/${milk}/take?list=${id}`, { body: {}, session: bo });
   const cys = card(await text(req(a, "/lists", { session: cy })), id);
-  assert.doesNotMatch(cys, new RegExp(`id="(claim|unclaim)-${milk}"`));         // bo's claim: no button for cy
-  assert.match(cys, new RegExp(`id="claim-${eggs}"`));
+  assert.doesNotMatch(cys, new RegExp(`id="(take|drop)-${milk}"`));             // bo's claim: no button for cy
+  assert.match(cys, new RegExp(`id="take-${eggs}"`));
   // cy's circles: ana and bo, not cy herself
   assert.match(cys, new RegExp(`id="people-${id}"[^>]*aria-label="Sharing: ana@example.com, bo@example.com"`));
   // two more invited: ana reads bo, cy and two dashed, so three circles and +1
@@ -687,72 +707,97 @@ test("your account: set user name, change password and delete account, each by i
   assert.match(await again.text(), /Wrong email or password/);
 });
 
-// ---- Shared Todo's due-dates module on the pages (unit `build: the live app takes due dates and the completed view`):
-// the due day and its marks on a row, the author's date picker and Move in the row's editor, a heart on every row, the
+// ---- Shared Todo's due-dates module and the task row on the pages (units `build: the live app takes due dates and the
+// completed view` and `build: the live app takes the task row`): the date on a row and its popover, the emoji, the
 // Today page and the Completed pages. The tests' clock reads 2026-12-04 00:00Z, the evening of 2026-12-03 in the app
-// place (America/Chicago), so that is today.
-test("Job 8 on the page: the author sets a due day with the date picker; the row shows it, Overdue or Due today; a day that is no date says so; Clear takes it off", async () => {
+// place (America/Chicago), so that is today where the reader holds no place of their own.
+test("Job 8 on the page: the author's date is a button opening the date picker popover; set due date and No date; an overdue date alone is red; a day that is no date says so", async () => {
   const a = await fresh(); const ana = await person(a);
   const L = await withLists(a, ana, [["Groceries", ["Milk", "Eggs"]]]); const id = L.Groceries.id; const [milk, eggs] = L.Groceries.tasks;
-  // the row's editor holds the browser's own date picker, Set date, and no Clear while there is no due day
-  const form = await text(req(a, `/lists/${id}/card?edit=${milk}`, { session: ana, fx: true }));
-  assert.match(form, new RegExp(`<input id="due-${milk}" name="due day" type="date"[^>]*value=""`));
-  assert.doesNotMatch(form, new RegExp(`id="due-clear-${milk}"`));
-  let html = await text(req(a, `/tasks/${milk}/due?list=${id}`, { body: { "due day": "2026-12-02" }, session: ana, fx: true }));
-  assert.match(html, new RegExp(`id="due-line-${milk}"[^>]*>Due <time datetime="2026-12-02">Dec 2, 2026</time><span id="overdue-${milk}"[^>]*>Overdue</span>`));
-  assert.match(html, new RegExp(`id="check-${milk}"[^>]*autofocus=""`));
+  let html = await text(req(a, "/lists", { session: ana }));
+  // no due day: `Due?`, a button opening the popover the page script fills; no No date while there is none
+  assert.match(html, new RegExp(`<button type="button" id="date-${milk}" popovertarget="date-pop-${milk}"[^>]*>Due\\?</button>`));
+  assert.match(html, new RegExp(`<div id="date-pop-${milk}" popover="auto" data-date-picker=""`));
+  assert.match(html, new RegExp(`<form id="date-form-${milk}" method="post" action="/tasks/${milk}/due\\?list=${id}"`));
+  assert.doesNotMatch(html, new RegExp(`id="date-clear-${milk}"`));
+  html = await text(req(a, `/tasks/${milk}/due?list=${id}`, { body: { "due day": "2026-12-02" }, session: ana, fx: true }));
+  // the date's words in the server's short form, which the page script redraws in the reader's day; overdue: red, the
+  // date alone, never the row (App check 31)
+  assert.match(html, new RegExp(`id="date-${milk}"[^>]*class="[^"]*text-destructive[^"]*"><time datetime="2026-12-02" data-day="2026-12-02">Dec 2</time></button>`));
+  assert.doesNotMatch(new RegExp(`<li id="task-${milk}"[^>]*>`).exec(html)![0], /destructive/);
+  assert.match(html, new RegExp(`id="date-${milk}"[^>]*autofocus=""|id="date-${milk}"`));
+  assert.match(html, new RegExp(`<button type="button" id="date-clear-${milk}"[^>]*fx-action="/tasks/${milk}/due/clear\\?list=${id}"[^>]*>No date</button>`));
   html = await text(req(a, `/tasks/${eggs}/due?list=${id}`, { body: { "due day": "2026-12-03" }, session: ana, fx: true }));
-  assert.match(html, new RegExp(`id="today-${eggs}"[^>]*>Due today</span>`));
-  // February 29 of a year with none: the editor stays open and says so (Due Date's invalid-date)
+  assert.doesNotMatch(new RegExp(`id="date-${eggs}"[^>]*>`).exec(html)![0], /destructive/);   // due today: not red
+  // February 29 of a year with none: said on the list (Due Date's invalid-date); the picker offers only real dates
   html = await text(req(a, `/tasks/${eggs}/due?list=${id}`, { body: { "due day": "2026-02-29" }, session: ana, fx: true }));
-  assert.match(html, new RegExp(`id="edit-${eggs}"`));
   assert.equal(said(html, `said-${id}`), "That date will not work. Pick a day on the calendar.");
-  html = await text(req(a, `/lists/${id}/card?edit=${milk}`, { session: ana, fx: true }));
-  assert.match(html, new RegExp(`<input id="due-${milk}" name="due day" type="date"[^>]*value="2026-12-02"`));
   html = await text(req(a, `/tasks/${milk}/due/clear?list=${id}`, { body: {}, session: ana, fx: true }));
-  assert.doesNotMatch(html, new RegExp(`id="due-line-${milk}"`));
+  assert.match(html, new RegExp(`id="date-${milk}"[^>]*>Due\\?</button>`));
+  // a done task's date is plain and not red; a done task with no due day shows no Due?
+  await act(a.store, deps(), "complete", ana, { "list id": id, "task id": eggs });
+  await act(a.store, deps(), "complete", ana, { "list id": id, "task id": milk });
+  html = await text(req(a, "/lists", { session: ana }));
+  assert.match(html, new RegExp(`<span id="date-${eggs}" class="shrink-0 text-xs text-muted-foreground"><time datetime="2026-12-03"`));
+  assert.doesNotMatch(html, new RegExp(`id="date-${milk}"|Due\\?`));
 });
 
-test("Job 8 and 9 on the page: a member sees the due day and no date picker; a heart on every row is the person's own", async () => {
-  const a = await fresh(); const ana = await person(a); const bo = await person(a, "bo@example.com");
-  const L = await withLists(a, ana, [["Groceries", ["Milk"]]]); const id = L.Groceries.id; const milk = L.Groceries.tasks[0];
+test("Job 8 and 9 on the page: a member's words and date are plain text, no Due?, no X; anyone on the list sets the one emoji; the setter clears it; the author changes it; to anyone else it is no button", async () => {
+  const a = await fresh(); const ana = await person(a); const bo = await person(a, "bo@example.com"); const cy = await person(a, "cy@example.com");
+  const L = await withLists(a, ana, [["Groceries", ["Milk", "Eggs"]]]); const id = L.Groceries.id; const [milk, eggs] = L.Groceries.tasks;
   await act(a.store, deps(), "set due date", ana, { "list id": id, "task id": milk, "due day": "2026-12-10" });
-  await req(a, "/invite/accept", { body: { t: (await inviteBy(a, ana, id, "bo@example.com")).link!.searchParams.get("t")! }, session: bo });
+  for (const [who, email] of [[bo, "bo@example.com"], [cy, "cy@example.com"]] as const)
+    await req(a, "/invite/accept", { body: { t: (await inviteBy(a, ana, id, email)).link!.searchParams.get("t")! }, session: who });
   let bos = card(await text(req(a, "/lists", { session: bo })), id);
-  assert.match(bos, new RegExp(`id="due-line-${milk}"[^>]*>Due <time datetime="2026-12-10">Dec 10, 2026</time></span>`));
-  assert.doesNotMatch(bos, new RegExp(`id="words-${milk}" href`));               // no editor, so no picker, for a member
-  assert.match(bos, new RegExp(`<button id="heart-${milk}" aria-pressed="false" aria-label="Important: Milk"`));
-  // bo hearts it: bo's heart is filled, ana's is not (App check 30)
-  const html = await text(req(a, `/tasks/${milk}/important?list=${id}`, { body: {}, session: bo, fx: true }));
-  assert.match(html, new RegExp(`<button id="heart-${milk}" aria-pressed="true"[^>]*autofocus=""|<button id="heart-${milk}" aria-pressed="true"`));
-  assert.match(card(await text(req(a, "/lists", { session: ana })), id), new RegExp(`<button id="heart-${milk}" aria-pressed="false"`));
-  await req(a, `/tasks/${milk}/unimportant?list=${id}`, { body: {}, session: bo, fx: true });
-  bos = card(await text(req(a, "/lists", { session: bo })), id);
-  assert.match(bos, new RegExp(`<button id="heart-${milk}" aria-pressed="false"`));
+  // a member's row: checkbox, words, date, the person on it, Take or Drop, emoji; no X and no Due? (the member's row bullet)
+  assert.match(bos, new RegExp(`<span id="date-${milk}" class="shrink-0 text-xs text-muted-foreground"><time datetime="2026-12-10" data-day="2026-12-10">Dec 10</time></span>`));
+  assert.doesNotMatch(bos, /popovertarget="date-pop-|Due\?|contenteditable|id="delete-/);
+  // with none set: ☺, shown on hover or focus where the device hovers, opening the six (the emoji bullet)
+  assert.match(bos, new RegExp(`<button id="emoji-${milk}" popovertarget="emoji-pop-${milk}" aria-label="Set an emoji: Milk" class="[^"]*\\[@media\\(hover:hover\\)\\]:opacity-0[^"]*">☺</button>`));
+  assert.deepEqual([...new RegExp(`<form id="emoji-pop-${milk}" popover="auto"[^>]*>(.*?)</form>`, "s").exec(bos)![1].matchAll(/name="reaction name" value="([^"]*)"[^>]*>([^<]*)</g)].map((m) => [m[1], m[2]]),
+                   [["heart", "♥"], ["fire", "🔥"], ["ice", "🧊"], ["thumbs-up", "👍"], ["thumbs-down", "👎"], ["eyes", "👀"]]);
+  // bo sets 🔥: everyone reads the same emoji, Set by bo; to bo a tap clears it
+  let html = await text(req(a, `/tasks/${milk}/react?list=${id}`, { body: { "reaction name": "fire" }, session: bo, fx: true }));
+  assert.match(html, new RegExp(`<form class="flex w-11 shrink-0 justify-center" method="post" action="/tasks/${milk}/unreact\\?list=${id}"`));
+  assert.match(html, new RegExp(`<button id="emoji-${milk}" title="Set by bo@example.com" aria-label="fire, Set by bo@example.com. Clear it"`));
+  // to cy, another member: the emoji with its words, and no button
+  const cys = card(await text(req(a, "/lists", { session: cy })), id);
+  assert.match(cys, new RegExp(`<span id="emoji-${milk}" tabindex="0" role="img" title="Set by bo@example.com" aria-label="fire, Set by bo@example.com"`));
+  assert.equal(said(await text(req(a, `/tasks/${milk}/react?list=${id}`, { body: { "reaction name": "ice" }, session: cy, fx: true })), `said-${id}`),
+               "Someone already set this task&#39;s emoji.");
+  // to ana, the author: a button opening the six, the set one marked, with Clear
+  const anas = card(await text(req(a, "/lists", { session: ana })), id);
+  assert.match(anas, new RegExp(`<button id="emoji-${milk}" popovertarget="emoji-pop-${milk}" title="Set by bo@example.com" aria-label="fire, Set by bo@example.com. Change it"`));
+  assert.match(anas, new RegExp(`<button type="button" id="emoji-clear-${milk}"[^>]*fx-action="/tasks/${milk}/unreact\\?list=${id}"`));
+  html = await text(req(a, `/tasks/${milk}/react?list=${id}`, { body: { "reaction name": "ice" }, session: ana, fx: true }));
+  assert.match(html, new RegExp(`id="emoji-${milk}"[^>]*title="Set by ana@example.com"[^>]*>(<span aria-hidden="true">)?🧊`));
+  html = await text(req(a, `/tasks/${milk}/unreact?list=${id}`, { body: {}, session: ana, fx: true }));
+  assert.match(html, new RegExp(`id="emoji-${milk}" popovertarget="emoji-pop-${milk}" aria-label="Set an emoji: Milk"`));
+  // bo sets it, then clears it by a tap
+  await req(a, `/tasks/${eggs}/react?list=${id}`, { body: { "reaction name": "eyes" }, session: bo, fx: true });
+  bos = card(await text(req(a, `/tasks/${eggs}/unreact?list=${id}`, { body: {}, session: bo, fx: true })), id);
+  assert.match(bos, new RegExp(`id="emoji-${eggs}" popovertarget=`));
 });
 
-test("Job 10 on the page: the author's row editor offers Move to the author's other lists; the move redraws both cards; a list holding the words says so", async () => {
+test("Job 10 on the page: no row offers Move to now; a move to list redraws both cards and says Moved to <list> in a toast; a list holding the words says so", async () => {
   const a = await fresh(); const ana = await person(a); const bo = await person(a, "bo@example.com");
   const L = await withLists(a, ana, [["Home", ["Call the bank", "Milk"]], ["Work", ["Milk"]]]);
   const B = await withLists(a, bo, [["Bo's", []]]);
   await req(a, "/invite/accept", { body: { t: (await inviteBy(a, bo, B["Bo's"].id, "ana@example.com")).link!.searchParams.get("t")! }, session: ana });
   const [bank, milk] = L.Home.tasks;
-  const form = await text(req(a, `/lists/${L.Home.id}/card?edit=${bank}`, { session: ana, fx: true }));
-  // the targets: Work, which ana wrote, and not Bo's, where ana is a member (App permission 37)
-  assert.deepEqual([...new RegExp(`<select id="move-to-${bank}" name="to"[^>]*>(.*?)</select>`, "s").exec(form)![1].matchAll(/<option value="([^"]*)">([^<]*)</g)].map((m) => [m[1], m[2]]),
-                   [[L.Work.id, "Work"]]);
+  assert.doesNotMatch(await text(req(a, "/lists", { session: ana })), /move-to-|Move to/);   // the words bullet: Move to waits
   let html = await text(req(a, `/tasks/${bank}/move?list=${L.Home.id}`, { body: { to: L.Work.id }, session: ana, fx: true }));
   assert.ok(html.startsWith('<section id="lists"'));
   assert.deepEqual(words(html, L.Home.id), ["Milk"]);
   assert.deepEqual(words(html, L.Work.id), ["Milk", "Call the bank"]);            // at the bottom
+  assert.match(html, new RegExp(`<p id="moved-${L.Work.id}" data-toast=""[^>]*><span role="status">Moved to Work\\.</span>`));
   html = await text(req(a, `/tasks/${milk}/move?list=${L.Home.id}`, { body: { to: L.Work.id }, session: ana, fx: true }));
   assert.equal(said(html, `said-${L.Home.id}`), "The other list already has that task.");
-  assert.match(card(html, L.Home.id), new RegExp(`id="edit-${milk}"`));         // the editor stays open
   html = await text(req(a, `/tasks/${milk}/move?list=${L.Home.id}`, { body: { to: B["Bo's"].id }, session: ana, fx: true }));
   assert.equal(said(html, `said-${L.Home.id}`), "Only the author of both lists can move a task between them.");
 });
 
-test("the Today page: every open task due today or overdue from every list I may read, earliest first, each with its list; nothing else", async () => {
+test("the Today page: every open task due today or overdue from every list I may read, earliest first, each with its list and its emoji; an overdue date red; set my place on load", async () => {
   const a = await fresh(); const ana = await person(a); const bo = await person(a, "bo@example.com");
   const L = await withLists(a, ana, [["Home", ["Rent", "Milk", "Paint", "Someday"]]]); const [rent, milk, paint] = L.Home.tasks;
   const B = await withLists(a, bo, [["Work", ["Invoice"]]]);
@@ -760,17 +805,24 @@ test("the Today page: every open task due today or overdue from every list I may
   for (const [t, d, who, l] of [[rent, "2026-11-30", ana, L.Home.id], [milk, "2026-12-03", ana, L.Home.id], [paint, "2026-12-04", ana, L.Home.id],
                                 [B.Work.tasks[0], "2026-12-01", bo, B.Work.id]])
     await act(a.store, deps(), "set due date", who, { "list id": l, "task id": t, "due day": d });
-  await act(a.store, deps(), "mark important", ana, { "list id": L.Home.id, "task id": milk });
+  await act(a.store, deps(), "set reaction", ana, { "list id": L.Home.id, "task id": milk, "reaction name": "heart" });
   const main = await text(req(a, "/lists", { session: ana }));
   assert.match(main, /<a id="today-go"[^>]*href="\/today">Today<\/a>/);
   const html = await text(req(a, "/today", { session: ana }));
   assert.ok(html.startsWith("<!doctype html>"));
   assert.deepEqual([...html.matchAll(/<li id="today-task-([^"]*)"/g)].map((m) => m[1]), [rent, B.Work.tasks[0], milk]);
-  assert.match(html, new RegExp(`id="overdue-${rent}"[^>]*>Overdue`));
-  assert.match(html, new RegExp(`id="today-${milk}"[^>]*>Due today`));
-  assert.match(html, new RegExp(`id="today-heart-${milk}" role="img" aria-label="Important"`));
-  assert.doesNotMatch(html, new RegExp(`id="today-heart-${rent}"`));
+  assert.match(html, new RegExp(`id="today-due-${rent}" class="[^"]*text-destructive[^"]*"><time datetime="2026-11-30" data-day="2026-11-30">Nov 30</time>`));
+  assert.match(html, new RegExp(`id="today-due-${milk}" class="shrink-0 text-xs text-muted-foreground"><time datetime="2026-12-03" data-day="2026-12-03">`));
+  assert.match(html, new RegExp(`id="today-emoji-${milk}" role="img" title="Set by ana@example.com" aria-label="heart, Set by ana@example.com"[^>]*>♥`));
+  assert.doesNotMatch(html, new RegExp(`id="today-emoji-${rent}"`));
   assert.match(html, new RegExp(`<a id="today-list-${B.Work.tasks[0]}"[^>]*href="/lists#list-${B.Work.id}">Work</a>`));
+  // the page calls set my place on load, then reads Today again in that place (Term caller's place)
+  assert.match(html, /<form id="place" method="post" action="\/place" hidden="" fx-action="\/place" fx-method="post" fx-target="#today-piece" fx-swap="morph">/);
+  // in Tokyo, 2026-12-04 has begun: paint is due today there, and milk overdue
+  const there = await text(req(a, "/place", { body: { "time zone": "Asia/Tokyo", "week start": "monday", then: "today" }, session: ana, fx: true }));
+  assert.ok(there.startsWith('<section id="today-piece"'));
+  assert.deepEqual([...there.matchAll(/<li id="today-task-([^"]*)"/g)].map((m) => m[1]), [rent, B.Work.tasks[0], milk, paint]);
+  assert.match(there, new RegExp(`id="today-due-${milk}" class="[^"]*text-destructive`));
   // bo reads only Work: one task, and nothing of ana's own list
   assert.deepEqual([...(await text(req(a, "/today", { session: bo }))).matchAll(/<li id="today-task-([^"]*)"/g)].map((m) => m[1]), [B.Work.tasks[0]]);
   // signed out, the gateway, returning to Today
@@ -784,15 +836,83 @@ test("the Completed pages: a list's checked-off tasks of the last 30 days, lates
   await act(a.store, deps(), "complete", ana, { "list id": id, "task id": eggs });
   const main = await text(req(a, "/lists", { session: ana }));
   assert.match(card(main, id), new RegExp(`<a id="completed-${id}-go"[^>]*href="/lists/${id}/completed">Completed</a>`));
-  assert.match(main, /<a id="completed-go"[^>]*href="\/completed">Completed<\/a>/);
+  assert.match(main, new RegExp(`<a id="completed-go"[^>]*href="/lists/${id}/completed" data-completed="">Completed</a>`));
   const html = await text(req(a, `/lists/${id}/completed`, { session: ana }));
   assert.match(html, /<h1[^>]*>Completed in Groceries<\/h1>/);
   assert.deepEqual([...html.matchAll(/<li id="done-([^"]*)"/g)].map((m) => m[1]), [eggs, milk]);   // the latest first
-  assert.match(html, new RegExp(`id="done-by-${milk}"[^>]*>Done by ana@example\\.com, <time`));
-  assert.doesNotMatch(html, /<form|<button id="check-/);                         // read-only: no control calls an action
+  // the completion instant, which the page script reads as a local date in the reader's zone and draws in the date's words
+  assert.match(html, new RegExp(`id="done-by-${milk}"[^>]*>Done by ana@example\\.com, <time datetime="2026-12-04T[^"]*" data-instant="2026-12-04T[^"]*">Dec 4</time>`));
+  assert.doesNotMatch(html.replace(/<form id="place".*?<\/form>/s, ""), /<form|<button id="check-/);   // read-only: no control calls an action of a list
   const all = await text(req(a, "/completed", { session: ana }));
   assert.match(all, new RegExp(`<section id="completed-${id}"`));
   // someone the list is not shared with reads none of it
   const cy = await person(a, "cy@example.com");
   assert.equal((await req(a, `/lists/${id}/completed`, { session: cy })).status, 404);
+});
+
+// ---- the task row comp (assets/design/task-row-comp.md in grace-council; library/apps/shared-todo/index.md at
+// 1b6778f3, the page standing where the two differ), rule by rule, as far as the server's answer and the browser's date
+// words (dates.js) show it; what a browser does with them (the edit in place, the toast's fade, the accordion) is
+// morph.test.tsx's.
+test("the task row comp, rules 1, 8, 10, 15: one row, left to right; X always shown; the date under the words on a narrow screen; the row lights on hover", async () => {
+  const a = await fresh(); const ana = await person(a); const bo = await person(a, "bo@example.com");
+  const L = await withLists(a, ana, [["Groceries", ["Pay feed bill"]]]); const id = L.Groceries.id; const t = L.Groceries.tasks[0];
+  await req(a, "/invite/accept", { body: { t: (await inviteBy(a, ana, id, "bo@example.com")).link!.searchParams.get("t")! }, session: bo });
+  await act(a.store, deps(), "set due date", ana, { "list id": id, "task id": t, "due day": "2026-12-05" });
+  await req(a, `/tasks/${t}/take?list=${id}`, { body: {}, session: bo });
+  await req(a, `/tasks/${t}/react?list=${id}`, { body: { "reaction name": "thumbs-up" }, session: bo });
+  const row = new RegExp(`<li id="task-${t}"[^>]*>(.*?)</li>`, "s").exec(await text(req(a, "/lists", { session: ana })))![0];
+  const order = [`check-${t}`, `words-${t}`, `date-${t}`, `who-${t}`, `drop-${t}`, `emoji-${t}`, `delete-${t}`].map((x) => row.indexOf(`id="${x}"`));
+  assert.ok(order.every((x) => x > 0), JSON.stringify(order));
+  assert.deepEqual(order, [...order].sort((x, y) => x - y));                     // rule 1: checkbox, words, date, person, Drop, emoji, X
+  assert.doesNotMatch(row, /panel|edit-words|<a id="words-/);                     // rule 1: no row opens a panel
+  assert.doesNotMatch(new RegExp(`<button id="delete-${t}"[^>]*>`).exec(row)![0], /opacity-0/);   // rule 8: X always shown
+  assert.match(row, /class="flex min-w-0 flex-1 flex-col py-1.5 sm:flex-row sm:items-center sm:gap-3"/);   // rule 10
+  assert.match(row, /^<li id="task-[^"]*" class="group\/row flex items-center gap-1 rounded-md text-sm transition-colors hover:bg-muted\/30"/);   // rule 15
+});
+
+test("the task row comp, rules 2, 4, 11, 16: the date's words in the reader's own day, the picker's shortcuts and month, never a year (dates.js, Temporal)", () => {
+  const today = "2026-12-16";   // the comp's Wednesday
+  assert.deepEqual(["2026-12-16", "2026-12-17", "2026-12-15", "2026-12-18", "2026-12-22", "2026-12-23", "2026-12-28", "2026-12-12", "2027-01-05"].map((d) => D.words(d, today)),
+                   ["Today", "Tomorrow", "Yesterday", "Fri", "Tue", "Dec 23", "Dec 28", "Dec 12", "Jan 5"]);
+  // the shortcuts: Tomorrow; this week's and next week's Friday, the week from the reader's week start; each month's last day
+  assert.deepEqual(D.picks(today, "sunday"), [["Tomorrow", "2026-12-17"], ["This week", "2026-12-18"], ["Next week", "2026-12-25"],
+                                              ["This month", "2026-12-31"], ["Next month", "2027-01-31"]]);
+  // the month calendar as the comp draws December 2026: Su to Sa, the 1st a Tuesday, no year in its name
+  const m = D.month(2026, 12, "sunday");
+  assert.equal(m.name, "December");
+  assert.deepEqual(m.heads, ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"]);
+  assert.deepEqual(m.weeks.map((w: (string | null)[]) => w.map((d) => (d ? Number(d.slice(8)) : 0))),
+                   [[0, 0, 1, 2, 3, 4, 5], [6, 7, 8, 9, 10, 11, 12], [13, 14, 15, 16, 17, 18, 19], [20, 21, 22, 23, 24, 25, 26], [27, 28, 29, 30, 31, 0, 0]]);
+  assert.deepEqual(D.month(2026, 12, "monday").heads, ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]);
+  // rule 16: a completion instant is read as a local date in the reader's zone (the Completed view's dates)
+  assert.equal(D.localDate("2026-12-17T03:00:00Z", "America/Chicago"), "2026-12-16");
+  assert.equal(D.localDate("2026-12-17T03:00:00Z", "Asia/Tokyo"), "2026-12-17");
+  assert.equal(D.weekStart("en-US"), "sunday");
+  assert.equal(D.weekStart("en-GB"), "monday");
+});
+
+test("the task row comp, rules 19 and 20: one list open at a time, the one opened last on load, a new list opening itself; one raised top bar, New list under the lists", async () => {
+  const a = await fresh(); const s = await person(a);
+  const L = await withLists(a, s, [["Groceries", ["Milk"]], ["Work", ["Invoice"]]]);
+  const opens = (html: string) => [...html.matchAll(/<details id="open-([^"]*)" name="lists"( open="")?/g)].filter((m) => m[2]).map((m) => m[1]);
+  assert.deepEqual(opens(await text(req(a, "/lists", { session: s }))), [L.Groceries.id]);   // a first visit: the top list
+  // the list opened last (the page script's cookie) opens on load; one gone opens the top list
+  const withOpen = (open: string) => a.app.request("/lists", { headers: { cookie: `${COOKIE}=${s}; todo_open=${open}` } });
+  const html = await text(withOpen(L.Work.id));
+  assert.deepEqual(opens(html), [L.Work.id]);
+  assert.match(html, new RegExp(`<a id="completed-go"[^>]*href="/lists/${L.Work.id}/completed"`));   // the top menu's Completed follows it
+  assert.deepEqual(opens(await text(withOpen("gone"))), [L.Groceries.id]);
+  // a new list opens itself and is kept as the one opened last
+  const r = await req(a, "/lists", { body: {}, session: s });
+  const made = /id="add-([^"]*)"[^>]*autofocus=""/.exec(await r.text())![1];
+  assert.match(r.headers.get("set-cookie") ?? "", new RegExp(`todo_open=${made}`));
+  // rule 20: the top menu is one .raised bar, the title on the left, Today, Completed and you on the right; below it
+  // only the lists, then a rule and New list, shaped like a closed list
+  const page = await text(withOpen(L.Work.id));
+  assert.match(page, /<header class="raised [^"]*flex-wrap[^"]*"><h1 class="mr-auto[^"]*">Todo<\/h1><nav[^>]*><a id="today-go"[^>]*>Today<\/a><a id="completed-go"[^>]*>Completed<\/a><button id="you-button"/);
+  assert.match(page, /<\/section><hr class="my-1 border-border"\/><form id="new-list-form"[^>]*><button id="new-list" class="flex w-full[^"]*rounded-xl border[^"]*"/);
+  // no list: no Completed in the bar
+  const b = await fresh(); const t = await person(b, "t@example.com");
+  assert.doesNotMatch(await text(req(b, "/lists", { session: t })), /id="completed-go"/);
 });

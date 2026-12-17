@@ -1,4 +1,4 @@
-// ai-built (calendar-time.sdd): Calendar Time's Open, Read and Day, where the lowering stops on every action of the
+// ai-built (calendar-time.sdd): Calendar Time's Open, Change, Read and Day, where the lowering stops on every action of the
 // page (library/atoms/calendar-time.idd). Each function takes what a lowered one takes (the runtime, the read the
 // runner hands it, the call's inputs) and answers as one does: right with its answer and writes, or left with the
 // refusal. The time zone rules are the runtime's ICU (the IANA Time Zone Database), a stand-in counted in CORNERS.md.
@@ -70,14 +70,25 @@ export function open(_rt: any, reads: any, timeZone: string, weekStart: string):
   if (!inZoneNames(timeZone)) return left("unknownTimeZone");
   // Invariant 1.2: no place records a week start that is no day of the week (Operation 2 refuses first)
   if (typeof weekStart !== "string" || !DAYS.includes(weekStart)) return left("invalidWeekStart");
-  // Invariant 2.1: a place id is written once, here, the seam's fresh one; no function of the piece writes a place
-  // again (Read and Day write nothing; Change is not held), so no place's place id changes
+  // Invariant 2.1: a place id is written once, here, the seam's fresh one; Change writes the place again under the same
+  // place id (Read and Day write nothing), so no place's place id changes
   const place: Place = { placeId: reads.allocatedPlaceId, timeZone, weekStart };
   return right(place.placeId, [{ tag: "record", value: place }]);
 }
 
 const placeOf = (reads: any, placeId: unknown): Place | undefined =>
   (reads.places as Place[]).find((p) => p.placeId === placeId);
+
+/** [Change] (Operation 1, 2, 5, 6, 7, 8): the place carries the call's time zone and week start, its place id
+ *  standing; a call carrying the place's own two writes nothing; in the refuses line's order (not-known first). */
+export function change(_rt: any, reads: any, placeId: string, timeZone: string, weekStart: string): any {
+  const p = placeOf(reads, placeId);
+  if (!p) return left("notKnown");
+  if (!inZoneNames(timeZone)) return left("unknownTimeZone");
+  if (typeof weekStart !== "string" || !DAYS.includes(weekStart)) return left("invalidWeekStart");
+  if (p.timeZone === timeZone && p.weekStart === weekStart) return right("ok");
+  return right("ok", [{ tag: "record", value: { placeId: p.placeId, timeZone, weekStart } }]);
+}
 
 /** [Read] (Operation 5, 9): the place, writing nothing (Operation 38). */
 export function read(_rt: any, reads: any, placeId: string): any {

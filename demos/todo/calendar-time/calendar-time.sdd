@@ -1,13 +1,14 @@
 # The Calendar Time atom (library/atoms/calendar-time.idd at ccabad73), AI-built where its form has no lowering yet:
 # tools/grace/lower_build.py stops on every action of the page (Open and Change at Operation 2, `the days of the week`;
 # Day at `an admitted answer of 'day span'`; Read, Resolve, Shift and Show). The app calls Open (the deployment, App
-# permission 38, 39) and Day (read list, read today); this piece holds those and Read, and nothing else of the page.
+# permission 38, 39, and set my place), Change and Read (set my place), and Day (read list, read today); this piece
+# holds those four and nothing else of the page (unit `build: the live app takes the task row`).
 # Counted in ../CORNERS.md (ai-built, and the time zone rules' stand-in).
 
 Spec: Calendar time (module)
 
 Purpose:
-  The places where dates are read, and what a calendar date means in one: Open records a place (a time zone and the day its weeks start on) under the place id the seam supplies; Read answers it; Day answers a local date's day start and day end in it, computed at the call from the time zone rules and never stored (library/atoms/calendar-time.idd, the sections titled Open, Read and Day, and Every action).
+  The places where dates are read, and what a calendar date means in one: Open records a place (a time zone and the day its weeks start on) under the place id the seam supplies; Change gives a place a new time zone or week start, its place id standing; Read answers it; Day answers a local date's day start and day end in it, computed at the call from the time zone rules and never stored (library/atoms/calendar-time.idd, the sections titled Open, Change, Read and Day, and Every action).
 
 Owns:
   ./calendar-time.service.ts
@@ -29,6 +30,7 @@ Depends on:
 
 Exposes:
   open(rt, reads, time zone, week start): the place id the seam supplies, one place recorded (Operation 3, 4); unknown-time-zone (Operation 1), invalid-week-start (Operation 2)
+  change(rt, reads, place id, time zone, week start): ok, the place recorded with the call's time zone and week start where either differs, nothing written where both are the place's own (Operation 6, 7, 8); not-known (Operation 5), unknown-time-zone (Operation 1), invalid-week-start (Operation 2), in the refuses line's order
   read(rt, reads, place id): the place's place id, time zone and week start (Operation 9); not-known (Operation 5)
   day(rt, reads, place id, local date): the day start and the day end of the local date in the place (Operation 12; Term day start, Term day end); not-known (Operation 5), invalid-date (Operation 10), out-of-range (Operation 11), in the refuses line's order; writes nothing (Operation 38)
   table, plans: the places table and each action's read, in the shape tools/grace/lower_store.py writes, so store/runner.ts runs it as it runs a lowered atom
@@ -40,4 +42,4 @@ Must:
   Store no day span (Term day span: computed at the call, never stored), and never take a place out (State 2).
 
 Must not:
-  Hold Change, Resolve, Shift or Show: no action of the app calls them (the app page's Atoms section); they wait for the atom's lowering.
+  Hold Resolve, Shift or Show: no action of the app calls them (the app page's Atoms section); they wait for the atom's lowering.

@@ -587,6 +587,22 @@ export const flows = {
     "action": "Recall For Task"
    },
    {
+    "atom": "Permissions",
+    "action": "Read"
+   },
+   {
+    "atom": "Reaction",
+    "action": "Look Up"
+   },
+   {
+    "atom": "Permissions",
+    "action": "Permitted"
+   },
+   {
+    "atom": "Reaction",
+    "action": "Withdraw"
+   },
+   {
     "atom": "list Ordering",
     "action": "Place Item",
     "of": "Ordering"
@@ -766,7 +782,105 @@ export const flows = {
   ],
   "answer": 0
  },
- "mark important": {
+ "set reaction": {
+  "session": true,
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   },
+   {
+    "name": "task id",
+    "optional": false
+   },
+   {
+    "name": "reaction name",
+    "optional": false
+   }
+  ],
+  "gate": {
+   "rule": "App permission 2",
+   "standing": "member",
+   "on": "list id",
+   "asks": [
+    "Permissions",
+    "Permitted"
+   ]
+  },
+  "checks": [
+   {
+    "rule": "App check 1",
+    "form": "confirm",
+    "call": {
+     "atom": "Task",
+     "action": "Read"
+    },
+    "answers": {
+     "record carrying": "task id",
+     "value": "the call's",
+     "of": "task"
+    }
+   },
+   {
+    "rule": "App check 7",
+    "form": "refuse where",
+    "where": {
+     "call": {
+      "atom": "Task",
+      "action": "Read"
+     },
+     "inputs": {
+      "list id": {
+       "from": "the call"
+      },
+      "window": {
+       "term": "one week",
+       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone); a done task lies inside it where its completion instant does not precede now by more than that (Task's Read; Execution Contract Query 2)."
+      }
+     },
+     "answers not": {
+      "record carrying": "task id",
+      "value": "the call's",
+      "of": "task"
+     }
+    },
+    "refusal": "not-known"
+   }
+  ],
+  "calls": [
+   {
+    "atom": "Reaction",
+    "action": "Count"
+   },
+   {
+    "atom": "Permissions",
+    "action": "Read"
+   },
+   {
+    "atom": "Reaction",
+    "action": "Look Up"
+   },
+   {
+    "atom": "Permissions",
+    "action": "Permitted"
+   },
+   {
+    "atom": "Reaction",
+    "action": "Withdraw"
+   },
+   {
+    "atom": "Reaction",
+    "action": "React"
+   },
+   {
+    "atom": "list Ordering",
+    "action": "Place Item",
+    "of": "Ordering"
+   }
+  ],
+  "answer": 4
+ },
+ "clear reaction": {
   "session": true,
   "inputs": [
    {
@@ -829,8 +943,24 @@ export const flows = {
   ],
   "calls": [
    {
-    "atom": "Favorite",
-    "action": "Mark"
+    "atom": "Reaction",
+    "action": "Count"
+   },
+   {
+    "atom": "Permissions",
+    "action": "Read"
+   },
+   {
+    "atom": "Reaction",
+    "action": "Look Up"
+   },
+   {
+    "atom": "Permissions",
+    "action": "Permitted"
+   },
+   {
+    "atom": "Reaction",
+    "action": "Withdraw"
    },
    {
     "atom": "list Ordering",
@@ -838,83 +968,10 @@ export const flows = {
     "of": "Ordering"
    }
   ],
-  "answer": 0
+  "answer": null,
+  "success": "ok"
  },
- "unmark important": {
-  "session": true,
-  "inputs": [
-   {
-    "name": "list id",
-    "optional": false
-   },
-   {
-    "name": "task id",
-    "optional": false
-   }
-  ],
-  "gate": {
-   "rule": "App permission 2",
-   "standing": "member",
-   "on": "list id",
-   "asks": [
-    "Permissions",
-    "Permitted"
-   ]
-  },
-  "checks": [
-   {
-    "rule": "App check 1",
-    "form": "confirm",
-    "call": {
-     "atom": "Task",
-     "action": "Read"
-    },
-    "answers": {
-     "record carrying": "task id",
-     "value": "the call's",
-     "of": "task"
-    }
-   },
-   {
-    "rule": "App check 7",
-    "form": "refuse where",
-    "where": {
-     "call": {
-      "atom": "Task",
-      "action": "Read"
-     },
-     "inputs": {
-      "list id": {
-       "from": "the call"
-      },
-      "window": {
-       "term": "one week",
-       "definition": "the window the app passes to Task's Read, 604800 seconds (seven days of 86400 seconds each, no calendar and no timezone); a done task lies inside it where its completion instant does not precede now by more than that (Task's Read; Execution Contract Query 2)."
-      }
-     },
-     "answers not": {
-      "record carrying": "task id",
-      "value": "the call's",
-      "of": "task"
-     }
-    },
-    "refusal": "not-known"
-   }
-  ],
-  "calls": [
-   {
-    "atom": "Favorite",
-    "action": "Unmark"
-   },
-   {
-    "atom": "list Ordering",
-    "action": "Place Item",
-    "of": "Ordering"
-   }
-  ],
-  "answer": 0
- },
- "claim": {
+ "take": {
   "session": true,
   "inputs": [
    {
@@ -998,7 +1055,7 @@ export const flows = {
   ],
   "answer": 0
  },
- "unclaim": {
+ "drop": {
   "session": true,
   "inputs": [
    {
@@ -1951,6 +2008,41 @@ export const flows = {
   ],
   "answer": 0
  },
+ "set my place": {
+  "session": true,
+  "inputs": [
+   {
+    "name": "time zone",
+    "optional": false
+   },
+   {
+    "name": "week start",
+    "optional": false
+   }
+  ],
+  "gate": null,
+  "checks": [],
+  "calls": [
+   {
+    "atom": "Calendar Time",
+    "action": "Read"
+   },
+   {
+    "atom": "Calendar Time",
+    "action": "Open",
+    "when": {
+     "call": 0,
+     "answers": "not-known"
+    }
+   },
+   {
+    "atom": "Calendar Time",
+    "action": "Change"
+   }
+  ],
+  "answer": null,
+  "success": "ok"
+ },
  "change password": {
   "session": true,
   "inputs": [
@@ -2231,11 +2323,27 @@ export const flows = {
    },
    {
     "atom": "Calendar Time",
+    "action": "Read"
+   },
+   {
+    "atom": "Calendar Time",
     "action": "Day"
    },
    {
-    "atom": "Favorite",
+    "atom": "Reaction",
+    "action": "Count"
+   },
+   {
+    "atom": "Reaction",
     "action": "Look Up"
+   },
+   {
+    "atom": "Profile",
+    "action": "Read Profile"
+   },
+   {
+    "atom": "Profile",
+    "action": "Read Profile"
    }
   ],
   "answer": null
@@ -2369,6 +2477,22 @@ export const flows = {
    {
     "atom": "Invitation",
     "action": "Read"
+   },
+   {
+    "atom": "Reaction",
+    "action": "Look Up"
+   },
+   {
+    "atom": "Profile",
+    "action": "Read Profile"
+   },
+   {
+    "atom": "Profile",
+    "action": "Read Profile"
+   },
+   {
+    "atom": "Calendar Time",
+    "action": "Day"
    }
   ],
   "answer": null,

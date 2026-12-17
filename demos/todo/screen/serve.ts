@@ -50,8 +50,14 @@ if (process.env.GRACE_DEMO) {
       for (const [description, note] of tasks) await act(store, deps(), "add task", session, { "list id": listId, description, note });
     }
     const groceries = (await act(store, deps(), "read my lists", session, {}) as any).value.answer.find((l: any) => l.name === "Groceries");
-    const bread = (await act(store, deps(), "read list", session, { "list id": groceries.listId }) as any).value.answer.tasks.find((t: any) => t.description === "Bread");
-    await act(store, deps(), "complete", session, { "list id": groceries.listId, "task id": bread.taskId });
+    const tasks = (await act(store, deps(), "read list", session, { "list id": groceries.listId }) as any).value.answer.tasks;
+    const task = (d: string) => tasks.find((t: any) => t.description === d).taskId;
+    await act(store, deps(), "complete", session, { "list id": groceries.listId, "task id": task("Bread") });
+    // the task row's parts to look at: due days around today in the app place (one overdue), and an emoji
+    const day = (n: number) => Temporal.Now.plainDateISO("America/Chicago").add({ days: n }).toString();
+    for (const [d, n] of [["Milk", 1], ["Eggs", 3], ["Coffee", -1]] as const)
+      await act(store, deps(), "set due date", session, { "list id": groceries.listId, "task id": task(d), "due day": day(n) });
+    await act(store, deps(), "set reaction", session, { "list id": groceries.listId, "task id": task("Eggs"), "reaction name": "fire" });
     await act(store, deps(), "sign out", session, {});
     console.log(`demo person: ${email}, password "${password}"`);
   }
@@ -66,6 +72,9 @@ const app = screen({ store, deps, mail: (m, url) => { void send(m, at(url)); }, 
 const files: Record<string, [string, string]> = {
   "/screen.css": ["./screen.built.css", "text/css"],
   "/guard.js": ["./guard.js", "text/javascript"],
+  "/dates.js": ["./dates.js", "text/javascript"],
+  // Temporal where the browser has none (Safari on iOS among them): the polyfill's own global build, unedited
+  "/temporal.js": ["../node_modules/temporal-polyfill/global.js", "text/javascript"],
   "/fixi.js": ["../node_modules/fixi-js/fixi.js", "text/javascript"],
   "/paxi.js": ["../node_modules/@bigskysoftware/paxi-js/paxi.js", "text/javascript"],
   "/manifest.webmanifest": ["./manifest.webmanifest", "application/manifest+json"],

@@ -2,12 +2,15 @@
 // Hono's own JSX on the backend, every
 // page calling the app's actions (../app/app.ts, `act`) and nothing else, each change shown only in the reply that follows
 // its commit. Built to assets/design/design.md and sketch-todo-1.0.md (Scott, 2026-12-03 to 2026-12-04), the list card
-// to assets/design/list-card-comp.md (Scott, 2026-12-09 10:12 PM Central). No React.
+// to assets/design/list-card-comp.md (Scott, 2026-12-09 10:12 PM Central), the task row, the lists and the top menu to
+// library/apps/shared-todo/index.md at 1b6778f3 and assets/design/task-row-comp.md (Scott, 2026-12-16 11:18 AM to 3:48
+// PM Central), the page standing where the two differ. No React.
 import { Hono } from "hono";
 import type { Context } from "hono";
 import type { Child } from "hono/jsx";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { act, callerOf } from "../app/app.js";
+import { rt } from "../runtime/runtime.js";
 import type { Mail } from "../app/host.js";
 import type { Provider, Providers } from "../app/provider.js";
 import { randomUUID } from "node:crypto";
@@ -58,7 +61,9 @@ const SAID: Record<string, string> = {
   duplicateActive: "Another open task already says that.",
   notKnown: "That task is gone. The list shows what is there now.",
   notRemoved: "That task is already back.",
-  invalidDescription: "A task needs a few words, and no more than the cap. Write it again.",
+  // only words over the cap are refused from the page (an empty New task… sends nothing), and the words say the number
+  // (the task row comp's rule 21)
+  invalidDescription: `Keep a task under ${rt.descriptionCap} characters.`,
   invalidNote: "That note is longer than the cap. Shorten it.",
   invalidName: "That name is longer than the cap. Shorten it.",
   invalidListId: "That list is not there. Go back to your lists.",
@@ -75,6 +80,10 @@ const SAID: Record<string, string> = {
   storageFailure: "That was not saved. Try again in a moment.",
   noAnswer: "No connection. That may not have gone through. Your words are still here.",
   invalidDate: "That date will not work. Pick a day on the calendar.",
+  alreadyReacted: "Someone already set this task's emoji.",
+  invalidReactionName: "That emoji is not one of the six.",
+  unknownTimeZone: "Your device's time zone was not recognised; dates read in the app's.",
+  invalidWeekStart: "Your device's week start was not recognised; dates read in the app's.",
   // move to list's refusals, where its words differ from the shared ones (the design draft's table)
   moveDuplicateActive: "The other list already has that task.",
   moveDenied: "Only the author of both lists can move a task between them.",
@@ -110,7 +119,6 @@ const Icon = {
   dots: () => <svg viewBox="0 0 24 24" class="size-4" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.75" /><circle cx="12" cy="12" r="1.75" /><circle cx="19" cy="12" r="1.75" /></svg>,
   chevron: () => <svg viewBox="0 0 24 24" class="size-4 transition-transform -rotate-90 group-open/list:rotate-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>,
   down: () => <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>,
-  heart: (filled: boolean) => <svg viewBox="0 0 24 24" class="size-4" fill={filled ? "currentColor" : "none"} stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" /></svg>,
   eye: () => <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>,
 };
 
@@ -140,6 +148,7 @@ function Page({ title, children }: { title: string; children: Child }) {
         <noscript><style dangerouslySetInnerHTML={{ __html: "body > :not(noscript) { display: none !important; }" }} /></noscript>
         <script src="/fixi.js" defer></script>
         <script src="/paxi.js" defer></script>
+        <script src="/dates.js" defer></script>
         <script src="/guard.js" defer></script>
       </head>
       <body class="min-h-dvh bg-background text-foreground antialiased">
@@ -327,23 +336,28 @@ function Invited({ token, message, declined }: { token: string; message?: string
 // ---------------------------------------------------------------------------------------------------------------------
 // Signed in: the main page, every list on it, each one collapsible (sketch-todo-1.0.md, the main page)
 
-/** What a reply shows besides the reads (screen.sdd): which list's name is being changed, which task is being
- *  edited, which list's delete asks first, the task a delete just removed (its "Task removed." and Undo), the control
- *  that takes focus, and a refusal's words on the list that met it. The request says it (the page's own request for a
- *  piece, or the page's address, which draws the page the same, Contact Layer Operation 87); the server keeps nothing
- *  between requests, and no clock. */
-type Shown = { rename?: string; edit?: string; confirm?: string; removed?: string; focus?: string; said?: string; on?: string;
-               sharing?: string; invitecheck?: string; email?: string };
+/** What a reply shows besides the reads (screen.sdd): which list's delete asks first, the task a delete just removed
+ *  (its "Task removed." and Undo), the list a move just moved a task to (its "Moved to <list>."), the control that
+ *  takes focus, a refusal's words on the list that met it, and the list that stands open. The request says it (the
+ *  page's own request for a piece, or the page's address, which draws the page the same, Contact Layer Operation 87);
+ *  the server keeps nothing between requests, and no clock. */
+type Shown = { confirm?: string; removed?: string; moved?: string; focus?: string; said?: string; on?: string; at?: string;
+               sharing?: string; invitecheck?: string; email?: string; open?: string };
 const shown = (c: Context): Shown => {
   const q = (k: string) => c.req.query(k) || undefined;
-  return { rename: q("rename"), edit: q("edit"), confirm: q("confirm"), removed: q("removed"), focus: q("focus"), said: q("said"), on: q("on"),
-           sharing: q("sharing"), invitecheck: q("invitecheck"), email: q("email") };
+  return { confirm: q("confirm"), removed: q("removed"), moved: q("moved"), focus: q("focus"), said: q("said"), on: q("on"), at: q("at"),
+           sharing: q("sharing"), invitecheck: q("invitecheck"), email: q("email"), open: openOf(c) };
 };
+/** The cookie that keeps the list a person opened last (the page's lists bullet: the render keeps it, no atom of the
+ *  app holds it; Execution Contract, a page's view state). The page script writes it when a list opens; the server
+ *  reads it to open that list on load, and writes it when a new list opens itself. */
+export const OPEN_COOKIE = "todo_open";
+const openOf = (c: Context) => getCookie(c, OPEN_COOKIE) || undefined;
 /** The fragment a page loaded whole at a piece's address opens at: none where the page marks a control autofocus, since
  *  a browser skips autofocus on a page whose address names a fragment (HTML, the autofocus candidates' flush). */
-const at = (s: Shown, hash: string) => (s.focus || s.removed || s.rename || s.edit || s.confirm || s.invitecheck ? "" : hash);
+const at = (s: Shown, hash: string) => (s.focus || s.removed || s.confirm || s.invitecheck ? "" : hash);
 const query = (s: Shown) => {
-  const p = new URLSearchParams(Object.entries(s).filter(([, v]) => v) as [string, string][]).toString();
+  const p = new URLSearchParams(Object.entries(s).filter(([k, v]) => v && k !== "open") as [string, string][]).toString();
   return p ? `?${p}` : "";
 };
 
@@ -352,6 +366,11 @@ type ListMeta = { listId: string; name: string; pendingTaskCount: number; author
 /** The reader: Term caller, the actor id Session's Validate answers for the session (app.ts callerOf). The card tells
  *  the reader among the persons on a list by it, and the list's author by read my lists' author (screen.sdd). */
 const readerOf = (s: Screen, session: string) => callerOf(s.store, s.deps(), session);
+
+/** The list that stands open (the lists bullet): the one the person opened last where read my lists still answers it,
+ *  else the top list read my lists answers, none where it answers none. */
+const openList = (lists: ListMeta[], show: Shown) =>
+  (lists.find((l) => l.listId === show.open) ?? lists[0])?.listId;
 
 /** The warning invite's confirm step and its form show (Contact Layer Copy 9, Check 8, Term warning): what cannot be
  *  undone. Invite is irreversible (App answer 21): the mail cannot be unsent, though the invitation can be cancelled. */
@@ -379,7 +398,9 @@ function Circle({ letter, colour, dashed, size = "size-7" }: { letter: string; c
   );
 }
 
-/** The lists piece: every list read my lists answers, in its order, each list's card from its own handler. */
+/** The lists piece: every list read my lists answers, in its order, each list's card from its own handler, one open at
+ *  a time (the lists bullet), then a rule across the page and New list, a card shaped like a closed list, where a new
+ *  list lands above the rule (the top menu bullet; the comp's rule 20). */
 async function listsPiece(s: Screen, session: string, show: Shown) {
   const out = await act(s.store, s.deps(), "read my lists", session, {});
   if (refusalOf(out) === "invalid") return null;
@@ -392,39 +413,46 @@ async function listsPiece(s: Screen, session: string, show: Shown) {
   // invite's confirm step (a warned tap of Send invite): only for an email the field holds, on the author's own list
   const reader = await readerOf(s, session);
   const checking = show.email?.trim() ? lists.find((l) => l.listId === show.invitecheck && l.author === reader) : undefined;
+  const open = openList(lists, show);
   const cards = [];
-  for (const l of lists) cards.push(await listCard(s, session, l, show, !!confirming || !!checking, reader, lists));
+  for (const l of lists) cards.push(await listCard(s, session, l, { ...show, open }, !!confirming || !!checking, reader, lists));
   return (
-    <section id="lists" aria-label="Your lists" class="grid gap-4">
+    <section id="lists" aria-label="Your lists" class="grid gap-3" data-open={open ?? ""}>
       <Said id="lists-said" text={message} />
-      {lists.length === 0 ? <p class="text-muted-foreground text-sm">No lists yet. Make one with New list.</p> : ""}
       {cards}
+      <hr class="my-1 border-border" />
+      <form id="new-list-form" method="post" action="/lists" fx-action="/lists" fx-method="post" fx-target="#lists" fx-swap="morph">
+        <button id="new-list" class="flex w-full cursor-pointer items-center gap-3 rounded-xl border border-dashed bg-card py-3 pl-3 text-left text-card-foreground shadow-sm outline-none transition-colors hover:bg-muted/30 focus-visible:ring-[3px] focus-visible:ring-ring/50 touch-manipulation">
+          <span aria-hidden="true" class="grid size-8 place-items-center text-muted-foreground">{Icon.plus()}</span>
+          <span class="font-semibold">New list</span>
+        </button>
+      </form>
       {confirming ? <ConfirmDelete l={confirming} /> : ""}
       {checking ? <ConfirmInvite l={checking} email={show.email!.trim()} /> : ""}
     </section>
   );
 }
 
-/** One list's card, an island of its own (`list-<list id>`), as the list card's comp draws it: the top row (the
- *  progress circle holding the open count, the name, the people's circles, ⋯), Sharing where it stands open, the tasks,
- *  New task…. */
+/** One list's card, an island of its own (`list-<list id>`), as the list card's comp and the task row's draw it: one
+ *  `<details name="lists">`, so the browser closes the others as one opens (the lists bullet), its top line the progress
+ *  circle holding the open count, the name (to the author, edited in place, calling rename list), the arrow that opens
+ *  and closes it, the people's circles and ⋯ (Sharing, Completed, Delete; no Rename); then Sharing where it stands
+ *  open, the tasks, New task…. */
 async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, inert = false, reader?: string, lists?: ListMeta[]) {
   reader ??= await readerOf(s, session);
-  // the lists a task of this one may move to: the other lists the reader is the author of (App permission 1, 37)
-  lists ??= answerOf(await act(s.store, s.deps(), "read my lists", session, {})) ?? [];
-  const targets = (lists ?? []).filter((x) => x.listId !== l.listId && x.author === reader);
   const own = l.author !== undefined && l.author === reader;
   const out = await act(s.store, s.deps(), "read list", session, { "list id": l.listId });
   const read: ListRead = answerOf(out) ?? { tasks: [], persons: [] };
   const tasks: any[] = read.tasks ?? [];
   const mine = show.on === l.listId;
-  const message = out.tag === "right" ? (mine && show.said !== "invalidEmail" ? said(show.said) : undefined) : said(refusalOf(out));
+  // a refusal of the add field says so under it (the comp's rule 21); every other refusal under the card's top line
+  const addSaid = out.tag === "right" && mine && show.at === "add" ? said(show.said) : undefined;
+  const message = out.tag === "right" ? (mine && show.at !== "add" && show.said !== "invalidEmail" ? said(show.said) : undefined) : said(refusalOf(out));
   const id = `list-${l.listId}`;
   // the task a delete just removed: the one the reply names that read list no longer shows (read list answers no
   // removed task); Restore answers what it is (App check 17), so a stale name's Undo says so
   const removed = show.removed && out.tag === "right" && !tasks.some((t) => t.taskId === show.removed) ? { taskId: show.removed } : undefined;
   const done = tasks.filter((t) => t.state.tag === "done").length;
-  const renaming = show.rename === l.listId;
   const sharing = show.sharing === l.listId || show.invitecheck === l.listId;
   // the circles: everyone on the list but the reader, then, to the author, each pending invitation (comp rules 1 to 4)
   const others = (read.persons ?? []).filter((p) => p.actorId !== reader);
@@ -434,53 +462,48 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
   const shownCircles = circles.slice(0, 3);
   const rest = circles.length - shownCircles.length;
   const toggle = `/lists/${l.listId}/card${sharing ? "" : `?sharing=${l.listId}`}`;
+  // Take and Drop show only on a list someone else is on (the Take and Drop bullet; App check 55)
+  const shared = others.length > 0;
   const rows = (
-    <ol id={`tasks-${l.listId}`} class="grid gap-1 px-2">
-      {tasks.map((t) => show.edit === t.taskId
-        ? <EditRow t={t} listId={l.listId} targets={targets} />
-        : <TaskRow t={t} listId={l.listId} focus={show.focus === `check-${t.taskId}`} own={own} reader={reader} />)}
+    <ol id={`tasks-${l.listId}`} class="grid gap-0.5 px-2">
+      {tasks.map((t) => <TaskRow t={t} listId={l.listId} focus={show.focus === `check-${t.taskId}`} own={own} reader={reader} shared={shared} />)}
     </ol>
   );
   const right = (circles.length ? 12 + 30 * Math.min(circles.length, 3) + (rest ? 28 : 0) : 0) + 48;
+  const isOpen = show.open === l.listId;
   return (
     <section id={id} data-list={l.listId} aria-labelledby={`name-${l.listId}`} inert={inert}
              class="relative rounded-xl border bg-card text-card-foreground shadow-sm">
-      {renaming ? (
-        <>
-          <form id={`rename-${l.listId}`} method="post" action={`/lists/${l.listId}/rename`} class="flex items-center gap-2 p-2 pl-4"
-                fx-action={`/lists/${l.listId}/rename`} fx-method="post" fx-target={`#${id}`} fx-swap="morph">
-            <label class="sr-only" for={`name-input-${l.listId}`}>List name</label>
-            <input id={`name-input-${l.listId}`} name="name" class={ui.input} value={l.name} autofocus autocomplete="off" />
-            <button id={`rename-go-${l.listId}`} class={`${ui.button} ${ui.primary}`}>Save</button>
-            <a id={`rename-cancel-${l.listId}`} class={`${ui.button} ${ui.ghost}`} href={`/lists#${id}`}
-               fx-action={`/lists/${l.listId}/card`} fx-method="get" fx-target={`#${id}`} fx-swap="morph">Cancel</a>
-          </form>
-          <h2 id={`name-${l.listId}`} class="sr-only">{l.name}</h2>
-          <Said id={`said-${l.listId}`} text={message} />
-          <section class="pb-2" aria-label="Tasks">{rows}</section>
-        </>
-      ) : (
-        <details id={`open-${l.listId}`} open class="group/list">
-          <summary class="flex cursor-pointer list-none items-center gap-3 rounded-xl py-3 pl-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden"
-                   style={`padding-right: ${right + 16}px`}>
-            <Ring done={done} total={tasks.length} open={l.pendingTaskCount} listId={l.listId} />
-            <h2 id={`name-${l.listId}`} class="min-w-0 truncate font-semibold">{l.name}</h2>
-            {Icon.chevron()}
-          </summary>
-          {own ? "" : <p id={`by-${l.listId}`} class="-mt-2 pb-2 pl-13 text-sm text-muted-foreground">Shared by {l.authorShownName}</p>}
-          {sharing ? <Sharing l={l} others={others} pending={pending} own={own} show={show} /> : ""}
-          <Said id={`said-${l.listId}`} text={message} />
-          {rows}
+      <details id={`open-${l.listId}`} name="lists" open={isOpen} class="group/list">
+        <summary class="flex cursor-pointer list-none items-center gap-3 rounded-xl py-3 pl-3 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden"
+                 style={`padding-right: ${right + 16}px`}>
+          <Ring done={done} total={tasks.length} open={l.pendingTaskCount} listId={l.listId} />
           {own ? (
-            <form id={`add-form-${l.listId}`} class="px-4 pt-2 pb-4" method="post" action={`/lists/${l.listId}/tasks`}
-                  fx-action={`/lists/${l.listId}/tasks`} fx-method="post" fx-target={`#${id}`} fx-swap="outerHTML">
-              <input id={`add-${l.listId}`} name="description" class={ui.input} placeholder="New task…" autocomplete="off"
-                     aria-label={`New task in ${l.name}`} autofocus={show.focus === `add-${l.listId}`} />
+            <form id={`rename-${l.listId}`} method="post" action={`/lists/${l.listId}/rename`} class="contents"
+                  fx-action={`/lists/${l.listId}/rename`} fx-method="post" fx-target={`#${id}`} fx-swap="morph">
+              <h2 id={`name-${l.listId}`} contenteditable="plaintext-only" role="textbox" aria-label={`List name: ${l.name}`}
+                  data-words={`name-value-${l.listId}`} data-was={l.name} spellcheck="false"
+                  class="min-w-0 cursor-text truncate font-semibold outline-none focus:overflow-visible focus:whitespace-normal">{l.name}</h2>
+              <input type="hidden" id={`name-value-${l.listId}`} name="name" value={l.name} />
             </form>
-          ) : <p class="pb-2" />}
-        </details>
-      )}
-      {renaming || (!own && !circles.length) ? "" : (
+          ) : <h2 id={`name-${l.listId}`} class="min-w-0 truncate font-semibold">{l.name}</h2>}
+          <span id={`arrow-${l.listId}`} data-arrow="" aria-hidden="true" class="grid size-6 shrink-0 place-items-center">{Icon.chevron()}</span>
+        </summary>
+        {own ? "" : <p id={`by-${l.listId}`} class="-mt-2 pb-2 pl-14 text-sm text-muted-foreground">Shared by {l.authorShownName}</p>}
+        {sharing ? <Sharing l={l} others={others} pending={pending} own={own} show={show} /> : ""}
+        <Said id={`said-${l.listId}`} text={message} />
+        {rows}
+        {own ? (
+          <form id={`add-form-${l.listId}`} class="grid gap-1.5 px-4 pt-2 pb-4" method="post" action={`/lists/${l.listId}/tasks`}
+                fx-action={`/lists/${l.listId}/tasks`} fx-method="post" fx-target={`#${id}`} fx-swap="outerHTML">
+            <input id={`add-${l.listId}`} name="description" class={ui.input} placeholder="New task…" autocomplete="off"
+                   aria-label={`New task in ${l.name}`} autofocus={show.focus === `add-${l.listId}`}
+                   aria-invalid={addSaid ? "true" : undefined} aria-describedby={addSaid ? `add-said-${l.listId}` : undefined} />
+            {addSaid ? <p id={`add-said-${l.listId}`} role="status" class="px-3 text-sm text-destructive">{addSaid}</p> : ""}
+          </form>
+        ) : <p class="pb-2" />}
+      </details>
+      {!own && !circles.length ? "" : (
         <div why="the circles and the list's menu sit over the summary's row, outside the summary, so a tap on them never opens or closes the list"
              class="absolute right-2 top-1.5 flex items-center gap-1">
           {circles.length ? (
@@ -497,8 +520,6 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
               <button id={`menu-button-${l.listId}`} popovertarget={`menu-${l.listId}`} class={`${ui.button} ${ui.ghostIcon}`}
                       aria-label={`List actions: ${l.name}`}>{Icon.dots()}</button>
               <menu id={`menu-${l.listId}`} popover="auto" class={ui.menu}>
-                <li><a id={`rename-${l.listId}-go`} class={ui.menuItem} href={`/lists?rename=${l.listId}`}
-                       fx-action={`/lists/${l.listId}/card?rename=${l.listId}`} fx-method="get" fx-target={`#${id}`} fx-swap="morph">Rename</a></li>
                 <li><a id={`sharing-${l.listId}-go`} class={ui.menuItem} href={`/lists?sharing=${l.listId}`}
                        fx-action={toggle} fx-method="get" fx-target={`#${id}`} fx-swap="morph">Sharing</a></li>
                 <li><a id={`completed-${l.listId}-go`} class={ui.menuItem} href={`/lists/${l.listId}/completed`}>Completed</a></li>
@@ -509,7 +530,8 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
           ) : <span class="size-11 shrink-0" aria-hidden="true" />}
         </div>
       )}
-      {removed ? <Removed t={removed} listId={l.listId} /> : ""}
+      {removed ? <Toast id={`removed-${removed.taskId}`} words="Task removed." undo={{ taskId: removed.taskId, listId: l.listId }} /> : ""}
+      {show.moved && mine ? <Toast id={`moved-${show.moved}`} words={`Moved to ${lists?.find((x) => x.listId === show.moved)?.name ?? "the other list"}.`} /> : ""}
     </section>
   );
 }
@@ -560,7 +582,7 @@ function Sharing({ l, others, pending, own, show }: { l: ListMeta; others: Perso
             <button id={`invite-send-${l.listId}`} class={`${ui.button} ${ui.primary}`}
                     autofocus={show.focus === `invite-send-${l.listId}`}>Send invite</button>
           </p>
-          {bad ? <p id={`invite-said-${l.listId}`} role="status" class="text-sm text-destructive">{SAID.invalidEmail}</p> : ""}
+          {bad ? <p id={`invite-said-${l.listId}`} role="status" class="px-3 text-sm text-destructive">{SAID.invalidEmail}</p> : ""}
         </form>
       ) : ""}
     </section>
@@ -607,11 +629,16 @@ function Ring({ done, total, open, listId }: { done: number; total: number; open
   );
 }
 
-/** A task's row (its id, and its checkbox's and X's, built from its task id: the island rule): a checkbox, the task's
- *  words and its note, the circle of the person on it or of its completer, Claim or Unclaim, an X. The words are the way
- *  to edit the task (sketch-todo-1.0.md: "clicking the text edits it and its note"): a redraw of the card, and a plain
- *  link to the page's address of it. */
-function TaskRow({ t, listId, focus, own = true, reader }: { t: any; listId: string; focus: boolean; own?: boolean; reader?: string }) {
+/** The six emoji, the render's drawings of the reaction set the deployment declares (App permission 58; the emoji
+ *  bullet): ♥ 🔥 🧊 👍 👎 👀, as heart, fire, ice, thumbs-up, thumbs-down and eyes. */
+export const EMOJI: [string, string][] = [["heart", "♥"], ["fire", "🔥"], ["ice", "🧊"], ["thumbs-up", "👍"], ["thumbs-down", "👎"], ["eyes", "👀"]];
+const glyphOf = (name: string) => EMOJI.find(([n]) => n === name)?.[1] ?? name;
+/** A task's row (the task row bullet; the task row comp's rule 1): its checkbox, its words, its date, the circle of the
+ *  person on it, Take or Drop, its emoji and X, in that order, one row, opening no panel. To the author, on a pending
+ *  task, the words edit in place and the date is a button; a member's words and date are plain text (App permission
+ *  1). The row lights on hover with shadcn/ui's table-row hover (comp rule 15), which Tailwind draws only where the
+ *  device hovers. */
+function TaskRow({ t, listId, focus, own = true, reader, shared }: { t: any; listId: string; focus: boolean; own?: boolean; reader?: string; shared?: boolean }) {
   const done = t.state.tag === "done";
   const verb = done ? "reopen" : "complete";
   const card = `#list-${listId}`;
@@ -621,18 +648,13 @@ function TaskRow({ t, listId, focus, own = true, reader }: { t: any; listId: str
     : t.assignment?.assigneeRef;
   const whoName = done ? t.completedByShownName : t.assignment?.assigneeShownName;
   const who = whoName ? (done ? `Done by ${whoName}` : `${whoName} is on it`) : "";
-  // Claim where no one holds it; Unclaim to the person on it and to the author where someone does (comp rule 10)
-  const hold = done ? undefined : !t.assignment ? "claim" : own || t.assignment.assigneeRef === reader ? "unclaim" : undefined;
-  const words = (
-    <>
-      <span class={done ? "line-through text-muted-foreground" : ""}>{t.description}</span>
-      {t.note?.tag === "given" ? <span id={`note-${t.taskId}`} class="block text-sm text-muted-foreground">{t.note.value}</span> : ""}
-      <Due t={t} />
-    </>
-  );
-  const hearted = t.heart === "marked";
+  // Take where no one holds it; Drop to the person on it and to the author where someone does; none on a done task, and
+  // none on a list no one else is on (the Take and Drop bullet; App check 5, 53, 54, 55)
+  const hold = done || !shared ? undefined : !t.assignment ? "take" : own || t.assignment.assigneeRef === reader ? "drop" : undefined;
+  const editable = own && !done;
+  const note = t.note?.tag === "given" ? t.note.value : "";
   return (
-    <li id={`task-${t.taskId}`} class="group/row flex items-center gap-1 rounded-md text-sm" data-task={t.taskId}>
+    <li id={`task-${t.taskId}`} class="group/row flex items-center gap-1 rounded-md text-sm transition-colors hover:bg-muted/30" data-task={t.taskId}>
       <form method="post" action={`/tasks/${t.taskId}/${verb}?list=${listId}`}
             fx-action={`/tasks/${t.taskId}/${verb}?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
         <button id={`check-${t.taskId}`} role="checkbox" aria-checked={done ? "true" : "false"} aria-label={`${done ? "Reopen" : "Complete"}: ${t.description}`}
@@ -640,18 +662,20 @@ function TaskRow({ t, listId, focus, own = true, reader }: { t: any; listId: str
           <span data-state={done ? "checked" : "unchecked"} class={ui.checkbox} aria-hidden="true">{done ? Icon.check() : ""}</span>
         </button>
       </form>
-      {own ? (
-        <a id={`words-${t.taskId}`} href={`/lists?edit=${t.taskId}`} aria-label={`Edit: ${t.description}`}
-           fx-action={`/lists/${listId}/card?edit=${t.taskId}`} fx-method="get" fx-target={card} fx-swap="morph"
-           class="min-w-0 flex-1 break-words rounded-sm py-2 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 cursor-text">
-          {words}
-        </a>
-      ) : <span id={`words-${t.taskId}`} class="min-w-0 flex-1 break-words py-2">{words}</span>}
-      <form method="post" action={`/tasks/${t.taskId}/${hearted ? "unimportant" : "important"}?list=${listId}`}
-            fx-action={`/tasks/${t.taskId}/${hearted ? "unimportant" : "important"}?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
-        <button id={`heart-${t.taskId}`} aria-pressed={hearted ? "true" : "false"} aria-label={`Important: ${t.description}`}
-                class={`${ui.button} ${ui.ghostIcon} ${hearted ? "text-rose-600 dark:text-rose-400" : "text-muted-foreground"}`}>{Icon.heart(hearted)}</button>
-      </form>
+      <div why="the words and the date: side by side, the date under the words on a narrow screen, so the words keep their room (the date bullet)"
+           class="flex min-w-0 flex-1 flex-col py-1.5 sm:flex-row sm:items-center sm:gap-3">
+        {editable ? (
+          <form id={`edit-${t.taskId}`} method="post" action={`/tasks/${t.taskId}/edit?list=${listId}`} class="min-w-0 sm:flex-1"
+                fx-action={`/tasks/${t.taskId}/edit?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
+            <span id={`words-${t.taskId}`} contenteditable="plaintext-only" role="textbox" aria-label={`Task: ${t.description}`}
+                  data-words={`words-value-${t.taskId}`} data-was={t.description} spellcheck="false"
+                  class="block cursor-text break-words outline-none">{t.description}</span>
+            <input type="hidden" id={`words-value-${t.taskId}`} name="description" value={t.description} />
+            <input type="hidden" name="note" value={note} />
+          </form>
+        ) : <span id={`words-${t.taskId}`} class={`block min-w-0 break-words sm:flex-1 ${done ? "line-through text-muted-foreground" : ""}`}>{t.description}</span>}
+        <DateCell t={t} listId={listId} own={own} />
+      </div>
       {who ? (
         <span id={`who-${t.taskId}`} tabindex={0} role="img" aria-label={who} title={who}
               class="group/who relative rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
@@ -659,104 +683,133 @@ function TaskRow({ t, listId, focus, own = true, reader }: { t: any; listId: str
           <span aria-hidden="true" class="pointer-events-none absolute right-0 bottom-full z-10 mb-1 hidden whitespace-nowrap rounded-md border bg-card px-2 py-1 text-xs text-card-foreground shadow-md group-hover/who:block group-focus/who:block">{who}</span>
         </span>
       ) : ""}
-      <div why="the row's button sits in a column of its own width, with or without a button, so each row's circle stands in one column as the comp draws it"
-           class="flex w-20 shrink-0 justify-end">
+      <div why="the row's Take or Drop sits in a column of its own width, with or without a button, so each row's emoji stands in one column as the comp draws it"
+           class={`flex shrink-0 justify-end ${shared ? "w-16" : ""}`}>
         {hold ? (
           <form method="post" action={`/tasks/${t.taskId}/${hold}?list=${listId}`}
                 fx-action={`/tasks/${t.taskId}/${hold}?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
-            <button id={`${hold}-${t.taskId}`} class={`${ui.button} ${ui.ghost} h-8 text-xs`} aria-label={`${hold === "claim" ? "Claim" : "Unclaim"}: ${t.description}`}>
-              {hold === "claim" ? "Claim" : "Unclaim"}</button>
+            <button id={`${hold}-${t.taskId}`} class={`${ui.button} ${ui.outline} h-8 px-3 text-xs`} aria-label={`${hold === "take" ? "Take" : "Drop"}: ${t.description}`}>
+              {hold === "take" ? "Take" : "Drop"}</button>
           </form>
         ) : ""}
       </div>
+      <Emoji t={t} listId={listId} own={own} reader={reader} />
       {own ? (
         <form method="post" action={`/tasks/${t.taskId}/delete?list=${listId}`}
               fx-action={`/tasks/${t.taskId}/delete?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
-          <button id={`delete-${t.taskId}`} class={`${ui.button} ${ui.ghostIcon} ${ui.hoverShown}`} aria-label={`Delete: ${t.description}`}>{Icon.x()}</button>
+          <button id={`delete-${t.taskId}`} class={`${ui.button} ${ui.ghostIcon}`} aria-label={`Delete: ${t.description}`}>{Icon.x()}</button>
         </form>
       ) : ""}
     </li>
   );
 }
 
-/** A task's row while it is edited: its words and its note, Save and Cancel (edit task). */
-function EditRow({ t, listId, targets = [] }: { t: any; listId: string; targets?: ListMeta[] }) {
+/** A task's date (the date bullet): `Due?` where the task has no due day, else the day's words, which the page script
+ *  draws in the reader's own day with Temporal (screen/dates.js); the server writes the short date until it does. An
+ *  overdue task's date alone is red (App check 31). A done task's date is plain, and a done task with no due day shows
+ *  none; a member sees the date as plain text and no `Due?`. To the author, on a pending task, a button that opens the
+ *  date picker popover (the page script fills it: today picked, the shortcuts, the month, No date where it has one). */
+function DateCell({ t, listId, own }: { t: any; listId: string; own: boolean }) {
+  const done = t.state.tag === "done";
+  const red = !done && t.overdue ? "text-destructive font-medium" : "text-muted-foreground";
+  const day = t.dueDay ? <time datetime={t.dueDay} data-day={t.dueDay}>{shortDate(t.dueDay)}</time> : "";
+  if (!(own && !done)) return t.dueDay ? <span id={`date-${t.taskId}`} class={`shrink-0 text-xs ${red}`}>{day}</span> : <></>;
   const card = `#list-${listId}`;
-  const pending = t.state?.tag === "pending";
   return (
-    <li id={`task-${t.taskId}`} class="grid gap-2 rounded-md border p-2 text-sm" data-task={t.taskId}>
-      <form id={`edit-${t.taskId}`} method="post" action={`/tasks/${t.taskId}/edit?list=${listId}`} class="grid gap-2"
-            fx-action={`/tasks/${t.taskId}/edit?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
-        <label class="sr-only" for={`edit-words-${t.taskId}`}>Task</label>
-        <input id={`edit-words-${t.taskId}`} name="description" class={ui.input} value={t.description} autofocus autocomplete="off" />
-        <label class="sr-only" for={`edit-note-${t.taskId}`}>Note</label>
-        <input id={`edit-note-${t.taskId}`} name="note" class={ui.input} value={t.note?.tag === "given" ? t.note.value : ""} placeholder="Note" autocomplete="off" />
-        <p class="flex justify-end gap-2">
-          <a id={`edit-cancel-${t.taskId}`} class={`${ui.button} ${ui.ghost}`} href={`/lists#task-${t.taskId}`}
-             fx-action={`/lists/${listId}/card?focus=check-${t.taskId}`} fx-method="get" fx-target={card} fx-swap="morph">Cancel</a>
-          <button id={`edit-go-${t.taskId}`} class={`${ui.button} ${ui.primary}`}>Save</button>
-        </p>
-      </form>
-      {pending ? (
-        <div why="the due day and the move are actions of their own (set due date, clear due date, move to list), each its own form beside the edit's"
-             class="grid gap-2 border-t pt-2">
-          <form id={`due-form-${t.taskId}`} method="post" action={`/tasks/${t.taskId}/due?list=${listId}`} class="flex items-center gap-2"
-                fx-action={`/tasks/${t.taskId}/due?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
-            <label class={`${ui.label} w-16 shrink-0`} for={`due-${t.taskId}`}>Due</label>
-            <input id={`due-${t.taskId}`} name="due day" type="date" class={ui.input} value={t.dueDay ?? ""} min="0001-01-01" max="9999-12-31" />
-            <button id={`due-go-${t.taskId}`} class={`${ui.button} ${ui.outline}`}>Set date</button>
-          </form>
-          {t.dueDay ? (
-            <form method="post" action={`/tasks/${t.taskId}/due/clear?list=${listId}`} class="flex justify-end"
-                  fx-action={`/tasks/${t.taskId}/due/clear?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
-              <button id={`due-clear-${t.taskId}`} class={`${ui.button} ${ui.ghost} h-8 text-xs`}>Clear due date</button>
-            </form>
-          ) : ""}
-          {targets.length ? (
-            <form id={`move-form-${t.taskId}`} method="post" action={`/tasks/${t.taskId}/move?list=${listId}`} class="flex items-center gap-2"
-                  fx-action={`/tasks/${t.taskId}/move?list=${listId}`} fx-method="post" fx-target="#lists" fx-swap="morph">
-              <label class={`${ui.label} w-16 shrink-0`} for={`move-to-${t.taskId}`}>Move to</label>
-              <select id={`move-to-${t.taskId}`} name="to" class={ui.input}>
-                {targets.map((x) => <option value={x.listId}>{x.name}</option>)}
-              </select>
-              <button id={`move-go-${t.taskId}`} class={`${ui.button} ${ui.outline}`}>Move</button>
-            </form>
-          ) : ""}
-        </div>
-      ) : ""}
-    </li>
+    <form id={`date-form-${t.taskId}`} method="post" action={`/tasks/${t.taskId}/due?list=${listId}`} class="shrink-0"
+          fx-action={`/tasks/${t.taskId}/due?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
+      <button type="button" id={`date-${t.taskId}`} popovertarget={`date-pop-${t.taskId}`}
+              aria-label={`Due date: ${t.dueDay ? t.dueDay : "none"}. Change it`}
+              class={`-mx-1.5 cursor-pointer rounded-sm px-1.5 py-0.5 text-xs outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 touch-manipulation ${red}`}>
+        {t.dueDay ? day : "Due?"}</button>
+      <div id={`date-pop-${t.taskId}`} popover="auto" data-date-picker={t.dueDay ?? ""} aria-label="Pick a due date"
+           class="fixed inset-auto m-0 w-64 gap-1 rounded-md border bg-card p-2 text-card-foreground shadow-md [&:popover-open]:grid">
+        <div why="the shortcuts and the month calendar, which the page script draws in the reader's own day" data-date-body="" class="grid gap-1" />
+        {t.dueDay ? (
+          <button type="button" id={`date-clear-${t.taskId}`} class={`${ui.button} ${ui.ghost} h-8 justify-start text-xs`}
+                  fx-action={`/tasks/${t.taskId}/due/clear?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">No date</button>
+        ) : ""}
+      </div>
+    </form>
   );
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-/** A due day as a person reads it, `Dec 12, 2026`: the calendar date as written, with no time and no place. */
-const dayWords = (day: string) => {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
-  return m ? `${MONTHS[+m[2] - 1]} ${+m[3]}, ${+m[1]}` : day;
+/** A calendar date's short form, `Dec 28`, never a year: what the server writes until the page script draws the date's
+ *  words in the reader's own day. */
+const shortDate = (d: string) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d);
+  return m ? `${MONTHS[+m[2] - 1]} ${+m[3]}` : d;
 };
-/** A task's due day and its mark (App check 29, 31, 32): `Due Dec 12, 2026`, then Overdue or Due today where read list
- *  marks it; none where the task has no due day. */
-function Due({ t, id = `due-line-${t.taskId}` }: { t: any; id?: string }) {
-  if (!t.dueDay) return <></>;
+
+/** A task's emoji (the emoji bullet; Term task's reaction): one at most, the same for everyone on the list, no count.
+ *  Where none is set, `☺`, shown on hover or focus where the device hovers and always where it does not, which opens
+ *  the six, one tap calling set reaction. A set emoji's words, for a screen reader and on hover and focus, are `Set by
+ *  <shown name>`: tapped by its setter it calls clear reaction; tapped by the author it opens the six to change it, or
+ *  Clear; to anyone else it is no button. */
+function Emoji({ t, listId, own, reader }: { t: any; listId: string; own: boolean; reader?: string }) {
+  const card = `#list-${listId}`;
+  const r = t.reaction as { reactionName: string; setter: string; setterShownName: string } | null | undefined;
+  const pop = `emoji-pop-${t.taskId}`;
+  const six = (clear: boolean) => (
+    <form id={pop} popover="auto" method="post" action={`/tasks/${t.taskId}/react?list=${listId}`} aria-label="Pick an emoji"
+          fx-action={`/tasks/${t.taskId}/react?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph"
+          class="fixed inset-auto m-0 gap-0.5 rounded-md border bg-card p-1 text-card-foreground shadow-md [&:popover-open]:flex">
+      {EMOJI.map(([name, glyph]) => (
+        <button id={`emoji-${name}-${t.taskId}`} name="reaction name" value={name} aria-label={name}
+                class={`${ui.button} size-11 text-lg hover:bg-accent ${r?.reactionName === name ? "bg-accent" : ""}`}>{glyph}</button>
+      ))}
+      {clear ? <button type="button" id={`emoji-clear-${t.taskId}`} class={`${ui.button} ${ui.ghost} h-11 text-xs`}
+                       fx-action={`/tasks/${t.taskId}/unreact?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">Clear</button> : ""}
+    </form>
+  );
+  const slot = "flex w-11 shrink-0 justify-center";
+  if (!r) return (
+    <span class={slot}>
+      <button id={`emoji-${t.taskId}`} popovertarget={pop} aria-label={`Set an emoji: ${t.description}`}
+              class={`${ui.button} ${ui.ghostIcon} text-lg text-muted-foreground ${ui.hoverShown}`}>☺</button>
+      {six(false)}
+    </span>
+  );
+  const words = `Set by ${r.setterShownName}`;
+  const glyph = <span aria-hidden="true">{glyphOf(r.reactionName)}</span>;
+  if (r.setter === reader) return (
+    <form class={slot} method="post" action={`/tasks/${t.taskId}/unreact?list=${listId}`}
+          fx-action={`/tasks/${t.taskId}/unreact?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
+      <button id={`emoji-${t.taskId}`} title={words} aria-label={`${r.reactionName}, ${words}. Clear it`} class={`${ui.button} ${ui.ghostIcon} text-lg`}>{glyph}</button>
+    </form>
+  );
+  if (own) return (
+    <span class={slot}>
+      <button id={`emoji-${t.taskId}`} popovertarget={pop} title={words} aria-label={`${r.reactionName}, ${words}. Change it`}
+              class={`${ui.button} ${ui.ghostIcon} text-lg`}>{glyph}</button>
+      {six(true)}
+    </span>
+  );
   return (
-    <span id={id} class="block text-xs text-muted-foreground">
-      Due <time datetime={t.dueDay}>{dayWords(t.dueDay)}</time>
-      {t.overdue ? <span id={`overdue-${t.taskId}`} class="ml-1.5 font-semibold text-destructive">Overdue</span>
-        : t.dueToday ? <span id={`today-${t.taskId}`} class="ml-1.5 font-semibold text-amber-700 dark:text-amber-400">Due today</span> : ""}
+    <span class={slot}>
+      <span id={`emoji-${t.taskId}`} tabindex={0} role="img" title={words} aria-label={`${r.reactionName}, ${words}`}
+            class="grid size-11 place-items-center rounded-md text-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">{glyph}</span>
     </span>
   );
 }
 
-/** "Task removed." with its Undo, a small toast (design.md: undo in a toast, not a confirm), posting Restore. Undo
- *  takes focus, since the X that had it went with its row. */
-function Removed({ t, listId }: { t: { taskId: string }; listId: string }) {
-  return (
-    <form id={`removed-${t.taskId}`} method="post" action={`/tasks/${t.taskId}/restore?list=${listId}`}
-          fx-action={`/tasks/${t.taskId}/restore?list=${listId}`} fx-method="post" fx-target={`#list-${listId}`} fx-swap="morph"
-          class="fixed inset-x-0 bottom-6 z-20 mx-auto flex w-fit items-center gap-3 rounded-md border bg-card py-2 pl-4 pr-2 text-sm text-card-foreground shadow-lg">
-      <span role="status">Task removed.</span>
-      <button id={`undo-${t.taskId}`} class={`${ui.button} ${ui.ghost} h-8 font-semibold`} autofocus>Undo</button>
+/** A toast (the X bullet): `Task removed.` with Undo, which posts restore task, or `Moved to <list>.`; with its X. The
+ *  page script fades it in, holds it 6 seconds, longer while the pointer or the focus is on it, fades it out, closes it
+ *  at once with the same fade at its X, and takes an older toast away when a newer shows. Undo takes focus, since the
+ *  X that had it went with its row. */
+function Toast({ id, words, undo }: { id: string; words: string; undo?: { taskId: string; listId: string } }) {
+  const cls = "fixed inset-x-0 bottom-6 z-20 mx-auto flex w-fit items-center gap-2 rounded-md border bg-card py-1.5 pl-4 pr-1.5 text-sm text-card-foreground shadow-lg";
+  const close = <button type="button" id={`${id}-close`} data-toast-close="" aria-label="Close" class={`${ui.button} ${ui.ghost} size-8 px-0`}>{Icon.x()}</button>;
+  return undo ? (
+    <form id={id} data-toast="" method="post" action={`/tasks/${undo.taskId}/restore?list=${undo.listId}`}
+          fx-action={`/tasks/${undo.taskId}/restore?list=${undo.listId}`} fx-method="post" fx-target={`#list-${undo.listId}`} fx-swap="morph" class={cls}>
+      <span role="status">{words}</span>
+      <button id={`undo-${undo.taskId}`} class={`${ui.button} ${ui.ghost} h-8 font-semibold`} autofocus>Undo</button>
+      {close}
     </form>
+  ) : (
+    <p id={id} data-toast="" class={cls}><span role="status">{words}</span>{close}</p>
   );
 }
 
@@ -832,17 +885,19 @@ const YouMenu = ({ email }: { email?: string }) => (
   </>
 );
 
-function MainPage({ lists, email }: { lists: Child; email?: string }) {
+/** The top menu (the top menu bullet; the comp's rule 20): one `.raised` bar, the app's title on the left; Today,
+ *  Completed, the completed view of the list that stands open (the page script follows the list the person opens), not
+ *  shown where read my lists answers no list, and the person's menu on the right; on a phone its items wrap. */
+function MainPage({ lists, email, completed }: { lists: Child; email?: string; completed?: string }) {
   return (
     <Page title="Todo">
-      <header class="mx-auto flex max-w-2xl items-center gap-2 px-4 pt-6 pb-4">
+      <header class="raised mx-auto mt-4 mb-4 flex max-w-2xl flex-wrap items-center gap-x-1 gap-y-1 px-4 py-3">
         <h1 class="mr-auto text-xl font-semibold tracking-tight">Todo</h1>
-        <a id="today-go" class={`${ui.button} ${ui.ghost}`} href="/today">Today</a>
-        <a id="completed-go" class={`${ui.button} ${ui.ghost}`} href="/completed">Completed</a>
-        <form method="post" action="/lists" fx-action="/lists" fx-method="post" fx-target="#lists" fx-swap="morph">
-          <button id="new-list" class={`${ui.button} ${ui.outline}`}>{Icon.plus()} New list</button>
-        </form>
-        <YouMenu email={email} />
+        <nav class="flex flex-wrap items-center gap-1" aria-label="The app">
+          <a id="today-go" class={`${ui.button} ${ui.ghost}`} href="/today">Today</a>
+          {completed ? <a id="completed-go" class={`${ui.button} ${ui.ghost}`} href={`/lists/${completed}/completed`} data-completed="">Completed</a> : ""}
+          <YouMenu email={email} />
+        </nav>
       </header>
       <main class="mx-auto max-w-2xl px-4 pb-24">{lists}</main>
     </Page>
@@ -870,14 +925,11 @@ function AccountCard({ card, name, done, message }: { card: "name" | "password";
       </AuthCard>;
 }
 
-/** The row actions whose refusal keeps the row's editor open, the refusal said in it. */
-const EDITOR = ["edit task", "set due date", "clear due date"];
-
 /** A read-only page of the signed-in app (Today, Completed): the header with the way back, then its sections. */
 function ReadPage({ title, h1, children }: { title: string; h1: string; children: Child }) {
   return (
     <Page title={title}>
-      <header class="mx-auto flex max-w-2xl items-center gap-2 px-4 pt-6 pb-4">
+      <header class="raised mx-auto mt-4 mb-4 flex max-w-2xl flex-wrap items-center gap-2 px-4 py-3">
         <h1 class="mr-auto text-xl font-semibold tracking-tight">{h1}</h1>
         <a id="back-to-lists" class={`${ui.button} ${ui.ghost}`} href="/lists">← Your lists</a>
       </header>
@@ -887,36 +939,62 @@ function ReadPage({ title, h1, children }: { title: string; h1: string; children
 }
 
 /** Today (read today, App check 33 to 37): every open task due today or overdue of every list the person may read, the
- *  earliest due first, each with its list's name, its due day, Overdue where it is, and the person's heart. Read-only:
- *  a task's list is a link to the list. */
+ *  earliest due first, each with its list's name, its due day in the date's words (red where it is overdue), and its
+ *  emoji with who set it. Read-only: a task's list is a link to the list. */
 function TodayPage({ tasks, message }: { tasks: any[]; message?: string }) {
   return (
     <ReadPage title="Today · Todo" h1="Today">
       <Said id="today-said" text={message} />
+      <TodayList tasks={tasks} />
+      <PlaceForm then="today" />
+    </ReadPage>
+  );
+}
+/** Today's tasks, a piece of its own (`today-piece`), read again after set my place. */
+function TodayList({ tasks }: { tasks: any[] }) {
+  return (
+    <section id="today-piece" aria-label="Due today or overdue">
       {tasks.length ? (
         <ol id="today" class="grid gap-1 rounded-xl border bg-card p-2 text-card-foreground shadow-sm">
           {tasks.map((t) => (
-            <li id={`today-task-${t.taskId}`} class="flex items-center gap-3 rounded-md px-2 py-2 text-sm">
-              <span class="min-w-0 flex-1 break-words">
-                <span>{t.description}</span>
-                <Due t={{ ...t, dueToday: !t.overdue }} id={`today-due-${t.taskId}`} />
-              </span>
-              {t.heart === "marked" ? <span id={`today-heart-${t.taskId}`} role="img" aria-label="Important" class="text-rose-600 dark:text-rose-400">{Icon.heart(true)}</span> : ""}
+            <li id={`today-task-${t.taskId}`} class="flex items-center gap-3 rounded-md px-2 py-2 text-sm transition-colors hover:bg-muted/30">
+              <span class="min-w-0 flex-1 break-words">{t.description}</span>
+              <span id={`today-due-${t.taskId}`} class={`shrink-0 text-xs ${t.overdue ? "text-destructive font-medium" : "text-muted-foreground"}`}>
+                <time datetime={t.dueDay} data-day={t.dueDay}>{shortDate(t.dueDay)}</time></span>
+              {t.reaction ? <span id={`today-emoji-${t.taskId}`} role="img" title={`Set by ${t.reaction.setterShownName}`}
+                                  aria-label={`${t.reaction.reactionName}, Set by ${t.reaction.setterShownName}`} class="text-base">{glyphOf(t.reaction.reactionName)}</span> : ""}
               <a id={`today-list-${t.taskId}`} class={`${ui.link} text-xs text-muted-foreground`} href={`/lists#list-${t.listId}`}>{t.listName}</a>
             </li>
           ))}
         </ol>
       ) : <p id="today-none" class="text-sm text-muted-foreground">Nothing is due today or overdue.</p>}
-    </ReadPage>
+    </section>
+  );
+}
+
+/** Set my place, on the load of a page that draws a date (the set my place row): the page script fills the time zone
+ *  the browser reads with Temporal and the week start its locale gives, and sends it once; the reply is the piece the
+ *  page names, read again in that place. */
+function PlaceForm({ then }: { then: "lists" | "today" | "completed" }) {
+  const target = then === "lists" ? "#lists" : then === "today" ? "#today-piece" : "body";
+  return (
+    <form id="place" method="post" action="/place" hidden fx-action="/place" fx-method="post" fx-target={target}
+          fx-swap={then === "completed" ? "none" : "morph"}>
+      <input type="hidden" name="time zone" value="" />
+      <input type="hidden" name="week start" value="" />
+      <input type="hidden" name="then" value={then} />
+    </form>
   );
 }
 
 /** Completed (read completed, App check 38 to 41): each list's tasks checked off in the completed reach, the latest
  *  first, each with who did it and when. Read-only. `one`: a single list's page. */
 function CompletedPage({ parts, one }: { parts: { l: ListMeta; tasks: any[] }[]; one?: boolean }) {
+  // the completion instant, which the page script reads as a local date in the reader's time zone and draws in the
+  // date's words (the date bullet); the server writes its UTC date until it does
   const when = (t: any) => {
     const at = t.completedAt?.tag === "given" ? t.completedAt.value : t.completedAt;
-    return typeof at === "string" ? at.slice(0, 10) : "";
+    return typeof at === "string" ? at : "";
   };
   return (
     <ReadPage title={one ? `${parts[0].l.name} · Completed · Todo` : "Completed · Todo"} h1={one ? `Completed in ${parts[0].l.name}` : "Completed"}>
@@ -930,13 +1008,14 @@ function CompletedPage({ parts, one }: { parts: { l: ListMeta; tasks: any[] }[];
               {tasks.map((t) => (
                 <li id={`done-${t.taskId}`} class="flex items-center gap-3 rounded-md px-2 py-2 text-sm">
                   <span class="min-w-0 flex-1 break-words line-through text-muted-foreground">{t.description}</span>
-                  <span id={`done-by-${t.taskId}`} class="text-xs text-muted-foreground">Done by {t.completedByShownName}{when(t) ? <>, <time datetime={when(t)}>{dayWords(when(t))}</time></> : ""}</span>
+                  <span id={`done-by-${t.taskId}`} class="text-xs text-muted-foreground">Done by {t.completedByShownName}{when(t) ? <>, <time datetime={when(t)} data-instant={when(t)}>{shortDate(when(t).slice(0, 10))}</time></> : ""}</span>
                 </li>
               ))}
             </ol>
           ) : <p id={`completed-none-${l.listId}`} class="px-2 pb-2 text-sm text-muted-foreground">Nothing checked off in the last 30 days.</p>}
         </section>
       ))}
+      <PlaceForm then="completed" />
     </ReadPage>
   );
 }
@@ -1116,11 +1195,14 @@ export function screen(s: Screen) {
   app.get("/lists", async (c) => {
     const session = sessionOf(c);
     if (!session) return signedOut(c);
-    const lists = await listsPiece(s, session, shown(c));
+    const show = shown(c);
+    const lists = await listsPiece(s, session, show);
     if (!lists) return signedOut(c);
     // the you menu's email: read my email's answer, a string where Profile's Read Profile found the caller's profile
     const email = answerOf(await act(s.store, s.deps(), "read my email", session, {}));
-    return html(c, <MainPage lists={lists} email={typeof email === "string" ? email : undefined} />);
+    // the top menu's Completed: the completed view of the list that opens on load (the lists bullet)
+    const completed = openList(answerOf(await act(s.store, s.deps(), "read my lists", session, {})) ?? [], show);
+    return html(c, <MainPage lists={<>{lists}<PlaceForm then="lists" /></>} email={typeof email === "string" ? email : undefined} completed={completed} />);
   });
   app.get("/lists/piece", async (c) => {
     const session = sessionOf(c);
@@ -1140,7 +1222,8 @@ export function screen(s: Screen) {
     // a list gone or not the caller's: the lists piece, which says so
     if (!l) return fx(c) ? piece(c, listsPiece(s, session, { said: "invalidListId", on: "lists" }))
                          : c.redirect(`/lists?said=invalidListId&on=lists`, 303);
-    return fx(c) ? piece(c, listCard(s, session, l, show, false, undefined, answerOf(out))) : c.redirect(`/lists${query(show)}${at(show, `#list-${listId}`)}`, 303);
+    const open = openList(answerOf(out) ?? [], { open: show.open ?? openOf(c) });
+    return fx(c) ? piece(c, listCard(s, session, l, { ...show, open }, false, undefined, answerOf(out))) : c.redirect(`/lists${query(show)}${at(show, `#list-${listId}`)}`, 303);
   };
   app.get("/lists/:listId/card", async (c) => {
     const session = sessionOf(c);
@@ -1153,7 +1236,9 @@ export function screen(s: Screen) {
     const out = await act(s.store, s.deps(), "read my lists", session, {});
     if (refusalOf(out) === "invalid") return signedOut(c);
     const l = (answerOf(out) ?? []).find((x: ListMeta) => x.listId === listId);
-    return piece(c, l ? listCard(s, session, l, show, false, undefined, answerOf(out)) : listsPiece(s, session, { said: "invalidListId", on: "lists" }));
+    // the card stands open where it is the list that stands open (the lists bullet)
+    const open = openList(answerOf(out) ?? [], { open: show.open ?? openOf(c) });
+    return piece(c, l ? listCard(s, session, l, { ...show, open }, false, undefined, answerOf(out)) : listsPiece(s, session, { said: "invalidListId", on: "lists", open: openOf(c) }));
   };
 
   // make list: a blank name takes the next free letter; the new list's add field takes focus
@@ -1164,7 +1249,9 @@ export function screen(s: Screen) {
     if (!name) name = nextFreeName((answerOf(await act(s.store, s.deps(), "read my lists", session, {})) ?? []).map((l: ListMeta) => l.name));
     const out = await act(s.store, s.deps(), "make list", session, { name });
     if (refusalOf(out) === "invalid") return signedOut(c);
-    const show: Shown = out.tag === "right" ? { focus: `add-${answerOf(out)}` } : { said: refusalOf(out), on: "lists" };
+    // a new list opens itself (the lists bullet): it is the list opened last, kept as the page script keeps one
+    if (out.tag === "right") keepOpen(c, answerOf(out));
+    const show: Shown = out.tag === "right" ? { focus: `add-${answerOf(out)}`, open: answerOf(out) } : { said: refusalOf(out), on: "lists", open: openOf(c) };
     return piece(c, listsPiece(s, session, show));
   });
 
@@ -1178,7 +1265,7 @@ export function screen(s: Screen) {
     if (!name) name = nextFreeName(mine.filter((l) => l.listId !== listId).map((l) => l.name));
     const out = await act(s.store, s.deps(), "rename list", session, { "list id": listId, name });
     if (refusalOf(out) === "invalid") return signedOut(c);
-    return cardPiece(c, session, listId, out.tag === "right" ? {} : { rename: listId, said: refusalOf(out), on: listId });
+    return cardPiece(c, session, listId, out.tag === "right" ? { open: openOf(c) } : { said: refusalOf(out), on: listId, open: openOf(c) });
   });
 
   // delete list, from its confirm: the lists piece read again
@@ -1187,7 +1274,7 @@ export function screen(s: Screen) {
     if (!session) return signedOut(c);
     const out = await act(s.store, s.deps(), "delete list", session, { "list id": c.req.param("listId") });
     if (refusalOf(out) === "invalid") return signedOut(c);
-    return piece(c, listsPiece(s, session, out.tag === "right" ? {} : { said: refusalOf(out), on: "lists" }));
+    return piece(c, listsPiece(s, session, out.tag === "right" ? { open: openOf(c) } : { said: refusalOf(out), on: "lists", open: openOf(c) }));
   });
 
   // a task's change, then the list's card read again: the reply shows only what the commit made (pessimistic). A
@@ -1202,9 +1289,10 @@ export function screen(s: Screen) {
       const out = await act(s.store, s.deps(), action, session, { "list id": listId, ...input(c, f) });
       const tag = refusalOf(out);
       if (tag === "invalid") return signedOut(c);
-      const show: Shown = tag ? { said: tag, on: listId, ...(EDITOR.includes(action) ? { edit: c.req.param("taskId") } : {}) }
+      // a refusal of the add field says so under it (the comp's rule 21); every other refusal on the list that met it
+      const show: Shown = tag ? { said: tag, on: listId, ...(action === "add task" ? { at: "add" } : {}) }
         : after?.(c) ?? (action === "add task" ? { focus: `add-${listId}` } : {});
-      return cardPiece(c, session, listId, show);
+      return cardPiece(c, session, listId, { ...show, open: openOf(c) });
     });
   const task = (c: Context) => ({ "task id": c.req.param("taskId") });
   change("/lists/:listId/tasks", "add task", (_c, f) => ({ description: str(f, "description") }), (c) => c.req.param("listId"));
@@ -1212,20 +1300,25 @@ export function screen(s: Screen) {
   change("/tasks/:taskId/reopen", "reopen task", task, (c) => c.req.query("list") ?? "");
   change("/tasks/:taskId/delete", "delete task", task, (c) => c.req.query("list") ?? "", (c) => ({ removed: c.req.param("taskId") }));
   change("/tasks/:taskId/restore", "restore task", task, (c) => c.req.query("list") ?? "", (c) => ({ focus: `check-${c.req.param("taskId")}` }));
+  // the words, edited in place: edit task with the new words and the note as read list answers it, so the note stays
+  // (the words bullet; edit task's row: a blank note would leave the task with none)
   change("/tasks/:taskId/edit", "edit task", (c, f) => ({ ...task(c), "new description": str(f, "description"), "new note": str(f, "note") }),
-         (c) => c.req.query("list") ?? "", (c) => ({ focus: `check-${c.req.param("taskId")}` }));
-  change("/tasks/:taskId/claim", "claim", task, (c) => c.req.query("list") ?? "");
-  change("/tasks/:taskId/unclaim", "unclaim", task, (c) => c.req.query("list") ?? "");
-  // the due-dates module: a heart (mark important, unmark important), anyone on the list's; the due day, from the
-  // row's editor (set due date, clear due date), the author's
-  change("/tasks/:taskId/important", "mark important", task, (c) => c.req.query("list") ?? "", (c) => ({ focus: `heart-${c.req.param("taskId")}` }));
-  change("/tasks/:taskId/unimportant", "unmark important", task, (c) => c.req.query("list") ?? "", (c) => ({ focus: `heart-${c.req.param("taskId")}` }));
+         (c) => c.req.query("list") ?? "", () => ({}));
+  // take and drop (named claim and unclaim until the task row; Scott, 2026-12-16 12:13 PM Central: "(Take - Drop)")
+  change("/tasks/:taskId/take", "take", task, (c) => c.req.query("list") ?? "");
+  change("/tasks/:taskId/drop", "drop", task, (c) => c.req.query("list") ?? "");
+  // the emoji: set reaction and clear reaction, anyone on the list's (App permission 2)
+  change("/tasks/:taskId/react", "set reaction", (c, f) => ({ ...task(c), "reaction name": str(f, "reaction name") }), (c) => c.req.query("list") ?? "",
+         (c) => ({ focus: `emoji-${c.req.param("taskId")}` }));
+  change("/tasks/:taskId/unreact", "clear reaction", task, (c) => c.req.query("list") ?? "", (c) => ({ focus: `emoji-${c.req.param("taskId")}` }));
+  // the date, from its popover: set due date and clear due date, the author's
   change("/tasks/:taskId/due", "set due date", (c, f) => ({ ...task(c), "due day": str(f, "due day") }), (c) => c.req.query("list") ?? "",
-         (c) => ({ focus: `check-${c.req.param("taskId")}` }));
-  change("/tasks/:taskId/due/clear", "clear due date", task, (c) => c.req.query("list") ?? "", (c) => ({ focus: `check-${c.req.param("taskId")}` }));
+         (c) => ({ focus: `date-${c.req.param("taskId")}` }));
+  change("/tasks/:taskId/due/clear", "clear due date", task, (c) => c.req.query("list") ?? "", (c) => ({ focus: `date-${c.req.param("taskId")}` }));
 
-  // move to list, from the row's editor: the lists piece read again, since two cards change; a refusal keeps the editor
-  // open on the task's own list and says why in move's words
+  // move to list: the lists piece read again, since two cards change, with the toast `Moved to <list>.`; a refusal says
+  // why in move's words on the task's own list. No control of the row calls it now (the words bullet: Move to waits for
+  // a later drawing); the address stays for the action
   app.post("/tasks/:taskId/move", async (c) => {
     const session = sessionOf(c);
     if (!session) return signedOut(c);
@@ -1235,7 +1328,7 @@ export function screen(s: Screen) {
     const tag = refusalOf(out);
     if (tag === "invalid") return signedOut(c);
     const word = tag && `move${tag[0].toUpperCase()}${tag.slice(1)}`;
-    const show: Shown = tag ? { edit: taskId, said: SAID[word!] ? word : tag, on: listId } : { focus: `check-${taskId}` };
+    const show: Shown = tag ? { said: SAID[word!] ? word : tag, on: listId, open: openOf(c) } : { moved: to, on: listId, open: openOf(c) };
     const lists = await listsPiece(s, session, show);
     return lists ? piece(c, lists) : signedOut(c);
   });
@@ -1247,6 +1340,26 @@ export function screen(s: Screen) {
     const out = await act(s.store, s.deps(), "read today", session, {});
     if (refusalOf(out) === "invalid") return signedOut(c, "/today");
     return html(c, <TodayPage tasks={answerOf(out) ?? []} message={out.tag === "right" ? undefined : said(refusalOf(out))} />);
+  });
+  // set my place (the set my place row): the page script calls it on every load of a page that draws a date, with the
+  // time zone the browser reads with Temporal and the week start its locale gives; then the piece the page names is
+  // read again, its reads made in the place just set (Term caller's place)
+  app.post("/place", async (c) => {
+    const session = sessionOf(c);
+    if (!session) return signedOut(c);
+    const f = await formOf(c);
+    const out = await act(s.store, s.deps(), "set my place", session, { "time zone": str(f, "time zone"), "week start": str(f, "week start") });
+    if (refusalOf(out) === "invalid") return signedOut(c);
+    const then = str(f, "then");
+    if (then === "lists") {
+      const lists = await listsPiece(s, session, { ...(out.tag === "right" ? {} : { said: refusalOf(out), on: "lists" }), open: openOf(c) });
+      return lists ? piece(c, lists) : signedOut(c);
+    }
+    if (then === "today") {
+      const today = await act(s.store, s.deps(), "read today", session, {});
+      return piece(c, <TodayList tasks={answerOf(today) ?? []} />);
+    }
+    return c.body(null, 204);
   });
   app.get("/completed", async (c) => {
     const session = sessionOf(c);
@@ -1282,7 +1395,7 @@ export function screen(s: Screen) {
     const tag = refusalOf(out);
     if (tag === "invalid") return signedOut(c);
     if (out.tag === "right" && mail) s.mail?.(mail, linkOf(c, mail));
-    const show: Shown = tag ? { sharing: listId, email, said: tag, on: listId, focus: `invite-email-${listId}` } : { sharing: listId };
+    const show: Shown = tag ? { sharing: listId, email, said: tag, on: listId, focus: `invite-email-${listId}`, open: openOf(c) } : { sharing: listId, open: openOf(c) };
     const lists = await listsPiece(s, session, show);
     return lists ? piece(c, lists) : signedOut(c);
   });
@@ -1334,6 +1447,11 @@ export function screen(s: Screen) {
       return piece(c, tag ? <Invited token={token} message={said(tag)} /> : <Invited token={token} declined />);
     });
   }
+
+  /** The list a person opened last, kept for them by the render (the lists bullet; Execution Contract, a page's view
+   *  state): a year, the whole site, readable by the page script that writes it as a list opens. */
+  const keepOpen = (c: Context, listId: string) =>
+    setCookie(c, OPEN_COOKIE, listId, { path: "/", sameSite: "Lax", maxAge: 31536000, secure: !!s.secure });
 
   // an address the app does not know answers a page in the app's look, with a way back to the lists
   app.notFound((c) => html(c, <NotFound />, 404));

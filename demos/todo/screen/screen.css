@@ -3,6 +3,7 @@
    `dark:` variant. No class toggle, no script (Scott, 2026-11-28: "NO TOGGLES"). */
 @import "tailwindcss";
 @source "./screen.tsx";
+@source "./guard.js";
 
 :root {
   color-scheme: light dark;
@@ -64,3 +65,12 @@
   * { @apply border-border outline-ring/50; }
   body { @apply bg-background text-foreground; }
 }
+@layer components {
+  /* the top menu's bar (the page's top menu bullet: one `.raised` bar with generous padding): a card's surface,
+     raised off the page by its border and shadow */
+  .raised { @apply rounded-xl border bg-card text-card-foreground shadow-sm; }
+}
+/* the toast (the page's X bullet): it fades in and fades out, never blinking on or off; the page script times it */
+[data-toast] { animation: toast-in 200ms ease-out; transition: opacity 200ms ease-out, translate 200ms ease-out; }
+[data-toast][data-fading] { opacity: 0; translate: 0 4px; }
+@keyframes toast-in { from { opacity: 0; translate: 0 4px; } }

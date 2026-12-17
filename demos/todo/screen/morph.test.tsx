@@ -18,7 +18,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { MemoryStore } from "../store/memory.js";
 import type { Deps } from "../store/runner.js";
-import { act, TABLES, openAppPlace } from "../app/app.js";
+import { act, ATOMS, TABLES, openAppPlace } from "../app/app.js";
 import type { Mail } from "../app/host.js";
 import { COOKIE, screen } from "./screen.js";
 import { Browser, hasChrome, serve, CHROME } from "./browser.js";
@@ -29,6 +29,8 @@ const FILES: Record<string, [string, string]> = {
   "/guard.js": ["./guard.js", "text/javascript"],
   "/fixi.js": ["../node_modules/fixi-js/fixi.js", "text/javascript"],
   "/paxi.js": ["../node_modules/@bigskysoftware/paxi-js/paxi.js", "text/javascript"],
+  "/dates.js": ["./dates.js", "text/javascript"],
+  "/temporal.js": ["../node_modules/temporal-polyfill/global.js", "text/javascript"],
 };
 
 let ids = 0;
@@ -54,6 +56,8 @@ async function page({ signedIn = true } = {}) {
   await b.send("Network.clearBrowserCookies");
   if (signedIn) await b.send("Network.setCookie", { name: COOKIE, value: session, url: srv.url, httpOnly: true, sameSite: "Lax" });
   await b.go(`${srv.url}/${signedIn ? "lists" : "signin"}`);
+  // the page calls set my place on load and redraws the lists from it (the set my place row): wait for that to land
+  if (signedIn) await placed();
   return { L, W, t, srv, session, store };
 }
 
@@ -71,7 +75,15 @@ async function pictures(name: string) {
   await settled();
   writeFileSync(join(dir, `${name}-dark.png`), await b.shot());
 }
-const rowsOf = (L: string) => b.eval<string[]>(`[...document.querySelectorAll('#tasks-${L} a[id^=words-] > span:first-child')].map((s) => s.textContent)`);
+const rowsOf = (L: string) => b.eval<string[]>(`[...document.querySelectorAll('#tasks-${L} [id^=words-]:not(input)')].map((s) => s.textContent)`);
+/** The load's set my place has landed and its redraw settled: the call made, no control held off. */
+async function placed() {
+  await b.until(`performance.getEntriesByType('resource').some((e) => e.name.endsWith('/place')) && !document.querySelector('[data-guarded]')`, 5000);
+  await new Promise((r) => setTimeout(r, 250));          // fixi swaps after its call ends, in a view transition
+  await settled();
+}
+/** A list's card opened by its arrow, as a person opens one (the others close: the lists bullet). */
+const openCard = async (id: string) => { await b.eval(`document.getElementById('arrow-${id}').click()`); await b.until(`document.getElementById('open-${id}').open`); };
 const undoOf = (id: string) => `document.getElementById('undo-${id}')`;
 
 test("(a) after a box is checked by keyboard, focus is on the same task's checkbox, the same node", { skip }, async () => {
@@ -101,9 +113,12 @@ test("(b) typed words survive another row's redraw; an add empties its field and
     await b.key(" ");
     await b.until(checked(t.bread));
     assert.equal(await b.eval(`document.getElementById('add-${L}').value`), "Eggs");
-    await focusOn(`add-${W}`); await b.type("Call Bo");   // another list's field, the other island
-    await focusOn(`check-${t.coffee}`); await b.key(" "); await b.until(checked(t.coffee));
+    await openCard(W);                                    // the other list, the other island (Groceries closes)
+    await focusOn(`add-${W}`); await b.type("Call Bo");
+    await focusOn(`check-${t.invoice}`); await b.key(" "); await b.until(checked(t.invoice));
     assert.equal(await b.eval(`document.getElementById('add-${W}').value`), "Call Bo");
+    assert.equal(await b.eval(`document.getElementById('add-${L}').value`), "Eggs", "a closed list keeps its typed words");
+    await openCard(L);
     await focusOn(`add-${L}`);
     await b.key("Enter");
     await b.until(`document.getElementById('add-${L}').value === ''`);
@@ -114,7 +129,13 @@ test("(b) typed words survive another row's redraw; an add empties its field and
     await b.until(`document.querySelectorAll('#tasks-${L} li').length === 5`);
     await settled();
     await b.until(`document.activeElement?.id === 'add-${L}'`);
-    assert.equal(await b.eval(`document.getElementById('count-${L}').textContent`), "3");
+    assert.equal(await b.eval(`document.getElementById('count-${L}').textContent`), "4");
+    // an empty New task… sends nothing and says nothing (the comp's rule 21)
+    await b.eval(`performance.clearResourceTimings()`);
+    await b.key("Enter");
+    await new Promise((r) => setTimeout(r, 300));
+    assert.equal(await b.eval(`performance.getEntriesByType('resource').length`), 0);
+    assert.equal(await b.eval(`document.getElementById('said-${L}').textContent`), "");
   } finally { await srv.close(); }
 });
 
@@ -139,11 +160,13 @@ test("(c) the X removes at once, Undo takes focus and brings the same task back 
     await b.key(" ");
     await b.until(checked(t.bread));
     await settled();
-    await b.key("Tab"); await b.key("Tab"); await b.key("Tab");   // past its words and its heart to its completer's circle (comp rule 7)
+    await b.key("Tab");                                   // a done task's words are plain: on to its completer's circle (comp rule 7)
     assert.equal(await focused(), `who-${t.bread}`);
     assert.equal(await b.eval(`getComputedStyle(document.querySelector('#who-${t.bread} > span[aria-hidden]:last-child')).display`), "block",
                  "the circle's sentence shows on focus");
-    await b.key("Tab");                                   // then its X
+    await b.key("Tab");                                   // then its emoji's ☺, then its X
+    assert.equal(await focused(), `emoji-${t.bread}`);
+    await b.key("Tab");
     assert.equal(await focused(), `delete-${t.bread}`);
     await b.key(" ");
     await b.until(`document.activeElement?.id === 'undo-${t.bread}'`);
@@ -213,46 +236,50 @@ test("(e) removing a task costs one round trip, timed on the local server", { sk
   } finally { await srv.close(); }
 });
 
-test("(f) where the device hovers the X shows on its row's hover or focus; where it does not, always", { skip }, async () => {
+test("(f) the X shows always, a phone's too (comp rule 8); the ☺ on its row's hover or focus where the device hovers, always where not; the row lights on hover (rule 15); the row's order by Tab (rule 1)", { skip }, async () => {
   const { t, srv } = await page();
-  const opacity = (id: string) => `getComputedStyle(document.getElementById('delete-${id}')).opacity`;
+  const opacity = (id: string) => `getComputedStyle(document.getElementById('${id}')).opacity`;
+  const bg = (id: string) => b.eval<string>(`getComputedStyle(document.getElementById('task-${id}')).backgroundColor`);
   try {
     await b.hover(true);
     await b.mouse(0, 0);
-    await b.until(`${opacity(t.milk)} === '0' && ${opacity(t.bread)} === '0'`);
+    await b.until(`${opacity(`emoji-${t.milk}`)} === '0' && ${opacity(`delete-${t.milk}`)} === '1' && ${opacity(`delete-${t.bread}`)} === '1'`);
+    const still = await bg(t.bread);
     const r = await b.eval<{ x: number; y: number }>(`(() => { const r = document.getElementById('task-${t.bread}').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
     await b.mouse(r.x, r.y);
-    await b.until(`${opacity(t.bread)} === '1' && ${opacity(t.milk)} === '0'`);
+    await b.until(`${opacity(`emoji-${t.bread}`)} === '1' && ${opacity(`emoji-${t.milk}`)} === '0'`);
+    await b.until(`getComputedStyle(document.getElementById('task-${t.bread}')).backgroundColor !== ${JSON.stringify(still)}`);   // the row lights
     await b.mouse(0, 0);
-    await focusOn(`check-${t.milk}`);                     // focus in the row shows its X
-    await b.until(`${opacity(t.milk)} === '1' && ${opacity(t.bread)} === '0'`);
-    // the row's order: the checkbox, the words, the heart (the due-dates module), Claim (a pending task no one holds,
-    // Shared Todo's sharing), the X
-    await b.key("Tab"); await b.key("Tab");
-    assert.equal(await focused(), `heart-${t.milk}`, "the heart follows the words in the row's order");
-    await b.key("Tab");
-    assert.equal(await focused(), `claim-${t.milk}`, "Claim follows the heart in the row's order");
-    await b.key("Tab");
-    assert.equal(await focused(), `delete-${t.milk}`, "a hidden X still takes focus in the row's order");
+    await focusOn(`check-${t.milk}`);                     // focus in the row shows its ☺
+    await b.until(`${opacity(`emoji-${t.milk}`)} === '1' && ${opacity(`emoji-${t.bread}`)} === '0'`);
+    // the row's order: the checkbox, the words, the date, the ☺, the X (no Take: no one else is on the list)
+    for (const id of [`words-${t.milk}`, `date-${t.milk}`, `emoji-${t.milk}`, `delete-${t.milk}`]) { await b.key("Tab"); assert.equal(await focused(), id); }
     await b.eval(`document.activeElement.blur()`);
-    await b.hover(false);                                 // a touch screen
-    await b.until(`${opacity(t.milk)} === '1' && ${opacity(t.bread)} === '1' && ${opacity(t.coffee)} === '1'`);
+    await b.hover(false);                                 // a touch screen: the ☺ always, and nothing lights
+    await b.until(`${opacity(`emoji-${t.milk}`)} === '1' && ${opacity(`emoji-${t.bread}`)} === '1' && ${opacity(`emoji-${t.coffee}`)} === '1'`);
   } finally { await b.hover(true); await srv.close(); }
 });
 
-test("(g) a list the person closed stays closed through a redraw", { skip }, async () => {
-  const { L, W, t, srv } = await page();
+test("(g) one list open at a time (comp rule 19): opening one closes the other, the one opened last opens on the next load; a list the person closed stays closed through a redraw", { skip }, async () => {
+  const { L, W, srv } = await page();
+  const open = (id: string) => b.eval<boolean>(`document.getElementById('open-${id}').open`);
   try {
-    await b.eval(`document.querySelector('#open-${W} > summary').click()`);
+    assert.deepEqual([await open(L), await open(W)], [true, false]);
+    await openCard(W);
+    assert.deepEqual([await open(L), await open(W)], [false, true], "the browser closed the other");
+    assert.equal(await b.eval(`document.getElementById('completed-go').getAttribute('href')`), `/lists/${W}/completed`, "the top menu's Completed follows it");
+    await b.go(`${srv.url}/lists`); await placed();
+    assert.deepEqual([await open(L), await open(W)], [false, true], "the list opened last opens on load");
+    await b.eval(`document.getElementById('arrow-${W}').click()`);   // close it: none open
     await b.until(`!document.getElementById('open-${W}').open`);
-    await focusOn(`check-${t.milk}`); await b.key(" "); await b.until(checked(t.milk));   // a redraw of the other list
-    await focusOn("new-list"); await b.key(" ");          // a redraw of every list
-    await b.until(`document.querySelectorAll('#lists > section').length === 3`);
-    await settled();
-    assert.equal(await b.eval(`document.getElementById('open-${W}').open`), false, "closed still");
-    assert.equal(await b.eval(`document.getElementById('open-${L}').open`), true);
-    await pictures("g-one-list-closed");
+    await b.eval(`document.getElementById('place').requestSubmit()`);   // a redraw of every list
+    await b.until(`!document.querySelector('[data-guarded]')`); await settled();
+    assert.deepEqual([await open(L), await open(W)], [false, false], "closed still");
+    await pictures("g-lists-closed");
     assert.equal(await b.eval(`document.getElementById('jump-${W}')`), null, "no + at the card's top right");
+    // rule 20: the top menu's items wrap on a phone, with no hamburger: every item inside the 500 px window
+    assert.ok(await b.eval<boolean>(`[...document.querySelectorAll('header.raised a, header.raised button')].every((e) => e.getBoundingClientRect().right <= innerWidth)`));
+    assert.equal(await b.eval(`document.documentElement.scrollWidth <= innerWidth`), true, "no sideways scroll");
   } finally { await srv.close(); }
 });
 
@@ -270,18 +297,37 @@ test("(h) New list makes List A, open, its add field taking focus", { skip }, as
   } finally { await srv.close(); }
 });
 
-test("(i) a task's words open it for editing; Save shows the change and gives focus to its checkbox", { skip }, async () => {
-  const { L, t, srv } = await page();
+test("(i) a task's words edit in place (comp rules 5, 6): a tap puts the cursor in the same words, nothing on the row moves; Enter saves, the note kept; Esc puts the old words back", { skip }, async () => {
+  const { L, t, srv, session, store } = await page();
   try {
-    await b.eval(`document.getElementById('words-${t.coffee}').click()`);
-    await b.until(`document.activeElement?.id === 'edit-words-${t.coffee}'`);
-    await focusOn(`edit-note-${t.coffee}`); await b.type("whole, not ground");
-    await pictures("i-edit-task");
+    await act(store, deps(), "edit task", session, { "list id": L, "task id": t.coffee, "new description": "Coffee beans", "new note": "whole, not ground" });
+    await b.go(`${srv.url}/lists`); await placed();
+    const box = (id: string) => b.eval<number[]>(`(() => { const r = document.getElementById('${id}').getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round); })()`);
+    const before = [await box(`words-${t.coffee}`), await box(`date-${t.coffee}`), await box(`delete-${t.coffee}`)];
+    await b.eval(`document.getElementById('words-${t.coffee}').focus()`);
+    assert.equal(await focused(), `words-${t.coffee}`);
+    assert.deepEqual([await box(`words-${t.coffee}`), await box(`date-${t.coffee}`), await box(`delete-${t.coffee}`)], before, "nothing moves");
+    assert.equal(await b.eval(`getComputedStyle(document.getElementById('words-${t.coffee}')).borderTopWidth`), "0px", "no box drawn round them");
+    await b.eval(`(() => { const w = document.getElementById('words-${t.coffee}'); const r = document.createRange(); r.selectNodeContents(w); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r); })()`);
+    await b.type(", dark");
+    await pictures("i-words-in-place");
     await b.key("Enter");
-    await b.until(`document.getElementById('note-${t.coffee}')?.textContent === 'whole, not ground'`);
-    await settled();
-    await b.until(`document.activeElement?.id === 'check-${t.coffee}'`);
-    assert.deepEqual(await rowsOf(L), ["Milk", "Bread", "Coffee beans"]);
+    await b.until(`document.getElementById('words-${t.coffee}').dataset.was === 'Coffee beans, dark'`);
+    assert.deepEqual(await rowsOf(L), ["Milk", "Bread", "Coffee beans, dark"]);
+    const row = answer(await act(store, deps(), "read list", session, { "list id": L })).tasks.find((x: any) => x.taskId === t.coffee);
+    assert.deepEqual(row.note, { tag: "given", value: "whole, not ground" }, "the note stays");
+    // Esc puts the old words back and calls nothing
+    await b.eval(`performance.clearResourceTimings()`);
+    await b.eval(`document.getElementById('words-${t.milk}').focus()`);
+    await b.type("Oat ");
+    await b.key("Escape");
+    assert.deepEqual(await rowsOf(L), ["Milk", "Bread", "Coffee beans, dark"]);
+    assert.equal(await b.eval(`performance.getEntriesByType('resource').length`), 0);
+    // a tap outside the row saves (a blur)
+    await b.eval(`document.getElementById('words-${t.bread}').focus()`);
+    await b.type("Rye ");
+    await b.eval(`document.getElementById('words-${t.bread}').blur()`);
+    await b.until(`document.getElementById('words-${t.bread}').dataset.was === 'Rye Bread'`);
   } finally { await srv.close(); }
 });
 
@@ -396,69 +442,165 @@ test("(n) a menu closes on a tap outside it and on Escape, focus back on its but
 });
 
 
-// The due-dates module in a browser (unit `build: the live app takes due dates and the completed view`): (o) a heart
-// toggles by keyboard and focus stays on it, the same node; (p) the date picker sets a due day and the row shows its
-// mark, focus on the task's checkbox; (q) Move takes a task to another list, both cards redrawn in place; (r) Today and
-// Completed open from the header. The clock reads 2026-12-04 00:00Z, the evening of 2026-12-03 in America/Chicago.
-test("(o) a heart toggles by keyboard; focus stays on the same heart, pressed, then not", { skip }, async () => {
+// The due-dates module and the task row in a browser (units `build: the live app takes due dates and the completed
+// view` and `build: the live app takes the task row`): (o) the emoji; (p) the date's words and its picker; (q) the
+// toast; (r) Today and Completed; (s) a list's name in place; (u) set my place on load. The server's clock reads
+// 2026-12-04 00:00Z; the browser's date words read the browser's own clock, as a person's do.
+const today = () => b.eval<string>(`todoDates.today()`);
+test("(o) the emoji (comp rule 18): ☺ opens the six, one tap sets it; the setter's tap clears it; focus stays on the same node", { skip }, async () => {
   const { t, srv } = await page();
   try {
-    await focusOn(`heart-${t.milk}`);
-    await b.eval(`document.getElementById('heart-${t.milk}').kept = true`);
+    await focusOn(`emoji-${t.milk}`);
     await b.key(" ");
-    await b.until(`document.getElementById('heart-${t.milk}')?.getAttribute('aria-pressed') === 'true'`);
+    await b.until(`document.getElementById('emoji-pop-${t.milk}').matches(':popover-open')`);
+    assert.deepEqual(await b.eval(`[...document.querySelectorAll('#emoji-pop-${t.milk} button[name]')].map((x) => x.textContent)`), ["♥", "🔥", "🧊", "👍", "👎", "👀"]);
+    await pictures("o-emoji-popover");
+    await b.eval(`document.getElementById('emoji-fire-${t.milk}').click()`);
+    await b.until(`document.getElementById('emoji-${t.milk}')?.textContent === '🔥'`);
     await settled();
-    await b.until(`document.activeElement?.id === 'heart-${t.milk}'`);
-    assert.equal(await b.eval(`document.getElementById('heart-${t.milk}').kept`), true, "the morph kept the node");
-    await pictures("o-heart");
-    await b.key(" ");
-    await b.until(`document.getElementById('heart-${t.milk}')?.getAttribute('aria-pressed') === 'false'`);
-    assert.equal(await focused(), `heart-${t.milk}`);
+    assert.equal(await b.eval(`document.getElementById('emoji-${t.milk}').title`), "Set by Ana");
+    await b.until(`document.activeElement?.id === 'emoji-${t.milk}'`);
+    await b.key(" ");                                     // the setter's tap clears it
+    await b.until(`document.getElementById('emoji-${t.milk}')?.textContent === '☺'`);
   } finally { await srv.close(); }
 });
 
-test("(p) the date picker in a task's editor sets its due day; the row shows Due today, focus on its checkbox", { skip }, async () => {
-  const { t, srv } = await page();
+test("(p) the date (comp rules 2, 3, 4): its words in the reader's day; a tap opens the picker, today picked, the shortcuts over the month; Tomorrow sets it; No date clears it", { skip }, async () => {
+  const { L, t, srv, session, store } = await page();
   try {
-    await b.eval(`document.getElementById('words-${t.bread}').click()`);
-    await b.until(`document.getElementById('due-${t.bread}')?.type === 'date'`);
-    await b.eval(`document.getElementById('due-${t.bread}').value = '2026-12-03'`);
-    await pictures("p-due-picker");
-    await b.eval(`document.getElementById('due-go-${t.bread}').click()`);
-    await b.until(`document.getElementById('today-${t.bread}')?.textContent === 'Due today'`);
+    const now = await today();
+    const plus = (n: number) => b.eval<string>(`Temporal.PlainDate.from('${now}').add({ days: ${n} }).toString()`);
+    await act(store, deps(), "set due date", session, { "list id": L, "task id": t.milk, "due day": await plus(-1) });
+    await act(store, deps(), "set due date", session, { "list id": L, "task id": t.coffee, "due day": await plus(4) });
+    await b.go(`${srv.url}/lists`); await placed();
+    const words = (id: string) => b.eval<string>(`document.getElementById('date-${id}').textContent`);
+    assert.equal(await words(t.milk), "Yesterday");
+    assert.equal(await words(t.bread), "Due?");
+    // rule 10: on a narrow screen (this window is 500 px, under Tailwind's sm) the date sits under the task's words
+    assert.ok(await b.eval<boolean>(`document.getElementById('date-${t.milk}').getBoundingClientRect().top >= document.getElementById('words-${t.milk}').getBoundingClientRect().bottom - 1`),
+              "the date under the words");
+    assert.match(await words(t.coffee), /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)$/);
+    await b.eval(`document.getElementById('date-${t.bread}').click()`);
+    await b.until(`document.getElementById('date-pop-${t.bread}').matches(':popover-open')`);
+    assert.deepEqual(await b.eval(`[...document.querySelectorAll('#date-pop-${t.bread} [data-pick]')].map((x) => x.textContent)`),
+                     ["Tomorrow", "This week", "Next week", "This month", "Next month"]);
+    assert.equal(await b.eval(`document.querySelector('#date-pop-${t.bread} [data-picked]').value`), now, "today already picked");
+    assert.equal(await b.eval(`document.getElementById('date-clear-${t.bread}')`), null, "No date only where it has one");
+    await pictures("p-date-picker");
+    await b.eval(`document.querySelector('#date-pop-${t.bread} [data-pick="Tomorrow"]').click()`);
+    await b.until(`document.getElementById('date-${t.bread}')?.textContent === 'Tomorrow'`);
     await settled();
-    await b.until(`document.activeElement?.id === 'check-${t.bread}'`);
-    assert.equal(await b.eval(`document.getElementById('due-line-${t.bread}').textContent`), "Due Dec 3, 2026Due today");
+    assert.equal(await b.eval(`document.getElementById('date-pop-${t.bread}').matches(':popover-open')`), false, "the popover closes");
+    // No date takes it off
+    await b.eval(`document.getElementById('date-${t.bread}').click()`);
+    await b.until(`document.getElementById('date-clear-${t.bread}') !== null && document.getElementById('date-pop-${t.bread}').matches(':popover-open')`);
+    await b.eval(`document.getElementById('date-clear-${t.bread}').click()`);
+    await b.until(`document.getElementById('date-${t.bread}')?.textContent === 'Due?'`);
   } finally { await srv.close(); }
 });
 
-test("(q) Move in a task's editor takes it to the bottom of another list; both cards redraw in place", { skip }, async () => {
-  const { L, W, t, srv } = await page();
+test("(q) the toast (comp rule 13): it fades in, stays 6 seconds, holds while the pointer is on it, fades out; its X closes it at once; a newer takes the older's place", { skip }, async () => {
+  const { W, t, srv } = await page();
+  const click = async (id: string) => {
+    const r = await b.eval<{ x: number; y: number }>(`(() => { const r = document.getElementById('${id}').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    for (const type of ["mousePressed", "mouseReleased"]) await b.send("Input.dispatchMouseEvent", { type, x: r.x, y: r.y, button: "left", clickCount: 1 });
+    return r;
+  };
+  const there = (id: string) => `document.getElementById('removed-${id}') !== null`;
   try {
-    await b.eval(`document.getElementById('words-${t.coffee}').click()`);
-    await b.until(`document.getElementById('move-to-${t.coffee}') !== null`);
-    assert.equal(await b.eval(`document.getElementById('move-to-${t.coffee}').value`), W);
-    await b.eval(`document.getElementById('move-go-${t.coffee}').click()`);
-    await b.until(`document.querySelector('#tasks-${W} #task-${t.coffee}') !== null`);
-    assert.deepEqual(await rowsOf(L), ["Milk", "Bread"]);
-    assert.deepEqual(await rowsOf(W), ["Invoice", "Coffee beans"]);
-    await pictures("q-moved");
+    await b.hover(true);
+    await click(`delete-${t.milk}`);
+    await b.until(there(t.milk));
+    assert.equal(await b.eval(`getComputedStyle(document.getElementById('removed-${t.milk}')).animationName`), "toast-in", "it fades in");
+    const t0 = Date.now();
+    await b.until(`!(${there(t.milk)})`, 9000);
+    const lived = Date.now() - t0;
+    assert.ok(lived >= 5500 && lived < 8000, `gone after ${lived} ms`);
+    // held while the pointer is on it
+    await click(`delete-${t.bread}`);
+    await b.until(there(t.bread));
+    await settled();
+    const r = await b.eval<{ x: number; y: number }>(`(() => { const r = document.getElementById('removed-${t.bread}').getBoundingClientRect(); return { x: r.x + 8, y: r.y + r.height / 2 }; })()`);
+    await b.mouse(r.x, r.y);
+    await new Promise((ok) => setTimeout(ok, 7000));
+    assert.equal(await b.eval(there(t.bread)), true, "held under the pointer");
+    await b.mouse(0, 0);
+    await b.until(`!(${there(t.bread)})`, 9000);
+    // a newer takes the older's place
+    await settled();
+    await click(`delete-${t.invoice}`).catch(() => undefined);
+    // a newer takes the older's place: coffee's toast, then invoice's from the other list
+    await click(`delete-${t.coffee}`);
+    await b.until(there(t.coffee));
+    await settled();
+    await openCard(W);
+    await settled();
+    await click(`delete-${t.invoice}`);
+    await b.until(`document.getElementById('removed-${t.invoice}') !== null`);
+    await b.until(`!(${there(t.coffee)})`, 1000);
+    assert.equal(await b.eval(`document.querySelectorAll('[data-toast]').length`), 1);
+    await settled();
+    // its X closes it at once, with the same fade
+    await click(`removed-${t.invoice}-close`);
+    await b.until(`document.getElementById('removed-${t.invoice}')?.hasAttribute('data-fading') || document.getElementById('removed-${t.invoice}') === null`, 500);
+    await b.until(`document.getElementById('removed-${t.invoice}') === null`, 1000);
   } finally { await srv.close(); }
 });
 
-test("(r) Today and Completed open from the header, each a page of its own with the way back", { skip }, async () => {
+test("(r) Today and Completed open from the top menu, each a page of its own with the way back, their dates in the reader's words", { skip }, async () => {
   const { L, t, srv, session, store } = await page();
   try {
     await act(store, deps(), "set due date", session, { "list id": L, "task id": t.milk, "due day": "2026-12-01" });
     await act(store, deps(), "complete", session, { "list id": L, "task id": t.bread });
     await b.eval(`document.getElementById('today-go').click()`);
     await b.until(`document.getElementById('today-task-${t.milk}') !== null`);
-    assert.equal(await b.eval(`document.getElementById('overdue-${t.milk}')?.textContent`), "Overdue");
+    await b.until(`performance.getEntriesByType('resource').some((e) => e.name.endsWith('/place'))`, 5000);
+    assert.match(await b.eval<string>(`document.getElementById('today-due-${t.milk}').className`), /text-destructive/);
+    assert.equal(await b.eval(`document.getElementById('today-due-${t.milk}').textContent`), await b.eval(`todoDates.words('2026-12-01', todoDates.today())`));
     await pictures("r-today");
     await b.eval(`document.getElementById('back-to-lists').click()`);
     await b.until(`document.getElementById('completed-go') !== null`);
     await b.eval(`document.getElementById('completed-go').click()`);
     await b.until(`document.getElementById('done-${t.bread}') !== null`);
+    const at = await b.eval<string>(`document.querySelector('#done-by-${t.bread} time').dataset.instant`);
+    assert.equal(await b.eval(`document.querySelector('#done-by-${t.bread} time').textContent`), await b.eval(`todoDates.words(todoDates.localDate('${at}'), todoDates.today())`));
     await pictures("r-completed");
   } finally { await srv.close(); }
+});
+
+test("(s) a list's name edits in place (comp rule 7): a tap on it opens and closes nothing; Enter renames; ⋯ holds Sharing, Completed and Delete", { skip }, async () => {
+  const { L, srv } = await page();
+  try {
+    await b.eval(`document.getElementById('name-${L}').click()`);
+    assert.equal(await b.eval(`document.getElementById('open-${L}').open`), true, "the tap opened or closed nothing");
+    await b.eval(`document.getElementById('name-${L}').focus()`);
+    await b.type("Big ");
+    await b.key("Enter");
+    await b.until(`document.getElementById('name-${L}').dataset.was === 'Big Groceries'`);
+    assert.deepEqual(await b.eval(`[...document.querySelectorAll('#menu-${L} a')].map((x) => x.textContent)`), ["Sharing", "Completed", "Delete"]);
+  } finally { await srv.close(); }
+});
+
+test("(u) set my place on load (comp rule 16): the person's own place, the browser's time zone by Temporal, kept under their actor id", { skip }, async () => {
+  const { store, srv } = await page();
+  try {
+    const zone = await b.eval<string>(`Temporal.Now.timeZoneId()`);
+    const snap = await store.snapshot();
+    const places = (await store.readSet(snap, ATOMS["Calendar Time"].table, [])).map((p: any) => [p.record.placeId === "app place" ? "app place" : "own", p.record.timeZone]);
+    assert.deepEqual(places.sort(), [["app place", "America/Chicago"], ["own", zone]].sort());
+  } finally { await srv.close(); }
+});
+
+test("(v) a browser with no Temporal (Safari on iOS): the page loads temporal-polyfill, draws the date's words and sets the place (comp rule 16)", { skip }, async () => {
+  const { L, t, srv, session, store } = await page();
+  const { identifier } = await b.send("Page.addScriptToEvaluateOnNewDocument", { source: "delete globalThis.Temporal;" });
+  try {
+    await act(store, deps(), "set due date", session, { "list id": L, "task id": t.milk, "due day": "2026-12-01" });
+    await b.eval(`performance.clearResourceTimings()`);
+    await b.go(`${srv.url}/lists`);
+    await placed();
+    assert.ok(await b.eval<boolean>(`performance.getEntriesByType('resource').some((e) => e.name.endsWith('/temporal.js'))`), "the polyfill loaded");
+    assert.equal(await b.eval(`typeof Temporal`), "object");
+    assert.equal(await b.eval(`document.getElementById('date-${t.milk}').textContent`), await b.eval(`todoDates.words('2026-12-01', todoDates.today())`));
+  } finally { await b.send("Page.removeScriptToEvaluateOnNewDocument", { identifier }); await srv.close(); }
 });

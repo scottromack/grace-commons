@@ -13,6 +13,7 @@ export const table: Table & { read: { now: string; allocated: string; records: s
 const byKey = [{ name: "r1", kind: "key" as const, where: [{ field: "placeId", from: { input: "placeId" } }] }];
 export const plans: Record<string, Plan> = {
   open: { inputs: ["timeZone", "weekStart"], reads: [] },
+  change: { inputs: ["placeId", "timeZone", "weekStart"], reads: byKey },
   read: { inputs: ["placeId"], reads: byKey },
   day: { inputs: ["placeId", "localDate"], reads: byKey },
 };

@@ -74,9 +74,9 @@ export type Mail = { kind: "sign-up link" | "reset link" | "list invitation"; em
                      minted?: boolean };
 
 /** The deployment's declarations the app's rules bound (Shared Todo App permission 4, 5, 7, 9, 11, 17, 18, 19, 20, 21,
- *  22, 24, 25, 26, 27, 28, 31, 36, 40, 55, 56, 57), each held against the runtime's declared bounds: the host checks them at start
- *  and refuses to serve where one fails. The runtime declares no material bound of Credential, so no link material and
- *  no password exceeds one (App permission 17, 27, 31). Form that replaces it: a deployment declaration read and checked
+ *  22, 24, 25, 26, 27, 28, 31, 36, 40, 55, 56, 57, 58, 59, 61, 62, 63, 65), each held against the runtime's declared bounds: the host checks them at start
+ *  and refuses to serve where one fails. The runtime declares no material bound of Credential, so no link material, no
+ *  password and no provider's id for a person exceeds one (App permission 17, 27, 31, 64). Form that replaces it: a deployment declaration read and checked
  *  against the rules that bound it. */
 export const declarations = {
   /** App permission 25, App permission 24: the canonical form of a reference is the identity, so it leaves every scope
@@ -101,7 +101,14 @@ export const declarations = {
   appPlace: { placeId: "app place", timeZone: "America/Chicago", weekStart: "sunday" },
   /** Term completed reach, in seconds (App permission 40): thirty days of 86400 seconds each. */
   completedReach: 2592000,
+  /** Reaction's reaction set (App permission 58; Reaction Term reaction set): the six names the render draws as
+   *  ♥ 🔥 🧊 👍 👎 👀. */
+  reactionSet: ["heart", "fire", "ice", "thumbs-up", "thumbs-down", "eyes"],
+  /** Reaction's holding rule (App permission 59; Reaction Term holding rule). */
+  holdingRule: "one-per-item",
 };
+/** An actor id as the host mints it (Mint Actor Id's seam: a UUID in its lower-case text form, App permission 47). */
+const ACTOR_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /** Each declaration against the rule that bounds it: the labels of the rules that fail, none where every one holds. */
 export function deploymentFails(rt: { stringCap: number; maximumLength: number; lengthBound: number; patternNameCap: number;
                                        payloadCap: number; descriptionCap: number; noteCap: number; emailCap: number }): string[] {
@@ -134,6 +141,14 @@ export function deploymentFails(rt: { stringCap: number; maximumLength: number; 
     ["App permission 56", Math.max(taskEvents, assignmentEvents, invitationEvents) <= rt.payloadCap],
     ["App permission 57", rt.emailCap <= rt.stringCap],                     // Profile's email cap within Invitation's string cap
     ["App permission 40", declarations.completedReach > 0],                // the completed reach is more than zero seconds
+    ["App permission 58", declarations.reactionSet.join(",") === "heart,fire,ice,thumbs-up,thumbs-down,eyes"],
+    ["App permission 59", declarations.holdingRule === "one-per-item"],
+    // App permission 61, 62: the app place's place id is no actor id the host mints (a UUID), so no person's place id,
+    // the person's actor id (App permission 60), equals it, and the host never mints it
+    ["App permission 61", !ACTOR_ID.test(declarations.appPlace.placeId)],
+    ["App permission 62", !ACTOR_ID.test(declarations.appPlace.placeId)],
+    ["App permission 63", len("invitation cancelled") <= rt.stringCap],     // cancel invitation's reason
+    ["App permission 65", 22 <= rt.stringCap],                             // an invitation's token material, 22 code points
   ];
   return checks.filter(([, ok]) => !ok).map(([label]) => label);
 }

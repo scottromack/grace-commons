@@ -37,8 +37,8 @@ import * as delStore from "../deletion-record/gen/deletion_record_store.js";
 import * as invStore from "../invitation/gen/invitation_store.js";
 import * as dueService from "../due-date/gen/due_date_service.js";
 import * as dueStore from "../due-date/gen/due_date_store.js";
-import * as favService from "../favorite/gen/favorite_service.js";
-import * as favStore from "../favorite/gen/favorite_store.js";
+import * as reactService from "../reaction/reaction.service.js";
+import * as reactStore from "../reaction/reaction.store.js";
 import * as calService from "../calendar-time/calendar-time.service.js";
 import * as calStore from "../calendar-time/calendar-time.store.js";
 import { declarations, derive, drawLinkToken, linkMaterial, registerPasswordSeam, registerSeam, verifyPasswordSeam, verifySeam, type Mail } from "./host.js";
@@ -68,11 +68,14 @@ export const ATOMS: Record<string, Atom> = {
   Assignment: atom(asgService, asgStore, "assignments_journal"),
   Invitation: atom(invService, invStore, "invitations_journal"),
   "Deletion Record": atom(delService, delStore, "deletion_records_journal"),
-  // the due-dates module: Due Date and Favorite lowered by form, Calendar Time AI-built (calendar-time.sdd); none of
-  // the three journals (Due Date and Favorite need no journal, Shared Todo's journal paragraph), so each stand-in
-  // journal stays empty
+  // the due-dates module: Due Date lowered by form, Calendar Time AI-built (calendar-time.sdd); the task row's
+  // Reaction AI-built (reaction.sdd), its reaction set and holding rule the deployment's (App permission 58, 59); none
+  // of the three keeps a journal (Due Date, Reaction and Calendar Time need none, Shared Todo's journal paragraph), so
+  // each stand-in journal stays empty. Favorite left the app with the task row: its table is no longer declared, and
+  // the hearts it held are not carried over (no migration: the page has no heart).
   "Due Date": atom(dueService, dueStore, "due_dates_journal"),
-  Favorite: atom(favService, favStore, "favorites_journal"),
+  Reaction: { ...atom(reactService, reactStore, "reactions_journal"),
+              rt: { ...rt, reactionSet: declarations.reactionSet, holdingRule: declarations.holdingRule } },
   "Calendar Time": atom(calService, calStore, "places_journal"),
 };
 /** Every table the app's atoms keep, for a store to declare. */
@@ -82,7 +85,8 @@ const fn = (action: string) => {
   const c = action.replace(/^./, (x) => x.toLowerCase()).replace(/ (.)/g, (_, x) => x.toUpperCase());
   return c;
 };
-const callOf = (call: AppCall) => (atomName: string, action: string, args: unknown[], opts?: { refusal?: "answer" }) =>
+const callOf = (call: AppCall) => (atomName: string, action: string, args: unknown[],
+                                   opts?: { refusal?: "answer"; seam?: Record<string, unknown> }) =>
   call(ATOMS[atomName], fn(action), args, opts);
 
 // Term one week (604800 seconds) as Task's Read takes a window: a duration
@@ -95,11 +99,11 @@ const argsOf = (inputs: Record<string, any>, input: Record<string, any>, caller?
 const camel = (p: string) => p.replace(/_(.)/g, (_, x) => x.toUpperCase());
 
 type Ctx = { input: Record<string, any>; caller: string; session: string; answers: any[]; now: string;
-             token?: string; mail?: Mail };
+             token?: string; mail?: Mail; place?: string };
 /** Term agent's actions: the actions an agent may call; every other action called with a session answers `denied` for
  *  an agent (App check 43). */
-const AGENTS_ACTIONS = new Set(["read list", "read completed", "claim", "unclaim", "complete", "reopen task",
-                                "mark important", "unmark important", "read my lists", "read today"]);
+export const AGENTS_ACTIONS = new Set(["read list", "read completed", "take", "drop", "complete", "reopen task",
+                                "set reaction", "clear reaction", "read my lists", "read today"]);
 /** Term agent domain: no mail reaches an address in it (App answer 31). */
 const AGENT_DOMAIN = "agent.invalid";
 /** The list id the scope `member` of a list names: the scope with its 7-code-point suffix `:member` taken off (Term
@@ -148,11 +152,12 @@ const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
   "complete": (c, i) => [[c.input["task id"], c.caller], touch(c)][i],
   "reopen task": (c, i) => [[c.input["task id"]], touch(c)][i],
   "restore task": (c, i) => [[c.input["task id"]], touch(c)][i],
-  // claim: Assign of the task id, the caller as assignee (Bonds Key 19)
-  "claim": (c, i) => [[c.input["task id"], c.caller], touch(c)][i],
-  // unclaim: Active For of the task id; where it answers an assignment whose assignee is not the caller, Permitted of
-  // the caller on the scope `author` of the list (App check 53's reads, SKIP otherwise); Recall For Task of the task id
-  "unclaim": (c, i) => [[c.input["task id"]], [c.caller, `${c.input["list id"]}:author`], [c.input["task id"]], touch(c)][i],
+  // take (named claim until the task row): Assign of the task id, the caller as assignee (Bonds Key 19)
+  "take": (c, i) => [[c.input["task id"], c.caller], touch(c)][i],
+  // drop (named unclaim until the task row): Active For of the task id; where it answers an assignment whose assignee
+  // is not the caller, Permitted of the caller on the scope `author` of the list (App check 53's reads, SKIP
+  // otherwise); Recall For Task of the task id
+  "drop": (c, i) => [[c.input["task id"]], [c.caller, `${c.input["list id"]}:author`], [c.input["task id"]], touch(c)][i],
   // reassign: Permitted of the new assignee on the scope `member` of the list (App check 2's read); Active For of the
   // task id (App check 23's read); Reassign of the assignment it answers to the new assignee
   "reassign": (c, i) => [[c.input["new assignee"], `${c.input["list id"]}:member`], [c.input["task id"]],
@@ -247,11 +252,6 @@ const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
   "set due date": (c, i) => [[c.input["task id"], c.input["due day"]], touch(c)][i],
   // clear due date: Due Date's Clear of the task id; the list touch
   "clear due date": (c, i) => [[c.input["task id"]], touch(c)][i],
-  // mark important and unmark important: Favorite's Mark and Unmark, the caller as person reference and the task id as
-  // item reference (Bond instance 10: Task's key offer of task id serves Favorite's key need of item; Bonds Key 19: the
-  // person the heart is for is the caller); the list touch
-  "mark important": (c, i) => [[c.caller, c.input["task id"]], touch(c)][i],
-  "unmark important": (c, i) => [[c.caller, c.input["task id"]], touch(c)][i],
   // change password: Verify of the caller, `password` and the current password; Issue; Rotate of the credential id Verify
   // answers with the new password and Credential's no expiry as the expiry instant (Operation 86); (ending the caller's
   // sessions, AFTER); Verify of the caller, `password` and the new password; Issue, the caller's new session
@@ -290,9 +290,9 @@ const SKIP: Record<string, (c: Ctx, i: number) => boolean> = {
   "finish reset": (c, i) => (i === 4 ? activeOf(c.answers[3]).length === 0 : i === 5 ? activeOf(c.answers[3]).length > 0 : false),
   // sign in with a provider: Register on the found branch only where no credential of the provider's type is effective-active
   "sign in with a provider": (c, i) => i === 2 && activeOf(c.answers[1]).length > 0,
-  // unclaim: Permitted of the caller on the scope `author` only where Active For answers an assignment whose assignee
+  // drop: Permitted of the caller on the scope `author` only where Active For answers an assignment whose assignee
   // is not the caller (the row's `where it answers an assignment whose assignee is not the caller`)
-  "unclaim": (c, i) => i === 1 && !(c.answers[0]?.tag === "assignment" && c.answers[0].value.assigneeRef !== c.caller),
+  "drop": (c, i) => i === 1 && !(c.answers[0]?.tag === "assignment" && c.answers[0].value.assigneeRef !== c.caller),
 };
 // AI-built: what the host supplies at the seam for one call (Credential's derivation and check functions, host.ts).
 // Form that replaces it: the deployment's derivation registry read at the seam (App permission 14).
@@ -342,6 +342,11 @@ const BEFORE: Record<string, (c: Ctx, refuse: AppRefuse) => void> = {
   "finish reset": (c, refuse) => { if (tooShort(c.input["new password"])) refuse("passwordTooShort"); },
   // App answer 26: password-too-short ahead of every call the row names
   "change password": (c, refuse) => { if (tooShort(c.input["new password"])) refuse("passwordTooShort"); },
+  // App answer 9: a reaction name over Reaction's string cap is malformed (Term malformed input, an input over a cap),
+  // answered by Reaction's Operation 3, decided on the call's inputs alone
+  "set reaction": (c, refuse) => {
+    if ([...String(c.input["reaction name"])].length > ((ATOMS.Reaction.rt as any).stringCap ?? 1024)) refuse("invalidReactionName");
+  },
   // App answer 27: a move to the list the task is on answers invalid-request ahead of every call the row names
   "move to list": (c, refuse) => { if (c.input["new list id"] === c.input["list id"]) refuse("invalidRequest"); },
   // a provider the deployment declares (App permission 35): google or github; another answers invalid-request
@@ -386,9 +391,9 @@ const AFTER: Record<string, (c: Ctx, i: number, call: (a: string, x: string, arg
     if (i === 0 && c.answers[0] !== "permitted") refuse("denied");
     if (i === 1 && c.answers[1]?.tag !== "assignment") refuse("notKnown");
   },
-  // unclaim: App check 54, `denied` where another person's claim stands and Permitted of the caller on the scope
+  // drop: App check 54, `denied` where another person's claim stands and Permitted of the caller on the scope
   // `author` of the list does not answer permitted (App check 53 confirms the same)
-  "unclaim": async (c, i, _call, refuse) => {
+  "drop": async (c, i, _call, refuse) => {
     if (i === 1 && c.answers[1] !== undefined && c.answers[1] !== "permitted") refuse("denied");
   },
   // cancel invitation: App check 65, `not-known` where Invitation's Read of the invitation id answers no invitation
@@ -430,8 +435,8 @@ const ON_END: Record<string, (id: string, answer: any) => [string, string, unkno
                                ["list Ordering", "Remove Item Everywhere", [id]], ["Invitation", "Revoke List Invitations", [id]]],
   // Task's Delete List Tasks ends each task id it answers, the two-level case: task Ordering's Remove Item Everywhere
   // (Bond instance 5), Assignment's Recall For Task and Due Date's Clear (Bond instance 9; Due Date's need: `on end
-  // Clear`), the on end actions of the three of Task's offer's four needs that name one; Favorite's need names none, so
-  // a heart on a task taken out stays and no read answers it (the Bonds section's `Not ended by deleting a list`)
+  // Clear`), the on end actions of the three of Task's offer's four needs that name one; Reaction's need names none,
+  // so an emoji on a task taken out stays and no read answers it (the Bonds section's `Not ended by deleting a list`)
   "Task Delete List Tasks": (_id, ids) => (Array.isArray(ids) ? ids : []).flatMap((t: string) =>
     [["task Ordering", "Remove Item Everywhere", [t]], ["Assignment", "Recall For Task", [t]], ["Due Date", "Clear", [t]]] as [string, string, unknown[]][]),
   // Credential's Revoke ends a credential id (its offer: `ends Revoke`); Session's Revoke Sessions For Credential
@@ -460,9 +465,13 @@ const CUSTOM: Record<string, (call: AppCall, c: Ctx, read: ReturnType<typeof cal
   // Task Operation 90); task Ordering's Remove Item of the list id and the task id; task Ordering's Place Item of the new
   // list id and the task id, at the bottom (Ordering 2); Assignment's Active For of the task id and, where it answers an
   // assignment, Permissions' Permitted of its assignee on the scope `member` of the new list, and, where Permitted does
-  // not answer permitted, Assignment's Recall For Task of the task id (App check 42); the due day and the hearts stay
-  // with the task id; list Ordering's Place Item of the list id and of the new list id, the caller as the sequence key
-  // (App check 52); the action answers Task's Move's answer, ok (App answer 3).
+  // not answer permitted, Assignment's Recall For Task of the task id (App check 42); the due day and the emoji stay
+  // with the task id, but where Reaction's Count of the task id answers a tally, the task's reaction is found (Term
+  // task's reaction: Permissions' Read and Reaction's Look Up of each subject of a grant on the scope `member` of the
+  // list), then Permissions' Permitted of its setter on the scope `member` of the new list, and, where Permitted does
+  // not answer permitted, Reaction's Withdraw of the setter, the task id and the reaction name (App check 73); list
+  // Ordering's Place Item of the list id and of the new list id, the caller as the sequence key (App check 52); the
+  // action answers Task's Move's answer, ok (App answer 3).
   // Form that replaces it: the row's branch on a call's answer and a call made once for each of two inputs, read by
   // lower_app.py, with the resolver reading App check 27, 28 and 42 (it stops on each: "no input of List's Read List
   // reads it", "'call': no form for an action's rule with this verb and object yet").
@@ -476,9 +485,67 @@ const CUSTOM: Record<string, (call: AppCall, c: Ctx, read: ReturnType<typeof cal
     if (a?.tag === "assignment"
         && await r("Permissions", "Permitted", [a.value.assigneeRef, `${to}:member`]) !== "permitted")
       await runCall(call, "Assignment", "Recall For Task", [task]);                   // App check 42
+    const mine = await taskReaction(r, from, task);
+    if (mine && await r("Permissions", "Permitted", [mine.setter, `${to}:member`]) !== "permitted")
+      await runCall(call, "Reaction", "Withdraw", [mine.setter, task, mine.reactionName]);   // App check 73
     await runCall(call, "list Ordering", "Place Item", [ctx.caller, from]);
     await runCall(call, "list Ordering", "Place Item", [ctx.caller, to]);
     return moved;
+  },
+  // AI-built: set reaction's row (App check 1, then App check 67; App check 68, 69; App answer 3): Reaction's Count of
+  // the task id; where it answers a tally, the task's reaction and its setter (Term task's reaction), and, where the
+  // setter is not the caller, Permissions' Permitted of the caller on the scope `author` of the list; App check 68's
+  // `already-reacted` where Count answers a tally, the caller's own Look Up lacks the name the call carries and the
+  // caller is not the author; App check 69's Withdraw of another setter's emoji (the author's override); then
+  // Reaction's React, the caller as person reference, the task id as item reference and the name the call carries,
+  // its refusals passed through (invalid-reaction-name, Reaction Operation 4), under one-per-item withdrawing the
+  // caller's own earlier emoji (Reaction Operation 10); the list touch. Form that replaces it: the row's branch on a
+  // call's answer and a call made once for each grant, read by lower_app.py, with the resolver reading App check 67
+  // to 69 (it stops on each: "no form for an action's rule with this verb and object yet").
+  "set reaction": async (call, ctx, r, refuse) => {
+    const list = ctx.input["list id"], task = ctx.input["task id"], name = ctx.input["reaction name"];
+    const tally: any[] = await r("Reaction", "Count", [task]);
+    let author: boolean | undefined;
+    const isAuthor = async () => (author ??= await r("Permissions", "Permitted", [ctx.caller, `${list}:author`]) === "permitted");
+    const held = Array.isArray(tally) && tally.length > 0;
+    const theirs = held ? await taskReaction(r, list, task) : undefined;
+    if (held) {
+      const own: string[] = await r("Reaction", "Look Up", [ctx.caller, task]);
+      if (!(Array.isArray(own) && own.includes(name)) && !await isAuthor()) refuse("alreadyReacted");   // App check 68
+    }
+    if (theirs && theirs.setter !== ctx.caller)                                                       // App check 69
+      await runCall(call, "Reaction", "Withdraw", [theirs.setter, task, theirs.reactionName]);
+    // the task id as Reaction's item reference (Bond instance 10: Task's key offer of task id serves Reaction's key need
+    // of item; App check 1's read is its key check), the caller as its person reference (Bonds Key 19)
+    const answered = await runCall(call, "Reaction", "React", [ctx.caller, task, name]);
+    await runCall(call, "list Ordering", "Place Item", touch(ctx));
+    return answered;
+  },
+  // AI-built: clear reaction's row (App check 1, then App check 70; App check 71, 72; App answer 4): Reaction's Count
+  // of the task id; where it answers a tally, the task's reaction and its setter (Term task's reaction), and, where the
+  // setter is not the caller, Permissions' Permitted of the caller on the scope `author` of the list; App check 71's
+  // `denied` where another person set it and the caller is not the author; App check 72's Withdraw of the setter's
+  // emoji; where the task has none, no further Reaction call; the list touch. Form that replaces it: as set reaction's.
+  "clear reaction": async (call, ctx, r, refuse) => {
+    const list = ctx.input["list id"], task = ctx.input["task id"];
+    const tally: any[] = await r("Reaction", "Count", [task]);
+    const theirs = Array.isArray(tally) && tally.length > 0 ? await taskReaction(r, list, task) : undefined;
+    if (theirs && theirs.setter !== ctx.caller
+        && await r("Permissions", "Permitted", [ctx.caller, `${list}:author`]) !== "permitted") refuse("denied");   // App check 71
+    if (theirs) await runCall(call, "Reaction", "Withdraw", [theirs.setter, task, theirs.reactionName]);       // App check 72
+    await runCall(call, "list Ordering", "Place Item", touch(ctx));
+  },
+  // AI-built: set my place's row (App answer 4; App permission 60; Term caller's place): Calendar Time's Read of the
+  // caller as the place id; where it answers not-known, Calendar Time's Open of the time zone and the week start, the
+  // host supplying the caller as the new place's place id at the seam; where it answers the place, Calendar Time's
+  // Change of the caller, the time zone and the week start, which writes nothing where both are the place's own; each
+  // refusal of Open and Change passed through (unknown-time-zone, invalid-week-start). Form that replaces it: the row's
+  // branch on a call's answer, read by lower_app.py (the flow lowers the three calls with no branch).
+  "set my place": async (call, ctx, r) => {
+    const tz = ctx.input["time zone"], ws = ctx.input["week start"];
+    const got: any = await r("Calendar Time", "Read", [ctx.caller], { refusal: "answer" });
+    if (got?.refused) await callOf(call)("Calendar Time", "Open", [tz, ws], { seam: { allocatedPlaceId: ctx.caller } });
+    else await runCall(call, "Calendar Time", "Change", [ctx.caller, tz, ws]);
   },
   "delete account": async (call, ctx, read) => {
     const me = ctx.caller, r = callOf(call), why = "account deleted";
@@ -763,7 +830,7 @@ const BESIDE: Record<string, (c: ReturnType<typeof callOf>, ctx: Ctx) => Promise
 
 // AI-built: Term caller, for the render: the actor id Session's Validate answers for the session, or none, one read
 // through the runner that writes nothing. The render tells the reader among the persons on a list by it (the card's
-// circles stand for everyone on the list but the reader; Unclaim shows to the person on the task). Form that replaces
+// circles stand for everyone on the list but the reader; Drop shows to the person on the task, and a set emoji clears at its setter's tap). Form that replaces
 // it: a read of the page answering the caller.
 export async function callerOf(store: Store, deps: Deps, session: string | null): Promise<string | undefined> {
   if (!session) return undefined;
@@ -789,24 +856,57 @@ const CARRY: Record<string, (c: ReturnType<typeof callOf>, row: any, grants: () 
     // App check 26: where the completer is not blank, its shown name (a pending task's completer is blank)
     const completer = given(row.completedBy);
     if (completer !== undefined) row.completedByShownName = await shownName(c, completer, grants);
-    // App check 29 to 32, 49, 50: the due day Due Date's Read of the task id answers, or none; the caller's heart, the
-    // status Favorite's Look Up of the caller and the task id answers; and, for a pending task with a due day, the mark
-    // overdue or the mark due today, read from Calendar Time's Day of the app place and the due day (Term overdue, Term
-    // due today; a done task is never overdue)
+    // App check 29, 31, 32, 49, 50: the due day Due Date's Read of the task id answers, or none; and, for a pending task
+    // with a due day, the mark overdue or the mark due today, read from Calendar Time's Day of the caller's place and the
+    // due day (Term caller's place, Term overdue, Term due today; a done task is never overdue)
     Object.assign(row, await dueOf(c, ctx, row));
-    row.heart = await c("Favorite", "Look Up", [ctx.caller, row.taskId]);
+    // App check 30: the task's emoji, its reaction name and its setter's shown name, where it has one (Term task's
+    // reaction); the setter's actor id with them, as an assignment carries its assignee's, so the render tells the
+    // reader's own emoji (a tap of it clears it)
+    row.reaction = await reactionOf(c, ctx.input["list id"], row.taskId, grants);
   },
 };
 
+/** Term task's reaction: of a task of a list, where Reaction's Count of the task id answers a tally, the held reaction
+ *  on the task id whose person reference is the subject of a grant of Permissions' grant set, active or revoked, on the
+ *  scope `member` of the list, found by Reaction's Look Up of each such subject and the task id: its reaction name and
+ *  that subject, its setter; none where Count answers an empty list or no subject holds one. */
+async function taskReaction(c: ReturnType<typeof callOf>, listId: string, taskId: string, grants?: () => Promise<any[]>):
+    Promise<{ reactionName: string; setter: string } | undefined> {
+  const tally: any[] = await c("Reaction", "Count", [taskId]);
+  if (!Array.isArray(tally) || tally.length === 0) return undefined;
+  const all: any[] = grants ? await grants() : await c("Permissions", "Read", []);
+  const subjects = [...new Set(all.filter((g) => g.actionScope === `${listId}:member`).map((g) => String(g.subjectRef)))];
+  for (const who of subjects) {
+    const names: string[] = await c("Reaction", "Look Up", [who, taskId]);
+    if (Array.isArray(names) && names.length > 0) return { reactionName: names[0], setter: who };
+  }
+  return undefined;
+}
+/** What read list and read today carry of a task's emoji (App check 30, 36): its reaction name, its setter and the
+ *  setter's shown name, a person no longer on the list included (`a former member` once their profile is gone); null
+ *  where the task has none. */
+async function reactionOf(c: ReturnType<typeof callOf>, listId: string, taskId: string, grants: () => Promise<any[]>) {
+  const mine = await taskReaction(c, listId, taskId, grants);
+  return mine ? { ...mine, setterShownName: await shownName(c, mine.setter, grants) } : null;
+}
+/** Term caller's place: the place Calendar Time's Read answers for the caller's actor id as its place id, or, where it
+ *  answers not-known, the app place; read once a call. */
+async function placeOf(c: ReturnType<typeof callOf>, ctx: Ctx & { place?: string }): Promise<string> {
+  if (ctx.place) return ctx.place;
+  const own: any = await c("Calendar Time", "Read", [ctx.caller], { refusal: "answer" });
+  return (ctx.place = own?.refused ? declarations.appPlace.placeId : ctx.caller);
+}
+
 /** A task's due day, and where it is pending, the marks overdue and due today (Term due day span, Term overdue, Term
- *  due today): Due Date's Read of the task id, then Calendar Time's Day of the app place's place id and the due day;
- *  now against the day span's day start and day end (Term now: no clock allowance spent). */
+ *  due today): Due Date's Read of the task id, then Calendar Time's Day of the caller's place's place id (Term caller's
+ *  place) and the due day; now against the day span's day start and day end (Term now: no clock allowance spent). */
 async function dueOf(c: ReturnType<typeof callOf>, ctx: Ctx, task: any): Promise<{ dueDay: string | null; overdue?: boolean; dueToday?: boolean }> {
   const due: any = await c("Due Date", "Read", [task.taskId]);
   if (due?.tag !== "found") return { dueDay: null };
   const out: any = { dueDay: due.value.dueDay };
   if (task.state?.tag !== "pending") return out;
-  const span: any = await c("Calendar Time", "Day", [declarations.appPlace.placeId, due.value.dueDay]);
+  const span: any = await c("Calendar Time", "Day", [await placeOf(c, ctx), due.value.dueDay]);
   const now = rt.instantKey(ctx.now);
   out.overdue = !(now < rt.instantKey(span.dayEnd));
   out.dueToday = !(now < rt.instantKey(span.dayStart)) && now < rt.instantKey(span.dayEnd);
@@ -836,12 +936,14 @@ async function callersLists(c: ReturnType<typeof callOf>, ctx: Ctx): Promise<{ l
 // stops the same way, and reads App check 41's carry alone). Form that replaces it: a join's lowering over a read of
 // several lists, an order of two keys and a mark under a Term's condition.
 const READS: Record<string, (c: ReturnType<typeof callOf>, ctx: Ctx) => Promise<unknown>> = {
-  // read today: every pending task due by today (Term due by today: overdue or due today in the app place) that Task's
-  // Read of one of the caller's lists with a window of one week answers, and no other; each with its list id and its
-  // list's name, its due day, the caller's heart and, for an overdue task, the mark overdue; the earliest due day
-  // first, then by task id ascending (App check 33 to 37, 51)
+  // read today: every pending task due by today (Term due by today: overdue or due today in the caller's place) that
+  // Task's Read of one of the caller's lists with a window of one week answers, and no other; each with its list id and
+  // its list's name, its due day, its emoji's reaction name and its setter's shown name where it has one, and, for an
+  // overdue task, the mark overdue; the earliest due day first, then by task id ascending (App check 33 to 37, 51)
   "read today": async (c, ctx) => {
     const out: any[] = [];
+    let grantSet: any[] | undefined;
+    const grants = async () => (grantSet ??= await c("Permissions", "Read", []));
     for (const l of await callersLists(c, ctx)) {
       const tasks: any[] = await c("Task", "Read", [l.listId, ONE_WEEK]);
       for (const t of Array.isArray(tasks) ? tasks : []) {
@@ -849,7 +951,7 @@ const READS: Record<string, (c: ReturnType<typeof callOf>, ctx: Ctx) => Promise<
         const d = await dueOf(c, ctx, t);
         if (d.dueDay === null || !(d.overdue || d.dueToday)) continue;
         out.push({ ...t, listId: l.listId, listName: l.name, dueDay: d.dueDay, overdue: !!d.overdue,
-                   heart: await c("Favorite", "Look Up", [ctx.caller, t.taskId]) });
+                   reaction: await reactionOf(c, l.listId, t.taskId, grants) });
       }
     }
     return out.sort((x, y) => (x.dueDay < y.dueDay ? -1 : x.dueDay > y.dueDay ? 1 : x.taskId < y.taskId ? -1 : x.taskId > y.taskId ? 1 : 0));
@@ -881,6 +983,10 @@ const GATES: Record<string, { on: string; standing: string }[]> = {
  *  string answers invalid-request, as before. */
 const MALFORMED_AS: Record<string, Record<string, string>> = {
   "set due date": { "due day": "invalidDate" },
+  // Reaction's Operation 25 (a reaction name that is no string) and Calendar Time's Operation 1 and 2, decided on the
+  // call's inputs alone (App answer 9)
+  "set reaction": { "reaction name": "invalidReactionName" },
+  "set my place": { "time zone": "unknownTimeZone", "week start": "invalidWeekStart" },
 };
 
 /** The deployment opens the app place before the app's first action (App permission 38, 39): Calendar Time's Read of
