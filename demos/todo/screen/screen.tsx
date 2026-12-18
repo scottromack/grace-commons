@@ -60,8 +60,9 @@ const ui = {
   cardTitle: "leading-none font-semibold",
   cardDescription: "text-muted-foreground text-base",
   cardContent: "px-6",
-  // a menu's panel (DropdownMenu's look), the browser's own popover, placed under its button by the page script
-  menu: "fixed inset-auto m-0 min-w-48 gap-1 rounded-md border bg-card p-1 text-card-foreground shadow-md [&:popover-open]:grid",
+  // a menu's panel (DropdownMenu's look), the browser's own popover, placed under its button by the browser (`pop`,
+  // screen.css: CSS anchor positioning)
+  menu: "pop min-w-48 gap-1 rounded-md border bg-card p-1 text-card-foreground shadow-md [&:popover-open]:grid",
   menuItem: "flex h-10 w-full items-center rounded-sm px-4 text-base outline-none hover:bg-accent focus-visible:bg-accent cursor-pointer text-left",
   // the X where the device hovers: shown while its row is hovered or holds focus (Tailwind's group-hover is itself
   // under @media (hover: hover)); always shown where the device does not hover
@@ -542,24 +543,24 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
       </details>
       {!own && !circles.length ? "" : (
         <div why="the circles, the list's menu and Sharing's popover sit over the summary's row, outside the summary and outside the details, so a tap on them never opens or closes the list and Sharing opens on a closed list too"
-             data-top="" class="absolute right-2 top-2 flex items-center gap-1">
+             data-top="" class="absolute right-2 top-2 flex items-center gap-1 [anchor-scope:--people,--menu]">
           {circles.length ? (
             <button type="button" id={`people-${l.listId}`} popovertarget={`sharing-${l.listId}`}
                aria-label={`Sharing: ${circles.map((x) => x.words).join(", ")}`}
-               class="flex h-10 cursor-pointer items-center gap-0.5 rounded-full px-1 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 touch-manipulation">
+               class="flex h-10 cursor-pointer items-center gap-0.5 rounded-full px-1 [anchor-name:--people] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 touch-manipulation">
               {shownCircles.map((x) => <Circle letter={x.letter} colour={x.colour} dashed={x.dashed} />)}
               {rest ? <span class="pl-1 text-xs font-medium text-muted-foreground tabular-nums" aria-hidden="true">+{rest}</span> : ""}
             </button>
           ) : offer ? (
             <button type="button" id={`people-${l.listId}`} popovertarget={`sharing-${l.listId}`}
-               class={`${ui.button} ${ui.ghost} text-muted-foreground`}>{Icon.userRoundPlus()} Share</button>
+               class={`${ui.button} ${ui.ghost} text-muted-foreground [anchor-name:--people]`}>{Icon.userRoundPlus()} Share</button>
           ) : ""}
           <Sharing l={l} others={others} pending={pending} own={own} show={show} open={sharing && !inert} />
           {own ? (
             <>
-              <button id={`menu-button-${l.listId}`} popovertarget={`menu-${l.listId}`} class={`${ui.button} ${ui.ghostIcon}`}
+              <button id={`menu-button-${l.listId}`} popovertarget={`menu-${l.listId}`} class={`${ui.button} ${ui.ghostIcon} [anchor-name:--menu]`}
                       aria-label={`List actions: ${l.name}`}>{Icon.dots()}</button>
-              <menu id={`menu-${l.listId}`} popover="auto" class={ui.menu}>
+              <menu id={`menu-${l.listId}`} popover="auto" class={`${ui.menu} [position-anchor:--menu]`}>
                 <li><button type="button" id={`sharing-${l.listId}-go`} class={ui.menuItem} popovertarget={`sharing-${l.listId}`}>Sharing</button></li>
                 <li><a id={`delete-${l.listId}`} class={`${ui.menuItem} text-destructive`} href={`/lists?confirm=${l.listId}`}
                        fx-action={`/lists/piece?confirm=${l.listId}`} fx-method="get" fx-target="#lists" fx-swap="morph">Delete</a></li>
@@ -587,7 +588,7 @@ function Sharing({ l, others, pending, own, show, open }: { l: ListMeta; others:
   const bad = show.on === l.listId && show.said === "invalidEmail";
   return (
     <section id={`sharing-${l.listId}`} popover="auto" aria-label="Sharing" data-sharing="" data-show={open ? "" : undefined}
-             class="fixed inset-auto m-0 w-96 max-w-[calc(100vw-1rem)] gap-4 rounded-md border bg-card p-4 text-card-foreground shadow-md outline-none [&:popover-open]:grid">
+             class="pop w-96 max-w-[calc(100vw-1rem)] gap-4 rounded-md border bg-card p-4 text-card-foreground shadow-md outline-none [position-anchor:--people] [&:popover-open]:grid">
       <h3 class="text-base font-semibold">Sharing</h3>
       {others.length || pending.length ? (
         <ul class="grid gap-2">
@@ -769,14 +770,14 @@ function DateCell({ t, listId, own }: { t: any; listId: string; own: boolean }) 
   if (!(own && !done)) return t.dueDay ? <span id={`date-${t.taskId}`} class={`inline-flex shrink-0 items-center gap-1 text-base ${red}`}>{day}</span> : <></>;
   const card = `#list-${listId}`;
   return (
-    <form id={`date-form-${t.taskId}`} method="post" action={`/tasks/${t.taskId}/due?list=${listId}`} class="shrink-0"
+    <form id={`date-form-${t.taskId}`} method="post" action={`/tasks/${t.taskId}/due?list=${listId}`} class="shrink-0 [anchor-scope:--date]"
           fx-action={`/tasks/${t.taskId}/due?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
       <button type="button" id={`date-${t.taskId}`} popovertarget={`date-pop-${t.taskId}`}
               aria-label={`Due date: ${t.dueDay ? t.dueDay : "none"}. Change it`}
-              class={`-mx-3 inline-flex h-10 cursor-pointer items-center gap-1 rounded-md px-3 text-base outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 touch-manipulation ${red}`}>
+              class={`-mx-3 inline-flex h-10 [anchor-name:--date] cursor-pointer items-center gap-1 rounded-md px-3 text-base outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 touch-manipulation ${red}`}>
         {t.dueDay ? day : "Due?"}</button>
       <div id={`date-pop-${t.taskId}`} popover="auto" data-date-picker={t.dueDay ?? ""} aria-label="Pick a due date"
-           class="fixed inset-auto m-0 max-h-[calc(100dvh-1rem)] w-74 gap-1 rounded-md border bg-card p-2 text-card-foreground shadow-md [&:popover-open]:grid">
+           class="pop w-74 gap-1 rounded-md border bg-card p-2 text-card-foreground shadow-md [position-anchor:--date] [&:popover-open]:grid">
         <div why="the shortcuts and the month calendar, which the page script draws in the reader's own day" data-date-body="" class="grid gap-1" />
         {t.dueDay ? (
           <button type="button" id={`date-clear-${t.taskId}`} class={`${ui.button} ${ui.ghost} justify-start`}
@@ -807,7 +808,7 @@ function Emoji({ t, listId, own, reader }: { t: any; listId: string; own: boolea
   const six = (clear: boolean) => (
     <form id={pop} popover="auto" method="post" action={`/tasks/${t.taskId}/react?list=${listId}`} aria-label="Pick an emoji"
           fx-action={`/tasks/${t.taskId}/react?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph"
-          class="fixed inset-auto m-0 gap-0.5 rounded-md border bg-card p-1 text-card-foreground shadow-md [&:popover-open]:flex">
+          class="pop gap-0.5 rounded-md border bg-card p-1 text-card-foreground shadow-md [position-anchor:--emoji] [&:popover-open]:flex">
       {EMOJI.map(([name, glyph]) => (
         <button id={`emoji-${name}-${t.taskId}`} name="reaction name" value={name} aria-label={name}
                 class={`${ui.button} size-10 text-lg hover:bg-accent ${r?.reactionName === name ? "bg-accent" : ""}`}>{glyph}</button>
@@ -817,10 +818,12 @@ function Emoji({ t, listId, own, reader }: { t: any; listId: string; own: boolea
     </form>
   );
   const slot = "flex w-11 shrink-0 justify-center";
+  // the six's anchor, its button, held to its own row (anchor-scope; the design round's pass 3)
+  const scope = "[anchor-scope:--emoji]";
   if (!r) return (
-    <span class={slot}>
+    <span class={`${slot} ${scope}`}>
       <button id={`emoji-${t.taskId}`} popovertarget={pop} aria-label={`Set an emoji: ${t.description}`}
-              class={`${ui.button} ${ui.ghostIcon} text-lg text-muted-foreground ${ui.hoverShown}`}>☺</button>
+              class={`${ui.button} ${ui.ghostIcon} text-lg text-muted-foreground ${ui.hoverShown} [anchor-name:--emoji]`}>☺</button>
       {six(false)}
     </span>
   );
@@ -838,9 +841,9 @@ function Emoji({ t, listId, own, reader }: { t: any; listId: string; own: boolea
     </form>
   );
   if (own) return (
-    <span class={tipSlot}>
+    <span class={`${tipSlot} ${scope}`}>
       <button id={`emoji-${t.taskId}`} popovertarget={pop} aria-label={`${r.reactionName}, ${words}. Change it`}
-              class={`${ui.button} ${ui.ghostIcon} text-lg`}>{glyph}</button>
+              class={`${ui.button} ${ui.ghostIcon} text-lg [anchor-name:--emoji]`}>{glyph}</button>
       {tip}
       {six(true)}
     </span>
@@ -937,8 +940,8 @@ function DeleteConfirm({ message }: { message?: string }) {
 
 const YouMenu = ({ email }: { email?: string }) => (
   <>
-    <button id="you-button" popovertarget="you" class={`${ui.button} ${ui.ghost}`} aria-label="You">you {Icon.down()}</button>
-    <menu id="you" popover="auto" class={`${ui.menu} w-max`}>
+    <button id="you-button" popovertarget="you" class={`${ui.button} ${ui.ghost} [anchor-name:--you]`} aria-label="You">you {Icon.down()}</button>
+    <menu id="you" popover="auto" class={`${ui.menu} w-max [position-anchor:--you]`}>
       {email ? <li id="you-email" class="mb-0.5 max-w-64 truncate border-b px-4 pt-2 pb-2 text-base text-muted-foreground" title={email}>{email}</li> : ""}
       <li><a id="you-account" class={ui.menuItem} href="/account">Your account</a></li>
       <li><form method="post" action="/signout"><button id="you-signout" class={ui.menuItem}>Sign out</button></form></li>

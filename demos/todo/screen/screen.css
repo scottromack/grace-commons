@@ -87,3 +87,25 @@
 @media (hover: hover) {
   [data-list]:has(> [data-top]:hover) > details > summary { @apply bg-muted/30; }
 }
+/* the popovers (the date picker, the emoji, Sharing, a list's ⋯, the you menu), the browser's own `popover`, placed by
+   the browser and by no script (the design round's pass 3; Scott, 2026-12-18 9:32 AM Central: the popover's lift is
+   built into shadcn): CSS anchor positioning, the native form of Base UI's collision-aware positioning (Floating UI's
+   flip, shift and size). Each button names its anchor (`anchor-name`, scoped to its row or its card's top row by
+   `anchor-scope`) and its popover takes it (`position-anchor`). It stands under its button, 4px below, its right edge
+   on the button's; the browser takes the first of these that fits the window whole: its left edge on the button's
+   (flip-inline); under the button, centred on it and kept 8px inside the window's sides (`--pop-wide`, the shift);
+   above the button (flip-block), with its right or its left edge on the button's; and, where the window has room
+   neither below nor above, its foot 8px above the window's, centred on the button and kept 8px inside the window
+   (`--pop-foot`). It is never taller than the window less 1rem, its own overflow scrolling (the size). The places are
+   insets on anchor(), not position-area: Chrome judges a position-area's fit against the page's scrolled length, not
+   the window, and tries at most five fallbacks. A browser without anchor positioning opens each one in the middle of
+   the window, whole (the popover's own place). */
+@layer components {
+  .pop { position: fixed; inset: anchor(bottom) anchor(right) auto auto; margin: 4px 0 0; max-height: calc(100dvh - 1rem);
+         position-try-fallbacks: flip-inline, --pop-wide, flip-block, flip-block flip-inline, --pop-foot; }
+}
+@position-try --pop-wide { inset: anchor(bottom) 8px auto 8px; margin: 4px 0 0; justify-self: anchor-center; }
+@position-try --pop-foot { inset: 8px; margin: 0; align-self: end; justify-self: anchor-center; }
+@supports not (anchor-name: --a) {
+  .pop { inset: 0; margin: auto; }
+}

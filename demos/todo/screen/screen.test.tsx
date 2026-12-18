@@ -1031,3 +1031,31 @@ test("the task row comp, rule 23j: Your account wears the lists page's top menu 
   // the sign-in pages keep their own card, no top menu
   assert.doesNotMatch(await text(req(a, "/signin")), /id="top"/);
 });
+
+// ---- the design round's pass 3 (unit `app: Shared Todo's screen, design round pass 3`; Scott, 2026-12-18 9:32 AM
+// Central: the popover's lift is built into shadcn, so no hand-rolled placing): look only.
+test("pass 3: every popover is placed by the browser (CSS anchor positioning): each takes its button's anchor, and the page script places none", async () => {
+  const a = await fresh(); const ana = await person(a);
+  const L = await withLists(a, ana, [["Groceries", ["Milk"]], ["Work", []]]); const id = L.Groceries.id; const milk = L.Groceries.tasks[0];
+  const page = await text(req(a, "/lists", { session: ana }));
+  // each popover: the `pop` class (screen.css) and the anchor its button names, in the scope that holds both
+  const pops = [...page.matchAll(/<(\w+) id="([^"]*)" popover="auto"[^>]*class="([^"]*)"/g)].map((m) => [m[2], m[3]]);
+  assert.deepEqual(pops.map(([p]) => p).sort(), [`date-pop-${milk}`, `emoji-pop-${milk}`, `menu-${id}`, `menu-${L.Work.id}`, `sharing-${id}`, `sharing-${L.Work.id}`, "you"].sort());
+  for (const [p, cls] of pops) {
+    assert.match(cls, /(^| )pop( |$)/, `${p}: placed by screen.css's pop`);
+    assert.doesNotMatch(cls, /\bfixed\b|inset-auto|\bm-0\b/, `${p}: no placing of its own`);
+    const name = /\[position-anchor:(--[a-z]+)\]/.exec(cls)?.[1];
+    assert.ok(name, `${p}: takes an anchor`);
+    // its button (the circles or Share for Sharing, not ⋯'s Sharing) names that anchor
+    const button = new RegExp(`<button[^>]*popovertarget="${p}"[^>]*>`).exec(page)![0];
+    assert.match(button, new RegExp(`\\[anchor-name:${name}\\]`), `${p}: its button names ${name}`);
+  }
+  assert.match(page, new RegExp(`<form id="date-form-${milk}"[^>]*class="[^"]*\\[anchor-scope:--date\\]`));
+  assert.match(page, /data-top="" class="[^"]*\[anchor-scope:--people,--menu\]/);
+  // the page script places nothing: no top, right or measured box
+  const guard = readFileSync(new URL("./guard.js", import.meta.url), "utf8");
+  assert.doesNotMatch(guard, /style\.(top|right|left|bottom)|getBoundingClientRect|innerHeight|clientWidth/);
+  const css = readFileSync(new URL("./screen.css", import.meta.url), "utf8");
+  assert.match(css, /position-try-fallbacks: flip-inline, --pop-wide, flip-block, flip-block flip-inline, --pop-foot;/);
+  assert.match(css, /@supports not \(anchor-name: --a\) \{\s*\.pop \{ inset: 0; margin: auto; \}/);
+});

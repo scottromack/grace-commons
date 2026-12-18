@@ -12,7 +12,8 @@
 // the you menu shows your email; (n) a menu (a list's ⋯, the you menu) closes on a tap outside it and on Escape, focus
 // back on its button (Contact Layer Operation 98 to 100); (w) the second pass at 1280 px; (x) the third pass, Sharing a
 // popover and rule 23's look; (z) the design round's pass 2: the confirms modal, Esc their Cancel; the due day's solid
-// fill and today's tint; the date picker within a short window. With SCREEN_SHOTS naming a folder, states are pictured in
+// fill and today's tint; the date picker within a short window; (aa) the design round's pass 3: every popover placed by
+// the browser (CSS anchor positioning), on screen from a row at the window's top or foot. With SCREEN_SHOTS naming a folder, states are pictured in
 // dark mode (Scott, 2026-12-04 1:50 PM Central: "darkmode SS only please").
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -863,5 +864,47 @@ test("(z) pass 2: the confirms are modal, Esc their Cancel and focus kept in the
     await b.eval(`document.getElementById('date-clear-${t.milk}').scrollIntoView({ block: 'nearest' })`);
     const c = await b.eval<number[]>(`(() => { const r = document.getElementById('date-clear-${t.milk}').getBoundingClientRect(); return [r.top, r.bottom]; })()`);
     assert.ok(c[0] >= 0 && c[1] <= 667, `No date within reach: ${c}`);
+  } finally { await b.size(); await srv.close(); }
+});
+
+// ---- the design round's pass 3 (unit `app: Shared Todo's screen, design round pass 3`; Scott, 2026-12-18 9:32 AM
+// Central: the popover's lift is built into shadcn, no hand-rolled placing): look only.
+test("(aa) pass 3: every popover placed by the browser (CSS anchor positioning), whole on screen from a row at the window's top or foot, at 1280x800 and 390x667", { skip }, async () => {
+  const { L, W, t, srv, session, store } = await page();
+  await act(store, deps(), "set due date", session, { "list id": L, "task id": t.milk, "due day": await today() });
+  const box = (id: string) => b.eval<number[]>(`(() => { const r = document.getElementById('${id}').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); })()`);
+  const open = (id: string) => `document.getElementById('${id}').matches(':popover-open')`;
+  try {
+    for (const [w, h] of [[1280, 800], [390, 667]]) {
+      await b.size(w, h);
+      await b.go(`${srv.url}/lists`); await placed();
+      for (const [button, pop] of [[`date-${t.milk}`, `date-pop-${t.milk}`], [`date-${t.coffee}`, `date-pop-${t.coffee}`],
+        [`emoji-${t.coffee}`, `emoji-pop-${t.coffee}`], [`people-${L}`, `sharing-${L}`], [`menu-button-${W}`, `menu-${W}`], ["you-button", "you"]]) {
+        for (const block of ["start", "end"]) {
+          await b.eval(`document.getElementById('${button}').scrollIntoView({ block: '${block}' })`);
+          await b.eval(`document.getElementById('${button}').click()`);
+          await b.until(open(pop));
+          await settled();
+          const [bl, bt, br, bb] = await box(button), [pl, pt, pr, pb] = await box(pop);
+          assert.ok(pl >= 0 && pt >= 0 && pr <= w && pb <= h, `${pop} at ${w}x${h}, its button at the window's ${block}: whole on screen (${[pl, pt, pr, pb]})`);
+          // no script placed it: no inline top or right
+          assert.equal(await b.eval(`document.getElementById('${pop}').getAttribute('style')`), null, `${pop}: no style of the script's`);
+          // where it fits under its button, it stands there, 4px below, an edge on one of its button's or 8px off the window's
+          if (pb - pt + bb + 4 <= h && pt > bt) assert.ok(pt === bb + 4 && (pr === br || pl === bl || pl === 8 || pr === w - 8 || Math.abs((pl + pr) - (bl + br)) <= 1), `${pop} under its button: ${[pl, pt, pr, pb]} ${[bl, bt, br, bb]}`);
+          await b.key("Escape");
+          await b.until(`!(${open(pop)})`);
+        }
+      }
+      // the 390x667 picker from the lowest row: No date within reach (pass 2's (z), now by the browser's placing)
+      if (w === 390) {
+        await b.eval(`document.getElementById('date-${t.milk}').scrollIntoView({ block: 'end' })`);
+        await b.eval(`document.getElementById('date-${t.milk}').click()`);
+        await b.until(open(`date-pop-${t.milk}`));
+        await b.eval(`document.getElementById('date-clear-${t.milk}').scrollIntoView({ block: 'nearest' })`);
+        const c = await box(`date-clear-${t.milk}`);
+        assert.ok(c[1] >= 0 && c[3] <= 667, `No date within reach: ${c}`);
+        await b.key("Escape");
+      }
+    }
   } finally { await b.size(); await srv.close(); }
 });
