@@ -203,7 +203,7 @@
   // the shortcuts: a ghost button, the picks' 40px with 16px words (council assets/design/component-picks.md), the focus
   // ring 3:1 (the design round's pass 4)
   const RING = "focus-visible:ring-[3px] focus-visible:ring-muted-foreground dark:focus-visible:ring-ring outline-none";
-  const PICK = `inline-flex h-10 w-full items-center rounded-md px-4 text-left text-base hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 cursor-pointer touch-manipulation ${RING}`;
+  const PICK = `inline-flex w-full items-center rounded-md px-4 py-2 text-left text-base hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 cursor-pointer touch-manipulation ${RING}`;
   // the month, shadcn/ui's Calendar as Vega ships it (the design round's pass 4, global rule 20a): its cell 2rem
   // (--cell-size), its radius the theme's md; a day a ghost button, 14px, today on the muted fill, the picked day the
   // solid primary, the days of the months either side shown in the muted foreground (showOutsideDays); the weekdays

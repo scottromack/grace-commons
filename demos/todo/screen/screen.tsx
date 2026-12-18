@@ -35,13 +35,13 @@ export const COOKIE = "todo_session";
 // an invitation's Cancel) is the soft secondary; outline only where a secondary sits beside a primary.
 const ui = {
   button: "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-base font-medium transition-all disabled:pointer-events-none disabled:opacity-50 outline-none focus-visible:border-ring focus-visible:ring-muted-foreground dark:focus-visible:ring-ring focus-visible:ring-[3px] touch-manipulation cursor-pointer",
-  primary: "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 h-10 px-4 py-2",
+  primary: "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 px-4 py-2",
   // shadcn/ui's own dark fill for a solid destructive, so its white words keep 4.5:1 on dark (design round pass 2)
-  destructive: "bg-destructive text-white shadow-xs hover:bg-destructive/90 dark:bg-destructive/60 h-10 px-4 py-2",
+  destructive: "bg-destructive text-white shadow-xs hover:bg-destructive/90 dark:bg-destructive/60 px-4 py-2",
   // the soft background (the picks' Option A), shadcn/ui's secondary variant
-  secondary: "bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80 h-10 px-4 py-2",
-  outline: "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 h-10 px-4 py-2",
-  ghost: "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 h-10 px-4",
+  secondary: "bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80 px-4 py-2",
+  outline: "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 px-4 py-2",
+  ghost: "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 px-4 py-2",
   ghostIcon: "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 size-10",
   // the X keeps the page's touch target of 44 by 44 (screen.sdd), past the picks' 40px square: the page wins
   ghostTarget: "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 size-11",
@@ -50,7 +50,7 @@ const ui = {
   // (group-), and data-state sits on the box as Radix puts it on the Indicator.
   checkTarget: "group inline-flex size-11 shrink-0 items-center justify-center rounded-md outline-none touch-manipulation disabled:cursor-not-allowed cursor-pointer",
   checkbox: "border-muted-foreground dark:border-ring dark:bg-input/30 data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground dark:data-[state=checked]:bg-primary data-[state=checked]:border-primary group-focus-visible:border-ring group-focus-visible:ring-muted-foreground dark:group-focus-visible:ring-ring group-focus-visible:ring-[3px] flex items-center justify-center size-4 shrink-0 rounded-[4px] border shadow-xs transition-shadow group-disabled:opacity-50",
-  input: "placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground dark:bg-input/30 border-input h-10 w-full min-w-0 rounded-md border bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 focus-visible:border-ring focus-visible:ring-muted-foreground dark:focus-visible:ring-ring focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive aria-invalid:rounded-b-none touch-manipulation",
+  input: "placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground dark:bg-input/30 border-input w-full min-w-0 rounded-md border bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 focus-visible:border-ring focus-visible:ring-muted-foreground dark:focus-visible:ring-ring focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive aria-invalid:rounded-b-none touch-manipulation",
   // a field's refusal (the picks' error validation, "inline connected to input"): a tinted bar joined to the bottom
   // of its field, its words lined up with the field's own (global rule 11; the comp's rule 21)
   errorBar: "rounded-b-md border border-t-0 border-destructive bg-destructive/10 px-3 py-2 text-base text-destructive",
@@ -69,7 +69,7 @@ const ui = {
   // screen.css: CSS anchor positioning)
   // (Vega's DropdownMenuContent: the popover's surface and a ring, rounded-md, p-1, shadow-md; the design round's pass 4)
   menu: "pop min-w-48 gap-1 rounded-md bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10 [&:popover-open]:grid",
-  menuItem: "flex h-10 w-full items-center rounded-sm px-4 text-base outline-none hover:bg-accent focus-visible:bg-accent cursor-pointer text-left",
+  menuItem: "flex w-full items-center rounded-sm px-4 py-2 text-base outline-none hover:bg-accent focus-visible:bg-accent cursor-pointer text-left",
   // the X where the device hovers: shown while its row is hovered or holds focus (Tailwind's group-hover is itself
   // under @media (hover: hover)); always shown where the device does not hover
   hoverShown: "[@media(hover:hover)]:opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100",
@@ -236,7 +236,7 @@ function PasswordField({ id, name, autocomplete, autofocus, label = "Password", 
         <input id={id} name={name} type="password" class={`${ui.input} pr-11`} autocomplete={autocomplete} autofocus={autofocus} value=""
                aria-invalid={message ? "true" : undefined} aria-describedby={message ? `${id}-said` : undefined} />
         <button type="button" id={`${id}-eye`} data-eye={id} aria-pressed="false" aria-label="Show password"
-                class={`${ui.button} ${ui.ghost} absolute inset-y-0 right-0 h-10 px-3 text-muted-foreground`}>{Icon.eye()}</button>
+                class={`${ui.button} ${ui.ghost} absolute inset-y-0 right-0 px-3 text-muted-foreground`}>{Icon.eye()}</button>
       </span>
       {message ? <span id={`${id}-said`} role="status" class={`-mt-2 ${ui.errorBar}`}>{message}</span> : ""}
     </p>
@@ -551,7 +551,7 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
              data-top="" class="absolute right-2 top-2 flex items-center gap-1 [anchor-scope:--people,--menu]">
           {circles.length ? (
             <button type="button" id={`people-${l.listId}`} popovertarget={`sharing-${l.listId}`}
-               class="flex h-10 cursor-pointer items-center gap-0.5 rounded-full px-1 [anchor-name:--people] outline-none focus-visible:ring-[3px] focus-visible:ring-muted-foreground dark:focus-visible:ring-ring touch-manipulation">
+               class="flex cursor-pointer items-center gap-0.5 rounded-full px-1 py-1.5 [anchor-name:--people] outline-none focus-visible:ring-[3px] focus-visible:ring-muted-foreground dark:focus-visible:ring-ring touch-manipulation">
               {shownCircles.map((x) => <Who letter={x.letter} colour={x.colour} dashed={x.dashed} words={x.words} />)}
               {rest ? <span class="pl-1 text-xs font-medium text-muted-foreground tabular-nums">+{rest}</span> : ""}
             </button>
@@ -780,7 +780,7 @@ function DateCell({ t, listId, own }: { t: any; listId: string; own: boolean }) 
     <form id={`date-form-${t.taskId}`} method="post" action={`/tasks/${t.taskId}/due?list=${listId}`} class="shrink-0 [anchor-scope:--date]"
           fx-action={`/tasks/${t.taskId}/due?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
       <button type="button" id={`date-${t.taskId}`} popovertarget={`date-pop-${t.taskId}`}
-              class={`-mx-3 inline-flex h-10 [anchor-name:--date] cursor-pointer items-center gap-1 rounded-md px-3 text-base outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-muted-foreground dark:focus-visible:ring-ring touch-manipulation ${red}`}>
+              class={`-mx-3 inline-flex [anchor-name:--date] cursor-pointer items-center gap-1 rounded-md px-3 py-2 text-base outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-muted-foreground dark:focus-visible:ring-ring touch-manipulation ${red}`}>
         {t.dueDay ? day : "Due?"}</button>
       <div id={`date-pop-${t.taskId}`} popover="auto" data-date-picker={t.dueDay ?? ""} aria-label="Pick a due date"
            class={`${ui.popover} pop-start w-auto flex-col gap-1 p-3 [position-anchor:--date] [&:popover-open]:flex`}>
