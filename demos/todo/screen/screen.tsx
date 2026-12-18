@@ -206,16 +206,13 @@ function AuthPage({ title, children }: { title: string; children: Child }) {
 }
 
 /** One centred card, the kit's auth form 2: a title, one line under it, the fields, the button; every heading and line
- *  of text left-aligned in it (Scott, 2026-12-04 3:24 PM Central). On a signed-out page its title is the page's h1; on
- *  Your account, a section of a page whose h1 is the page's own, an h2 at 18px, no larger than the page's title (the
- *  design round's pass 2; R7, R12, R21). */
-function AuthCard({ id, title, line, children, below, section }: { id: string; title: string; line: string; children: Child; below?: Child; section?: boolean }) {
+ *  of text left-aligned in it (Scott, 2026-12-04 3:24 PM Central). Its title is the page's h1; Your account draws
+ *  Section instead (Scott's yes, 2026-12-18 1:07 PM, assets/design/account-comp.md). */
+function AuthCard({ id, title, line, children, below }: { id: string; title: string; line: string; children: Child; below?: Child }) {
   return (
     <section id={id} class={`${ui.card} w-full max-w-sm`} aria-labelledby={`${id}-title`}>
       <header class={ui.cardHeader}>
-        {section
-          ? <h2 id={`${id}-title`} class="text-lg font-semibold tracking-tight">{title}</h2>
-          : <h1 id={`${id}-title`} class="text-2xl font-semibold tracking-tight">{title}</h1>}
+        <h1 id={`${id}-title`} class="text-2xl font-semibold tracking-tight">{title}</h1>
         <p class={ui.cardDescription}>{line}</p>
       </header>
       <section class={`${ui.cardContent} grid gap-4`}>{children}</section>
@@ -223,6 +220,22 @@ function AuthCard({ id, title, line, children, below, section }: { id: string; t
     </section>
   );
 }
+
+/** One section of Your account, shadcn's settings layout (account-comp.md): its title and one line at the left, its
+ *  fields at the right, one column below 640px; no card. A Separator above it is the page's, outside, so a section
+ *  drawn alone in its form's answer keeps its place. */
+function Section({ id, title, line, children }: { id: string; title: string; line: string; children: Child }) {
+  return (
+    <section id={id} aria-labelledby={`${id}-title`} class="grid gap-4 py-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] sm:gap-8">
+      <header class="grid content-start gap-1">
+        <h2 id={`${id}-title`} class="font-semibold">{title}</h2>
+        <p class={ui.cardDescription}>{line}</p>
+      </header>
+      <div class="grid content-start gap-4">{children}</div>
+    </section>
+  );
+}
+const Separator = () => <hr class="border-border" />;
 
 /** A password field with its show/hide eye (G's review, Scott 2026-12-04 12:53 PM Central: the eye replaces a confirm
  *  field), which the page script works. A refusal of the password itself (password-too-short, App answer 22, 23) is said
@@ -915,18 +928,21 @@ function ConfirmDelete({ l }: { l: ListMeta }) {
  *  a line of text above the two controls, none where the read answers none; the menu takes the email's width, up to
  *  the line's 16rem, past which the email is cut short with an ellipsis (no title repeating it: the design round's pass 4). Change password reuses the reset flow (G's
  *  review): its page asks for the email. */
-/** Your account: set user name, change password and delete account, each its own card (the you menu's page). */
+/** Your account: set user name, change password and delete account, each its own section (the you menu's page). */
 function AccountPage({ email, name, top }: { email?: string; name?: string; top: Top }) {
   return (
-    <ReadPage title="Your account · Todo" h1="Your account" top={top} back="account-back" gap="gap-6">
+    <ReadPage title="Your account · Todo" h1="Your account" top={top} back="account-back" gap="gap-0">
       {email ? <p id="account-email" class="text-base text-muted-foreground">{email}</p> : ""}
+      <Separator />
       <AccountCard card="name" name={name} />
+      <Separator />
       <AccountCard card="password" />
-      <AuthCard id="delete" section title="Delete account" line="Your lists, your sign-ins and your profile are erased. This cannot be undone.">
+      <Separator />
+      <Section id="delete" title="Delete account" line="Your lists, your sign-ins and your profile are erased. This cannot be undone.">
         {/* not a solid red: the primaries of this page are its Saves, and a destructive action is big and red only where it
             is the primary (global rule R14); the confirm page's Delete my account is */}
-        <a id="delete-account" class={`${ui.button} ${ui.outline} w-full text-destructive hover:text-destructive`} href="/account/delete">Delete account…</a>
-      </AuthCard>
+        <a id="delete-account" class={`${ui.button} ${ui.outline} justify-self-start text-destructive hover:text-destructive`} href="/account/delete">Delete account…</a>
+      </Section>
     </ReadPage>
   );
 }
@@ -1000,22 +1016,22 @@ function MainPage({ lists, email }: { lists: Child; email?: string }) {
 /** One card of the account page, whole on the page and alone in its form's answer, drawn in place of itself. */
 function AccountCard({ card, name, done, message }: { card: "name" | "password"; name?: string; done?: boolean; message?: string }) {
   return card === "name"
-    ? <AuthCard id="name" section title="Your name" line="The name other people see beside what you do.">
+    ? <Section id="name" title="Your name" line="The name people see beside what you do.">
         <form {...authForm("/account/name", "name")}>
           <p class="grid gap-2"><label class={ui.label} for="user-name">User name</label>
             <input id="user-name" name="user name" class={ui.input} autocomplete="nickname" value={name ?? ""} /></p>
-          <button id="name-go" class={`${ui.button} ${ui.primary} w-full`}>Save name</button>
+          <button id="name-go" class={`${ui.button} ${ui.primary} justify-self-start`}>Save name</button>
           <Said id="name-said" text={done ? "Saved." : message} good={done} />
         </form>
-      </AuthCard>
-    : <AuthCard id="password" section title="Change password" line="Your other sessions end, and you stay signed in here.">
+      </Section>
+    : <Section id="password" title="Change password" line="Your other sessions end; you stay signed in here.">
         <form {...authForm("/account/password", "password")}>
           <PasswordField id="current-password" name="current password" autocomplete="current-password" label="Current password" />
           <PasswordField id="new-password" name="new password" autocomplete="new-password" label="New password" message={message === "At least 15 characters." ? message : undefined} />
-          <button id="password-go" class={`${ui.button} ${ui.primary} w-full`}>Change password</button>
+          <button id="password-go" class={`${ui.button} ${ui.primary} justify-self-start`}>Change password</button>
           <Said id="password-said" text={done ? "Password changed." : message === "At least 15 characters." ? undefined : message} good={done} />
         </form>
-      </AuthCard>;
+      </Section>;
 }
 
 /** A read page of the signed-in app (Your account): the top menu, then, in the lists' main, its own heading with the

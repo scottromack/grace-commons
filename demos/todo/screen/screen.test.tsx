@@ -1038,11 +1038,14 @@ test("the task row comp, rule 23j: Your account wears the lists page's top menu 
     assert.ok(page.includes(`</header>${main}`), `${path}: the lists page's main`);
     assert.equal(page.match(/<h1[^>]*>/g)?.[0], '<h1 class="mr-auto text-xl font-semibold tracking-tight">');
     assert.match(page, new RegExp(`<h1 [^>]*>${h1}</h1><a id="${back}"[^>]*href="/lists">← Your lists</a>`));
-    // the page's one h1; its cards' titles h2 at 18px, no larger than the page's title (the design round's pass 2)
+    // the page's one h1; its sections' titles h2, no cards, a separator above each (account-comp.md)
     assert.equal(page.match(/<h1/g)?.length, 1, `${path}: one h1`);
-    assert.deepEqual([...page.matchAll(/<h2 id="([^"]*)" class="text-lg font-semibold tracking-tight">([^<]*)<\/h2>/g)].map((m) => [m[1], m[2]]),
+    assert.deepEqual([...page.matchAll(/<h2 id="([^"]*)" class="font-semibold">([^<]*)<\/h2>/g)].map((m) => [m[1], m[2]]),
                      [["name-title", "Your name"], ["password-title", "Change password"], ["delete-title", "Delete account"]]);
     assert.doesNotMatch(page, /max-w-2xl|class="raised/);
+    assert.equal(page.match(/<hr class="border-border"\/?>/g)?.length, 3, `${path}: three separators`);
+    assert.doesNotMatch(page, /<section id="(name|password|delete)"[^>]*class="[^"]*(border|shadow|bg-card)/, `${path}: no cards`);
+    assert.doesNotMatch(page, /id="(name-go|password-go|delete-account)"[^>]*w-full/, `${path}: buttons as wide as their words`);
   }
   // the sign-in pages keep their own card, no top menu
   assert.doesNotMatch(await text(req(a, "/signin")), /id="top"/);
