@@ -11,7 +11,8 @@
 // to the lists; (m) set password: a password under 15 characters is said beside its field, then 15 sign you in and
 // the you menu shows your email; (n) a menu (a list's ⋯, the you menu) closes on a tap outside it and on Escape, focus
 // back on its button (Contact Layer Operation 98 to 100); (w) the second pass at 1280 px; (x) the third pass, Sharing a
-// popover and rule 23's look. With SCREEN_SHOTS naming a folder, states are pictured in
+// popover and rule 23's look; (z) the design round's pass 2: the confirms modal, Esc their Cancel; the due day's solid
+// fill and today's tint; the date picker within a short window. With SCREEN_SHOTS naming a folder, states are pictured in
 // dark mode (Scott, 2026-12-04 1:50 PM Central: "darkmode SS only please").
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -458,7 +459,7 @@ test("(o) the emoji (comp rule 18): ☺ opens the six, one tap sets it; the sett
     await focusOn(`emoji-${t.milk}`);
     await b.key(" ");
     await b.until(`document.getElementById('emoji-pop-${t.milk}').matches(':popover-open')`);
-    assert.deepEqual(await b.eval(`[...document.querySelectorAll('#emoji-pop-${t.milk} button[name]')].map((x) => x.textContent)`), ["♥", "🔥", "🧊", "👍", "👎", "👀"]);
+    assert.deepEqual(await b.eval(`[...document.querySelectorAll('#emoji-pop-${t.milk} button[name]')].map((x) => x.textContent)`), ["♥️", "🔥", "🧊", "👍", "👎", "👀"]);
     await pictures("o-emoji-popover");
     await b.eval(`document.getElementById('emoji-fire-${t.milk}').click()`);
     await b.until(`document.getElementById('emoji-${t.milk}')?.textContent === '🔥'`);
@@ -793,5 +794,74 @@ test("(y) rule 23j at 1280 px and a phone's 390: Your account draws the lists pa
         await pictures(`y-${name}-${width}`);
       }
     }
+  } finally { await b.size(); await srv.close(); }
+});
+
+// ---- the design round's pass 2 (unit `app: Shared Todo's screen, design round pass 2`; Turtleneck's findings on pass 1
+// as Scott picked them, 2026-12-18): look only.
+test("(z) pass 2: the confirms are modal, Esc their Cancel and focus kept in them; the due day solid, today tinted; the date picker within a 390x667 window", { skip }, async () => {
+  const { L, W, t, srv, session, store } = await page();
+  const solid = (sel: string) => b.eval<string>(`getComputedStyle(document.querySelector(${JSON.stringify(sel)})).backgroundColor`);
+  try {
+    // delete list's confirm: modal, Tab stays in it, Esc is Cancel (the list kept, the dialog gone)
+    await b.eval(`document.getElementById('menu-${W}').showPopover()`);
+    await b.eval(`document.getElementById('delete-${W}').click()`);
+    await b.until(`document.getElementById('confirm-${W}')?.matches(':modal')`);
+    await b.until(`document.activeElement?.id === 'confirm-cancel-${W}'`);
+    for (let i = 0; i < 4; i++) {
+      await b.key("Tab");
+      assert.ok(await b.eval<boolean>(`document.getElementById('confirm-${W}').contains(document.activeElement) || document.activeElement === document.body`), "focus stays in the dialog");
+    }
+    await b.key("Escape");
+    await b.until(`document.getElementById('confirm-${W}') === null`);
+    assert.equal(await b.eval(`document.getElementById('list-${W}') !== null && !document.getElementById('list-${W}').inert`), true, "Esc kept the list");
+    await settled();
+    // invite's confirm: modal, Esc is its Cancel: Sharing open again, the email kept, focus on Send invite
+    await b.eval(`document.getElementById('people-${L}').click()`);
+    await b.until(`document.getElementById('sharing-${L}').matches(':popover-open')`);
+    await b.eval(`document.getElementById('invite-email-${L}').value = 'bo@example.com'`);
+    await b.eval(`document.getElementById('invite-send-${L}').click()`);
+    await b.until(`document.getElementById('invite-confirm-${L}')?.matches(':modal')`);
+    await b.until(`document.activeElement?.id === 'invite-confirm-cancel-${L}'`);
+    await b.key("Escape");
+    await b.until(`document.getElementById('invite-confirm-${L}') === null && document.getElementById('sharing-${L}').matches(':popover-open')`);
+    await b.until(`document.activeElement?.id === 'invite-send-${L}'`);
+    assert.equal(await b.eval(`document.getElementById('invite-email-${L}').value`), "bo@example.com");
+    await b.key("Escape");
+    await settled();
+    // the calendar: a task due 3 days off, in this month, opens with that day solid and today only tinted
+    const now = await today();
+    const due = await b.eval<string>(`Temporal.PlainDate.from('${now}').add({ days: ${Number(now.slice(8)) >= 15 ? -3 : 3} }).toString()`);
+    await act(store, deps(), "set due date", session, { "list id": L, "task id": t.milk, "due day": due });
+    await b.go(`${srv.url}/lists`); await placed();
+    await b.eval(`document.getElementById('date-${t.milk}').click()`);
+    await b.until(`document.getElementById('date-pop-${t.milk}').matches(':popover-open')`);
+    const pop = `#date-pop-${t.milk}`;
+    assert.equal(await b.eval(`document.querySelector('${pop} [data-picked]').value`), due, "the due day picked");
+    assert.equal(await b.eval(`document.querySelector('${pop} [data-picked]').getAttribute('aria-pressed')`), "true");
+    const primary = await b.eval<string>(`(() => { const p = document.createElement('i'); p.className = 'bg-primary'; document.body.append(p); const c = getComputedStyle(p).backgroundColor; p.remove(); return c; })()`);
+    assert.equal(await solid(`${pop} [data-picked]`), primary, "the due day the solid primary");
+    assert.notEqual(await solid(`${pop} [aria-current="date"]`), primary, "today not solid");
+    assert.match(await b.eval<string>(`document.querySelector('${pop} [aria-current="date"]').className`), /\bbg-accent\b/, "today tinted");
+    assert.equal(await b.eval(`document.querySelector('${pop} [aria-current="date"]').hasAttribute('data-picked')`), false);
+    await pictures("z-due-day-solid");
+    await b.key("Escape");
+    // a task with no due day: today is the picked one, as before
+    await b.eval(`document.getElementById('date-${t.bread}').click()`);
+    await b.until(`document.getElementById('date-pop-${t.bread}').matches(':popover-open')`);
+    assert.equal(await b.eval(`document.querySelector('#date-pop-${t.bread} [data-picked]').value`), now);
+    await b.key("Escape");
+    // a short window, 390 by 667: the picker from the lowest row stays on screen, No date within reach
+    await b.size(390, 667);
+    await b.go(`${srv.url}/lists`); await placed();
+    await b.eval(`document.getElementById('date-${t.milk}').scrollIntoView({ block: 'end' })`);
+    await b.eval(`document.getElementById('date-${t.milk}').click()`);
+    await b.until(`document.getElementById('date-pop-${t.milk}').matches(':popover-open')`);
+    await settled();
+    const r = await b.eval<number[]>(`(() => { const r = document.querySelector('${pop}').getBoundingClientRect(); return [r.top, r.bottom]; })()`);
+    assert.ok(r[0] >= 0 && r[1] <= 667, `the picker on screen: ${r}`);
+    await b.eval(`document.getElementById('date-clear-${t.milk}').scrollIntoView({ block: 'nearest' })`);
+    const c = await b.eval<number[]>(`(() => { const r = document.getElementById('date-clear-${t.milk}').getBoundingClientRect(); return [r.top, r.bottom]; })()`);
+    assert.ok(c[0] >= 0 && c[1] <= 667, `No date within reach: ${c}`);
   } finally { await b.size(); await srv.close(); }
 });

@@ -67,7 +67,7 @@
   // person has put focus somewhere else meanwhile.
   document.addEventListener("fx:swapped", (e) => {
     closed.forEach((id) => document.getElementById(id)?.removeAttribute("open"));
-    dates(); toasts(); sharing();
+    dates(); toasts(); sharing(); confirms();
     const t = e.detail.cfg.target, piece = t.isConnected ? t : document.getElementById(t.id);
     const a = piece?.matches("[autofocus]") ? piece : piece?.querySelector("[autofocus]");
     const moved = takes(document.activeElement) && document.activeElement.id !== held;
@@ -83,7 +83,7 @@
     const shut = e.target.closest?.("[data-toast-close]");
     if (shut) { fade(shut.closest("[data-toast]")); return; }
     const step = e.target.closest?.("[data-month-step]");
-    if (step) { const pop = step.closest("[data-date-picker]"); pop.dataset.month = step.dataset.monthStep; picker(pop); return; }
+    if (step) { const pop = step.closest("[data-date-picker]"); pop.dataset.month = step.dataset.monthStep; picker(pop); fit(pop); return; }
     const eye = e.target.closest?.("[data-eye]");
     if (eye) {
       const field = document.getElementById(eye.dataset.eye);
@@ -111,7 +111,15 @@
     requestAnimationFrame(() => {
       const w = menu.getBoundingClientRect();
       if (w.width && w.left < 8) menu.style.right = `${Math.max(8, Math.round(document.documentElement.clientWidth - 8 - w.width))}px`;
+      fit(menu);
     });
+  };
+  // the date picker, its height capped at the window's (design round pass 2), moved up where its foot would pass the
+  // window's, so every day and No date can be reached on a short window; before the frame, and again as it opens
+  const fit = (menu) => {
+    if (!menu.hasAttribute("data-date-picker")) return;
+    const w = menu.getBoundingClientRect();
+    if (w.height && w.bottom > innerHeight - 8) menu.style.top = `${Math.max(8, Math.round(innerHeight - 8 - w.height))}px`;
   };
   document.addEventListener("beforetoggle", (e) => {
     const menu = e.target, b = menu instanceof HTMLElement && menu.hasAttribute("popover") ? buttonOf(menu) : null;
@@ -129,6 +137,20 @@
     else if (want) place(pop, b);
     else if (!want && pop.matches(":popover-open")) pop.hidePopover();
   });
+  // a confirm (delete list's, invite's) the server draws open is made modal once it lands, so focus stays in it and Esc
+  // closes it (the design round's pass 2): showModal needs it closed first, and keeps the focus on its autofocus, Cancel.
+  // Esc is its Cancel: the browser's cancel is let go only through Cancel's own call, which draws the page without it.
+  const confirms = () => document.querySelectorAll("dialog[data-confirm]").forEach((d) => {
+    if (d.matches(":modal")) return;
+    d.close();
+    d.showModal();
+  });
+  document.addEventListener("cancel", (e) => {
+    const d = e.target;
+    if (!(d instanceof HTMLDialogElement) || !d.hasAttribute("data-confirm")) return;
+    e.preventDefault();
+    d.querySelector("[id*='confirm-cancel-']")?.click();
+  }, true);
   document.addEventListener("toggle", (e) => {
     // a list opened: the one the person opened last, kept for the next load
     const d = e.target;
@@ -139,6 +161,7 @@
     }
     const menu = e.target;
     if (!(menu instanceof HTMLElement) || !menu.hasAttribute("popover")) return;
+    if (e.newState === "open") fit(menu);
     const b = buttonOf(menu);
     if (e.newState === "closed" && b && b.isConnected) {
       // focus moved to no other control after the tap or the press that took the menu away: back on its button
@@ -194,8 +217,9 @@
   const PICK = "inline-flex h-10 w-full items-center rounded-md px-4 text-left text-base hover:bg-accent focus-visible:bg-accent outline-none cursor-pointer touch-manipulation";
   const CELL = "grid size-10 place-items-center rounded-md text-sm tabular-nums hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 outline-none cursor-pointer touch-manipulation";
   const esc = (x) => String(x).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
-  // the date picker (the date bullet): today already picked, the shortcuts, the month calendar; each choice a button of
-  // the row's form, whose post is set due date with that day; No date the server's own button
+  // the date picker (the date bullet): the due day, or today where there is none, already picked, the shortcuts, the
+  // month calendar; each choice a button of the row's form, whose post is set due date with that day; No date the
+  // server's own button
   const picker = (pop) => {
     if (!window.Temporal || !D()) return;
     const body = pop.querySelector("[data-date-body]");
@@ -204,9 +228,12 @@
     const cal = D().month(y, m, start);
     const prev = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
     const next = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
+    // the solid fill on the picked day, the task's due day, or today where it has none; today, where it is not the
+    // picked day, shadcn/ui Calendar's quiet tint (the design round's pass 2)
+    const picked = due || now;
     const cell = (d) => d === null ? `<span class="size-10"></span>`
-      : `<button name="due day" value="${d}" class="${CELL} ${d === now ? "bg-primary text-primary-foreground hover:bg-primary/90" : ""} ${d === due ? "ring-2 ring-ring" : ""}"`
-        + ` aria-label="${esc(d)}"${d === now ? ` aria-current="date" data-picked` : ""}${d === due ? ` aria-pressed="true"` : ""}>${Number(d.slice(8))}</button>`;
+      : `<button name="due day" value="${d}" class="${CELL} ${d === picked ? "bg-primary text-primary-foreground hover:bg-primary/90" : d === now ? "bg-accent text-accent-foreground" : ""}"`
+        + ` aria-label="${esc(d)}"${d === now ? ` aria-current="date"` : ""}${d === picked ? ` data-picked` : ""}${d === due ? ` aria-pressed="true"` : ""}>${Number(d.slice(8))}</button>`;
     body.innerHTML = D().picks(now, start).map(([w, d]) => `<button name="due day" value="${d}" class="${PICK}" data-pick="${esc(w)}">${esc(w)}</button>`).join("")
       + `<p class="flex items-center justify-between pt-1 text-base font-medium">`
       + `<button type="button" data-month-step="${prev}" aria-label="Previous month" class="${CELL}">‹</button>`
@@ -242,7 +269,7 @@
   // ---- set my place (the set my place row), once on the load of a page that draws a date: the time zone the browser
   // reads with Temporal and the week start its locale gives; the reply redraws the piece the page names
   document.addEventListener("DOMContentLoaded", () => {
-    toasts(); sharing();
+    toasts(); sharing(); confirms();
     withTemporal(() => {
       dates();
       const place = document.getElementById("place");

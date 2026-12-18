@@ -36,7 +36,8 @@ export const COOKIE = "todo_session";
 const ui = {
   button: "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-base font-medium transition-all disabled:pointer-events-none disabled:opacity-50 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] touch-manipulation cursor-pointer",
   primary: "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 h-10 px-4 py-2",
-  destructive: "bg-destructive text-white shadow-xs hover:bg-destructive/90 h-10 px-4 py-2",
+  // shadcn/ui's own dark fill for a solid destructive, so its white words keep 4.5:1 on dark (design round pass 2)
+  destructive: "bg-destructive text-white shadow-xs hover:bg-destructive/90 dark:bg-destructive/60 h-10 px-4 py-2",
   // the soft background (the picks' Option A), shadcn/ui's secondary variant
   secondary: "bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80 h-10 px-4 py-2",
   outline: "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 h-10 px-4 py-2",
@@ -204,12 +205,16 @@ function AuthPage({ title, children }: { title: string; children: Child }) {
 }
 
 /** One centred card, the kit's auth form 2: a title, one line under it, the fields, the button; every heading and line
- *  of text left-aligned in it (Scott, 2026-12-04 3:24 PM Central). */
-function AuthCard({ id, title, line, children, below }: { id: string; title: string; line: string; children: Child; below?: Child }) {
+ *  of text left-aligned in it (Scott, 2026-12-04 3:24 PM Central). On a signed-out page its title is the page's h1; on
+ *  Your account, a section of a page whose h1 is the page's own, an h2 at 18px, no larger than the page's title (the
+ *  design round's pass 2; R7, R12, R21). */
+function AuthCard({ id, title, line, children, below, section }: { id: string; title: string; line: string; children: Child; below?: Child; section?: boolean }) {
   return (
     <section id={id} class={`${ui.card} w-full max-w-sm`} aria-labelledby={`${id}-title`}>
       <header class={ui.cardHeader}>
-        <h1 id={`${id}-title`} class="text-2xl font-semibold tracking-tight">{title}</h1>
+        {section
+          ? <h2 id={`${id}-title`} class="text-lg font-semibold tracking-tight">{title}</h2>
+          : <h1 id={`${id}-title`} class="text-2xl font-semibold tracking-tight">{title}</h1>}
         <p class={ui.cardDescription}>{line}</p>
       </header>
       <section class={`${ui.cardContent} grid gap-4`} aria-label={title}>{children}</section>
@@ -453,7 +458,7 @@ async function listsPiece(s: Screen, session: string, show: Shown) {
       {cards}
       <hr class="my-1 border-border" />
       <form id="new-list-form" method="post" action="/lists" fx-action="/lists" fx-method="post" fx-target="#lists" fx-swap="morph">
-        <button id="new-list" class="flex w-full cursor-pointer items-center gap-3 rounded-xl border border-dashed bg-card py-3 pl-3 text-left text-card-foreground shadow-sm outline-none transition-colors hover:bg-muted/30 focus-visible:ring-[3px] focus-visible:ring-ring/50 touch-manipulation">
+        <button id="new-list" class="flex w-full cursor-pointer items-center gap-3 rounded-xl border border-dashed bg-card py-3 pl-3 text-left text-card-foreground outline-none transition-colors hover:bg-muted/30 focus-visible:ring-[3px] focus-visible:ring-ring/50 touch-manipulation">
           <span aria-hidden="true" class="grid size-8 place-items-center text-muted-foreground">{Icon.plus()}</span>
           <span class="font-semibold">New list</span>
         </button>
@@ -506,7 +511,7 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
   const isOpen = show.open === l.listId;
   return (
     <section id={id} data-list={l.listId} aria-labelledby={`name-${l.listId}`} inert={inert}
-             class="relative rounded-xl border bg-card text-card-foreground shadow-sm">
+             class="relative rounded-xl border bg-card text-card-foreground">
       <details id={`open-${l.listId}`} name="lists" open={isOpen} class="group/list">
         <summary class="flex cursor-pointer list-none items-center gap-3 rounded-xl py-3 pl-3 outline-none transition-colors hover:bg-muted/30 focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden"
                  style={`padding-right: ${right + 16}px`}>
@@ -632,13 +637,14 @@ function Sharing({ l, others, pending, own, show, open }: { l: ListMeta; others:
 const dialogFooter = "-mx-6 -mb-6 mt-2 flex flex-wrap items-center gap-2 rounded-b-lg border-t bg-muted/50 px-6 py-4";
 
 /** Invite's confirm step (Contact Layer Term confirm step, Operation 28, 95, 96): the warning, Cancel and Send invite,
- *  server state the request names, as delete list's is; open, not modal, the lists behind it inert, Cancel taking focus.
+ *  server state the request names, as delete list's is; rendered open, the lists behind it inert, and made modal by the
+ *  page script once it lands (`data-confirm`), so Esc is its Cancel and focus stays in it; Cancel taking focus.
  *  Cancel puts focus back on Send invite with the typed email kept (Operation 46, 91); Send invite calls invite. */
 function ConfirmInvite({ l, email }: { l: ListMeta; email: string }) {
   const back = new URLSearchParams({ sharing: l.listId, email, focus: `invite-send-${l.listId}` }).toString();
   return (
-    <dialog id={`invite-confirm-${l.listId}`} open aria-labelledby={`invite-confirm-title-${l.listId}`}
-            class="fixed inset-0 z-30 m-auto grid h-fit w-[min(28rem,calc(100%-2rem))] gap-4 rounded-lg border bg-card p-6 text-card-foreground shadow-[0_0_0_100vmax_rgb(0_0_0/0.5)]">
+    <dialog id={`invite-confirm-${l.listId}`} open data-confirm="" aria-labelledby={`invite-confirm-title-${l.listId}`}
+            class="fixed inset-0 z-30 m-auto grid h-fit w-[min(28rem,calc(100%-2rem))] gap-4 rounded-lg border bg-card p-6 text-card-foreground shadow-[0_0_0_100vmax_rgb(0_0_0/0.5)] backdrop:bg-transparent">
       <h2 id={`invite-confirm-title-${l.listId}`} class="text-xl font-semibold break-words">Invite {email} to {l.name}?</h2>
       <p class="text-base text-muted-foreground">{INVITE_WARNING}</p>
       <footer class={dialogFooter}>
@@ -676,7 +682,7 @@ function Ring({ done, total, open, listId }: { done: number; total: number; open
 
 /** The six emoji, the render's drawings of the reaction set the deployment declares (App permission 58; the emoji
  *  bullet): ♥ 🔥 🧊 👍 👎 👀, as heart, fire, ice, thumbs-up, thumbs-down and eyes. */
-export const EMOJI: [string, string][] = [["heart", "♥"], ["fire", "🔥"], ["ice", "🧊"], ["thumbs-up", "👍"], ["thumbs-down", "👎"], ["eyes", "👀"]];
+export const EMOJI: [string, string][] = [["heart", "\u2665\uFE0F"], ["fire", "🔥"], ["ice", "🧊"], ["thumbs-up", "👍"], ["thumbs-down", "👎"], ["eyes", "👀"]];
 const glyphOf = (name: string) => EMOJI.find(([n]) => n === name)?.[1] ?? name;
 /** A task's row (the task row bullet; the task row comp's rule 1): its checkbox, its words, its date, the circle of the
  *  person on it, Take or Drop, its emoji and X, in that order, one row, opening no panel. To the author, on a pending
@@ -770,7 +776,7 @@ function DateCell({ t, listId, own }: { t: any; listId: string; own: boolean }) 
               class={`-mx-3 inline-flex h-10 cursor-pointer items-center gap-1 rounded-md px-3 text-base outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 touch-manipulation ${red}`}>
         {t.dueDay ? day : "Due?"}</button>
       <div id={`date-pop-${t.taskId}`} popover="auto" data-date-picker={t.dueDay ?? ""} aria-label="Pick a due date"
-           class="fixed inset-auto m-0 w-74 gap-1 rounded-md border bg-card p-2 text-card-foreground shadow-md [&:popover-open]:grid">
+           class="fixed inset-auto m-0 max-h-[calc(100dvh-1rem)] w-74 gap-1 rounded-md border bg-card p-2 text-card-foreground shadow-md [&:popover-open]:grid">
         <div why="the shortcuts and the month calendar, which the page script draws in the reader's own day" data-date-body="" class="grid gap-1" />
         {t.dueDay ? (
           <button type="button" id={`date-clear-${t.taskId}`} class={`${ui.button} ${ui.ghost} justify-start`}
@@ -872,12 +878,13 @@ function Toast({ id, words, undo }: { id: string; words: string; undo?: { taskId
 }
 
 /** Delete list asks first: no action of the app brings a deleted list back, so it is the one confirm (design.md: a
- *  confirm only where undo cannot exist). The server renders it open (eda06640's polarity): not modal, the lists
- *  behind it inert, Cancel taking focus. */
+ *  confirm only where undo cannot exist). The server renders it open (eda06640's polarity), the lists behind it inert;
+ *  the page script makes it modal once it lands (`data-confirm`), so Esc is its Cancel and focus stays in it; Cancel
+ *  taking focus. */
 function ConfirmDelete({ l }: { l: ListMeta }) {
   return (
-    <dialog id={`confirm-${l.listId}`} open aria-labelledby={`confirm-title-${l.listId}`}
-            class="fixed inset-0 z-30 m-auto grid h-fit w-[min(28rem,calc(100%-2rem))] gap-4 rounded-lg border bg-card p-6 text-card-foreground shadow-[0_0_0_100vmax_rgb(0_0_0/0.5)]">
+    <dialog id={`confirm-${l.listId}`} open data-confirm="" aria-labelledby={`confirm-title-${l.listId}`}
+            class="fixed inset-0 z-30 m-auto grid h-fit w-[min(28rem,calc(100%-2rem))] gap-4 rounded-lg border bg-card p-6 text-card-foreground shadow-[0_0_0_100vmax_rgb(0_0_0/0.5)] backdrop:bg-transparent">
       <h2 id={`confirm-title-${l.listId}`} class="text-xl font-semibold">Delete {l.name}?</h2>
       <p class="text-base text-muted-foreground">The list and its tasks go for good. This cannot be undone.</p>
       <footer class={dialogFooter}>
@@ -903,7 +910,7 @@ function AccountPage({ email, name, top }: { email?: string; name?: string; top:
       {email ? <p id="account-email" class="text-base text-muted-foreground">{email}</p> : ""}
       <AccountCard card="name" name={name} />
       <AccountCard card="password" />
-      <AuthCard id="delete" title="Delete account" line="Your lists, your sign-ins and your profile are erased. This cannot be undone.">
+      <AuthCard id="delete" section title="Delete account" line="Your lists, your sign-ins and your profile are erased. This cannot be undone.">
         {/* not a solid red: the primaries of this page are its Saves, and a destructive action is big and red only where it
             is the primary (global rule R14); the confirm page's Delete my account is */}
         <a id="delete-account" class={`${ui.button} ${ui.outline} w-full text-destructive hover:text-destructive`} href="/account/delete">Delete account…</a>
@@ -981,7 +988,7 @@ function MainPage({ lists, email }: { lists: Child; email?: string }) {
 /** One card of the account page, whole on the page and alone in its form's answer, drawn in place of itself. */
 function AccountCard({ card, name, done, message }: { card: "name" | "password"; name?: string; done?: boolean; message?: string }) {
   return card === "name"
-    ? <AuthCard id="name" title="Your name" line="The name other people see beside what you do.">
+    ? <AuthCard id="name" section title="Your name" line="The name other people see beside what you do.">
         <form {...authForm("/account/name", "name")}>
           <p class="grid gap-2"><label class={ui.label} for="user-name">User name</label>
             <input id="user-name" name="user name" class={ui.input} autocomplete="nickname" value={name ?? ""} /></p>
@@ -989,7 +996,7 @@ function AccountCard({ card, name, done, message }: { card: "name" | "password";
           <Said id="name-said" text={done ? "Saved." : message} good={done} />
         </form>
       </AuthCard>
-    : <AuthCard id="password" title="Change password" line="Your other sessions end, and you stay signed in here.">
+    : <AuthCard id="password" section title="Change password" line="Your other sessions end, and you stay signed in here.">
         <form {...authForm("/account/password", "password")}>
           <PasswordField id="current-password" name="current password" autocomplete="current-password" label="Current password" />
           <PasswordField id="new-password" name="new password" autocomplete="new-password" label="New password" message={message === "At least 15 characters." ? message : undefined} />

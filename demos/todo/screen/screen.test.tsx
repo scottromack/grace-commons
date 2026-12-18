@@ -290,8 +290,14 @@ test("Delete list asks first, the server's confirm open over the lists made iner
   const a = await fresh(); const s = await person(a);
   const L = await withLists(a, s, [["Groceries", ["Milk"]], ["Work", []]]); const id = L.Groceries.id;
   const html = await text(req(a, `/lists?confirm=${id}`, { session: s }));
-  assert.match(html, new RegExp(`<dialog id="confirm-${id}" open=""`));
+  // the page script makes it modal once it lands (data-confirm; the design round's pass 2)
+  assert.match(html, new RegExp(`<dialog id="confirm-${id}" open="" data-confirm=""`));
   assert.match(html, />Delete Groceries\?</);
+  // its solid red takes shadcn/ui's dark fill, so its words keep 4.5:1 in dark (pass 2)
+  assert.match(html, new RegExp(`<button id="confirm-go-${id}" class="[^"]*bg-destructive text-white[^"]*dark:bg-destructive/60`));
+  // a list's card: a border and a fill, no shadow (R49, R37; pass 2), and New list the same
+  assert.match(html, new RegExp(`<section id="list-${id}"[^>]*class="relative rounded-xl border bg-card text-card-foreground"`));
+  assert.doesNotMatch(/<button id="new-list"[^>]*>/.exec(html)![0], /shadow/);
   assert.match(html, new RegExp(`id="confirm-cancel-${id}"[^>]*autofocus=""`));
   assert.match(html, new RegExp(`<section id="list-${id}"[^>]*inert=""`));
   assert.match(html, new RegExp(`<section id="list-${L.Work.id}"[^>]*inert=""`));
@@ -764,7 +770,7 @@ test("Job 8 and 9 on the page: a member's words and date are plain text, no Due?
   // with none set: ☺, shown on hover or focus where the device hovers, opening the six (the emoji bullet)
   assert.match(bos, new RegExp(`<button id="emoji-${milk}" popovertarget="emoji-pop-${milk}" aria-label="Set an emoji: Milk" class="[^"]*\\[@media\\(hover:hover\\)\\]:opacity-0[^"]*">☺</button>`));
   assert.deepEqual([...new RegExp(`<form id="emoji-pop-${milk}" popover="auto"[^>]*>(.*?)</form>`, "s").exec(bos)![1].matchAll(/name="reaction name" value="([^"]*)"[^>]*>([^<]*)</g)].map((m) => [m[1], m[2]]),
-                   [["heart", "♥"], ["fire", "🔥"], ["ice", "🧊"], ["thumbs-up", "👍"], ["thumbs-down", "👎"], ["eyes", "👀"]]);
+                   [["heart", "♥️"], ["fire", "🔥"], ["ice", "🧊"], ["thumbs-up", "👍"], ["thumbs-down", "👎"], ["eyes", "👀"]]);
   // bo sets 🔥: everyone reads the same emoji, Set by bo; to bo a tap clears it
   let html = await text(req(a, `/tasks/${milk}/react?list=${id}`, { body: { "reaction name": "fire" }, session: bo, fx: true }));
   assert.match(html, new RegExp(`<form class="flex w-11 shrink-0 justify-center group/tip relative" method="post" action="/tasks/${milk}/unreact\\?list=${id}"`));
@@ -1016,6 +1022,10 @@ test("the task row comp, rule 23j: Your account wears the lists page's top menu 
     assert.ok(page.includes(`</header>${main}`), `${path}: the lists page's main`);
     assert.equal(page.match(/<h1[^>]*>/g)?.[0], '<h1 class="mr-auto text-xl font-semibold tracking-tight">');
     assert.match(page, new RegExp(`<h1 [^>]*>${h1}</h1><a id="${back}"[^>]*href="/lists">← Your lists</a>`));
+    // the page's one h1; its cards' titles h2 at 18px, no larger than the page's title (the design round's pass 2)
+    assert.equal(page.match(/<h1/g)?.length, 1, `${path}: one h1`);
+    assert.deepEqual([...page.matchAll(/<h2 id="([^"]*)" class="text-lg font-semibold tracking-tight">([^<]*)<\/h2>/g)].map((m) => [m[1], m[2]]),
+                     [["name-title", "Your name"], ["password-title", "Change password"], ["delete-title", "Delete account"]]);
     assert.doesNotMatch(page, /max-w-2xl|class="raised/);
   }
   // the sign-in pages keep their own card, no top menu
