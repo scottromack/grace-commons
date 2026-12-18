@@ -169,11 +169,22 @@
     if (w && !("saving" in w.dataset)) commit(w);
     else if (w) delete w.dataset.saving;
   });
-  // an empty New task… sends nothing and says nothing (the comp's rule 21)
+  // an empty New task… sends nothing and says nothing (the comp's rule 21); an empty Send invite the same (the design
+  // round's pass 4: no words, no confirm step). The browser's own check (`required`) would say something, so not it
   document.addEventListener("fx:config", (e) => {
     const f = e.target;
     if (f.matches?.("form[id^='add-form-']") && !f.elements.description.value.trim()) e.preventDefault();
+    if (f.matches?.("form[id^='invite-']") && f.elements.email && !f.elements.email.value.trim()) e.preventDefault();
   });
+  // words edited in place show the focus ring on keyboard focus alone (the design round's pass 4; rules 5 and 7: no box
+  // while a tap edits them). Checked first, the browser's own :focus-visible: it matches every focus of words that take
+  // typing, a tap's as well, so it cannot tell the two apart; a tap's focus is marked here, and the ring skips it
+  // (screen.css)
+  document.addEventListener("pointerdown", (e) => {
+    const w = e.target.closest?.("[data-words]");
+    if (w) w.dataset.pointer = "";
+  });
+  document.addEventListener("focusout", (e) => { if (e.target.dataset && "pointer" in e.target.dataset) delete e.target.dataset.pointer; });
 
   // ---- dates in the reader's own day (the date bullet), with Temporal: the browser's, or the polyfill
   const D = () => window.todoDates;
@@ -189,14 +200,20 @@
     const tz = D().zone(), now = D().today(tz);
     document.querySelectorAll("time[data-day]").forEach((t) => { t.textContent = D().words(t.dataset.day, now); });
   };
-  // the design round's buttons (council assets/design/component-picks.md): a shortcut 40px high with 16px words, a day
-  // a 40px square, as every button and icon button is
-  const PICK = "inline-flex h-10 w-full items-center rounded-md px-4 text-left text-base hover:bg-accent focus-visible:bg-accent outline-none cursor-pointer touch-manipulation";
-  const CELL = "grid size-10 place-items-center rounded-md text-sm tabular-nums hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 outline-none cursor-pointer touch-manipulation";
+  // the shortcuts: a ghost button, the picks' 40px with 16px words (council assets/design/component-picks.md), the focus
+  // ring 3:1 (the design round's pass 4)
+  const RING = "focus-visible:ring-[3px] focus-visible:ring-muted-foreground dark:focus-visible:ring-ring outline-none";
+  const PICK = `inline-flex h-10 w-full items-center rounded-md px-4 text-left text-base hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 cursor-pointer touch-manipulation ${RING}`;
+  // the month, shadcn/ui's Calendar as Vega ships it (the design round's pass 4, global rule 20a): its cell 2rem
+  // (--cell-size), its radius the theme's md; a day a ghost button, 14px, today on the muted fill, the picked day the
+  // solid primary, the days of the months either side shown in the muted foreground (showOutsideDays); the weekdays
+  // 0.8rem in the muted foreground; the month's name 14px, 500, between Lucide's chevron-left and chevron-right
+  const CELL = `inline-flex size-8 items-center justify-center rounded-md text-sm leading-none font-normal tabular-nums hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 cursor-pointer touch-manipulation ${RING}`;
+  const CHEVRON = (d) => `<svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
   const esc = (x) => String(x).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
   // the date picker (the date bullet): the due day, or today where there is none, already picked, the shortcuts, the
   // month calendar; each choice a button of the row's form, whose post is set due date with that day; No date the
-  // server's own button
+  // server's own button. A day's button says its number alone, as the calendar prints it (no label over it)
   const picker = (pop) => {
     if (!window.Temporal || !D()) return;
     const body = pop.querySelector("[data-date-body]");
@@ -206,18 +223,23 @@
     const prev = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
     const next = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
     // the solid fill on the picked day, the task's due day, or today where it has none; today, where it is not the
-    // picked day, shadcn/ui Calendar's quiet tint (the design round's pass 2)
+    // picked day, Calendar's muted fill
     const picked = due || now;
-    const cell = (d) => d === null ? `<span class="size-10"></span>`
-      : `<button name="due day" value="${d}" class="${CELL} ${d === picked ? "bg-primary text-primary-foreground hover:bg-primary/90" : d === now ? "bg-accent text-accent-foreground" : ""}"`
-        + ` aria-label="${esc(d)}"${d === now ? ` aria-current="date"` : ""}${d === picked ? ` data-picked` : ""}${d === due ? ` aria-pressed="true"` : ""}>${Number(d.slice(8))}</button>`;
+    const cell = (d, k, w) => {
+      const outside = cal.weeks[w][k] === null;
+      return `<button name="due day" value="${d}" class="${CELL} ${d === picked ? "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground" : d === now ? "bg-muted text-foreground" : outside ? "text-muted-foreground" : ""}"`
+        + `${d === now ? ` aria-current="date"` : ""}${d === picked ? ` data-picked` : ""}${d === due ? ` aria-pressed="true"` : ""}${outside ? ` data-outside` : ""}>${Number(d.slice(8))}</button>`;
+    };
     body.innerHTML = D().picks(now, start).map(([w, d]) => `<button name="due day" value="${d}" class="${PICK}" data-pick="${esc(w)}">${esc(w)}</button>`).join("")
-      + `<p class="flex items-center justify-between pt-1 text-base font-medium">`
-      + `<button type="button" data-month-step="${prev}" aria-label="Previous month" class="${CELL}">‹</button>`
-      + `<span data-month-name>${esc(cal.name)}</span>`
-      + `<button type="button" data-month-step="${next}" aria-label="Next month" class="${CELL}">›</button></p>`
-      + `<p class="grid grid-cols-7 justify-items-center text-xs text-muted-foreground">${cal.heads.map((h) => `<span>${h}</span>`).join("")}</p>`
-      + cal.weeks.map((w) => `<p class="grid grid-cols-7 justify-items-center">${w.map(cell).join("")}</p>`).join("");
+      + `<div class="relative mt-2 flex flex-col gap-4">`
+      + `<p class="absolute inset-x-0 top-0 flex w-full items-center justify-between gap-1">`
+      + `<button type="button" data-month-step="${prev}" aria-label="Previous month" class="${CELL} p-0">${CHEVRON("m15 18-6-6 6-6")}</button>`
+      + `<button type="button" data-month-step="${next}" aria-label="Next month" class="${CELL} p-0">${CHEVRON("m9 18 6-6-6-6")}</button></p>`
+      + `<p class="flex h-8 w-full items-center justify-center px-8 text-sm font-medium select-none" data-month-name>${esc(cal.name)}</p>`
+      + `<div class="w-full">`
+      + `<p class="flex">${cal.heads.map((h) => `<span class="flex-1 rounded-md text-center text-[0.8rem] font-normal text-muted-foreground select-none">${h}</span>`).join("")}</p>`
+      + cal.days.map((w, i) => `<p class="mt-2 flex w-full">${w.map((d, k) => cell(d, k, i)).join("")}</p>`).join("")
+      + `</div></div>`;
   };
 
   // ---- the toast (the X bullet): fades in (CSS), stays 6 seconds, the time paused while the pointer is on it or the

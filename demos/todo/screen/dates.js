@@ -53,21 +53,24 @@
             ["This month", end(first)], ["Next month", end(first.add({ months: 1 }))]].map(([w, x]) => [w, x.toString()]);
   }
   /** One month's calendar, its weeks from the reader's week start: each week seven cells, a date or null outside the
-   *  month; with the month's name and the heads of the days. */
+   *  month (`weeks`), and the same weeks with every cell's date, the months either side's too (`days`, which the
+   *  picker shows muted, shadcn/ui Calendar's showOutsideDays); with the month's name and the heads of the days. */
   function month(year, monthNumber, start) {
     const first = T().PlainDate.from({ year, month: monthNumber, day: 1 });
     const name = first.toLocaleString("en-US", { month: "long" });   // no year (the comp's drawing)
     const s = DAYS.indexOf(start);
     const heads = [...Array(7)].map((_, k) => ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"][(s + k) % 7]);
-    const weeks = [];
+    const weeks = [], days = [];
     let d = weekOf(first, start);
     while (weeks.length < 6) {
-      const w = [...Array(7)].map((_, k) => { const x = d.add({ days: k }); return x.month === monthNumber ? x.toString() : null; });
+      const all = [...Array(7)].map((_, k) => d.add({ days: k }));
+      const w = all.map((x) => (x.month === monthNumber ? x.toString() : null));
       if (w.every((x) => x === null) && weeks.length) break;
       weeks.push(w);
+      days.push(all.map((x) => x.toString()));
       d = d.add({ days: 7 });
     }
-    return { name, heads, weeks };
+    return { name, heads, weeks, days };
   }
   root.todoDates = { zone, today, weekStart, words, picks, month };
 })(globalThis);

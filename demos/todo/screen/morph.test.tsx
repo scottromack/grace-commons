@@ -132,7 +132,7 @@ test("(b) typed words survive another row's redraw; an add empties its field and
     await b.until(`document.querySelectorAll('#tasks-${L} li').length === 5`);
     await settled();
     await b.until(`document.activeElement?.id === 'add-${L}'`);
-    assert.equal(await b.eval(`document.getElementById('count-${L}').textContent`), "4");
+    assert.equal(await b.eval(`document.querySelector('#count-${L} > span[aria-hidden]').textContent`), "4");
     // an empty New task… sends nothing and says nothing (the comp's rule 21)
     await b.eval(`performance.clearResourceTimings()`);
     await b.key("Enter");
@@ -163,11 +163,9 @@ test("(c) the X removes at once, Undo takes focus and brings the same task back 
     await b.key(" ");
     await b.until(checked(t.bread));
     await settled();
-    await b.key("Tab");                                   // a done task's words are plain: on to its completer's circle (comp rule 7)
-    assert.equal(await focused(), `who-${t.bread}`);
-    // the circle's sentence shows on focus, in shadcn/ui's Tooltip (the task row comp's rule 23h)
-    await b.until(`getComputedStyle(document.querySelector('#who-${t.bread} [data-tooltip]')).opacity === '1'`);
-    await b.key("Tab");                                   // then its emoji's ☺, then its X
+    // a done task's words are plain, and its completer's circle takes no focus (Scott, 2026-12-18 10:12 AM Central: no
+    // tab stop with no action): on to its emoji's ☺, then its X
+    await b.key("Tab");
     assert.equal(await focused(), `emoji-${t.bread}`);
     await b.key("Tab");
     assert.equal(await focused(), `delete-${t.bread}`);
@@ -298,7 +296,7 @@ test("(h) New list makes List A, open, its add field taking focus", { skip }, as
     await settled();
     const id = await b.eval<string>(`[...document.querySelectorAll('h2')].find((h) => h.textContent === 'List A').id.slice(5)`);
     await b.until(`document.activeElement?.id === 'add-${id}'`);
-    assert.equal(await b.eval(`document.getElementById('count-${id}').textContent`), "0");
+    assert.equal(await b.eval(`document.querySelector('#count-${id} > span[aria-hidden]').textContent`), "0");
     await pictures("h-new-list");
   } finally { await srv.close(); }
 });
@@ -418,6 +416,7 @@ test("(n) a menu closes on a tap outside it and on Escape, focus back on its but
     // the list's ⋯: open by its button, placed under it, then a tap outside takes it away and focus goes back
     await focusOn(`menu-button-${L}`); await b.key(" ");
     await b.until(open(`menu-${L}`));
+    await settled();                                      // its motion in (Vega's, the design round's pass 4)
     const [top, bottom] = await b.eval<number[]>(`[document.getElementById('menu-${L}').getBoundingClientRect().top, document.getElementById('menu-button-${L}').getBoundingClientRect().bottom]`);
     assert.ok(top >= bottom, "the menu sits under its button");
     await pictures("n-list-menu-open");
@@ -641,8 +640,9 @@ test("(w) at 1280 px wide (comp rule 22): the top menu spans the window with a l
     // once the author invites, the dashed circle takes Share's place
     answer(await act(store, deps(), "invite", session, { "list id": L, email: "bo@example.com" }, () => {}));
     await b.go(`${srv.url}/lists`); await placed();
-    assert.equal(await b.eval(`document.getElementById('people-${L}').textContent`), "B");
-    assert.equal(await b.eval(`getComputedStyle(document.querySelector('#people-${L} span')).borderTopStyle`), "dashed");
+    assert.equal(await b.eval(`document.querySelector('#people-${L} .avatar').textContent`), "B");
+    assert.equal(await b.eval(`document.querySelector('#people-${L} .tip').textContent`), "bo@example.com, invited");
+    assert.equal(await b.eval(`getComputedStyle(document.querySelector('#people-${L} .avatar')).borderTopStyle`), "dashed");
     assert.equal(await b.eval(`document.getElementById('people-${W}').textContent.trim()`), "Share", "the other list keeps its Share");
     // (e) ☺ hidden until its row's hover or focus where the device hovers (rule 18)
     await b.hover(true);
@@ -700,7 +700,8 @@ test("(x) rule 23 a to i: p-12; the X at 30% until hovered; the dashed border; S
     await b.until(open(`sharing-${L}`));
     await settled();
     const share = await rect(`#people-${L}`), pop = await rect(`#sharing-${L}`);
-    assert.ok(pop.top >= share.bottom && pop.top - share.bottom <= 8 && pop.right === share.right, "under Share, its right edge on Share's");
+    // centred on Share, PopoverContent's own align (the design round's pass 4), kept 8px inside the window
+    assert.ok(pop.top >= share.bottom && pop.top - share.bottom <= 8 && (Math.abs((pop.left + pop.right) - (share.left + share.right)) <= 2 || pop.right <= 1280 - 8), "under Share, centred on it");
     assert.equal(await b.eval(`document.getElementById('sharing-${L}').closest('details')`), null);
     assert.equal(await b.eval(`document.body.textContent.includes("can't be unsent")`), false);
     await pictures("x-sharing-popover");
@@ -722,10 +723,10 @@ test("(x) rule 23 a to i: p-12; the X at 30% until hovered; the dashed border; S
     await b.until(`${open(`sharing-${L}`)} && document.querySelector('#sharing-${L} [id^=invitation-]') !== null`);
     await settled();
     const circles = await rect(`#people-${L}`), again = await rect(`#sharing-${L}`);
-    assert.ok(again.top >= circles.bottom && again.right === circles.right, "placed again under the circles");
+    assert.ok(again.top >= circles.bottom && (Math.abs((again.left + again.right) - (circles.left + circles.right)) <= 2 || again.right === 1280 - 8), "placed again under the circles, centred on them");
     // (d) the dashed circle takes New list's dashed border
     const edge = (sel: string) => b.eval<string[]>(`(() => { const s = getComputedStyle(document.querySelector(${JSON.stringify(sel)})); return [s.borderTopStyle, s.borderTopWidth, s.borderTopColor]; })()`);
-    assert.deepEqual(await edge(`#people-${L} span`), await edge("#new-list"));
+    assert.deepEqual(await edge(`#people-${L} .avatar`), await edge("#new-list"));
     // Cancel beside the invitation: Sharing stays open, the line gone
     await b.eval(`document.querySelector('#sharing-${L} [id^=cancel-]').click()`);
     await b.until(`document.querySelector('#sharing-${L} [id^=invitation-]') === null`);
@@ -743,13 +744,15 @@ test("(x) rule 23 a to i: p-12; the X at 30% until hovered; the dashed border; S
     // (h) the person's circle says who in shadcn/ui's Tooltip, on hover
     answer(await act(store, deps(), "complete", session, { "list id": L, "task id": t.bread }));
     await b.go(`${srv.url}/lists`); await placed();
-    const tip = `#who-${t.bread} [data-tooltip]`;
+    const tip = `#who-${t.bread} .tip`;
     assert.equal(await style(tip, "opacity"), "0");
     const who = await rect(`#who-${t.bread}`);
     await b.mouse((who.left + who.right) / 2, (who.top + who.bottom) / 2);
     await b.until(`getComputedStyle(document.querySelector(${JSON.stringify(tip)})).opacity === '1'`);
     assert.equal(await b.eval(`document.querySelector(${JSON.stringify(tip)}).textContent`), "Done by Ana");
     assert.equal(await style(tip, "backgroundColor"), await style("body", "color"), "the Tooltip's foreground colour");
+    // its arrow, the Tooltip's (a square turned 45 degrees, the same colour, under its foot)
+    assert.equal(await b.eval(`getComputedStyle(document.querySelector(${JSON.stringify(tip)}), '::after').rotate`), "45deg");
     assert.equal(await b.eval(`document.getElementById('who-${t.bread}').hasAttribute('title')`), false);
     await b.mouse(0, 0);
     // on a phone's width: the bar and the lists keep the second pass's padding, and Sharing stays inside the window
@@ -843,7 +846,8 @@ test("(z) pass 2: the confirms are modal, Esc their Cancel and focus kept in the
     const primary = await b.eval<string>(`(() => { const p = document.createElement('i'); p.className = 'bg-primary'; document.body.append(p); const c = getComputedStyle(p).backgroundColor; p.remove(); return c; })()`);
     assert.equal(await solid(`${pop} [data-picked]`), primary, "the due day the solid primary");
     assert.notEqual(await solid(`${pop} [aria-current="date"]`), primary, "today not solid");
-    assert.match(await b.eval<string>(`document.querySelector('${pop} [aria-current="date"]').className`), /\bbg-accent\b/, "today tinted");
+    // today on the muted fill, shadcn/ui Calendar's (the design round's pass 4)
+    assert.match(await b.eval<string>(`document.querySelector('${pop} [aria-current="date"]').className`), /\bbg-muted\b/, "today tinted");
     assert.equal(await b.eval(`document.querySelector('${pop} [aria-current="date"]').hasAttribute('data-picked')`), false);
     await pictures("z-due-day-solid");
     await b.key("Escape");
@@ -907,4 +911,113 @@ test("(aa) pass 3: every popover placed by the browser (CSS anchor positioning),
       }
     }
   } finally { await b.size(); await srv.close(); }
+});
+
+// ---- the design round's pass 4 (unit `app: Shared Todo's screen, design round pass 4`; Scott, 2026-12-18 10:08 to
+// 10:14 AM Central, every item decided): look only.
+/** The contrast of two colours as the page paints them (WCAG's ratio): each read by a canvas, so oklch and a colour's
+ *  alpha come out as the screen's sRGB, the first laid over the second where it is see-through. */
+const CONTRAST = `((fg, bg) => {
+  const px = (c) => { const x = document.createElement('canvas').getContext('2d'); x.fillStyle = '#000'; x.fillStyle = c; x.fillRect(0, 0, 1, 1); return [...x.getImageData(0, 0, 1, 1).data]; };
+  const b = px(bg), f = px(fg), a = f[3] / 255;
+  const lay = [0, 1, 2].map((i) => a * f[i] + (1 - a) * b[i]);
+  const lum = (c) => c.map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const [h, l] = [lum(lay), lum(b.slice(0, 3))].sort((x, y) => y - x);
+  return (h + 0.05) / (l + 0.05);
+})`;
+/** The ring a control wears on keyboard focus: the colour of its 3px box-shadow. */
+const RING = `((el) => /((?:oklch|oklab|lab|rgba?|color)\\([^)]*\\)) 0px 0px 0px 3px/.exec(getComputedStyle(el).boxShadow)?.[1] ?? 'none')`;
+
+test("(ab) pass 4: the checkbox and the focus ring 3:1 in light and dark; the ring on keyboard focus alone, on words edited in place too; the circles and the count take no focus, their tips on hover alone; an empty Send invite does nothing; the toast's undo-2", { skip }, async () => {
+  await b.size(1280);
+  const { L, t, srv, session, store } = await page();
+  const bg = (sel: string) => b.eval<string>(`getComputedStyle(document.querySelector(${JSON.stringify(sel)})).backgroundColor`);
+  const contrast = (fg: string, back: string) => b.eval<number>(`${CONTRAST}(${JSON.stringify(fg)}, ${JSON.stringify(back)})`);
+  const ring = (id: string) => b.eval<string>(`${RING}(document.getElementById('${id}'))`);
+  try {
+    await b.hover(true);
+    for (const dark of [false, true]) {
+      await b.scheme(dark);
+      await b.go(`${srv.url}/lists`); await placed();
+      const mode = dark ? "dark" : "light";
+      const card = await bg(`#list-${L}`), body = await bg("body");
+      // the checkbox's edge against its card (a control's floor, 3:1)
+      const box = await b.eval<string>(`getComputedStyle(document.querySelector('#check-${t.milk} [data-state]')).borderTopColor`);
+      assert.ok(await contrast(box, card) >= 3, `${mode}: the checkbox ${box} on ${card}, ${await contrast(box, card)}`);
+      // the focus ring, on keyboard focus: the checkbox's box, a button on the card, New list on the page
+      await focusOn(`check-${t.coffee}`);
+      await b.key("Tab"); await b.key("Tab", true); await settled();   // keyboard focus, so :focus-visible; its shadow's transition run
+      const boxRing = await b.eval<string>(`${RING}(document.querySelector('#check-${t.coffee} [data-state]'))`);
+      assert.ok(await contrast(boxRing, card) >= 3, `${mode}: the checkbox's ring ${boxRing} on ${card}`);
+      await focusOn(`delete-${t.milk}`); await b.key("Tab"); await b.key("Tab", true); await settled();
+      const xRing = await ring(`delete-${t.milk}`);
+      assert.ok(await contrast(xRing, card) >= 3, `${mode}: a button's ring ${xRing} on its card ${card}, ${await contrast(xRing, card)}`);
+      await focusOn("you-button"); await b.key("Tab"); await b.key("Tab", true); await settled();
+      const youRing = await ring("you-button");
+      assert.ok(await contrast(youRing, body) >= 3, `${mode}: a button's ring ${youRing} on the page's ${body}, ${await contrast(youRing, body)}`);
+      // a task's words and a list's name: the ring on keyboard focus (the same 3:1), none on a tap's
+      await focusOn(`check-${t.milk}`); await b.key("Tab");
+      assert.equal(await focused(), `words-${t.milk}`);
+      assert.ok(await contrast(await ring(`words-${t.milk}`), card) >= 3, `${mode}: the words' ring on keyboard focus`);
+      await b.key("Escape");
+      const w = await b.eval<number[]>(`(() => { const r = document.getElementById('words-${t.milk}').getBoundingClientRect(); return [r.left + 8, (r.top + r.bottom) / 2]; })()`);
+      await b.send("Input.dispatchMouseEvent", { type: "mousePressed", x: w[0], y: w[1], button: "left", clickCount: 1 });
+      await b.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: w[0], y: w[1], button: "left", clickCount: 1 });
+      assert.equal(await focused(), `words-${t.milk}`);
+      assert.equal(await ring(`words-${t.milk}`), "none", `${mode}: no box round words a tap edits (rules 5 and 7)`);
+      await b.key("Escape");
+      await b.eval(`document.querySelector('#open-${L} > summary').focus()`); await b.key("Tab");
+      assert.equal(await focused(), `name-${L}`);
+      assert.ok(await contrast(await ring(`name-${L}`), card) >= 3, `${mode}: the list name's ring on keyboard focus`);
+      await b.key("Escape");
+    }
+    await b.scheme(true);
+    // nothing takes focus that does nothing: no tabindex on the page, the done task's circle and the count skipped by Tab
+    answer(await act(store, deps(), "complete", session, { "list id": L, "task id": t.bread }));
+    await b.go(`${srv.url}/lists`); await placed();
+    assert.equal(await b.eval(`document.querySelectorAll('[tabindex]').length`), 0);
+    const stops: string[] = [];
+    await b.eval(`document.querySelector('#open-${L} > summary').focus()`);
+    for (let i = 0; i < 14; i++) { await b.key("Tab"); stops.push(await focused()); }
+    assert.ok(!stops.some((x) => x.startsWith("who-") || x.startsWith("count-")), `no circle or count among the tab stops: ${stops}`);
+    assert.deepEqual(stops.slice(stops.indexOf(`check-${t.bread}`), stops.indexOf(`check-${t.bread}`) + 3), [`check-${t.bread}`, `emoji-${t.bread}`, `delete-${t.bread}`]);
+    // the tip shows on hover, and not on focus; its words stay in the page for a screen reader, never hidden from it
+    const tip = `#who-${t.bread} .tip`;
+    assert.equal(await b.eval(`document.querySelector(${JSON.stringify(tip)}).closest('[aria-hidden]')`), null);
+    assert.equal(await b.eval(`getComputedStyle(document.querySelector(${JSON.stringify(tip)})).opacity`), "0");
+    const who = await b.eval<number[]>(`(() => { const r = document.getElementById('who-${t.bread}').getBoundingClientRect(); return [(r.left + r.right) / 2, (r.top + r.bottom) / 2]; })()`);
+    await b.mouse(who[0], who[1]);
+    await b.until(`getComputedStyle(document.querySelector(${JSON.stringify(tip)})).opacity === '1'`);
+    // above its circle, 4px off and more for its arrow, inside the window
+    const [tb, cb] = await b.eval<number[]>(`[document.querySelector(${JSON.stringify(tip)}).getBoundingClientRect().bottom, document.getElementById('who-${t.bread}').getBoundingClientRect().top]`);
+    assert.ok(cb - tb >= 4 && cb - tb <= 12, `the tip ${tb} over its circle ${cb}`);
+    await b.mouse(0, 0);
+    await b.until(`getComputedStyle(document.querySelector(${JSON.stringify(tip)})).opacity === '0'`);
+    // the count's words, the same Tooltip
+    assert.equal(await b.eval(`document.querySelector('#count-${L} .tip').textContent`), "2 open");
+    // an empty Send invite does nothing: no call, no step, no words (as an empty New task…)
+    await b.eval(`document.getElementById('menu-button-${L}').click()`);
+    await b.eval(`document.getElementById('sharing-${L}-go').click()`);
+    await b.until(`document.getElementById('sharing-${L}').matches(':popover-open')`);
+    await b.eval(`performance.clearResourceTimings()`);
+    await b.eval(`document.getElementById('invite-send-${L}').click()`);
+    await new Promise((r) => setTimeout(r, 400));
+    assert.equal(await b.eval(`performance.getEntriesByType('resource').length`), 0, "no call");
+    assert.equal(await b.eval(`document.querySelector('dialog') === null && document.getElementById('invite-said-${L}') === null`), true);
+    assert.equal(await b.eval(`document.getElementById('sharing-${L}').matches(':popover-open')`), true);
+    // a bad email today: the confirm step opens, and the refusal is said under the field only after its Send invite
+    // (the page's logic item, Share checks the email before its confirm, waits for its round)
+    await b.eval(`document.getElementById('invite-email-${L}').value = 'not an email'`);
+    await b.eval(`document.getElementById('invite-send-${L}').click()`);
+    await b.until(`document.getElementById('invite-confirm-${L}')?.matches(':modal') === true`);
+    assert.equal(await b.eval(`getComputedStyle(document.getElementById('invite-confirm-${L}'), '::backdrop').backgroundColor`), "rgba(0, 0, 0, 0.1)", "AlertDialog's overlay");
+    await b.eval(`document.getElementById('invite-confirm-go-${L}').click()`);
+    await b.until(`document.getElementById('invite-said-${L}') !== null`);
+    // the toast: Lucide's undo-2 at its left, on the popover's surface (Sonner's)
+    await b.eval(`document.getElementById('delete-${t.milk}').click()`);
+    await b.until(`document.getElementById('removed-${t.milk}') !== null`);
+    assert.equal(await b.eval(`document.querySelector('#removed-${t.milk} > svg').dataset.icon`), "undo-2");
+    assert.equal(await bg(`#removed-${t.milk}`), await bg(`#list-${L}`), "the popover's surface, as the card's in Vega's neutral");
+    await pictures("ab-pass4-toast");
+  } finally { await b.size(); await b.scheme(true); await srv.close(); }
 });

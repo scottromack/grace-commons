@@ -34,7 +34,7 @@ export const COOKIE = "todo_session";
 // a field 40px too, so a field and its button line up. The primary is solid, one a screen; a row's action (Take, Drop,
 // an invitation's Cancel) is the soft secondary; outline only where a secondary sits beside a primary.
 const ui = {
-  button: "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-base font-medium transition-all disabled:pointer-events-none disabled:opacity-50 outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] touch-manipulation cursor-pointer",
+  button: "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-base font-medium transition-all disabled:pointer-events-none disabled:opacity-50 outline-none focus-visible:border-ring focus-visible:ring-muted-foreground dark:focus-visible:ring-ring focus-visible:ring-[3px] touch-manipulation cursor-pointer",
   primary: "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 h-10 px-4 py-2",
   // shadcn/ui's own dark fill for a solid destructive, so its white words keep 4.5:1 on dark (design round pass 2)
   destructive: "bg-destructive text-white shadow-xs hover:bg-destructive/90 dark:bg-destructive/60 h-10 px-4 py-2",
@@ -45,12 +45,12 @@ const ui = {
   ghostIcon: "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 size-10",
   // the X keeps the page's touch target of 44 by 44 (screen.sdd), past the picks' 40px square: the page wins
   ghostTarget: "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 size-11",
-  link: "underline-offset-4 hover:underline text-foreground font-medium rounded-sm outline-none focus-visible:ring-ring/50 focus-visible:ring-[3px]",
+  link: "underline-offset-4 hover:underline text-foreground font-medium rounded-sm outline-none focus-visible:ring-muted-foreground dark:focus-visible:ring-ring focus-visible:ring-[3px]",
   // Checkbox's box, drawn inside a 44px button (the touch target): its focus and off variants read the button
   // (group-), and data-state sits on the box as Radix puts it on the Indicator.
   checkTarget: "group inline-flex size-11 shrink-0 items-center justify-center rounded-md outline-none touch-manipulation disabled:cursor-not-allowed cursor-pointer",
-  checkbox: "border-input dark:bg-input/30 data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground dark:data-[state=checked]:bg-primary data-[state=checked]:border-primary group-focus-visible:border-ring group-focus-visible:ring-ring/50 group-focus-visible:ring-[3px] flex items-center justify-center size-4 shrink-0 rounded-[4px] border shadow-xs transition-shadow group-disabled:opacity-50",
-  input: "placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground dark:bg-input/30 border-input h-10 w-full min-w-0 rounded-md border bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive aria-invalid:rounded-b-none touch-manipulation",
+  checkbox: "border-muted-foreground dark:border-ring dark:bg-input/30 data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground dark:data-[state=checked]:bg-primary data-[state=checked]:border-primary group-focus-visible:border-ring group-focus-visible:ring-muted-foreground dark:group-focus-visible:ring-ring group-focus-visible:ring-[3px] flex items-center justify-center size-4 shrink-0 rounded-[4px] border shadow-xs transition-shadow group-disabled:opacity-50",
+  input: "placeholder:text-muted-foreground selection:bg-primary selection:text-primary-foreground dark:bg-input/30 border-input h-10 w-full min-w-0 rounded-md border bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 focus-visible:border-ring focus-visible:ring-muted-foreground dark:focus-visible:ring-ring focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive aria-invalid:rounded-b-none touch-manipulation",
   // a field's refusal (the picks' error validation, "inline connected to input"): a tinted bar joined to the bottom
   // of its field, its words lined up with the field's own (global rule 11; the comp's rule 21)
   errorBar: "rounded-b-md border border-t-0 border-destructive bg-destructive/10 px-3 py-2 text-base text-destructive",
@@ -60,9 +60,15 @@ const ui = {
   cardTitle: "leading-none font-semibold",
   cardDescription: "text-muted-foreground text-base",
   cardContent: "px-6",
+  // shadcn/ui's PopoverContent as Vega ships it (the design round's pass 4, global rule 20a): the popover's surface and a
+  // ring, not a border; its motion is screen.css's `pop`. The widths are the contents' own, as shadcn's own date picker
+  // sets `w-auto`
+  // (Vega's gap-4 p-4 on Sharing; the date picker's p-3 is shadcn/ui Calendar's own, inside a `p-0` content)
+  popover: "pop rounded-md bg-popover text-sm text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-hidden",
   // a menu's panel (DropdownMenu's look), the browser's own popover, placed under its button by the browser (`pop`,
   // screen.css: CSS anchor positioning)
-  menu: "pop min-w-48 gap-1 rounded-md border bg-card p-1 text-card-foreground shadow-md [&:popover-open]:grid",
+  // (Vega's DropdownMenuContent: the popover's surface and a ring, rounded-md, p-1, shadow-md; the design round's pass 4)
+  menu: "pop min-w-48 gap-1 rounded-md bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10 [&:popover-open]:grid",
   menuItem: "flex h-10 w-full items-center rounded-sm px-4 text-base outline-none hover:bg-accent focus-visible:bg-accent cursor-pointer text-left",
   // the X where the device hovers: shown while its row is hovered or holds focus (Tailwind's group-hover is itself
   // under @media (hover: hover)); always shown where the device does not hover
@@ -70,14 +76,6 @@ const ui = {
   // a row's X where the device hovers: at 30% until its row is hovered or holds focus (the task row comp's rule 23c);
   // full where the device does not hover, since no row is ever hovered there (rule 8: always shown)
   faint: "[@media(hover:hover)]:opacity-30 group-hover/row:opacity-100 group-focus-within/row:opacity-100",
-  // shadcn/ui's Tooltip, its content and its arrow (new-york v4: bg-foreground text-background, rounded-md px-3 py-1.5
-  // text-xs, fade-in and zoom-in-95, delayDuration 0), drawn by CSS on hover and on keyboard focus of its trigger
-  // (`group/tip`), nothing on a phone (the task row comp's rules 22f and 23h)
-  tooltip: "pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 w-fit -translate-x-1/2 whitespace-nowrap rounded-md bg-foreground px-3 py-1.5 text-xs text-balance text-background opacity-0 scale-95 transition-[opacity,scale] duration-150 hidden [@media(hover:hover)]:block group-hover/tip:opacity-100 group-hover/tip:scale-100 group-focus-visible/tip:opacity-100 group-focus-visible/tip:scale-100",
-  // the same Tooltip for a trigger that is a button with words of its own (a set emoji): the tip sits beside the button,
-  // inside the trigger's slot (`group/tip`), so the button's words stay its own
-  tooltipBeside: "pointer-events-none absolute bottom-full left-1/2 z-50 mb-2 w-fit -translate-x-1/2 whitespace-nowrap rounded-md bg-foreground px-3 py-1.5 text-xs text-balance text-background opacity-0 scale-95 transition-[opacity,scale] duration-150 hidden [@media(hover:hover)]:block group-hover/tip:opacity-100 group-hover/tip:scale-100 group-has-[:focus-visible]/tip:opacity-100 group-has-[:focus-visible]/tip:scale-100",
-  tooltipArrow: "absolute top-full left-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[2px] bg-foreground",
 };
 
 /** What a refusal says (Execution Contract: a failure says what happened and what to do next). */
@@ -149,8 +147,10 @@ const Icon = {
   userRoundPlus: () => <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 21a8 8 0 0 1 13.292-6" /><circle cx="10" cy="8" r="5" /><path d="M19 16v6" /><path d="M22 19h-6" /></svg>,
   // Lucide's circle-alert, the small ! before an overdue date (global rule R35, the comp's rule 25: never colour alone)
   circleAlert: () => <svg viewBox="0 0 24 24" class="size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-overdue=""><circle cx="12" cy="12" r="10" /><path d="M12 8v4" /><path d="M12 16h.01" /></svg>,
-  // Lucide's circle-check, the toast's left icon (the picks' alert: solid background, left icon)
-  circleCheck: () => <svg viewBox="0 0 24 24" class="size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" /></svg>,
+  // Lucide's undo-2, the left icon of the toast that holds Undo (the design round's pass 4), and circle-check, Sonner's
+  // success icon, of a toast with nothing to undo; size-4, as shadcn/ui's Sonner draws its icons
+  undo2: () => <svg viewBox="0 0 24 24" class="size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-icon="undo-2"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" /></svg>,
+  circleCheck: () => <svg viewBox="0 0 24 24" class="size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" /></svg>,
   eye: () => <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>,
 };
 
@@ -218,7 +218,7 @@ function AuthCard({ id, title, line, children, below, section }: { id: string; t
           : <h1 id={`${id}-title`} class="text-2xl font-semibold tracking-tight">{title}</h1>}
         <p class={ui.cardDescription}>{line}</p>
       </header>
-      <section class={`${ui.cardContent} grid gap-4`} aria-label={title}>{children}</section>
+      <section class={`${ui.cardContent} grid gap-4`}>{children}</section>
       {below ? <footer class={`${ui.cardContent} flex flex-wrap items-center justify-between gap-2 text-base text-muted-foreground`}>{below}</footer> : ""}
     </section>
   );
@@ -426,14 +426,18 @@ type Person = { actorId: string; shownName: string };
 type Pending = { invitationId: string; invitedEmail: string };
 type ListRead = { tasks: any[]; persons: Person[]; author?: string; authorShownName?: string; invitations?: Pending[] };
 
-/** One circle: a person on the list (solid edge, the person's colour) or a pending invitation (dashed edge, the same
- *  dashed border as New list's card, `border border-dashed`: the task row comp's rule 23d). */
-function Circle({ letter, colour, dashed, size = "size-7" }: { letter: string; colour?: string; dashed?: boolean; size?: string }) {
-  return (
-    <span aria-hidden="true" class={`inline-grid ${size} shrink-0 place-items-center rounded-full text-xs font-semibold ${dashed
-      ? "border border-dashed bg-card text-foreground" : `border-2 border-card ${colour} text-white`}`}>{letter}</span>
-  );
-}
+/** A person's circle, the letter alone (`.avatar`, screen.css): a person on the list in the person's colour from the
+ *  render's palette, or a pending invitation, `invited`, with the same dashed border as New list's card (the task row
+ *  comp's rule 23d). Hidden from a screen reader: the words beside it, or its tip, say who. */
+const Avatar = ({ letter, colour, dashed }: { letter: string; colour?: string; dashed?: boolean }) =>
+  <span class={`avatar ${dashed ? "invited" : colour}`} aria-hidden="true">{letter}</span>;
+
+/** A person's circle with its words (Scott, 2026-12-18 10:14 AM Central, the person circle cut down): `.who` holds the
+ *  circle and its words, `.tip`, shadcn/ui's Tooltip on hover alone, and read by a screen reader from the text itself;
+ *  no tab stop, no role, no label. Every circle that stands for a person and has no name printed beside it: the person
+ *  on a task or its completer, the people and invitations on a list's top row. */
+const Who = ({ id, letter, colour, dashed, words }: { id?: string; letter: string; colour?: string; dashed?: boolean; words: string }) =>
+  <span id={id} class="who group/tip"><Avatar letter={letter} colour={colour} dashed={dashed} /><span class="tip">{words}</span></span>;
 
 /** The lists piece: every list read my lists answers, in its order, each list's card from its own handler, one open at
  *  a time (the lists bullet), then a rule across the page and New list, a card shaped like a closed list, where a new
@@ -442,9 +446,10 @@ async function listsPiece(s: Screen, session: string, show: Shown) {
   const out = await act(s.store, s.deps(), "read my lists", session, {});
   if (refusalOf(out) === "invalid") return null;
   const lists: ListMeta[] = answerOf(out) ?? [];
-  // a warned tap of Send invite with a blank email shows no confirm step: the field says what is missing
+  // Send invite with a blank email does nothing, as an empty New task… does (the design round's pass 4): the page script
+  // sends nothing, and an address that names a blank email anyway shows Sharing open, its field, and no step and no words
   if (show.invitecheck && !show.email?.trim())
-    show = { ...show, sharing: show.invitecheck, invitecheck: undefined, said: "invalidEmail", on: show.invitecheck, focus: `invite-email-${show.invitecheck}` };
+    show = { ...show, sharing: show.invitecheck, invitecheck: undefined, focus: `invite-email-${show.invitecheck}` };
   const message = out.tag === "right" ? (show.on === "lists" ? said(show.said) : undefined) : said(refusalOf(out));
   const confirming = lists.find((l) => l.listId === show.confirm);
   // invite's confirm step (a warned tap of Send invite): only for an email the field holds, on the author's own list
@@ -459,7 +464,7 @@ async function listsPiece(s: Screen, session: string, show: Shown) {
       {cards}
       <hr class="my-1 border-border" />
       <form id="new-list-form" method="post" action="/lists" fx-action="/lists" fx-method="post" fx-target="#lists" fx-swap="morph">
-        <button id="new-list" class="flex w-full cursor-pointer items-center gap-3 rounded-xl border border-dashed bg-card py-3 pl-3 text-left text-card-foreground outline-none transition-colors hover:bg-muted/30 focus-visible:ring-[3px] focus-visible:ring-ring/50 touch-manipulation">
+        <button id="new-list" class="flex w-full cursor-pointer items-center gap-3 rounded-xl border border-dashed bg-card py-3 pl-3 text-left text-card-foreground outline-none transition-colors hover:bg-muted/30 focus-visible:ring-[3px] focus-visible:ring-muted-foreground dark:focus-visible:ring-ring touch-manipulation">
           <span aria-hidden="true" class="grid size-8 place-items-center text-muted-foreground">{Icon.plus()}</span>
           <span class="font-semibold">New list</span>
         </button>
@@ -514,13 +519,13 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
     <section id={id} data-list={l.listId} aria-labelledby={`name-${l.listId}`} inert={inert}
              class="relative rounded-xl border bg-card text-card-foreground">
       <details id={`open-${l.listId}`} name="lists" open={isOpen} class="group/list">
-        <summary class="flex cursor-pointer list-none items-center gap-3 rounded-xl py-3 pl-3 outline-none transition-colors hover:bg-muted/30 focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden"
+        <summary class="flex cursor-pointer list-none items-center gap-3 rounded-xl py-3 pl-3 outline-none transition-colors hover:bg-muted/30 focus-visible:ring-[3px] focus-visible:ring-muted-foreground dark:focus-visible:ring-ring [&::-webkit-details-marker]:hidden"
                  style={`padding-right: ${right + 16}px`}>
           <Ring done={done} total={tasks.length} open={l.pendingTaskCount} listId={l.listId} />
           {own ? (
             <form id={`rename-${l.listId}`} method="post" action={`/lists/${l.listId}/rename`} class="contents"
                   fx-action={`/lists/${l.listId}/rename`} fx-method="post" fx-target={`#${id}`} fx-swap="morph">
-              <h2 id={`name-${l.listId}`} contenteditable="plaintext-only" role="textbox" aria-label={`List name: ${l.name}`}
+              <h2 id={`name-${l.listId}`} contenteditable="plaintext-only" role="textbox"
                   data-words={`name-value-${l.listId}`} data-was={l.name} spellcheck="false"
                   class="min-w-0 cursor-text truncate font-semibold outline-none focus:overflow-visible focus:whitespace-normal">{l.name}</h2>
               <input type="hidden" id={`name-value-${l.listId}`} name="name" value={l.name} />
@@ -546,10 +551,9 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
              data-top="" class="absolute right-2 top-2 flex items-center gap-1 [anchor-scope:--people,--menu]">
           {circles.length ? (
             <button type="button" id={`people-${l.listId}`} popovertarget={`sharing-${l.listId}`}
-               aria-label={`Sharing: ${circles.map((x) => x.words).join(", ")}`}
-               class="flex h-10 cursor-pointer items-center gap-0.5 rounded-full px-1 [anchor-name:--people] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 touch-manipulation">
-              {shownCircles.map((x) => <Circle letter={x.letter} colour={x.colour} dashed={x.dashed} />)}
-              {rest ? <span class="pl-1 text-xs font-medium text-muted-foreground tabular-nums" aria-hidden="true">+{rest}</span> : ""}
+               class="flex h-10 cursor-pointer items-center gap-0.5 rounded-full px-1 [anchor-name:--people] outline-none focus-visible:ring-[3px] focus-visible:ring-muted-foreground dark:focus-visible:ring-ring touch-manipulation">
+              {shownCircles.map((x) => <Who letter={x.letter} colour={x.colour} dashed={x.dashed} words={x.words} />)}
+              {rest ? <span class="pl-1 text-xs font-medium text-muted-foreground tabular-nums">+{rest}</span> : ""}
             </button>
           ) : offer ? (
             <button type="button" id={`people-${l.listId}`} popovertarget={`sharing-${l.listId}`}
@@ -587,27 +591,26 @@ function Sharing({ l, others, pending, own, show, open }: { l: ListMeta; others:
   const card = `#list-${l.listId}`;
   const bad = show.on === l.listId && show.said === "invalidEmail";
   return (
-    <section id={`sharing-${l.listId}`} popover="auto" aria-label="Sharing" data-sharing="" data-show={open ? "" : undefined}
-             class="pop w-96 max-w-[calc(100vw-1rem)] gap-4 rounded-md border bg-card p-4 text-card-foreground shadow-md outline-none [position-anchor:--people] [&:popover-open]:grid">
-      <h3 class="text-base font-semibold">Sharing</h3>
+    <section id={`sharing-${l.listId}`} popover="auto" aria-labelledby={`sharing-title-${l.listId}`} data-sharing="" data-show={open ? "" : undefined}
+             class={`${ui.popover} pop-center flex-col gap-4 p-4 w-96 max-w-[calc(100vw-1rem)] [position-anchor:--people] [&:popover-open]:flex`}>
+      <h3 id={`sharing-title-${l.listId}`} class="text-base font-medium">Sharing</h3>
       {others.length || pending.length ? (
         <ul class="grid gap-2">
           {others.map((p) => (
             <li id={`person-${l.listId}-${p.actorId}`} class="flex items-center gap-2 text-base">
-              <Circle letter={letterOf(p.shownName)} colour={colourOf(p.actorId)} size="size-6" />
+              <Avatar letter={letterOf(p.shownName)} colour={colourOf(p.actorId)} />
               <span class="min-w-0 truncate">{p.shownName}</span>
             </li>
           ))}
           {pending.map((x) => (
             <li id={`invitation-${x.invitationId}`} class="flex items-center gap-2 text-base">
-              <Circle letter={letterOf(x.invitedEmail)} dashed size="size-6" />
+              <Avatar letter={letterOf(x.invitedEmail)} dashed />
               <span class="min-w-0 truncate">{x.invitedEmail}</span>
               {/* invited: the picks' badge, a soft background, fully rounded */}
               <span data-badge="" class="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-sm font-medium text-secondary-foreground">invited</span>
               <form class="ml-auto" method="post" action={`/invitations/${x.invitationId}/cancel?list=${l.listId}`}
                     fx-action={`/invitations/${x.invitationId}/cancel?list=${l.listId}`} fx-method="post" fx-target={card} fx-swap="morph">
-                <button id={`cancel-${x.invitationId}`} class={`${ui.button} ${ui.secondary}`}
-                        aria-label={`Cancel the invitation to ${x.invitedEmail}`}>Cancel</button>
+                <button id={`cancel-${x.invitationId}`} class={`${ui.button} ${ui.secondary}`}>Cancel</button>
               </form>
             </li>
           ))}
@@ -633,9 +636,18 @@ function Sharing({ l, others, pending, own, show, open }: { l: ListMeta; others:
   );
 }
 
-/** A confirm's footer (the picks' modal, "left aligned buttons" in a footer, on the native dialog): a tinted band
- *  across the dialog's foot, the primary first and Cancel beside it, both at the left. Cancel still takes focus. */
-const dialogFooter = "-mx-6 -mb-6 mt-2 flex flex-wrap items-center gap-2 rounded-b-lg border-t bg-muted/50 px-6 py-4";
+/** A confirm, shadcn/ui's AlertDialog as Vega ships it (the design round's pass 4, global rule 20a), on the native
+ *  dialog: its content (the popover's surface, a ring, rounded-xl, p-6, gap-6, max-w-xs, from `sm` max-w-lg, in the
+ *  window's middle), its header (the title and its words, centred on a phone and at the left from `sm`), its footer (Cancel
+ *  then the action, at the right from `sm`, stacked with the action on top on a phone; no band). Its overlay and motion
+ *  are screen.css's. Cancel still takes focus. */
+const alertDialog = {
+  content: "fixed inset-0 z-50 m-auto grid h-fit w-full max-w-xs gap-6 rounded-xl bg-popover p-6 text-popover-foreground ring-1 ring-foreground/10 outline-none sm:max-w-lg",
+  header: "grid place-items-center gap-1.5 text-center sm:place-items-start sm:text-left",
+  title: "text-lg font-medium break-words",
+  description: "text-sm text-balance text-muted-foreground md:text-pretty",
+  footer: "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
+};
 
 /** Invite's confirm step (Contact Layer Term confirm step, Operation 28, 95, 96): the warning, Cancel and Send invite,
  *  server state the request names, as delete list's is; rendered open, the lists behind it inert, and made modal by the
@@ -645,17 +657,19 @@ function ConfirmInvite({ l, email }: { l: ListMeta; email: string }) {
   const back = new URLSearchParams({ sharing: l.listId, email, focus: `invite-send-${l.listId}` }).toString();
   return (
     <dialog id={`invite-confirm-${l.listId}`} open data-confirm="" aria-labelledby={`invite-confirm-title-${l.listId}`}
-            class="fixed inset-0 z-30 m-auto grid h-fit w-[min(28rem,calc(100%-2rem))] gap-4 rounded-lg border bg-card p-6 text-card-foreground shadow-[0_0_0_100vmax_rgb(0_0_0/0.5)] backdrop:bg-transparent">
-      <h2 id={`invite-confirm-title-${l.listId}`} class="text-xl font-semibold break-words">Invite {email} to {l.name}?</h2>
-      <p class="text-base text-muted-foreground">{INVITE_WARNING}</p>
-      <footer class={dialogFooter}>
-        <form method="post" action={`/lists/${l.listId}/invite`}
+            aria-describedby={`invite-confirm-words-${l.listId}`} class={alertDialog.content}>
+      <header class={alertDialog.header}>
+        <h2 id={`invite-confirm-title-${l.listId}`} class={alertDialog.title}>Invite {email} to {l.name}?</h2>
+        <p id={`invite-confirm-words-${l.listId}`} class={alertDialog.description}>{INVITE_WARNING}</p>
+      </header>
+      <footer class={alertDialog.footer}>
+        <a id={`invite-confirm-cancel-${l.listId}`} class={`${ui.button} ${ui.outline}`} href={`/lists?${back}`} autofocus
+           fx-action={`/lists/piece?${back}`} fx-method="get" fx-target="#lists" fx-swap="morph">Cancel</a>
+        <form method="post" action={`/lists/${l.listId}/invite`} class="grid"
               fx-action={`/lists/${l.listId}/invite`} fx-method="post" fx-target="#lists" fx-swap="morph">
           <input type="hidden" name="email" value={email} />
           <button id={`invite-confirm-go-${l.listId}`} class={`${ui.button} ${ui.primary}`}>Send invite</button>
         </form>
-        <a id={`invite-confirm-cancel-${l.listId}`} class={`${ui.button} ${ui.outline}`} href={`/lists?${back}`} autofocus
-           fx-action={`/lists/piece?${back}`} fx-method="get" fx-target="#lists" fx-swap="morph">Cancel</a>
       </footer>
     </dialog>
   );
@@ -666,17 +680,16 @@ function ConfirmInvite({ l, email }: { l: ListMeta; email: string }) {
 function Ring({ done, total, open, listId }: { done: number; total: number; open: number; listId: string }) {
   const c = 2 * Math.PI * 12, part = total ? (done / total) * c : 0;
   return (
-    <span id={`count-${listId}`} role="img" aria-label={`${open} open`}
-          class="group/tip relative grid size-8 shrink-0 place-items-center text-xs font-semibold tabular-nums">
+    <span id={`count-${listId}`} class="who group/tip grid size-8 shrink-0 place-items-center text-xs font-semibold tabular-nums">
       <svg viewBox="0 0 28 28" class="absolute inset-0 size-8 -rotate-90" aria-hidden="true">
         <circle cx="14" cy="14" r="12" fill="none" stroke="currentColor" stroke-width="2.5" class="text-border" />
         {done ? <circle cx="14" cy="14" r="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
                         class="text-primary" stroke-dasharray={`${part.toFixed(2)} ${c.toFixed(2)}`} /> : ""}
       </svg>
-      {/* its words on hover in shadcn/ui's Tooltip, never the browser's title (global rule 13) */}
-      {/* the words drawn from data-tip, so the ring's own text stays the count alone */}
-      <span aria-hidden="true" data-tooltip="" data-tip={`${open} open`} class={`${ui.tooltip} before:content-[attr(data-tip)]`}><span class={ui.tooltipArrow} /></span>
+      {/* the count drawn, and its words, "<n> open", the Tooltip on hover (global rule 13) and what a screen reader reads,
+          from the text itself, as a person's circle (the design round's pass 4): no role, no label */}
       <span aria-hidden="true">{open}</span>
+      <span class="tip">{open} open</span>
     </span>
   );
 }
@@ -719,7 +732,7 @@ function TaskRow({ t, listId, focus, own = true, reader, shared }: { t: any; lis
         {editable ? (
           <form id={`edit-${t.taskId}`} method="post" action={`/tasks/${t.taskId}/edit?list=${listId}`} class="min-w-0 sm:flex-1"
                 fx-action={`/tasks/${t.taskId}/edit?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
-            <span id={`words-${t.taskId}`} contenteditable="plaintext-only" role="textbox" aria-label={`Task: ${t.description}`}
+            <span id={`words-${t.taskId}`} contenteditable="plaintext-only" role="textbox"
                   data-words={`words-value-${t.taskId}`} data-was={t.description} spellcheck="false"
                   class="block cursor-text break-words outline-none">{t.description}</span>
             <input type="hidden" id={`words-value-${t.taskId}`} name="description" value={t.description} />
@@ -728,19 +741,13 @@ function TaskRow({ t, listId, focus, own = true, reader, shared }: { t: any; lis
         ) : <span id={`words-${t.taskId}`} class={`block min-w-0 break-words sm:flex-1 ${done ? "line-through text-muted-foreground" : ""}`}>{t.description}</span>}
         <DateCell t={t} listId={listId} own={own} />
       </div>
-      {who ? (
-        <span id={`who-${t.taskId}`} tabindex={0} role="img" aria-label={who}
-              class="group/tip relative rounded-full outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
-          <Circle letter={letterOf(whoName)} colour={whoId ? colourOf(whoId) : "bg-muted-foreground"} size="size-6" />
-          <span aria-hidden="true" data-tooltip="" class={ui.tooltip}>{who}<span class={ui.tooltipArrow} /></span>
-        </span>
-      ) : ""}
+      {who ? <Who id={`who-${t.taskId}`} letter={letterOf(whoName)} colour={whoId ? colourOf(whoId) : "bg-muted-foreground"} words={who} /> : ""}
       <div why="the row's Take or Drop sits in a column of its own width, with or without a button, so each row's emoji stands in one column as the comp draws it"
            class={`flex shrink-0 justify-end ${shared ? "w-20" : ""}`}>
         {hold ? (
           <form method="post" action={`/tasks/${t.taskId}/${hold}?list=${listId}`}
                 fx-action={`/tasks/${t.taskId}/${hold}?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
-            <button id={`${hold}-${t.taskId}`} class={`${ui.button} ${ui.secondary}`} aria-label={`${hold === "take" ? "Take" : "Drop"}: ${t.description}`}>
+            <button id={`${hold}-${t.taskId}`} class={`${ui.button} ${ui.secondary}`}>
               {hold === "take" ? "Take" : "Drop"}</button>
           </form>
         ) : ""}
@@ -773,11 +780,10 @@ function DateCell({ t, listId, own }: { t: any; listId: string; own: boolean }) 
     <form id={`date-form-${t.taskId}`} method="post" action={`/tasks/${t.taskId}/due?list=${listId}`} class="shrink-0 [anchor-scope:--date]"
           fx-action={`/tasks/${t.taskId}/due?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
       <button type="button" id={`date-${t.taskId}`} popovertarget={`date-pop-${t.taskId}`}
-              aria-label={`Due date: ${t.dueDay ? t.dueDay : "none"}. Change it`}
-              class={`-mx-3 inline-flex h-10 [anchor-name:--date] cursor-pointer items-center gap-1 rounded-md px-3 text-base outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 touch-manipulation ${red}`}>
+              class={`-mx-3 inline-flex h-10 [anchor-name:--date] cursor-pointer items-center gap-1 rounded-md px-3 text-base outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-muted-foreground dark:focus-visible:ring-ring touch-manipulation ${red}`}>
         {t.dueDay ? day : "Due?"}</button>
       <div id={`date-pop-${t.taskId}`} popover="auto" data-date-picker={t.dueDay ?? ""} aria-label="Pick a due date"
-           class="pop w-74 gap-1 rounded-md border bg-card p-2 text-card-foreground shadow-md [position-anchor:--date] [&:popover-open]:grid">
+           class={`${ui.popover} pop-start w-auto flex-col gap-1 p-3 [position-anchor:--date] [&:popover-open]:flex`}>
         <div why="the shortcuts and the month calendar, which the page script draws in the reader's own day" data-date-body="" class="grid gap-1" />
         {t.dueDay ? (
           <button type="button" id={`date-clear-${t.taskId}`} class={`${ui.button} ${ui.ghost} justify-start`}
@@ -808,9 +814,9 @@ function Emoji({ t, listId, own, reader }: { t: any; listId: string; own: boolea
   const six = (clear: boolean) => (
     <form id={pop} popover="auto" method="post" action={`/tasks/${t.taskId}/react?list=${listId}`} aria-label="Pick an emoji"
           fx-action={`/tasks/${t.taskId}/react?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph"
-          class="pop gap-0.5 rounded-md border bg-card p-1 text-card-foreground shadow-md [position-anchor:--emoji] [&:popover-open]:flex">
+          class={`${ui.popover} gap-0.5 p-1 [position-anchor:--emoji] [&:popover-open]:flex`}>
       {EMOJI.map(([name, glyph]) => (
-        <button id={`emoji-${name}-${t.taskId}`} name="reaction name" value={name} aria-label={name}
+        <button id={`emoji-${name}-${t.taskId}`} name="reaction name" value={name}
                 class={`${ui.button} size-10 text-lg hover:bg-accent ${r?.reactionName === name ? "bg-accent" : ""}`}>{glyph}</button>
       ))}
       {clear ? <button type="button" id={`emoji-clear-${t.taskId}`} class={`${ui.button} ${ui.ghost}`}
@@ -823,35 +829,34 @@ function Emoji({ t, listId, own, reader }: { t: any; listId: string; own: boolea
   if (!r) return (
     <span class={`${slot} ${scope}`}>
       <button id={`emoji-${t.taskId}`} popovertarget={pop} aria-label={`Set an emoji: ${t.description}`}
-              class={`${ui.button} ${ui.ghostIcon} text-lg text-muted-foreground ${ui.hoverShown} [anchor-name:--emoji]`}>☺</button>
+              class={`${ui.button} ${ui.ghostIcon} text-lg text-muted-foreground ${ui.hoverShown} [anchor-name:--emoji]`}><span aria-hidden="true">☺</span></button>
       {six(false)}
     </span>
   );
   const words = `Set by ${r.setterShownName}`;
-  const glyph = <span aria-hidden="true">{glyphOf(r.reactionName)}</span>;
-  // who set it, on hover and keyboard focus, in shadcn/ui's Tooltip beside the button, never the browser's title
-  // (global rule 13)
-  const tip = <span aria-hidden="true" data-tooltip="" class={ui.tooltipBeside}>{words}<span class={ui.tooltipArrow} /></span>;
-  const tipSlot = `${slot} group/tip relative`;
+  // the emoji is the button's words (its own name, "fire"); who set it is the Tooltip beside it, on hover alone, read by a
+  // screen reader from the text itself (the design round's pass 4: no label over the words, nothing with a tip and no
+  // action takes focus), as a person's circle's words are
+  const glyph = glyphOf(r.reactionName);
+  const tip = <span class="tip">{words}</span>;
+  const tipSlot = `${slot} who group/tip`;
   if (r.setter === reader) return (
     <form class={tipSlot} method="post" action={`/tasks/${t.taskId}/unreact?list=${listId}`}
           fx-action={`/tasks/${t.taskId}/unreact?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
-      <button id={`emoji-${t.taskId}`} aria-label={`${r.reactionName}, ${words}. Clear it`} class={`${ui.button} ${ui.ghostIcon} text-lg`}>{glyph}</button>
+      <button id={`emoji-${t.taskId}`} class={`${ui.button} ${ui.ghostIcon} text-lg`}>{glyph}</button>
       {tip}
     </form>
   );
   if (own) return (
-    <span class={`${tipSlot} ${scope}`}>
-      <button id={`emoji-${t.taskId}`} popovertarget={pop} aria-label={`${r.reactionName}, ${words}. Change it`}
-              class={`${ui.button} ${ui.ghostIcon} text-lg [anchor-name:--emoji]`}>{glyph}</button>
+    <span class={tipSlot}>{/* `.who` scopes every anchor name in it, the six's anchor too */}
+      <button id={`emoji-${t.taskId}`} popovertarget={pop} class={`${ui.button} ${ui.ghostIcon} text-lg [anchor-name:--emoji]`}>{glyph}</button>
       {tip}
       {six(true)}
     </span>
   );
   return (
     <span class={tipSlot}>
-      <span id={`emoji-${t.taskId}`} tabindex={0} role="img" aria-label={`${r.reactionName}, ${words}`}
-            class="grid size-10 place-items-center rounded-md text-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">{glyph}</span>
+      <span id={`emoji-${t.taskId}`} class="grid size-10 place-items-center text-lg">{glyph}</span>
       {tip}
     </span>
   );
@@ -862,17 +867,19 @@ function Emoji({ t, listId, own, reader }: { t: any; listId: string; own: boolea
  *  at once with the same fade at its X, and takes an older toast away when a newer shows. Undo takes focus, since the
  *  X that had it went with its row. */
 function Toast({ id, words, undo }: { id: string; words: string; undo?: { taskId: string; listId: string } }) {
-  // the picks' alert: a solid background (shadcn/ui's inverted foreground, as its Tooltip), a left icon, the words as
-  // its title; its buttons on the solid take a tint of it, never grey (global rule R9)
-  const cls = "fixed inset-x-0 bottom-6 z-20 mx-auto flex w-fit max-w-[calc(100vw-2rem)] items-center gap-3 rounded-lg bg-foreground py-2 pl-4 pr-2 text-base text-background shadow-lg";
-  const onSolid = "hover:bg-background/15 focus-visible:ring-background/50";
-  const close = <button type="button" id={`${id}-close`} data-toast-close="" aria-label="Close" class={`${ui.button} size-10 text-background/70 hover:text-background ${onSolid}`}>{Icon.x()}</button>;
-  const lead = <><span class="text-background/80">{Icon.circleCheck()}</span><span role="status" class="font-semibold">{words}</span></>;
+  // shadcn/ui's Sonner as it ships (the design round's pass 4, global rule 20a): the popover's surface with a border,
+  // radius the theme's, 16px of padding, sonner's own shadow, 356px wide at the window's foot right, 24px in; a phone's
+  // (600px or less) across the window, 16px in. Its icon size-4 at the left: Lucide's undo-2 where Undo stands, else
+  // Sonner's success icon, circle-check. Its words the title (500). Undo the action, solid; X the close. The buttons
+  // keep the picks' 40px (component-picks.md)
+  const cls = "fixed right-6 bottom-6 z-50 flex w-[356px] items-center gap-1.5 rounded-lg border bg-popover p-4 text-[13px] text-popover-foreground shadow-[0_4px_12px_rgb(0_0_0/0.1)] max-[600px]:inset-x-4 max-[600px]:bottom-4 max-[600px]:w-auto";
+  const close = <button type="button" id={`${id}-close`} data-toast-close="" aria-label="Close" class={`${ui.button} ${ui.ghostIcon} shrink-0`}>{Icon.x()}</button>;
+  const lead = <>{undo ? Icon.undo2() : Icon.circleCheck()}<span role="status" class="mr-auto font-medium leading-normal">{words}</span></>;
   return undo ? (
     <form id={id} data-toast="" method="post" action={`/tasks/${undo.taskId}/restore?list=${undo.listId}`}
           fx-action={`/tasks/${undo.taskId}/restore?list=${undo.listId}`} fx-method="post" fx-target={`#list-${undo.listId}`} fx-swap="morph" class={cls}>
       {lead}
-      <button id={`undo-${undo.taskId}`} class={`${ui.button} h-10 px-4 bg-background/10 ${onSolid}`} autofocus>Undo</button>
+      <button id={`undo-${undo.taskId}`} class={`${ui.button} ${ui.primary} shrink-0`} autofocus>Undo</button>
       {close}
     </form>
   ) : (
@@ -887,16 +894,18 @@ function Toast({ id, words, undo }: { id: string; words: string; undo?: { taskId
 function ConfirmDelete({ l }: { l: ListMeta }) {
   return (
     <dialog id={`confirm-${l.listId}`} open data-confirm="" aria-labelledby={`confirm-title-${l.listId}`}
-            class="fixed inset-0 z-30 m-auto grid h-fit w-[min(28rem,calc(100%-2rem))] gap-4 rounded-lg border bg-card p-6 text-card-foreground shadow-[0_0_0_100vmax_rgb(0_0_0/0.5)] backdrop:bg-transparent">
-      <h2 id={`confirm-title-${l.listId}`} class="text-xl font-semibold">Delete {l.name}?</h2>
-      <p class="text-base text-muted-foreground">The list and its tasks go for good. This cannot be undone.</p>
-      <footer class={dialogFooter}>
-        <form method="post" action={`/lists/${l.listId}/delete`}
+            aria-describedby={`confirm-words-${l.listId}`} class={alertDialog.content}>
+      <header class={alertDialog.header}>
+        <h2 id={`confirm-title-${l.listId}`} class={alertDialog.title}>Delete {l.name}?</h2>
+        <p id={`confirm-words-${l.listId}`} class={alertDialog.description}>The list and its tasks go for good. This cannot be undone.</p>
+      </header>
+      <footer class={alertDialog.footer}>
+        <a id={`confirm-cancel-${l.listId}`} class={`${ui.button} ${ui.outline}`} href={`/lists#list-${l.listId}`} autofocus
+           fx-action="/lists/piece" fx-method="get" fx-target="#lists" fx-swap="morph">Cancel</a>
+        <form method="post" action={`/lists/${l.listId}/delete`} class="grid"
               fx-action={`/lists/${l.listId}/delete`} fx-method="post" fx-target="#lists" fx-swap="morph">
           <button id={`confirm-go-${l.listId}`} class={`${ui.button} ${ui.destructive}`}>Delete list</button>
         </form>
-        <a id={`confirm-cancel-${l.listId}`} class={`${ui.button} ${ui.outline}`} href={`/lists#list-${l.listId}`} autofocus
-           fx-action="/lists/piece" fx-method="get" fx-target="#lists" fx-swap="morph">Cancel</a>
       </footer>
     </dialog>
   );
@@ -904,7 +913,7 @@ function ConfirmDelete({ l }: { l: ListMeta }) {
 
 /** The you menu (sketch: "your email, Change password, Sign out"). The email is read my email's answer (App check 20),
  *  a line of text above the two controls, none where the read answers none; the menu takes the email's width, up to
- *  the line's 16rem, past which the email is cut short with an ellipsis and whole in its title. Change password reuses the reset flow (G's
+ *  the line's 16rem, past which the email is cut short with an ellipsis (no title repeating it: the design round's pass 4). Change password reuses the reset flow (G's
  *  review): its page asks for the email. */
 /** Your account: set user name, change password and delete account, each its own card (the you menu's page). */
 function AccountPage({ email, name, top }: { email?: string; name?: string; top: Top }) {
@@ -940,9 +949,9 @@ function DeleteConfirm({ message }: { message?: string }) {
 
 const YouMenu = ({ email }: { email?: string }) => (
   <>
-    <button id="you-button" popovertarget="you" class={`${ui.button} ${ui.ghost} [anchor-name:--you]`} aria-label="You">you {Icon.down()}</button>
+    <button id="you-button" popovertarget="you" class={`${ui.button} ${ui.ghost} [anchor-name:--you]`}>you {Icon.down()}</button>
     <menu id="you" popover="auto" class={`${ui.menu} w-max [position-anchor:--you]`}>
-      {email ? <li id="you-email" class="mb-0.5 max-w-64 truncate border-b px-4 pt-2 pb-2 text-base text-muted-foreground" title={email}>{email}</li> : ""}
+      {email ? <li id="you-email" class="mb-0.5 max-w-64 truncate border-b px-4 pt-2 pb-2 text-base text-muted-foreground">{email}</li> : ""}
       <li><a id="you-account" class={ui.menuItem} href="/account">Your account</a></li>
       <li><form method="post" action="/signout"><button id="you-signout" class={ui.menuItem}>Sign out</button></form></li>
     </menu>
