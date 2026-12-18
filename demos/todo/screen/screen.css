@@ -75,17 +75,17 @@
   --color-ring: var(--ring);
 }
 @layer base {
-  * { @apply border-border outline-ring/50; }
-  body { @apply bg-background text-foreground; }
+  * { border-color: var(--border); outline-color: color-mix(in oklab, var(--ring) 50%, transparent); }
+  body { background-color: var(--background); color: var(--foreground); }
   /* one size per heading level, for the whole app (global rule 20b): set here, never by a class on the heading */
-  h1 { @apply text-2xl font-semibold; }
-  h2 { @apply text-lg font-semibold; }
-  h3 { @apply text-base font-semibold; }
+  h1 { font-size: var(--text-2xl); line-height: var(--text-2xl--line-height); font-weight: var(--font-weight-semibold); }
+  h2 { font-size: var(--text-lg); line-height: var(--text-lg--line-height); font-weight: var(--font-weight-semibold); }
+  h3 { font-size: var(--text-base); line-height: var(--text-base--line-height); font-weight: var(--font-weight-semibold); }
 }
 @layer components {
   /* the top menu's bar (the page's top menu bullet: one `.raised` bar with generous padding): a card's surface,
      raised off the page by its border and shadow */
-  .raised { @apply rounded-xl border bg-card text-card-foreground shadow-sm; }
+  .raised { border-radius: var(--radius-xl); border-width: 1px; background-color: var(--card); color: var(--card-foreground); box-shadow: var(--shadow-sm); }
 }
 /* the toast (the page's X bullet), shadcn/ui's Sonner as it ships (sonner 2.0.8's styles.css; the design round's pass 4,
    global rule 20a): it comes in from below the window's foot over 400ms, opacity and place together, and leaves the same
@@ -97,7 +97,7 @@
    comp's rule 23g): the summary carries the class itself; the circles, Share and ⋯ sit over the row outside the
    summary, so the row lights while they are hovered too */
 @media (hover: hover) {
-  [data-list]:has(> [data-top]:hover) > details > summary { @apply bg-muted/30; }
+  [data-list]:has(> [data-top]:hover) > details > summary { background-color: color-mix(in oklab, var(--muted) 30%, transparent); }
 }
 /* the popovers (the date picker, the emoji, Sharing, a list's ⋯, the you menu), the browser's own `popover`, placed by
    the browser and by no script (the design round's pass 3; Scott, 2026-12-18 9:32 AM Central: the popover's lift is
@@ -155,13 +155,13 @@
    of a list's open count wears the same Tooltip. */
 @layer components {
   .who { position: relative; anchor-name: --who; anchor-scope: all; }
-  .avatar { @apply inline-grid size-7 shrink-0 place-items-center rounded-full border-2 border-card text-xs font-semibold text-white; }
-  .avatar.invited { @apply border border-dashed border-border bg-card text-foreground; }
-  .tip { @apply pointer-events-none z-50 inline-flex w-fit max-w-xs items-center gap-1.5 rounded-md bg-foreground px-3 py-1.5 text-xs font-normal text-background;
+  .avatar { display: inline-grid; width: calc(var(--spacing) * 7); height: calc(var(--spacing) * 7); flex-shrink: 0; place-items: center; border-radius: 3.4e38px; border: 2px solid var(--card); font-size: var(--text-xs); line-height: var(--text-xs--line-height); font-weight: var(--font-weight-semibold); color: #fff; }
+  .avatar.invited { border: 1px dashed var(--border); background-color: var(--card); color: var(--foreground); }
+  .tip { pointer-events: none; z-index: 50; display: inline-flex; width: fit-content; max-width: var(--container-xs); align-items: center; gap: calc(var(--spacing) * 1.5); border-radius: var(--radius-md); background-color: var(--foreground); padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 3); font-size: var(--text-xs); line-height: var(--text-xs--line-height); font-weight: var(--font-weight-normal); color: var(--background);
          position: fixed; position-anchor: --who; inset: auto auto anchor(top) auto; justify-self: anchor-center; margin-bottom: 4px;
          transform-origin: bottom; opacity: 0; scale: 0.95; translate: 0 0.5rem;
          transition: opacity 150ms ease, scale 150ms ease, translate 150ms ease; }
-  .tip::after { @apply absolute left-1/2 -bottom-2.5 size-2.5 -translate-x-1/2 translate-y-[calc(-50%-2px)] rotate-45 rounded-[2px] bg-foreground; content: ""; }
+  .tip::after { position: absolute; left: 50%; bottom: calc(var(--spacing) * -2.5); width: calc(var(--spacing) * 2.5); height: calc(var(--spacing) * 2.5); translate: -50% calc(-50% - 2px); rotate: 45deg; border-radius: 2px; background-color: var(--foreground); content: ""; }
   @media (hover: hover) {
     .who:hover > .tip { opacity: 1; scale: 1; translate: 0; }
   }
@@ -173,6 +173,7 @@
    focus ring on keyboard focus alone (pass 4). The browser counts every focus of words that take typing as
    focus-visible, a tap's too, so the page script marks a tap's focus (`data-pointer`) and the ring skips it */
 @layer components {
-  [data-words] { @apply rounded-sm; }
-  [data-words]:focus-visible:not([data-pointer]) { @apply ring-[3px] ring-muted-foreground dark:ring-ring; }
+  [data-words] { border-radius: var(--radius-sm); }
+  [data-words]:focus-visible:not([data-pointer]) { box-shadow: 0 0 0 3px var(--muted-foreground); }
+  @media (prefers-color-scheme: dark) { [data-words]:focus-visible:not([data-pointer]) { box-shadow: 0 0 0 3px var(--ring); } }
 }

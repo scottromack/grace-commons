@@ -360,7 +360,7 @@ test("Job 1: the X removes at once; its reply alone shows Task removed. and Undo
   const gone = await text(req(a, `/tasks/${eggs}/delete?list=${id}`, { body: {}, session: s, fx: true }));
   assert.doesNotMatch(gone, new RegExp(`id="task-${eggs}"`));
   assert.match(gone, new RegExp(`<form id="removed-${eggs}" data-toast=""[^>]*action="/tasks/${eggs}/restore\\?list=${id}"`));
-  assert.match(gone, /<span role="status" class="mr-auto font-medium leading-normal">Task removed\.<\/span>/);
+  assert.match(gone, /<span role="status" class="mr-auto leading-normal">Task removed\.<\/span>/);
   assert.match(gone, /data-icon="undo-2"/);                                  // Lucide's undo-2 at its left (pass 4)
   assert.match(gone, new RegExp(`<button id="undo-${eggs}"[^>]*autofocus="">Undo</button>`));
   // its X closes it at once (the page script fades it; the X bullet)
@@ -712,7 +712,7 @@ test("a provider's answer with a wrong state, no code or no verified email signs
 test("your account: set user name, change password and delete account, each by its own card; delete asks first and signs the person out", async () => {
   const a = await fresh(); const s = await person(a);
   const page = await text(req(a, "/account", { session: s }));
-  assert.match(page, /id="name-go"/); assert.match(page, /id="password-go"/); assert.match(page, /href="\/account\/delete"/);
+  assert.match(page, /id="name-go"/); assert.match(page, /id="password-go"/); assert.match(page, /href="\/account\?delete=1"/);
   const name = await text(req(a, "/account/name", { body: { "user name": "Annie" }, session: s }));
   assert.equal(said(name, "name-said"), "Saved.");
   assert.match(name, /value="Annie"/);
@@ -725,8 +725,8 @@ test("your account: set user name, change password and delete account, each by i
   const s2 = cookieOf(changed)!;
   assert.notEqual(s2, s);
   assert.match(await text(req(a, "/lists", { session: s })), /id="signin-title"/);                 // the old session ended
-  const confirm = await text(req(a, "/account/delete", { session: s2 }));
-  assert.match(confirm, /Delete your account\?/); assert.match(confirm, /id="delete-cancel"[^>]*href="\/account"/);
+  const confirm = await text(req(a, "/account?delete=1", { session: s2 }));
+  assert.match(confirm, /Delete your account\?/); assert.match(confirm, /id="confirm-cancel-account"[^>]*href="\/account"/); assert.match(confirm, /<dialog id="confirm-account" open="" data-confirm=""/);
   const gone = await req(a, "/account/delete", { method: "POST", body: {}, session: s2, fx: false });
   assert.deepEqual([gone.status, gone.headers.get("location")], [303, "/signin"]);
   const again = await req(a, "/signin", { body: { email: "ana@example.com", password: "a brand new pass phrase" } });
@@ -820,7 +820,7 @@ test("Job 10 on the page: no row offers Move to now; a move to list redraws both
   assert.ok(html.startsWith('<section id="lists"'));
   assert.deepEqual(words(html, L.Home.id), ["Milk"]);
   assert.deepEqual(words(html, L.Work.id), ["Milk", "Call the bank"]);            // at the bottom
-  assert.match(html, new RegExp(`<p id="moved-${L.Work.id}" data-toast=""[^>]*>.*?<span role="status" class="mr-auto font-medium leading-normal">Moved to Work\\.</span>`));
+  assert.match(html, new RegExp(`<p id="moved-${L.Work.id}" data-toast=""[^>]*>.*?<span role="status" class="mr-auto leading-normal">Moved to Work\\.</span>`));
   html = await text(req(a, `/tasks/${milk}/move?list=${L.Home.id}`, { body: { to: L.Work.id }, session: ana, fx: true }));
   assert.equal(said(html, `said-${L.Home.id}`), "The other list already has that task.");
   html = await text(req(a, `/tasks/${milk}/move?list=${L.Home.id}`, { body: { to: B["Bo's"].id }, session: ana, fx: true }));
@@ -980,7 +980,7 @@ test("the task row comp, rule 23 a to i: p-12, the X at 30%, the dashed border, 
   // (d) the invited person's dashed circle takes New list's dashed border
   assert.match(page, /<button id="new-list" class="[^"]*\bborder border-dashed\b/);
   assert.match(/<button type="button" id="people-[^"]*"[^>]*>.*?<\/button>/s.exec(g)![0], /<span class="avatar invited" aria-hidden="true">C</);
-  assert.match(readFileSync(new URL("./screen.css", import.meta.url), "utf8"), /\.avatar\.invited \{ @apply border border-dashed border-border bg-card text-foreground; \}/);
+  assert.match(readFileSync(new URL("./screen.css", import.meta.url), "utf8"), /\.avatar\.invited \{ border: 1px dashed var\(--border\); background-color: var\(--card\); color: var\(--foreground\); \}/);
   // (e) Sharing is a popover from the circles or Share, outside the list's details, so a closed list opens it too: the
   // people, each pending invitation with Cancel, the email field and Send invite, and no line of warning
   for (const [c, listId] of [[g, id], [w, L.Work.id]] as const) {
@@ -1007,7 +1007,7 @@ test("the task row comp, rule 23 a to i: p-12, the X at 30%, the dashed border, 
   await req(a, `/tasks/${milk}/restore?list=${id}`, { body: {}, session: ana });
   // (g) a list's top row lights on hover as a task's row does; screen.css lights it while its circles, Share or ⋯ are hovered
   assert.match(g, /<summary class="[^"]*transition-colors hover:bg-muted\/30[^"]*"/);
-  assert.match(readFileSync(new URL("./screen.css", import.meta.url), "utf8"), /\[data-list\]:has\(> \[data-top\]:hover\) > details > summary \{ @apply bg-muted\/30; \}/);
+  assert.match(readFileSync(new URL("./screen.css", import.meta.url), "utf8"), /\[data-list\]:has\(> \[data-top\]:hover\) > details > summary \{ background-color: color-mix\(in oklab, var\(--muted\) 30%, transparent\); \}/);
   // (h) the person's circle on a row says who in shadcn/ui's Tooltip, its look and its arrow (screen.css's `.tip`, the
   // design round's pass 4), and no title of the browser's
   const who = new RegExp(`<span id="who-${milk}"[^>]*>.*?</span></span>`, "s").exec(card(await text(req(a, "/lists", { session: ana })), id))![0];
@@ -1015,8 +1015,8 @@ test("the task row comp, rule 23 a to i: p-12, the X at 30%, the dashed border, 
   assert.doesNotMatch(who, /title=/);
   assert.match(who, /<span class="tip">bo@example\.com is on it<\/span>/);
   const css = readFileSync(new URL("./screen.css", import.meta.url), "utf8");
-  assert.match(css, /\.tip \{ @apply [^;]*\bbg-foreground\b[^;]*\btext-background\b/);
-  assert.match(css, /\.tip::after \{ @apply [^;]*rotate-45 rounded-\[2px\] bg-foreground;/);
+  assert.match(css, /\.tip \{[^}]*background-color: var\(--foreground\)[^}]*color: var\(--background\)/);
+  assert.match(css, /\.tip::after \{[^}]*rotate: 45deg; border-radius: 2px; background-color: var\(--foreground\)/);
   // (i) Share's icon is Lucide's user-round-plus, drawn in the page, not the 👤 emoji
   assert.match(w, /<svg viewBox="0 0 24 24"[^>]*><path d="M2 21a8 8 0 0 1 13\.292-6"><\/path><circle cx="10" cy="8" r="5"><\/circle><path d="M19 16v6"><\/path><path d="M22 19h-6"><\/path><\/svg> Share<\/button>/);
   assert.doesNotMatch(page, /👤/);
@@ -1036,8 +1036,8 @@ test("the task row comp, rule 23j: Your account wears the lists page's top menu 
     assert.equal(same(page), same(lists).replace(/<h1>TOTO 🐕<\/h1>/, '<p class="text-2xl font-semibold">TOTO 🐕</p>'), `${path}: the lists page's top menu`);
     assert.match(page, /id="you-email"[^>]*>ana@example\.com</);
     assert.ok(page.includes(`</header>${main}`), `${path}: the lists page's main`);
-    assert.equal(page.match(/<h1[^>]*>/g)?.[0], '<h1 class="mr-auto">');
-    assert.match(page, new RegExp(`<h1 [^>]*>${h1}</h1><a id="${back}"[^>]*href="/lists">← Your lists</a>`));
+    assert.equal(page.match(/<h1[^>]*>/g)?.[0], '<h1>');
+    assert.match(page, new RegExp(`<h1>${h1}</h1>[^]*?<a id="${back}"[^>]*href="/lists">← Your lists</a>`));
     // the page's one h1; its sections' titles h2, no cards, a separator above each (account-comp.md)
     assert.equal(page.match(/<h1/g)?.length, 1, `${path}: one h1`);
     assert.deepEqual([...page.matchAll(/<h2 id="([^"]*)">([^<]*)<\/h2>/g)].map((m) => [m[1], m[2]]),
@@ -1178,9 +1178,10 @@ test("pass 4: every person circle is the circle and its words, no tab stop, no r
   assert.doesNotMatch(g, /tabindex|role="img"|group-focus-visible\/tip|data-tooltip/);
   // the stylesheet: one class each, the Tooltip's look, shown on hover alone, the words never hidden from a reader
   const css = readFileSync(new URL("./screen.css", import.meta.url), "utf8");
+  assert.doesNotMatch(css, /@apply/, "plain CSS on the theme's variables, no @apply (Scott, 2026-12-18)");
   assert.match(css, /\.who \{ position: relative; anchor-name: --who; anchor-scope: all; \}/);
-  assert.match(css, /\.avatar \{ @apply inline-grid size-7 [^}]*rounded-full[^}]*\}/);
-  assert.match(css, /\.tip \{ @apply pointer-events-none z-50 inline-flex w-fit max-w-xs items-center gap-1\.5 rounded-md bg-foreground px-3 py-1\.5 text-xs font-normal text-background;/);
+  assert.match(css, /\.avatar \{ display: inline-grid;[^}]*border-radius: 3\.4e38px[^}]*\}/);
+  assert.match(css, /\.tip \{ pointer-events: none; z-index: 50; display: inline-flex;[^}]*background-color: var\(--foreground\)/);
   assert.match(css, /@media \(hover: hover\) \{\s*\.who:hover > \.tip \{ opacity: 1; scale: 1; translate: 0; \}/);
   assert.doesNotMatch(css.slice(css.indexOf(".who {")), /focus-visible \.tip|focus-within > \.tip|display: none|visibility: hidden/);
 });

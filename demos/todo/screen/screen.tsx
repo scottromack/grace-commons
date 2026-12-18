@@ -34,18 +34,18 @@ export const COOKIE = "todo_session";
 // a field 40px too, so a field and its button line up. The primary is solid, one a screen; a row's action (Take, Drop,
 // an invitation's Cancel) is the soft secondary; outline only where a secondary sits beside a primary.
 const ui = {
-  button: "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-base font-medium transition-all disabled:pointer-events-none disabled:opacity-50 outline-none focus-visible:border-ring focus-visible:ring-muted-foreground dark:focus-visible:ring-ring focus-visible:ring-[3px] touch-manipulation cursor-pointer",
-  primary: "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 px-4 py-2",
+  button: "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-base transition-all disabled:pointer-events-none disabled:opacity-50 outline-none focus-visible:border-ring focus-visible:ring-muted-foreground dark:focus-visible:ring-ring focus-visible:ring-[3px] touch-manipulation cursor-pointer",
+  primary: "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 px-4 py-2 min-w-40",
   // shadcn/ui's own dark fill for a solid destructive, so its white words keep 4.5:1 on dark (design round pass 2)
-  destructive: "bg-destructive text-white shadow-xs hover:bg-destructive/90 dark:bg-destructive/60 px-4 py-2",
+  destructive: "bg-destructive text-white shadow-xs hover:bg-destructive/90 dark:bg-destructive/60 px-4 py-2 min-w-40",
   // the soft background (the picks' Option A), shadcn/ui's secondary variant
-  secondary: "bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80 px-4 py-2",
-  outline: "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 px-4 py-2",
-  ghost: "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 px-4 py-2",
+  secondary: "bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80 px-4 py-2 min-w-40",
+  outline: "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 px-4 py-2 min-w-40",
+  ghost: "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 px-4 py-2 min-w-40",
   ghostIcon: "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 size-10",
   // the X keeps the page's touch target of 44 by 44 (screen.sdd), past the picks' 40px square: the page wins
   ghostTarget: "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 size-11",
-  link: "underline-offset-4 hover:underline text-foreground font-medium rounded-sm outline-none focus-visible:ring-muted-foreground dark:focus-visible:ring-ring focus-visible:ring-[3px]",
+  link: "underline-offset-4 hover:underline text-foreground rounded-sm outline-none focus-visible:ring-muted-foreground dark:focus-visible:ring-ring focus-visible:ring-[3px]",
   // Checkbox's box, drawn inside a 44px button (the touch target): its focus and off variants read the button
   // (group-), and data-state sits on the box as Radix puts it on the Indicator.
   checkTarget: "group inline-flex size-11 shrink-0 items-center justify-center rounded-md outline-none touch-manipulation disabled:cursor-not-allowed cursor-pointer",
@@ -54,7 +54,7 @@ const ui = {
   // a field's refusal (the picks' error validation, "inline connected to input"): a tinted bar joined to the bottom
   // of its field, its words lined up with the field's own (global rule 11; the comp's rule 21)
   errorBar: "rounded-b-md border border-t-0 border-destructive bg-destructive/10 px-3 py-2 text-base text-destructive",
-  label: "flex items-center gap-2 text-base leading-none font-medium select-none",
+  label: "flex items-center gap-2 text-base leading-none select-none",
   card: "bg-card text-card-foreground flex flex-col gap-6 rounded-xl border py-6 shadow-sm",
   cardHeader: "grid auto-rows-min items-start gap-2 px-6",
   cardTitle: "leading-none font-semibold",
@@ -226,12 +226,12 @@ function AuthCard({ id, title, line, children, below }: { id: string; title: str
  *  drawn alone in its form's answer keeps its place. */
 function Section({ id, title, line, children }: { id: string; title: string; line: string; children: Child }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} class="grid gap-4 py-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] sm:gap-8">
-      <header class="grid content-start gap-1">
+    <section id={id} aria-labelledby={`${id}-title`} class="grid gap-y-4 md:grid-cols-[1fr_2fr] md:gap-x-12">
+      <header class="space-y-2">
         <h2 id={`${id}-title`}>{title}</h2>
         <p class={ui.cardDescription}>{line}</p>
       </header>
-      <div class="grid content-start gap-4">{children}</div>
+      <div class="space-y-8">{children}</div>
     </section>
   );
 }
@@ -243,15 +243,15 @@ const Separator = () => <hr class="border-border" />;
 function PasswordField({ id, name, autocomplete, autofocus, label = "Password", message }:
   { id: string; name: string; autocomplete: string; autofocus?: boolean; label?: string; message?: string }) {
   return (
-    <p class="grid gap-2">
+    <p class="space-y-3">
       <label class={ui.label} for={id}>{label}</label>
       <span class="relative block">
         <input id={id} name={name} type="password" class={`${ui.input} pr-11`} autocomplete={autocomplete} autofocus={autofocus} value=""
                aria-invalid={message ? "true" : undefined} aria-describedby={message ? `${id}-said` : undefined} />
         <button type="button" id={`${id}-eye`} data-eye={id} aria-pressed="false" aria-label="Show password"
-                class={`${ui.button} ${ui.ghost} absolute inset-y-0 right-0 px-3 text-muted-foreground`}>{Icon.eye()}</button>
+                class={`${ui.button} ${ui.ghost} absolute inset-y-0 right-0 min-w-0 px-3 text-muted-foreground`}>{Icon.eye()}</button>
       </span>
-      {message ? <span id={`${id}-said`} role="status" class={`-mt-2 ${ui.errorBar}`}>{message}</span> : ""}
+      {message ? <span id={`${id}-said`} role="status" class={`block ${ui.errorBar}`}>{message}</span> : ""}
     </p>
   );
 }
@@ -270,8 +270,8 @@ const Said = ({ id, text, good }: { id: string; text?: string; good?: boolean })
 
 /** The form of a signed-out page: fixi posts it and swaps the card's answer in, and a success the page leaves says where
  *  to go (FX-Location, which the guard follows). */
-const authForm = (action: string, card: string) =>
-  ({ method: "post", action, "fx-action": action, "fx-method": "post", "fx-target": `#${card}`, "fx-swap": "outerHTML", novalidate: true, class: "grid gap-4" });
+const authForm = (action: string, card: string, cls = "grid gap-4") =>
+  ({ method: "post", action, "fx-action": action, "fx-method": "post", "fx-target": `#${card}`, "fx-swap": "outerHTML", novalidate: true, class: cls });
 
 const PROVIDER_NAME: Record<Provider, string> = { google: "Google", github: "GitHub" };
 
@@ -566,7 +566,7 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
             <button type="button" id={`people-${l.listId}`} popovertarget={`sharing-${l.listId}`}
                class="flex cursor-pointer items-center gap-0.5 rounded-full px-1 py-1.5 [anchor-name:--people] outline-none focus-visible:ring-[3px] focus-visible:ring-muted-foreground dark:focus-visible:ring-ring touch-manipulation">
               {shownCircles.map((x) => <Who letter={x.letter} colour={x.colour} dashed={x.dashed} words={x.words} />)}
-              {rest ? <span class="pl-1 text-xs font-medium text-muted-foreground tabular-nums">+{rest}</span> : ""}
+              {rest ? <span class="pl-1 text-xs text-muted-foreground tabular-nums">+{rest}</span> : ""}
             </button>
           ) : offer ? (
             <button type="button" id={`people-${l.listId}`} popovertarget={`sharing-${l.listId}`}
@@ -620,7 +620,7 @@ function Sharing({ l, others, pending, own, show, open }: { l: ListMeta; others:
               <Avatar letter={letterOf(x.invitedEmail)} dashed />
               <span class="min-w-0 truncate">{x.invitedEmail}</span>
               {/* invited: the picks' badge, a soft background, fully rounded */}
-              <span data-badge="" class="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-sm font-medium text-secondary-foreground">invited</span>
+              <span data-badge="" class="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-sm text-secondary-foreground">invited</span>
               <form class="ml-auto" method="post" action={`/invitations/${x.invitationId}/cancel?list=${l.listId}`}
                     fx-action={`/invitations/${x.invitationId}/cancel?list=${l.listId}`} fx-method="post" fx-target={card} fx-swap="morph">
                 <button id={`cancel-${x.invitationId}`} class={`${ui.button} ${ui.secondary}`}>Cancel</button>
@@ -655,7 +655,8 @@ function Sharing({ l, others, pending, own, show, open }: { l: ListMeta; others:
  *  then the action, at the right from `sm`, stacked with the action on top on a phone; no band). Its overlay and motion
  *  are screen.css's. Cancel still takes focus. */
 const alertDialog = {
-  content: "fixed inset-0 z-50 m-auto grid h-fit w-full max-w-xs gap-6 rounded-xl bg-popover p-6 text-popover-foreground ring-1 ring-foreground/10 outline-none sm:max-w-lg",
+  content: "fixed inset-0 z-50 m-auto h-fit w-full max-w-xs rounded-xl bg-popover text-popover-foreground ring-1 ring-foreground/10 outline-none sm:max-w-lg",
+  box: "grid gap-6 p-6",
   header: "grid place-items-center gap-1.5 text-center sm:place-items-start sm:text-left",
   title: "break-words",
   description: "text-sm text-balance text-muted-foreground md:text-pretty",
@@ -671,6 +672,7 @@ function ConfirmInvite({ l, email }: { l: ListMeta; email: string }) {
   return (
     <dialog id={`invite-confirm-${l.listId}`} open data-confirm="" aria-labelledby={`invite-confirm-title-${l.listId}`}
             aria-describedby={`invite-confirm-words-${l.listId}`} class={alertDialog.content}>
+      <div class={alertDialog.box}>
       <header class={alertDialog.header}>
         <h2 id={`invite-confirm-title-${l.listId}`} class={alertDialog.title}>Invite {email} to {l.name}?</h2>
         <p id={`invite-confirm-words-${l.listId}`} class={alertDialog.description}>{INVITE_WARNING}</p>
@@ -684,6 +686,7 @@ function ConfirmInvite({ l, email }: { l: ListMeta; email: string }) {
           <button id={`invite-confirm-go-${l.listId}`} class={`${ui.button} ${ui.primary}`}>Send invite</button>
         </form>
       </footer>
+      </div>
     </dialog>
   );
 }
@@ -784,7 +787,7 @@ function TaskRow({ t, listId, focus, own = true, reader, shared }: { t: any; lis
 function DateCell({ t, listId, own }: { t: any; listId: string; own: boolean }) {
   const done = t.state.tag === "done";
   const late = !done && t.overdue;
-  const red = late ? "text-destructive font-medium" : "text-muted-foreground";
+  const red = late ? "text-destructive" : "text-muted-foreground";
   // an overdue date carries Lucide's small ! before it, as well as the red (the comp's rule 25; global rule R35)
   const day = t.dueDay ? <>{late ? Icon.circleAlert() : ""}<time datetime={t.dueDay} data-day={t.dueDay}>{shortDate(t.dueDay)}</time></> : "";
   if (!(own && !done)) return t.dueDay ? <span id={`date-${t.taskId}`} class={`inline-flex shrink-0 items-center gap-1 text-base ${red}`}>{day}</span> : <></>;
@@ -887,7 +890,7 @@ function Toast({ id, words, undo }: { id: string; words: string; undo?: { taskId
   // keep the picks' 40px (component-picks.md)
   const cls = "fixed right-6 bottom-6 z-50 flex w-[356px] items-center gap-1.5 rounded-lg border bg-popover p-4 text-[13px] text-popover-foreground shadow-[0_4px_12px_rgb(0_0_0/0.1)] max-[600px]:inset-x-4 max-[600px]:bottom-4 max-[600px]:w-auto";
   const close = <button type="button" id={`${id}-close`} data-toast-close="" aria-label="Close" class={`${ui.button} ${ui.ghostIcon} shrink-0`}>{Icon.x()}</button>;
-  const lead = <>{undo ? Icon.undo2() : Icon.circleCheck()}<span role="status" class="mr-auto font-medium leading-normal">{words}</span></>;
+  const lead = <>{undo ? Icon.undo2() : Icon.circleCheck()}<span role="status" class="mr-auto leading-normal">{words}</span></>;
   return undo ? (
     <form id={id} data-toast="" method="post" action={`/tasks/${undo.taskId}/restore?list=${undo.listId}`}
           fx-action={`/tasks/${undo.taskId}/restore?list=${undo.listId}`} fx-method="post" fx-target={`#list-${undo.listId}`} fx-swap="morph" class={cls}>
@@ -908,6 +911,7 @@ function ConfirmDelete({ l }: { l: ListMeta }) {
   return (
     <dialog id={`confirm-${l.listId}`} open data-confirm="" aria-labelledby={`confirm-title-${l.listId}`}
             aria-describedby={`confirm-words-${l.listId}`} class={alertDialog.content}>
+      <div class={alertDialog.box}>
       <header class={alertDialog.header}>
         <h2 id={`confirm-title-${l.listId}`} class={alertDialog.title}>Delete {l.name}?</h2>
         <p id={`confirm-words-${l.listId}`} class={alertDialog.description}>The list and its tasks go for good. This cannot be undone.</p>
@@ -920,6 +924,7 @@ function ConfirmDelete({ l }: { l: ListMeta }) {
           <button id={`confirm-go-${l.listId}`} class={`${ui.button} ${ui.destructive}`}>Delete list</button>
         </form>
       </footer>
+      </div>
     </dialog>
   );
 }
@@ -928,11 +933,13 @@ function ConfirmDelete({ l }: { l: ListMeta }) {
  *  a line of text above the two controls, none where the read answers none; the menu takes the email's width, up to
  *  the line's 16rem, past which the email is cut short with an ellipsis (no title repeating it: the design round's pass 4). Change password reuses the reset flow (G's
  *  review): its page asks for the email. */
-/** Your account: set user name, change password and delete account, each its own section (the you menu's page). */
-function AccountPage({ email, name, top }: { email?: string; name?: string; top: Top }) {
+/** Your account: set user name, change password and delete account, each its own section (the you menu's page), the
+ *  settings layout of assets/design/account-comp.md. Delete account… opens the one confirm, the same dialog as Delete
+ *  list's, drawn open by the request (`?delete=1`) and made modal by the page script. */
+function AccountPage({ email, name, top, confirm, said: message }: { email?: string; name?: string; top: Top; confirm?: boolean; said?: string }) {
   return (
-    <ReadPage title="Your account · Todo" h1="Your account" top={top} back="account-back" gap="gap-0">
-      {email ? <p id="account-email" class="text-base text-muted-foreground">{email}</p> : ""}
+    <ReadPage title="Your account · Todo" h1="Your account" top={top} back="account-back"
+              sub={email ? <p id="account-email" class="text-base text-muted-foreground">{email}</p> : undefined}>
       <Separator />
       <AccountCard card="name" name={name} />
       <Separator />
@@ -940,26 +947,34 @@ function AccountPage({ email, name, top }: { email?: string; name?: string; top:
       <Separator />
       <Section id="delete" title="Delete account" line="Your lists, your sign-ins and your profile are erased. This cannot be undone.">
         {/* not a solid red: the primaries of this page are its Saves, and a destructive action is big and red only where it
-            is the primary (global rule R14); the confirm page's Delete my account is */}
-        <a id="delete-account" class={`${ui.button} ${ui.outline} justify-self-start text-destructive hover:text-destructive`} href="/account/delete">Delete account…</a>
+            is the primary (global rule R14); the confirm's Delete my account is */}
+        <a id="delete-account" class={`${ui.button} ${ui.outline} text-destructive hover:text-destructive`} href="/account?delete=1">Delete account…</a>
       </Section>
+      {confirm ? <ConfirmDeleteAccount message={message} /> : ""}
     </ReadPage>
   );
 }
 
-/** The confirm step of an irreversible action (App answer 21; Contact Layer Copy 9, Operation 28): what is lost, a way
- *  out that is the page's default, and the destructive button named for what it does. */
-function DeleteConfirm({ message }: { message?: string }) {
+/** The confirm of Delete account, the same dialog as Delete list's (App answer 21; Contact Layer Copy 9, Operation 28):
+ *  what is lost, Cancel as the default, the destructive button named for what it does. */
+function ConfirmDeleteAccount({ message }: { message?: string }) {
   return (
-    <AuthPage title="Delete account · Todo">
-      <AuthCard id="delete-confirm" title="Delete your account?" line="Your lists, your claims on others' tasks, your sign-ins and your profile are erased for good. A task you finished stays, shown as done by a former member. The same email can sign up again as a new person.">
-        <form method="post" action="/account/delete" class="grid gap-4">
-          <button id="delete-go" class={`${ui.button} ${ui.destructive} w-full`}>Delete my account</button>
-          <Said id="delete-said" text={message} />
+    <dialog id="confirm-account" open data-confirm="" aria-labelledby="confirm-title-account" aria-describedby="confirm-words-account"
+            class={alertDialog.content}>
+      <div class={alertDialog.box}>
+      <header class={alertDialog.header}>
+        <h2 id="confirm-title-account" class={alertDialog.title}>Delete your account?</h2>
+        <p id="confirm-words-account" class={alertDialog.description}>Your lists, your claims on others' tasks, your sign-ins and your profile are erased for good. A task you finished stays, shown as done by a former member. The same email can sign up again as a new person.</p>
+        <Said id="delete-said" text={message} />
+      </header>
+      <footer class={alertDialog.footer}>
+        <a id="confirm-cancel-account" class={`${ui.button} ${ui.outline}`} href="/account" autofocus>Cancel</a>
+        <form method="post" action="/account/delete" class="grid">
+          <button id="delete-go" class={`${ui.button} ${ui.destructive}`}>Delete my account</button>
         </form>
-        <a id="delete-cancel" class={`${ui.button} ${ui.outline} w-full`} href="/account" autofocus>Keep my account</a>
-      </AuthCard>
-    </AuthPage>
+      </footer>
+      </div>
+    </dialog>
   );
 }
 
@@ -1017,15 +1032,15 @@ function MainPage({ lists, email }: { lists: Child; email?: string }) {
 function AccountCard({ card, name, done, message }: { card: "name" | "password"; name?: string; done?: boolean; message?: string }) {
   return card === "name"
     ? <Section id="name" title="Your name" line="The name people see beside what you do.">
-        <form {...authForm("/account/name", "name")}>
-          <p class="grid gap-2"><label class={ui.label} for="user-name">User name</label>
+        <form {...authForm("/account/name", "name", "space-y-8")}>
+          <p class="space-y-3"><label class={ui.label} for="user-name">User name</label>
             <input id="user-name" name="user name" class={ui.input} autocomplete="nickname" value={name ?? ""} /></p>
           <button id="name-go" class={`${ui.button} ${ui.primary} justify-self-start`}>Save name</button>
           <Said id="name-said" text={done ? "Saved." : message} good={done} />
         </form>
       </Section>
     : <Section id="password" title="Change password" line="Your other sessions end; you stay signed in here.">
-        <form {...authForm("/account/password", "password")}>
+        <form {...authForm("/account/password", "password", "space-y-8")}>
           <PasswordField id="current-password" name="current password" autocomplete="current-password" label="Current password" />
           <PasswordField id="new-password" name="new password" autocomplete="new-password" label="New password" message={message === "At least 15 characters." ? message : undefined} />
           <button id="password-go" class={`${ui.button} ${ui.primary} justify-self-start`}>Change password</button>
@@ -1037,17 +1052,19 @@ function AccountCard({ card, name, done, message }: { card: "name" | "password";
 /** A read page of the signed-in app (Your account): the top menu, then, in the lists' main, its own heading with the
  *  way back, then its sections (the comp's rule 23j). */
 type Top = { email?: string };
-function ReadPage({ title, h1, top, back = "back-to-lists", gap = "gap-4", children }:
-  { title: string; h1: string; top: Top; back?: string; gap?: string; children: Child }) {
+function ReadPage({ title, h1, sub, top, back = "back-to-lists", children }:
+  { title: string; h1: string; sub?: Child; top: Top; back?: string; children: Child }) {
   return (
     <Page title={title}>
       <TopBar email={top.email} />
       <main class={shellMain}>
-        <div class="mb-4 flex flex-wrap items-center gap-2">
-          <h1 class="mr-auto">{h1}</h1>
-          <a id={back} class={`${ui.button} ${ui.ghost}`} href="/lists">← Your lists</a>
+        <div class="space-y-16">
+          <div class="flex flex-wrap items-start gap-2">
+            <div class="mr-auto space-y-2"><h1>{h1}</h1>{sub}</div>
+            <a id={back} class={`${ui.button} ${ui.ghost}`} href="/lists">← Your lists</a>
+          </div>
+          {children}
         </div>
-        <div class={`grid ${gap}`}>{children}</div>
       </main>
     </Page>
   );
@@ -1214,7 +1231,7 @@ export function screen(s: Screen) {
     const mine = await act(s.store, s.deps(), "read my email", session, {});
     if (refusalOf(mine) === "invalid") return signedOut(c, "/account");
     const top = topOf(answerOf(mine));
-    return html(c, <AccountPage email={top.email} top={top} />);
+    return html(c, <AccountPage email={top.email} top={top} confirm={c.req.query("delete") === "1"} said={c.req.query("said") || undefined} />);
   });
   app.post("/account/name", async (c) => {
     const session = sessionOf(c); if (!session) return signedOut(c, "/account");
@@ -1231,11 +1248,10 @@ export function screen(s: Screen) {
     if (out.tag === "right") { signIn(c, answerOf(out)); return piece(c, <AccountCard card="password" done />); }
     return piece(c, <AccountCard card="password" message={said(refusalOf(out))} />);
   });
-  app.get("/account/delete", (c) => (sessionOf(c) ? html(c, <DeleteConfirm />) : signedOut(c, "/account")));
   app.post("/account/delete", async (c) => {
     const session = sessionOf(c); if (!session) return signedOut(c, "/account");
     const out = await act(s.store, s.deps(), "delete account", session, {});
-    if (out.tag !== "right") return refusalOf(out) === "invalid" ? signedOut(c, "/account") : html(c, <DeleteConfirm message={said(refusalOf(out))} />);
+    if (out.tag !== "right") return refusalOf(out) === "invalid" ? signedOut(c, "/account") : c.redirect(`/account?delete=1&said=${encodeURIComponent(said(refusalOf(out)) ?? "")}`, 303);
     deleteCookie(c, COOKIE, { path: "/" });
     return c.redirect("/signin", 303);
   });

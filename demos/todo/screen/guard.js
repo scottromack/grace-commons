@@ -129,6 +129,12 @@
     e.preventDefault();
     d.querySelector("[id*='confirm-cancel-']")?.click();
   }, true);
+  // an outside click is Cancel, as Esc is: the dialog's padding is its inner box's, so a click landing on the dialog
+  // itself is a click on its backdrop
+  document.addEventListener("click", (e) => {
+    const d = e.target;
+    if (d instanceof HTMLDialogElement && d.hasAttribute("data-confirm")) d.querySelector("[id*='confirm-cancel-']")?.click();
+  });
   document.addEventListener("toggle", (e) => {
     // a list opened: the one the person opened last, kept for the next load
     const d = e.target;
@@ -235,7 +241,7 @@
       + `<p class="absolute inset-x-0 top-0 flex w-full items-center justify-between gap-1">`
       + `<button type="button" data-month-step="${prev}" aria-label="Previous month" class="${CELL} p-0">${CHEVRON("m15 18-6-6 6-6")}</button>`
       + `<button type="button" data-month-step="${next}" aria-label="Next month" class="${CELL} p-0">${CHEVRON("m9 18 6-6-6-6")}</button></p>`
-      + `<p class="flex h-8 w-full items-center justify-center px-8 text-sm font-medium select-none" data-month-name>${esc(cal.name)}</p>`
+      + `<p class="flex h-8 w-full items-center justify-center px-8 text-sm select-none" data-month-name>${esc(cal.name)}</p>`
       + `<div class="w-full">`
       + `<p class="flex">${cal.heads.map((h) => `<span class="flex-1 rounded-md text-center text-[0.8rem] font-normal text-muted-foreground select-none">${h}</span>`).join("")}</p>`
       + cal.days.map((w, i) => `<p class="mt-2 flex w-full">${w.map((d, k) => cell(d, k, i)).join("")}</p>`).join("")
