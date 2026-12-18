@@ -1000,7 +1000,8 @@ const YouMenu = ({ email }: { email?: string }) => (
  *  rule 23j): one shell for every signed-in page. */
 function TopBar({ email, home }: { email?: string; home?: boolean }) {
   // the title is the main page's one h1; on a read page its own heading is the h1, and the title a line of text
-  const title = "TOTO 🐕", titleClass = "text-2xl font-semibold";
+  // the title is a link to the root (Scott, 2026-12-18 2:30 PM Central: "logo should link to root")
+  const title = <a id="home" href="/" class="rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-muted-foreground dark:focus-visible:ring-ring">TOTO 🐕</a>, titleClass = "text-2xl font-semibold";
   return (
     <header id="top" class="border-b bg-background">
       <div class="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-6 py-4 sm:p-12">

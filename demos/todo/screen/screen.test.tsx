@@ -91,6 +91,7 @@ test("the gateway: one card, email, password and its eye, Sign in; the links to 
   assert.match(html, /New here\? <a[^>]*href="\/signup">Sign up<\/a>/);
   assert.doesNotMatch(html, /Google|GitHub|Or continue with/);
   assert.doesNotMatch(html, /<div/);
+
   assert.doesNotMatch(html, / required/);   // the button stays enabled and the message says what is missing
 });
 
@@ -221,7 +222,7 @@ test("Job 5: the main page shows every list of mine by its name with its open co
   const L = await withLists(a, s, [["Groceries", ["Milk", "Eggs", "Bread"]], ["Work", ["Invoice"]]]);
   await act(a.store, deps(), "complete", s, { "list id": L.Groceries.id, "task id": L.Groceries.tasks[2] });
   const html = await text(req(a, "/lists", { session: s }));
-  assert.match(html, /<header[^>]*>.*?<h1[^>]*>TOTO 🐕<\/h1>/s);
+  assert.match(html, /<header[^>]*>.*?<h1[^>]*>(?:<a[^>]*>)?TOTO 🐕(?:<\/a>)?<\/h1>/s);
   assert.match(html, /id="new-list"/);
   assert.match(html, /<button id="you-button" popovertarget="you"/);           // the you menu: the browser's popover
   assert.match(html, /<menu id="you" popover="auto"/);
@@ -906,7 +907,7 @@ test("the task row comp, rules 19 and 20: one list open at a time, the one opene
   // rule 20 as rule 22 redraws it: the top menu, the title on the left, you on the right (no Today, no Completed), its
   // items wrapping; below it only the lists, then a rule and New list, shaped like a closed list
   const page = await text(withOpen(L.Work.id));
-  assert.match(page, /<header id="top" class="[^"]*"><div class="[^"]*flex-wrap[^"]*"><div[^>]*><h1[^>]*>TOTO 🐕<\/h1>.*?<\/div><nav[^>]*><div class="ml-auto"><button id="you-button"/s);
+  assert.match(page, /<header id="top" class="[^"]*"><div class="[^"]*flex-wrap[^"]*"><div[^>]*><h1[^>]*>(?:<a[^>]*>)?TOTO 🐕(?:<\/a>)?<\/h1>.*?<\/div><nav[^>]*><div class="ml-auto"><button id="you-button"/s);
   assert.match(page, /<\/section><hr class="my-1 border-border"\/><form id="new-list-form"[^>]*><button id="new-list" class="flex w-full[^"]*rounded-xl border[^"]*"/);
 });
 
@@ -925,7 +926,7 @@ test("the task row comp, rule 22 a to e: the top menu as the site's header, the 
   assert.match(header, /^<header[^>]*><div class="mx-auto flex max-w-5xl [^"]*px-6[^"]*">/);
   assert.doesNotMatch(header, /<canvas|<video|animate-|background-image|bg-\[url/);
   // the title at the left, the you menu alone at the right
-  assert.match(header, /<h1[^>]*>TOTO 🐕<\/h1><p id="tagline" class="hidden [^"]*sm:block[^"]*">your AI native everything list<\/p><\/div><nav aria-label="The app" class="[^"]*grow[^"]*"><div class="ml-auto"><button id="you-button"/);
+  assert.match(header, /<h1[^>]*>(?:<a[^>]*>)?TOTO 🐕(?:<\/a>)?<\/h1><p id="tagline" class="hidden [^"]*sm:block[^"]*">your AI native everything list<\/p><\/div><nav aria-label="The app" class="[^"]*grow[^"]*"><div class="ml-auto"><button id="you-button"/);
   assert.equal(page.match(/<h1/g)?.length, 1);
   // (b) the lists at the page's width, the header's items' width and edges, not a phone's column
   assert.match(page, /<\/header><main class="mx-auto w-full max-w-5xl px-6 [^"]*">/);
@@ -1033,7 +1034,7 @@ test("the task row comp, rule 23j: Your account wears the lists page's top menu 
   for (const [path, h1, back] of [["/account", "Your account", "account-back"]]) {
     const page = await open(path);
     // the one top menu, the title a line of text in place of the h1, so the page's own heading is its one h1
-    assert.equal(same(page), same(lists).replace(/<h1>TOTO 🐕<\/h1>/, '<p class="text-2xl font-semibold">TOTO 🐕</p>'), `${path}: the lists page's top menu`);
+    assert.equal(same(page), same(lists).replace(/<h1>(<a [^>]*>TOTO 🐕<\/a>)<\/h1>/, '<p class="text-2xl font-semibold">$1</p>'), `${path}: the lists page's top menu`);
     assert.match(page, /id="you-email"[^>]*>ana@example\.com</);
     assert.ok(page.includes(`</header>${main}`), `${path}: the lists page's main`);
     assert.equal(page.match(/<h1[^>]*>/g)?.[0], '<h1>');
