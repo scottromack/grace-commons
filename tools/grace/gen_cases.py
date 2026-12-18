@@ -1052,6 +1052,12 @@ def notification_clause_forms(c: Case) -> list:
     def form(i, f):
         return lambda k: k.set_form(i, f)
 
+    def blank_value(i, v):
+        def mk(k):
+            k.w.inputs[i] = v
+            k.holds.append((f"{i} {'empty' if v == '' else 'only white space'}", lambda: k.w.inputs[i] == v))
+        return mk
+
     def blank_payload(i):
         def mk(k):
             k.w.inputs[i] = ""
@@ -1120,7 +1126,12 @@ def notification_clause_forms(c: Case) -> list:
         # `empty payload` (Create): the input empty, every other input valid
         (rf"empty (?P<w>{W})", lambda m: [lambda k, i=by_word[m["w"]]: ([k.set_form(x, "valid") for x in act.inputs
                                                                           if x != i], blank_payload(i)(k))]),
-        (r"attempted or not", lambda m: [lambda k: None]),
+        # `blank payload — absent, empty or only white space` (Create, at 717b3999): the input empty, then only white
+        # space, every other input valid
+        (rf"blank (?P<w>{W}) — absent, empty or only white space",
+         lambda m: [lambda k, i=by_word[m["w"]], v=v: ([k.set_form(x, "valid") for x in act.inputs if x != i],
+                                                       blank_value(i, v)(k)) for v in ("", GT.BLANK)]),
+        (r"attempted or not|whether or not a delivery attempt was made", lambda m: [lambda k: None]),
         (rf"(?:the )?id names an? {rec}", lambda m: [names(True)]),
         (r"(?:the )?id names nothing", lambda m: [names(False)]),
         (r"is malformed", lambda m: [key_malformed] if key else []),
@@ -2085,6 +2096,13 @@ def read_effect(k: Case, s: str) -> list[str]:
              + [f"assert.equal(recs[0].{cf(f)}, {json.dumps(w.inputs[i])});" for f in lx.fields
                 if f not in lx.field_of and (i := next((x for x in k.act.inputs if x.replace(" ", "_") == lx.fields[f]),
                                                        None))]),
+            (r"holding the (?P<f>[a-z ]+) as the call carries it(?: — [^,;]+)?",
+             # `one notification lands, holding the payload as the call carries it — the payload is the caller's
+             # business` (Notification, Create, at 717b3999): the field as the call carried it, the dash its reason
+             lambda m: [f"assert.equal(recs[0].{cf(m['f'])}, {json.dumps(w.inputs[i])});"
+                        for i in [next((x for x in k.act.inputs if x == m["f"]
+                                        or x.replace(" ", "_") == lx.fields.get(m["f"])), None)] if i is not None]
+             if m["f"] in lx.fields else None),
             (rf"one {lx.record} lands(?: in \[(?P<s>[A-Z][a-z]+)\](?=,| and|$))?",
              # `lands in [Attested]` where the page keeps no state field: [Attested] is its one stable state
              lambda m: ["assert.equal(recs.length, 1);",

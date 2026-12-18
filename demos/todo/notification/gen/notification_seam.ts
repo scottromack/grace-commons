@@ -26,6 +26,14 @@ export interface Runtime {
    * Term string cap
    */
   readonly stringCap: number;
+  /**
+   * an instant as a key whose text order is time order (Execution Contract Logic confinement 10; PRECEDES)
+   */
+  readonly instantKey: ((...args: any[]) => any);
+  /**
+   * an instant less a duration, the declared arithmetic (now - d)
+   */
+  readonly instantMinus: ((...args: any[]) => any);
 }
 
 

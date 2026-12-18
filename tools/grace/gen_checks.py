@@ -444,8 +444,11 @@ def credential_predicate(lx: R.Lexicon, body: str) -> str | None:
         # Check 9.1: each credential of a pair is its own record (the atom identifies none by the pair), so the database
         # holds every one; no call sequence can merge two
         return f"LISTED: held by the key, each {lx.record} its own record, none identified by the {m['t']}"
-    if (m := re.match(rf"^An auditor MUST reproduce an? \[(?P<a>[^\]]+)\] answer's (?P<f>[a-z ]+) from the {rec} and a "
-                      rf"clock the auditor supplies$", body)) and m["a"] in lx.actions \
+    # the clock as the page has said it: `a clock the auditor supplies` (7432192b), or `the now the auditor injects at
+    # that read's seam (Invariant 12.2, Term seam, Term now)` (17a48b06), whose Term cites the strip leaves
+    if (m := re.match(rf"^An auditor MUST reproduce an? \[(?P<a>[^\]]+)\] answer's (?P<f>[a-z ]+) from the {rec} and "
+                      rf"(?:a clock the auditor supplies|the now the auditor injects at that read's seam"
+                      rf"(?: \([A-Z][^()]*\))?)$", body)) and m["a"] in lx.actions \
             and (tm := re.match(r"\[?([a-z-]+)\]? where the [a-z]+ reads ([a-z]+), and the stored ([a-z ]+) otherwise",
                                 lx.terms.get(m["f"], ""), re.I)) \
             and (w := re.match(rf"the window reading of an? ([a-z-]+) {rec} whose ([a-z ]+?) DOES NOT EQUAL blank and now "

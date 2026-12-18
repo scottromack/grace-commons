@@ -3,9 +3,9 @@
 // one where it fires and one where it does not, each named by the rule it tests, then one test for
 // each world of each case-table row (tools/grace/gen_cases.py), named by the row's line, then a property test
 // for each Check over seeded call sequences (tools/grace/gen_checks.py).
-// no test of its own, line 190: any terminal transition, notification already terminal answers [Not Pending]; its clauses are the guards' (Operation 9, Invariant 1.2)
-// no test of its own, line 191: any terminal transition, id names nothing, or is malformed answers [Not Known]; its clauses are the guards' (Operation 8, Operation 32)
-// not the service's: line 192: database refuses answers [Storage Failure], the runtime's arm (Operation 7, Operation 15, Operation 16)
+// no test of its own, line 198: any terminal transition, notification already terminal answers [Not Pending]; its clauses are the guards' (Operation 9, Invariant 1.2)
+// no test of its own, line 199: any terminal transition, id names nothing, or is malformed answers [Not Known]; its clauses are the guards' (Operation 8, Operation 32)
+// not the service's: line 200: database refuses answers [Storage Failure], the runtime's arm (Operation 7, Operation 15, Operation 16)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { create, deliver, expire, fail, pendingFor, statusOf } from "./notification_service.js";
@@ -238,7 +238,7 @@ test("Operation 18b does not fire: [Status Of] answers right", async () => {
   assert.equal(outcome(await statusOf(rt, inj, "n1")), "right");
 });
 
-test("case row 241: [Create] recipient present, database accepts answers notification id", async () => {
+test("case row 249: [Create] recipient present, database accepts answers notification id", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedNotificationId: "n4", notifications: [
       { notificationId: "n1", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-20T09:00:00Z", status: { tag: "pending" }, deliveredAt: { tag: "none" }, failedAt: { tag: "none" }, expiredAt: { tag: "none" } },
       { notificationId: "n2", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-20T09:00:00Z", status: { tag: "pending" }, deliveredAt: { tag: "none" }, failedAt: { tag: "none" }, expiredAt: { tag: "none" } },
@@ -258,7 +258,7 @@ test("case row 241: [Create] recipient present, database accepts answers notific
   assert.equal(recs[0].notificationId, inj.allocatedNotificationId);
 });
 
-test("case row 242.1: [Create] blank or malformed recipient, or over the cap answers [Invalid Request]", async () => {
+test("case row 250.1: [Create] blank or malformed recipient, or over the cap answers [Invalid Request]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedNotificationId: "n4", notifications: [
       { notificationId: "n1", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-20T09:00:00Z", status: { tag: "pending" }, deliveredAt: { tag: "none" }, failedAt: { tag: "none" }, expiredAt: { tag: "none" } },
       { notificationId: "n2", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-20T09:00:00Z", status: { tag: "pending" }, deliveredAt: { tag: "none" }, failedAt: { tag: "none" }, expiredAt: { tag: "none" } },
@@ -269,7 +269,7 @@ test("case row 242.1: [Create] blank or malformed recipient, or over the cap ans
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 242.2: [Create] blank or malformed recipient, or over the cap answers [Invalid Request]", async () => {
+test("case row 250.2: [Create] blank or malformed recipient, or over the cap answers [Invalid Request]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedNotificationId: "n4", notifications: [
       { notificationId: "n1", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-20T09:00:00Z", status: { tag: "pending" }, deliveredAt: { tag: "none" }, failedAt: { tag: "none" }, expiredAt: { tag: "none" } },
       { notificationId: "n2", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-20T09:00:00Z", status: { tag: "pending" }, deliveredAt: { tag: "none" }, failedAt: { tag: "none" }, expiredAt: { tag: "none" } },
@@ -280,7 +280,7 @@ test("case row 242.2: [Create] blank or malformed recipient, or over the cap ans
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 242.3: [Create] blank or malformed recipient, or over the cap answers [Invalid Request]", async () => {
+test("case row 250.3: [Create] blank or malformed recipient, or over the cap answers [Invalid Request]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedNotificationId: "n4", notifications: [
       { notificationId: "n1", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-20T09:00:00Z", status: { tag: "pending" }, deliveredAt: { tag: "none" }, failedAt: { tag: "none" }, expiredAt: { tag: "none" } },
       { notificationId: "n2", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-20T09:00:00Z", status: { tag: "pending" }, deliveredAt: { tag: "none" }, failedAt: { tag: "none" }, expiredAt: { tag: "none" } },
@@ -291,7 +291,7 @@ test("case row 242.3: [Create] blank or malformed recipient, or over the cap ans
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 243: [Create] empty payload answers notification id", async () => {
+test("case row 251.1: [Create] blank payload \u2014 absent, empty or only white space answers notification id", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedNotificationId: "n4", notifications: [
       { notificationId: "n1", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-20T09:00:00Z", status: { tag: "pending" }, deliveredAt: { tag: "none" }, failedAt: { tag: "none" }, expiredAt: { tag: "none" } },
       { notificationId: "n2", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-20T09:00:00Z", status: { tag: "pending" }, deliveredAt: { tag: "none" }, failedAt: { tag: "none" }, expiredAt: { tag: "none" } },
@@ -312,7 +312,28 @@ test("case row 243: [Create] empty payload answers notification id", async () =>
   assert.equal(recs[0].payload, "");
 });
 
-test("case row 272: [Deliver] notification is pending answers ok", async () => {
+test("case row 251.2: [Create] blank payload \u2014 absent, empty or only white space answers notification id", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedNotificationId: "n4", notifications: [
+      { notificationId: "n1", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-20T09:00:00Z", status: { tag: "pending" }, deliveredAt: { tag: "none" }, failedAt: { tag: "none" }, expiredAt: { tag: "none" } },
+      { notificationId: "n2", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-20T09:00:00Z", status: { tag: "pending" }, deliveredAt: { tag: "none" }, failedAt: { tag: "none" }, expiredAt: { tag: "none" } },
+      { notificationId: "n3", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-20T09:00:00Z", status: { tag: "pending" }, deliveredAt: { tag: "none" }, failedAt: { tag: "none" }, expiredAt: { tag: "none" } }] };
+  const me: any = undefined;
+  const r: any = await create(rt, inj, "a recipient ref", "  ");
+  assert.equal(outcome(r), "right");
+  const ws: any[] = r.value.writes;
+  const recs = ws.filter((x: any) => x.tag === "record").map((x: any) => x.value);
+  const appends = ws.filter((x: any) => x.tag === "append");
+  const outs = ws.filter((x: any) => x.tag === "takeOut").map((x: any) => x.value);
+  void me; void recs; void appends; void outs;
+  assert.equal(r.value.answer, inj.allocatedNotificationId);
+  assert.ok(!inj.notifications.some((t: any) => t.notificationId === r.value.answer));
+  assert.equal(recs.length, 1);
+  assert.equal(recs[0].notificationId, inj.allocatedNotificationId);
+  assert.equal(recs[0].recipientRef, "a recipient ref");
+  assert.equal(recs[0].payload, "  ");
+});
+
+test("case row 280: [Deliver] notification is pending answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedNotificationId: "n4", notifications: [
       { notificationId: "n1", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-20T09:00:00Z", status: { tag: "pending" }, deliveredAt: { tag: "none" }, failedAt: { tag: "none" }, expiredAt: { tag: "none" } },
       { notificationId: "n2", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-20T09:00:00Z", status: { tag: "pending" }, deliveredAt: { tag: "none" }, failedAt: { tag: "none" }, expiredAt: { tag: "none" } },
@@ -335,7 +356,7 @@ test("case row 272: [Deliver] notification is pending answers ok", async () => {
   assert.deepEqual(recs.find((x: any) => x.notificationId === "n1").createdAt, me.createdAt);
 });
 
-test("case row 294: [Fail] notification is pending answers ok", async () => {
+test("case row 302: [Fail] notification is pending answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedNotificationId: "n4", notifications: [
       { notificationId: "n1", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-20T09:00:00Z", status: { tag: "pending" }, deliveredAt: { tag: "none" }, failedAt: { tag: "none" }, expiredAt: { tag: "none" } },
       { notificationId: "n2", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-20T09:00:00Z", status: { tag: "pending" }, deliveredAt: { tag: "none" }, failedAt: { tag: "none" }, expiredAt: { tag: "none" } },
@@ -358,7 +379,7 @@ test("case row 294: [Fail] notification is pending answers ok", async () => {
   assert.deepEqual(recs.find((x: any) => x.notificationId === "n1").createdAt, me.createdAt);
 });
 
-test("case row 317: [Expire] notification is pending, attempted or not answers ok", async () => {
+test("case row 325: [Expire] notification is pending, whether or not a delivery attempt was made answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedNotificationId: "n4", notifications: [
       { notificationId: "n1", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-20T09:00:00Z", status: { tag: "pending" }, deliveredAt: { tag: "none" }, failedAt: { tag: "none" }, expiredAt: { tag: "none" } },
       { notificationId: "n2", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-20T09:00:00Z", status: { tag: "pending" }, deliveredAt: { tag: "none" }, failedAt: { tag: "none" }, expiredAt: { tag: "none" } },
@@ -381,7 +402,7 @@ test("case row 317: [Expire] notification is pending, attempted or not answers o
   assert.deepEqual(recs.find((x: any) => x.notificationId === "n1").createdAt, me.createdAt);
 });
 
-test("case row 341: [Status Of] id names a notification answers its stored fields", async () => {
+test("case row 349: [Status Of] id names a notification answers its stored fields", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedNotificationId: "n4", notifications: [
       { notificationId: "n1", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-20T09:00:00Z", status: { tag: "pending" }, deliveredAt: { tag: "none" }, failedAt: { tag: "none" }, expiredAt: { tag: "none" } },
       { notificationId: "n2", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-20T09:00:00Z", status: { tag: "pending" }, deliveredAt: { tag: "none" }, failedAt: { tag: "none" }, expiredAt: { tag: "none" } },
@@ -398,7 +419,7 @@ test("case row 341: [Status Of] id names a notification answers its stored field
   assert.deepEqual(ws, []);
 });
 
-test("case row 342.1: [Status Of] id names nothing, or is malformed answers not-known", async () => {
+test("case row 350.1: [Status Of] id names nothing, or is malformed answers not-known", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedNotificationId: "n4", notifications: [
       { notificationId: "n1", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-20T09:00:00Z", status: { tag: "pending" }, deliveredAt: { tag: "none" }, failedAt: { tag: "none" }, expiredAt: { tag: "none" } },
       { notificationId: "n2", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-20T09:00:00Z", status: { tag: "pending" }, deliveredAt: { tag: "none" }, failedAt: { tag: "none" }, expiredAt: { tag: "none" } },
@@ -409,7 +430,7 @@ test("case row 342.1: [Status Of] id names nothing, or is malformed answers not-
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 342.2: [Status Of] id names nothing, or is malformed answers not-known", async () => {
+test("case row 350.2: [Status Of] id names nothing, or is malformed answers not-known", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedNotificationId: "n4", notifications: [
       { notificationId: "n1", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-20T09:00:00Z", status: { tag: "pending" }, deliveredAt: { tag: "none" }, failedAt: { tag: "none" }, expiredAt: { tag: "none" } },
       { notificationId: "n2", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-20T09:00:00Z", status: { tag: "pending" }, deliveredAt: { tag: "none" }, failedAt: { tag: "none" }, expiredAt: { tag: "none" } },
@@ -420,7 +441,7 @@ test("case row 342.2: [Status Of] id names nothing, or is malformed answers not-
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 366: [Pending For] recipient has pending notifications answers their ids, in Execution Contract Read 5's order", async () => {
+test("case row 374: [Pending For] recipient has pending notifications answers their ids, in Execution Contract Read 5's order", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedNotificationId: "n4", notifications: [
       { notificationId: "n1", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-25T09:00:00Z", status: { tag: "pending" }, deliveredAt: { tag: "none" }, failedAt: { tag: "none" }, expiredAt: { tag: "none" } },
       { notificationId: "n2", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-20T09:00:00Z", status: { tag: "pending" }, deliveredAt: { tag: "none" }, failedAt: { tag: "none" }, expiredAt: { tag: "none" } },
@@ -437,7 +458,7 @@ test("case row 366: [Pending For] recipient has pending notifications answers th
   assert.deepEqual(ws, []);
 });
 
-test("case row 367.1: [Pending For] recipient has none, or only terminal ones answers empty list", async () => {
+test("case row 375.1: [Pending For] recipient has none, or only terminal ones answers empty list", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedNotificationId: "n4", notifications: [
       { notificationId: "n1", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-20T09:00:00Z", status: { tag: "pending" }, deliveredAt: { tag: "none" }, failedAt: { tag: "none" }, expiredAt: { tag: "none" } },
       { notificationId: "n2", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-20T09:00:00Z", status: { tag: "pending" }, deliveredAt: { tag: "none" }, failedAt: { tag: "none" }, expiredAt: { tag: "none" } },
@@ -454,7 +475,7 @@ test("case row 367.1: [Pending For] recipient has none, or only terminal ones an
   assert.deepEqual(ws, []);
 });
 
-test("case row 367.2: [Pending For] recipient has none, or only terminal ones answers empty list", async () => {
+test("case row 375.2: [Pending For] recipient has none, or only terminal ones answers empty list", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedNotificationId: "n4", notifications: [
       { notificationId: "n1", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-20T09:00:00Z", status: { tag: "delivered" }, deliveredAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, failedAt: { tag: "none" }, expiredAt: { tag: "none" } },
       { notificationId: "n2", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-20T09:00:00Z", status: { tag: "failed" }, deliveredAt: { tag: "none" }, failedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, expiredAt: { tag: "none" } },
@@ -471,7 +492,7 @@ test("case row 367.2: [Pending For] recipient has none, or only terminal ones an
   assert.deepEqual(ws, []);
 });
 
-test("case row 368.1: [Pending For] malformed, over-length or blank recipient answers empty list", async () => {
+test("case row 376.1: [Pending For] malformed, over-length or blank recipient answers empty list", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedNotificationId: "n4", notifications: [
       { notificationId: "n1", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-20T09:00:00Z", status: { tag: "pending" }, deliveredAt: { tag: "none" }, failedAt: { tag: "none" }, expiredAt: { tag: "none" } },
       { notificationId: "n2", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-20T09:00:00Z", status: { tag: "pending" }, deliveredAt: { tag: "none" }, failedAt: { tag: "none" }, expiredAt: { tag: "none" } },
@@ -488,7 +509,7 @@ test("case row 368.1: [Pending For] malformed, over-length or blank recipient an
   assert.deepEqual(ws, []);
 });
 
-test("case row 368.2: [Pending For] malformed, over-length or blank recipient answers empty list", async () => {
+test("case row 376.2: [Pending For] malformed, over-length or blank recipient answers empty list", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedNotificationId: "n4", notifications: [
       { notificationId: "n1", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-20T09:00:00Z", status: { tag: "pending" }, deliveredAt: { tag: "none" }, failedAt: { tag: "none" }, expiredAt: { tag: "none" } },
       { notificationId: "n2", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-20T09:00:00Z", status: { tag: "pending" }, deliveredAt: { tag: "none" }, failedAt: { tag: "none" }, expiredAt: { tag: "none" } },
@@ -505,7 +526,7 @@ test("case row 368.2: [Pending For] malformed, over-length or blank recipient an
   assert.deepEqual(ws, []);
 });
 
-test("case row 368.3: [Pending For] malformed, over-length or blank recipient answers empty list", async () => {
+test("case row 376.3: [Pending For] malformed, over-length or blank recipient answers empty list", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedNotificationId: "n4", notifications: [
       { notificationId: "n1", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-20T09:00:00Z", status: { tag: "pending" }, deliveredAt: { tag: "none" }, failedAt: { tag: "none" }, expiredAt: { tag: "none" } },
       { notificationId: "n2", recipientRef: "a recipient reference", payload: "a payload", createdAt: "2026-11-20T09:00:00Z", status: { tag: "pending" }, deliveredAt: { tag: "none" }, failedAt: { tag: "none" }, expiredAt: { tag: "none" } },
@@ -602,7 +623,7 @@ test("Check 1.1 holds over 200 seeded sequences of 40 calls", async () => {
 
 CHECKS.push((h) => firstBad(h.snaps, (s) => { const at = rt.instantKey(s.now); const want = h.records().filter((t: any) => rt.instantKey(val(t.createdAt)) <= at && ["deliveredAt", "failedAt", "expiredAt"].every((f: string) => !present(t[f]) || at < rt.instantKey(val(t[f])))).map((t: any) => t.notificationId).sort(); const got = s.records.filter((t: any) => t.status.tag === "pending").map((t: any) => t.notificationId).sort(); return JSON.stringify(want) !== JSON.stringify(got); }));
 test("Check 2.1 holds over 200 seeded sequences of 40 calls", async () => {
-  // Check 2.1: An auditor MUST reconstruct whether a notification is pending at an instant from creation instant and the terminal stamp (Invariant 2.2, Invariant 2.3).
+  // Check 2.1: An auditor MUST reconstruct whether a notification is pending at an instant from creation instant and the terminal stamp (State 6, Invariant 2.4, Invariant 3.1).
   assert.equal(await property(1), null);
 });
 

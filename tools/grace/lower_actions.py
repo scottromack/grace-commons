@@ -3648,7 +3648,7 @@ class Lowering:
                     raise NoForm(lab, "a withheld field another rule carries")
                 labels.append(f"{lab} (frame: the answer's type holds no {', '.join(od['fields'])})")
             elif eff["verb"] == "answer" and eff["modal"] == "Must" and len(objs) == 1 and objs[0]["shape"] == "lookup" \
-                    and od.get("matches input") == inp and od.get("every") and not r.get("cond"):
+                    and od.get("matches input") == inp and od.get("every") and not od.get("project") and not r.get("cond"):
                 admitted = lab
             elif eff["verb"] in ("answer", "order") and eff["modal"] == "Must" and len(objs) == 1 \
                     and objs[0]["shape"] == "order" and not r.get("cond") \
@@ -3660,13 +3660,17 @@ class Lowering:
                 # `[Read] MUST NOT answer a verifier` (Credential Operation 53): the field the answer's type leaves out
                 withheld_here.append(w.detail["field"])
                 labels.append(f"{lab} (frame: the answer's type holds no {w.detail['field']})")
-            elif whole and eff["verb"] == "answer" and eff["modal"] == "Must" and len(objs) == 1 and objs[0]["shape"] == "field" \
-                    and od.get("field") in self.lx.fields and R.never_stored(self.lx, od["field"]) \
+            elif whole and eff["verb"] == "answer" and eff["modal"] == "Must" and len(objs) == 1 \
+                    and ((objs[0]["shape"] == "field" and (pf := od.get("field")))
+                         or (objs[0]["shape"] == "lookup" and od.get("matches input") == inp and od.get("every")
+                             and (pf := od.get("project")))) \
+                    and pf in self.lx.fields and R.never_stored(self.lx, pf) \
                     and not r.get("cond"):
-                # `[Read] MUST answer the effective status PER matching credential` (Credential Operation 52): a field
-                # never stored, from its Term, on each answered record
-                carried.append(od["field"])
-                labels.append(f"{lab} (answer: the {od['field']} of each answered {self.lx.record}, from its Term)")
+                # `[Read] MUST answer the effective status PER matching credential` (Credential Operation 52 at
+                # 7432192b), or `... the effective status of EVERY matching credential` (at c875b182, the resolver's
+                # lookup with `project`): a field never stored, from its Term, on each answered record
+                carried.append(pf)
+                labels.append(f"{lab} (answer: the {pf} of each answered {self.lx.record}, from its Term)")
             elif eff["verb"] == "record" and eff["modal"] == "MustNot" and (od.get("any")) and not r.get("cond"):
                 labels.append(f"{lab} (frame: the read writes nothing)")
             elif eff["verb"] == "refuse" and eff["modal"] == "MustNot" and len(objs) == 1 and od.get("input") == inp \

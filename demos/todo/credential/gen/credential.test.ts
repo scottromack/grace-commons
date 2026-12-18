@@ -555,7 +555,7 @@ const property = async (i: number) => {
 
 CHECKS.push((h) => firstBad(h.snaps, (s) => { const at = rt.instantKey(s.now); const live = s.records.filter((t: any) => t.status.tag === "active" && (!present(t.expiresAt) || at < rt.instantKey(val(t.expiresAt)))); const ks = live.map((t: any) => JSON.stringify(["principalRef", "credentialType"].map((f: string) => t[f]))); return new Set(ks).size !== ks.length; }));
 test("Check 1.1 holds over 200 seeded sequences of 40 calls", async () => {
-  // Check 1.1: An auditor MUST find no two effective-active credentials sharing a pair, at a settled reading the auditor supplies (Invariant 2.1, Operation 65).
+  // Check 1.1: An auditor MUST find no two effective-active credentials sharing a pair, at a settled reading the auditor supplies (Invariant 2.1, Operation 6, Operation 65).
   assert.equal(await property(0), null);
 });
 
@@ -571,7 +571,7 @@ test("Check 2.1 holds over 200 seeded sequences of 40 calls", async () => {
 
 CHECKS.push((h) => (async () => { const now = "2026-12-25T12:00:00Z"; const r: any = await FNS["read"](rt, { now, credentials: h.records() }, {}); if (r.tag !== "right") return "the read refused"; return firstBad(r.value.answer, (x: any) => { const t = h.store.get(x.credentialId); const lapsed = t.status.tag === "active" && present(t.expiresAt) && !(rt.instantKey(now) < rt.instantKey(val(t.expiresAt))); return x.effectiveStatus !== (lapsed ? "expired" : t.status.tag); }); })());
 test("Check 2.3 holds over 200 seeded sequences of 40 calls", async () => {
-  // Check 2.3: An auditor MUST reproduce a [Read] answer's effective status from the credential and a clock the auditor supplies (Invariant 12.2).
+  // Check 2.3: An auditor MUST reproduce a [Read] answer's effective status from the credential and the now the auditor injects at that read's seam (Invariant 12.2, Term seam, Term now).
   assert.equal(await property(2), null);
 });
 
