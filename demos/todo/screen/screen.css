@@ -118,6 +118,10 @@
   /* the date picker first tries its left edge on the button's, as shadcn/ui's date picker opens (`align="start"`), and
      Sharing first tries the middle of its button, PopoverContent's own `align="center"`, kept 8px inside the window's
      sides (the design round's pass 4) */
+  /* the date picker's No date, the server's own button, on the last row of the left column (rule 28); the page script
+     sets the rows the month has */
+  [data-date-picker][data-rows="7"] > [id^="date-clear-"] { grid-column: 1; grid-row: 7; }
+  [data-date-picker][data-rows="8"] > [id^="date-clear-"] { grid-column: 1; grid-row: 8; }
   .pop-start { inset: anchor(bottom) auto auto anchor(left); }
   .pop-center { inset: anchor(bottom) 8px auto 8px; justify-self: anchor-center;
                 position-try-fallbacks: flip-block, --pop-foot; }

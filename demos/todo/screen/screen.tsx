@@ -758,7 +758,7 @@ function TaskRow({ t, listId, focus, own = true, reader, shared }: { t: any; lis
       {hold ? (
         <form method="post" action={`/tasks/${t.taskId}/${hold}?list=${listId}`}
               fx-action={`/tasks/${t.taskId}/${hold}?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
-          <button id={`${hold}-${t.taskId}`} class={`${ui.button} ${ui.secondary}`}>
+          <button id={`${hold}-${t.taskId}`} class={`${ui.button} ${ui.secondary} max-sm:min-w-0!`}>
             {hold === "take" ? "Take" : "Drop"}</button>
         </form>
       ) : ""}
@@ -793,10 +793,10 @@ function DateCell({ t, listId, own }: { t: any; listId: string; own: boolean }) 
               class={`-mx-3 inline-flex [anchor-name:--date] cursor-pointer items-center gap-1 rounded-md px-3 py-2 text-base outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-muted-foreground dark:focus-visible:ring-ring touch-manipulation ${red}`}>
         {t.dueDay ? day : "Due?"}</button>
       <div id={`date-pop-${t.taskId}`} popover="auto" data-date-picker={t.dueDay ?? ""} aria-label="Pick a due date"
-           class={`${ui.popover} pop-start w-auto flex-col gap-1 p-3 [position-anchor:--date] [&:popover-open]:flex`}>
-        <div why="the shortcuts and the month calendar, which the page script draws in the reader's own day" data-date-body="" class="grid gap-1" />
+           class={`${ui.popover} pop-start w-auto grid-cols-[auto_auto] p-2 [position-anchor:--date] [&:popover-open]:grid`}>
+        <div why="the shortcuts and the month calendar, which the page script draws in the reader's own day, cells of the popover's grid" data-date-body="" class="contents" />
         {t.dueDay ? (
-          <button type="button" id={`date-clear-${t.taskId}`} class={`${ui.button} ${ui.ghost} justify-start`}
+          <button type="button" id={`date-clear-${t.taskId}`} class={`${ui.button} ${ui.ghost} w-full justify-start px-3 min-w-0!`}
                   fx-action={`/tasks/${t.taskId}/due/clear?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">No date</button>
         ) : ""}
       </div>

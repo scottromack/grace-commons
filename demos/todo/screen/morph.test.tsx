@@ -491,7 +491,7 @@ test("(p) the date (comp rules 2, 3, 4): its words in the reader's day; a tap op
     await b.eval(`document.getElementById('date-${t.bread}').click()`);
     await b.until(`document.getElementById('date-pop-${t.bread}').matches(':popover-open')`);
     assert.deepEqual(await b.eval(`[...document.querySelectorAll('#date-pop-${t.bread} [data-pick]')].map((x) => x.textContent)`),
-                     ["Tomorrow", "This week", "Next week", "This month", "Next month"]);
+                     ["Today", "Tomorrow", "This week", "Next week", "This month", "Next month"]);
     assert.equal(await b.eval(`document.querySelector('#date-pop-${t.bread} [data-picked]').value`), now, "today already picked");
     assert.equal(await b.eval(`document.getElementById('date-clear-${t.bread}')`), null, "No date only where it has one");
     await pictures("p-date-picker");

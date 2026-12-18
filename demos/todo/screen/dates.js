@@ -41,7 +41,7 @@
     const s = DAYS.indexOf(start) + 1;   // ISO day number of the week's first day
     return d.subtract({ days: (d.dayOfWeek - s + 7) % 7 });
   }
-  /** The date picker's shortcuts (the page's date): Tomorrow; This week and Next week, the Friday of this week and of the
+  /** The date picker's shortcuts (the page's date): Today, Tomorrow; This week and Next week, the Friday of this week and of the
    *  next, the week taken by the reader's week start; This month and Next month, each month's last day. */
   function picks(now, start) {
     const n = day(now);
@@ -49,7 +49,7 @@
     const thisWeek = weekOf(n, start), nextWeek = thisWeek.add({ days: 7 });
     const end = (m) => m.with({ day: m.daysInMonth });
     const first = n.with({ day: 1 });
-    return [["Tomorrow", n.add({ days: 1 })], ["This week", friday(thisWeek)], ["Next week", friday(nextWeek)],
+    return [["Today", n], ["Tomorrow", n.add({ days: 1 })], ["This week", friday(thisWeek)], ["Next week", friday(nextWeek)],
             ["This month", end(first)], ["Next month", end(first.add({ months: 1 }))]].map(([w, x]) => [w, x.toString()]);
   }
   /** One month's calendar, its weeks from the reader's week start: each week seven cells, a date or null outside the

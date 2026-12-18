@@ -209,7 +209,7 @@
   // the shortcuts: a ghost button, the picks' 40px with 16px words (council assets/design/component-picks.md), the focus
   // ring 3:1 (the design round's pass 4)
   const RING = "focus-visible:ring-[3px] focus-visible:ring-muted-foreground dark:focus-visible:ring-ring outline-none";
-  const PICK = `inline-flex w-full items-center rounded-md px-4 py-2 text-left text-base hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 cursor-pointer touch-manipulation ${RING}`;
+  const PICK = `col-start-1 inline-flex w-full items-center rounded-md px-3 py-2 text-left text-base hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 cursor-pointer touch-manipulation ${RING}`;
   // the month, shadcn/ui's Calendar as Vega ships it (the design round's pass 4, global rule 20a): its cell 2rem
   // (--cell-size), its radius the theme's md; a day a ghost button, 14px, today on the muted fill, the picked day the
   // solid primary, the days of the months either side shown in the muted foreground (showOutsideDays); the weekdays
@@ -236,16 +236,25 @@
       return `<button name="due day" value="${d}" class="${CELL} ${d === picked ? "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground" : d === now ? "bg-muted text-foreground" : outside ? "text-muted-foreground" : ""}"`
         + `${d === now ? ` aria-current="date"` : ""}${d === picked ? ` data-picked` : ""}${d === due ? ` aria-pressed="true"` : ""}${outside ? ` data-outside` : ""}>${Number(d.slice(8))}</button>`;
     };
-    body.innerHTML = D().picks(now, start).map(([w, d]) => `<button name="due day" value="${d}" class="${PICK}" data-pick="${esc(w)}">${esc(w)}</button>`).join("")
-      + `<div class="relative mt-2 flex flex-col gap-4">`
-      + `<p class="absolute inset-x-0 top-0 flex w-full items-center justify-between gap-1">`
-      + `<button type="button" data-month-step="${prev}" aria-label="Previous month" class="${CELL} p-0">${CHEVRON("m15 18-6-6 6-6")}</button>`
-      + `<button type="button" data-month-step="${next}" aria-label="Next month" class="${CELL} p-0">${CHEVRON("m9 18 6-6-6-6")}</button></p>`
-      + `<p class="flex h-8 w-full items-center justify-center px-8 text-sm select-none" data-month-name>${esc(cal.name)}</p>`
-      + `<div class="w-full">`
-      + `<p class="flex">${cal.heads.map((h) => `<span class="flex-1 rounded-md text-center text-[0.8rem] font-normal text-muted-foreground select-none">${h}</span>`).join("")}</p>`
-      + cal.days.map((w, i) => `<p class="mt-2 flex w-full">${w.map((d, k) => cell(d, k, i)).join("")}</p>`).join("")
-      + `</div></div>`;
+    // two columns (the task row comp's rule 28): the shortcuts at the left, the month at the right, a thin line between,
+    // each shortcut on a calendar row's line (Today with the month's name, the last with the last week); the grid is the
+    // popover's, so these are its cells in row order, and No date, the server's own button, takes the last row of the left
+    const picks = D().picks(now, start);
+    const right = [
+      `<p class="col-start-2 relative flex items-center justify-center border-l py-2.5 pl-3 text-sm leading-5 select-none" data-month-name>${esc(cal.name)}`
+        + `<span class="absolute inset-y-0 right-0 left-3 flex items-center justify-between">`
+        + `<button type="button" data-month-step="${prev}" aria-label="Previous month" class="${CELL} p-0">${CHEVRON("m15 18-6-6 6-6")}</button>`
+        + `<button type="button" data-month-step="${next}" aria-label="Next month" class="${CELL} p-0">${CHEVRON("m9 18 6-6-6-6")}</button></span></p>`,
+      `<p class="col-start-2 flex border-l py-2.5 pl-3 text-[0.8rem] leading-5">${cal.heads.map((h) => `<span class="flex-1 rounded-md text-center font-normal text-muted-foreground select-none">${h}</span>`).join("")}</p>`,
+      ...cal.days.map((w, i) => `<p class="col-start-2 flex border-l py-1 pl-3">${w.map((d, k) => cell(d, k, i)).join("")}</p>`),
+    ];
+    pop.dataset.rows = String(right.length);
+    body.innerHTML = right.map((r, i) => {
+      const last = i === right.length - 1;
+      const left = last ? "" : i < picks.length
+        ? `<button name="due day" value="${picks[i][1]}" class="${PICK}" data-pick="${esc(picks[i][0])}">${esc(picks[i][0])}</button>` : `<span class="col-start-1"></span>`;
+      return left + r;
+    }).join("");
   };
 
   // ---- the toast (the X bullet): fades in (CSS), stays 6 seconds, the time paused while the pointer is on it or the

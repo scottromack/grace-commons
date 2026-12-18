@@ -879,7 +879,7 @@ test("the task row comp, rules 2, 4, 11, 16: the date's words in the reader's ow
   assert.deepEqual(["2026-12-16", "2026-12-17", "2026-12-15", "2026-12-18", "2026-12-22", "2026-12-23", "2026-12-28", "2026-12-12", "2027-01-05"].map((d) => D.words(d, today)),
                    ["Today", "Tomorrow", "Yesterday", "Fri", "Tue", "Dec 23", "Dec 28", "Dec 12", "Jan 5"]);
   // the shortcuts: Tomorrow; this week's and next week's Friday, the week from the reader's week start; each month's last day
-  assert.deepEqual(D.picks(today, "sunday"), [["Tomorrow", "2026-12-17"], ["This week", "2026-12-18"], ["Next week", "2026-12-25"],
+  assert.deepEqual(D.picks(today, "sunday"), [["Today", "2026-12-16"], ["Tomorrow", "2026-12-17"], ["This week", "2026-12-18"], ["Next week", "2026-12-25"],
                                               ["This month", "2026-12-31"], ["Next month", "2027-01-31"]]);
   // the month calendar as the comp draws December 2026: Su to Sa, the 1st a Tuesday, no year in its name
   const m = D.month(2026, 12, "sunday");
