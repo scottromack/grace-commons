@@ -58,6 +58,22 @@ if (process.env.GRACE_DEMO) {
     for (const [d, n] of [["Milk", 1], ["Eggs", 3], ["Coffee", -1]] as const)
       await act(store, deps(), "set due date", session, { "list id": groceries.listId, "task id": task(d), "due day": day(n) });
     await act(store, deps(), "set reaction", session, { "list id": groceries.listId, "task id": task("Eggs"), "reaction name": "fire" });
+    // a shared list, so every part only a shared list draws shows here (Take, Drop, the taker's circle, the member
+    // circles, an invited person's dashed circle, a reaction another set): a second person on Groceries who holds one task
+    // as Demo holds another, sets an emoji, and one invitation still waiting (Scott, 2026-12-18 4:43 PM Central)
+    let toSam: Mail | undefined, toPat: Mail | undefined;
+    await act(store, deps(), "invite", session, { "list id": groceries.listId, email: "sam@example.com" }, (m) => { toSam = m; });
+    await act(store, deps(), "invite", session, { "list id": groceries.listId, email: "pat@example.com" }, (m) => { toPat = m; });
+    void toPat;
+    const sam: any = toSam && await act(store, deps(), "accept and sign up", null,
+      { "actor id": toSam.actorId, "invitation token": toSam.token, email: "sam@example.com", password, "user name": "Sam" });
+    if (sam?.tag === "right") {
+      const samSession = sam.value.answer.value.sessionTokenDigest;
+      await act(store, deps(), "take", session, { "list id": groceries.listId, "task id": task("Milk") });
+      await act(store, deps(), "take", samSession, { "list id": groceries.listId, "task id": task("Coffee") });
+      await act(store, deps(), "set reaction", samSession, { "list id": groceries.listId, "task id": task("Milk"), "reaction name": "thumbs-up" });
+      await act(store, deps(), "sign out", samSession, {});
+    }
     await act(store, deps(), "sign out", session, {});
     console.log(`demo person: ${email}, password "${password}"`);
   }

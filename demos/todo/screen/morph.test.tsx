@@ -484,9 +484,9 @@ test("(p) the date (comp rules 2, 3, 4): its words in the reader's day; a tap op
     const words = (id: string) => b.eval<string>(`document.getElementById('date-${id}').textContent`);
     assert.equal(await words(t.milk), "Yesterday");
     assert.equal(await words(t.bread), "Due?");
-    // rule 10: on a narrow screen (this window is 500 px, under Tailwind's sm) the date sits under the task's words
-    assert.ok(await b.eval<boolean>(`document.getElementById('date-${t.milk}').getBoundingClientRect().top >= document.getElementById('words-${t.milk}').getBoundingClientRect().bottom - 1`),
-              "the date under the words");
+    // the row's parts are the li's direct children at one gap (Scott, 2026-12-18 4:43 PM Central): the date beside the words
+    assert.ok(await b.eval<boolean>(`document.getElementById('date-${t.milk}').getBoundingClientRect().left >= document.getElementById('words-${t.milk}').getBoundingClientRect().right - 1`),
+              "the date beside the words");
     assert.match(await words(t.coffee), /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)$/);
     await b.eval(`document.getElementById('date-${t.bread}').click()`);
     await b.until(`document.getElementById('date-pop-${t.bread}').matches(':popover-open')`);

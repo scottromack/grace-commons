@@ -735,7 +735,7 @@ function TaskRow({ t, listId, focus, own = true, reader, shared }: { t: any; lis
   const editable = own && !done;
   const note = t.note?.tag === "given" ? t.note.value : "";
   return (
-    <li id={`task-${t.taskId}`} class="group/row flex items-center gap-1 rounded-md text-base transition-colors hover:bg-muted/30" data-task={t.taskId}>
+    <li id={`task-${t.taskId}`} class="group/row flex items-center gap-3 rounded-md text-base transition-colors hover:bg-muted/30" data-task={t.taskId}>
       <form method="post" action={`/tasks/${t.taskId}/${verb}?list=${listId}`}
             fx-action={`/tasks/${t.taskId}/${verb}?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
         <button id={`check-${t.taskId}`} role="checkbox" aria-checked={done ? "true" : "false"} aria-label={`${done ? "Reopen" : "Complete"}: ${t.description}`}
@@ -743,31 +743,25 @@ function TaskRow({ t, listId, focus, own = true, reader, shared }: { t: any; lis
           <span data-state={done ? "checked" : "unchecked"} class={ui.checkbox} aria-hidden="true">{done ? Icon.check() : ""}</span>
         </button>
       </form>
-      <div why="the words and the date: side by side, the date under the words on a narrow screen, so the words keep their room (the date bullet)"
-           class="flex min-w-0 flex-1 flex-col pt-2 sm:flex-row sm:items-center sm:gap-3 sm:py-0">
-        {editable ? (
-          <form id={`edit-${t.taskId}`} method="post" action={`/tasks/${t.taskId}/edit?list=${listId}`} class="min-w-0 sm:flex-1"
-                fx-action={`/tasks/${t.taskId}/edit?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
-            <span id={`words-${t.taskId}`} contenteditable="plaintext-only" role="textbox"
-                  data-words={`words-value-${t.taskId}`} data-was={t.description} spellcheck="false"
-                  class="block cursor-text break-words outline-none">{t.description}</span>
-            <input type="hidden" id={`words-value-${t.taskId}`} name="description" value={t.description} />
-            <input type="hidden" name="note" value={note} />
-          </form>
-        ) : <span id={`words-${t.taskId}`} class={`block min-w-0 break-words sm:flex-1 ${done ? "line-through text-muted-foreground" : ""}`}>{t.description}</span>}
-        <DateCell t={t} listId={listId} own={own} />
-      </div>
+      {editable ? (
+        <form id={`edit-${t.taskId}`} method="post" action={`/tasks/${t.taskId}/edit?list=${listId}`} class="min-w-0 flex-1"
+              fx-action={`/tasks/${t.taskId}/edit?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
+          <span id={`words-${t.taskId}`} contenteditable="plaintext-only" role="textbox"
+                data-words={`words-value-${t.taskId}`} data-was={t.description} spellcheck="false"
+                class="block cursor-text break-words outline-none">{t.description}</span>
+          <input type="hidden" id={`words-value-${t.taskId}`} name="description" value={t.description} />
+          <input type="hidden" name="note" value={note} />
+        </form>
+      ) : <span id={`words-${t.taskId}`} class={`min-w-0 flex-1 break-words ${done ? "line-through text-muted-foreground" : ""}`}>{t.description}</span>}
+      <DateCell t={t} listId={listId} own={own} />
       {who ? <Who id={`who-${t.taskId}`} letter={letterOf(whoName)} colour={whoId ? colourOf(whoId) : "bg-muted-foreground"} words={who} /> : ""}
-      <div why="the row's Take or Drop sits in a column of its own width, with or without a button, so each row's emoji stands in one column as the comp draws it"
-           class={`flex shrink-0 justify-end ${shared ? "w-20" : ""}`}>
-        {hold ? (
-          <form method="post" action={`/tasks/${t.taskId}/${hold}?list=${listId}`}
-                fx-action={`/tasks/${t.taskId}/${hold}?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
-            <button id={`${hold}-${t.taskId}`} class={`${ui.button} ${ui.secondary}`}>
-              {hold === "take" ? "Take" : "Drop"}</button>
-          </form>
-        ) : ""}
-      </div>
+      {hold ? (
+        <form method="post" action={`/tasks/${t.taskId}/${hold}?list=${listId}`}
+              fx-action={`/tasks/${t.taskId}/${hold}?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
+          <button id={`${hold}-${t.taskId}`} class={`${ui.button} ${ui.secondary}`}>
+            {hold === "take" ? "Take" : "Drop"}</button>
+        </form>
+      ) : ""}
       <Emoji t={t} listId={listId} own={own} reader={reader} />
       {own ? (
         <form method="post" action={`/tasks/${t.taskId}/delete?list=${listId}`}
@@ -839,7 +833,7 @@ function Emoji({ t, listId, own, reader }: { t: any; listId: string; own: boolea
                        fx-action={`/tasks/${t.taskId}/unreact?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">Clear</button> : ""}
     </form>
   );
-  const slot = "flex w-11 shrink-0 justify-center";
+  const slot = "flex shrink-0 justify-center";
   // the six's anchor, its button, held to its own row (anchor-scope; the design round's pass 3)
   const scope = "[anchor-scope:--emoji]";
   if (!r) return (

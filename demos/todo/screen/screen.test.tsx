@@ -786,7 +786,7 @@ test("Job 8 and 9 on the page: a member's words and date are plain text, no Due?
                    [["heart", "♥️"], ["fire", "🔥"], ["ice", "🧊"], ["thumbs-up", "👍"], ["thumbs-down", "👎"], ["eyes", "👀"]]);
   // bo sets 🔥: everyone reads the same emoji, Set by bo; to bo a tap clears it
   let html = await text(req(a, `/tasks/${milk}/react?list=${id}`, { body: { "reaction name": "fire" }, session: bo, fx: true }));
-  assert.match(html, new RegExp(`<form class="flex w-11 shrink-0 justify-center who group/tip" method="post" action="/tasks/${milk}/unreact\\?list=${id}"`));
+  assert.match(html, new RegExp(`<form class="flex shrink-0 justify-center who group/tip" method="post" action="/tasks/${milk}/unreact\\?list=${id}"`));
   // the emoji is the button's words, no label over them (the design round's pass 4); who set it in shadcn/ui's Tooltip
   // beside the button, the text itself, never the browser's title (global rule 13)
   assert.match(html, new RegExp(`<button id="emoji-${milk}" class="[^"]*">🔥</button><span class="tip">Set by bo@example.com</span>`));
@@ -868,8 +868,10 @@ test("the task row comp, rules 1, 8, 10, 15: one row, left to right; X always sh
   assert.deepEqual(order, [...order].sort((x, y) => x - y));                     // rule 1: checkbox, words, date, person, Drop, emoji, X
   assert.doesNotMatch(row, /panel|edit-words|<a id="words-/);                     // rule 1: no row opens a panel
   assert.doesNotMatch(new RegExp(`<button id="delete-${t}"[^>]*>`).exec(row)![0], /opacity-0/);   // rule 8: X always shown
-  assert.match(row, /class="flex min-w-0 flex-1 flex-col pt-2 sm:flex-row sm:items-center sm:gap-3 sm:py-0"/);   // rule 10
-  assert.match(row, /^<li id="task-[^"]*" class="group\/row flex items-center gap-1 rounded-md text-base transition-colors hover:bg-muted\/30"/);   // rule 15
+  // rule 10 and the row's parts (Scott, 2026-12-18 4:43 PM Central): the li is the one flex container, its parts its direct
+  // children at one gap, no wrapper div and no slot holding room for a part that is absent
+  assert.doesNotMatch(row, /<div why=|\bw-20\b|\bw-11\b/);
+  assert.match(row, /^<li id="task-[^"]*" class="group\/row flex items-center gap-3 rounded-md text-base transition-colors hover:bg-muted\/30"/);   // rule 15
 });
 
 test("the task row comp, rules 2, 4, 11, 16: the date's words in the reader's own day, the picker's shortcuts and month, never a year (dates.js, Temporal)", () => {
