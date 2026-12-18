@@ -13,7 +13,8 @@
     "test:xtdb:app": "GRACE_STORE=xtdb tsx --import ./store/swap.mjs --test --test-concurrency=1 '--test-skip-pattern=^(Job 8|Job 9|Job 10|delete list clears the due days|the lists and tasks written before this build still read: no due day)' app/app.test.ts",
     "test:xtdb:dates": "GRACE_STORE=xtdb tsx --import ./store/swap.mjs --test --test-concurrency=1 '--test-name-pattern=^(Job 8|Job 9|Job 10|delete list clears the due days|the lists and tasks written before this build still read: no due day)' app/app.test.ts",
     "screen:css": "tailwindcss -i screen/screen.css -o screen/screen.built.css --minify",
-    "screen": "npm run screen:css && GRACE_DEMO=1 bun screen/serve.ts"
+    "screen:watch": "tailwindcss -i screen/screen.css -o screen/screen.built.css --watch",
+    "screen": "npm run screen:css && sh -c 'trap \"kill 0\" EXIT INT TERM; npm run screen:watch & GRACE_DEMO=1 GRACE_WATCH=1 bun --watch screen/serve.ts'"
   },
   "dependencies": {
     "@bigskysoftware/paxi-js": "0.0.1",

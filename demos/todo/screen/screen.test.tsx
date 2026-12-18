@@ -517,7 +517,7 @@ test("Job 7: the author invites by email from the list's menu; a new address joi
   assert.match(card(page, id), new RegExp(`id="sharing-${id}-go"[^>]*popovertarget="sharing-${id}">Sharing</button>`));
   // named by its own heading, Sharing, no label over it (the design round's pass 4)
   assert.match(card(page, id), new RegExp(`<section id="sharing-${id}" popover="auto" aria-labelledby="sharing-title-${id}" data-sharing="" class=`));
-  assert.match(card(page, id), new RegExp(`<h3 id="sharing-title-${id}" class="[^"]*">Sharing</h3>`));
+  assert.match(card(page, id), new RegExp(`<h3 id="sharing-title-${id}">Sharing</h3>`));
   const opened = await text(req(a, `/lists/${id}/card?sharing=${id}`, { session: ana, fx: true }));
   assert.match(opened, new RegExp(`<section id="sharing-${id}" popover="auto" aria-labelledby="sharing-title-${id}" data-sharing="" data-show=""`));
   assert.match(opened, /<input id="invite-email-[^"]*" name="email" type="email"/);
@@ -1033,16 +1033,18 @@ test("the task row comp, rule 23j: Your account wears the lists page's top menu 
   for (const [path, h1, back] of [["/account", "Your account", "account-back"]]) {
     const page = await open(path);
     // the one top menu, the title a line of text in place of the h1, so the page's own heading is its one h1
-    assert.equal(same(page), same(lists).replace(/<h1 ([^>]*)>TOTO 🐕<\/h1>/, "<p $1>TOTO 🐕</p>"), `${path}: the lists page's top menu`);
+    assert.equal(same(page), same(lists).replace(/<h1>TOTO 🐕<\/h1>/, '<p class="text-2xl font-semibold">TOTO 🐕</p>'), `${path}: the lists page's top menu`);
     assert.match(page, /id="you-email"[^>]*>ana@example\.com</);
     assert.ok(page.includes(`</header>${main}`), `${path}: the lists page's main`);
-    assert.equal(page.match(/<h1[^>]*>/g)?.[0], '<h1 class="mr-auto text-xl font-semibold tracking-tight">');
+    assert.equal(page.match(/<h1[^>]*>/g)?.[0], '<h1 class="mr-auto">');
     assert.match(page, new RegExp(`<h1 [^>]*>${h1}</h1><a id="${back}"[^>]*href="/lists">← Your lists</a>`));
     // the page's one h1; its sections' titles h2, no cards, a separator above each (account-comp.md)
     assert.equal(page.match(/<h1/g)?.length, 1, `${path}: one h1`);
-    assert.deepEqual([...page.matchAll(/<h2 id="([^"]*)" class="font-semibold">([^<]*)<\/h2>/g)].map((m) => [m[1], m[2]]),
+    assert.deepEqual([...page.matchAll(/<h2 id="([^"]*)">([^<]*)<\/h2>/g)].map((m) => [m[1], m[2]]),
                      [["name-title", "Your name"], ["password-title", "Change password"], ["delete-title", "Delete account"]]);
     assert.doesNotMatch(page, /max-w-2xl|class="raised/);
+    // one size per heading level, set once in the stylesheet (global rule 20b): no heading carries a size or weight class
+    for (const html of [page, lists]) assert.doesNotMatch(html, /<h[1-6] [^>]*class="[^"]*\b(text-(xs|sm|base|lg|xl|\dxl)|font-(medium|semibold|bold)|tracking-tight)\b/);
     assert.equal(page.match(/<hr class="border-border"\/?>/g)?.length, 3, `${path}: three separators`);
     assert.doesNotMatch(page, /<section id="(name|password|delete)"[^>]*class="[^"]*(border|shadow|bg-card)/, `${path}: no cards`);
     assert.doesNotMatch(page, /id="(name-go|password-go|delete-account)"[^>]*w-full/, `${path}: buttons as wide as their words`);

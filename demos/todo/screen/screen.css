@@ -77,6 +77,10 @@
 @layer base {
   * { @apply border-border outline-ring/50; }
   body { @apply bg-background text-foreground; }
+  /* one size per heading level, for the whole app (global rule 20b): set here, never by a class on the heading */
+  h1 { @apply text-2xl font-semibold; }
+  h2 { @apply text-lg font-semibold; }
+  h3 { @apply text-base font-semibold; }
 }
 @layer components {
   /* the top menu's bar (the page's top menu bullet: one `.raised` bar with generous padding): a card's surface,

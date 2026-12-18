@@ -83,8 +83,12 @@ const files: Record<string, [string, string]> = {
   "/icon-512.png": ["./icon-512.png", "image/png"],
 };
 for (const [path, [file, type]] of Object.entries(files)) {
-  const body = readFileSync(here(file));
-  app.get(path, (c) => c.body(body, 200, { "content-type": type, "cache-control": "max-age=3600" }));
+  // npm run screen sets GRACE_WATCH: a file is read again at each request and never cached, so a saved change shows on
+  // refresh; the deployed app reads each once
+  const body = process.env.GRACE_WATCH ? undefined : readFileSync(here(file));
+  app.get(path, (c) => process.env.GRACE_WATCH
+    ? c.body(readFileSync(here(file)), 200, { "content-type": type, "cache-control": "no-store" })
+    : c.body(body!, 200, { "content-type": type, "cache-control": "max-age=3600" }));
 }
 console.log(`the to-do app: ${origin ?? `http://localhost:${port}`}/`);
 export default { port, fetch: app.fetch };

@@ -212,7 +212,7 @@ function AuthCard({ id, title, line, children, below }: { id: string; title: str
   return (
     <section id={id} class={`${ui.card} w-full max-w-sm`} aria-labelledby={`${id}-title`}>
       <header class={ui.cardHeader}>
-        <h1 id={`${id}-title`} class="text-2xl font-semibold tracking-tight">{title}</h1>
+        <h1 id={`${id}-title`}>{title}</h1>
         <p class={ui.cardDescription}>{line}</p>
       </header>
       <section class={`${ui.cardContent} grid gap-4`}>{children}</section>
@@ -228,7 +228,7 @@ function Section({ id, title, line, children }: { id: string; title: string; lin
   return (
     <section id={id} aria-labelledby={`${id}-title`} class="grid gap-4 py-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] sm:gap-8">
       <header class="grid content-start gap-1">
-        <h2 id={`${id}-title`} class="font-semibold">{title}</h2>
+        <h2 id={`${id}-title`}>{title}</h2>
         <p class={ui.cardDescription}>{line}</p>
       </header>
       <div class="grid content-start gap-4">{children}</div>
@@ -540,10 +540,10 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
                   fx-action={`/lists/${l.listId}/rename`} fx-method="post" fx-target={`#${id}`} fx-swap="morph">
               <h2 id={`name-${l.listId}`} contenteditable="plaintext-only" role="textbox"
                   data-words={`name-value-${l.listId}`} data-was={l.name} spellcheck="false"
-                  class="min-w-0 cursor-text truncate font-semibold outline-none focus:overflow-visible focus:whitespace-normal">{l.name}</h2>
+                  class="min-w-0 cursor-text truncate outline-none focus:overflow-visible focus:whitespace-normal">{l.name}</h2>
               <input type="hidden" id={`name-value-${l.listId}`} name="name" value={l.name} />
             </form>
-          ) : <h2 id={`name-${l.listId}`} class="min-w-0 truncate font-semibold">{l.name}</h2>}
+          ) : <h2 id={`name-${l.listId}`} class="min-w-0 truncate">{l.name}</h2>}
           <span id={`arrow-${l.listId}`} data-arrow="" aria-hidden="true" class="grid size-6 shrink-0 place-items-center">{Icon.chevron()}</span>
         </summary>
         {own ? "" : <p id={`by-${l.listId}`} class="-mt-2 pb-2 pl-14 text-base text-muted-foreground">Shared by {l.authorShownName}</p>}
@@ -606,7 +606,7 @@ function Sharing({ l, others, pending, own, show, open }: { l: ListMeta; others:
   return (
     <section id={`sharing-${l.listId}`} popover="auto" aria-labelledby={`sharing-title-${l.listId}`} data-sharing="" data-show={open ? "" : undefined}
              class={`${ui.popover} pop-center flex-col gap-4 p-4 w-96 max-w-[calc(100vw-1rem)] [position-anchor:--people] [&:popover-open]:flex`}>
-      <h3 id={`sharing-title-${l.listId}`} class="text-base font-medium">Sharing</h3>
+      <h3 id={`sharing-title-${l.listId}`}>Sharing</h3>
       {others.length || pending.length ? (
         <ul class="grid gap-2">
           {others.map((p) => (
@@ -657,7 +657,7 @@ function Sharing({ l, others, pending, own, show, open }: { l: ListMeta; others:
 const alertDialog = {
   content: "fixed inset-0 z-50 m-auto grid h-fit w-full max-w-xs gap-6 rounded-xl bg-popover p-6 text-popover-foreground ring-1 ring-foreground/10 outline-none sm:max-w-lg",
   header: "grid place-items-center gap-1.5 text-center sm:place-items-start sm:text-left",
-  title: "text-lg font-medium break-words",
+  title: "break-words",
   description: "text-sm text-balance text-muted-foreground md:text-pretty",
   footer: "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
 };
@@ -985,12 +985,12 @@ const YouMenu = ({ email }: { email?: string }) => (
  *  rule 23j): one shell for every signed-in page. */
 function TopBar({ email, home }: { email?: string; home?: boolean }) {
   // the title is the main page's one h1; on a read page its own heading is the h1, and the title a line of text
-  const title = "TOTO 🐕", titleClass = "text-xl font-semibold tracking-tight";
+  const title = "TOTO 🐕", titleClass = "text-2xl font-semibold";
   return (
     <header id="top" class="border-b bg-background">
       <div class="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-6 py-4 sm:p-12">
         <div class="flex shrink-0 items-baseline gap-x-3">
-          {home ? <h1 class={titleClass}>{title}</h1> : <p class={titleClass}>{title}</p>}
+          {home ? <h1>{title}</h1> : <p class={titleClass}>{title}</p>}
           <p id="tagline" class="hidden text-base text-muted-foreground sm:block">your AI native everything list</p>
         </div>
         <nav aria-label="The app" class="flex grow flex-wrap items-center gap-1">
@@ -1044,7 +1044,7 @@ function ReadPage({ title, h1, top, back = "back-to-lists", gap = "gap-4", child
       <TopBar email={top.email} />
       <main class={shellMain}>
         <div class="mb-4 flex flex-wrap items-center gap-2">
-          <h1 class="mr-auto text-xl font-semibold tracking-tight">{h1}</h1>
+          <h1 class="mr-auto">{h1}</h1>
           <a id={back} class={`${ui.button} ${ui.ghost}`} href="/lists">← Your lists</a>
         </div>
         <div class={`grid ${gap}`}>{children}</div>
