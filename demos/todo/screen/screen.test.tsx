@@ -385,7 +385,7 @@ test("edit: a task's words edit in place, the same words in the same spot, no Ed
   await act(a.store, deps(), "edit task", s, { "list id": id, "task id": milk, "new description": "Milk", "new note": "the big carton" });
   const html = await text(req(a, "/lists", { session: s }));
   assert.match(html, new RegExp(`<form id="edit-${milk}" method="post" action="/tasks/${milk}/edit\\?list=${id}"`));
-  assert.match(html, new RegExp(`<span id="words-${milk}" contenteditable="plaintext-only" role="textbox" data-words="words-value-${milk}" data-was="Milk"[^>]*class="block cursor-text break-words outline-none">Milk</span>`));
+  assert.match(html, new RegExp(`<span id="words-${milk}" contenteditable="plaintext-only" role="textbox" data-words="words-value-${milk}" data-was="Milk"[^>]*class="-mx-3 -my-2 block cursor-text break-words px-3 py-2 outline-none">Milk</span>`));
   // the note as read list answers it rides with the words, so the note stays; it is not on the row
   assert.match(html, new RegExp(`<input type="hidden" name="note" value="the big carton"/>`));
   assert.doesNotMatch(html, /\?edit=|edit-words-|edit-note-|note-/);
@@ -793,7 +793,7 @@ test("Job 8 and 9 on the page: a member's words and date are plain text, no Due?
   assert.doesNotMatch(html, /title="Set by/);
   // to cy, another member: the emoji with its words, no button, and no tab stop: a tip with no action takes no focus
   const cys = card(await text(req(a, "/lists", { session: cy })), id);
-  assert.match(cys, new RegExp(`<span id="emoji-${milk}" class="grid size-10 place-items-center text-lg">🔥</span><span class="tip">Set by bo@example.com</span>`));
+  assert.match(cys, new RegExp(`<span id="emoji-${milk}" class="grid place-items-center p-2.5 text-xl leading-5">🔥</span><span class="tip">Set by bo@example.com</span>`));
   assert.equal(said(await text(req(a, `/tasks/${milk}/react?list=${id}`, { body: { "reaction name": "ice" }, session: cy, fx: true })), `said-${id}`),
                "Someone already set this task&#39;s emoji.");
   // to ana, the author: a button opening the six, the set one marked, with Clear
@@ -863,9 +863,9 @@ test("the task row comp, rules 1, 8, 10, 15: one row, left to right; X always sh
   await req(a, `/tasks/${t}/take?list=${id}`, { body: {}, session: bo });
   await req(a, `/tasks/${t}/react?list=${id}`, { body: { "reaction name": "thumbs-up" }, session: bo });
   const row = new RegExp(`<li id="task-${t}"[^>]*>(.*?)</li>`, "s").exec(await text(req(a, "/lists", { session: ana })))![0];
-  const order = [`check-${t}`, `words-${t}`, `date-${t}`, `who-${t}`, `drop-${t}`, `emoji-${t}`, `delete-${t}`].map((x) => row.indexOf(`id="${x}"`));
+  const order = [`check-${t}`, `words-${t}`, `who-${t}`, `date-${t}`, `drop-${t}`, `emoji-${t}`, `delete-${t}`].map((x) => row.indexOf(`id="${x}"`));
   assert.ok(order.every((x) => x > 0), JSON.stringify(order));
-  assert.deepEqual(order, [...order].sort((x, y) => x - y));                     // rule 1: checkbox, words, date, person, Drop, emoji, X
+  assert.deepEqual(order, [...order].sort((x, y) => x - y));                     // rule 1 and 27: checkbox, words, person, date, Drop, emoji, X
   assert.doesNotMatch(row, /panel|edit-words|<a id="words-/);                     // rule 1: no row opens a panel
   assert.doesNotMatch(new RegExp(`<button id="delete-${t}"[^>]*>`).exec(row)![0], /opacity-0/);   // rule 8: X always shown
   // rule 10 and the row's parts (Scott, 2026-12-18 4:43 PM Central): the li is the one flex container, its parts its direct
@@ -1187,4 +1187,18 @@ test("pass 4: every person circle is the circle and its words, no tab stop, no r
   assert.match(css, /\.tip \{ pointer-events: none; z-index: 50; display: inline-flex;[^}]*background-color: var\(--foreground\)/);
   assert.match(css, /@media \(hover: hover\) \{\s*\.who:hover > \.tip \{ opacity: 1; scale: 1; translate: 0; \}/);
   assert.doesNotMatch(css.slice(css.indexOf(".who {")), /focus-visible \.tip|focus-within > \.tip|display: none|visibility: hidden/);
+});
+
+test("global rules 20e and 20f: every icon 20px, every icon-only button square from padding, one padding inside the name and words edit's ring", async () => {
+  const src = readFileSync(new URL("./screen.tsx", import.meta.url), "utf8");
+  const icons = /const Icon = \{.*?\n\};/s.exec(src)![0];
+  assert.doesNotMatch(icons.replace(/check: [^\n]*/, ""), /class="size-(3\.5|4)\b/, "every icon size-5 but the check inside the checkbox's box");
+  assert.match(src, /ghostIcon: "[^"]*\bp-2\.5"/);
+  assert.match(src, /ghostTarget: "[^"]*\bp-2\.5"/);
+  assert.doesNotMatch(src, /ghostIcon: "[^"]*size-/);
+  const a = await fresh(); const ana = await person(a);
+  const L = await withLists(a, ana, [["Groceries", ["Milk"]]]);
+  const html = await text(a.app.request("/lists", { headers: { cookie: `${COOKIE}=${ana}; todo_open=${L.Groceries.id}` } }));
+  assert.match(html, /<h2 id="name-[^"]*"[^>]*class="-mx-3 -my-2 [^"]*px-3 py-2 /, "the list name's edit keeps the field's padding");
+  assert.match(html, /<span id="words-[^"]*" contenteditable[^>]*class="-mx-3 -my-2 [^"]*px-3 py-2 /, "a task's words the same");
 });

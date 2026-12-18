@@ -42,9 +42,9 @@ const ui = {
   secondary: "bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/80 px-4 py-2 min-w-40",
   outline: "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 px-4 py-2 min-w-40",
   ghost: "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 px-4 py-2 min-w-40",
-  ghostIcon: "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 size-10",
+  ghostIcon: "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 p-2.5",
   // the X keeps the page's touch target of 44 by 44 (screen.sdd), past the picks' 40px square: the page wins
-  ghostTarget: "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 size-11",
+  ghostTarget: "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50 p-2.5",
   link: "underline-offset-4 hover:underline text-foreground rounded-sm outline-none focus-visible:ring-muted-foreground dark:focus-visible:ring-ring focus-visible:ring-[3px]",
   // Checkbox's box, drawn inside a 44px button (the touch target): its focus and off variants read the button
   // (group-), and data-state sits on the box as Radix puts it on the Indicator.
@@ -137,21 +137,21 @@ export function nextFreeName(names: string[]): string {
 // The frame
 
 const Icon = {
-  x: () => <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>,
+  x: () => <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>,
   check: () => <svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>,
-  plus: () => <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>,
-  dots: () => <svg viewBox="0 0 24 24" class="size-4" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.75" /><circle cx="12" cy="12" r="1.75" /><circle cx="19" cy="12" r="1.75" /></svg>,
-  chevron: () => <svg viewBox="0 0 24 24" class="size-4 transition-transform -rotate-90 group-open/list:rotate-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>,
-  down: () => <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>,
+  plus: () => <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>,
+  dots: () => <svg viewBox="0 0 24 24" class="size-5" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.75" /><circle cx="12" cy="12" r="1.75" /><circle cx="19" cy="12" r="1.75" /></svg>,
+  chevron: () => <svg viewBox="0 0 24 24" class="size-5 transition-transform -rotate-90 group-open/list:rotate-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>,
+  down: () => <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>,
   // Lucide's user-round-plus (lucide.dev/icons/user-round-plus), Share's icon (the task row comp's rule 23i)
-  userRoundPlus: () => <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 21a8 8 0 0 1 13.292-6" /><circle cx="10" cy="8" r="5" /><path d="M19 16v6" /><path d="M22 19h-6" /></svg>,
+  userRoundPlus: () => <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 21a8 8 0 0 1 13.292-6" /><circle cx="10" cy="8" r="5" /><path d="M19 16v6" /><path d="M22 19h-6" /></svg>,
   // Lucide's circle-alert, the small ! before an overdue date (global rule R35, the comp's rule 25: never colour alone)
-  circleAlert: () => <svg viewBox="0 0 24 24" class="size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-overdue=""><circle cx="12" cy="12" r="10" /><path d="M12 8v4" /><path d="M12 16h.01" /></svg>,
+  circleAlert: () => <svg viewBox="0 0 24 24" class="size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-overdue=""><circle cx="12" cy="12" r="10" /><path d="M12 8v4" /><path d="M12 16h.01" /></svg>,
   // Lucide's undo-2, the left icon of the toast that holds Undo (the design round's pass 4), and circle-check, Sonner's
   // success icon, of a toast with nothing to undo; size-4, as shadcn/ui's Sonner draws its icons
-  undo2: () => <svg viewBox="0 0 24 24" class="size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-icon="undo-2"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" /></svg>,
-  circleCheck: () => <svg viewBox="0 0 24 24" class="size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" /></svg>,
-  eye: () => <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>,
+  undo2: () => <svg viewBox="0 0 24 24" class="size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-icon="undo-2"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" /></svg>,
+  circleCheck: () => <svg viewBox="0 0 24 24" class="size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" /></svg>,
+  eye: () => <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>,
 };
 
 /** The words a page shows where its script does not run, and nothing else (Contact Layer Term script notice, Operation
@@ -540,7 +540,7 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
                   fx-action={`/lists/${l.listId}/rename`} fx-method="post" fx-target={`#${id}`} fx-swap="morph">
               <h2 id={`name-${l.listId}`} contenteditable="plaintext-only" role="textbox"
                   data-words={`name-value-${l.listId}`} data-was={l.name} spellcheck="false"
-                  class="min-w-0 cursor-text truncate outline-none focus:overflow-visible focus:whitespace-normal">{l.name}</h2>
+                  class="-mx-3 -my-2 min-w-0 cursor-text truncate px-3 py-2 outline-none focus:overflow-visible focus:whitespace-normal">{l.name}</h2>
               <input type="hidden" id={`name-value-${l.listId}`} name="name" value={l.name} />
             </form>
           ) : <h2 id={`name-${l.listId}`} class="min-w-0 truncate">{l.name}</h2>}
@@ -583,7 +583,7 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
                        fx-action={`/lists/piece?confirm=${l.listId}`} fx-method="get" fx-target="#lists" fx-swap="morph">Delete</a></li>
               </menu>
             </>
-          ) : <span class="size-10 shrink-0" aria-hidden="true" />}
+          ) : <span class="shrink-0 p-2.5" aria-hidden="true"><span class="block size-5" /></span>}
         </div>
       )}
       {removed ? <Toast id={`removed-${removed.taskId}`} words="Task removed." undo={{ taskId: removed.taskId, listId: l.listId }} /> : ""}
@@ -748,13 +748,13 @@ function TaskRow({ t, listId, focus, own = true, reader, shared }: { t: any; lis
               fx-action={`/tasks/${t.taskId}/edit?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
           <span id={`words-${t.taskId}`} contenteditable="plaintext-only" role="textbox"
                 data-words={`words-value-${t.taskId}`} data-was={t.description} spellcheck="false"
-                class="block cursor-text break-words outline-none">{t.description}</span>
+                class="-mx-3 -my-2 block cursor-text break-words px-3 py-2 outline-none">{t.description}</span>
           <input type="hidden" id={`words-value-${t.taskId}`} name="description" value={t.description} />
           <input type="hidden" name="note" value={note} />
         </form>
       ) : <span id={`words-${t.taskId}`} class={`min-w-0 flex-1 break-words ${done ? "line-through text-muted-foreground" : ""}`}>{t.description}</span>}
-      <DateCell t={t} listId={listId} own={own} />
       {who ? <Who id={`who-${t.taskId}`} letter={letterOf(whoName)} colour={whoId ? colourOf(whoId) : "bg-muted-foreground"} words={who} /> : ""}
+      <DateCell t={t} listId={listId} own={own} />
       {hold ? (
         <form method="post" action={`/tasks/${t.taskId}/${hold}?list=${listId}`}
               fx-action={`/tasks/${t.taskId}/${hold}?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
@@ -827,7 +827,7 @@ function Emoji({ t, listId, own, reader }: { t: any; listId: string; own: boolea
           class={`${ui.popover} gap-0.5 p-1 [position-anchor:--emoji] [&:popover-open]:flex`}>
       {EMOJI.map(([name, glyph]) => (
         <button id={`emoji-${name}-${t.taskId}`} name="reaction name" value={name}
-                class={`${ui.button} size-10 text-lg hover:bg-accent ${r?.reactionName === name ? "bg-accent" : ""}`}>{glyph}</button>
+                class={`${ui.button} p-2.5 text-xl leading-5 hover:bg-accent ${r?.reactionName === name ? "bg-accent" : ""}`}>{glyph}</button>
       ))}
       {clear ? <button type="button" id={`emoji-clear-${t.taskId}`} class={`${ui.button} ${ui.ghost}`}
                        fx-action={`/tasks/${t.taskId}/unreact?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">Clear</button> : ""}
@@ -839,7 +839,7 @@ function Emoji({ t, listId, own, reader }: { t: any; listId: string; own: boolea
   if (!r) return (
     <span class={`${slot} ${scope}`}>
       <button id={`emoji-${t.taskId}`} popovertarget={pop} aria-label={`Set an emoji: ${t.description}`}
-              class={`${ui.button} ${ui.ghostIcon} text-lg text-muted-foreground ${ui.hoverShown} [anchor-name:--emoji]`}><span aria-hidden="true">☺</span></button>
+              class={`${ui.button} ${ui.ghostIcon} text-xl leading-5 text-muted-foreground ${ui.hoverShown} [anchor-name:--emoji]`}><span aria-hidden="true">☺</span></button>
       {six(false)}
     </span>
   );
@@ -853,20 +853,20 @@ function Emoji({ t, listId, own, reader }: { t: any; listId: string; own: boolea
   if (r.setter === reader) return (
     <form class={tipSlot} method="post" action={`/tasks/${t.taskId}/unreact?list=${listId}`}
           fx-action={`/tasks/${t.taskId}/unreact?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
-      <button id={`emoji-${t.taskId}`} class={`${ui.button} ${ui.ghostIcon} text-lg`}>{glyph}</button>
+      <button id={`emoji-${t.taskId}`} class={`${ui.button} ${ui.ghostIcon} text-xl leading-5`}>{glyph}</button>
       {tip}
     </form>
   );
   if (own) return (
     <span class={tipSlot}>{/* `.who` scopes every anchor name in it, the six's anchor too */}
-      <button id={`emoji-${t.taskId}`} popovertarget={pop} class={`${ui.button} ${ui.ghostIcon} text-lg [anchor-name:--emoji]`}>{glyph}</button>
+      <button id={`emoji-${t.taskId}`} popovertarget={pop} class={`${ui.button} ${ui.ghostIcon} text-xl leading-5 [anchor-name:--emoji]`}>{glyph}</button>
       {tip}
       {six(true)}
     </span>
   );
   return (
     <span class={tipSlot}>
-      <span id={`emoji-${t.taskId}`} class="grid size-10 place-items-center text-lg">{glyph}</span>
+      <span id={`emoji-${t.taskId}`} class="grid place-items-center p-2.5 text-xl leading-5">{glyph}</span>
       {tip}
     </span>
   );

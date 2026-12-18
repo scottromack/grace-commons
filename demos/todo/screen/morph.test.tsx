@@ -485,7 +485,7 @@ test("(p) the date (comp rules 2, 3, 4): its words in the reader's day; a tap op
     assert.equal(await words(t.milk), "Yesterday");
     assert.equal(await words(t.bread), "Due?");
     // the row's parts are the li's direct children at one gap (Scott, 2026-12-18 4:43 PM Central): the date beside the words
-    assert.ok(await b.eval<boolean>(`document.getElementById('date-${t.milk}').getBoundingClientRect().left >= document.getElementById('words-${t.milk}').getBoundingClientRect().right - 1`),
+    assert.ok(await b.eval<boolean>(`document.getElementById('date-${t.milk}').getBoundingClientRect().left >= document.getElementById('words-${t.milk}').getBoundingClientRect().left + 12 && document.getElementById('date-${t.milk}').getBoundingClientRect().top < document.getElementById('words-${t.milk}').getBoundingClientRect().bottom`),
               "the date beside the words");
     assert.match(await words(t.coffee), /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)$/);
     await b.eval(`document.getElementById('date-${t.bread}').click()`);

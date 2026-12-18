@@ -215,7 +215,7 @@
   // solid primary, the days of the months either side shown in the muted foreground (showOutsideDays); the weekdays
   // 0.8rem in the muted foreground; the month's name 14px, 500, between Lucide's chevron-left and chevron-right
   const CELL = `inline-flex size-8 items-center justify-center rounded-md text-sm leading-none font-normal tabular-nums hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 cursor-pointer touch-manipulation ${RING}`;
-  const CHEVRON = (d) => `<svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  const CHEVRON = (d) => `<svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
   const esc = (x) => String(x).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
   // the date picker (the date bullet): the due day, or today where there is none, already picked, the shortcuts, the
   // month calendar; each choice a button of the row's form, whose post is set due date with that day; No date the
