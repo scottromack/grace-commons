@@ -463,7 +463,9 @@ test("(o) the emoji (comp rule 18): ☺ opens the six, one tap sets it; the sett
     await b.eval(`document.getElementById('emoji-fire-${t.milk}').click()`);
     await b.until(`document.getElementById('emoji-${t.milk}')?.textContent === '🔥'`);
     await settled();
-    assert.equal(await b.eval(`document.getElementById('emoji-${t.milk}').title`), "Set by Ana");
+    // who set it: shadcn/ui's Tooltip beside the button (global rule 13), no title of the browser's
+    assert.equal(await b.eval(`document.getElementById('emoji-${t.milk}').nextElementSibling?.textContent`), "Set by Ana");
+    assert.equal(await b.eval(`document.getElementById('emoji-${t.milk}').title`), "");
     await b.until(`document.activeElement?.id === 'emoji-${t.milk}'`);
     await b.key(" ");                                     // the setter's tap clears it
     await b.until(`document.getElementById('emoji-${t.milk}')?.textContent === '☺'`);
@@ -533,8 +535,9 @@ test("(q) the toast (comp rule 13): it fades in, stays 6 seconds, holds while th
     await b.until(`!(${there(t.bread)})`, 9000);
     // a newer takes the older's place
     await settled();
-    await click(`delete-${t.invoice}`).catch(() => undefined);
-    // a newer takes the older's place: coffee's toast, then invoice's from the other list
+    // a newer takes the older's place: coffee's toast, then invoice's from the other list (a click here on invoice's X,
+    // hidden in its closed list, is gone: it pressed wherever the hidden X's last box lay, which since the design round's
+    // taller rows is New list)
     await click(`delete-${t.coffee}`);
     await b.until(there(t.coffee));
     await settled();

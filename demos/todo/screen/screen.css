@@ -1,4 +1,5 @@
-/* The look of the thin list page: shadcn/ui's theme (new-york, Tailwind v4, neutral), with its ThemeProvider's job
+/* The look of the thin list page: shadcn/ui's theme (new-york, Tailwind v4, neutral; its Vega values, and its secondary
+   colour for the soft buttons of the design round's component picks), with its ThemeProvider's job
    done by the system setting alone: the dark values sit under prefers-color-scheme, which is also Tailwind v4's own
    `dark:` variant. No class toggle, no script (Scott, 2026-11-28: "NO TOGGLES"). */
 @import "tailwindcss";
@@ -14,6 +15,8 @@
   --card-foreground: oklch(0.145 0 0);
   --primary: oklch(0.205 0 0);
   --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
   --muted-foreground: oklch(0.556 0 0);
   --accent: oklch(0.97 0 0);
@@ -31,6 +34,8 @@
     --card-foreground: oklch(0.985 0 0);
     --primary: oklch(0.922 0 0);
     --primary-foreground: oklch(0.205 0 0);
+    --secondary: oklch(0.269 0 0);
+    --secondary-foreground: oklch(0.985 0 0);
     --muted: oklch(0.269 0 0);
     --muted-foreground: oklch(0.708 0 0);
     --accent: oklch(0.269 0 0);
@@ -52,6 +57,8 @@
   --color-card-foreground: var(--card-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);

@@ -189,8 +189,10 @@
     const tz = D().zone(), now = D().today(tz);
     document.querySelectorAll("time[data-day]").forEach((t) => { t.textContent = D().words(t.dataset.day, now); });
   };
-  const PICK = "inline-flex h-8 w-full items-center rounded-sm px-2 text-left text-sm hover:bg-accent focus-visible:bg-accent outline-none cursor-pointer touch-manipulation";
-  const CELL = "grid size-8 place-items-center rounded-sm text-xs tabular-nums hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 outline-none cursor-pointer touch-manipulation";
+  // the design round's buttons (council assets/design/component-picks.md): a shortcut 40px high with 16px words, a day
+  // a 40px square, as every button and icon button is
+  const PICK = "inline-flex h-10 w-full items-center rounded-md px-4 text-left text-base hover:bg-accent focus-visible:bg-accent outline-none cursor-pointer touch-manipulation";
+  const CELL = "grid size-10 place-items-center rounded-md text-sm tabular-nums hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 outline-none cursor-pointer touch-manipulation";
   const esc = (x) => String(x).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
   // the date picker (the date bullet): today already picked, the shortcuts, the month calendar; each choice a button of
   // the row's form, whose post is set due date with that day; No date the server's own button
@@ -202,15 +204,15 @@
     const cal = D().month(y, m, start);
     const prev = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
     const next = m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
-    const cell = (d) => d === null ? `<span class="size-8"></span>`
+    const cell = (d) => d === null ? `<span class="size-10"></span>`
       : `<button name="due day" value="${d}" class="${CELL} ${d === now ? "bg-primary text-primary-foreground hover:bg-primary/90" : ""} ${d === due ? "ring-2 ring-ring" : ""}"`
         + ` aria-label="${esc(d)}"${d === now ? ` aria-current="date" data-picked` : ""}${d === due ? ` aria-pressed="true"` : ""}>${Number(d.slice(8))}</button>`;
     body.innerHTML = D().picks(now, start).map(([w, d]) => `<button name="due day" value="${d}" class="${PICK}" data-pick="${esc(w)}">${esc(w)}</button>`).join("")
-      + `<p class="flex items-center justify-between px-1 pt-1 text-sm font-medium">`
+      + `<p class="flex items-center justify-between pt-1 text-base font-medium">`
       + `<button type="button" data-month-step="${prev}" aria-label="Previous month" class="${CELL}">‹</button>`
       + `<span data-month-name>${esc(cal.name)}</span>`
       + `<button type="button" data-month-step="${next}" aria-label="Next month" class="${CELL}">›</button></p>`
-      + `<p class="grid grid-cols-7 justify-items-center text-[0.7rem] text-muted-foreground">${cal.heads.map((h) => `<span>${h}</span>`).join("")}</p>`
+      + `<p class="grid grid-cols-7 justify-items-center text-xs text-muted-foreground">${cal.heads.map((h) => `<span>${h}</span>`).join("")}</p>`
       + cal.weeks.map((w) => `<p class="grid grid-cols-7 justify-items-center">${w.map(cell).join("")}</p>`).join("");
   };
 

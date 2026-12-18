@@ -318,9 +318,12 @@ test("add: the card read again after the commit, the add field empty and holding
   // words over the cap are refused under the field, lined up with it, saying the number (the comp's rule 21)
   const over = await text(req(a, `/lists/${id}/tasks`, { body: { description: "x".repeat(rt.descriptionCap + 1) }, session: s, fx: true }));
   assert.equal(said(over, `add-said-${id}`), `Keep a task under ${rt.descriptionCap} characters.`);
-  assert.match(over, new RegExp(`<form id="add-form-${id}" class="grid gap-1.5 px-4[^"]*"`));
+  assert.match(over, new RegExp(`<form id="add-form-${id}" class="grid px-4[^"]*"`));
   assert.match(over, new RegExp(`id="add-${id}"[^>]*aria-invalid="true" aria-describedby="add-said-${id}"`));
-  assert.match(over, new RegExp(`<p id="add-said-${id}" role="status" class="px-3 text-sm text-destructive">`));
+  // the design round: the words in a tinted bar joined to the field's foot (the picks' error validation), the field's
+  // own foot squared to meet it, the words lined up with the field's (px-3, the field's own)
+  assert.match(over, new RegExp(`<input id="add-${id}"[^>]*class="[^"]*aria-invalid:rounded-b-none[^"]*"`));
+  assert.match(over, new RegExp(`<p id="add-said-${id}" role="status" class="rounded-b-md border border-t-0 border-destructive bg-destructive/10 px-3 py-2 text-base text-destructive">`));
 });
 
 test("Job 3: a check crosses a task out and a second check says Task already completed; reopen unchecks it", async () => {
@@ -345,7 +348,7 @@ test("Job 1: the X removes at once; its reply alone shows Task removed. and Undo
   const gone = await text(req(a, `/tasks/${eggs}/delete?list=${id}`, { body: {}, session: s, fx: true }));
   assert.doesNotMatch(gone, new RegExp(`id="task-${eggs}"`));
   assert.match(gone, new RegExp(`<form id="removed-${eggs}" data-toast=""[^>]*action="/tasks/${eggs}/restore\\?list=${id}"`));
-  assert.match(gone, /<span role="status">Task removed\.<\/span>/);
+  assert.match(gone, /<span role="status" class="font-semibold">Task removed\.<\/span>/);
   assert.match(gone, new RegExp(`<button id="undo-${eggs}"[^>]*autofocus="">Undo</button>`));
   // its X closes it at once (the page script fades it; the X bullet)
   assert.match(gone, new RegExp(`<button type="button" id="removed-${eggs}-close" data-toast-close="" aria-label="Close"`));
@@ -522,7 +525,7 @@ test("Job 7: the author invites by email from the list's menu; a new address joi
   assert.equal(said(bad, `invite-said-${id}`), "Enter an email address, like name@example.com.");
   const { html, link } = await inviteBy(a, ana, id, "Bea@Example.com");
   assert.doesNotMatch(html, /Invitation sent/);
-  assert.match(card(html, id), /<li id="invitation-[^"]*"[^>]*>.*?bea@example\.com <span class="text-muted-foreground">· invited<\/span>/s);
+  assert.match(card(html, id), /<li id="invitation-[^"]*"[^>]*>.*?bea@example\.com<\/span>.*?<span data-badge="" class="[^"]*rounded-full bg-secondary[^"]*">invited<\/span>/s);
   assert.match(card(html, id), new RegExp(`id="people-${id}"[^>]*aria-label="Sharing: bea@example.com, invited"`));
   assert.match(card(html, id), /border-dashed[^"]*"[^>]*>B</);
   assert.ok(!html.includes(link!.searchParams.get("t")!), "the link is never in the page (App answer 6)");
@@ -728,12 +731,13 @@ test("Job 8 on the page: the author's date is a button opening the date picker p
   html = await text(req(a, `/tasks/${milk}/due?list=${id}`, { body: { "due day": "2026-12-02" }, session: ana, fx: true }));
   // the date's words in the server's short form, which the page script redraws in the reader's day; overdue: red, the
   // date alone, never the row (App check 31)
-  assert.match(html, new RegExp(`id="date-${milk}"[^>]*class="[^"]*text-destructive[^"]*"><time datetime="2026-12-02" data-day="2026-12-02">Dec 2</time></button>`));
+  assert.match(html, new RegExp(`id="date-${milk}"[^>]*class="[^"]*text-destructive[^"]*"><svg [^>]*data-overdue=""[^>]*>.*?</svg><time datetime="2026-12-02" data-day="2026-12-02">Dec 2</time></button>`));
   assert.doesNotMatch(new RegExp(`<li id="task-${milk}"[^>]*>`).exec(html)![0], /destructive/);
   assert.match(html, new RegExp(`id="date-${milk}"[^>]*autofocus=""|id="date-${milk}"`));
   assert.match(html, new RegExp(`<button type="button" id="date-clear-${milk}"[^>]*fx-action="/tasks/${milk}/due/clear\\?list=${id}"[^>]*>No date</button>`));
   html = await text(req(a, `/tasks/${eggs}/due?list=${id}`, { body: { "due day": "2026-12-03" }, session: ana, fx: true }));
   assert.doesNotMatch(new RegExp(`id="date-${eggs}"[^>]*>`).exec(html)![0], /destructive/);   // due today: not red
+  assert.doesNotMatch(new RegExp(`id="date-${eggs}"[^>]*>.*?</button>`, "s").exec(html)![0], /data-overdue/);   // and no !
   // February 29 of a year with none: said on the list (Due Date's invalid-date); the picker offers only real dates
   html = await text(req(a, `/tasks/${eggs}/due?list=${id}`, { body: { "due day": "2026-02-29" }, session: ana, fx: true }));
   assert.equal(said(html, `said-${id}`), "That date will not work. Pick a day on the calendar.");
@@ -743,7 +747,7 @@ test("Job 8 on the page: the author's date is a button opening the date picker p
   await act(a.store, deps(), "complete", ana, { "list id": id, "task id": eggs });
   await act(a.store, deps(), "complete", ana, { "list id": id, "task id": milk });
   html = await text(req(a, "/lists", { session: ana }));
-  assert.match(html, new RegExp(`<span id="date-${eggs}" class="shrink-0 text-xs text-muted-foreground"><time datetime="2026-12-03"`));
+  assert.match(html, new RegExp(`<span id="date-${eggs}" class="inline-flex shrink-0 items-center gap-1 text-base text-muted-foreground"><time datetime="2026-12-03"`));
   assert.doesNotMatch(html, new RegExp(`id="date-${milk}"|Due\\?`));
 });
 
@@ -755,7 +759,7 @@ test("Job 8 and 9 on the page: a member's words and date are plain text, no Due?
     await req(a, "/invite/accept", { body: { t: (await inviteBy(a, ana, id, email)).link!.searchParams.get("t")! }, session: who });
   let bos = card(await text(req(a, "/lists", { session: bo })), id);
   // a member's row: checkbox, words, date, the person on it, Take or Drop, emoji; no X and no Due? (the member's row bullet)
-  assert.match(bos, new RegExp(`<span id="date-${milk}" class="shrink-0 text-xs text-muted-foreground"><time datetime="2026-12-10" data-day="2026-12-10">Dec 10</time></span>`));
+  assert.match(bos, new RegExp(`<span id="date-${milk}" class="inline-flex shrink-0 items-center gap-1 text-base text-muted-foreground"><time datetime="2026-12-10" data-day="2026-12-10">Dec 10</time></span>`));
   assert.doesNotMatch(bos, /popovertarget="date-pop-|Due\?|contenteditable|id="delete-/);
   // with none set: ☺, shown on hover or focus where the device hovers, opening the six (the emoji bullet)
   assert.match(bos, new RegExp(`<button id="emoji-${milk}" popovertarget="emoji-pop-${milk}" aria-label="Set an emoji: Milk" class="[^"]*\\[@media\\(hover:hover\\)\\]:opacity-0[^"]*">☺</button>`));
@@ -763,19 +767,22 @@ test("Job 8 and 9 on the page: a member's words and date are plain text, no Due?
                    [["heart", "♥"], ["fire", "🔥"], ["ice", "🧊"], ["thumbs-up", "👍"], ["thumbs-down", "👎"], ["eyes", "👀"]]);
   // bo sets 🔥: everyone reads the same emoji, Set by bo; to bo a tap clears it
   let html = await text(req(a, `/tasks/${milk}/react?list=${id}`, { body: { "reaction name": "fire" }, session: bo, fx: true }));
-  assert.match(html, new RegExp(`<form class="flex w-11 shrink-0 justify-center" method="post" action="/tasks/${milk}/unreact\\?list=${id}"`));
-  assert.match(html, new RegExp(`<button id="emoji-${milk}" title="Set by bo@example.com" aria-label="fire, Set by bo@example.com. Clear it"`));
+  assert.match(html, new RegExp(`<form class="flex w-11 shrink-0 justify-center group/tip relative" method="post" action="/tasks/${milk}/unreact\\?list=${id}"`));
+  assert.match(html, new RegExp(`<button id="emoji-${milk}" aria-label="fire, Set by bo@example.com. Clear it"`));
+  // who set it in shadcn/ui's Tooltip beside the button, never the browser's title (global rule 13)
+  assert.match(html, new RegExp(`id="emoji-${milk}"[^>]*>.*?</button><span aria-hidden="true" data-tooltip=""[^>]*>Set by bo@example.com<`, "s"));
+  assert.doesNotMatch(html, /title="Set by/);
   // to cy, another member: the emoji with its words, and no button
   const cys = card(await text(req(a, "/lists", { session: cy })), id);
-  assert.match(cys, new RegExp(`<span id="emoji-${milk}" tabindex="0" role="img" title="Set by bo@example.com" aria-label="fire, Set by bo@example.com"`));
+  assert.match(cys, new RegExp(`<span id="emoji-${milk}" tabindex="0" role="img" aria-label="fire, Set by bo@example.com"`));
   assert.equal(said(await text(req(a, `/tasks/${milk}/react?list=${id}`, { body: { "reaction name": "ice" }, session: cy, fx: true })), `said-${id}`),
                "Someone already set this task&#39;s emoji.");
   // to ana, the author: a button opening the six, the set one marked, with Clear
   const anas = card(await text(req(a, "/lists", { session: ana })), id);
-  assert.match(anas, new RegExp(`<button id="emoji-${milk}" popovertarget="emoji-pop-${milk}" title="Set by bo@example.com" aria-label="fire, Set by bo@example.com. Change it"`));
+  assert.match(anas, new RegExp(`<button id="emoji-${milk}" popovertarget="emoji-pop-${milk}" aria-label="fire, Set by bo@example.com. Change it"`));
   assert.match(anas, new RegExp(`<button type="button" id="emoji-clear-${milk}"[^>]*fx-action="/tasks/${milk}/unreact\\?list=${id}"`));
   html = await text(req(a, `/tasks/${milk}/react?list=${id}`, { body: { "reaction name": "ice" }, session: ana, fx: true }));
-  assert.match(html, new RegExp(`id="emoji-${milk}"[^>]*title="Set by ana@example.com"[^>]*>(<span aria-hidden="true">)?🧊`));
+  assert.match(html, new RegExp(`id="emoji-${milk}"[^>]*aria-label="ice, Set by ana@example.com[^"]*"[^>]*>(<span aria-hidden="true">)?🧊`));
   html = await text(req(a, `/tasks/${milk}/unreact?list=${id}`, { body: {}, session: ana, fx: true }));
   assert.match(html, new RegExp(`id="emoji-${milk}" popovertarget="emoji-pop-${milk}" aria-label="Set an emoji: Milk"`));
   // bo sets it, then clears it by a tap
@@ -795,7 +802,7 @@ test("Job 10 on the page: no row offers Move to now; a move to list redraws both
   assert.ok(html.startsWith('<section id="lists"'));
   assert.deepEqual(words(html, L.Home.id), ["Milk"]);
   assert.deepEqual(words(html, L.Work.id), ["Milk", "Call the bank"]);            // at the bottom
-  assert.match(html, new RegExp(`<p id="moved-${L.Work.id}" data-toast=""[^>]*><span role="status">Moved to Work\\.</span>`));
+  assert.match(html, new RegExp(`<p id="moved-${L.Work.id}" data-toast=""[^>]*>.*?<span role="status" class="font-semibold">Moved to Work\\.</span>`));
   html = await text(req(a, `/tasks/${milk}/move?list=${L.Home.id}`, { body: { to: L.Work.id }, session: ana, fx: true }));
   assert.equal(said(html, `said-${L.Home.id}`), "The other list already has that task.");
   html = await text(req(a, `/tasks/${milk}/move?list=${L.Home.id}`, { body: { to: B["Bo's"].id }, session: ana, fx: true }));
@@ -842,8 +849,8 @@ test("the task row comp, rules 1, 8, 10, 15: one row, left to right; X always sh
   assert.deepEqual(order, [...order].sort((x, y) => x - y));                     // rule 1: checkbox, words, date, person, Drop, emoji, X
   assert.doesNotMatch(row, /panel|edit-words|<a id="words-/);                     // rule 1: no row opens a panel
   assert.doesNotMatch(new RegExp(`<button id="delete-${t}"[^>]*>`).exec(row)![0], /opacity-0/);   // rule 8: X always shown
-  assert.match(row, /class="flex min-w-0 flex-1 flex-col py-1.5 sm:flex-row sm:items-center sm:gap-3"/);   // rule 10
-  assert.match(row, /^<li id="task-[^"]*" class="group\/row flex items-center gap-1 rounded-md text-sm transition-colors hover:bg-muted\/30"/);   // rule 15
+  assert.match(row, /class="flex min-w-0 flex-1 flex-col pt-2 sm:flex-row sm:items-center sm:gap-3 sm:py-0"/);   // rule 10
+  assert.match(row, /^<li id="task-[^"]*" class="group\/row flex items-center gap-1 rounded-md text-base transition-colors hover:bg-muted\/30"/);   // rule 15
 });
 
 test("the task row comp, rules 2, 4, 11, 16: the date's words in the reader's own day, the picker's shortcuts and month, never a year (dates.js, Temporal)", () => {
@@ -966,7 +973,7 @@ test("the task row comp, rule 23 a to i: p-12, the X at 30%, the dashed border, 
   assert.doesNotMatch(w, /<details[^>]* open=""/);                               // Work stands closed
   const sharing = /<section id="sharing-[^"]*" popover="auto".*?<\/section>/s.exec(g)![0];
   assert.match(sharing, />bo@example\.com</);
-  assert.match(sharing, /cy@example\.com <span class="text-muted-foreground">· invited<\/span>.*?>Cancel<\/button>/s);
+  assert.match(sharing, /cy@example\.com<\/span><span data-badge=""[^>]*>invited<\/span>.*?>Cancel<\/button>/s);
   assert.match(sharing, /id="invite-email-[^"]*".*id="invite-send-[^"]*"[^>]*>Send invite</s);
   assert.doesNotMatch(page, /can&#39;t be unsent/);
   // (f) nothing opens inside a card: a card's details hold its rows, its add field and a refusal's words alone; the
