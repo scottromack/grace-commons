@@ -102,7 +102,7 @@ type Ctx = { input: Record<string, any>; caller: string; session: string; answer
              token?: string; mail?: Mail; place?: string };
 /** Term agent's actions: the actions an agent may call; every other action called with a session answers `denied` for
  *  an agent (App check 43). */
-export const AGENTS_ACTIONS = new Set(["read list", "take", "drop", "complete", "reopen task",
+export const AGENTS_ACTIONS = new Set(["make list", "read list", "take", "drop", "complete", "reopen task",
                                 "set reaction", "clear reaction", "read my lists"]);
 /** Term agent domain: no mail reaches an address in it (App answer 31). */
 const AGENT_DOMAIN = "agent.invalid";
@@ -138,10 +138,36 @@ const normal = (e: unknown) => rt.normalizeEmail(String(e));
 // sequence key; each row names it last, so a row's touch is its last call. list Ordering's sequence key is the
 // caller's actor id and its entry the list id (Bond instance 7, Bond instance 8); task Ordering's sequence key is the
 // list id and its entry the task id (Bond instance 5, Bond instance 6: add task's Place Item, move task's Move Item).
+/** Term agent's keeper, of the agent the caller is: the subject of the active grant on the scope `keeper` of the caller
+ *  that Permissions' Read answers (the make list row's Read). */
+const keeperOf = (read: unknown, agent: string): string | undefined =>
+  (Array.isArray(read) ? read : []).find((g: any) => g.actionScope === `${agent}:keeper` && g.status?.tag === "active")?.subjectRef;
 const touch = (c: Ctx) => [c.caller, c.input["list id"]];
 const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
-  "make list": (c, i) => [[c.input["name"], c.caller], [c.caller, `${c.answers[0]}:author`],
-                          [c.caller, `${c.answers[0]}:member`], [c.caller, c.answers[0]]][i],
+  // make list: Make List; Permitted of the caller on the scope `is-agent` of the caller and, where it answers permitted,
+  // Permissions' Read, which finds the agent's keeper (App check 74); Grant of `author` and of `member` on the new list to
+  // the caller, an agent as a person ("AI is just another worker", Scott, 2026-12-18 11:49 PM Central); where the caller is
+  // an agent, Grant of `author` and of `member` on it to its keeper (App check 74, App check 75, SKIP otherwise); the list
+  // touch
+  "make list": (c, i) => [[c.input["name"], c.caller], [c.caller, `${c.caller}:is-agent`], [],
+                          [c.caller, `${c.answers[0]}:author`], [c.caller, `${c.answers[0]}:member`],
+                          [keeperOf(c.answers[2], c.caller), `${c.answers[0]}:author`],
+                          [keeperOf(c.answers[2], c.caller), `${c.answers[0]}:member`], [c.caller, c.answers[0]]][i],
+  // make agent: Mint Actor Id; Profile's Create of that actor id, its agent email and the user name; Grant of the scope
+  // `is-agent` of the agent to the agent, and of the scope `keeper` of the agent to the caller (Term agent, Term agent's
+  // keeper); the answer is the actor id (App answer 3)
+  "make agent": (c, i) => [[], [c.answers[0], `${c.answers[0]}@${AGENT_DOMAIN}`, String(c.input["user name"]).trim()],
+                           [c.answers[0], `${c.answers[0]}:is-agent`], [c.caller, `${c.answers[0]}:keeper`]][i],
+  // issue agent key: Read of the agent's `agent key` credentials; Revoke of each effective-active one, the caller as
+  // revoked_by_ref and the reason `replaced` (EACH; the on end calls end its sessions); Register of the agent, the key
+  // token, `agent key` and no expiry (Credential Operation 85; SEAM); the answer is the bearer key (App answer 28)
+  "issue agent key": (c, i) => [[{ principalRef: c.input["agent"], credentialType: "agent key" }], [],
+                                [c.input["agent"], c.token!, "agent key", rt.noExpiry]][i],
+  // revoke agent key: Read as issue's; Revoke of each effective-active one, the reason `key revoked` (EACH)
+  "revoke agent key": (c, i) => [[{ principalRef: c.input["agent"], credentialType: "agent key" }], []][i],
+  // add agent: Grant of the scope `member` of the list to the agent; list Ordering's Place Item of the list id with the
+  // agent as the sequence key; the caller's list touch (App check 52)
+  "add agent": (c, i) => [[c.input["agent"], `${c.input["list id"]}:member`], [c.input["agent"], c.input["list id"]], touch(c)][i],
   "rename list": (c, i) => [[c.input["list id"], c.input["name"]], touch(c)][i],
   // add task and edit task carry the note, optional: an omitted one is blank, which Task holds as no note
   "add task": (c, i) => [[c.input["list id"], c.input["description"], c.input["note"] ?? ""],
@@ -282,11 +308,15 @@ const activeOf = (read: unknown): any[] => (Array.isArray(read) ? read : []).fil
 // AI-built: a row's call made once for each item of an earlier call's answer (`Revoke of each effective-active one`),
 // once for each. Form that replaces it: a row's iteration over a call's answer.
 const EACH: Record<string, (c: Ctx, i: number) => unknown[][] | undefined> = {
+  "issue agent key": (c, i) => (i === 1 ? activeOf(c.answers[0]).map((x) => [x.credentialId, c.caller, "replaced"]) : undefined),
+  "revoke agent key": (c, i) => (i === 1 ? activeOf(c.answers[0]).map((x) => [x.credentialId, c.caller, "key revoked"]) : undefined),
   "request reset": (c, i) => (i === 2 ? activeOf(c.answers[1]).map((x) => [x.credentialId, "shared todo", "replaced"]) : undefined),
 };
 // AI-built: a call the row makes only where an earlier answer holds (`or, where none is effective-active, Register`).
 // Form that replaces it: a branch on a call's answer's contents, beside `where it answers <answer>,`.
 const SKIP: Record<string, (c: Ctx, i: number) => boolean> = {
+  // make list: the keeper's two grants only where the caller is an agent (Permitted answered permitted) whose keeper stands
+  "make list": (c, i) => (i === 5 || i === 6) && !(c.answers[1] === "permitted" && keeperOf(c.answers[2], c.caller)),
   "finish reset": (c, i) => (i === 4 ? activeOf(c.answers[3]).length === 0 : i === 5 ? activeOf(c.answers[3]).length > 0 : false),
   // sign in with a provider: Register on the found branch only where no credential of the provider's type is effective-active
   "sign in with a provider": (c, i) => i === 2 && activeOf(c.answers[1]).length > 0,
@@ -297,6 +327,8 @@ const SKIP: Record<string, (c: Ctx, i: number) => boolean> = {
 // AI-built: what the host supplies at the seam for one call (Credential's derivation and check functions, host.ts).
 // Form that replaces it: the deployment's derivation registry read at the seam (App permission 14).
 const SEAM: Record<string, (c: Ctx, i: number) => Record<string, unknown> | undefined> = {
+  // issue agent key: the key token's verifier, derived at the seam as a link's is (App permission 43)
+  "issue agent key": (c, i) => (i === 2 ? registerSeam(c.token!) : undefined),
   "sign in": (c, i) => (i === 1 ? verifyPasswordSeam(String(c.input["password"])) : undefined),
   "request sign up": (c, i) => (i === 2 ? registerSeam(linkMaterial(c.token!, normal(c.input["email"]))) : undefined),
   "finish sign up": (c, i) => (i === 0 ? verifySeam(linkMaterial(String(c.input["link token"]), normal(c.input["email"])))
@@ -323,6 +355,10 @@ const SEAM: Record<string, (c: Ctx, i: number) => Record<string, unknown> | unde
 // App check 4, 9). Form that replaces them: a refuse-where on the call's input, and on a call's answer (the resolver
 // stops on both: "no form for an action's rule with this verb and object yet").
 const BEFORE: Record<string, (c: Ctx, refuse: AppRefuse) => void> = {
+  // App answer 30: a blank user name answers invalid-user-name ahead of every call the row names
+  "make agent": (c, refuse) => { if (String(c.input["user name"]).trim() === "") refuse("invalidUserName"); },
+  // App permission 44, 45: the key token, drawn at the seam, 22 characters of unpadded base64url
+  "issue agent key": (c) => { c.token = drawLinkToken(); },
   "request sign up": (c, refuse) => {   // App answer 8, App answer 31: invalid-email ahead of every call the row names
     badEmail(c.input["email"], refuse);
     c.token = drawLinkToken();           // drawn at the seam once per attempt; the committed attempt's is mailed
@@ -547,6 +583,27 @@ const CUSTOM: Record<string, (call: AppCall, c: Ctx, read: ReturnType<typeof cal
     if (got?.refused) await callOf(call)("Calendar Time", "Open", [tz, ws], { seam: { allocatedPlaceId: ctx.caller } });
     else await runCall(call, "Calendar Time", "Change", [ctx.caller, tz, ws]);
   },
+  // AI-built: remove agent's row (App check 3, 47; App answer 4): Permissions' Read, then Revoke of the agent's active grant
+  // on the scope `member` of the list, where one stands; task Ordering's Read Order of the list id, Task's Read Task and
+  // Assignment's Active For of each task id, and Assignment's Recall of each active assignment whose assignee is the agent
+  // and whose task carries no completion instant; list Ordering's Remove Item of the agent and the list id, which writes
+  // nothing where the agent's order holds none; the caller's list touch. Form that replaces it: a row's iteration over a
+  // call's answer, `each`, in lower_app.py.
+  "remove agent": async (call, ctx, r) => {
+    const list = ctx.input["list id"], agent = ctx.input["agent"];
+    const grants: any[] = await r("Permissions", "Read", []);
+    const g = grants.find((x) => x.subjectRef === agent && x.actionScope === `${list}:member` && x.status?.tag === "active");
+    if (g) await runCall(call, "Permissions", "Revoke", [g.grantId]);
+    const ids: string[] = await r("task Ordering", "Read Order", [list]);
+    for (const t of Array.isArray(ids) ? ids : []) {
+      const task: any = await r("Task", "Read Task", [t]);
+      const a: any = await r("Assignment", "Active For", [t]);
+      const pending = !given(task?.completedAt) && !given(task?.value?.completedAt);
+      if (a?.tag === "assignment" && a.value.assigneeRef === agent && pending) await runCall(call, "Assignment", "Recall", [a.value.assignmentId]);
+    }
+    await runCall(call, "list Ordering", "Remove Item", [agent, list]);
+    await runCall(call, "list Ordering", "Place Item", touch(ctx));
+  },
   "delete account": async (call, ctx, read) => {
     const me = ctx.caller, r = callOf(call), why = "account deleted";
     const grants: any[] = await r("Permissions", "Read", []);
@@ -670,7 +727,8 @@ export async function act(store: Store, deps: Deps, action: string, session: str
       // (request sign up and request reset: no call writes on the branch the answer does not take, so each commits
       // nothing there, App answer 17, App answer 18)
       const w = (k as { when?: { call: number; answers: string } }).when;
-      if (w && (ctx.answers[w.call] as { tag?: string } | undefined)?.tag !== w.answers) { ctx.answers.push(undefined); continue; }
+      const was = ctx.answers[w?.call ?? 0] as { tag?: string } | string | undefined;   // Permitted answers a string, a Read a tagged answer
+      if (w && (typeof was === "string" ? was : was?.tag) !== w.answers) { ctx.answers.push(undefined); continue; }
       if (SKIP[action]?.(ctx, i)) { ctx.answers.push(undefined); continue; }
       const each = EACH[action]?.(ctx, i);
       if (each) {
@@ -685,6 +743,7 @@ export async function act(store: Store, deps: Deps, action: string, session: str
     }
     mail = ctx.mail;
     if (flow.success) return { tag: flow.success };   // App answer 4: ok on success, whichever branch ran (App answer 5)
+    if (action === "issue agent key") return `${input["agent"]}.${ctx.token}`;   // App answer 28: the bearer key (Term bearer key)
     return ctx.answers[flow.answer];
   }, []);
   // App answer 19: the link goes to the mail transport alone, at the seam, once the action commits; never in the answer
@@ -782,6 +841,20 @@ async function readJoin(c: ReturnType<typeof callOf>, ctx: Ctx, spec: any, read:
     }
     await CARRY[action]?.(c, row, grants, ctx);
     out.push(row);
+  }
+  // App check 44, 45 (AI-built: the answer stays the array of lists, the agents carried on it as `agents`, which the
+  // page's own pages read in-process): every agent on whose scope `keeper` an active grant of the caller stands, its actor
+  // id, the display name Profile's Read Profile answers, and whether its `agent key` has an effective-active credential
+  if (action === "read my lists") {
+    const mine = (await grants()).filter((g: any) => g.subjectRef === ctx.caller && g.status?.tag === "active"
+      && String(g.actionScope).endsWith(":keeper")).map((g: any) => String(g.actionScope).slice(0, -":keeper".length));
+    const agents = [];
+    for (const actorId of [...new Set(mine)]) {
+      const p: any = await c("Profile", "Read Profile", [actorId]);
+      const keys: any[] = await c("Credential", "Read", [{ principalRef: actorId, credentialType: "agent key" }]);
+      agents.push({ actorId, displayName: p?.tag === "found" ? p.value.displayName : "", keyActive: activeOf(keys).length > 0 });
+    }
+    Object.defineProperty(out, "agents", { value: agents, enumerable: false });   // beside the lists, in the answer
   }
   return out;
 }
@@ -916,6 +989,11 @@ async function dueOf(c: ReturnType<typeof callOf>, ctx: Ctx, task: any): Promise
  *  first is, `denied` where Permitted does not answer permitted (App answer 33; Term refusal order: either gate). */
 const GATES: Record<string, { on: string; standing: string }[]> = {
   "move to list": [{ on: "new list id", standing: "author" }],
+  // App permission 42, 41: the agent's keeper; add agent and remove agent are the list's author's too
+  "issue agent key": [{ on: "agent", standing: "keeper" }],
+  "revoke agent key": [{ on: "agent", standing: "keeper" }],
+  "add agent": [{ on: "list id", standing: "author" }, { on: "agent", standing: "keeper" }],
+  "remove agent": [{ on: "list id", standing: "author" }, { on: "agent", standing: "keeper" }],
 };
 /** The refusal App answer 9 gives a malformed input that is an input of an atom call one of whose rules answers a
  *  refusal for it: the due day, Due Date's Set's (Due Date Operation 4, invalid-date). Every other input that is no
@@ -942,4 +1020,25 @@ export async function openAppPlace(store: Store, deps: Deps): Promise<string> {
   }, []);
   if (out.tag !== "right") throw new Error(`the app place did not open: ${JSON.stringify(out)}`);
   return placeId;
+}
+
+
+/** The connector's session (App permission 49, 50, 51; Term bearer key): Credential's Verify of the actor id and the key
+ *  token a bearer key carries and `agent key`, Credential's Read of the credential id Verify answers, then Session's Issue
+ *  of the principal and the credential id, `shared todo` as the issued by reference and no session duration, in one
+ *  transaction, the calls being one action of the deployment. A bearer with no full stop reads as the blank actor id and
+ *  the blank key token (Term bearer key). Answers the session's token digest, which the connector hands to no caller, or
+ *  undefined where Verify fails (App permission 50). AI-built; CORNERS.md. */
+export async function openAgentSession(store: Store, deps: Deps, bearer: string): Promise<string | undefined> {
+  const dot = bearer.lastIndexOf(".");
+  const actor = dot < 0 ? "" : bearer.slice(0, dot), key = dot < 0 ? "" : bearer.slice(dot + 1);
+  const out = await runApp(store, deps, async (call: AppCall, _a: unknown[], refuse: AppRefuse) => {
+    const c = callOf(call);
+    const v = await c("Credential", "Verify", [actor, "agent key", key], { refusal: "answer", seam: verifySeam(key) });
+    if (v?.refused || v?.tag === "failedVerification") refuse("failedVerification");
+    const got = await c("Credential", "Read", [{ credentialId: v.value.credentialId }]);
+    if (!Array.isArray(got) || got.length === 0) refuse("notKnown");
+    return c("Session", "Issue", [v.value.principalRef, v.value.credentialId, "shared todo", null]);
+  }, []);
+  return out.tag === "right" ? out.value.answer?.value?.sessionTokenDigest : undefined;
 }

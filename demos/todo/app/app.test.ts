@@ -4,7 +4,7 @@
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { act, ATOMS, AGENTS_ACTIONS, TABLES, openAppPlace } from "./app.js";
+import { act, ATOMS, AGENTS_ACTIONS, TABLES, openAppPlace, openAgentSession } from "./app.js";
 import { runApp, type Deps } from "../store/runner.js";
 import { type Store } from "../store/store.js";
 import { end, fresh } from "../store/fixtures.js";
@@ -647,7 +647,7 @@ test("App answer 34 and App check 43: no session answers invalid not-known; an a
     return id;
   }, []));
   const bot = await signIn(s, agent);
-  assert.equal(refused(await act(s, deps(), "make list", bot, { name: "x" })), "denied");
+  assert.equal(ok(await act(s, deps(), "make list", bot, { name: "x" })).length > 0, true);   // an agent makes a list as a person does
   ok(await act(s, deps(), "read my lists", bot, {}));
   // an agent on a list takes a task and sets its emoji as anyone on the list does; set my place is no agent's action, so
   // an agent reads in the app place (Term agent's actions, Term caller's place)
@@ -1091,4 +1091,71 @@ test("the lists and tasks written before this build still read: no due day, no e
   const snap = await s.snapshot();
   assert.deepEqual((await s.readSet(snap, ATOMS["Calendar Time"].table, [])).map((p: any) => [p.record.placeId, p.record.timeZone]),
                    [["app place", "America/Chicago"]]);
+});
+
+test("AI members (App check 74, 75; App permission 41, 42, 49, 50): an author makes an agent, issues its key, adds it to a list; the agent opens a session by its bearer key, reads, takes and checks off, makes a list its keeper authors; the key revoked, it opens none", async () => {
+  const s = await store(); const A = await signUp(s, "ann@example.com", "Ann"); const B = await signUp(s, "bob@example.com", "Bob");
+  assert.equal(refused(await act(s, deps(), "make agent", A.session, { "user name": "  " })), "invalidUserName");
+  const agent = ok(await act(s, deps(), "make agent", A.session, { "user name": "Claude" }));
+  const mine = ok(await act(s, deps(), "read my lists", A.session, {}));
+  assert.deepEqual((mine as any).agents, [{ actorId: agent, displayName: "Claude", keyActive: false }]);
+  // the key is shown once, as the bearer key; only the keeper issues it
+  assert.equal(refused(await act(s, deps(), "issue agent key", B.session, { agent })), "denied");
+  const bearer = ok(await act(s, deps(), "issue agent key", A.session, { agent })) as string;
+  assert.equal(bearer.slice(0, agent.length + 1), `${agent}.`);
+  assert.equal(bearer.length, agent.length + 1 + 22);
+  assert.equal((ok(await act(s, deps(), "read my lists", A.session, {})) as any).agents[0].keyActive, true);
+  // add agent: the list's author, the agent's keeper
+  const l = ok(await act(s, deps(), "make list", A.session, { name: "Chores" }));
+  const t = ok(await act(s, deps(), "add task", A.session, { "list id": l, description: "feed the dog" }));
+  assert.equal(refused(await act(s, deps(), "add agent", B.session, { "list id": l, agent })), "denied");
+  ok(await act(s, deps(), "add agent", A.session, { "list id": l, agent }));
+  // the connector: a bearer key opens a session; a wrong one does not (App permission 49, 50)
+  assert.equal(await openAgentSession(s, deps(), `${agent}.not-the-key-at-all-xx`), undefined);
+  assert.equal(await openAgentSession(s, deps(), "nodots"), undefined);
+  const bot = (await openAgentSession(s, deps(), bearer))!;
+  assert.ok(bot);
+  ok(await act(s, deps(), "take", bot, { "list id": l, "task id": t }));
+  ok(await act(s, deps(), "complete", bot, { "list id": l, "task id": t }));
+  assert.equal(refused(await act(s, deps(), "rename list", bot, { "list id": l, name: "x" })), "denied");
+  // an agent follows a person's rules: it makes a list and is its author; its keeper is author and member too
+  const mk = ok(await act(s, deps(), "make list", bot, { name: "Claude's list" }));
+  assert.ok(ok(await act(s, deps(), "read my lists", A.session, {})).some((x: any) => x.listId === mk));
+  ok(await act(s, deps(), "rename list", A.session, { "list id": mk, name: "Mine now" }));
+  assert.equal(refused(await act(s, deps(), "rename list", bot, { "list id": mk, name: "Its own" })), "denied");   // rename list is no agent's action (Term agent's actions)
+  // remove agent takes it off the list; revoke agent key ends its sessions and the connector opens none
+  ok(await act(s, deps(), "remove agent", A.session, { "list id": l, agent }));
+  assert.equal(refused(await act(s, deps(), "read list", bot, { "list id": l })), "denied");
+  ok(await act(s, deps(), "revoke agent key", A.session, { agent }));
+  assert.equal(refused(await act(s, deps(), "read my lists", bot, {})), "invalid");
+  assert.equal(await openAgentSession(s, deps(), bearer), undefined);
+  assert.equal((ok(await act(s, deps(), "read my lists", A.session, {})) as any).agents[0].keyActive, false);
+});
+
+test("the connector (App permission 49 to 54): initialize, list the tools, call one with a bearer key; a wrong key is 401 and calls nothing", async () => {
+  const { connector, tools } = await import("./connector.js");
+  const s = await store(); const A = await signUp(s, "ann@example.com", "Ann");
+  const agent = ok(await act(s, deps(), "make agent", A.session, { "user name": "Claude" }));
+  const bearer = ok(await act(s, deps(), "issue agent key", A.session, { agent })) as string;
+  const l = ok(await act(s, deps(), "make list", A.session, { name: "Chores" }));
+  const t = ok(await act(s, deps(), "add task", A.session, { "list id": l, description: "feed the dog" }));
+  ok(await act(s, deps(), "add agent", A.session, { "list id": l, agent }));
+  const post = (body: unknown, key = bearer) => connector(s, deps, new Request("http://x/mcp", { method: "POST",
+    headers: { authorization: `Bearer ${key}`, "content-type": "application/json" }, body: JSON.stringify(body) }));
+  assert.equal((await post({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-03-26" } }, "bad.key")).status, 401);
+  assert.equal((await connector(s, deps, new Request("http://x/mcp", { method: "POST", body: "{}" }))).status, 401);
+  assert.equal((await post({ jsonrpc: "2.0", method: "notifications/initialized" })).status, 202);
+  const init: any = await (await post({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} })).json();
+  assert.equal(init.result.serverInfo.name, "todo");
+  const list: any = await (await post({ jsonrpc: "2.0", id: 2, method: "tools/list" })).json();
+  assert.deepEqual(list.result.tools.map((x: any) => x.name).sort(), [...AGENTS_ACTIONS].map((x) => x.replace(/ /g, "_")).sort());
+  assert.deepEqual(tools().find((x) => x.name === "take")!.inputSchema.required, ["list id", "task id"]);
+  const took: any = await (await post({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "take", arguments: { "list id": l, "task id": t } } })).json();
+  assert.equal(took.result.isError, false);
+  const done: any = await (await post({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "complete", arguments: { "list id": l, "task id": t } } })).json();
+  assert.equal(done.result.isError, false);
+  const row = tasksOf(await act(s, deps(), "read list", A.session, { "list id": l }))[0];
+  assert.equal(row.state.tag, "done");
+  const bad: any = await (await post({ jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "rename_list", arguments: {} } })).json();
+  assert.equal(bad.error.code, -32602);
 });

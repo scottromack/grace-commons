@@ -17,6 +17,7 @@ import { rt } from "../runtime/runtime.js";
 import { mailer } from "../app/mail.js";
 import { providers, settingsOf } from "../app/provider.js";
 import { screen } from "./screen.js";
+import { connector } from "../app/connector.js";
 
 const here = (f: string) => fileURLToPath(new URL(f, import.meta.url));
 // the deployment's declarations against the rules that bound them (app/host.ts): refuse to serve where one fails
@@ -85,6 +86,8 @@ const at = (url: string) => (origin ? origin + url.slice(new URL(url).origin.len
 const send = mailer();
 const app = screen({ store, deps, mail: (m, url) => { void send(m, at(url)); }, secure: origin?.startsWith("https:"),
                     providers: providers(settingsOf(process.env)), origin });
+// the connector (App permission 49 to 54): an AI connects here with its agent key as the bearer token
+app.all("/mcp", (c) => connector(store, deps, c.req.raw));
 const files: Record<string, [string, string]> = {
   "/screen.css": ["./screen.built.css", "text/css"],
   "/guard.js": ["./guard.js", "text/javascript"],

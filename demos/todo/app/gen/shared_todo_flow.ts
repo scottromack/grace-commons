@@ -18,6 +18,26 @@ export const flows = {
    },
    {
     "atom": "Permissions",
+    "action": "Permitted"
+   },
+   {
+    "atom": "Permissions",
+    "action": "Read",
+    "when": {
+     "call": 1,
+     "answers": "permitted"
+    }
+   },
+   {
+    "atom": "Permissions",
+    "action": "Grant"
+   },
+   {
+    "atom": "Permissions",
+    "action": "Grant"
+   },
+   {
+    "atom": "Permissions",
     "action": "Grant"
    },
    {
@@ -2532,7 +2552,237 @@ export const flows = {
     ]
    }
   }
+ },
+ "make agent": {
+  "session": true,
+  "inputs": [
+   {
+    "name": "user name",
+    "optional": false
+   }
+  ],
+  "gate": null,
+  "checks": [],
+  "calls": [
+   {
+    "atom": "Actor Identity",
+    "action": "Mint Actor Id"
+   },
+   {
+    "atom": "Profile",
+    "action": "Create"
+   },
+   {
+    "atom": "Permissions",
+    "action": "Grant"
+   },
+   {
+    "atom": "Permissions",
+    "action": "Grant"
+   }
+  ],
+  "answer": 0
+ },
+ "issue agent key": {
+  "session": true,
+  "inputs": [
+   {
+    "name": "agent",
+    "optional": false
+   }
+  ],
+  "gate": null,
+  "checks": [],
+  "calls": [
+   {
+    "atom": "Credential",
+    "action": "Read"
+   },
+   {
+    "atom": "Credential",
+    "action": "Revoke"
+   },
+   {
+    "atom": "Credential",
+    "action": "Register"
+   }
+  ],
+  "answer": null
+ },
+ "revoke agent key": {
+  "session": true,
+  "inputs": [
+   {
+    "name": "agent",
+    "optional": false
+   }
+  ],
+  "gate": null,
+  "checks": [],
+  "calls": [
+   {
+    "atom": "Credential",
+    "action": "Read"
+   },
+   {
+    "atom": "Credential",
+    "action": "Revoke"
+   }
+  ],
+  "answer": null,
+  "success": "ok"
+ },
+ "add agent": {
+  "session": true,
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   },
+   {
+    "name": "agent",
+    "optional": false
+   }
+  ],
+  "gate": null,
+  "checks": [
+   {
+    "rule": "App check 3",
+    "form": "confirm",
+    "call": {
+     "atom": "List",
+     "action": "Read List"
+    },
+    "answers": {
+     "arm": "found",
+     "record": "list"
+    }
+   },
+   {
+    "rule": "App check 8",
+    "form": "refuse where",
+    "where": {
+     "call": {
+      "atom": "List",
+      "action": "Read List"
+     },
+     "inputs": {
+      "list id": {
+       "from": "the call"
+      }
+     },
+     "answers": {
+      "arm": "none"
+     }
+    },
+    "refusal": "not-known"
+   }
+  ],
+  "calls": [
+   {
+    "atom": "Permissions",
+    "action": "Grant"
+   },
+   {
+    "atom": "list Ordering",
+    "action": "Place Item",
+    "of": "Ordering"
+   },
+   {
+    "atom": "list Ordering",
+    "action": "Place Item",
+    "of": "Ordering"
+   }
+  ],
+  "answer": null,
+  "success": "ok"
+ },
+ "remove agent": {
+  "session": true,
+  "inputs": [
+   {
+    "name": "list id",
+    "optional": false
+   },
+   {
+    "name": "agent",
+    "optional": false
+   }
+  ],
+  "gate": null,
+  "checks": [
+   {
+    "rule": "App check 3",
+    "form": "confirm",
+    "call": {
+     "atom": "List",
+     "action": "Read List"
+    },
+    "answers": {
+     "arm": "found",
+     "record": "list"
+    }
+   },
+   {
+    "rule": "App check 8",
+    "form": "refuse where",
+    "where": {
+     "call": {
+      "atom": "List",
+      "action": "Read List"
+     },
+     "inputs": {
+      "list id": {
+       "from": "the call"
+      }
+     },
+     "answers": {
+      "arm": "none"
+     }
+    },
+    "refusal": "not-known"
+   }
+  ],
+  "calls": [
+   {
+    "atom": "Permissions",
+    "action": "Read"
+   },
+   {
+    "atom": "Permissions",
+    "action": "Revoke"
+   },
+   {
+    "atom": "task Ordering",
+    "action": "Read Order",
+    "of": "Ordering"
+   },
+   {
+    "atom": "Task",
+    "action": "Read Task"
+   },
+   {
+    "atom": "Assignment",
+    "action": "Active For"
+   },
+   {
+    "atom": "Assignment",
+    "action": "Recall"
+   },
+   {
+    "atom": "list Ordering",
+    "action": "Remove Item",
+    "of": "Ordering"
+   },
+   {
+    "atom": "list Ordering",
+    "action": "Place Item",
+    "of": "Ordering"
+   }
+  ],
+  "answer": null,
+  "success": "ok"
  }
 } as const;
 /** Actions left out, each with the atoms it waits for. */
-export const waiting = {"make agent": ["another module"], "issue agent key": ["another module"], "revoke agent key": ["another module"], "add agent": ["another module"], "remove agent": ["another module"]} as const;
+export const waiting = {} as const;

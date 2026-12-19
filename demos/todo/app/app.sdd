@@ -7,15 +7,16 @@
 # row`); read today and read completed taken out, unit `build: the live app drops Today and Completed`).
 # gen/shared_todo_flow.ts is generated from the page by tools/grace/lower_app.py, with the module's actions named
 # by --actions, and never edited; app.ts runs it, AI-built and counted in ../CORNERS.md.
-# Built from library/apps/shared-todo/index.md at ebf72ee9.
+# Built from library/apps/shared-todo/index.md at ebf72ee9; AI members (unit `build: the live app takes AI members`) from 860e28e9.
 
 Spec: Shared Todo app actions (service)
 
 Purpose:
-  Run each action of library/apps/shared-todo/index.md at ebf72ee9 that the built modules name (Todo's actions, and take, drop, reassign, invite, cancel invitation, accept, decline and accept and sign up, then sign in with a provider, set user name, change password and delete account, then set due date, clear due date and move to list, then set reaction, clear reaction and set my place), as the page says it: Session's Validate of the session, the agent's denial, the gate, the refusal a malformed input answers, the action's own refusals on its inputs, the checks, the row's calls in its order, their on end calls, the answer, all in one transaction through the runner.
+  Run each action of library/apps/shared-todo/index.md at ebf72ee9 that the built modules name (Todo's actions, and take, drop, reassign, invite, cancel invitation, accept, decline and accept and sign up, then sign in with a provider, set user name, change password and delete account, then set due date, clear due date and move to list, then set reaction, clear reaction set my place, then make agent, issue agent key, revoke agent key, add agent and remove agent), as the page says it: Session's Validate of the session, the agent's denial, the gate, the refusal a malformed input answers, the action's own refusals on its inputs, the checks, the row's calls in its order, their on end calls, the answer, all in one transaction through the runner.
 
 Owns:
   ./app.ts
+  ./connector.ts
   ./host.ts
   ./provider.ts
   ./provider.test.ts
@@ -25,6 +26,7 @@ Owns:
 
 Can modify:
   ./app.ts
+  ./connector.ts
   ./host.ts
   ./provider.ts
   ./provider.test.ts
