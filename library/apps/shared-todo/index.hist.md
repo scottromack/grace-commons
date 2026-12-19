@@ -74,6 +74,8 @@ Deleted: Bond instance 4. Favorite's item need, keyed on the kind item, meets Ta
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-19 — Final Critique 51, a delta round, frozen at 7957e2a9 — foundational count 1, not clean
+  - foundational: 2026-12-19 — Final Critique 51 — App permission 68 and App permission 72 admitted a registration or authorization request only on their conditions and named no answer where it fails them, so one build answered `invalid_redirect_uri` to a registration request naming an unsafe redirect address and redirected an authorization request of another challenge method with `invalid_request`, and another read "only" as forbidding any answer; cured by App permission 83 to App permission 85 naming each answer and Term authorization refusals naming its protocol owner
 - 2026-12-19 — Final Critique 50, a delta round, frozen at 0f8c9a54 — foundational count 1, not clean
   - foundational: 2026-12-19 — Final Critique 50 — the account page's delete account control and the sign-up and reset forms stated no line of warning, which Execution Contract Undo 3 makes the surface give before an irreversible action runs, so one build deleted the account on the click and another warned and waited for the caller's confirmation; cured by the surface paragraph naming the warning and the confirmation for each of the three
 - 2026-12-19 — Final Critique 49, a full round, frozen at a415136b — foundational count 3, not clean
