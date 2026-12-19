@@ -90,6 +90,7 @@ const SAID: Record<string, string> = {
   invalidDescription: `Keep a task under ${rt.descriptionCap} characters.`,
   invalidNote: "That note is longer than the cap. Shorten it.",
   invalidName: "That name is longer than the cap. Shorten it.",
+  invalidUserName: "Give your AI a name.",
   invalidListId: "That list is not there. Go back to your lists.",
   passwordTooShort: "At least 15 characters.",
   failedVerification: "That is not your current password.",
@@ -141,6 +142,8 @@ const Icon = {
   check: () => <svg viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>,
   // Lucide's face-slightly-smiling-plus (lucide.dev/icons/face-slightly-smiling-plus), the add-reaction button (comp rule 31)
   faceSmilingPlus: () => <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-add-reaction=""><path d="M13.267 2.08a10 10 0 1 0 8.653 8.653" /><path d="M15 10V9" /><path d="M16 5h6" /><path d="M16.472 15a6 6 0 0 1-8.943 0" /><path d="M19 2v6" /><path d="M9 10V9" /></svg>,
+  // Lucide's bot (lucide.dev/icons/bot), an AI member's mark in place of an initial (ai-member-comp)
+  bot: () => <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-bot=""><path d="M12 8V4H8" /><rect width="16" height="12" x="4" y="8" rx="2" /><path d="M2 14h2" /><path d="M20 14h2" /><path d="M15 13v2" /><path d="M9 13v2" /></svg>,
   plus: () => <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>,
   dots: () => <svg viewBox="0 0 24 24" class="size-5" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.75" /><circle cx="12" cy="12" r="1.75" /><circle cx="19" cy="12" r="1.75" /></svg>,
   chevron: () => <svg viewBox="0 0 24 24" class="size-5 transition-transform -rotate-90 group-open/list:rotate-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>,
@@ -391,7 +394,9 @@ function Invited({ token, message, declined }: { token: string; message?: string
  *  page's own request for a piece, or the page's address, which draws the page the same, Contact Layer Operation 87);
  *  the server keeps nothing between requests, and no clock. */
 type Shown = { confirm?: string; removed?: string; moved?: string; focus?: string; said?: string; on?: string; at?: string;
-               sharing?: string; invitecheck?: string; email?: string; open?: string };
+               sharing?: string; invitecheck?: string; email?: string; open?: string;
+               /** an AI's bearer key, shown once, after Add AI (comp: ai-member-comp), with its name and the connector's address */
+               key?: string; keyName?: string; connector?: string };
 const shown = (c: Context): Shown => {
   const q = (k: string) => c.req.query(k) || undefined;
   return { confirm: q("confirm"), removed: q("removed"), moved: q("moved"), focus: q("focus"), said: q("said"), on: q("on"), at: q("at"),
@@ -436,14 +441,19 @@ const colourOf = (actorId: string) => {
 };
 const letterOf = (name: string) => ([...String(name ?? "").trim()][0] ?? "?").toUpperCase();
 type Person = { actorId: string; shownName: string };
+/** An AI on a list: its name before `, for ` (Term shown name of an agent) and whose it is; mine where the reader is its keeper. */
+const aiOf = (p: Person, mineIds: Set<string>) => {
+  const at = p.shownName.lastIndexOf(", for ");
+  return at < 0 ? undefined : { name: p.shownName.slice(0, at), keeper: p.shownName.slice(at + 6), mine: mineIds.has(p.actorId) };
+};
 type Pending = { invitationId: string; invitedEmail: string };
 type ListRead = { tasks: any[]; persons: Person[]; author?: string; authorShownName?: string; invitations?: Pending[] };
 
 /** A person's circle, the letter alone (`.avatar`, screen.css): a person on the list in the person's colour from the
  *  render's palette, or a pending invitation, `invited`, with the same dashed border as New list's card (the task row
  *  comp's rule 23d). Hidden from a screen reader: the words beside it, or its tip, say who. */
-const Avatar = ({ letter, colour, dashed }: { letter: string; colour?: string; dashed?: boolean }) =>
-  <span class={`avatar ${dashed ? "invited" : colour}`} aria-hidden="true">{letter}</span>;
+const Avatar = ({ letter, colour, dashed, bot }: { letter: string; colour?: string; dashed?: boolean; bot?: boolean }) =>
+  <span class={`avatar ${dashed ? "invited" : colour}`} aria-hidden="true">{bot ? Icon.bot() : letter}</span>;
 
 /** A person's circle with its words (Scott, 2026-12-18 10:14 AM Central, the person circle cut down): `.who` holds the
  *  circle and its words, `.tip`, shadcn/ui's Tooltip on hover alone, and read by a screen reader from the text itself;
@@ -513,6 +523,7 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
   // from the header: Scott, 2026-12-18 5:51 PM Central)
   const others = (read.persons ?? []).filter((p) => p.actorId !== reader);
   const pending = own ? read.invitations ?? [] : [];
+  const mineIds = new Set<string>(((lists as any)?.agents ?? []).map((a: any) => a.actorId));   // the AIs the reader is the keeper of (App check 44)
   // Take and Drop show only on a list someone else is on (the Take and Drop bullet; App check 55)
   const shared = others.length > 0;
   const rows = (
@@ -545,7 +556,7 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
           {own ? <li><a id={`delete-${l.listId}`} class={`${ui.menuItem} text-destructive`} href={`/lists?confirm=${l.listId}`}
                         fx-action={`/lists/piece?confirm=${l.listId}`} fx-method="get" fx-target="#lists" fx-swap="morph">Delete list</a></li> : ""}
         </menu>
-        <Sharing l={l} others={others} pending={pending} own={own} show={show} open={sharing && !inert} />
+        <Sharing l={l} others={others} pending={pending} own={own} show={show} open={sharing && !inert} mineIds={mineIds} />
         {own ? "" : <p id={`by-${l.listId}`} class="-mt-2 pb-2 pl-14 text-base text-muted-foreground">Shared by {l.authorShownName}</p>}
         <Said id={`said-${l.listId}`} text={message} />
         {rows}
@@ -573,7 +584,7 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
  *  piece with invite's confirm step over it, the typed email kept, and calls nothing (Contact Layer Operation 28). A
  *  member's is the names alone. `open` (the request's `sharing`) marks it `data-show`, which the page script opens
  *  after a reply that leaves Sharing open (an invite, a cancel, a refused email, the confirm's Cancel). */
-function Sharing({ l, others, pending, own, show, open }: { l: ListMeta; others: Person[]; pending: Pending[]; own: boolean; show: Shown; open: boolean }) {
+function Sharing({ l, others, pending, own, show, open, mineIds }: { l: ListMeta; others: Person[]; pending: Pending[]; own: boolean; show: Shown; open: boolean; mineIds: Set<string> }) {
   const card = `#list-${l.listId}`;
   const bad = show.on === l.listId && show.said === "invalidEmail";
   return (
@@ -582,12 +593,27 @@ function Sharing({ l, others, pending, own, show, open }: { l: ListMeta; others:
       <h3 id={`sharing-title-${l.listId}`}>Sharing</h3>
       {others.length || pending.length ? (
         <ul class="grid gap-2">
-          {others.map((p) => (
-            <li id={`person-${l.listId}-${p.actorId}`} class="flex items-center gap-2 text-base">
-              <Avatar letter={letterOf(p.shownName)} colour={colourOf(p.actorId)} />
-              <span class="min-w-0 truncate">{p.shownName}</span>
-            </li>
-          ))}
+          {others.map((p) => {
+            const ai = aiOf(p, mineIds);
+            return ai ? (
+              <li id={`person-${l.listId}-${p.actorId}`} data-ai="" class="flex items-center gap-2 text-base">
+                <span class="group/tip who p-0"><Avatar letter="" colour={colourOf(p.actorId)} bot /><span class="tip">{`${ai.name} · ${ai.keeper}'s AI`}</span></span>
+                <span class="min-w-0 truncate">{ai.name}</span>
+                <span data-badge="" class="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-sm text-secondary-foreground">AI · {ai.mine ? "yours" : `${ai.keeper}'s`}</span>
+                {own && ai.mine ? (
+                  <form class="ml-auto" method="post" action={`/lists/${l.listId}/ai/${p.actorId}/remove`}
+                        fx-action={`/lists/${l.listId}/ai/${p.actorId}/remove`} fx-method="post" fx-target={card} fx-swap="morph">
+                    <button id={`remove-ai-${p.actorId}`} class={`${ui.button} ${ui.secondary}`}>Remove</button>
+                  </form>
+                ) : ""}
+              </li>
+            ) : (
+              <li id={`person-${l.listId}-${p.actorId}`} class="flex items-center gap-2 text-base">
+                <Avatar letter={letterOf(p.shownName)} colour={colourOf(p.actorId)} />
+                <span class="min-w-0 truncate">{p.shownName}</span>
+              </li>
+            );
+          })}
           {pending.map((x) => (
             <li id={`invitation-${x.invitationId}`} class="flex items-center gap-2 text-base">
               <Avatar letter={letterOf(x.invitedEmail)} dashed />
@@ -617,6 +643,25 @@ function Sharing({ l, others, pending, own, show, open }: { l: ListMeta; others:
           {/* the refusal's bar under the field alone, joined to it (the picks' error validation) */}
           {bad ? <p id={`invite-said-${l.listId}`} role="status" class={`col-start-1 ${ui.errorBar}`}>{SAID.invalidEmail}</p> : ""}
         </form>
+      ) : ""}
+      {own ? (
+        <form id={`add-ai-${l.listId}`} method="post" action={`/lists/${l.listId}/ai`} class="grid grid-cols-[1fr_auto] items-start gap-x-2 border-t pt-4"
+              fx-action={`/lists/${l.listId}/ai`} fx-method="post" fx-target={card} fx-swap="morph" novalidate>
+          <label class="sr-only" for={`ai-name-${l.listId}`}>AI name</label>
+          <input id={`ai-name-${l.listId}`} name="name" class={ui.input} autocomplete="off" placeholder="AI name, e.g. Claude" />
+          <button id={`add-ai-send-${l.listId}`} class={`${ui.button} ${ui.secondary} md:min-w-40`}>Add AI</button>
+        </form>
+      ) : ""}
+      {show.key && show.on === l.listId ? (
+        <div id={`ai-key-${l.listId}`} role="status" class="grid gap-2 rounded-md border bg-muted/30 p-3 text-sm">
+          <p>{show.keyName}'s key, shown once:</p>
+          <div class="grid grid-cols-[1fr_auto] items-center gap-2">
+            <input id={`ai-key-value-${l.listId}`} readonly value={show.key} class={`${ui.input} font-mono`} aria-label={`${show.keyName}'s key`} />
+            <button type="button" id={`ai-key-copy-${l.listId}`} data-copy={`ai-key-value-${l.listId}`} class={`${ui.button} ${ui.secondary}`}>Copy</button>
+          </div>
+          <p>Paste it into your AI with the connector address:</p>
+          <p id={`ai-connector-${l.listId}`} class="font-mono break-all">{show.connector}</p>
+        </div>
       ) : ""}
     </section>
   );
@@ -1392,6 +1437,35 @@ export function screen(s: Screen) {
     const show: Shown = tag ? { sharing: listId, email, said: tag, on: listId, focus: `invite-email-${listId}`, open: openOf(c) } : { sharing: listId, open: openOf(c) };
     const lists = await listsPiece(s, session, show);
     return lists ? piece(c, lists) : signedOut(c);
+  });
+
+  // Add AI, from Sharing (ai-member-comp): make agent with the name, issue agent key, add agent; the key shown once in the
+  // same Sharing, with the connector's address. An empty name does nothing, as an empty invite does
+  app.post("/lists/:listId/ai", async (c) => {
+    const session = sessionOf(c);
+    if (!session) return signedOut(c);
+    const listId = c.req.param("listId");
+    const name = str(await formOf(c), "name").trim();
+    if (!name) return cardPiece(c, session, listId, { sharing: listId, focus: `ai-name-${listId}` });
+    const made = await act(s.store, s.deps(), "make agent", session, { "user name": name });
+    if (refusalOf(made) === "invalid") return signedOut(c);
+    if (made.tag !== "right") return cardPiece(c, session, listId, { sharing: listId, said: refusalOf(made), on: listId });
+    const agent = answerOf(made) as string;
+    const added = await act(s.store, s.deps(), "add agent", session, { "list id": listId, agent });
+    const keyed = await act(s.store, s.deps(), "issue agent key", session, { agent });
+    if (added.tag !== "right" || keyed.tag !== "right")
+      return cardPiece(c, session, listId, { sharing: listId, said: refusalOf(added) ?? refusalOf(keyed), on: listId });
+    return cardPiece(c, session, listId, { sharing: listId, on: listId, key: answerOf(keyed), keyName: name, connector: `${originOf(c)}/mcp` });
+  });
+  // Remove, an AI's, from Sharing: remove agent, then revoke agent key (the key goes, the circle goes)
+  app.post("/lists/:listId/ai/:agent/remove", async (c) => {
+    const session = sessionOf(c);
+    if (!session) return signedOut(c);
+    const listId = c.req.param("listId"), agent = c.req.param("agent");
+    const out = await act(s.store, s.deps(), "remove agent", session, { "list id": listId, agent });
+    if (refusalOf(out) === "invalid") return signedOut(c);
+    if (out.tag === "right") await act(s.store, s.deps(), "revoke agent key", session, { agent });
+    return cardPiece(c, session, listId, out.tag === "right" ? { sharing: listId } : { sharing: listId, said: refusalOf(out), on: listId });
   });
 
   // cancel invitation, from Sharing: the list's card read again, Sharing left open (the dashed circle and the line gone)

@@ -283,6 +283,17 @@
     }, 250);
   };
 
+  // ---- Copy, an AI's key beside its field (ai-member-comp): the field's value to the clipboard; the button says so
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest?.("[data-copy]");
+    if (!b) return;
+    const field = document.getElementById(b.dataset.copy);
+    if (!field) return;
+    field.select();
+    try { navigator.clipboard.writeText(field.value); } catch { document.execCommand?.("copy"); }
+    b.textContent = "Copied";
+  });
+
   // ---- set my place (the set my place row), once on the load of a page that draws a date: the time zone the browser
   // reads with Temporal and the week start its locale gives; the reply redraws the piece the page names
   document.addEventListener("DOMContentLoaded", () => {

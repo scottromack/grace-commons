@@ -1215,3 +1215,25 @@ test("the list header, HTML5 style (Scott, 2026-12-18 5:51 PM Central): no overl
   assert.match(css, /--list-head: 3\.5rem/);
   assert.match(css, /details:not\(\[open\]\) > \.list-more \{ display: none; \}/);
 });
+
+test("AI members (ai-member-comp): Add AI in Sharing makes the agent, adds it, shows its key once with the connector's address; the AI shows with Lucide's bot and Remove; an empty name does nothing", async () => {
+  const a = await fresh();
+  const session = await person(a);
+  const { Chores } = await withLists(a, session, [["Chores", ["feed the dog"]]]);
+  const id = Chores.id;
+  const page = await text(req(a, "/lists", { session }));
+  assert.match(card(page, id), new RegExp(`<form id="add-ai-${id}" method="post" action="/lists/${id}/ai"`));
+  const empty = await text(req(a, `/lists/${id}/ai`, { body: { name: " " }, session }));
+  assert.doesNotMatch(empty, /ai-key-/);
+  const added = await text(req(a, `/lists/${id}/ai`, { body: { name: "Claude" }, session }));
+  assert.match(added, new RegExp(`id="ai-key-${id}"`));
+  assert.match(added, /Claude(&#39;|')s key, shown once:/);
+  assert.match(added, /\/mcp<\/p>/);
+  assert.match(added, /data-bot=""/);                       // Lucide's bot, in place of an initial
+  assert.match(added, />Remove<\/button>/);
+  const again = await text(req(a, "/lists", { session }));
+  assert.doesNotMatch(again, /ai-key-/);                    // the key is shown once
+  const agent = /id="remove-ai-([^"]+)"/.exec(again)![1];
+  const removed = await text(req(a, `/lists/${id}/ai/${agent}/remove`, { body: {}, session }));
+  assert.doesNotMatch(removed, /data-bot=""/);
+});
