@@ -487,7 +487,7 @@ test("(p) the date (comp rules 2, 3, 4): its words in the reader's day; a tap op
     // the row's parts are the li's direct children at one gap (Scott, 2026-12-18 4:43 PM Central): the date beside the words
     assert.ok(await b.eval<boolean>(`document.getElementById('date-${t.milk}').getBoundingClientRect().left >= document.getElementById('words-${t.milk}').getBoundingClientRect().left + 12 && document.getElementById('date-${t.milk}').getBoundingClientRect().top < document.getElementById('words-${t.milk}').getBoundingClientRect().bottom`),
               "the date beside the words");
-    assert.match(await words(t.coffee), /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)$/);
+    assert.match(await words(t.coffee), /^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$/);
     await b.eval(`document.getElementById('date-${t.bread}').click()`);
     await b.until(`document.getElementById('date-pop-${t.bread}').matches(':popover-open')`);
     assert.deepEqual(await b.eval(`[...document.querySelectorAll('#date-pop-${t.bread} [data-pick]')].map((x) => x.textContent)`),

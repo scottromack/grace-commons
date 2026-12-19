@@ -387,7 +387,7 @@ test("edit: a task's words edit in place, the same words in the same spot, no Ed
   await act(a.store, deps(), "edit task", s, { "list id": id, "task id": milk, "new description": "Milk", "new note": "the big carton" });
   const html = await text(req(a, "/lists", { session: s }));
   assert.match(html, new RegExp(`<form id="edit-${milk}" method="post" action="/tasks/${milk}/edit\\?list=${id}"`));
-  assert.match(html, new RegExp(`<span id="words-${milk}" contenteditable="plaintext-only" role="textbox" data-words="words-value-${milk}" data-was="Milk"[^>]*class="-mx-3 -my-2 block cursor-text break-words px-3 py-2 outline-none">Milk</span>`));
+  assert.match(html, new RegExp(`<span id="words-${milk}" contenteditable="plaintext-only" role="textbox" data-words="words-value-${milk}" data-was="Milk"[^>]*class="block cursor-text break-words px-3 py-2 outline-none">Milk</span>`));
   // the note as read list answers it rides with the words, so the note stays; it is not on the row
   assert.match(html, new RegExp(`<input type="hidden" name="note" value="the big carton"/>`));
   assert.doesNotMatch(html, /\?edit=|edit-words-|edit-note-|note-/);
@@ -768,7 +768,7 @@ test("Job 8 on the page: the author's date is a button opening the date picker p
   await act(a.store, deps(), "complete", ana, { "list id": id, "task id": eggs });
   await act(a.store, deps(), "complete", ana, { "list id": id, "task id": milk });
   html = await text(req(a, "/lists", { session: ana }));
-  assert.match(html, new RegExp(`<span id="date-${eggs}" class="inline-flex shrink-0 items-center gap-1 text-base text-muted-foreground"><time datetime="2026-12-03"`));
+  assert.match(html, new RegExp(`<span id="date-${eggs}" class="inline-flex shrink-0 items-center gap-0.5 px-3 py-2 text-base text-muted-foreground"><time datetime="2026-12-03"`));
   assert.doesNotMatch(html, new RegExp(`id="date-${milk}"|Due\\?`));
 });
 
@@ -780,7 +780,7 @@ test("Job 8 and 9 on the page: a member's words and date are plain text, no Due?
     await req(a, "/invite/accept", { body: { t: (await inviteBy(a, ana, id, email)).link!.searchParams.get("t")! }, session: who });
   let bos = card(await text(req(a, "/lists", { session: bo })), id);
   // a member's row: checkbox, words, date, the person on it, Take or Drop, emoji; no X and no Due? (the member's row bullet)
-  assert.match(bos, new RegExp(`<span id="date-${milk}" class="inline-flex shrink-0 items-center gap-1 text-base text-muted-foreground"><time datetime="2026-12-10" data-day="2026-12-10">Dec 10</time></span>`));
+  assert.match(bos, new RegExp(`<span id="date-${milk}" class="inline-flex shrink-0 items-center gap-0.5 px-3 py-2 text-base text-muted-foreground"><time datetime="2026-12-10" data-day="2026-12-10">Dec 10</time></span>`));
   assert.doesNotMatch(bos, /popovertarget="date-pop-|Due\?|contenteditable|id="delete-/);
   // with none set: ☺, shown on hover or focus where the device hovers, opening the six (the emoji bullet)
   assert.match(bos, new RegExp(`<button id="emoji-${milk}" popovertarget="emoji-pop-${milk}" aria-label="Set an emoji: Milk" class="[^"]*\\[@media\\(hover:hover\\)\\]:opacity-0[^"]*"><span aria-hidden="true">☺</span></button>`));
@@ -879,7 +879,7 @@ test("the task row comp, rules 1, 8, 10, 15: one row, left to right; X always sh
 test("the task row comp, rules 2, 4, 11, 16: the date's words in the reader's own day, the picker's shortcuts and month, never a year (dates.js, Temporal)", () => {
   const today = "2026-12-16";   // the comp's Wednesday
   assert.deepEqual(["2026-12-16", "2026-12-17", "2026-12-15", "2026-12-18", "2026-12-22", "2026-12-23", "2026-12-28", "2026-12-12", "2027-01-05"].map((d) => D.words(d, today)),
-                   ["Today", "Tomorrow", "Yesterday", "Fri", "Tue", "Dec 23", "Dec 28", "Dec 12", "Jan 5"]);
+                   ["Today", "Tomorrow", "Yesterday", "Friday", "Tuesday", "Dec 23", "Dec 28", "Dec 12", "Jan 5"]);
   // the shortcuts: Tomorrow; this week's and next week's Friday, the week from the reader's week start; each month's last day
   assert.deepEqual(D.picks(today, "sunday"), [["Today", "2026-12-16"], ["Tomorrow", "2026-12-17"], ["This week", "2026-12-18"], ["Next week", "2026-12-25"],
                                               ["This month", "2026-12-31"], ["Next month", "2027-01-31"]]);
@@ -1179,7 +1179,7 @@ test("pass 4: every person circle is the circle and its words, no tab stop, no r
   // the stylesheet: one class each, the Tooltip's look, shown on hover alone, the words never hidden from a reader
   const css = readFileSync(new URL("./screen.css", import.meta.url), "utf8");
   assert.doesNotMatch(css, /@apply/, "plain CSS on the theme's variables, no @apply (Scott, 2026-12-18)");
-  assert.match(css, /\.who \{ position: relative; anchor-name: --who; anchor-scope: all; \}/);
+  assert.match(css, /\.who \{ padding: calc\(var\(--spacing\) \* 2\); position: relative; anchor-name: --who; anchor-scope: all; \}/);
   assert.match(css, /\.avatar \{ display: inline-grid;[^}]*border-radius: 3\.4e38px[^}]*\}/);
   assert.match(css, /\.tip \{ pointer-events: none; z-index: 50; display: inline-flex;[^}]*background-color: var\(--foreground\)/);
   assert.match(css, /@media \(hover: hover\) \{\s*\.who:hover > \.tip \{ opacity: 1; scale: 1; translate: 0; \}/);
@@ -1196,8 +1196,8 @@ test("global rules 20e and 20f: every icon 20px, every icon-only button square f
   const a = await fresh(); const ana = await person(a);
   const L = await withLists(a, ana, [["Groceries", ["Milk"]]]);
   const html = await text(a.app.request("/lists", { headers: { cookie: `${COOKIE}=${ana}; todo_open=${L.Groceries.id}` } }));
-  assert.match(html, /<h2 id="name-[^"]*"[^>]*class="-mx-3 -my-2 [^"]*px-3 py-2 /, "the list name's edit keeps the field's padding");
-  assert.match(html, /<span id="words-[^"]*" contenteditable[^>]*class="-mx-3 -my-2 [^"]*px-3 py-2 /, "a task's words the same");
+  assert.match(html, /<h2 id="name-[^"]*"[^>]*class="[^"]*px-3 py-2 /, "the list name's edit keeps the field's padding");
+  assert.match(html, /<span id="words-[^"]*" contenteditable[^>]*class="[^"]*px-3 py-2 /, "a task's words the same");
 });
 
 test("the list header, HTML5 style (Scott, 2026-12-18 5:51 PM Central): no overlay, no computed padding; the ⋯ floats in the flow after the summary", async () => {

@@ -158,7 +158,7 @@ details:not([open]) > .list-more { display: none; }
    is placed by the browser (anchor positioning, as the popovers are), fixed, so it never widens the page. The ring
    of a list's open count wears the same Tooltip. */
 @layer components {
-  .who { position: relative; anchor-name: --who; anchor-scope: all; }
+  .who { padding: calc(var(--spacing) * 2); position: relative; anchor-name: --who; anchor-scope: all; }
   .avatar { display: inline-grid; width: calc(var(--spacing) * 7); height: calc(var(--spacing) * 7); flex-shrink: 0; place-items: center; border-radius: 3.4e38px; border: 2px solid var(--card); font-size: var(--text-xs); line-height: var(--text-xs--line-height); font-weight: var(--font-weight-semibold); color: #fff; }
   .avatar.invited { border: 1px dashed var(--border); background-color: var(--card); color: var(--foreground); }
   .tip { pointer-events: none; z-index: 50; display: inline-flex; width: fit-content; max-width: var(--container-xs); align-items: center; gap: calc(var(--spacing) * 1.5); border-radius: var(--radius-md); background-color: var(--foreground); padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 3); font-size: var(--text-xs); line-height: var(--text-xs--line-height); font-weight: var(--font-weight-normal); color: var(--background);

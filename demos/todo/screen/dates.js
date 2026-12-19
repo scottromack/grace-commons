@@ -24,7 +24,7 @@
     } catch { return "sunday"; }
   }
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
   /** A day's words against the reader's date: `Today`, `Tomorrow`, `Yesterday`; the weekday, short, for a day 2 to 6
    *  days ahead; the short date (`Dec 28`) for any other day; never a year (the page's date; Scott: "no years. lol"). */
   function words(due, now) {
