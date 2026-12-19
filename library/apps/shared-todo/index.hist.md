@@ -72,6 +72,10 @@ Deleted: Bond instance 4. Favorite's item need, keyed on the kind item, meets Ta
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-18 — Final Critique 44, a delta round, frozen at df3dbc15 — foundational count 3, not clean
+  - foundational: 2026-12-18 — Final Critique 44 — the Connector table carried no make list row though Term agent's actions names make list among the connector's tools, so one build generated the tool and another none; cured by the table's make list row
+  - foundational: 2026-12-18 — Final Critique 44 — make list granted the caller `author` of the new list though read list's connector row, App check 61 and the set reaction rows say an agent holds none, so read list answered an agent's list's pending invitations by App check 60 and by the row's none; cured by App check 76 and the make list row granting an agent no `author`, withdrawn by Scott, 2026-12-18 11:49 PM Central ("AI is just another worker"): an agent follows a person's rules, so it holds `author` of the lists it makes
+  - foundational: 2026-12-18 — Final Critique 44 — App check 74 granted an agent's keeper `author` alone, so the keeper could change and delete a list that read list and read my lists did not answer them; cured by App check 75's grant of `member`
 - 2026-12-16 — Final Critique 43, a delta round, frozen at 10493869 — foundational count 0, clean
 - 2026-12-16 — Final Critique 42, a delta round, frozen at c5b4916e — foundational count 4, not clean
   - foundational: 2026-12-16 — Final Critique 42 — a deployment could declare an Invitation string cap under the 20 code points of cancel invitation's reason `invitation cancelled`, so one build's cancel invitation answered invalid-request and another's revoked; cured by App permission 63 (App permission 64 holds a provider's id within its credential type's material bound)
