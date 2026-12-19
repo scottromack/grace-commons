@@ -245,7 +245,7 @@ Term agent: an actor id that a grant of Permissions' grant set on the scope `is-
 
 Term agent's keeper: the subject of the grant of Permissions' grant set on the scope `keeper` of the agent, which make agent grants its caller: the person who made the agent and for whom it acts; the grant set keeps the grant, revoked, once delete account revokes it (Permissions Term grant set: every grant, active and revoked), so the agent's keeper stays named after the keeper leaves.
 
-Term agent's actions: read list, take, drop, complete, reopen task, set reaction, clear reaction and read my lists: the actions an agent may call, and the tools of the connector.
+Term agent's actions: make list, read list, take, drop, complete, reopen task, set reaction, clear reaction and read my lists: the actions an agent may call, and the tools of the connector.
 
 Term agent domain: `agent.invalid`, a domain name in the top-level domain `invalid`, which RFC 2606 (Request for Comments 2606, Reserved Top Level Domain Name System Names), section 2, reserves as never a valid domain, so no mail reaches an address in it.
 
@@ -327,6 +327,7 @@ App check 70: clear reaction MUST confirm, in the action's one transaction, that
 App check 71: clear reaction MUST answer `denied` where the task App check 1's read answers has a task's reaction of a setter other than the caller AND Permissions' Permitted of the caller on the scope `author` of the list the call carries does not answer permitted.
 App check 72: clear reaction MUST call Reaction's Withdraw of the setter, the task id and the reaction name of the task's reaction where the task App check 1's read answers has a task's reaction.
 App check 73: move to list MUST call Reaction's Withdraw of the setter, the task id and the reaction name of the task's reaction where the task App check 1's read answers has a task's reaction AND Permissions' Permitted of the setter of the task's reaction on the scope `member` of the new list does not answer permitted.
+App check 74: make list called by an agent MUST call Permissions' Grant of `author` on the new list to the agent's keeper (Term agent's keeper), so the person an agent acts for can change and delete every list their agent makes.
 App check 20: read my email MUST answer the email that Profile's Read Profile of the caller answers.
 App check 21: read my email MUST answer none where Profile's Read Profile of the caller answers none.
 App answer 1: IF Session's Validate answers invalid for the session an action is called with THEN the action MUST answer invalid carrying the failure Session's Validate answers, unchanged, `not-known` included.
@@ -429,7 +430,7 @@ The app's programming interface, generated, never written by hand. Every action 
 
 | Action | Inputs | Atoms' actions it calls |
 |---|---|---|
-| make list | name | List's Make List with the caller as author; Permissions' Grant of `author` on the new list to the caller; Permissions' Grant of `member` on the new list to the caller; list Ordering's Place Item of the list id Make List answers, the caller as the sequence key, at the bottom of the caller's order (Ordering 2; App check 52) |
+| make list | name | List's Make List with the caller as author; Permissions' Grant of `author` on the new list to the caller; Permissions' Grant of `member` on the new list to the caller; Permissions' Grant of `author` on the new list to the agent's keeper where the caller is an agent (App check 74); list Ordering's Place Item of the list id Make List answers, the caller as the sequence key, at the bottom of the caller's order (Ordering 2; App check 52) |
 | rename list | list id, name | List's Rename List; list Ordering's Place Item of the list id, the caller as the sequence key (App check 52) |
 | delete list | list id | List's Delete List (the on end calls follow, every task of the list taken out with the removed ones and the list taken out of every person's order in list Ordering, in the one transaction); a delete list whose list is already gone, a repeat of one whose answer was lost among them, answers ok and writes nothing (List Operation 8, Operation 9) |
 | add task | list id, description, note (optional) | Task's Add, with the note the call carries, which answers its own refusals of the description and the note (Task Description 4, Description 5, Description 9, Operation 78, Operation 79; App answer 9; App check 3); task Ordering's Place Item of the task Add answers, at the bottom (Ordering 2); the action answers the task id Add answers (App answer 3), which, where Add matches the normalized description to a pending task the list shows (Task Term matches, Operation 4, Operation 60), is the id of the task already there: Add writes nothing, and Place Item leaves that task in its place and writes nothing (Ordering Operation 9); list Ordering's Place Item of the list id, the caller as the sequence key (App check 52) |
