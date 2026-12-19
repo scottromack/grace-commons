@@ -12,7 +12,7 @@
 #            JSON made again from the patched sources (below). rocq-check.sh takes the same clone as its <hydra>.
 # <run dir>  a folder to make; it must not exist.
 #
-# It: installs the npm Hydra packages at 0.18.1 and tsx into <run dir>/gen, the host the driver runs under; runs the
+# It: installs the npm Hydra packages at 0.18.2 and tsx into <run dir>/gen, the host the driver runs under; runs the
 # driver there with GRACE_EMIT_CODER=1 and GRACE_EMIT_COQ=1 over <hydra>/dist/json, which prints the kernel, the
 # TypeScript coder and the Coq coder as TypeScript into <run dir>/tree (270 files; 11 minutes alone, 22 beside other runs); copies the clone's
 # TypeScript overlay over it; and points <run dir>/node_modules/hydra-kernel/dist at the tree, with tsx beside it.
@@ -39,7 +39,7 @@ HYDRA=$(cd "$1" && pwd); RUN=$2
 START=$SECONDS
 mkdir -p "$RUN/gen"; RUN=$(cd "$RUN" && pwd)
 (cd "$RUN/gen" && echo '{"name":"hydra-gen","private":true,"type":"module"}' > package.json \
-  && npm install --no-package-lock --no-audit --no-fund hydra-kernel@0.18.1 hydra-typescript@0.18.1 tsx@4 >/dev/null)
+  && npm install --no-package-lock --no-audit --no-fund hydra-kernel@0.18.2 hydra-typescript@0.18.2 tsx@4 >/dev/null)
 cp "$HERE/hydra-gen-head.ts.txt" "$RUN/gen/gen.ts"
 (cd "$RUN/gen" && GRACE_EMIT_CODER=1 GRACE_EMIT_COQ=1 npx tsx gen.ts --target typescript \
   --json-dir "$HYDRA/dist/json/hydra-kernel/src/main/json" --output "$RUN/out" | tail -4)

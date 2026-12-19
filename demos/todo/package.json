@@ -20,7 +20,7 @@
     "@bigskysoftware/paxi-js": "0.0.1",
     "fixi-js": "0.9.4",
     "hono": "4.13.23",
-    "hydra-kernel": "0.18.1",
+    "hydra-kernel": "0.18.2",
     "nodemailer": "10.6.1",
     "postgres": "4.1.1",
     "temporal-polyfill": "1.0.9"
