@@ -783,7 +783,7 @@ test("Job 8 and 9 on the page: a member's words and date are plain text, no Due?
   assert.match(bos, new RegExp(`<span id="date-${milk}" class="inline-flex shrink-0 items-center gap-0.5 px-3 py-2 text-base text-muted-foreground"><time datetime="2026-12-10" data-day="2026-12-10">Dec 10</time></span>`));
   assert.doesNotMatch(bos, /popovertarget="date-pop-|Due\?|contenteditable|id="delete-/);
   // with none set: ☺, shown on hover or focus where the device hovers, opening the six (the emoji bullet)
-  assert.match(bos, new RegExp(`<button id="emoji-${milk}" popovertarget="emoji-pop-${milk}" aria-label="Set an emoji: Milk" class="[^"]*\\[@media\\(hover:hover\\)\\]:opacity-0[^"]*"><span aria-hidden="true">☺</span></button>`));
+  assert.match(bos, new RegExp(`<button id="emoji-${milk}" popovertarget="emoji-pop-${milk}" aria-label="Set an emoji: Milk" class="[^"]*\\[@media\\(hover:hover\\)\\]:opacity-0[^"]*"><svg [^>]*data-add-reaction=""[^>]*>.*?</svg></button>`));
   assert.deepEqual([...new RegExp(`<form id="emoji-pop-${milk}" popover="auto"[^>]*>(.*?)</form>`, "s").exec(bos)![1].matchAll(/name="reaction name" value="([^"]*)"[^>]*>([^<]*)</g)].map((m) => [m[1], m[2]]),
                    [["heart", "♥️"], ["fire", "🔥"], ["ice", "🧊"], ["thumbs-up", "👍"], ["thumbs-down", "👎"], ["eyes", "👀"]]);
   // bo sets 🔥: everyone reads the same emoji, Set by bo; to bo a tap clears it
@@ -959,7 +959,7 @@ test("the task row comp, rule 22 a to e: the top menu as the site's header, the 
   assert.doesNotMatch(card(bos, id), /id="delete-[a-z0-9]*"[^>]*Delete list/);
   assert.equal(circleWords(bos, id), "ana@example.com");
   // (e) ☺ stays hidden until its row's hover or focus where the device hovers (rule 18; the morph test (f) in a browser)
-  assert.match(card(now, id), new RegExp(`<button id="emoji-${milk}"[^>]*class="[^"]*\\[@media\\(hover:hover\\)\\]:opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100[^"]*"><span aria-hidden="true">☺</span></button>`));
+  assert.match(card(now, id), new RegExp(`<button id="emoji-${milk}"[^>]*class="[^"]*\\[@media\\(hover:hover\\)\\]:opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100[^"]*"><svg [^>]*data-add-reaction=""[^>]*>.*?</svg></button>`));
 });
 
 // ---- the third pass (unit `app: Shared Todo's screen, third pass`; the task row comp's rule 23 a to i, Scott

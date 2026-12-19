@@ -469,7 +469,7 @@ test("(o) the emoji (comp rule 18): ☺ opens the six, one tap sets it; the sett
     assert.equal(await b.eval(`document.getElementById('emoji-${t.milk}').title`), "");
     await b.until(`document.activeElement?.id === 'emoji-${t.milk}'`);
     await b.key(" ");                                     // the setter's tap clears it
-    await b.until(`document.getElementById('emoji-${t.milk}')?.textContent === '☺'`);
+    await b.until(`!!document.getElementById('emoji-${t.milk}')?.querySelector('[data-add-reaction]')`);
   } finally { await srv.close(); }
 });
 
