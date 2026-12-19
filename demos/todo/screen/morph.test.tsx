@@ -589,7 +589,7 @@ test("(v) a browser with no Temporal (Safari on iOS): the page loads temporal-po
     await placed();
     assert.ok(await b.eval<boolean>(`performance.getEntriesByType('resource').some((e) => e.name.endsWith('/temporal.js'))`), "the polyfill loaded");
     assert.equal(await b.eval(`typeof Temporal`), "object");
-    assert.equal(await b.eval(`document.getElementById('date-${t.milk}').textContent`), await b.eval(`todoDates.words('2026-12-01', todoDates.today())`));
+    assert.equal(await b.eval(`document.getElementById('date-${t.milk}').querySelector('time').textContent`), await b.eval(`todoDates.words('2026-12-01', todoDates.today())`));
   } finally { await b.send("Page.removeScriptToEvaluateOnNewDocument", { identifier }); await srv.close(); }
 });
 

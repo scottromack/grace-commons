@@ -752,7 +752,7 @@ test("Job 8 on the page: the author's date is a button opening the date picker p
   html = await text(req(a, `/tasks/${milk}/due?list=${id}`, { body: { "due day": "2026-12-02" }, session: ana, fx: true }));
   // the date's words in the server's short form, which the page script redraws in the reader's day; overdue: red, the
   // date alone, never the row (App check 31)
-  assert.match(html, new RegExp(`id="date-${milk}"[^>]*class="[^"]*text-destructive[^"]*"><svg [^>]*data-overdue=""[^>]*>.*?</svg><time datetime="2026-12-02" data-day="2026-12-02">Dec 2</time></button>`));
+  assert.match(html, new RegExp(`id="date-${milk}"[^>]*class="[^"]*text-destructive[^"]*"><span data-overdue="" class="mr-1">!</span><time datetime="2026-12-02" data-day="2026-12-02">Dec 2</time></button>`));
   assert.doesNotMatch(new RegExp(`<li id="task-${milk}"[^>]*>`).exec(html)![0], /destructive/);
   assert.match(html, new RegExp(`id="date-${milk}"[^>]*autofocus=""|id="date-${milk}"`));
   assert.match(html, new RegExp(`<button type="button" id="date-clear-${milk}"[^>]*fx-action="/tasks/${milk}/due/clear\\?list=${id}"[^>]*>No date</button>`));
@@ -768,7 +768,7 @@ test("Job 8 on the page: the author's date is a button opening the date picker p
   await act(a.store, deps(), "complete", ana, { "list id": id, "task id": eggs });
   await act(a.store, deps(), "complete", ana, { "list id": id, "task id": milk });
   html = await text(req(a, "/lists", { session: ana }));
-  assert.match(html, new RegExp(`<span id="date-${eggs}" data-col="date" class="inline-flex shrink-0 items-center gap-0.5 px-3 py-2 text-base text-muted-foreground"><time datetime="2026-12-03"`));
+  assert.match(html, new RegExp(`<span id="date-${eggs}" data-col="date" class="block w-full px-3 py-2 text-right text-base text-muted-foreground"><time datetime="2026-12-03"`));
   assert.doesNotMatch(html, new RegExp(`id="date-${milk}"|Due\\?`));
 });
 
@@ -780,7 +780,7 @@ test("Job 8 and 9 on the page: a member's words and date are plain text, no Due?
     await req(a, "/invite/accept", { body: { t: (await inviteBy(a, ana, id, email)).link!.searchParams.get("t")! }, session: who });
   let bos = card(await text(req(a, "/lists", { session: bo })), id);
   // a member's row: checkbox, words, date, the person on it, Take or Drop, emoji; no X and no Due? (the member's row bullet)
-  assert.match(bos, new RegExp(`<span id="date-${milk}" data-col="date" class="inline-flex shrink-0 items-center gap-0.5 px-3 py-2 text-base text-muted-foreground"><time datetime="2026-12-10" data-day="2026-12-10">Dec 10</time></span>`));
+  assert.match(bos, new RegExp(`<span id="date-${milk}" data-col="date" class="block w-full px-3 py-2 text-right text-base text-muted-foreground"><time datetime="2026-12-10" data-day="2026-12-10">Dec 10</time></span>`));
   assert.doesNotMatch(bos, /popovertarget="date-pop-|Due\?|contenteditable|id="delete-/);
   // with none set: ☺, shown on hover or focus where the device hovers, opening the six (the emoji bullet)
   assert.match(bos, new RegExp(`<button id="emoji-${milk}" popovertarget="emoji-pop-${milk}" aria-label="Set an emoji: Milk" class="[^"]*\\[@media\\(hover:hover\\)\\]:opacity-0[^"]*"><svg [^>]*data-add-reaction=""[^>]*>.*?</svg></button>`));

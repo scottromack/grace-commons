@@ -147,8 +147,6 @@ const Icon = {
   down: () => <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>,
   // Lucide's user-round-plus (lucide.dev/icons/user-round-plus), Share's icon (the task row comp's rule 23i)
   userRoundPlus: () => <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 21a8 8 0 0 1 13.292-6" /><circle cx="10" cy="8" r="5" /><path d="M19 16v6" /><path d="M22 19h-6" /></svg>,
-  // Lucide's exclamation-mark, the small ! before an overdue date (global rule R35, the comp's rules 25 and 30: never colour alone)
-  circleAlert: () => <svg viewBox="0 0 24 24" class="size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-overdue=""><path d="M12 6v8" /><path d="M12 18h.01" /></svg>,
   // Lucide's undo-2, the left icon of the toast that holds Undo (the design round's pass 4), and circle-check, Sonner's
   // success icon, of a toast with nothing to undo; size-4, as shadcn/ui's Sonner draws its icons
   undo2: () => <svg viewBox="0 0 24 24" class="size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-icon="undo-2"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" /></svg>,
@@ -758,14 +756,14 @@ function DateCell({ t, listId, own }: { t: any; listId: string; own: boolean }) 
   const late = !done && t.overdue;
   const red = late ? "text-destructive" : "text-muted-foreground";
   // an overdue date carries Lucide's small ! before it, as well as the red (the comp's rule 25; global rule R35)
-  const day = t.dueDay ? <>{late ? Icon.circleAlert() : ""}<time datetime={t.dueDay} data-day={t.dueDay}>{shortDate(t.dueDay)}</time></> : "";
-  if (!(own && !done)) return t.dueDay ? <span id={`date-${t.taskId}`} data-col="date" class={`inline-flex shrink-0 items-center gap-0.5 px-3 py-2 text-base ${red}`}>{day}</span> : <></>;
+  const day = t.dueDay ? <>{late ? <span data-overdue="" class="mr-1">!</span> : ""}<time datetime={t.dueDay} data-day={t.dueDay}>{shortDate(t.dueDay)}</time></> : "";
+  if (!(own && !done)) return t.dueDay ? <span id={`date-${t.taskId}`} data-col="date" class={`block w-full px-3 py-2 text-right text-base ${red}`}>{day}</span> : <></>;
   const card = `#list-${listId}`;
   return (
-    <form id={`date-form-${t.taskId}`} data-col="date" method="post" action={`/tasks/${t.taskId}/due?list=${listId}`} class="shrink-0 [anchor-scope:--date]"
+    <form id={`date-form-${t.taskId}`} data-col="date" method="post" action={`/tasks/${t.taskId}/due?list=${listId}`} class="[anchor-scope:--date]"
           fx-action={`/tasks/${t.taskId}/due?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
       <button type="button" id={`date-${t.taskId}`} popovertarget={`date-pop-${t.taskId}`}
-              class={`inline-flex [anchor-name:--date] cursor-pointer items-center gap-0.5 rounded-md px-3 py-2 text-base outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-muted-foreground dark:focus-visible:ring-ring touch-manipulation ${red}`}>
+              class={`block w-full [anchor-name:--date] cursor-pointer rounded-md px-3 text-right py-2 text-base outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-muted-foreground dark:focus-visible:ring-ring touch-manipulation ${red}`}>
         {t.dueDay ? day : "Due?"}</button>
       <div id={`date-pop-${t.taskId}`} popover="auto" data-date-picker={t.dueDay ?? ""} aria-label="Pick a due date"
            class={`${ui.popover} pop-start w-auto grid-cols-[auto_auto] p-2 [position-anchor:--date] [&:popover-open]:grid`}>
