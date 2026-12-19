@@ -609,7 +609,7 @@ test("Job 2 and 3 on the page: a member takes and drops; the author drops; the f
   let html = await text(req(a, `/tasks/${milk}/take?list=${id}`, { body: {}, session: bo }));
   // the person on it is a circle on the row, the sentence its words (comp rule 7); bo, on it, sees Drop
   // the person circle (Scott, 2026-12-18 10:14 AM Central): the circle and its words, no tab stop, no role, no label
-  assert.match(html, new RegExp(`<span id="who-${milk}" class="who group/tip"><span class="avatar bg-[a-z]+-[0-9]+" aria-hidden="true">B</span><span class="tip">bo@example\\.com is on it</span></span>`));
+  assert.match(html, new RegExp(`<span id="who-${milk}" data-col="who" class="who group/tip"><span class="avatar bg-[a-z]+-[0-9]+" aria-hidden="true">B</span><span class="tip">bo@example\\.com is on it</span></span>`));
   assert.match(html, new RegExp(`id="drop-${milk}"[^>]*>\\s*Drop`));
   html = await text(req(a, `/tasks/${milk}/drop?list=${id}`, { body: {}, session: bo }));
   assert.match(html, new RegExp(`id="take-${milk}"`));
@@ -627,7 +627,7 @@ test("Job 2 and 3 on the page: a member takes and drops; the author drops; the f
   await req(a, `/tasks/${milk}/complete?list=${id}`, { body: {}, session: bo });
   assert.equal(said(await text(req(a, `/tasks/${milk}/complete?list=${id}`, { body: {}, session: ana })), `said-${id}`), "Task already completed");
   for (const who of [ana, bo])
-    assert.match(card(await text(req(a, "/lists", { session: who })), id), new RegExp(`id="who-${milk}" class="who group/tip">.*?<span class="tip">Done by bo@example\\.com</span>`));
+    assert.match(card(await text(req(a, "/lists", { session: who })), id), new RegExp(`id="who-${milk}" data-col="who" class="who group/tip">.*?<span class="tip">Done by bo@example\\.com</span>`));
 });
 
 test("the list card: a member sees no button on another's taken task; Sharing names everyone and no header circle shows; Cancel withdraws an invitation (comp rules 3, 10, 11)", async () => {
@@ -747,7 +747,7 @@ test("Job 8 on the page: the author's date is a button opening the date picker p
   // no due day: `Due?`, a button opening the popover the page script fills; no No date while there is none
   assert.match(html, new RegExp(`<button type="button" id="date-${milk}" popovertarget="date-pop-${milk}"[^>]*>Due\\?</button>`));
   assert.match(html, new RegExp(`<div id="date-pop-${milk}" popover="auto" data-date-picker=""`));
-  assert.match(html, new RegExp(`<form id="date-form-${milk}" method="post" action="/tasks/${milk}/due\\?list=${id}"`));
+  assert.match(html, new RegExp(`<form id="date-form-${milk}" data-col="date" method="post" action="/tasks/${milk}/due\\?list=${id}"`));
   assert.doesNotMatch(html, new RegExp(`id="date-clear-${milk}"`));
   html = await text(req(a, `/tasks/${milk}/due?list=${id}`, { body: { "due day": "2026-12-02" }, session: ana, fx: true }));
   // the date's words in the server's short form, which the page script redraws in the reader's day; overdue: red, the
@@ -768,7 +768,7 @@ test("Job 8 on the page: the author's date is a button opening the date picker p
   await act(a.store, deps(), "complete", ana, { "list id": id, "task id": eggs });
   await act(a.store, deps(), "complete", ana, { "list id": id, "task id": milk });
   html = await text(req(a, "/lists", { session: ana }));
-  assert.match(html, new RegExp(`<span id="date-${eggs}" class="inline-flex shrink-0 items-center gap-0.5 px-3 py-2 text-base text-muted-foreground"><time datetime="2026-12-03"`));
+  assert.match(html, new RegExp(`<span id="date-${eggs}" data-col="date" class="inline-flex shrink-0 items-center gap-0.5 px-3 py-2 text-base text-muted-foreground"><time datetime="2026-12-03"`));
   assert.doesNotMatch(html, new RegExp(`id="date-${milk}"|Due\\?`));
 });
 
@@ -780,7 +780,7 @@ test("Job 8 and 9 on the page: a member's words and date are plain text, no Due?
     await req(a, "/invite/accept", { body: { t: (await inviteBy(a, ana, id, email)).link!.searchParams.get("t")! }, session: who });
   let bos = card(await text(req(a, "/lists", { session: bo })), id);
   // a member's row: checkbox, words, date, the person on it, Take or Drop, emoji; no X and no Due? (the member's row bullet)
-  assert.match(bos, new RegExp(`<span id="date-${milk}" class="inline-flex shrink-0 items-center gap-0.5 px-3 py-2 text-base text-muted-foreground"><time datetime="2026-12-10" data-day="2026-12-10">Dec 10</time></span>`));
+  assert.match(bos, new RegExp(`<span id="date-${milk}" data-col="date" class="inline-flex shrink-0 items-center gap-0.5 px-3 py-2 text-base text-muted-foreground"><time datetime="2026-12-10" data-day="2026-12-10">Dec 10</time></span>`));
   assert.doesNotMatch(bos, /popovertarget="date-pop-|Due\?|contenteditable|id="delete-/);
   // with none set: ☺, shown on hover or focus where the device hovers, opening the six (the emoji bullet)
   assert.match(bos, new RegExp(`<button id="emoji-${milk}" popovertarget="emoji-pop-${milk}" aria-label="Set an emoji: Milk" class="[^"]*\\[@media\\(hover:hover\\)\\]:opacity-0[^"]*"><svg [^>]*data-add-reaction=""[^>]*>.*?</svg></button>`));
@@ -788,7 +788,7 @@ test("Job 8 and 9 on the page: a member's words and date are plain text, no Due?
                    [["heart", "♥️"], ["fire", "🔥"], ["ice", "🧊"], ["thumbs-up", "👍"], ["thumbs-down", "👎"], ["eyes", "👀"]]);
   // bo sets 🔥: everyone reads the same emoji, Set by bo; to bo a tap clears it
   let html = await text(req(a, `/tasks/${milk}/react?list=${id}`, { body: { "reaction name": "fire" }, session: bo, fx: true }));
-  assert.match(html, new RegExp(`<form class="flex shrink-0 justify-center who group/tip p-0" method="post" action="/tasks/${milk}/unreact\\?list=${id}"`));
+  assert.match(html, new RegExp(`<form data-col="react" class="flex shrink-0 justify-center who group/tip p-0" method="post" action="/tasks/${milk}/unreact\\?list=${id}"`));
   // the emoji is the button's words, no label over them (the design round's pass 4); who set it in shadcn/ui's Tooltip
   // beside the button, the text itself, never the browser's title (global rule 13)
   assert.match(html, new RegExp(`<button id="emoji-${milk}" class="[^"]*">🔥</button><span class="tip">Set by bo@example.com</span>`));
@@ -873,7 +873,7 @@ test("the task row comp, rules 1, 8, 10, 15: one row, left to right; X always sh
   // rule 10 and the row's parts (Scott, 2026-12-18 4:43 PM Central): the li is the one flex container, its parts its direct
   // children at one gap, no wrapper div and no slot holding room for a part that is absent
   assert.doesNotMatch(row, /<div why=|(?<![-\w])w-20\b|\bw-11\b/);
-  assert.match(row, /^<li id="task-[^"]*" class="group\/row flex items-center gap-3 rounded-md text-base transition-colors hover:bg-muted\/30"/);   // rule 15
+  assert.match(row, /^<li id="task-[^"]*" class="group\/row rounded-md text-base transition-colors hover:bg-muted\/30"/);   // rule 15
 });
 
 test("the task row comp, rules 2, 4, 11, 16: the date's words in the reader's own day, the picker's shortcuts and month, never a year (dates.js, Temporal)", () => {
@@ -1169,8 +1169,8 @@ test("pass 4: every person circle is the circle and its words, no tab stop, no r
   await req(a, `/tasks/${bread}/complete?list=${id}`, { body: {}, session: bo });
   const g = card(await text(req(a, "/lists", { session: ana })), id);
   // Scott's markup, 2026-12-18 10:14 AM Central, the colour the render's palette
-  assert.match(g, new RegExp(`<span id="who-${bread}" class="who group/tip"><span class="avatar bg-[a-z]+-[0-9]+" aria-hidden="true">B</span><span class="tip">Done by bo@example\\.com</span></span>`));
-  assert.match(g, new RegExp(`<span id="who-${milk}" class="who group/tip"><span class="avatar bg-[a-z]+-[0-9]+" aria-hidden="true">B</span><span class="tip">bo@example\\.com is on it</span></span>`));
+  assert.match(g, new RegExp(`<span id="who-${bread}" data-col="who" class="who group/tip"><span class="avatar bg-[a-z]+-[0-9]+" aria-hidden="true">B</span><span class="tip">Done by bo@example\\.com</span></span>`));
+  assert.match(g, new RegExp(`<span id="who-${milk}" data-col="who" class="who group/tip"><span class="avatar bg-[a-z]+-[0-9]+" aria-hidden="true">B</span><span class="tip">bo@example\\.com is on it</span></span>`));
   assert.doesNotMatch(g, /id="people-/);                                           // the header holds no circles now
   // in Sharing the name is printed beside the circle: the circle alone, hidden from a screen reader
   const sharing = new RegExp(`<section id="sharing-${id}".*?</section>`, "s").exec(g)![0];

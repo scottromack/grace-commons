@@ -452,7 +452,7 @@ const Avatar = ({ letter, colour, dashed }: { letter: string; colour?: string; d
  *  no tab stop, no role, no label. Every circle that stands for a person and has no name printed beside it: the person
  *  on a task or its completer, the people and invitations on a list's top row. */
 const Who = ({ id, letter, colour, dashed, words }: { id?: string; letter: string; colour?: string; dashed?: boolean; words: string }) =>
-  <span id={id} class="who group/tip"><Avatar letter={letter} colour={colour} dashed={dashed} /><span class="tip">{words}</span></span>;
+  <span id={id} data-col="who" class="who group/tip"><Avatar letter={letter} colour={colour} dashed={dashed} /><span class="tip">{words}</span></span>;
 
 /** The lists piece: every list read my lists answers, in its order, each list's card from its own handler, one open at
  *  a time (the lists bullet), then a rule across the page and New list, a card shaped like a closed list, where a new
@@ -518,7 +518,7 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
   // Take and Drop show only on a list someone else is on (the Take and Drop bullet; App check 55)
   const shared = others.length > 0;
   const rows = (
-    <ol id={`tasks-${l.listId}`} class="grid gap-0.5 px-2">
+    <ol id={`tasks-${l.listId}`} data-rows="" class="px-2">
       {tasks.map((t) => <TaskRow t={t} listId={l.listId} focus={show.focus === `check-${t.taskId}`} own={own} reader={reader} shared={shared} />)}
     </ol>
   );
@@ -710,8 +710,8 @@ function TaskRow({ t, listId, focus, own = true, reader, shared }: { t: any; lis
   const editable = own && !done;
   const note = t.note?.tag === "given" ? t.note.value : "";
   return (
-    <li id={`task-${t.taskId}`} class="group/row flex items-center gap-3 rounded-md text-base transition-colors hover:bg-muted/30" data-task={t.taskId}>
-      <form method="post" action={`/tasks/${t.taskId}/${verb}?list=${listId}`}
+    <li id={`task-${t.taskId}`} class="group/row rounded-md text-base transition-colors hover:bg-muted/30" data-task={t.taskId}>
+      <form data-col="check" method="post" action={`/tasks/${t.taskId}/${verb}?list=${listId}`}
             fx-action={`/tasks/${t.taskId}/${verb}?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
         <button id={`check-${t.taskId}`} role="checkbox" aria-checked={done ? "true" : "false"} aria-label={`${done ? "Reopen" : "Complete"}: ${t.description}`}
                 class={ui.checkTarget} autofocus={focus}>
@@ -719,7 +719,7 @@ function TaskRow({ t, listId, focus, own = true, reader, shared }: { t: any; lis
         </button>
       </form>
       {editable ? (
-        <form id={`edit-${t.taskId}`} method="post" action={`/tasks/${t.taskId}/edit?list=${listId}`} class="min-w-0 flex-1"
+        <form id={`edit-${t.taskId}`} method="post" action={`/tasks/${t.taskId}/edit?list=${listId}`} data-col="name" class="min-w-0"
               fx-action={`/tasks/${t.taskId}/edit?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
           <span id={`words-${t.taskId}`} contenteditable="plaintext-only" role="textbox"
                 data-words={`words-value-${t.taskId}`} data-was={t.description} spellcheck="false"
@@ -727,19 +727,19 @@ function TaskRow({ t, listId, focus, own = true, reader, shared }: { t: any; lis
           <input type="hidden" id={`words-value-${t.taskId}`} name="description" value={t.description} />
           <input type="hidden" name="note" value={note} />
         </form>
-      ) : <span id={`words-${t.taskId}`} class={`min-w-0 flex-1 break-words px-3 py-2 ${done ? "line-through text-muted-foreground" : ""}`}>{t.description}</span>}
+      ) : <span id={`words-${t.taskId}`} data-col="name" class={`min-w-0 break-words px-3 py-2 ${done ? "line-through text-muted-foreground" : ""}`}>{t.description}</span>}
       {who ? <Who id={`who-${t.taskId}`} letter={letterOf(whoName)} colour={whoId ? colourOf(whoId) : "bg-muted-foreground"} words={who} /> : ""}
       <DateCell t={t} listId={listId} own={own} />
       {hold ? (
-        <form method="post" action={`/tasks/${t.taskId}/${hold}?list=${listId}`}
+        <form data-col="take" method="post" action={`/tasks/${t.taskId}/${hold}?list=${listId}`}
               fx-action={`/tasks/${t.taskId}/${hold}?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
-          <button id={`${hold}-${t.taskId}`} class={`${ui.button} ${ui.secondary} min-w-20 justify-center text-center`}>
+          <button id={`${hold}-${t.taskId}`} class={`${ui.button} ${ui.secondary}`}>
             {hold === "take" ? "Take" : "Drop"}</button>
         </form>
       ) : ""}
       <Emoji t={t} listId={listId} own={own} reader={reader} />
       {own ? (
-        <form method="post" action={`/tasks/${t.taskId}/delete?list=${listId}`}
+        <form data-col="x" method="post" action={`/tasks/${t.taskId}/delete?list=${listId}`}
               fx-action={`/tasks/${t.taskId}/delete?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
           <button id={`delete-${t.taskId}`} class={`${ui.button} ${ui.ghostTarget} ${ui.faint}`} aria-label={`Delete: ${t.description}`}>{Icon.x()}</button>
         </form>
@@ -759,10 +759,10 @@ function DateCell({ t, listId, own }: { t: any; listId: string; own: boolean }) 
   const red = late ? "text-destructive" : "text-muted-foreground";
   // an overdue date carries Lucide's small ! before it, as well as the red (the comp's rule 25; global rule R35)
   const day = t.dueDay ? <>{late ? Icon.circleAlert() : ""}<time datetime={t.dueDay} data-day={t.dueDay}>{shortDate(t.dueDay)}</time></> : "";
-  if (!(own && !done)) return t.dueDay ? <span id={`date-${t.taskId}`} class={`inline-flex shrink-0 items-center gap-0.5 px-3 py-2 text-base ${red}`}>{day}</span> : <></>;
+  if (!(own && !done)) return t.dueDay ? <span id={`date-${t.taskId}`} data-col="date" class={`inline-flex shrink-0 items-center gap-0.5 px-3 py-2 text-base ${red}`}>{day}</span> : <></>;
   const card = `#list-${listId}`;
   return (
-    <form id={`date-form-${t.taskId}`} method="post" action={`/tasks/${t.taskId}/due?list=${listId}`} class="shrink-0 [anchor-scope:--date]"
+    <form id={`date-form-${t.taskId}`} data-col="date" method="post" action={`/tasks/${t.taskId}/due?list=${listId}`} class="shrink-0 [anchor-scope:--date]"
           fx-action={`/tasks/${t.taskId}/due?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
       <button type="button" id={`date-${t.taskId}`} popovertarget={`date-pop-${t.taskId}`}
               class={`inline-flex [anchor-name:--date] cursor-pointer items-center gap-0.5 rounded-md px-3 py-2 text-base outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-muted-foreground dark:focus-visible:ring-ring touch-manipulation ${red}`}>
@@ -812,7 +812,7 @@ function Emoji({ t, listId, own, reader }: { t: any; listId: string; own: boolea
   // the six's anchor, its button, held to its own row (anchor-scope; the design round's pass 3)
   const scope = "[anchor-scope:--emoji]";
   if (!r) return (
-    <span class={`${slot} ${scope}`}>
+    <span data-col="react" class={`${slot} ${scope}`}>
       <button id={`emoji-${t.taskId}`} popovertarget={pop} aria-label={`Set an emoji: ${t.description}`}
               class={`${ui.button} ${ui.ghostIcon} text-muted-foreground ${ui.hoverShown} [anchor-name:--emoji]`}>{Icon.faceSmilingPlus()}</button>
       {six(false)}
@@ -826,21 +826,21 @@ function Emoji({ t, listId, own, reader }: { t: any; listId: string; own: boolea
   const tip = <span class="tip">{words}</span>;
   const tipSlot = `${slot} who group/tip p-0`;
   if (r.setter === reader) return (
-    <form class={tipSlot} method="post" action={`/tasks/${t.taskId}/unreact?list=${listId}`}
+    <form data-col="react" class={tipSlot} method="post" action={`/tasks/${t.taskId}/unreact?list=${listId}`}
           fx-action={`/tasks/${t.taskId}/unreact?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
       <button id={`emoji-${t.taskId}`} class={`${ui.button} ${ui.ghostIcon} text-xl leading-5`}>{glyph}</button>
       {tip}
     </form>
   );
   if (own) return (
-    <span class={tipSlot}>{/* `.who` scopes every anchor name in it, the six's anchor too */}
+    <span data-col="react" class={tipSlot}>{/* `.who` scopes every anchor name in it, the six's anchor too */}
       <button id={`emoji-${t.taskId}`} popovertarget={pop} class={`${ui.button} ${ui.ghostIcon} text-xl leading-5 [anchor-name:--emoji]`}>{glyph}</button>
       {tip}
       {six(true)}
     </span>
   );
   return (
-    <span class={tipSlot}>
+    <span data-col="react" class={tipSlot}>
       <span id={`emoji-${t.taskId}`} class="grid place-items-center p-2.5 text-xl leading-5">{glyph}</span>
       {tip}
     </span>

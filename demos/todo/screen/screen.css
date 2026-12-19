@@ -181,3 +181,18 @@ details:not([open]) > .list-more { display: none; }
   [data-words]:focus-visible:not([data-pointer]) { box-shadow: 0 0 0 3px var(--muted-foreground); }
   @media (prefers-color-scheme: dark) { [data-words]:focus-visible:not([data-pointer]) { box-shadow: 0 0 0 3px var(--ring); } }
 }
+
+/* the task rows are one grid (Scott, 2026-12-18 9:34 PM Central: "switch the layout to grid and gap 1"): the list's ol holds the
+   columns, each li is a subgrid across them, its parts direct children placed by name; a part not rendered leaves its cell
+   empty, so the columns never shift from row to row. */
+@layer components {
+  ol[data-rows] { display: grid; gap: 4px; grid-template-columns: [check] auto [name] 1fr [who] auto [date] auto [take] auto [react] auto [x] auto; }
+  ol[data-rows] > li[data-task] { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; }
+  li[data-task] > [data-col="check"] { grid-column: check; }
+  li[data-task] > [data-col="name"] { grid-column: name; }
+  li[data-task] > [data-col="who"] { grid-column: who; }
+  li[data-task] > [data-col="date"] { grid-column: date; }
+  li[data-task] > [data-col="take"] { grid-column: take; }
+  li[data-task] > [data-col="react"] { grid-column: react; }
+  li[data-task] > [data-col="x"] { grid-column: x; }
+}
