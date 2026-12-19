@@ -74,6 +74,8 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 }
+/* every icon one stroke, set once (global rule 20g; Scott, 2026-12-18 9:53 PM Central: 1px) */
+@layer base { svg { stroke-width: 1; } }
 @layer base {
   * { border-color: var(--border); outline-color: color-mix(in oklab, var(--ring) 50%, transparent); }
   body { background-color: var(--background); color: var(--foreground); }

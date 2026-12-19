@@ -752,7 +752,7 @@ test("Job 8 on the page: the author's date is a button opening the date picker p
   html = await text(req(a, `/tasks/${milk}/due?list=${id}`, { body: { "due day": "2026-12-02" }, session: ana, fx: true }));
   // the date's words in the server's short form, which the page script redraws in the reader's day; overdue: red, the
   // date alone, never the row (App check 31)
-  assert.match(html, new RegExp(`id="date-${milk}"[^>]*class="[^"]*text-destructive[^"]*"><span data-overdue="" class="mr-1">!</span><time datetime="2026-12-02" data-day="2026-12-02">Dec 2</time></button>`));
+  assert.match(html, new RegExp(`id="date-${milk}"[^>]*class="[^"]*text-destructive[^"]*"><time datetime="2026-12-02" data-day="2026-12-02">Dec 2</time><span data-overdue="">!</span></button>`));
   assert.doesNotMatch(new RegExp(`<li id="task-${milk}"[^>]*>`).exec(html)![0], /destructive/);
   assert.match(html, new RegExp(`id="date-${milk}"[^>]*autofocus=""|id="date-${milk}"`));
   assert.match(html, new RegExp(`<button type="button" id="date-clear-${milk}"[^>]*fx-action="/tasks/${milk}/due/clear\\?list=${id}"[^>]*>No date</button>`));

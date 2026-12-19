@@ -756,7 +756,7 @@ function DateCell({ t, listId, own }: { t: any; listId: string; own: boolean }) 
   const late = !done && t.overdue;
   const red = late ? "text-destructive" : "text-muted-foreground";
   // an overdue date carries Lucide's small ! before it, as well as the red (the comp's rule 25; global rule R35)
-  const day = t.dueDay ? <>{late ? <span data-overdue="" class="mr-1">!</span> : ""}<time datetime={t.dueDay} data-day={t.dueDay}>{shortDate(t.dueDay)}</time></> : "";
+  const day = t.dueDay ? <><time datetime={t.dueDay} data-day={t.dueDay}>{shortDate(t.dueDay)}</time>{late ? <span data-overdue="">!</span> : ""}</> : "";
   if (!(own && !done)) return t.dueDay ? <span id={`date-${t.taskId}`} data-col="date" class={`block w-full px-3 py-2 text-right text-base ${red}`}>{day}</span> : <></>;
   const card = `#list-${listId}`;
   return (
