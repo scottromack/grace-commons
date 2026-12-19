@@ -1198,6 +1198,7 @@ export function screen(s: Screen) {
     code_challenge: q.code_challenge ?? "", code_challenge_method: q.code_challenge_method ?? "", state: q.state ?? "" });
   const authorize = async (c: Context, q: Record<string, string | undefined>, post: boolean, f?: FormData) => {
     const checked = oauth.check(q);
+    if (!checked.ok && checked.redirect) return c.redirect(checked.redirect, 303);   // App permission 85
     if (!checked.ok) return html(c, <AuthPage title="Add an AI · Todo"><AuthCard id="consent" title="This link does not work" line={`The AI's request is wrong: ${checked.error}. Start again from your AI.`}><span /></AuthCard></AuthPage>, 400);
     // App permission 76, 77: not signed in, no action is called and the person is asked to sign in first, the request kept
     const session = sessionOf(c);

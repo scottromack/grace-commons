@@ -1261,7 +1261,11 @@ test("the connector signs in (App permission 66 to 78): metadata, registration o
     code_challenge: challenge, code_challenge_method: "S256", state: "xyz" });
   // App permission 72: an unregistered address or a plain challenge is refused
   assert.equal((await req(a, `/oauth/authorize?${new URLSearchParams({ ...Object.fromEntries(q), redirect_uri: "https://evil.example/cb" })}`, { session })).status, 400);
-  assert.equal((await req(a, `/oauth/authorize?${new URLSearchParams({ ...Object.fromEntries(q), code_challenge_method: "plain" })}`, { session })).status, 400);
+  // App permission 85: a registered client and address with the method plain is sent back with invalid_request and the state
+  const plain = await req(a, `/oauth/authorize?${new URLSearchParams({ ...Object.fromEntries(q), code_challenge_method: "plain" })}`, { session });
+  assert.equal(plain.status, 303);
+  assert.equal(new URL(plain.headers.get("location")!).searchParams.get("error"), "invalid_request");
+  assert.equal(new URL(plain.headers.get("location")!).searchParams.get("state"), "xyz");
   // App permission 76, 77: not signed in, the person is sent to sign in, the request kept
   const unsigned = await req(a, `/oauth/authorize?${q}`);
   assert.equal(unsigned.status, 303);

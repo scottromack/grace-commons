@@ -52,11 +52,16 @@ export function register(body: any): { status: number; body: unknown } {
 export type Request1 = { clientId: string; redirect: string; challenge: string; state?: string };
 /** App permission 72: an authorization request only for a registered client, a redirect address of the client and a code
  *  challenge of the method S256; answers the request and the client's name, or why not. */
-export function check(q: Record<string, string | undefined>): { ok: true; req: Request1; name: string } | { ok: false; error: string } {
+export function check(q: Record<string, string | undefined>): { ok: true; req: Request1; name: string } | { ok: false; error: string; redirect?: string } {
   const c = clients.get(q.client_id ?? "");
   if (!c) return { ok: false, error: "unknown client" };
   if (!q.redirect_uri || !c.redirects.includes(q.redirect_uri)) return { ok: false, error: "redirect address not registered" };
-  if (q.response_type !== "code" || q.code_challenge_method !== "S256" || !q.code_challenge) return { ok: false, error: "needs response_type=code and a code challenge of the method S256" };
+  // App permission 84: an unknown client or address is shown to the person, no redirect; App permission 85: a registered client
+  // and address with a method other than S256 is redirected back with invalid_request.
+  if (q.response_type !== "code" || q.code_challenge_method !== "S256" || !q.code_challenge) {
+    const u = new URL(q.redirect_uri); u.searchParams.set("error", "invalid_request"); if (q.state) u.searchParams.set("state", q.state);
+    return { ok: false, error: "needs response_type=code and a code challenge of the method S256", redirect: u.toString() };
+  }
   return { ok: true, name: c.name, req: { clientId: q.client_id!, redirect: q.redirect_uri, challenge: q.code_challenge, state: q.state } };
 }
 
