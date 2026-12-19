@@ -101,7 +101,10 @@
     const item = e.target.closest?.("[popover] a, [popover] button");
     if (item && !item.closest("[data-sharing]")) item.closest("[popover]")?.hidePopover?.();
   });
-  const buttonOf = (menu) => document.querySelector(`[popovertarget="${menu.id}"]`);
+  // Sharing opens from Share in ⋯'s menu and is anchored to ⋯, so ⋯ is its button (focus returns there; the list is open)
+  const buttonOf = (menu) => menu.hasAttribute("data-sharing")
+    ? document.getElementById(`menu-button-${menu.id.slice("sharing-".length)}`)
+    : document.querySelector(`[popovertarget="${menu.id}"]`);
   // the date picker drawn before it shows (beforetoggle), so it never draws empty
   document.addEventListener("beforetoggle", (e) => {
     const pop = e.target;

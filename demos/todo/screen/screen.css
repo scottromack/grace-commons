@@ -93,12 +93,12 @@
 [data-toast] { animation: toast-in 400ms ease; transition: opacity 400ms ease, translate 400ms ease; }
 [data-toast][data-fading] { opacity: 0; translate: 0 100%; }
 @keyframes toast-in { from { opacity: 0; translate: 0 100%; } }
-/* a list's top row lights on hover as a task's row does, `hover:bg-muted/30` with its colour transition (the task row
-   comp's rule 23g): the summary carries the class itself; the circles, Share and ⋯ sit over the row outside the
-   summary, so the row lights while they are hovered too */
-@media (hover: hover) {
-  [data-list]:has(> [data-top]:hover) > details > summary { background-color: color-mix(in oklab, var(--muted) 30%, transparent); }
-}
+/* the list header's ⋯ (Scott, 2026-12-18 5:51 PM Central): the open list's, in the flow after its summary, floated right and
+   pulled up into the header row by the header's own height (--list-head: py-3 around the 2rem circle), centred in it; the
+   summary keeps a constant padding-right of its own, so no script and no absolute position lays it out */
+:root { --list-head: 3.5rem; }
+.list-more { float: right; margin: calc(var(--list-head) * -1 + (var(--list-head) - 2.5rem) / 2) 0.5rem 0 0; }
+details:not([open]) > .list-more { display: none; }
 /* the popovers (the date picker, the emoji, Sharing, a list's ⋯, the you menu), the browser's own `popover`, placed by
    the browser and by no script (the design round's pass 3; Scott, 2026-12-18 9:32 AM Central: the popover's lift is
    built into shadcn): CSS anchor positioning, the native form of Base UI's collision-aware positioning (Floating UI's

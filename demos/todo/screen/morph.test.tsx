@@ -556,7 +556,7 @@ test("(q) the toast (comp rule 13): it fades in, stays 6 seconds, holds while th
   } finally { await srv.close(); }
 });
 
-test("(s) a list's name edits in place (comp rule 7): a tap on it opens and closes nothing; Enter renames; ⋯ holds Sharing and Delete", { skip }, async () => {
+test("(s) a list's name edits in place (comp rule 7): a tap on it opens and closes nothing; Enter renames; ⋯ holds Share and Delete list", { skip }, async () => {
   const { L, srv } = await page();
   try {
     await b.eval(`document.getElementById('name-${L}').click()`);
@@ -565,7 +565,7 @@ test("(s) a list's name edits in place (comp rule 7): a tap on it opens and clos
     await b.type("Big ");
     await b.key("Enter");
     await b.until(`document.getElementById('name-${L}').dataset.was === 'Big Groceries'`);
-    assert.deepEqual(await b.eval(`[...document.querySelectorAll('#menu-${L} li > :is(a, button)')].map((x) => x.textContent)`), ["Sharing", "Delete"]);
+    assert.deepEqual(await b.eval(`[...document.querySelectorAll('#menu-${L} li > :is(a, button)')].map((x) => x.textContent)`), ["Share", "Delete list"]);
   } finally { await srv.close(); }
 });
 
@@ -595,7 +595,7 @@ test("(v) a browser with no Temporal (Safari on iOS): the page loads temporal-po
 
 // The second pass (unit `build: the live app takes the task row, second pass`; the page at 386f4ca4 and the task row
 // comp's rule 22 a to e): (w) on a computer's screen, 1280 px wide.
-test("(w) at 1280 px wide (comp rule 22): the top menu spans the window with a line under it, its items at the lists' edges; the lists a page's width; TOTO 🐕 and its tagline; Share on a list no one else is on, the circles once shared; ☺ hidden until hover or focus", { skip }, async () => {
+test("(w) at 1280 px wide (comp rule 22): the top menu spans the window with a line under it, its items at the lists' edges; the lists a page's width; TOTO 🐕 and its tagline; the ⋯ on the open list's top row, Share in its menu; ☺ hidden until hover or focus", { skip }, async () => {
   await b.size(1280);
   const { L, W, t, srv, session, store } = await page();
   const rect = (sel: string) => b.eval<{ left: number; right: number; top: number; bottom: number; width: number }>(
@@ -626,24 +626,27 @@ test("(w) at 1280 px wide (comp rule 22): the top menu spans the window with a l
     assert.ok(tagline.width > 0 && tagline.left > h1.right && tagline.top < h1.bottom, "the tagline beside the title");
     assert.equal(await b.eval(`document.querySelectorAll('#today-go, #completed-go, header a[href$="/today"], header a[href$="/completed"]').length`), 0, "no Today, no Completed");
     assert.ok(tagline.right < you.left - 200, "the you menu alone at the right");
-    // (d) to the author, a list no one else is on shows 👤+ Share on its top row, at the right beside ⋯, the name not
-    // under it; a tap opens Sharing, as the circles do
-    const share = await rect(`#people-${L}`), menu = await rect(`#menu-button-${L}`), name = await rect(`#name-${L}`), summary = await rect(`#open-${L} > summary`);
-    assert.equal(await b.eval(`document.getElementById('people-${L}').textContent.trim()`), "Share");
-    assert.ok(share.right <= menu.left && menu.left - share.right <= 8, "Share beside ⋯");
-    assert.ok(share.top >= summary.top - 8 && share.bottom <= summary.bottom + 8, "Share on the top row");
-    assert.ok(name.right < share.left, "the name is not under Share");
+    // (d) the open list's ⋯ sits on its top row at the right, floated in the flow (no overlay), the name not under it; its
+    // menu's Share opens Sharing, which names the people; a closed list shows no ⋯
+    const menu = await rect(`#menu-button-${L}`), name = await rect(`#name-${L}`), summary = await rect(`#open-${L} > summary`);
+    assert.ok(menu.right <= summary.right && summary.right - menu.right <= 16, "⋯ at the header's right");
+    assert.ok(menu.top >= summary.top - 1 && menu.bottom <= summary.bottom + 1, "⋯ on the top row");
+    assert.ok(name.right < menu.left, "the name is not under ⋯");
+    assert.equal(await b.eval(`getComputedStyle(document.getElementById('menu-button-${L}')).float`), "right");
+    assert.equal(await b.eval(`getComputedStyle(document.getElementById('menu-button-${L}')).position`), "static", "no absolute position");
+    assert.equal(await b.eval(`getComputedStyle(document.getElementById('menu-button-${W}')).display`), "none", "a closed list shows no ⋯");
     await pictures("w-wide-share");
-    await b.eval(`document.getElementById('people-${L}').click()`);
+    await b.eval(`document.getElementById('menu-button-${L}').click()`);
+    await b.until(`document.getElementById('menu-${L}').matches(':popover-open')`);
+    await b.eval(`document.getElementById('sharing-${L}-go').click()`);
     await b.until(`document.getElementById('sharing-${L}').matches(':popover-open')`);
     await b.key("Escape");
-    // once the author invites, the dashed circle takes Share's place
+    // once the author invites, Sharing names the invited, a dashed circle beside the email
     answer(await act(store, deps(), "invite", session, { "list id": L, email: "bo@example.com" }, () => {}));
     await b.go(`${srv.url}/lists`); await placed();
-    assert.equal(await b.eval(`document.querySelector('#people-${L} .avatar').textContent`), "B");
-    assert.equal(await b.eval(`document.querySelector('#people-${L} .tip').textContent`), "bo@example.com, invited");
-    assert.equal(await b.eval(`getComputedStyle(document.querySelector('#people-${L} .avatar')).borderTopStyle`), "dashed");
-    assert.equal(await b.eval(`document.getElementById('people-${W}').textContent.trim()`), "Share", "the other list keeps its Share");
+    assert.equal(await b.eval(`document.querySelector('#sharing-${L} .avatar').textContent`), "B");
+    assert.equal(await b.eval(`document.querySelector('#sharing-${L} li .truncate').textContent`), "bo@example.com");
+    assert.equal(await b.eval(`getComputedStyle(document.querySelector('#sharing-${L} .avatar')).borderTopStyle`), "dashed");
     // (e) ☺ hidden until its row's hover or focus where the device hovers (rule 18)
     await b.hover(true);
     await b.mouse(0, 0);
@@ -661,7 +664,7 @@ test("(w) at 1280 px wide (comp rule 22): the top menu spans the window with a l
 
 // The third pass (unit `app: Shared Todo's screen, third pass`; the task row comp's rule 23 a to i, Scott 2026-12-17
 // 11:02 AM Central): (x) at 1280 px wide and on a phone's width.
-test("(x) rule 23 a to i: p-12; the X at 30% until hovered; the dashed border; Sharing a popover on an open or a closed list, kept open through its calls, closed under the confirm; the top row's hover; the Tooltip; Share's icon", { skip }, async () => {
+test("(x) rule 23 a to i: p-12; the X at 30% until hovered; the dashed border; Sharing a popover from ⋯'s Share, kept open through its calls, closed under the confirm; the top row's hover; the Tooltip", { skip }, async () => {
   await b.size(1280);
   const { L, W, t, srv, session, store } = await page();
   const rect = (sel: string) => b.eval<{ left: number; right: number; top: number; bottom: number; width: number }>(
@@ -681,28 +684,27 @@ test("(x) rule 23 a to i: p-12; the X at 30% until hovered; the dashed border; S
     const row = await rect(`#task-${t.milk}`);
     await b.mouse((row.left + row.right) / 2, (row.top + row.bottom) / 2);
     await b.until(`getComputedStyle(document.getElementById('delete-${t.milk}')).opacity === '1' && getComputedStyle(document.getElementById('delete-${t.bread}')).opacity === '0.3'`);
-    // (g) a list's top row lights on hover as a task's row does, and while its ⋯ is hovered too
+    // (g) a list's top row lights on hover as a task's row does (the summary's own hover: nothing sits over it now)
     const lit = await style(`#task-${t.milk}`, "backgroundColor");
     await b.mouse(0, 0);
     await b.until(`getComputedStyle(document.querySelector('#open-${L} > summary')).backgroundColor === 'rgba(0, 0, 0, 0)'`);
-    const dots = await rect(`#menu-button-${L}`);
-    await b.mouse((dots.left + dots.right) / 2, (dots.top + dots.bottom) / 2);
-    await b.until(`getComputedStyle(document.querySelector('#open-${L} > summary')).backgroundColor === ${JSON.stringify(lit)}`);
     const name = await rect(`#name-${L}`);
     await b.mouse(name.left + 4, (name.top + name.bottom) / 2);
     await b.until(`getComputedStyle(document.querySelector('#open-${L} > summary')).backgroundColor === ${JSON.stringify(lit)}`);
     await b.mouse(0, 0);
-    // (i) Share's icon is an SVG, not an emoji
-    assert.equal(await b.eval(`document.querySelector('#people-${L} svg path').getAttribute('d')`), "M2 21a8 8 0 0 1 13.292-6");
-    assert.equal(await b.eval(`document.getElementById('people-${L}').textContent.includes('👤')`), false);
-    // (e) Share opens Sharing as a popover under it, over the page and not inside the card; no warning line
-    await b.eval(`document.getElementById('people-${L}').click()`);
-    await b.until(open(`sharing-${L}`));
+    // (e) ⋯'s Share opens Sharing as a popover under ⋯, in the list's details after the summary and over the page; no warning line
+    const openSharing = async (id: string) => {
+      await b.eval(`document.getElementById('menu-button-${id}').click()`);
+      await b.until(open(`menu-${id}`));
+      await b.eval(`document.getElementById('sharing-${id}-go').click()`);
+      await b.until(open(`sharing-${id}`));
+    };
+    await openSharing(L);
     await settled();
-    const share = await rect(`#people-${L}`), pop = await rect(`#sharing-${L}`);
-    // centred on Share, PopoverContent's own align (the design round's pass 4), kept 8px inside the window
-    assert.ok(pop.top >= share.bottom && pop.top - share.bottom <= 8 && (Math.abs((pop.left + pop.right) - (share.left + share.right)) <= 2 || pop.right <= 1280 - 8), "under Share, centred on it");
-    assert.equal(await b.eval(`document.getElementById('sharing-${L}').closest('details')`), null);
+    const share = await rect(`#menu-button-${L}`), pop = await rect(`#sharing-${L}`);
+    // centred on ⋯, PopoverContent's own align (the design round's pass 4), kept 8px inside the window
+    assert.ok(pop.top >= share.bottom && pop.top - share.bottom <= 8 && (Math.abs((pop.left + pop.right) - (share.left + share.right)) <= 2 || pop.right <= 1280 - 8), "under ⋯, centred on it");
+    assert.equal(await b.eval(`document.getElementById('sharing-${L}').closest('details') === document.getElementById('open-${L}')`), true);
     assert.equal(await b.eval(`document.body.textContent.includes("can't be unsent")`), false);
     await pictures("x-sharing-popover");
     // Send invite, a warned tap: the confirm step over the page, Sharing closed under it; its Cancel opens Sharing again
@@ -715,18 +717,17 @@ test("(x) rule 23 a to i: p-12; the X at 30% until hovered; the dashed border; S
     await b.until(`document.getElementById('invite-confirm-${L}') === null && ${open(`sharing-${L}`)}`);
     await b.until(`document.activeElement?.id === 'invite-send-${L}'`);
     assert.equal(await b.eval(`document.getElementById('invite-email-${L}').value`), "bo@example.com");
-    // the step's Send invite: Sharing open again, the invitation's line in it, the dashed circle in Share's place,
-    // placed under it again
+    // the step's Send invite: Sharing open again, the invitation's line in it, placed under ⋯ again
     await b.eval(`document.getElementById('invite-send-${L}').click()`);
     await b.until(`document.getElementById('invite-confirm-go-${L}') !== null`);
     await b.eval(`document.getElementById('invite-confirm-go-${L}').click()`);
     await b.until(`${open(`sharing-${L}`)} && document.querySelector('#sharing-${L} [id^=invitation-]') !== null`);
     await settled();
-    const circles = await rect(`#people-${L}`), again = await rect(`#sharing-${L}`);
-    assert.ok(again.top >= circles.bottom && (Math.abs((again.left + again.right) - (circles.left + circles.right)) <= 2 || again.right === 1280 - 8), "placed again under the circles, centred on them");
+    const circles = await rect(`#menu-button-${L}`), again = await rect(`#sharing-${L}`);
+    assert.ok(again.top >= circles.bottom && (Math.abs((again.left + again.right) - (circles.left + circles.right)) <= 2 || again.right === 1280 - 8), "placed again under ⋯, centred on it");
     // (d) the dashed circle takes New list's dashed border
     const edge = (sel: string) => b.eval<string[]>(`(() => { const s = getComputedStyle(document.querySelector(${JSON.stringify(sel)})); return [s.borderTopStyle, s.borderTopWidth, s.borderTopColor]; })()`);
-    assert.deepEqual(await edge(`#people-${L} .avatar`), await edge("#new-list"));
+    assert.deepEqual(await edge(`#sharing-${L} .avatar`), await edge("#new-list"));
     // Cancel beside the invitation: Sharing stays open, the line gone
     await b.eval(`document.querySelector('#sharing-${L} [id^=cancel-]').click()`);
     await b.until(`document.querySelector('#sharing-${L} [id^=invitation-]') === null`);
@@ -734,16 +735,19 @@ test("(x) rule 23 a to i: p-12; the X at 30% until hovered; the dashed border; S
     assert.equal(await b.eval(open(`sharing-${L}`)), true);
     await b.key("Escape");
     await b.until(`!(${open(`sharing-${L}`)})`);
-    // (e) on a closed list: Work stands closed, its Share opens its Sharing, and the list stays closed
+    // (e) a closed list: Work stands closed and shows no ⋯; opening it shows its ⋯, whose Share opens its Sharing
     assert.equal(await b.eval(`document.getElementById('open-${W}').open`), false);
-    await b.eval(`document.getElementById('people-${W}').click()`);
-    await b.until(open(`sharing-${W}`));
-    assert.equal(await b.eval(`document.getElementById('open-${W}').open`), false);
+    assert.equal(await style(`#menu-button-${W}`, "display"), "none");
+    await b.eval(`document.querySelector('#open-${W} > summary').click()`);
+    await b.until(`document.getElementById('open-${W}').open && getComputedStyle(document.getElementById('menu-button-${W}')).display !== 'none'`);
+    await openSharing(W);
     assert.ok((await rect(`#sharing-${W}`)).width > 0);
     await b.key("Escape");
     // (h) the person's circle says who in shadcn/ui's Tooltip, on hover
     answer(await act(store, deps(), "complete", session, { "list id": L, "task id": t.bread }));
     await b.go(`${srv.url}/lists`); await placed();
+    await b.eval(`document.getElementById('open-${L}').open || document.querySelector('#open-${L} > summary').click()`);
+    await b.until(`document.getElementById('open-${L}').open`);
     const tip = `#who-${t.bread} .tip`;
     assert.equal(await style(tip, "opacity"), "0");
     const who = await rect(`#who-${t.bread}`);
@@ -759,8 +763,9 @@ test("(x) rule 23 a to i: p-12; the X at 30% until hovered; the dashed border; S
     await b.size();
     await b.go(`${srv.url}/lists`); await placed();
     assert.equal(await style("main", "paddingLeft"), "24px");
-    await b.eval(`document.getElementById('people-${W}').click()`);
-    await b.until(open(`sharing-${W}`));
+    await b.eval(`document.querySelector('#open-${W} > summary').click()`);
+    await b.until(`document.getElementById('open-${W}').open && getComputedStyle(document.getElementById('menu-button-${W}')).display !== 'none'`);
+    await openSharing(W);
     await settled();
     const narrow = await rect(`#sharing-${W}`), vw = await b.eval<number>(`document.documentElement.clientWidth`);
     assert.ok(narrow.left >= 8 && narrow.right <= vw - 8, JSON.stringify(narrow));
@@ -808,6 +813,8 @@ test("(z) pass 2: the confirms are modal, Esc their Cancel and focus kept in the
   const solid = (sel: string) => b.eval<string>(`getComputedStyle(document.querySelector(${JSON.stringify(sel)})).backgroundColor`);
   try {
     // delete list's confirm: modal, Tab stays in it, Esc is Cancel (the list kept, the dialog gone)
+    await b.eval(`document.querySelector('#open-${W} > summary').click()`);
+    await b.until(`document.getElementById('open-${W}').open && getComputedStyle(document.getElementById('menu-button-${W}')).display !== 'none'`);
     await b.eval(`document.getElementById('menu-${W}').showPopover()`);
     await b.eval(`document.getElementById('delete-${W}').click()`);
     await b.until(`document.getElementById('confirm-${W}')?.matches(':modal')`);
@@ -821,7 +828,11 @@ test("(z) pass 2: the confirms are modal, Esc their Cancel and focus kept in the
     assert.equal(await b.eval(`document.getElementById('list-${W}') !== null && !document.getElementById('list-${W}').inert`), true, "Esc kept the list");
     await settled();
     // invite's confirm: modal, Esc is its Cancel: Sharing open again, the email kept, focus on Send invite
-    await b.eval(`document.getElementById('people-${L}').click()`);
+    await b.eval(`document.getElementById('open-${L}').open || document.querySelector('#open-${L} > summary').click()`);
+    await b.until(`document.getElementById('open-${L}').open`);
+    await b.eval(`document.getElementById('menu-button-${L}').click()`);
+    await b.until(`document.getElementById('menu-${L}').matches(':popover-open')`);
+    await b.eval(`document.getElementById('sharing-${L}-go').click()`);
     await b.until(`document.getElementById('sharing-${L}').matches(':popover-open')`);
     await b.eval(`document.getElementById('invite-email-${L}').value = 'bo@example.com'`);
     await b.eval(`document.getElementById('invite-send-${L}').click()`);
@@ -883,10 +894,12 @@ test("(aa) pass 3: every popover placed by the browser (CSS anchor positioning),
       await b.size(w, h);
       await b.go(`${srv.url}/lists`); await placed();
       for (const [button, pop] of [[`date-${t.milk}`, `date-pop-${t.milk}`], [`date-${t.coffee}`, `date-pop-${t.coffee}`],
-        [`emoji-${t.coffee}`, `emoji-pop-${t.coffee}`], [`people-${L}`, `sharing-${L}`], [`menu-button-${W}`, `menu-${W}`], ["you-button", "you"]]) {
+        [`emoji-${t.coffee}`, `emoji-pop-${t.coffee}`], [`menu-button-${L}`, `menu-${L}`], [`menu-button-${L}`, `sharing-${L}`], ["you-button", "you"]]) {
         for (const block of ["start", "end"]) {
           await b.eval(`document.getElementById('${button}').scrollIntoView({ block: '${block}' })`);
           await b.eval(`document.getElementById('${button}').click()`);
+          // Sharing opens from Share in ⋯'s menu, anchored to ⋯
+          if (pop.startsWith("sharing-")) { await b.until(open(`menu-${L}`)); await b.eval(`document.getElementById('${pop}-go').click()`); }
           await b.until(open(pop));
           await settled();
           const [bl, bt, br, bb] = await box(button), [pl, pt, pr, pb] = await box(pop);
