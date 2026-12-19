@@ -44,6 +44,7 @@ export async function connector(store: Store, deps: () => Deps, req: Request, or
   const session = await openAgentSession(store, deps(), bearer);
   // App permission 66, 54: a call with no bearer token gets the authorization challenge; a key that fails Verify is answered
   // failed-verification, 401, with the same challenge so a client signs in again; no action of the app is called (App permission 50)
+  if (session && typeof session === "object") return json({ error: session.failure }, 503);   // App permission 81
   if (!session) return json(bearer ? { error: "failed-verification" } : { error: "unauthorized" }, 401, { "www-authenticate": challenge(origin) });
   let msg: any;
   try { msg = await req.json(); } catch { return rpcError(null, -32700, "parse error"); }

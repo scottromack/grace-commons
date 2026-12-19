@@ -1029,7 +1029,7 @@ export async function openAppPlace(store: Store, deps: Deps): Promise<string> {
  *  transaction, the calls being one action of the deployment. A bearer with no full stop reads as the blank actor id and
  *  the blank key token (Term bearer key). Answers the session's token digest, which the connector hands to no caller, or
  *  undefined where Verify fails (App permission 50). AI-built; CORNERS.md. */
-export async function openAgentSession(store: Store, deps: Deps, bearer: string): Promise<string | undefined> {
+export async function openAgentSession(store: Store, deps: Deps, bearer: string): Promise<string | undefined | { failure: string }> {
   const dot = bearer.lastIndexOf(".");
   const actor = dot < 0 ? "" : bearer.slice(0, dot), key = dot < 0 ? "" : bearer.slice(dot + 1);
   const out = await runApp(store, deps, async (call: AppCall, _a: unknown[], refuse: AppRefuse) => {
@@ -1040,5 +1040,7 @@ export async function openAgentSession(store: Store, deps: Deps, bearer: string)
     if (!Array.isArray(got) || got.length === 0) refuse("notKnown");
     return c("Session", "Issue", [v.value.principalRef, v.value.credentialId, "shared todo", null]);
   }, []);
+  // App permission 81: a state the database could not answer is answered as it was, never as a key that failed Verify.
+  if (out.tag === "left" && (out.value?.tag === "stateUnavailable" || out.value?.tag === "storageFailure")) return { failure: out.value.tag };
   return out.tag === "right" ? out.value.answer?.value?.sessionTokenDigest : undefined;
 }
