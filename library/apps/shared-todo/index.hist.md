@@ -74,6 +74,8 @@ Deleted: Bond instance 4. Favorite's item need, keyed on the kind item, meets Ta
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-19 — Final Critique 50, a delta round, frozen at 0f8c9a54 — foundational count 1, not clean
+  - foundational: 2026-12-19 — Final Critique 50 — the account page's delete account control and the sign-up and reset forms stated no line of warning, which Execution Contract Undo 3 makes the surface give before an irreversible action runs, so one build deleted the account on the click and another warned and waited for the caller's confirmation; cured by the surface paragraph naming the warning and the confirmation for each of the three
 - 2026-12-19 — Final Critique 49, a full round, frozen at a415136b — foundational count 3, not clean
   - foundational: 2026-12-19 — Final Critique 49 — the Sharing popover stated no line of warning for invite, which Execution Contract Undo 3 makes the surface give before an irreversible action runs, so one build sent the invitation email on Send invite and another warned and waited for the caller's confirmation; cured by the Sharing paragraph naming the warning and the confirmation
   - foundational: 2026-12-19 — Final Critique 49 — App answer 35 put `state-unavailable` ahead of the refusals the failed call decides and not of the `not-known`, `denied` and `already-reacted` an app check decides on its answer, so a task read that answered nothing was `not-known` in one build and `state-unavailable` in another; cured by App answer 35 putting it ahead of both
