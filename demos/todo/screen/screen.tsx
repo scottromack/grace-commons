@@ -733,7 +733,7 @@ function TaskRow({ t, listId, focus, own = true, reader, shared }: { t: any; lis
       {hold ? (
         <form method="post" action={`/tasks/${t.taskId}/${hold}?list=${listId}`}
               fx-action={`/tasks/${t.taskId}/${hold}?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
-          <button id={`${hold}-${t.taskId}`} class={`${ui.button} ${ui.secondary}`}>
+          <button id={`${hold}-${t.taskId}`} class={`${ui.button} ${ui.secondary} min-w-20 justify-center text-center`}>
             {hold === "take" ? "Take" : "Drop"}</button>
         </form>
       ) : ""}
@@ -824,7 +824,7 @@ function Emoji({ t, listId, own, reader }: { t: any; listId: string; own: boolea
   // action takes focus), as a person's circle's words are
   const glyph = glyphOf(r.reactionName);
   const tip = <span class="tip">{words}</span>;
-  const tipSlot = `${slot} who group/tip`;
+  const tipSlot = `${slot} who group/tip p-0`;
   if (r.setter === reader) return (
     <form class={tipSlot} method="post" action={`/tasks/${t.taskId}/unreact?list=${listId}`}
           fx-action={`/tasks/${t.taskId}/unreact?list=${listId}`} fx-method="post" fx-target={card} fx-swap="morph">
