@@ -72,6 +72,7 @@ Deleted: Bond instance 4. Favorite's item need, keyed on the kind item, meets Ta
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-16 — Final Critique 43, a delta round, frozen at 10493869 — foundational count 0, clean
 - 2026-12-16 — Final Critique 42, a delta round, frozen at c5b4916e — foundational count 4, not clean
   - foundational: 2026-12-16 — Final Critique 42 — a deployment could declare an Invitation string cap under the 20 code points of cancel invitation's reason `invitation cancelled`, so one build's cancel invitation answered invalid-request and another's revoked; cured by App permission 63 (App permission 64 holds a provider's id within its credential type's material bound)
   - foundational: 2026-12-16 — Final Critique 42 — the top menu's Completed had no list where the person closed the open list or the list opened last was deleted, so one build hid it, another opened the top list's view; cured in the lists and top menu bullets, which name the list that opens on load
