@@ -17,6 +17,7 @@ Purpose:
 Owns:
   ./app.ts
   ./connector.ts
+  ./oauth.ts
   ./host.ts
   ./provider.ts
   ./provider.test.ts
@@ -27,6 +28,7 @@ Owns:
 Can modify:
   ./app.ts
   ./connector.ts
+  ./oauth.ts
   ./host.ts
   ./provider.ts
   ./provider.test.ts

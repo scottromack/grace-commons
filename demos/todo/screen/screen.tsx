@@ -11,6 +11,7 @@ import type { Context } from "hono";
 import type { Child } from "hono/jsx";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { act, callerOf } from "../app/app.js";
+import * as oauth from "../app/oauth.js";
 import { rt } from "../runtime/runtime.js";
 import type { Mail } from "../app/host.js";
 import type { Provider, Providers } from "../app/provider.js";
@@ -365,6 +366,28 @@ function Join({ link, message, expired, short }: { link: Link; message?: string;
   );
 }
 
+/** The connector's sign-in, the page an assistant sends a signed-in person to (App permission 69): which of their own lists
+ *  the AI may use, none being a choice (it makes its own lists), then Add or Cancel. */
+function Consent({ name, hidden, lists }: { name: string; hidden: Record<string, string>; lists: { listId: string; name: string }[] }) {
+  return (
+    <AuthCard id="consent" title={`Add ${name} to TOTO?`} line={`${name} joins as your AI: it can read and check off tasks on the lists you pick, and make lists of its own, which you author too.`}>
+      <form id="consent-form" method="post" action="/oauth/authorize" class="grid gap-4">
+        {Object.entries(hidden).map(([k, v]) => <input type="hidden" name={k} value={v} />)}
+        {lists.length ? (
+          <fieldset class="grid gap-2">
+            <legend class="pb-1 text-base">Lists it may use</legend>
+            {lists.map((l) => (
+              <label class="flex items-center gap-3 text-base"><input type="checkbox" name="list" value={l.listId} class="size-4" />{l.name}</label>
+            ))}
+          </fieldset>
+        ) : ""}
+        <button id="consent-add" class={`${ui.button} ${ui.primary} w-full`}>Add {name}</button>
+        <button id="consent-cancel" name="deny" value="1" class={`${ui.button} ${ui.secondary} w-full`}>Cancel</button>
+      </form>
+    </AuthCard>
+  );
+}
+
 /** The page the link of an invitation to a person who holds an account opens, signed in: Accept and Decline. */
 function Invited({ token, message, declined }: { token: string; message?: string; declined?: boolean }) {
   const form = (verb: string) => ({ method: "post", action: `/invite/${verb}`, "fx-action": `/invite/${verb}`, "fx-method": "post",
@@ -556,7 +579,7 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
           {own ? <li><a id={`delete-${l.listId}`} class={`${ui.menuItem} text-destructive`} href={`/lists?confirm=${l.listId}`}
                         fx-action={`/lists/piece?confirm=${l.listId}`} fx-method="get" fx-target="#lists" fx-swap="morph">Delete list</a></li> : ""}
         </menu>
-        <Sharing l={l} others={others} pending={pending} own={own} show={show} open={sharing && !inert} mineIds={mineIds} />
+        <Sharing l={l} others={others} pending={pending} own={own} show={show} open={sharing && !inert} mineIds={mineIds} connector={show.connector ?? `${s.origin ?? ''}/mcp`} />
         {own ? "" : <p id={`by-${l.listId}`} class="-mt-2 pb-2 pl-14 text-base text-muted-foreground">Shared by {l.authorShownName}</p>}
         <Said id={`said-${l.listId}`} text={message} />
         {rows}
@@ -584,7 +607,7 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
  *  piece with invite's confirm step over it, the typed email kept, and calls nothing (Contact Layer Operation 28). A
  *  member's is the names alone. `open` (the request's `sharing`) marks it `data-show`, which the page script opens
  *  after a reply that leaves Sharing open (an invite, a cancel, a refused email, the confirm's Cancel). */
-function Sharing({ l, others, pending, own, show, open, mineIds }: { l: ListMeta; others: Person[]; pending: Pending[]; own: boolean; show: Shown; open: boolean; mineIds: Set<string> }) {
+function Sharing({ l, others, pending, own, show, open, mineIds, connector }: { l: ListMeta; others: Person[]; pending: Pending[]; own: boolean; show: Shown; open: boolean; mineIds: Set<string>; connector: string }) {
   const card = `#list-${l.listId}`;
   const bad = show.on === l.listId && show.said === "invalidEmail";
   return (
@@ -645,22 +668,36 @@ function Sharing({ l, others, pending, own, show, open, mineIds }: { l: ListMeta
         </form>
       ) : ""}
       {own ? (
-        <form id={`add-ai-${l.listId}`} method="post" action={`/lists/${l.listId}/ai`} class="grid grid-cols-[1fr_auto] items-start gap-x-2 border-t pt-4"
-              fx-action={`/lists/${l.listId}/ai`} fx-method="post" fx-target={card} fx-swap="morph" novalidate>
-          <label class="sr-only" for={`ai-name-${l.listId}`}>AI name</label>
-          <input id={`ai-name-${l.listId}`} name="name" class={ui.input} autocomplete="off" placeholder="AI name, e.g. Claude" />
-          <button id={`add-ai-send-${l.listId}`} class={`${ui.button} ${ui.secondary} md:min-w-40`}>Add AI</button>
-        </form>
-      ) : ""}
-      {show.key && show.on === l.listId ? (
-        <div id={`ai-key-${l.listId}`} role="status" class="grid gap-2 rounded-md border bg-muted/30 p-3 text-sm">
-          <p>{show.keyName}'s key, shown once:</p>
+        <div id={`ai-${l.listId}`} class="grid gap-2 border-t pt-4 text-base">
+          <p id={`ai-lead-${l.listId}`}>Add your AI: paste this address into its connector box and sign in.</p>
           <div class="grid grid-cols-[1fr_auto] items-center gap-2">
-            <input id={`ai-key-value-${l.listId}`} readonly value={show.key} class={`${ui.input} font-mono`} aria-label={`${show.keyName}'s key`} />
-            <button type="button" id={`ai-key-copy-${l.listId}`} data-copy={`ai-key-value-${l.listId}`} class={`${ui.button} ${ui.secondary}`}>Copy</button>
+            <input id={`ai-address-${l.listId}`} readonly value={connector} class={`${ui.input} font-mono`} aria-label="Connector address" />
+            <button type="button" id={`ai-address-copy-${l.listId}`} data-copy={`ai-address-${l.listId}`} class={`${ui.button} ${ui.secondary}`}>Copy</button>
           </div>
-          <p>Paste it into your AI with the connector address:</p>
-          <p id={`ai-connector-${l.listId}`} class="font-mono break-all">{show.connector}</p>
+          <details id={`ai-key-details-${l.listId}`} open={show.key && show.on === l.listId ? true : undefined} class="grid gap-2">
+            <summary class="cursor-pointer text-muted-foreground">Use a key instead</summary>
+            <form id={`add-ai-${l.listId}`} method="post" action={`/lists/${l.listId}/ai`} class="grid grid-cols-[1fr_auto] items-start gap-x-2 pt-2"
+                  fx-action={`/lists/${l.listId}/ai`} fx-method="post" fx-target={card} fx-swap="morph" novalidate>
+              <label class="sr-only" for={`ai-name-${l.listId}`}>AI name</label>
+              <input id={`ai-name-${l.listId}`} name="name" class={ui.input} autocomplete="off" placeholder="AI name, e.g. Claude" />
+              <button id={`add-ai-send-${l.listId}`} class={`${ui.button} ${ui.secondary} md:min-w-40`}>Add AI</button>
+            </form>
+            {show.key && show.on === l.listId ? (
+              <div id={`ai-key-${l.listId}`} role="status" class="grid gap-2 rounded-md border bg-muted/30 p-3 text-sm">
+                <p>{show.keyName}'s key, shown once:</p>
+                <div class="grid grid-cols-[1fr_auto] items-center gap-2">
+                  <input id={`ai-key-value-${l.listId}`} readonly value={show.key} class={`${ui.input} font-mono`} aria-label={`${show.keyName}'s key`} />
+                  <button type="button" id={`ai-key-copy-${l.listId}`} data-copy={`ai-key-value-${l.listId}`} class={`${ui.button} ${ui.secondary}`}>Copy</button>
+                </div>
+                <p>For Claude Code, run:</p>
+                <div class="grid grid-cols-[1fr_auto] items-center gap-2">
+                  <input id={`ai-command-${l.listId}`} readonly class={`${ui.input} font-mono`} aria-label="Claude Code command"
+                         value={`claude mcp add --transport http todo ${connector} --header "Authorization: Bearer ${show.key}"`} />
+                  <button type="button" id={`ai-command-copy-${l.listId}`} data-copy={`ai-command-${l.listId}`} class={`${ui.button} ${ui.secondary}`}>Copy</button>
+                </div>
+              </div>
+            ) : ""}
+          </details>
         </div>
       ) : ""}
     </section>
@@ -1137,6 +1174,46 @@ export function screen(s: Screen) {
 
   // `/` goes to the lists for a signed-in person and to sign in for anyone else
   app.get("/", (c) => c.redirect(sessionOf(c) ? "/lists" : "/signin", 303));
+
+  // ---- the connector's sign-in (App permission 66 to 78; app/oauth.ts): discovery, registration, the person's consent, the token
+  const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type, authorization, mcp-protocol-version" };
+  const asJson = (c: Context, body: unknown, status = 200) => c.body(JSON.stringify(body), status as any, { "content-type": "application/json", "cache-control": "no-store", ...cors });
+  for (const path of ["/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp"])
+    app.get(path, (c) => asJson(c, oauth.protectedResource(originOf(c))));
+  for (const path of ["/.well-known/oauth-authorization-server", "/.well-known/oauth-authorization-server/mcp", "/.well-known/openid-configuration"])
+    app.get(path, (c) => asJson(c, oauth.metadata(originOf(c))));
+  app.options("/oauth/*", (c) => c.body(null, 204, cors));
+  app.options("/.well-known/*", (c) => c.body(null, 204, cors));
+  app.post("/oauth/register", async (c) => {
+    const body = await c.req.json().catch(() => undefined);
+    const out = oauth.register(body);
+    return asJson(c, out.body, out.status);
+  });
+  app.post("/oauth/token", async (c) => {
+    const f = await c.req.formData().catch(() => new FormData());
+    const out = oauth.token(Object.fromEntries([...f.entries()].map(([k, v]) => [k, String(v)])));
+    return asJson(c, out.body, out.status);
+  });
+  const authParams = (q: Record<string, string | undefined>) => ({ client_id: q.client_id ?? "", redirect_uri: q.redirect_uri ?? "", response_type: q.response_type ?? "",
+    code_challenge: q.code_challenge ?? "", code_challenge_method: q.code_challenge_method ?? "", state: q.state ?? "" });
+  const authorize = async (c: Context, q: Record<string, string | undefined>, post: boolean, f?: FormData) => {
+    const checked = oauth.check(q);
+    if (!checked.ok) return html(c, <AuthPage title="Add an AI · Todo"><AuthCard id="consent" title="This link does not work" line={`The AI's request is wrong: ${checked.error}. Start again from your AI.`}><span /></AuthCard></AuthPage>, 400);
+    // App permission 76, 77: not signed in, no action is called and the person is asked to sign in first, the request kept
+    const session = sessionOf(c);
+    const reader = session ? await readerOf(s, session) : undefined;
+    if (!session || !reader) return c.redirect(`/signin?next=${encodeURIComponent("/oauth/authorize?" + new URLSearchParams(authParams(q)))}`, 303);
+    if (post) {
+      if (f!.get("deny")) return c.redirect(oauth.deny(checked.req), 303);
+      const lists = f!.getAll("list").map(String);
+      return c.redirect(await oauth.approve(s.store, s.deps, session, checked.name, checked.req, lists), 303);
+    }
+    const out = await act(s.store, s.deps(), "read my lists", session, {});
+    const mine = (answerOf(out) ?? []).filter((l: ListMeta) => l.author === reader);   // App permission 69: the lists of which the person holds author
+    return html(c, <AuthPage title="Add an AI · Todo"><Consent name={checked.name} hidden={authParams(q)} lists={mine} /></AuthPage>);
+  };
+  app.get("/oauth/authorize", (c) => authorize(c, c.req.query(), false));
+  app.post("/oauth/authorize", async (c) => { const f = await formOf(c); return authorize(c, Object.fromEntries([...f.entries()].map(([k, v]) => [k, String(v)])), true, f); });
 
   // ---- signed out
   app.get("/signin", (c) => html(c, <AuthPage title="Sign in · Todo"><Gateway offered={offered} next={safeNext(c.req.query("next"))}

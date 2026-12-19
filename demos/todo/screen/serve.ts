@@ -87,7 +87,7 @@ const send = mailer();
 const app = screen({ store, deps, mail: (m, url) => { void send(m, at(url)); }, secure: origin?.startsWith("https:"),
                     providers: providers(settingsOf(process.env)), origin });
 // the connector (App permission 49 to 54): an AI connects here with its agent key as the bearer token
-app.all("/mcp", (c) => connector(store, deps, c.req.raw));
+app.all("/mcp", (c) => connector(store, deps, c.req.raw, origin));
 const files: Record<string, [string, string]> = {
   "/screen.css": ["./screen.built.css", "text/css"],
   "/guard.js": ["./guard.js", "text/javascript"],

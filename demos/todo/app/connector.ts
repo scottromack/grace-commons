@@ -6,6 +6,7 @@
 // of the app (App permission 50, App permission 54). Nothing here is written by hand per action: the tool list is read from
 // the flows the page lowers.
 import { act, AGENTS_ACTIONS, openAgentSession } from "./app.js";
+import { challenge } from "./oauth.js";
 import { flows } from "./gen/shared_todo_flow.js";
 import type { Store } from "../store/store.js";
 import type { Deps } from "../store/runner.js";
@@ -37,11 +38,13 @@ const json = (body: unknown, status = 200, headers: Record<string, string> = {})
 const rpcError = (id: unknown, code: number, message: string) => json({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
 
 /** One request to /mcp. */
-export async function connector(store: Store, deps: () => Deps, req: Request): Promise<Response> {
+export async function connector(store: Store, deps: () => Deps, req: Request, origin = new URL(req.url).origin): Promise<Response> {
   if (req.method !== "POST") return new Response("POST a JSON-RPC message here", { status: 405, headers: { allow: "POST" } });
   const bearer = /^Bearer (.+)$/i.exec(req.headers.get("authorization") ?? "")?.[1]?.trim() ?? "";
   const session = await openAgentSession(store, deps(), bearer);
-  if (!session) return new Response("unauthorized", { status: 401, headers: { "www-authenticate": 'Bearer realm="todo"' } });
+  // App permission 66, 54: a call with no bearer token gets the authorization challenge; a key that fails Verify is answered
+  // failed-verification, 401, with the same challenge so a client signs in again; no action of the app is called (App permission 50)
+  if (!session) return json(bearer ? { error: "failed-verification" } : { error: "unauthorized" }, 401, { "www-authenticate": challenge(origin) });
   let msg: any;
   try { msg = await req.json(); } catch { return rpcError(null, -32700, "parse error"); }
   const { id, method, params } = msg ?? {};

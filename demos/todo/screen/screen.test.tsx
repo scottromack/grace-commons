@@ -1139,7 +1139,7 @@ test("pass 4: no tabindex and no label over shown words anywhere on the lists pa
     ["the add field, whose placeholder is no name (comp rule 0)", /^New task in .+/], ["the checkbox, a box and no words", /^(Complete|Reopen): .+/],
     ["the X, an icon", /^Delete: .+/], ["⋯, an icon", /^More list actions$/], ["☺, an icon", /^Set an emoji: .+/],
     ["the date picker's popover, no heading", /^Pick a due date$/], ["the six's popover, no heading", /^Pick an emoji$/],
-    ["the toast's X, an icon", /^Close$/], ["a password's eye, an icon", /^(Show|Hide) password$/],
+    ["the toast's X, an icon", /^Close$/], ["the connector address, a field with Copy beside it", /^Connector address$/], ["a password's eye, an icon", /^(Show|Hide) password$/],
   ]);
   for (const html of pages) {
     assert.doesNotMatch(html, /tabindex=/, "no tabindex: the markup's order is the tab order");
@@ -1224,16 +1224,79 @@ test("AI members (ai-member-comp): Add AI in Sharing makes the agent, adds it, s
   const page = await text(req(a, "/lists", { session }));
   assert.match(card(page, id), new RegExp(`<form id="add-ai-${id}" method="post" action="/lists/${id}/ai"`));
   const empty = await text(req(a, `/lists/${id}/ai`, { body: { name: " " }, session }));
-  assert.doesNotMatch(empty, /ai-key-/);
+  assert.doesNotMatch(empty, /id="ai-key-id/);
   const added = await text(req(a, `/lists/${id}/ai`, { body: { name: "Claude" }, session }));
   assert.match(added, new RegExp(`id="ai-key-${id}"`));
   assert.match(added, /Claude(&#39;|')s key, shown once:/);
-  assert.match(added, /\/mcp<\/p>/);
+  assert.match(added, /claude mcp add --transport http todo [^ ]*\/mcp --header &quot;Authorization: Bearer [^ ]+&quot;/);   // Use a key instead: the command, key filled in
+  assert.match(added, new RegExp(`id="ai-address-${id}" readonly=""[^>]*value="[^"]*/mcp"`));            // the address, Copy beside it
   assert.match(added, /data-bot=""/);                       // Lucide's bot, in place of an initial
   assert.match(added, />Remove<\/button>/);
   const again = await text(req(a, "/lists", { session }));
-  assert.doesNotMatch(again, /ai-key-/);                    // the key is shown once
+  assert.doesNotMatch(again, /id="ai-key-id/);                    // the key is shown once
   const agent = /id="remove-ai-([^"]+)"/.exec(again)![1];
   const removed = await text(req(a, `/lists/${id}/ai/${agent}/remove`, { body: {}, session }));
   assert.doesNotMatch(removed, /data-bot=""/);
+});
+
+test("the connector signs in (App permission 66 to 78): metadata, registration of safe addresses only, sign in first, the person picks lists, the token once with its verifier, the key works at /mcp", async () => {
+  const { createHash } = await import("node:crypto");
+  const { connector } = await import("../app/connector.js");
+  const a = await fresh();
+  const session = await person(a);
+  const { Groceries, Work } = await withLists(a, session, [["Groceries", ["Milk"]], ["Work", ["Send the invoice"]]]);
+  const json = async (r: Response | Promise<Response>) => (await r).json() as Promise<any>;
+  const meta = await json(req(a, "/.well-known/oauth-authorization-server"));
+  assert.deepEqual([meta.code_challenge_methods_supported, meta.response_types_supported, meta.grant_types_supported], [["S256"], ["code"], ["authorization_code"]]);
+  assert.match(meta.registration_endpoint, /\/oauth\/register$/);
+  assert.match((await json(req(a, "/.well-known/oauth-protected-resource"))).resource, /\/mcp$/);
+  // App permission 68: a registered client only with safe addresses
+  const post = (path: string, body: unknown) => a.app.request(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  assert.equal((await post("/oauth/register", { redirect_uris: ["http://evil.example/cb"] })).status, 400);
+  assert.equal((await post("/oauth/register", { redirect_uris: [] })).status, 400);
+  const reg = await json(post("/oauth/register", { client_name: "Claude", redirect_uris: ["https://claude.ai/api/mcp/auth_callback"] }));
+  assert.ok(reg.client_id);
+  const verifier = "v".repeat(50), challenge = createHash("sha256").update(verifier).digest("base64url");
+  const q = new URLSearchParams({ response_type: "code", client_id: reg.client_id, redirect_uri: "https://claude.ai/api/mcp/auth_callback",
+    code_challenge: challenge, code_challenge_method: "S256", state: "xyz" });
+  // App permission 72: an unregistered address or a plain challenge is refused
+  assert.equal((await req(a, `/oauth/authorize?${new URLSearchParams({ ...Object.fromEntries(q), redirect_uri: "https://evil.example/cb" })}`, { session })).status, 400);
+  assert.equal((await req(a, `/oauth/authorize?${new URLSearchParams({ ...Object.fromEntries(q), code_challenge_method: "plain" })}`, { session })).status, 400);
+  // App permission 76, 77: not signed in, the person is sent to sign in, the request kept
+  const unsigned = await req(a, `/oauth/authorize?${q}`);
+  assert.equal(unsigned.status, 303);
+  assert.match(unsigned.headers.get("location")!, /^\/signin\?next=%2Foauth%2Fauthorize%3F/);
+  // App permission 69: the person's own lists to pick from
+  const consent = await text(req(a, `/oauth/authorize?${q}`, { session }));
+  assert.match(consent, /Add Claude to TOTO\?/);
+  assert.match(consent, new RegExp(`name="list" value="${Groceries.id}"`));
+  // pick Groceries only; the browser goes back to the client with a code and the state
+  const done = await req(a, "/oauth/authorize", { body: { ...Object.fromEntries(q), list: Groceries.id }, session });
+  assert.equal(done.status, 303);
+  const back = new URL(done.headers.get("location")!);
+  assert.equal(back.origin + back.pathname, "https://claude.ai/api/mcp/auth_callback");
+  assert.equal(back.searchParams.get("state"), "xyz");
+  const code = back.searchParams.get("code")!;
+  // App permission 70, 78: the verifier must match; a wrong one and a replay are invalid_grant; the right one answers the key once
+  const exchange = (v: string, c = code) => a.app.request("/oauth/token", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "authorization_code", code: c, code_verifier: v, client_id: reg.client_id, redirect_uri: "https://claude.ai/api/mcp/auth_callback" }) });
+  assert.equal((await json(exchange("wrong"))).error, "invalid_grant");
+  const got = await json(exchange(verifier));
+  assert.equal(got.token_type, "Bearer");
+  assert.equal((await json(exchange(verifier))).error, "invalid_grant");
+  assert.equal((await json(exchange(verifier, "not-a-code"))).error, "invalid_grant");
+  // the access token is the agent's bearer key: it opens the connector, on Groceries and not on Work (App permission 49, 69)
+  const call = (name: string, args: unknown, id = 1) => connector(a.store, deps, new Request("http://x/mcp", { method: "POST",
+    headers: { authorization: `Bearer ${got.access_token}`, "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } }) })).then((r) => r.json()) as Promise<any>;
+  assert.equal((await call("read_list", { "list id": Groceries.id })).result.isError, false);
+  assert.equal((await call("read_list", { "list id": Work.id })).result.isError, true);
+  assert.equal((await call("take", { "list id": Groceries.id, "task id": Groceries.tasks[0] })).result.isError, false);
+  // App permission 66: no bearer token answers the authorization challenge naming the resource metadata
+  const bare = await connector(a.store, deps, new Request("http://x/mcp", { method: "POST", body: "{}" }), "https://todo.example");
+  assert.equal(bare.status, 401);
+  assert.equal(bare.headers.get("www-authenticate"), 'Bearer resource_metadata="https://todo.example/.well-known/oauth-protected-resource"');
+  // Cancel is access_denied and makes nothing
+  const denied = await req(a, "/oauth/authorize", { body: { ...Object.fromEntries(q), deny: "1" }, session });
+  assert.equal(new URL(denied.headers.get("location")!).searchParams.get("error"), "access_denied");
 });
