@@ -242,7 +242,7 @@ The worked example is Immutable Ledger's `disclosure_to_event`: the binding alre
 
 **Not derivable: an extracted atom (the extraction rule).** Marked prose is promoted to an atom (Scott, 2026-11-22): state that carries truth no replay of the atoms' records reproduces is an atom not yet extracted, and the repair is to extract it, not to bless the omission. Idempotent Reservation's `token_results` is the worked case: which result was returned for a token is truth that Duplicate Prevention's membership answer does not hold, and the extraction it forces, an **Idempotency Result Memo** atom, is a roadmap proposal ([`roadmap.md`](../log/roadmap.md)).
 
-**Until an extraction lands, the exception is named, never normalized.** An element carrying such truth is declared *extraction-pending* in Composition state, naming the proposed atom. An unflagged truth-bearing element is a conformance finding; a flagged one is recorded debt riding the extraction's schedule, and since extractions touch reviewed patterns and their models, they ride touch-triggered rounds.
+**Until an extraction lands, the exception is named, never normalized.** An element carrying such truth is declared *extraction-pending* in Composition state or, in an app, whose shape has no such section, in the Term of its page that names the element, naming the proposed atom. An unflagged truth-bearing element is a conformance finding; a flagged one is recorded debt riding the extraction's schedule, and since extractions touch reviewed patterns and their models, they ride touch-triggered rounds.
 
 ### What the app does
 
