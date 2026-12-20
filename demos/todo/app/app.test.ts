@@ -1149,10 +1149,12 @@ test("the connector (App permission 49 to 54): initialize, list the tools, call 
   assert.equal(init.result.serverInfo.name, "todo");
   const list: any = await (await post({ jsonrpc: "2.0", id: 2, method: "tools/list" })).json();
   assert.deepEqual(list.result.tools.map((x: any) => x.name).sort(), [...AGENTS_ACTIONS].map((x) => x.replace(/ /g, "_")).sort());
-  assert.deepEqual(tools().find((x) => x.name === "take")!.inputSchema.required, ["list id", "task id"]);
-  const took: any = await (await post({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "take", arguments: { "list id": l, "task id": t } } })).json();
+  assert.deepEqual(tools().find((x) => x.name === "take")!.inputSchema.required, ["list_id", "task_id"]);
+  // every tool and property name matches what the Anthropic API takes (claude.ai refused 7 of 9 tools on 2026-12-19)
+  for (const t of tools()) for (const n of [t.name, ...Object.keys(t.inputSchema.properties)]) assert.match(n, /^[a-zA-Z0-9_.-]{1,64}$/, `${t.name}: ${n}`);
+  const took: any = await (await post({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "take", arguments: { list_id: l, task_id: t } } })).json();
   assert.equal(took.result.isError, false);
-  const done: any = await (await post({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "complete", arguments: { "list id": l, "task id": t } } })).json();
+  const done: any = await (await post({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "complete", arguments: { "list id": l, task_id: t } } })).json();
   assert.equal(done.result.isError, false);
   const row = tasksOf(await act(s, deps(), "read list", A.session, { "list id": l }))[0];
   assert.equal(row.state.tag, "done");

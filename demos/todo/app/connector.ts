@@ -23,14 +23,17 @@ const WORDS: Record<string, string> = {
   "clear reaction": "Clear the emoji you set on a task.",
 };
 const toolName = (action: string) => action.replace(/ /g, "_");
+// An input's name as the tool schema spells it: the Anthropic API takes only ^[a-zA-Z0-9_.-]{1,64}$ in a property name, so
+// the Actions table's "list id" is `list_id` here (the app's own spelling is kept inside; a call may carry either).
+export const propName = (input: string) => input.replace(/ /g, "_");
 const actionOf = new Map([...AGENTS_ACTIONS].map((a) => [toolName(a), a]));
 
 /** The tools, read from the flows the page lowers: one for each agent's action, its inputs the Actions table's. */
 export const tools = () => [...AGENTS_ACTIONS].sort().map((action) => {
   const inputs: { name: string; optional: boolean }[] = (flows as any)[action].inputs;
   return { name: toolName(action), description: WORDS[action] ?? action,
-           inputSchema: { type: "object", properties: Object.fromEntries(inputs.map((i) => [i.name, { type: "string" }])),
-                          required: inputs.filter((i) => !i.optional).map((i) => i.name) } };
+           inputSchema: { type: "object", properties: Object.fromEntries(inputs.map((i) => [propName(i.name), { type: "string" }])),
+                          required: inputs.filter((i) => !i.optional).map((i) => propName(i.name)) } };
 });
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
@@ -58,7 +61,9 @@ export async function connector(store: Store, deps: () => Deps, req: Request, or
   if (method === "tools/call") {
     const action = actionOf.get(String(params?.name));
     if (!action) return rpcError(id, -32602, `no tool ${params?.name}`);
-    const out: any = await act(store, deps(), action, session, params?.arguments ?? {});
+    const names = new Map<string, string>(((flows as any)[action].inputs as { name: string }[]).map((i) => [propName(i.name), i.name]));
+    const args = Object.fromEntries(Object.entries(params?.arguments ?? {}).map(([k, v]) => [names.get(k) ?? k, v]));
+    const out: any = await act(store, deps(), action, session, args);
     const ok = out.tag === "right";
     const text = JSON.stringify(ok ? out.value.answer : out.value);
     return json({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text }], isError: !ok } });
