@@ -19,7 +19,7 @@ Delegation lets a person let a client act for them, within a scope, until they r
 <details markdown="block">
 <summary>WHY</summary>
 
-A person who connects an assistant to their account wants three things and no more: to say yes to one client for one kind of use, to see which clients they have said yes to, and to take any yes back so that it ends everywhere at once. That shape recurs wherever a person lets software act for them, so it is one atom and not one app's rules. OAuth 2.1 (Open Authorization, the web's delegated-authorization framework, version 2.1) is how a delegation is rendered on the web, and none of its steps is a rule here: the atom keeps what the rendering hands it, the person, the client, the scope and each token, and nothing of how they reached it. The token a client holds is a capability's and the client is a credential's, so the atom keeps only their ids. A revoke writes nothing on a token: a token answers through the delegation it was recorded under, so ending the one delegation ends every token at once, and no token can outlive it. A revoked delegation is kept, not erased, so the record still says who let which client do what, from when to when.
+A person who connects an assistant to their account wants three things and no more: to say yes to one client for one kind of use, to see which clients they have said yes to, and to take any yes back so that it ends everywhere at once. That shape recurs wherever a person lets software act for them, so it is one atom and not one app's rules. OAuth 2.1 (Open Authorization, the web's delegated-authorization framework, version 2.1) is how a delegation is rendered on the web, and none of its steps is a rule here: the atom keeps what the rendering hands it, the person, the client, the scope and each token, and nothing of how they reached it. The token a client holds is a capability's and the client is a credential's, so the atom keeps only their ids. A revoke writes nothing on a token: a token answers through the delegation it was recorded under, so ending the one delegation ends every token at once, and no token can answer valid after it. A revoked delegation is kept, not erased, so the record still says who let which client do what, from when to when.
 
 </details>
 
@@ -118,14 +118,14 @@ State 6: The atom MUST NOT hold a delegation outside the database.
 
 ### The tokens
 
-Term token: the record that a delegation minted one capability, joining the delegation's delegation id and the capability's capability id — a [Token].
+Term token: the record that a delegation holds one capability, joining the delegation's delegation id and the capability's capability id — a [Token].
 
 #### Token
 
 Kind: Type
 
 ```
-Identity 4: The atom MUST identify a token by the token's delegation id and capability id.
+Identity 4: The atom MUST identify a token by the capability id.
 ```
 
 #### Capability Id
@@ -180,10 +180,10 @@ grant(person_reference, credential_id, scope)
 ```
 
 ```
-Operation 1: IF the person reference EQUALS blank OR the person reference EXCEEDS the string cap THEN [Grant] MUST answer invalid-request.
-Operation 2: IF the credential id EQUALS blank OR the credential id EXCEEDS the string cap THEN [Grant] MUST answer invalid-request.
+Operation 1: IF the person reference EQUALS blank THEN [Grant] MUST answer invalid-request.
+Operation 2: IF the credential id EQUALS blank THEN [Grant] MUST answer invalid-request.
 Operation 3: IF the scope IS NOT IN the scope set THEN [Grant] MUST answer invalid-request.
-Operation 4: IF the person reference is malformed OR the credential id is malformed OR the scope is malformed THEN [Grant] MUST answer invalid-request (Execution Contract Input 1).
+Operation 4: IF the person reference is malformed OR the credential id is malformed OR the scope is malformed THEN [Grant] MUST answer invalid-request (Execution Contract Input 1, Execution Contract Input 2).
 Operation 5: [Grant] MUST record EXACTLY ONE delegation per successful call.
 Operation 6: [Grant] MUST give the delegation the delegation id the host allocated for the call (Identity 2).
 Operation 7: [Grant] MUST give the delegation the person reference the call carries.
@@ -199,9 +199,9 @@ The case space, and the rule that owns each case:
 | Call | Case | Answer | Effect on the delegations and tokens |
 |---|---|---|---|
 | [Grant] | the person reference and the credential id present and within the string cap, the scope in the scope set, database accepts | [Granted], the new [Delegation Id] | one delegation lands in [Granted], carrying the delegation id the host allocated, the person reference, the credential id and the scope, its grant instant now (Operation 5 through 12) |
-| [Grant] | a blank or over-long person reference or credential id | [Invalid Request] | none (Operation 1, Operation 2) |
+| [Grant] | a blank person reference or credential id | [Invalid Request] | none (Operation 1, Operation 2) |
 | [Grant] | a scope the scope set does not hold, a blank one included | [Invalid Request] | none (Operation 3) |
-| [Grant] | an input of a type the signature does not give it | [Invalid Request] | none (Operation 4) |
+| [Grant] | an input over the string cap or of a type the signature does not give it | [Invalid Request] | none (Operation 4) |
 
 - `grant("a1", "cred_c31", "delete-everything")` — rejected as [Invalid Request]: the app's scope set holds no such scope (Operation 3).
 - `grant("", "cred_c31", "read-write")` — rejected as [Invalid Request]: the person reference is blank (Operation 1).
@@ -224,7 +224,7 @@ Operation 14: IF the delegation is revocable THEN [Revoke] MUST stamp revocation
 Operation 15: IF the delegation is revocable THEN [Revoke] MUST answer revoked.
 Operation 16: IF no revocable delegation EXISTS for the delegation id THEN [Revoke] MUST NOT write.
 Operation 17: IF no revocable delegation EXISTS for the delegation id THEN [Revoke] MUST answer none.
-Operation 18: IF the person reference is malformed OR the delegation id is malformed THEN [Revoke] MUST answer invalid-request (Execution Contract Input 1).
+Operation 18: IF the person reference is malformed OR the delegation id is malformed THEN [Revoke] MUST answer invalid-request (Execution Contract Input 1, Execution Contract Input 2).
 ```
 
 NOTE: why Operation 16 and Operation 17 — a delegation already revoked, another person's, or none at all is not there for the person who revokes, so the call answers none and changes nothing.
@@ -253,7 +253,7 @@ Kind: Operation
 ```
 revoke_delegations_for_client(credential_id)
   answers ok
-  refuses storage-failure
+  refuses invalid-request | storage-failure
 ```
 
 ```
@@ -262,6 +262,7 @@ Operation 20: IF a granted delegation carries the credential id THEN [Revoke Del
 Operation 21: [Revoke Delegations For Client] MUST NOT write a delegation other than one Operation 19 stands in revoked.
 Operation 22: [Revoke Delegations For Client] MUST answer ok.
 Operation 23: IF no granted delegation carries the credential id THEN [Revoke Delegations For Client] MUST NOT write.
+Operation 48: IF the credential id is malformed THEN [Revoke Delegations For Client] MUST answer invalid-request (Execution Contract Input 1, Execution Contract Input 2).
 ```
 
 NOTE: why the call carries the credential id alone — no person's call reaches [Revoke Delegations For Client]; the app makes it when a client's credential ends (the section titled Needs).
@@ -270,16 +271,12 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the delegations and tokens |
 |---|---|---|---|
-| [Revoke Delegations For Client] | a delegation carrying the credential id stands in [Granted], the database accepts the write | [Ok] | each such delegation stands in [Revoked], carrying now as its revocation instant; every other delegation is left as it is, and every token of each such delegation answers revoked from then on (Operation 19 through 22, Operation 34) |
-| [Revoke Delegations For Client] | no delegation carrying the credential id stands in [Granted] | [Ok] | none, no write (Operation 22, Operation 23) |
+| [Revoke Delegations For Client] | a delegation carrying the credential id stands in [Granted], the database accepts the write | ok | each such delegation stands in [Revoked], carrying now as its revocation instant; every other delegation is left as it is, and every token of each such delegation answers revoked from then on (Operation 19 through 22, Operation 34) |
+| [Revoke Delegations For Client] | no delegation carrying the credential id stands in [Granted], a blank credential id included | ok | none, no write (Operation 22, Operation 23) |
+| [Revoke Delegations For Client] | a credential id over the string cap or of a type the signature does not give it | [Invalid Request] | none, no write (Operation 48) |
 | [Revoke Delegations For Client] | a delegation carrying the credential id stands in [Granted], the database refuses the write | [Storage Failure] | none, each such delegation stays [Granted] (Execution Contract Read 4, Execution Contract Database 1) |
 
-#### Ok
-
-Kind:       Member
-Member of:  the Revoke Delegations For Client answer
-Role:       Outcome
-Projection: ok
+- `revoke_delegations_for_client("cred_c31")` — answers ok and stands every granted delegation carrying `cred_c31` in revoked (Operation 19); where none stands granted it answers ok and writes nothing (Operation 23).
 
 ### Add Token
 
@@ -292,7 +289,7 @@ add_token(delegation_id, capability_id)
 ```
 
 ```
-Operation 24: IF the capability id EQUALS blank OR the capability id is malformed THEN [Add Token] MUST answer invalid-request (Execution Contract Input 1).
+Operation 24: IF the capability id EQUALS blank OR the capability id is malformed THEN [Add Token] MUST answer invalid-request (Execution Contract Input 1, Execution Contract Input 2).
 Operation 25: IF a token carries the capability id AND the token's delegation id DOES NOT EQUAL the delegation id the call carries THEN [Add Token] MUST answer invalid-request.
 Operation 26: IF no delegation EXISTS for the delegation id THEN [Add Token] MUST answer not-known.
 Operation 27: IF the delegation id is malformed THEN [Add Token] MUST answer not-known (Execution Contract Input 3).
@@ -344,15 +341,15 @@ validate_token(capability_id)
   answers valid(delegation_id, person_reference, credential_id, scope) | invalid(token failure)
 ```
 
-Term token failure: revoked | not-known — the reasons [Validate Token] gives for a token that does not stand.
+Term token failure: revoked | not-known — the reasons [Validate Token] gives for a capability id whose token does not stand, one no token carries or one whose delegation stands revoked.
 
 ```
 Operation 32: IF no token EXISTS for the capability id THEN [Validate Token] MUST answer not-known.
-Operation 33: IF the capability id is malformed THEN [Validate Token] MUST answer not-known (Execution Contract Input 3).
+Operation 33: IF the capability id is malformed THEN [Validate Token] MUST answer not-known (Execution Contract Query 5).
 Operation 34: IF the status of the token's delegation EQUALS revoked THEN [Validate Token] MUST answer revoked.
 Operation 35: IF the status of the token's delegation EQUALS granted THEN [Validate Token] MUST answer valid.
 Operation 36: [Validate Token] MUST carry the delegation id, the person reference, the credential id AND the scope of the token's delegation in a valid answer.
-Operation 37: [Validate Token] MUST answer EXACTLY ONE OF valid, revoked, not-known.
+Operation 37: [Validate Token] MUST answer EXACTLY ONE OF valid, a token failure.
 Operation 38: [Validate Token] MUST NOT write.
 ```
 
@@ -382,6 +379,8 @@ list_delegations(person_reference)
   answers delegations(delegation_id, credential_id, scope, grant_instant)
 ```
 
+Term delegations: the delegation id, credential id, scope and grant instant of each granted delegation a person holds, in grant instant order — the [Delegations].
+
 ```
 Operation 39: [List Delegations] MUST answer EVERY granted delegation carrying the person reference.
 Operation 40: [List Delegations] MUST NOT answer a revoked delegation.
@@ -395,10 +394,14 @@ The case space, and the rule that owns each case:
 
 | Call | Case | Answer | Effect on the delegations and tokens |
 |---|---|---|---|
-| [List Delegations] | the person holds granted delegations | each one's delegation id, credential id, scope and grant instant, earliest grant first, and no other person's delegation | none (Operation 39, Operation 41, Operation 42, Operation 44, Invariant 3.1) |
+| [List Delegations] | the person holds granted delegations | the [Delegations]: each one's delegation id, credential id, scope and grant instant, earliest grant first, and no other person's delegation | none (Operation 39, Operation 41, Operation 42, Operation 44, Invariant 3.1) |
 | [List Delegations] | the person holds none, every one revoked included, or the person reference is blank, over the string cap, or not a string | an empty list | none (Operation 40, Operation 43) |
 
 - `list_delegations("b2")` — answers an empty list where `b2` granted nothing, though `a1` holds delegations (Operation 39, Invariant 3.1).
+
+#### Delegations
+
+Kind: Type
 
 ### Read Delegation
 
@@ -429,6 +432,8 @@ Member of:  the Read Delegation answer
 Role:       Outcome
 Projection: found
 
+- `read_delegation("dlg_01")` — answers found while `dlg_01` stands granted, and none once it is revoked (Operation 45, Operation 46).
+
 ## What is and what should never be (Invariants)
 
 - **Invariant 1 — One id names one record.**
@@ -455,7 +460,7 @@ Projection: found
   ```
 - **Invariant 5 — A revoke is for good.**
   ```
-  Invariant 5.1: A revoked delegation MUST NOT leave revoked.
+  Invariant 5.1: The atom MUST NOT change a revoked delegation's status.
   Invariant 5.2: The atom MUST NOT change a revoked delegation's revocation instant.
   ```
 
@@ -463,11 +468,11 @@ Projection: found
 
 ### Concurrency
 
-A [Revoke] and an [Add Token] on one delegation are serialized (Execution Contract Database 2). Where the revoke commits first, the add reads a revoked delegation and is refused (Operation 28); where the add commits first, its token lands and the revoke that follows leaves it answering revoked (Operation 34). Either way no token of a revoked delegation answers valid (Invariant 2.1). Two [Revoke] calls for one delegation are serialized the same way: the later reads the delegation the earlier revoked and answers none, writing nothing (Operation 16, Operation 17).
+A [Revoke] and an [Add Token] on one delegation are serialized (Execution Contract Database 2). Where the revoke commits first, the add reads a revoked delegation and is refused (Operation 28); where the add commits first, its token lands and the revoke that follows leaves it answering revoked (Operation 34). Either way no token of a revoked delegation answers valid (Invariant 2.1). Two [Revoke] calls for one delegation are serialized the same way: the later reads the delegation the earlier revoked and answers none, writing nothing (Operation 16, Operation 17). Two [Add Token] calls carrying one capability id are serialized the same way: the later reads the token the earlier recorded and answers added, writing nothing, where the delegation id is the same (Operation 30), and answers invalid-request where it is another's (Operation 25), so no two tokens share a capability id (Invariant 1.2).
 
 ### Indeterminate outcome
 
-A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Revoke] where the first landed answers none and writes nothing, and a repeated [Add Token] where the first landed answers added and writes nothing (Operation 30), so a caller repeats either freely. A repeated [Grant] records a second delegation, so a caller needing the truth reads [List Delegations] before granting again.
+A caller whose answer is lost may call again, and the repeat is a second call (Execution Contract Error model 1). A repeated [Revoke] where the first landed answers none and writes nothing, and a repeated [Add Token] where the first landed answers added and writes nothing (Operation 30), so a caller repeats either freely. A repeated [Revoke Delegations For Client] answers ok and writes nothing where the first landed (Operation 23). A repeated [Grant] records a second delegation, so a caller needing to know whether the first landed reads [List Delegations], which answers each granted delegation (Operation 39), before granting again.
 
 ### What undoes a write
 
@@ -498,7 +503,7 @@ NOTE: every string input is held as the call carries it and compared code point 
 
 ### A scope set that changes
 
-A deployment that drops a scope from the scope set stops every [Grant] of that scope (Operation 3); the delegations already granted in it stay granted and listed, their tokens answer as before, and each person may still revoke theirs.
+A deployment that drops a scope from the scope set stops every [Grant] of that scope from the instance's next start, an instance judging a call by the set as it read it at its last start (Operation 3, Execution Contract Input 6); the delegations already granted in it stay granted and listed, their tokens answer as before, and each person may still revoke theirs.
 
 ## Needs
 
@@ -546,7 +551,7 @@ NOTE: composing patterns — an app names the atoms it composes; this pattern na
 
 ## Example
 
-A to-do app declares the scope set `read` and `read-write`. Ana, actor id `a1`, connects an assistant whose client credential is `cred_c31`: `grant("a1", "cred_c31", "read-write")` answers `granted("dlg_01")` at 10:00. The app allocates the assistant's token, capability id `cap_07`, and in the same transaction calls `add_token("dlg_01", "cap_07")`, which answers added. `list_delegations("a1")` answers `dlg_01`, `cred_c31`, `read-write`, 10:00. The app is deployed again at noon; at 12:05 the assistant calls with its token, and `validate_token("cap_07")` answers `valid("dlg_01", "a1", "cred_c31", "read-write")`, as before the deploy. Bo, `b2`, reads his own list: `list_delegations("b2")` answers an empty list, and nothing of Ana's. That evening Ana takes the yes back: `revoke("a1", "dlg_01")` answers revoked, `list_delegations("a1")` answers an empty list, and the assistant's next call finds `validate_token("cap_07")` answering `invalid(revoked)`. Her second click sends `revoke("a1", "dlg_01")` again, which answers none and changes nothing. A program that never registered tries `grant("a1", "cred_zz9", "read")`: the app's key check finds no credential carrying `cred_zz9`, and the app action answers not-known and records nothing.
+A to-do app declares the scope set `read` and `read-write`. Ana, actor id `a1`, connects an assistant whose client credential is `cred_c31`: `grant("a1", "cred_c31", "read-write")` answers `granted("dlg_01")` at 10:00. The app allocates the assistant's token, capability id `cap_07`, and in the same transaction calls `add_token("dlg_01", "cap_07")`, which answers added. `list_delegations("a1")` answers `dlg_01`, `cred_c31`, `read-write`, 10:00. The app is deployed again at noon; at 12:05 the assistant calls with its token, and `validate_token("cap_07")` answers `valid("dlg_01", "a1", "cred_c31", "read-write")`. Bo, `b2`, reads his own list: `list_delegations("b2")` answers an empty list, and nothing of Ana's. That evening Ana takes the yes back: `revoke("a1", "dlg_01")` answers revoked, `list_delegations("a1")` answers an empty list, and the assistant's next call finds `validate_token("cap_07")` answering `invalid(revoked)`. Her second click sends `revoke("a1", "dlg_01")` again, which answers none and changes nothing. A program that never registered tries `grant("a1", "cred_zz9", "read")`: the app's key check finds no credential carrying `cred_zz9`, and the app action answers not-known and records nothing.
 
 ## Source
 
@@ -572,9 +577,10 @@ Check 1.4: An auditor MUST find EVERY token carrying delegation id AND capabilit
 Check 2.1: An auditor MUST find no two delegations sharing a delegation id (Invariant 1.1).
 Check 2.2: An auditor MUST find no two tokens sharing a capability id (Invariant 1.2).
 Check 2.3: An auditor MUST find EVERY token's delegation id naming a delegation (Invariant 1.3).
-Check 3.1: An auditor MUST find EVERY version of a delegation carrying the person reference, the credential id, the scope AND the grant instant of the delegation's first version (Invariant 4.1 through 4.4).
+Check 3.1: An auditor MUST find the person reference, the credential id, the scope AND the grant instant of EVERY version of a delegation the same as in the delegation's first version (Invariant 4.1 through 4.4).
 Check 3.2: An auditor MUST find EVERY version of a token carrying the delegation id of the token's first version (Invariant 4.5).
-Check 4.1: An auditor MUST find no delegation leaving revoked across two committed versions of the delegation (Invariant 5.1, Invariant 5.2).
+Check 4.1: An auditor MUST find no delegation leaving revoked across two committed versions of the delegation (Invariant 5.1).
+Check 4.2: An auditor MUST find EVERY revoked version of a delegation carrying the revocation instant of the delegation's first revoked version (Invariant 5.2).
 Check 5.1: An auditor MUST find EVERY delegation AND EVERY token with a committed version still in the database (State 5, State 8).
 ```
 
@@ -599,7 +605,7 @@ Term records: delegation — one person's grant to one client of one scope, carr
 
 Term record verbs: identify, allocate, take, carry, stand, remove, hold, record, give, stamp, answer, write, change, share, name, leave, supply, declare, find, read, tell, check, register, interpret, end, draw, define, notify, own, act, call.
 
-Term value sets: status — granted | revoked; token failure is declared above and cited here (GRACE-lang Closed vocabulary 15); action rejection — invalid-request | storage-failure; Add Token rejection — invalid-request | not-known | already-terminal | storage-failure; Grant answer — granted; Revoke answer — revoked | none; Revoke Delegations For Client answer — ok; Add Token answer — added; Validate Token answer — valid | revoked | not-known; Read Delegation answer — found | none.
+Term value sets: status — granted | revoked; token failure is declared above and cited here (GRACE-lang Closed vocabulary 15); action rejection — invalid-request | storage-failure; Add Token rejection — invalid-request | not-known | already-terminal | storage-failure; Grant answer — granted; Revoke answer — revoked | none; Add Token answer — added; Validate Token answer — valid | invalid(token failure); Read Delegation answer — found | none.
 
 Term bounds: string cap (the bound on a person reference's, a credential id's, a scope's, a delegation id's and a capability id's length in Unicode code points, 1,024 where a deployment declares none).
 
@@ -622,6 +628,7 @@ Term cited: actor id, credential id, capability id, delegation id: Shared vocabu
 [List Delegations]: #list-delegations
 [Read Delegation]: #read-delegation
 [Delegation]: #delegation
+[Delegations]: #delegations
 [Delegation Id]: #delegation-id
 [Person Reference]: #person-reference
 [Credential Id]: #credential-id
@@ -636,7 +643,6 @@ Term cited: actor id, credential id, capability id, delegation id: Shared vocabu
 [Invalid Request]: #invalid-request
 [Storage Failure]: #storage-failure
 [None]: #none
-[Ok]: #ok
 [Added]: #added
 [Not Known]: #not-known
 [Already Terminal]: #already-terminal
@@ -645,7 +651,7 @@ Term cited: actor id, credential id, capability id, delegation id: Shared vocabu
 
 ## Status
 
-`todo` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -653,9 +659,11 @@ Term cited: actor id, credential id, capability id, delegation id: Shared vocabu
 </summary>
 
 ```
-status: todo
+status: doing
 formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Lean replaces the model layer
-last gate: none
+last gate: 2026-12-21 — Final Critique 1, a full round, frozen at ba8c03d1 — foundational count 2, not clean
+foundational: 2026-12-21 — Final Critique 1 — [Validate Token]'s signature declared two arms, valid and invalid(token failure), while Operation 37 and the value sets declared three outcomes, valid, revoked and not-known, so one build answered a revoked token invalid(revoked) and another revoked
+foundational: 2026-12-21 — Final Critique 1 — [Revoke Delegations For Client] answered ok unconditionally and listed no invalid-request, while Execution Contract Input 2 and Input 3 answer an over-cap or wrong-typed input with invalid-request, so one build answered a 1,025-code-point credential id ok and another invalid-request
 
 open: none
 ```

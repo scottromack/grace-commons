@@ -66,7 +66,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints credential id. Needs key actor id. Offers key credential id; follow-up Verify.
 
-**[Delegation](./atoms/delegation.idd)** (675 lines). Delegation lets a person let a client act for them, within a scope, until they revoke it.
+**[Delegation](./atoms/delegation.idd)** (683 lines). Delegation lets a person let a client act for them, within a scope, until they revoke it.
 
 - Mints delegation id. Needs key actor id; key credential id; key capability id. Offers key delegation id.
 
