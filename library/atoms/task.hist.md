@@ -161,6 +161,7 @@ Deleted: Composition note 4. Execution Contract Database 5 owns it.
 
 Each round's `last gate:` entry as the Ledger held it until 2026-11-30, newest first. The Ledger now names the last round and its count, with each foundational finding on its own line (unit `library: retired labels in every Ledger, one form of last gate`).
 
+- 2026-12-07 — Final Critique 35, a delta round, frozen at 1382c67a — foundational count 0, clean
 - 2026-12-07 — Final Critique 34, a delta round, frozen at 9a4512b7 — foundational count 1, not clean
   - foundational: 2026-12-07 — Final Critique 34 — Check 2.5 excused a change of list id by any [Move] in the task's history carrying the later list id, so a faulty write back to a list the task had once been moved to passed the check that names Invariant 9.1, and two auditors read which [Move] the clause meant two ways
 - 2026-12-07 — Final Critique 33, a delta round, frozen at ebc2cceb — foundational count 1, not clean
