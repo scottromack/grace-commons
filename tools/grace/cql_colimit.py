@@ -114,6 +114,14 @@ def field_type(t) -> str:
     return "String"
 
 
+def record_name(name: str) -> str:
+    """lower_types' `grace.<module>.<record>` as a CQL entity name: the whole record name after the module, made an
+    identifier. A record named by a term with a placeholder, `` `<kind>.intended` `` (Sweep, Durable Intent,
+    Escalation), holds a dot and backticks; the last dotted part alone left ``intended` ``, which CQL cannot parse."""
+    parts = name.split(".", 2)
+    return ident(parts[2] if len(parts) == 3 and parts[0] == "grace" else name)
+
+
 def records(page: Path) -> list[tuple[str, list[tuple[str, str]]]]:
     """The atom's record types as (entity, [(field, base type)]), from lower_types (state unions are not records)."""
     out = []
@@ -121,8 +129,8 @@ def records(page: Path) -> list[tuple[str, list[tuple[str, str]]]]:
         t = d["type"]
         body = t["body"]["body"]
         body = body.get("annotated", {}).get("body", body)
-        if "record" in body and t["name"].split(".")[-1] != "None":     # an atom with no record (a screen's) lowers to `None()`
-            out.append((t["name"].split(".")[-1], [(f["name"], field_type(f["type"])) for f in body["record"]]))
+        if "record" in body and record_name(t["name"]) != "None":     # an atom with no record (a screen's) lowers to `None()`
+            out.append((record_name(t["name"]), [(f["name"], field_type(f["type"])) for f in body["record"]]))
     return out
 
 

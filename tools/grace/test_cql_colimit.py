@@ -27,6 +27,17 @@ class HelperTest(unittest.TestCase):
         self.assertIsNone(cc.entity_named(["Task"], "completers"))
         self.assertEqual(cc.first({"tasks"}), "tasks")
 
+    def test_a_record_named_by_a_placeholder_term_is_one_identifier(self):
+        # Audit Trail's CQL parse error (escalations 2026-12-21 15:01Z): Sweep's and Durable Intent's record is
+        # `<kind>.intended`; the last dotted part alone printed `entities intended`` and CQL refused the program
+        self.assertEqual(cc.record_name("grace.sweep.`<kind>.intended`"), "kind_intended")
+        self.assertEqual(cc.record_name("grace.task.Task"), "Task")
+        self.assertEqual(cc.record_name("grace.event_log.EventLogStream"), "EventLogStream")
+        sweep = ROOT / "library" / "atoms" / "sweep.idd"
+        if sweep.exists():
+            for e, _ in cc.records(sweep):
+                self.assertRegex(e, r"^[A-Za-z][A-Za-z0-9_]*$")
+
     def test_field_types(self):
         self.assertEqual(cc.field_type({"literal": "string"}), "String")
         self.assertEqual(cc.field_type({"optional": {"literal": {"integer": "int32"}}}), "Integer")
