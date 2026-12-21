@@ -495,7 +495,7 @@ What a write's input carries is the same for every specification whose writing a
 
 Which writes cannot be undone, what a caller is told before one runs, and what a specification says of the rest is the same for every specification, so it is written once, here, and holds for every specification as the Input rules do: a specification that relies on one of these rules cites it by its label, `Execution Contract Undo 1`, and does not restate it.
 
-**Undo 1: An action that erases or discloses is irreversible.** An action is irreversible where it erases, purges or shreds a record or a value, or hands a value to a party outside the deployment.
+**Undo 1: An action that erases or discloses is irreversible.** An action is irreversible where it erases, purges or shreds a record or a value, or hands a value to a party outside the deployment, unless a named action of the specification ends what the handed value opens, as an action that revokes a mailed one-use link does.
 
 **Undo 2: A pattern names its irreversible actions.** A specification names each irreversible action it declares, in that action's own rules.
 
