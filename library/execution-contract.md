@@ -218,7 +218,7 @@ Atoms carrying the regulated overlay, and any atom whose examples invoke regulat
 
 ## App model
 
-An app is chosen atoms, the bond instances it declares and a little counted glue (Scott, 2026-11-22), and an app may be of any shape (2026-11-23). It is not a merged state machine and owns no records of its own: it is a **stateless flow over its atoms**, a function that, within one call of one of its actions, runs its atoms' actions in the order it states. What looks like an app's state (the answer one atom gave, the branch taken) lives on the call stack for that one call and is gone when the call returns. A state of the app's own would have no atom page, no identity model, no durability contract and no invariants, so the app keeps none: where it must remember that a sequence ran, the memory is an atom's records, read through a journal offer (the section titled Two kinds). The one state an app may carry is a derived index (the section titled App state).
+An app is chosen atoms, the bond instances it declares and a little counted glue (Scott, 2026-11-22), and an app may be of any shape (2026-11-23). It is not a merged state machine and owns no records of its own, save the one table the section titled App state names: it is a **stateless flow over its atoms**, a function that, within one call of one of its actions, runs its atoms' actions in the order it states. What looks like an app's state (the answer one atom gave, the branch taken) lives on the call stack for that one call and is gone when the call returns. A state of the app's own would have no atom page, no identity model, no durability contract and no invariants, so the app keeps none: where it must remember that a sequence ran, the memory is an atom's records, read through a journal offer (the section titled Two kinds). The one state an app may carry is a derived index, and the one table an app may own is Shared Todo's registered clients (the section titled App state).
 
 An atom that holds no records, such as Money, is a recordless atom (the section titled Two kinds): it is called by the app's glue, and an atom bonds only where the atom declares a need or an offer, Money declaring none.
 
@@ -243,6 +243,8 @@ The worked example is Immutable Ledger's `disclosure_to_event`: the binding alre
 **Not derivable: an extracted atom (the extraction rule).** Marked prose is promoted to an atom (Scott, 2026-11-22): state that carries truth no replay of the atoms' records reproduces is an atom not yet extracted, and the repair is to extract it, not to bless the omission. Idempotent Reservation's `token_results` is the worked case: which result was returned for a token is truth that Duplicate Prevention's membership answer does not hold, and the extraction it forces, an **Idempotency Result Memo** atom, is a roadmap proposal ([`roadmap.md`](../log/roadmap.md)).
 
 **Until an extraction lands, the exception is named, never normalized.** An element carrying such truth is declared *extraction-pending* in Composition state or, in an app, whose shape has no such section, in the Term of its page that names the element, naming the proposed atom. An unflagged truth-bearing element is a conformance finding; a flagged one is recorded debt riding the extraction's schedule, and since extractions touch reviewed patterns and their models, they ride touch-triggered rounds.
+
+**The one app table: Shared Todo's registered clients (Scott, 2026-12-21 9:02 AM Central).** Shared Todo keeps the OAuth clients its connector registers, each with its client id, its name, its redirect addresses and the agent made for each person who signed in from it, in a table of its own in the database, supplied PER Database 1 through 7 as an atom's records are and declared in the Term of its page that names it. The table carries truth no replay of the atoms' records reproduces, and it carries no extraction-pending mark: it is the app's own, by Scott's ruling, and no extraction is owed for it. No other app keeps a table of its own, and every other element an app carries is a derived index or is extraction-pending, as above.
 
 ### What the app does
 
@@ -287,7 +289,7 @@ NOTE: A pair of rules either rule meets is a finding of the app. It is settled b
 
 ### The pipeline applies to app actions
 
-An app action runs the full four-step pipeline at the app's level: its Step 3 holds the atom calls in the flow's order, and the multi-write atomicity obligation spans every atom's records it writes. An app's read is its atoms' queries, direct effects, followed by a pure join: the app owns no records, it derives.
+An app action runs the full four-step pipeline at the app's level: its Step 3 holds the atom calls in the flow's order, and the multi-write atomicity obligation spans every atom's records it writes. An app's read is its atoms' queries, direct effects, followed by a pure join: the app owns no records, save the one table the section titled App state names, and it derives.
 
 ### Mapping an atom's answers
 
@@ -366,11 +368,11 @@ The model has two kinds of runtime entity, and no third.
 | Entity | Kind | Owns state? | Owns history? |
 |---|---|---|---|
 | **Atom** | Persistent state machine | Yes — its own records | Its own records' only |
-| **App** | Stateless flow over atoms | No — the call stack only | No |
+| **App** | Stateless flow over atoms | No — the call stack only, save Shared Todo's one table (the section titled App state) | No |
 
 An atom that holds no records is a recordless atom: it is still an atom, no third kind, and the app's glue calls it.
 
-Event Log is an atom, not a third kind: its offer is the journal ([`bonds.md`](./bonds.md), the section titled Journal), and an app that must remember what happened reads an atom's journal, governed by that atom's invariants. A derived index (the section titled App state) is no kind either: a rebuildable projection that owns neither state nor history. Nor is a page's view state (the section titled UI projection contract): the render's own, it holds no record and no truth. Anything truth-bearing is an atom.
+Event Log is an atom, not a third kind: its offer is the journal ([`bonds.md`](./bonds.md), the section titled Journal), and an app that must remember what happened reads an atom's journal, governed by that atom's invariants. A derived index (the section titled App state) is no kind either: a rebuildable projection that owns neither state nor history. Nor is a page's view state (the section titled UI projection contract): the render's own, it holds no record and no truth. Anything truth-bearing is an atom, save Shared Todo's registered clients (the section titled App state).
 
 ---
 
@@ -509,7 +511,7 @@ Undo 3 binds the surface, so no action gains an input and no pattern's signature
 ## Data layer contract
 
 The schema is derived from the SM definition. Specifically:
-- One table per atom (or per distinct record type where an atom's spec names several). An app's derived index (the section titled App state) may compile to a table, but a rebuildable one — droppable and regenerated from its atoms' records by its named rebuild procedure, never migrated as truth. A table an app carries that *cannot* be regenerated that way is the schema-level symptom of a not-yet-extracted atom (Idempotent Reservation's `token_results` is the worked case — *extraction-pending* per the section titled App state).
+- One table per atom (or per distinct record type where an atom's spec names several). An app's derived index (the section titled App state) may compile to a table, but a rebuildable one — droppable and regenerated from its atoms' records by its named rebuild procedure, never migrated as truth. A table an app carries that *cannot* be regenerated that way is the schema-level symptom of a not-yet-extracted atom (Idempotent Reservation's `token_results` is the worked case — *extraction-pending* per the section titled App state), save Shared Todo's registered clients, the one app table that section allows, migrated as truth.
 - One column per field named in the atom's State section.
 - One enum (or constrained varchar) per S for the status column.
 - Timestamp columns are nullable where the atom's spec says the field is absent until a specific transition.
