@@ -2,6 +2,12 @@
 
 > Do not cut corners unless you have VERY good reasons and in that case ask.
 
+> **Tooling rules (Scott, 2026-12-21, 9:06 to 9:08 AM Central), for every tool decision:**
+> - Use as few tools as possible.
+> - Use the tools how they want to be used.
+> - Write as little custom code as possible.
+> - And the custom code should be as easy as possible.
+
 > Standing instructions for any AI agent session working on Grace Commons, regardless of vendor or tool. (`CLAUDE.md` is a one-line shim pointing here, so Claude tooling and AGENTS.md-reading tools share this single source.) **This file is an agent-operational index and nothing more**: it points at the canonical documents and records environment quirks. It deliberately carries no canonical content — no vocabulary mirrors, no convention restatements, no library-state snapshots. Every rule it once mirrored now lives in exactly one canonical home, linked below. (The lesson that shaped this: every mirrored sentence in this file's CLAUDE.md-era predecessor eventually drifted from its source — stale counts, stale open-question lists, stale convention text. On 2026-06-11 the file was cut to pointers; the sections below that look like content are one-line redirects kept so historical `per CLAUDE.md §…` references in commit history still resolve — via the shim, they land here.)
 
 ---
