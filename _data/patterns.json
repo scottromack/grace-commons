@@ -698,7 +698,7 @@
   "audience": "common",
   "composed_by": [],
   "domain": null,
-  "done": false,
+  "done": true,
   "invariants": 5,
   "kind": "atom",
   "models": {
@@ -710,7 +710,7 @@
   "regulated_by": [],
   "security": false,
   "standards": [],
-  "status": "doing",
+  "status": "done \u2014 2026-12-21",
   "title": "Delegation"
  },
  "deletion-record": {

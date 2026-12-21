@@ -14,4 +14,7 @@ The dated record of how [Delegation](./delegation.idd) got here, moved out of th
 
 ## Gate history
 
+- last gate: 2026-12-21 — Final Critique 1, a full round, frozen at ba8c03d1 — foundational count 2, not clean
+  - foundational: 2026-12-21 — Final Critique 1 — [Validate Token]'s signature declared two arms, valid and invalid(token failure), while Operation 37 and the value sets declared three outcomes, valid, revoked and not-known, so one build answered a revoked token invalid(revoked) and another revoked
+  - foundational: 2026-12-21 — Final Critique 1 — [Revoke Delegations For Client] answered ok unconditionally and listed no invalid-request, while Execution Contract Input 2 and Input 3 answer an over-cap or wrong-typed input with invalid-request, so one build answered a 1,025-code-point credential id ok and another invalid-request
 - last gate: none
