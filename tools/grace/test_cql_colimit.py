@@ -77,13 +77,54 @@ class SharedTodoProgramTest(unittest.TestCase):
     def test_acts_and_screens_are_listed_not_filled(self):
         self.assertEqual(sorted({u["kind"] for u in self.b["unstated"]}), ["follow-up", "outcome", "permission"])
 
-    def test_typeside_reads_a_kind_need(self):
-        maps = {}
-        read = {(r["need"]["instance"], r["need"]["fields"].get("key")): r for r in cc.read_bonds(self.b, maps)}
-        r = read[("Notification", "party")]
-        self.assertEqual((r["how"], r["sort"]), ("typeside", "exact"))
-        self.assertEqual(r["offers"][0]["instance"], "Actor Identity")
-        self.assertEqual(len(read[("Due Date", "item")]["offers"]), 2)
+    def kind_needs(self):
+        return {(n["instance"], n["fields"]["key"], cc.first(n["fields"].get("pairs"))): n for n in self.b["needs"]
+                if n["kind"] == "key" and n["fields"]["key"] in cc.KINDS}
+
+    def test_bond_instances_glue_the_kind_needs(self):
+        # Scott 2026-12-21 8:08 AM Central, "let's get it to those 2 left": the six ambiguous kind needs are glued to
+        # the id word of the offer the page's Bond instance 5 to 10 names, Notification's party need to its one
+        # offer (Bond 8); none is glued to a kind word
+        want = {("task Ordering", "item", "entries"): ("task_id", "Bond instance 5"),
+                ("task Ordering", "opaque", "sequences"): ("list_id", "Bond instance 6"),
+                ("list Ordering", "item", "entries"): ("list_id", "Bond instance 7"),
+                ("list Ordering", "opaque", "sequences"): ("actor_id", "Bond instance 8"),
+                ("Due Date", "item", "due dates"): ("task_id", "Bond instance 9"),
+                ("Reaction", "item", "reactions"): ("task_id", "Bond instance 10"),
+                ("Notification", "party", "notifications"): ("actor_id", "Bond 8")}
+        needs = self.kind_needs()
+        self.assertEqual(set(needs), set(want))
+        glue = {(node, ent): w for node, ent, w in self.b["glues"]}
+        for k, (word, by) in want.items():
+            n = needs[k]
+            self.assertTrue(n["glued"], k)
+            self.assertEqual(n["by"], by, k)
+            self.assertEqual(glue[(n["node"], n["entity"])], word, k)
+
+    def test_an_ambiguous_need_no_instance_settles_stays_on_the_typeside(self):
+        # the same needs against a page with no Bond instance line: only Notification's (Bond 8) is glued
+        import copy
+        import tempfile
+        needs = copy.deepcopy(self.b["needs"])
+        for n in needs:
+            if n["fields"].get("key") in cc.KINDS:
+                n["glued"] = False
+                n.pop("by", None)
+        with tempfile.TemporaryDirectory() as d:
+            page = Path(d) / "index.md"
+            page.write_text("Bond instance 9: Actor Identity's key offer of actor id MUST serve Due Date's key need "
+                            "that pairs due dates (Bonds Bond 7).\n", encoding="utf-8")
+            glues, notes = [], []
+            cc.glue_kind_needs(page, needs, self.b["offers"], self.b["typeside functions"], glues, notes)
+        glued = {(n["instance"], n["fields"]["key"]) for n in needs if n["fields"].get("key") in cc.KINDS and n["glued"]}
+        self.assertEqual(glued, {("Notification", "party")})
+        self.assertEqual(len(glues), 1)
+        # a bond instance naming an offer the need does not meet glues nothing and is noted
+        self.assertTrue(any(x.startswith("Bond instance 9 names no offer") for x in notes))
+        b = dict(self.b, needs=needs)
+        read = {(r["need"]["instance"], r["need"]["fields"].get("key")): r for r in cc.read_bonds(b, {})}
+        r = read[("Due Date", "item")]
+        self.assertEqual((r["how"], r["sort"], len(r["offers"])), ("typeside", "ambiguous", 2))
 
 
 class FollowUpTest(unittest.TestCase):
@@ -145,14 +186,26 @@ class SharedTodoColimitTest(unittest.TestCase):
             code, out, _ = cc.run_cql(prog)
         self.assertEqual(code, 0, out[-2000:])
         maps = cc.mappings(out)
-        rows = cc.compare(b, cc.read_bonds(b, maps), cc.derive_bonds.derive(SHARED_TODO))
+        derived = cc.derive_bonds.derive(SHARED_TODO)
+        rows = cc.compare(b, cc.read_bonds(b, maps), derived)
         verdicts = [r["verdict"] for r in rows]
-        # Capability's and Delegation's four needs read the same (unit `app: Shared Todo's design session`, 2026-12-21)
+        # Capability's and Delegation's four needs read the same (unit `app: Shared Todo's design session`, 2026-12-21);
+        # the colimit itself states every need but the follow-ups (Scott 2026-12-21 8:08 AM Central): Notification's
+        # party need the same as derived, the six ambiguous kind needs settled by the page's bond instances
         self.assertEqual(len(rows), 29)
-        self.assertEqual(verdicts.count("same"), 20)
-        self.assertEqual(verdicts.count("same, from the typeside"), 7)
+        self.assertEqual(verdicts.count("same"), 21)
+        self.assertEqual(verdicts.count(cc.SETTLED), 6)
+        self.assertEqual(verdicts.count("same, from the typeside"), 0)
         self.assertEqual(verdicts.count("not stated"), 2)
+        self.assertEqual(sum(v in cc.IDENTIFIED for v in verdicts), len(rows) - len(cc.follow_up_bonds(derived)))
+        self.assertEqual(sorted(r["need"] for r in rows if r["verdict"] == "not stated"),
+                         ["Permissions' follow-up need of Grant", "Session's follow-up need of Issue"])
         self.assertEqual(cc.extras(b, maps), [])
+        # task Ordering's entry referent lands where Task's task id offer lands, and on no list id
+        node = maps["task_Ordering"]
+        self.assertEqual(node["Ref_item_entries"], maps["Task"]["Task"])
+        self.assertNotEqual(node["Ref_item_entries"], maps["List"]["List"])
+        self.assertEqual(node["Ref_opaque_sequences"], maps["List"]["List"])
 
 
 if __name__ == "__main__":
