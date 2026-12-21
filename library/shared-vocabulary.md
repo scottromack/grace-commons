@@ -168,6 +168,8 @@ Term attestation id: opaque — the one value naming one attestation binding an 
 
 Term invitation id: opaque — the one value naming one invitation, minted by the host when the invitation is initiated and never reused.
 
+Term delegation id: opaque — the one value naming one delegation, minted by the host when the delegation is granted and never reused; it grants nothing.
+
 Term task events: opaque — the record type of the journal records Task's admitted actions append; plain, carrying no seal.
 
 Term assignment events: opaque — the record type of the journal records Assignment's admitted actions append; plain, carrying no seal.

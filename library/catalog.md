@@ -10,7 +10,7 @@ nav_order: 8
 
 Every atom and app in one page, small enough to keep loaded whole: what each one is, the ids it mints, and what it needs and offers, by bond kind and declared word ([Bonds](./bonds.md), [Shared vocabulary](./shared-vocabulary.md)). Read this first; open a page only for its rules. The [bond graph](./graph.md) draws the same needs and offers.
 
-57 atoms, 49 with bond lines; 3 app(s).
+58 atoms, 50 with bond lines; 3 app(s).
 
 ## Atoms
 
@@ -65,6 +65,10 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 **[Credential](./atoms/credential.idd)** (996 lines). Credential answers one question: *does this presented material belong to this principal, for this kind of credential?*
 
 - Mints credential id. Needs key actor id. Offers key credential id; follow-up Verify.
+
+**[Delegation](./atoms/delegation.idd)** (675 lines). Delegation lets a person let a client act for them, within a scope, until they revoke it.
+
+- Mints delegation id. Needs key actor id; key credential id; key capability id. Offers key delegation id.
 
 **[Deletion Record](./atoms/deletion-record.idd)** (609 lines). Deletion Record keeps the permanent record that one record was destroyed, and under what authority.
 

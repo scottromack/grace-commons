@@ -193,3 +193,5 @@ patterns:
     file: library/atoms/due-date.idd
   - id: 85
     file: library/atoms/sealer.idd
+  - id: 86
+    file: library/atoms/delegation.idd

@@ -694,6 +694,25 @@
   ],
   "title": "Defensible Retention"
  },
+ "delegation": {
+  "audience": "common",
+  "composed_by": [],
+  "domain": null,
+  "done": false,
+  "invariants": 5,
+  "kind": "atom",
+  "models": {
+   "als": false,
+   "tla": false,
+   "twins": 0
+  },
+  "recordless": false,
+  "regulated_by": [],
+  "security": false,
+  "standards": [],
+  "status": "todo",
+  "title": "Delegation"
+ },
  "deletion-record": {
   "audience": "common",
   "composed_by": [
