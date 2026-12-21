@@ -219,13 +219,13 @@ add(list_id, description, optional note)
 ```
 Operation 1: IF the normalized description matches no task in the active set of the list id the call carries THEN [Add] MUST record EXACTLY ONE task per successful call, the task carrying the normalized description.
 Operation 2: [Add] MUST stand the task in pending.
-Operation 4: IF the normalized description matches a task in the active set of the list id the call carries AND the note is not malformed AND the note the call carries DOES NOT EXCEED the note cap THEN [Add] MUST answer that task's task id.
+Operation 4: IF the normalized description matches a task in the active set of the list id the call carries AND the note is not malformed AND the normalized note DOES NOT EXCEED the note cap THEN [Add] MUST answer that task's task id.
 Operation 60: IF the normalized description matches a task in the active set of the list id the call carries THEN [Add] MUST NOT write.
 Operation 38: [Add] MUST give the task the list id the call carries.
 Operation 39: IF the list id EQUALS blank THEN [Add] MUST answer invalid-list-id.
 Operation 40: IF the list id is malformed THEN [Add] MUST answer invalid-list-id (Execution Contract Input 1).
 Operation 77: IF the normalized description matches no task in the active set of the list id the call carries AND the normalized note DOES NOT EQUAL blank THEN [Add] MUST give the task the normalized note.
-Operation 78: IF the note the call carries EXCEEDS the note cap THEN [Add] MUST answer invalid-note (Execution Contract Input 2).
+Operation 78: IF the normalized note EXCEEDS the note cap THEN [Add] MUST answer invalid-note (Execution Contract Input 2).
 Operation 79: IF the note is malformed THEN [Add] MUST answer invalid-note (Execution Contract Input 1).
 Operation 84: [Add] MUST NOT stamp last edit instant.
 ```
@@ -278,15 +278,15 @@ edit(task_id, new_description, optional new_note)
 Operation 7: IF no task EXISTS for the task id OR the task is removed THEN [Edit] MUST answer not-known.
 Operation 8: IF the task state EQUALS done THEN [Edit] MUST answer not-editable.
 Operation 9: IF the task state EQUALS pending AND the normalized new description matches another task in the active set of the task's list THEN [Edit] MUST answer duplicate-active (Execution Contract Refusal 1).
-Operation 10: IF the task state EQUALS pending AND the normalized new description EQUALS the task's description AND the new description the call carries DOES NOT EXCEED the description cap AND the new description is not malformed AND the new note the call carries DOES NOT EXCEED the note cap AND the new note is not malformed THEN [Edit] MUST answer ok.
+Operation 10: IF the task state EQUALS pending AND the normalized new description EQUALS the task's description AND the normalized new description DOES NOT EXCEED the description cap AND the new description is not malformed AND the normalized new note DOES NOT EXCEED the note cap AND the new note is not malformed THEN [Edit] MUST answer ok.
 Operation 12: IF the normalized new description EQUALS the task's description THEN [Edit] MUST NOT stamp last edit instant.
 Operation 13: IF the normalized new description DOES NOT EQUAL the task's description THEN [Edit] MUST replace the task's description with the normalized new description.
 Operation 14: [Edit] MUST leave the task standing in pending.
 Operation 32: IF the task state EQUALS pending AND the normalized new description DOES NOT EQUAL the task's description AND the normalized new description EQUALS blank THEN [Edit] MUST answer invalid-description.
-Operation 33: IF the task state EQUALS pending AND the new description the call carries EXCEEDS the description cap THEN [Edit] MUST answer invalid-description (Execution Contract Input 2, Execution Contract Refusal 1).
+Operation 33: IF the task state EQUALS pending AND the normalized new description EXCEEDS the description cap THEN [Edit] MUST answer invalid-description (Execution Contract Input 2, Execution Contract Refusal 1).
 Operation 34: IF the task state EQUALS pending AND the new description is malformed THEN [Edit] MUST answer invalid-description (Execution Contract Input 1).
 Operation 80: [Edit] MUST replace the task's note with the normalized new note.
-Operation 81: IF the task state EQUALS pending AND the new note the call carries EXCEEDS the note cap THEN [Edit] MUST answer invalid-note (Execution Contract Input 2, Execution Contract Refusal 1).
+Operation 81: IF the task state EQUALS pending AND the normalized new note EXCEEDS the note cap THEN [Edit] MUST answer invalid-note (Execution Contract Input 2, Execution Contract Refusal 1).
 Operation 82: IF the task state EQUALS pending AND the new note is malformed THEN [Edit] MUST answer invalid-note (Execution Contract Input 1).
 ```
 
@@ -661,7 +661,7 @@ Description 1: The atom MUST trim a description's leading and trailing white spa
 Description 2: The atom MUST normalize a description to normal form C.
 Description 3: The atom MUST preserve a description's internal white space as Description 2's normal form leaves the white space.
 Description 4: IF the normalized description EQUALS blank THEN [Add] MUST answer invalid-description.
-Description 5: IF the description the call carries EXCEEDS the description cap THEN [Add] MUST answer invalid-description (Execution Contract Input 2).
+Description 5: IF the normalized description EXCEEDS the description cap THEN [Add] MUST answer invalid-description (Execution Contract Input 2).
 Description 6: The atom MUST compare two descriptions with letter case kept.
 Description 7: The atom MUST compare two descriptions on the normalized form.
 Description 8: The atom MUST show the normalized form.
@@ -703,9 +703,9 @@ Kind:         Parameter
 Parameter of: Add, Edit, Complete, Delete and Read
 Projection:   now
 
-Term description cap: the bound on a description's length as the call carries it, before it is normalized, which is its length as the seam leaves it too, since the atom and not the seam normalizes a description (Execution Contract Input 2, Execution Contract Logic confinement 13), so the normalized description a task holds may run longer than the cap, and Execution Contract Input 2 counts a value a record holds on that form; 1,024 code points where a deployment declares none.
+Term description cap: the bound on a description's length, counted on the normalized description, the form a task holds, as Execution Contract Input 2 counts a value a record holds, and by Execution Contract Input 2 on the description as the call carries it too, which is its length as the seam leaves it, since the atom and not the seam normalizes a description (Execution Contract Logic confinement 13); 1,024 code points where a deployment declares none.
 
-Term note cap: the bound on a note's length as the call carries it, before it is normalized, which is its length as the seam leaves it too, since the atom and not the seam normalizes a note (Execution Contract Input 2, Execution Contract Logic confinement 13), so the normalized note a task holds may run longer than the cap, and Execution Contract Input 2 counts a value a record holds on that form; 4,096 code points where a deployment declares none.
+Term note cap: the bound on a note's length, counted on the normalized note, the form a task holds, as Execution Contract Input 2 counts a value a record holds, and by Execution Contract Input 2 on the note as the call carries it too, which is its length as the seam leaves it, since the atom and not the seam normalizes a note (Execution Contract Logic confinement 13); 4,096 code points where a deployment declares none.
 
 NOTE: watch the cap's measure (Term description cap, Term note cap, Term bounds).
 
@@ -850,7 +850,7 @@ Term record verbs: call, move, identify, allocate, declare, supply, reuse, own, 
 
 Term value sets: task state = pending | done; action rejection — invalid-list-id | invalid-description | invalid-note | duplicate-active | invalid-completer | not-known | not-pending | not-done | not-removed | not-editable | storage-failure.
 
-Term bounds: description cap (the bound on a description's length as the call carries it); note cap (the bound on a note's length as the call carries it).
+Term bounds: description cap (the bound on a normalized description's length); note cap (the bound on a normalized note's length).
 
 Term cadences: empty.
 
