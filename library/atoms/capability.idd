@@ -84,7 +84,7 @@ Expiry 2: A lapse MUST NOT fire a transition.
 Expiry 3: A lapse MUST NOT lower remaining redemptions.
 Expiry 4: The atom MUST NOT stamp a lapse.
 Expiry 5: The deployment MUST NOT schedule a lapse.
-Expiry 6: The atom MUST derive a lapse from expiry instant against now.
+Expiry 6: The atom MUST derive a lapse from the stored status and from expiry instant against now.
 Expiry 7: [Read] MUST surface a lapse as the effective status.
 ```
 
@@ -138,7 +138,7 @@ Projection: remaining_redemptions
 
 #### Allocation Instant
 
-The wall-time [Allocate] was called, stamped from the injected [Now]. Immutable thereafter. [Expiry Instant] is computed once as [Allocation Instant] + [Lifespan].
+The wall-time [Allocate] was called, stamped from the injected [Now]. Immutable thereafter. [Expiry Instant] is computed once as [Allocation Instant] + [Lifespan] (the default capability lifespan where the call supplies none).
 
 Kind:       Field
 Field of:   Capability
@@ -146,7 +146,7 @@ Projection: allocated_at
 
 #### Expiry Instant
 
-The absolute expiry time, set on [Allocate] as [Allocation Instant] + [Lifespan]. Null only on a capability whose [Allocate] call carried no expiry as its [Lifespan], and then never set; never mutated. It is the sole stored input to the expiry derivation: a still-[Allocated] record reads [Expired] once [Now] ≥ [Expiry Instant], and a record carrying none never does.
+The absolute expiry time, set on [Allocate] as [Allocation Instant] + [Lifespan] (the default capability lifespan where the call supplies none). Null only on a capability whose [Allocate] call carried no expiry as its [Lifespan], and then never set; never mutated. It is the sole stored input to the expiry derivation: a still-[Allocated] record reads [Expired] once [Now] ≥ [Expiry Instant], and a record carrying none never does.
 
 Kind:       Field
 Field of:   Capability
@@ -286,7 +286,7 @@ Term revocable: the capability's status EQUALS allocated and the capability is n
 
 Term reason: the [Revoke] input the capability keeps as revocation reason — a [Reason].
 
-Term filter: the selection a [Read] call scopes the answer by — a [Filter] naming capability id, capability token (matched by its token digest), allocator reference, any combination of them OR no field; a capability matches a filter when it carries EVERY value the filter names (String 1) and the filter names no other field and one value for each field it names, so a filter naming no field matches EVERY capability; consumed per call, never stored.
+Term filter: the selection a [Read] call scopes the answer by — a [Filter] naming capability id, capability token (matched by its token digest), allocator reference, any combination of them OR no field; a capability matches a filter when it carries EVERY value the filter names (String 1) and the filter names no field other than capability id, capability token and allocator reference and one value for each field it names, so a filter naming no field matches EVERY capability; consumed per call, never stored.
 
 Term liveness query: any query for the capabilities still redeemable — the administrative surfaces, and the auditor's triage.
 
@@ -327,7 +327,7 @@ Projection: storage-failure
 
 #### Allocate
 
-The behavior an allocating actor invokes to create a new capability and receive its [Capability Token]. It records the token digest of the capability token it answers, the [Allocator Reference], [Scope], [Max Redemptions], [Allocation Instant], and [Expiry Instant] = [Allocation Instant] + [Lifespan], or no [Expiry Instant] where the [Lifespan] is no expiry, sets [Remaining Redemptions] = [Max Redemptions], enters the record in [Allocated], and returns the [Capability Token] (or a rejection). It makes no policy judgment about whether the allocation is appropriate.
+The behavior an allocating actor invokes to create a new capability and receive its [Capability Token]. It records the token digest of the capability token it answers, the [Allocator Reference], [Scope], [Max Redemptions], [Allocation Instant], and [Expiry Instant] = [Allocation Instant] + [Lifespan] (the default capability lifespan where the call supplies none), or no [Expiry Instant] where the [Lifespan] is no expiry, sets [Remaining Redemptions] = [Max Redemptions], enters the record in [Allocated], and returns the [Capability Token] (or a rejection). It makes no policy judgment about whether the allocation is appropriate.
 
 Kind: Operation
 
@@ -374,7 +374,7 @@ The case space, and the rule that owns each case:
 
 #### Lifespan
 
-The validity duration, a whole number of seconds, [Allocate] consumes to compute [Expiry Instant] ([Allocation Instant] + [Lifespan]). Supplied per call; if null, the deployment's default applies; the value no expiry asks that the capability carry no [Expiry Instant] (Operation 81); any other value that is no whole number of seconds, zero or negative is rejected. It is never stored under its own name — only the computed [Expiry Instant] is stored.
+The validity duration, a window length or no expiry, [Allocate] consumes to compute [Expiry Instant] ([Allocation Instant] + [Lifespan]). Supplied per call; if null, the deployment's default applies; the value no expiry asks that the capability carry no [Expiry Instant] (Operation 81); any other value that is no whole number of seconds, zero or negative is rejected. It is never stored under its own name — only the computed [Expiry Instant] is stored.
 
 Kind:         Parameter
 Parameter of: Allocate
@@ -404,7 +404,7 @@ Operation 24: IF the capability's status EQUALS redeemed THEN [Redeem] MUST answ
 Operation 25: IF the capability's status EQUALS revoked THEN [Redeem] MUST answer revoked.
 Operation 26: IF the capability is lapsed THEN [Redeem] MUST answer expired.
 Operation 27: [Redeem] MUST answer expired ONLY IF the capability's status EQUALS allocated.
-Operation 28: [Redeem] MUST answer redeemed ONLY IF the capability's status EQUALS allocated AND the capability is not lapsed.
+Operation 28: [Redeem] MUST answer redeemed ONLY IF the capability's effective status EQUALS allocated.
 Operation 29: [Redeem] MUST carry the scope and the allocator reference in a redeemed answer.
 Operation 71: A redeeming [Redeem] MUST lower remaining redemptions by one.
 Operation 31: A [Redeem] answering a redemption failure MUST NOT lower remaining redemptions.
@@ -432,7 +432,7 @@ The case space, and the rule that owns each case:
 
 #### Revoke
 
-The behavior invoked to cancel a still-live capability, with attribution. Permitted only while stored [Status] = [Allocated] and the capability is not lapsed ([Now] < [Expiry Instant], or no [Expiry Instant] carried); it transitions the record to [Revoked] and stamps [Revocation Instant], [Revoked By Reference], and [Revocation Reason]. On a stored terminal or a lapsed window it returns [Already Terminal].
+The behavior invoked to cancel a still-live capability, with attribution. Permitted only while stored [Status] = [Allocated] and the capability is not lapsed ([Now] PRECEDES [Expiry Instant], or no [Expiry Instant] carried); it transitions the record to [Revoked] and stamps [Revocation Instant], [Revoked By Reference], and [Revocation Reason]. On a stored terminal or a lapsed window it returns [Already Terminal].
 
 Kind: Operation
 
@@ -679,7 +679,7 @@ Term supplied lifespan: a lifespan an [Allocate] call carries that DOES NOT EQUA
 
 Term default capability lifespan: the validity duration [Allocate] applies where the call supplies no lifespan, a window length, which the deployment may configure in its place (Capability requirement 6); an instance whose default capability lifespan is no window length or does not exceed the zero duration does not start (Operation 11, Operation 80); no expiry is no window length, so the default is never no expiry, and a call asks for no expiry by carrying it (Operation 81). *Default:* 24 hours: a capability is a bearer grant, so a day bounds a leaked token's use and still covers a working day's share.
 
-Term zero duration: a duration of no length — the floor a lifespan must exceed, which refuses zero and every negative value.
+Term zero duration: a duration of no length — the floor a supplied lifespan must exceed, which refuses zero and every negative value.
 
 Term zero: the count of nothing — the floor a max redemptions must exceed, and the value remaining redemptions reaches at exhaustion.
 
@@ -802,8 +802,8 @@ Check 4.3: An auditor MUST reproduce the effective status from the stored status
 Check 4.4: An auditor MUST find no capability carrying no expiry instant read with an effective status of expired (Invariant 10.1).
 Check 5.1: An auditor MUST find no terminal field written by a lapse (Invariant 13.3, Invariant 6.3, Invariant 6.4).
 Check 5.2: An auditor MUST find EVERY revoked capability's remaining redemptions above zero (Operation 46, Operation 31, Operation 32, Invariant 7.2).
-Check 5.3: An auditor MUST find no redemption instant that DOES NOT PRECEDE the expiry instant the capability carries (Invariant 7.3).
-Check 5.4: An auditor MUST find no revocation instant that DOES NOT PRECEDE the expiry instant the capability carries (Invariant 7.3).
+Check 5.3: IF the capability carries an expiry instant THEN an auditor MUST find no redemption instant that DOES NOT PRECEDE the expiry instant the capability carries (Invariant 7.3).
+Check 5.4: IF the capability carries an expiry instant THEN an auditor MUST find no revocation instant that DOES NOT PRECEDE the expiry instant the capability carries (Invariant 7.3).
 Check 6.1: An auditor MUST find a revocation instant, a revoked by reference and a revocation reason on EVERY revoked capability (Invariant 9.1, Invariant 9.2, Invariant 9.3).
 Check 7.1: An auditor MUST find no two capabilities sharing a capability id (Identity 16, State 16).
 Check 7.2: An auditor MUST find no two capabilities sharing a capability token digest (Identity 6, Invariant 12.1).
@@ -819,7 +819,7 @@ Term committed version: a record as it stood at the commit that wrote it, as Exe
 External check 1: An auditor needing a [Redeem] answering a redemption failure shown MUST read that call from the composing audit pattern, where the deployment composes one (Operation 23 through 26).
 External check 2: An auditor needing a redemption's attribution MUST read the attribution from the composing pattern's records (Invariant 5.2, Non-goal 6).
 External check 4: An auditor needing the length, counted in Unicode code points as supplied, of the token material the deployment supplied for a retained capability MUST read the length from the calls the deployment's seam received (Capability requirement 13).
-External check 5: An auditor needing which capabilities an [Allocate] call carrying no expiry recorded MUST read those calls from the calls the deployment's seam received (Invariant 10.2).
+External check 5: An auditor needing whether a capability carrying no expiry instant was allocated by a call carrying no expiry MUST read that call from the calls the deployment's seam received (Invariant 10.2).
 ```
 
 ### Vocabulary
@@ -834,7 +834,7 @@ Term record verbs: identify, serve, offer, supply, assign, store, check, compare
 
 Term value sets: status = allocated | redeemed | revoked. revocation field = revocation instant | revoked by reference | revocation reason. redemption failure is declared above and cited here (GRACE-lang Closed vocabulary 15). action outcome = not-known. Revoke rejection = already-terminal. action rejection = invalid-request | storage-failure. derived effective status = allocated | redeemed | revoked | expired.
 
-Term bounds: default capability lifespan (the validity duration [Allocate] applies where the call supplies none, 24 hours unless the deployment configures another); single-use default (the max redemptions [Allocate] applies where the call supplies none); zero duration (the floor a lifespan must exceed); zero (the floor a max redemptions must exceed); whole count (the whole numbers a supplied max redemptions is drawn from); window length (the whole numbers of seconds a supplied lifespan and the default capability lifespan carry); token entropy (the floor the token material is drawn from); maximum length (the cap per string input, 1,024 code points where a deployment declares none).
+Term bounds: default capability lifespan (the validity duration [Allocate] applies where the call supplies none, 24 hours unless the deployment configures another); single-use default (the max redemptions [Allocate] applies where the call supplies none); zero duration (the floor a supplied lifespan must exceed); zero (the floor a max redemptions must exceed); whole count (the whole numbers a supplied max redemptions is drawn from); window length (the whole numbers of seconds a supplied lifespan and the default capability lifespan carry); token entropy (the floor the token material is drawn from); maximum length (the cap per string input, 1,024 code points where a deployment declares none).
 
 Term cadences: empty.
 
@@ -882,7 +882,7 @@ Term cited: malformed: Shared vocabulary.
 
 ## Status
 
-`done — 2026-11-30` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -890,9 +890,10 @@ Term cited: malformed: Shared vocabulary.
 </summary>
 
 ```
-status: done — 2026-11-30
+status: doing
 formal: verified — capability.als + 12 twins (the static data model, 2026-06-23; coverage 2026-11-10, unit formal: more coverage for the yes votes); capability.tla + 12 twins (across steps: Invariant 1.1, 2.1, 2.3, 2.5, 4.4, 6.1, 7.1 through 7.3, 9, 10, 11.2, 12.1 and 13.3, Operation 31 and 71, and the two entailed properties, a zero counter only in redeemed and a revoked capability's counter above zero, over every sequence of calls as the clock moves), 2026-11-11; model redraw deferred to Rocq: the capability models, Identity 1, 6, 7 and 14 through 17, State 2, 16 and 17, Invariant 1.1 and 12, Operation 72 through 74 and 79, 2026-11-26
-last gate: 2026-11-30 — Final Critique 24, a delta round, frozen at 6692e153 — foundational count 0, clean
+last gate: 2026-12-21 — Final Critique 25, a delta round, frozen at a1fbdbed — foundational count 1, not clean
+foundational: 2026-12-21 — Final Critique 25 — Check 5.3 and Check 5.4 compare against the expiry instant the capability carries, which a capability allocated with no expiry does not, so two auditors place a conforming no-expiry record differently and one fails a run that conforms
 
 retired labels: 68, listed in [the history](capability.hist.md)
 open: none
