@@ -77,5 +77,6 @@ runtime_isBlank : forall (_ : string) , bool ;
 runtime_isMalformed : forall (_ : string) , bool ;
 runtime_normalize : forall (_ : string) , string ;
 runtime_isMalformedInt : forall (_ : Z) , bool ;
+runtime_isBlankInt : forall (_ : Z) , bool ;
 }.
 

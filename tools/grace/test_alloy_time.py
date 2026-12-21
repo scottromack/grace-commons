@@ -374,7 +374,9 @@ class PermissionsTimeModel(unittest.TestCase):
         self.assertIn("(some r: Grants | r.grant_id = k and r.status != revoked and\n"
                       "      r.revocation_instant' = Clock.now and r.status' = revoked", self.model)
         self.assertEqual(self.p.report["guards left out"],
-                         ["Grant: Operation 4, Operation 5, String 6, Execution Contract Input 3", "Revoke: String 8"])
+                         # (the type test first among Grant's invalid-request guards since Final Critique 27's row of
+                         # an input that is not a string: group.py)
+                         ["Grant: Execution Contract Input 3, Operation 4, Operation 5, String 6", "Revoke: String 8"])
 
     def test_the_new_forms(self):
         for line in (
@@ -932,7 +934,9 @@ class DeletionRecordTimeModel(unittest.TestCase):
                                   "Invariant 4.2", "Invariant 4.3", "Clock dependence 2", "String 1", "String 2",
                                   "String 3", "String 4", "Non-goal 13"])
         self.assertEqual(self.p.report["unstated"], [])
-        self.assertTrue(self.p.report["guards left out"][0].startswith("Record Destruction: Operation 5, Operation 6, "))
+        # (the type test, then the key values' own, first among the invalid-request guards: group.py)
+        self.assertTrue(self.p.report["guards left out"][0].startswith(
+            "Record Destruction: Execution Contract Input 3, Operation 33, Operation 5, Operation 6, "))
 
     def test_the_step(self):
         self.assertIn("sig RecognizedKinds in AuthorityKind {}", self.model)

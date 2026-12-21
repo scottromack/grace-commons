@@ -27,13 +27,13 @@ LEN = "((hydra.core.lib.lists.length) ("
 BOTTOM = re.compile(r"\(\(\(hydra\.core\.lib\.math\.add\) \(\(hydra\.core\.lib\.lists\.length\) .*?\(reads\)\)\)\)\)\) \(\(1\)%Z\)\)")
 ZIP = "(hydra.core.lib.lists.zipWith)"
 NO_ZIP = f"(fun (_ : {E} -> Z -> list {W}) (_ : list {E}) (_ : list Z) => @nil (list {W}))"
-KEY_FIND = "((hydra.core.lib.logic.and) (((hydra.core.lib.equality.equal) ((fun r_ => (entry_listId) (r_)) (r))) (listId)))"
+KEY_FIND = "((hydra.core.lib.logic.and) (((hydra.core.lib.equality.equal) ((fun r_ => (entry_sequenceKey) (r_)) (r))) (sequenceKey)))"
 CLOSE_RANGE = ("(((hydra.core.lib.math.range) ((1)%Z)) (((hydra.core.lib.math.add) ((1)%Z)) ((hydra.core.lib.lists.length) "
                "(closed))))")
 TAKEN_ITEM = ("((hydra.core.lib.lists.filter) (fun (r : grace.ordering.Entry) => ((hydra.core.lib.equality.equal) "
               "((fun r_ => (entry_itemId) (r_)) (r))) (itemId))) ((fun r_ => (read_entries) (r_)) (reads))")
 TAKEN_LIST = ("((hydra.core.lib.lists.filter) (fun (r : grace.ordering.Entry) => ((hydra.core.lib.equality.equal) "
-              "((fun r_ => (entry_listId) (r_)) (r))) (listId))) ((fun r_ => (read_entries) (r_)) (reads))")
+              "((fun r_ => (entry_sequenceKey) (r_)) (r))) (sequenceKey))) ((fun r_ => (read_entries) (r_)) (reads))")
 FOUND = ("(fun (entry : grace.ordering.Entry) => (inr) ((grace.ordering_seam.Build_PlaceItemOutcome) "
          "((fun r_ => (entry_place) (r_)) (entry)) (nil)))")
 

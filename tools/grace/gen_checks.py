@@ -45,7 +45,8 @@ def run_predicate(lx: R.Lexicon, body: str, run: dict) -> str | None:
     the other records of its group at that version."""
     rec, grp, fld = re.escape(lx.record), re.escape(run["grp"]), re.escape(run["fld"])
     gk, f, first = run["gk"], run["f"], run["first"]
-    if re.match(rf"^the {fld}s of each list's {rec[:-1]}ies running from the first {fld} to the last with none "
+    # (`each list's entries` until Final Critique 9 named a sequence by its sequence key: `each sequence's entries`)
+    if re.match(rf"^the {fld}s of each (?:list|{grp})'s {rec[:-1]}ies running from the first {fld} to the last with none "
                 rf"missing$", body):
         return (f"firstBad([...new Set(h.records().map((t) => t.{gk}))], (g) => h.records().filter((t) => t.{gk} === g)"
                 f".sort((a, b) => a.{f} - b.{f}).some((t, i) => t.{f} !== {first} + i))")
@@ -738,6 +739,50 @@ def grant_predicate(lx: R.Lexicon, body: str) -> str | None:
     if m := re.match(rf"^An auditor MUST read (?P<fs>.+) on EVERY (?P<m>{M}) {rec}$", body):
         return (f"firstBad(h.records(), (t) => t.{sf}.tag === {json.dumps(m['m'])} && !(" +
                 " && ".join(f"present(t.{f})" for f in known(fields(m["fs"]))) + "))")
+    # Permissions Final Critique 27 to 31: the checks read committed versions (Execution Contract Generation acceptance 1)
+    if m := re.match(rf"^EVERY {rec}'s (?P<fs>[^,]+(?:, [^,]+)+,? and [^,]+) unchanged across EVERY committed version of "
+                     rf"the {rec}$", body):
+        # Check 1.3: each field of a list of three or more the same in every committed version of the record (one or
+        # two fields: the forms below)
+        fs = json.dumps(known(fields(m["fs"])))
+        return (f"firstBad(h.versionsByKey(), (vs) => {fs}.some((f) => "
+                f"new Set(vs.map((v) => JSON.stringify(v[f]))).size > 1))")
+    if m := re.match(rf"^EVERY (?P<m>{M}) {rec}'s (?P<f>{F}) unchanged across EVERY committed version of the {rec} that "
+                     rf"carries (?P=f)$", body):
+        # Check 1.7 (Invariant 1.3): of the versions that carry the field, one value
+        f = cf(lx, m["f"])
+        return (f"firstBad(h.versionsByKey(), (vs) => vs[vs.length - 1].{sf}.tag === {json.dumps(m['m'])} && "
+                f"new Set(vs.filter((v) => present(v.{f})).map((v) => JSON.stringify(v.{f}))).size > 1)")
+    if (m := re.match(rf"^a read answering EVERY {rec} with a committed version$", body)) and "Read" in lx.actions \
+            and not lx.actions["Read"].inputs and key:
+        # Check 5.1 (Invariant 10.1): [Read], which takes no filter, answers every record any commit wrote
+        fn = T.lower_camel(lx.actions["Read"].sig)
+        return (f"(async () => {{ const r: any = await FNS[{json.dumps(fn)}](rt, {{ now: \"2026-11-30T12:00:00Z\", "
+                f"{T.lower_camel(lx.records)}: h.records() }}); if (r.tag !== \"right\") return \"the read refused\"; "
+                f"return firstBad(h.versionsByKey(), (vs) => !r.value.answer.some((x: any) => x.{key} === vs[0].{key})); }})()")
+    if m := re.match(rf"^An auditor MUST reconstruct the {rec}s live at an instant from (?P<a>{F}) and (?P<b>{F}), each "
+                     rf"read in the committed version the read answered from(?: \(.*\))?$", body):
+        # Check 2.1 (Term live at an instant, since Final Critique 28): the start field at or before the instant, the
+        # end field absent or at or after it, each read in the version a read at that instant answered. At each step's
+        # reading: every record standing in the first state is live at the reading's instant; one live and not in it
+        # was ended at that very instant; and a later reading's versions reconstruct the same records live then
+        live = lx.terms.get("live at an instant", "")
+        if not (f"{m['a']} at or before the instant" in live
+                and f"{m['b']} either absent or at or after the instant" in live):
+            raise Stop("no Term live at an instant reads the two fields as a start and an absent, at or later end")
+        a, b = cf(lx, m["a"]), cf(lx, m["b"])
+        first = json.dumps(next(mm for mm, o in lx.members.items() if o == lx.state))
+        lv = (f"((at: string, t: any) => rt.instantKey(val(t.{a})) <= at && "
+              f"!(present(t.{b}) && rt.instantKey(val(t.{b})) < at))")
+        return (f"firstBad(h.snaps.map((s, i) => [s, i] as const), ([s, i]) => {{ const at = rt.instantKey(s.now); "
+                f"const live = {lv}; "
+                f"if (s.records.some((t: any) => t.{sf}.tag === {first} && !live(at, t))) return true; "
+                f"if (s.records.some((t: any) => t.{sf}.tag !== {first} && live(at, t) && "
+                f"rt.instantKey(val(t.{b})) !== at)) return true; "
+                f"const was = s.records.filter((t: any) => live(at, t)).map((t: any) => t.{key}).sort(); "
+                f"return h.snaps.slice(i + 1).some((s2: any) => JSON.stringify(s2.records.filter((t: any) => "
+                f"s.records.some((u: any) => u.{key} === t.{key}) && live(at, t)).map((t: any) => t.{key}).sort()) "
+                f"!== JSON.stringify(was)); }})")
     if m := re.match(rf"^EVERY {rec}'s (?P<fs>.+) unchanged across two readings$", body):
         fs = json.dumps(known(fields(m["fs"])))
         return (f"firstBad(h.versionsByKey(), (vs) => {fs}.some((f) => "

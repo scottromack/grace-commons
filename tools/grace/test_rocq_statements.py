@@ -408,7 +408,7 @@ def main() -> int:
     # whole-number input, a take out that carries the record, and an OR arm on an input the action is not given
     # Ordering as its demo was built from it, the pin ordering.sdd names (built_page): the unit `app: lists keep the
     # person's order, a new list at the bottom` (2026-12-08) renamed its list id the sequence key, and the proof folder
-    # follows the next build of Ordering
+    # follows the next build of Ordering (unit `build: the todo render takes Ordering's sequence key ...`, at eea064bd)
     opage = built_page.page("ordering")
     oproof = ROOT / "demos" / "todo" / "ordering" / "proof"
     op = RS.Printer(opage, pretest(opage), oproof / "printed")
@@ -421,9 +421,9 @@ def main() -> int:
     otext = {s.name: s.text for s in ost + oeff + oans + onots}
     check("Ordering: every refusal stated, Operation 1 for the actions given one id with its other arm dropped",
           not oun and "operation_1_remove_item_everywhere" in otext
-          and "listId" not in otext["operation_1_remove_item_everywhere"].split("Definition")[1], oun)
+          and "sequenceKey" not in otext["operation_1_remove_item_everywhere"].split("Definition")[1], oun)
     check("a key of two fields: the record the call addresses carries both parts, the absence is of the pair",
-          "~ (grace.ordering.entry_listId r = listId /\\ grace.ordering.entry_itemId r = itemId)" in otext["operation_3"]
+          "~ (grace.ordering.entry_sequenceKey r = sequenceKey /\\ grace.ordering.entry_itemId r = itemId)" in otext["operation_3"]
           and "grace.ordering.entry_itemId entry = itemId ->" in otext["operation_4"], otext["operation_3"][-600:])
     check("a whole-number input is malformed by the runtime's whole-number test",
           "runtime_isMalformedInt rt destination = true" in otext["operation_1_move_item"].split("inl")[0]
@@ -432,14 +432,14 @@ def main() -> int:
           "((destination < 1)%Z \\/ (Z.of_nat (List.length (List.filter" in otext["operation_4"], otext["operation_4"])
     check("the bottom is one after the number the list holds, and a replace of the run's field writes the addressed "
           "record (the others are the run's)",
-          "+ 1)%Z" in otext["ordering_2"] and "grace.ordering.entry_listId w = grace.ordering.entry_listId entry" in otext["ordering_3"]
+          "+ 1)%Z" in otext["ordering_2"] and "grace.ordering.entry_sequenceKey w = grace.ordering.entry_sequenceKey entry" in otext["ordering_3"]
           and "forall w" not in otext["ordering_3"].split("exists out")[1], otext["ordering_3"][-500:])
     check("a take out that carries the record: the record itself, the addressed one or every one carrying the value",
           "In (grace.ordering_seam.Write_TakeOut entry)" in otext["ordering_4"]
           and "In (grace.ordering_seam.Write_TakeOut t)" in otext["operation_14"], otext["ordering_4"][-300:])
     check("an answer of the field of the record the call's key names, written or as the read holds it",
           "\\/ ((forall w" in otext["operation_2"] and "\\/ ((forall w" in otext["operation_10"]
-          and "Forall (fun e : grace.ordering.Entry => grace.ordering.entry_listId e <> listId)" in otext["operation_7"],
+          and "Forall (fun e : grace.ordering.Entry => grace.ordering.entry_sequenceKey e <> sequenceKey)" in otext["operation_7"],
           otext["operation_2"][-500:])
     check("Operation 6, an answer in place order, is unstated; Invariant 2.1 and 2.2 between two versions",
           [u["label"] for u in oans_un] == ["Operation 6"]
@@ -447,10 +447,10 @@ def main() -> int:
     omod = oinv.module(okept)
     check("the store's put and take out compare both parts of the key; Invariant 1.1 within one sequence, by five "
           "actions",
-          "String.eqb (grace.ordering.entry_listId o) (grace.ordering.entry_listId r) && String.eqb" in omod
+          "String.eqb (grace.ordering.entry_sequenceKey o) (grace.ordering.entry_sequenceKey r) && String.eqb" in omod
           and "| grace.ordering_seam.Write_TakeOut k => List.filter (fun o => negb (String.eqb "
-              "(grace.ordering.entry_listId o) (grace.ordering.entry_listId k) &&" in omod
-          and "grace.ordering.entry_listId a = grace.ordering.entry_listId b -> grace.ordering.entry_itemId a = "
+              "(grace.ordering.entry_sequenceKey o) (grace.ordering.entry_sequenceKey k) &&" in omod
+          and "grace.ordering.entry_sequenceKey a = grace.ordering.entry_sequenceKey b -> grace.ordering.entry_itemId a = "
               "grace.ordering.entry_itemId b -> a = b" in omod and len(okept) == 5, omod[:1500])
     check("Ordering's five modules are the proof folder's",
           (op.module(ost) == (oproof / "ordering_statements.v").read_text(),

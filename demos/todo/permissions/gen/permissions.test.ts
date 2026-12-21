@@ -3,9 +3,9 @@
 // one where it fires and one where it does not, each named by the rule it tests, then one test for
 // each world of each case-table row (tools/grace/gen_cases.py), named by the row's line, then a property test
 // for each Check over seeded call sequences (tools/grace/gen_checks.py).
-// no test of its own, line 134: any call, its read of the grant records fails answers `state-unavailable`; its clauses are the guards' (Execution Contract Read 1, Execution Contract Read 3)
-// not the service's: line 174: database refuses the write answers [Storage Failure], the runtime's arm (Execution Contract Read 4)
-// not the service's: line 214: database refuses the write answers [Storage Failure], the runtime's arm (Execution Contract Read 4, Operation 15)
+// no test of its own, line 122: any call, its read of the grant records fails answers `state-unavailable`; its clauses are the guards' (Execution Contract Read 1, Execution Contract Read 3)
+// not the service's: line 160: database refuses the write answers [Storage Failure], the runtime's arm (Execution Contract Read 4)
+// not the service's: line 197: database refuses the write answers [Storage Failure], the runtime's arm (Execution Contract Read 4, Operation 15)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { grant, permitted, read, readGrant, revoke } from "./permissions_service.js";
@@ -13,6 +13,30 @@ import { rt } from "./permissions-test-runtime.js";
 
 const outcome = (r: any) => r.tag === "left" ? `left:${r.value.tag}` : "right";
 const changed = (a: any, b: any) => Object.keys(a).filter((f) => JSON.stringify(a[f]) !== JSON.stringify(b[f])).sort();
+
+test("Execution Contract Input 3 fires (1 of 2): [Grant] answers invalidRequest", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
+      { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
+      { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
+      { subjectRef: "a subject reference g3", actionScope: "a action scope g3", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g3" }] };
+  assert.equal(outcome(await grant(rt, inj, "x\udc00", "a action scope")), "left:invalidRequest");
+});
+
+test("Execution Contract Input 3 fires (2 of 2): [Grant] answers invalidRequest", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
+      { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
+      { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
+      { subjectRef: "a subject reference g3", actionScope: "a action scope g3", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g3" }] };
+  assert.equal(outcome(await grant(rt, inj, "a subject ref", "x\udc00")), "left:invalidRequest");
+});
+
+test("Execution Contract Input 3 does not fire: [Grant] answers right", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
+      { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
+      { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
+      { subjectRef: "a subject reference g3", actionScope: "a action scope g3", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g3" }] };
+  assert.equal(outcome(await grant(rt, inj, "a subject ref", "a action scope")), "right");
+});
 
 test("Operation 4 fires: [Grant] answers invalidRequest", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
@@ -68,30 +92,6 @@ test("String 6 does not fire: [Grant] answers right", async () => {
       { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
       { subjectRef: "a subject reference g3", actionScope: "a action scope g3", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g3" }] };
   assert.equal(outcome(await grant(rt, inj, "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx")), "right");
-});
-
-test("Execution Contract Input 3 fires (1 of 2): [Grant] answers invalidRequest", async () => {
-  const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
-      { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
-      { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
-      { subjectRef: "a subject reference g3", actionScope: "a action scope g3", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g3" }] };
-  assert.equal(outcome(await grant(rt, inj, "x\udc00", "a action scope")), "left:invalidRequest");
-});
-
-test("Execution Contract Input 3 fires (2 of 2): [Grant] answers invalidRequest", async () => {
-  const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
-      { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
-      { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
-      { subjectRef: "a subject reference g3", actionScope: "a action scope g3", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g3" }] };
-  assert.equal(outcome(await grant(rt, inj, "a subject ref", "x\udc00")), "left:invalidRequest");
-});
-
-test("Execution Contract Input 3 does not fire: [Grant] answers right", async () => {
-  const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
-      { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
-      { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
-      { subjectRef: "a subject reference g3", actionScope: "a action scope g3", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g3" }] };
-  assert.equal(outcome(await grant(rt, inj, "a subject ref", "a action scope")), "right");
 });
 
 test("Operation 9 fires: [Revoke] answers notKnown", async () => {
@@ -150,7 +150,7 @@ test("Operation 10 does not fire: [Revoke] answers right", async () => {
   assert.equal(outcome(await revoke(rt, inj, "g1")), "right");
 });
 
-test("case row 171: [Grant] refs present and within the string cap, no active grant matches the pair, database accepts answers grant id", async () => {
+test("case row 155: [Grant] refs present and within the string cap, no active grant matches the pair, database accepts answers grant id", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
       { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
       { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
@@ -170,7 +170,7 @@ test("case row 171: [Grant] refs present and within the string cap, no active gr
   assert.equal(recs[0].grantId, inj.allocatedGrantId);
 });
 
-test("case row 172.1: [Grant] empty or whitespace-only ref, or over the cap answers [Invalid Request]", async () => {
+test("case row 156.1: [Grant] empty or whitespace-only ref, or over the cap answers [Invalid Request]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
       { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
       { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
@@ -181,7 +181,7 @@ test("case row 172.1: [Grant] empty or whitespace-only ref, or over the cap answ
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 172.2: [Grant] empty or whitespace-only ref, or over the cap answers [Invalid Request]", async () => {
+test("case row 156.2: [Grant] empty or whitespace-only ref, or over the cap answers [Invalid Request]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
       { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
       { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
@@ -192,7 +192,7 @@ test("case row 172.2: [Grant] empty or whitespace-only ref, or over the cap answ
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 172.3: [Grant] empty or whitespace-only ref, or over the cap answers [Invalid Request]", async () => {
+test("case row 156.3: [Grant] empty or whitespace-only ref, or over the cap answers [Invalid Request]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
       { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
       { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
@@ -203,7 +203,7 @@ test("case row 172.3: [Grant] empty or whitespace-only ref, or over the cap answ
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 172.4: [Grant] empty or whitespace-only ref, or over the cap answers [Invalid Request]", async () => {
+test("case row 156.4: [Grant] empty or whitespace-only ref, or over the cap answers [Invalid Request]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
       { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
       { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
@@ -214,7 +214,7 @@ test("case row 172.4: [Grant] empty or whitespace-only ref, or over the cap answ
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 172.5: [Grant] empty or whitespace-only ref, or over the cap answers [Invalid Request]", async () => {
+test("case row 156.5: [Grant] empty or whitespace-only ref, or over the cap answers [Invalid Request]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
       { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
       { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
@@ -225,7 +225,7 @@ test("case row 172.5: [Grant] empty or whitespace-only ref, or over the cap answ
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 172.6: [Grant] empty or whitespace-only ref, or over the cap answers [Invalid Request]", async () => {
+test("case row 156.6: [Grant] empty or whitespace-only ref, or over the cap answers [Invalid Request]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
       { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
       { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
@@ -236,7 +236,29 @@ test("case row 172.6: [Grant] empty or whitespace-only ref, or over the cap answ
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 173: [Grant] refs present and within the string cap, an active grant already matches the pair answers the grant id of that grant", async () => {
+test("case row 157.1: [Grant] a subject reference or an action scope that is not a string answers [Invalid Request]", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
+      { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
+      { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
+      { subjectRef: "a subject reference g3", actionScope: "a action scope g3", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g3" }] };
+  const me: any = undefined;
+  const r: any = await grant(rt, inj, (7 as any), "a action scope");
+  assert.equal(outcome(r), "left:invalidRequest");
+  // a refusal is Either's left, which carries no writes: the Effect's none holds by form
+});
+
+test("case row 157.2: [Grant] a subject reference or an action scope that is not a string answers [Invalid Request]", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
+      { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
+      { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
+      { subjectRef: "a subject reference g3", actionScope: "a action scope g3", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g3" }] };
+  const me: any = undefined;
+  const r: any = await grant(rt, inj, "a subject ref", (7 as any));
+  assert.equal(outcome(r), "left:invalidRequest");
+  // a refusal is Either's left, which carries no writes: the Effect's none holds by form
+});
+
+test("case row 158: [Grant] refs present and within the string cap, an active grant already matches the pair answers the grant id of that grant", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
       { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
       { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
@@ -253,7 +275,24 @@ test("case row 173: [Grant] refs present and within the string cap, an active gr
   assert.deepEqual(ws, []);
 });
 
-test("case row 211: [Revoke] id names an active grant answers ok", async () => {
+test("case row 159: [Grant] refs present and within the string cap, the call's read found no active grant matching the pair, a concurrent call's grant is in force when its write is decided answers the grant id of that grant", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
+      { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
+      { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
+      { subjectRef: "a subject reference g3", actionScope: "a action scope g3", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g3" }] };
+  const me: any = undefined;
+  const r: any = await grant(rt, inj, "a subject reference g1", "a action scope g1");
+  assert.equal(outcome(r), "right");
+  const ws: any[] = r.value.writes;
+  const recs = ws.filter((x: any) => x.tag === "record").map((x: any) => x.value);
+  const appends = ws.filter((x: any) => x.tag === "append");
+  const outs = ws.filter((x: any) => x.tag === "takeOut").map((x: any) => x.value);
+  void me; void recs; void appends; void outs;
+  assert.equal(r.value.answer, "g1");
+  assert.deepEqual(ws, []);
+});
+
+test("case row 194: [Revoke] id names an active grant answers ok", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
       { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
       { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
@@ -276,7 +315,7 @@ test("case row 211: [Revoke] id names an active grant answers ok", async () => {
   assert.deepEqual(recs.find((x: any) => x.grantId === "g1").grantedAt, me.grantedAt);
 });
 
-test("case row 212: [Revoke] id names a revoked grant answers [Not Active]", async () => {
+test("case row 195: [Revoke] id names a revoked grant answers [Not Active]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
       { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, status: { tag: "revoked" }, grantId: "g1" },
       { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
@@ -287,7 +326,7 @@ test("case row 212: [Revoke] id names a revoked grant answers [Not Active]", asy
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 213.1: [Revoke] id names nothing, an id over the string cap or not a string included answers [Not Known]", async () => {
+test("case row 196.1: [Revoke] id names nothing, an id over the string cap or not a string included answers [Not Known]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
       { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
       { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
@@ -298,7 +337,7 @@ test("case row 213.1: [Revoke] id names nothing, an id over the string cap or no
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 213.2: [Revoke] id names nothing, an id over the string cap or not a string included answers [Not Known]", async () => {
+test("case row 196.2: [Revoke] id names nothing, an id over the string cap or not a string included answers [Not Known]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
       { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
       { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
@@ -309,7 +348,7 @@ test("case row 213.2: [Revoke] id names nothing, an id over the string cap or no
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 213.3: [Revoke] id names nothing, an id over the string cap or not a string included answers [Not Known]", async () => {
+test("case row 196.3: [Revoke] id names nothing, an id over the string cap or not a string included answers [Not Known]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
       { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
       { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
@@ -320,7 +359,7 @@ test("case row 213.3: [Revoke] id names nothing, an id over the string cap or no
   // a refusal is Either's left, which carries no writes: the Effect's none holds by form
 });
 
-test("case row 263: [Permitted] an active grant matches the pair answers [Permitted Answer]", async () => {
+test("case row 240: [Permitted] an active grant matches the pair answers [Permitted Answer]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
       { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
       { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
@@ -337,7 +376,7 @@ test("case row 263: [Permitted] an active grant matches the pair answers [Permit
   assert.deepEqual(ws, []);
 });
 
-test("case row 264.1: [Permitted] nothing matches, an argument over the string cap as the seam leaves it included answers [Denied]", async () => {
+test("case row 241.1: [Permitted] nothing matches the pair as the seam leaves it, an argument over the string cap as the seam leaves it, that case included answers [Denied]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
       { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
       { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
@@ -354,7 +393,7 @@ test("case row 264.1: [Permitted] nothing matches, an argument over the string c
   assert.deepEqual(ws, []);
 });
 
-test("case row 264.2: [Permitted] nothing matches, an argument over the string cap as the seam leaves it included answers [Denied]", async () => {
+test("case row 241.2: [Permitted] nothing matches the pair as the seam leaves it, an argument over the string cap as the seam leaves it, that case included answers [Denied]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
       { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
       { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
@@ -371,7 +410,7 @@ test("case row 264.2: [Permitted] nothing matches, an argument over the string c
   assert.deepEqual(ws, []);
 });
 
-test("case row 264.3: [Permitted] nothing matches, an argument over the string cap as the seam leaves it included answers [Denied]", async () => {
+test("case row 241.3: [Permitted] nothing matches the pair as the seam leaves it, an argument over the string cap as the seam leaves it, that case included answers [Denied]", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
       { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
       { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
@@ -388,7 +427,143 @@ test("case row 264.3: [Permitted] nothing matches, an argument over the string c
   assert.deepEqual(ws, []);
 });
 
-test("case row 305: [Read] any call answers every grant, with its stored fields", async () => {
+test("case row 242.1: [Permitted] an empty or malformed argument, a string carrying only white space included answers [Denied]", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
+      { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
+      { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
+      { subjectRef: "a subject reference g3", actionScope: "a action scope g3", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g3" }] };
+  const me: any = undefined;
+  const r: any = await permitted(rt, inj, "", "a action scope");
+  assert.equal(outcome(r), "right");
+  const ws: any[] = r.value.writes;
+  const recs = ws.filter((x: any) => x.tag === "record").map((x: any) => x.value);
+  const appends = ws.filter((x: any) => x.tag === "append");
+  const outs = ws.filter((x: any) => x.tag === "takeOut").map((x: any) => x.value);
+  void me; void recs; void appends; void outs;
+  assert.equal(r.value.answer, "denied");
+  assert.deepEqual(ws, []);
+});
+
+test("case row 242.2: [Permitted] an empty or malformed argument, a string carrying only white space included answers [Denied]", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
+      { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
+      { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
+      { subjectRef: "a subject reference g3", actionScope: "a action scope g3", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g3" }] };
+  const me: any = undefined;
+  const r: any = await permitted(rt, inj, "  ", "a action scope");
+  assert.equal(outcome(r), "right");
+  const ws: any[] = r.value.writes;
+  const recs = ws.filter((x: any) => x.tag === "record").map((x: any) => x.value);
+  const appends = ws.filter((x: any) => x.tag === "append");
+  const outs = ws.filter((x: any) => x.tag === "takeOut").map((x: any) => x.value);
+  void me; void recs; void appends; void outs;
+  assert.equal(r.value.answer, "denied");
+  assert.deepEqual(ws, []);
+});
+
+test("case row 242.3: [Permitted] an empty or malformed argument, a string carrying only white space included answers [Denied]", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
+      { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
+      { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
+      { subjectRef: "a subject reference g3", actionScope: "a action scope g3", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g3" }] };
+  const me: any = undefined;
+  const r: any = await permitted(rt, inj, "a subject ref", "");
+  assert.equal(outcome(r), "right");
+  const ws: any[] = r.value.writes;
+  const recs = ws.filter((x: any) => x.tag === "record").map((x: any) => x.value);
+  const appends = ws.filter((x: any) => x.tag === "append");
+  const outs = ws.filter((x: any) => x.tag === "takeOut").map((x: any) => x.value);
+  void me; void recs; void appends; void outs;
+  assert.equal(r.value.answer, "denied");
+  assert.deepEqual(ws, []);
+});
+
+test("case row 242.4: [Permitted] an empty or malformed argument, a string carrying only white space included answers [Denied]", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
+      { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
+      { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
+      { subjectRef: "a subject reference g3", actionScope: "a action scope g3", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g3" }] };
+  const me: any = undefined;
+  const r: any = await permitted(rt, inj, "a subject ref", "  ");
+  assert.equal(outcome(r), "right");
+  const ws: any[] = r.value.writes;
+  const recs = ws.filter((x: any) => x.tag === "record").map((x: any) => x.value);
+  const appends = ws.filter((x: any) => x.tag === "append");
+  const outs = ws.filter((x: any) => x.tag === "takeOut").map((x: any) => x.value);
+  void me; void recs; void appends; void outs;
+  assert.equal(r.value.answer, "denied");
+  assert.deepEqual(ws, []);
+});
+
+test("case row 242.5: [Permitted] an empty or malformed argument, a string carrying only white space included answers [Denied]", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
+      { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
+      { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
+      { subjectRef: "a subject reference g3", actionScope: "a action scope g3", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g3" }] };
+  const me: any = undefined;
+  const r: any = await permitted(rt, inj, "x\udc00", "a action scope");
+  assert.equal(outcome(r), "right");
+  const ws: any[] = r.value.writes;
+  const recs = ws.filter((x: any) => x.tag === "record").map((x: any) => x.value);
+  const appends = ws.filter((x: any) => x.tag === "append");
+  const outs = ws.filter((x: any) => x.tag === "takeOut").map((x: any) => x.value);
+  void me; void recs; void appends; void outs;
+  assert.equal(r.value.answer, "denied");
+  assert.deepEqual(ws, []);
+});
+
+test("case row 242.6: [Permitted] an empty or malformed argument, a string carrying only white space included answers [Denied]", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
+      { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
+      { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
+      { subjectRef: "a subject reference g3", actionScope: "a action scope g3", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g3" }] };
+  const me: any = undefined;
+  const r: any = await permitted(rt, inj, "a subject ref", "x\udc00");
+  assert.equal(outcome(r), "right");
+  const ws: any[] = r.value.writes;
+  const recs = ws.filter((x: any) => x.tag === "record").map((x: any) => x.value);
+  const appends = ws.filter((x: any) => x.tag === "append");
+  const outs = ws.filter((x: any) => x.tag === "takeOut").map((x: any) => x.value);
+  void me; void recs; void appends; void outs;
+  assert.equal(r.value.answer, "denied");
+  assert.deepEqual(ws, []);
+});
+
+test("case row 243.1: [Permitted] an argument over the string cap as the call carries it and within it as the seam leaves it answers [Permitted Answer] where an active grant matches the pair as the seam leaves it, otherwise [Denied]", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
+      { subjectRef: "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr", actionScope: "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
+      { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
+      { subjectRef: "a subject reference g3", actionScope: "a action scope g3", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g3" }] };
+  const me: any = undefined;
+  const r: any = await permitted(rt, inj, "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr", "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss");
+  assert.equal(outcome(r), "right");
+  const ws: any[] = r.value.writes;
+  const recs = ws.filter((x: any) => x.tag === "record").map((x: any) => x.value);
+  const appends = ws.filter((x: any) => x.tag === "append");
+  const outs = ws.filter((x: any) => x.tag === "takeOut").map((x: any) => x.value);
+  void me; void recs; void appends; void outs;
+  assert.equal(r.value.answer, "permitted");
+  assert.deepEqual(ws, []);
+});
+
+test("case row 243.2: [Permitted] an argument over the string cap as the call carries it and within it as the seam leaves it answers [Permitted Answer] where an active grant matches the pair as the seam leaves it, otherwise [Denied]", async () => {
+  const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
+      { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
+      { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
+      { subjectRef: "a subject reference g3", actionScope: "a action scope g3", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g3" }] };
+  const me: any = undefined;
+  const r: any = await permitted(rt, inj, "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr", "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss");
+  assert.equal(outcome(r), "right");
+  const ws: any[] = r.value.writes;
+  const recs = ws.filter((x: any) => x.tag === "record").map((x: any) => x.value);
+  const appends = ws.filter((x: any) => x.tag === "append");
+  const outs = ws.filter((x: any) => x.tag === "takeOut").map((x: any) => x.value);
+  void me; void recs; void appends; void outs;
+  assert.equal(r.value.answer, "denied");
+  assert.deepEqual(ws, []);
+});
+
+test("case row 280: [Read] any call answers every grant, with its stored fields", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
       { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-25T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
       { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
@@ -405,7 +580,7 @@ test("case row 305: [Read] any call answers every grant, with its stored fields"
   assert.deepEqual(ws, []);
 });
 
-test("case row 328.1: [Read Grant] a grant carries the id, active or revoked answers that grant, with its stored fields", async () => {
+test("case row 301.1: [Read Grant] a grant carries the id, active or revoked answers that grant, with its stored fields", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
       { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
       { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
@@ -422,7 +597,7 @@ test("case row 328.1: [Read Grant] a grant carries the id, active or revoked ans
   assert.deepEqual(ws, []);
 });
 
-test("case row 328.2: [Read Grant] a grant carries the id, active or revoked answers that grant, with its stored fields", async () => {
+test("case row 301.2: [Read Grant] a grant carries the id, active or revoked answers that grant, with its stored fields", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
       { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "given", value: "2026-11-25T09:00:00Z" }, status: { tag: "revoked" }, grantId: "g1" },
       { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
@@ -439,7 +614,7 @@ test("case row 328.2: [Read Grant] a grant carries the id, active or revoked ans
   assert.deepEqual(ws, []);
 });
 
-test("case row 329.1: [Read Grant] no grant carries the id, a blank or malformed one included answers none", async () => {
+test("case row 302.1: [Read Grant] no grant carries the id, a blank or malformed one included answers none", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
       { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
       { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
@@ -456,7 +631,7 @@ test("case row 329.1: [Read Grant] no grant carries the id, a blank or malformed
   assert.deepEqual(ws, []);
 });
 
-test("case row 329.2: [Read Grant] no grant carries the id, a blank or malformed one included answers none", async () => {
+test("case row 302.2: [Read Grant] no grant carries the id, a blank or malformed one included answers none", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
       { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
       { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
@@ -473,7 +648,7 @@ test("case row 329.2: [Read Grant] no grant carries the id, a blank or malformed
   assert.deepEqual(ws, []);
 });
 
-test("case row 329.3: [Read Grant] no grant carries the id, a blank or malformed one included answers none", async () => {
+test("case row 302.3: [Read Grant] no grant carries the id, a blank or malformed one included answers none", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedGrantId: "g4", grants: [
       { subjectRef: "a subject reference g1", actionScope: "a action scope g1", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" },
       { subjectRef: "a subject reference g2", actionScope: "a action scope g2", grantedAt: "2026-11-20T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g2" },
@@ -544,7 +719,7 @@ async function run(seed: number, steps: number, checks: ((h: History) => string 
     h.snaps.push({ now: inj.now, records: h.records() });
     for (const [i, check] of checks.entries()) {
       if (bads[i] !== null) continue;
-      const bad = check(h);
+      const bad = await check(h);
       if (bad) bads[i] = `seed ${seed} step ${s} ([${name}] ${JSON.stringify(args).slice(0, 120)}): ${bad}`;
     }
     if (bads.every((b) => b !== null)) break;
@@ -569,78 +744,84 @@ const property = async (i: number) => {
 
 CHECKS.push((h) => firstBad(h.records(), (t) => !(present(t.grantId) && present(t.subjectRef) && present(t.actionScope) && present(t.grantedAt) && present(t.status))));
 test("Check 1.1 holds over 200 seeded sequences of 40 calls", async () => {
-  // Check 1.1: An auditor MUST read EVERY grant's grant id, subject reference, action scope, grant instant and status from the database (State 2).
+  // Check 1.1: An auditor MUST read EVERY grant's grant id, subject reference, action scope, grant instant and status from the database (State 2; Execution Contract Database 8).
   assert.equal(await property(0), null);
 });
 
 CHECKS.push((h) => firstBad(h.records(), (t) => t.status.tag === "revoked" && !(present(t.revokedAt))));
 test("Check 1.2 holds over 200 seeded sequences of 40 calls", async () => {
-  // Check 1.2: An auditor MUST read revocation instant on EVERY revoked grant (State 3).
+  // Check 1.2: An auditor MUST read revocation instant on EVERY revoked grant (State 3; Execution Contract Database 8).
   assert.equal(await property(1), null);
 });
 
 CHECKS.push((h) => firstBad(h.versionsByKey(), (vs) => ["grantId", "subjectRef", "actionScope", "grantedAt"].some((f) => new Set(vs.map((v) => JSON.stringify(v[f]))).size > 1)));
 test("Check 1.3 holds over 200 seeded sequences of 40 calls", async () => {
-  // Check 1.3: An auditor MUST find EVERY grant's grant id, subject reference, action scope and grant instant unchanged across two readings (Invariant 1.1, Invariant 4.2).
+  // Check 1.3: An auditor MUST find EVERY grant's grant id, subject reference, action scope and grant instant unchanged across EVERY committed version of the grant (Invariant 1.1, Invariant 4.2; Execution Contract Generation acceptance 1).
   assert.equal(await property(2), null);
 });
 
 CHECKS.push((h) => firstBad([...h.creates.entries()], ([, n]) => n > 1));
 test("Check 1.4 holds over 200 seeded sequences of 40 calls", async () => {
-  // Check 1.4: An auditor MUST find no two grants sharing a grant id (Invariant 5.1).
+  // Check 1.4: An auditor MUST find no two grants sharing a grant id (Invariant 5.1; Execution Contract Database 8).
   assert.equal(await property(3), null);
 });
 
 CHECKS.push((h) => firstBad(h.records(), (t) => present(t.revokedAt) && present(t.grantedAt) && rt.instantKey(val(t.revokedAt)) < rt.instantKey(val(t.grantedAt))));
 test("Check 1.5 holds over 200 seeded sequences of 40 calls", async () => {
-  // Check 1.5: An auditor MUST find no grant whose revocation instant PRECEDES the grant's grant instant (Invariant 9.1).
+  // Check 1.5: An auditor MUST find no grant whose revocation instant PRECEDES the grant's grant instant (Invariant 9.1; Execution Contract Database 8).
   assert.equal(await property(4), null);
 });
 
 CHECKS.push((h) => firstBad(h.records(), (t) => t.status.tag === "active" && present(t.revokedAt)));
 test("Check 1.6 holds over 200 seeded sequences of 40 calls", async () => {
-  // Check 1.6: An auditor MUST find no active grant carrying revocation instant (State 11).
+  // Check 1.6: An auditor MUST find no active grant carrying revocation instant (State 11; Execution Contract Database 8).
   assert.equal(await property(5), null);
 });
 
-CHECKS.push((h) => firstBad(h.snaps, (s) => { const at = rt.instantKey(s.now); const want = h.records().filter((t) => rt.instantKey(val(t.grantedAt)) <= at && !(present(t.revokedAt) && rt.instantKey(val(t.revokedAt)) <= at)).map((t) => t.grantId).sort(); const got = s.records.filter((t: any) => t.status.tag === "active").map((t: any) => t.grantId).sort(); return JSON.stringify(want) !== JSON.stringify(got); }));
-test("Check 2.1 holds over 200 seeded sequences of 40 calls", async () => {
-  // Check 2.1: An auditor MUST reconstruct the grants standing in active at a past instant from grant instant and revocation instant (Invariant 9.2).
+CHECKS.push((h) => firstBad(h.versionsByKey(), (vs) => vs[vs.length - 1].status.tag === "revoked" && new Set(vs.filter((v) => present(v.revokedAt)).map((v) => JSON.stringify(v.revokedAt))).size > 1));
+test("Check 1.7 holds over 200 seeded sequences of 40 calls", async () => {
+  // Check 1.7: An auditor MUST find EVERY revoked grant's revocation instant unchanged across EVERY committed version of the grant that carries revocation instant (Invariant 1.3; Execution Contract Generation acceptance 1).
   assert.equal(await property(6), null);
+});
+
+CHECKS.push((h) => firstBad(h.snaps.map((s, i) => [s, i] as const), ([s, i]) => { const at = rt.instantKey(s.now); const live = ((at: string, t: any) => rt.instantKey(val(t.grantedAt)) <= at && !(present(t.revokedAt) && rt.instantKey(val(t.revokedAt)) < at)); if (s.records.some((t: any) => t.status.tag === "active" && !live(at, t))) return true; if (s.records.some((t: any) => t.status.tag !== "active" && live(at, t) && rt.instantKey(val(t.revokedAt)) !== at)) return true; const was = s.records.filter((t: any) => live(at, t)).map((t: any) => t.grantId).sort(); return h.snaps.slice(i + 1).some((s2: any) => JSON.stringify(s2.records.filter((t: any) => s.records.some((u: any) => u.grantId === t.grantId) && live(at, t)).map((t: any) => t.grantId).sort()) !== JSON.stringify(was)); }));
+test("Check 2.1 holds over 200 seeded sequences of 40 calls", async () => {
+  // Check 2.1: An auditor MUST reconstruct the grants live at an instant from grant instant and revocation instant, each read in the committed version the read answered from (Invariant 1.1, Invariant 1.3, Term live at an instant, Execution Contract Database 5).
+  assert.equal(await property(7), null);
 });
 
 CHECKS.push((h) => firstBad(h.calls.filter((c: any) => c.name === "Permitted" && c.out.tag === "right"), (c: any) => !c.before.some((t: any) => t.status.tag === "active" && t.subjectRef === c.args[0] && t.actionScope === c.args[1]) && c.out.value.answer !== "denied"));
 test("Check 3.1 holds over 200 seeded sequences of 40 calls", async () => {
   // Check 3.1: An auditor MUST find denied for a pair no active grant matches, with no [Grant] on the pair and no [Revoke] of a grant that matches the pair between the auditor's reading and the auditor's [Permitted] call (Operation 18).
-  assert.equal(await property(7), null);
+  assert.equal(await property(8), null);
 });
 
 CHECKS.push((h) => firstBad(h.calls.filter((c: any) => c.name === "Permitted" && c.out.tag === "right"), (c: any) => c.out.value.answer === "permitted" && !c.before.some((t: any) => t.status.tag === "active" && t.subjectRef === c.args[0] && t.actionScope === c.args[1])));
 test("Check 3.2 holds over 200 seeded sequences of 40 calls", async () => {
   // Check 3.2: An auditor MUST find a matching active grant for EVERY permitted answer the auditor's [Permitted] call returns with no [Grant] on the call's pair and no [Revoke] of a grant that matches the call's pair between the call and the auditor's reading (Operation 17).
-  assert.equal(await property(8), null);
+  assert.equal(await property(9), null);
 });
 
 CHECKS.push((h) => firstBad(h.calls.filter((c: any) => c.name === "Permitted" && c.out.tag === "right"), (c: any) => c.before.some((t: any) => t.status.tag === "active" && t.subjectRef === c.args[0] && t.actionScope === c.args[1]) && c.out.value.answer !== "permitted"));
 test("Check 3.3 holds over 200 seeded sequences of 40 calls", async () => {
   // Check 3.3: An auditor MUST find permitted for a pair an active grant matches, with no [Grant] on the pair and no [Revoke] of the pair's grant between the auditor's reading and the auditor's [Permitted] call (Invariant 7.1).
-  assert.equal(await property(9), null);
+  assert.equal(await property(10), null);
 });
 
 CHECKS.push((h) => firstBad(h.versionsByKey(), (vs) => { const i = vs.findIndex((v) => v.status.tag === "revoked"); return i >= 0 && vs.slice(i + 1).some((v) => v.status.tag !== "revoked"); }));
 test("Check 4.1 holds over 200 seeded sequences of 40 calls", async () => {
-  // Check 4.1: An auditor MUST find no grant whose status moved out of revoked (Invariant 2.2, Operation 10).
-  assert.equal(await property(10), null);
+  // Check 4.1: An auditor MUST find no grant leaving revoked across two committed versions of the grant (Invariant 2.2, Operation 10; Execution Contract Generation acceptance 1).
+  assert.equal(await property(11), null);
 });
 
-CHECKS.push((h) => firstBad(h.snaps.slice(1).map((b, i) => [h.snaps[i], b]), ([a, b]) => a.records.some((t: any) => !b.records.some((u: any) => u.grantId === t.grantId))));
+CHECKS.push((h) => (async () => { const r: any = await FNS["read"](rt, { now: "2026-11-30T12:00:00Z", grants: h.records() }); if (r.tag !== "right") return "the read refused"; return firstBad(h.versionsByKey(), (vs) => !r.value.answer.some((x: any) => x.grantId === vs[0].grantId)); })());
 test("Check 5.1 holds over 200 seeded sequences of 40 calls", async () => {
-  // Check 5.1: An auditor MUST find the grant set never shrinking across two readings (Invariant 10.1).
-  assert.equal(await property(11), null);
+  // Check 5.1: An auditor MUST find a read answering EVERY grant with a committed version (Invariant 10.1; Execution Contract Generation acceptance 1).
+  assert.equal(await property(12), null);
 });
 
 CHECKS.push((h) => firstBad([h.records().filter((t) => t.status.tag === "active")], (act) => new Set(act.map((t) => t.subjectRef + '\u0000' + t.actionScope)).size !== act.length));
 test("Check 7.1 holds over 200 seeded sequences of 40 calls", async () => {
-  // Check 7.1: An auditor MUST find no two active grants sharing a pair (Invariant 11.1).
-  assert.equal(await property(12), null);
+  // Check 7.1: An auditor MUST find no two active grants sharing a pair (Invariant 11.1; Execution Contract Database 8).
+  assert.equal(await property(13), null);
 });

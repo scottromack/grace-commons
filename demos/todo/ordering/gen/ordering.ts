@@ -5,11 +5,11 @@
  */
 
 /**
- * One entry (Term records: entry — one item's position in one sequence, carrying list id, item id and place; sequence — the entries of one list, in order)
+ * One entry (Term records: entry — one item's position in one sequence, carrying sequence key, item id and place; sequence — the entries carrying one sequence key, in order)
  */
 export interface Entry {
   readonly itemId: string;
   readonly place: number;
-  readonly listId: string;
+  readonly sequenceKey: string;
 }
 

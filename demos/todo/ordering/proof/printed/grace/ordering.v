@@ -5,6 +5,6 @@ Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdl
 Record Entry : Type := Build_Entry {
 entry_itemId : string ;
 entry_place : Z ;
-entry_listId : string ;
+entry_sequenceKey : string ;
 }.
 

@@ -102,7 +102,13 @@ def seam_guard(lx, act, page_conds: list[dict]) -> dict | None:
                                   "detail": {"bound": cap, "term": lx.terms[cap]}}})
     if not ors:
         return None
-    return {"label": SEAM, "order": act.refuses.index("invalid-request"), "seam": True,
+    order, ahead = act.refuses.index("invalid-request"), False
+    if re.search(rf"^\| \[{re.escape(act.name)}\] \|[^|]*\bthat is not a string\b[^|]*\| \[Invalid Request\] \|", lx.text, re.M):
+        # a case row of the action answering invalid-request for an input that is not a string (Permissions' Grant,
+        # Final Critique 27; Deletion Record's Record Destruction): the type test ahead of the action's other guards of
+        # that refusal, which measure and compare the input as text (Execution Contract Input 1, Refusal 1: one refusal)
+        ahead = True
+    return {"label": SEAM, "order": order, "seam": True, **({"ahead": True} if ahead else {}),
             "cond": ors[0] if len(ors) == 1 else {"or": ors}}
 
 
@@ -127,10 +133,20 @@ def group(page: Path, pretest: dict) -> dict:
             k, order = role(r["shapes"], a)
             g[k].append({"label": r["label"], "order": order})
     conds = {r["label"]: r.get("cond") for r in res}
+    pl = R.pair_list(lx)
     for a, g in out.items():
+        if pl:
+            # the list of pairs malformed (Deletion Record Operation 33: `the call's key values are malformed`) stands
+            # first among its refusal's guards, ahead of those that read each pair of it (Operation 28 to 32)
+            def shape(c):
+                d = (c or {}).get("pred", {}).get("detail") or {}
+                return d.get("predicate") == "malformed" and (d.get("of") or {}).get("shape") == "input" \
+                    and d["of"]["detail"].get("input") == pl["input"] and not d["of"]["detail"].get("each")
+            g["guard"].sort(key=lambda x: not shape(conds.get(x["label"])))
         sg = seam_guard(lx, lx.actions[a], [conds[x["label"]] for x in g["guard"] if conds.get(x["label"])])
         if sg:
-            g["guard"].append(sg)
+            # (a guard `ahead` stands first among its refusal's guards: the sort below keeps the list's order)
+            g["guard"].insert(0, sg) if sg.get("ahead") else g["guard"].append(sg)
     for g in out.values():
         g["guard"].sort(key=lambda x: x["order"])
         # every action that names a record by its key reads it first (the pipeline's Step 1)

@@ -73,6 +73,12 @@ def columns(rec: dict, defs: dict, key: str) -> list[dict]:
             kind = {"kind": "int"}
         elif t == {"literal": "binary"}:
             kind = {"kind": "bytes"}
+        elif isinstance(t, dict) and "list" in t and "variable" in unannotate(t["list"]) \
+                and "record" in defs.get(unannotate(t["list"])["variable"], {}) \
+                and all(unannotate(x["type"]) == {"literal": "string"} for x in defs[unannotate(t["list"])["variable"]]["record"]):
+            # a list of records of text fields (Deletion Record's key values, each a key word and its value): one
+            # column holding the list as its JSON text, the pairs in the call's order (store.ts, kind `pairs`)
+            kind = {"kind": "pairs"}
         elif isinstance(t, dict) and "variable" in t and "union" in defs.get(t["variable"], {}):
             members = [m["name"] for m in defs[t["variable"]]["union"]]
             if any(m["type"] != "unit" for m in defs[t["variable"]]["union"]):

@@ -1,0 +1,47 @@
+# The migration of Ordering's live entries to the sequence key (unit `build: the todo render takes Ordering's sequence
+# key, Deletion Record's key values and Permissions' FC27 to FC31`; Scott, 2026-12-19 12:20 PM Central, item 5: "prepare
+# it in full", and his yes of 2026-12-21 12:16 AM Central to "Migrate the live list order to Ordering's sequence key now?
+# (take a copy first)"). AI-built and counted in ../CORNERS.md.
+
+# How it runs on Fly (once, by the operator, not by any test or build): stop `grace-todo` (the old build reads
+# `list_id`, the rebuilt one `sequence_key`); reach `grace-todo-xtdb` by `fly proxy`; run with --dry-run and a copy
+# file and read the report; run again with a new copy file, no --dry-run; deploy the rebuilt build and check the
+# lists' and tasks' order live. The copy file stays with the operator.
+
+Spec: Ordering's entries carried to the sequence key (migration)
+
+Purpose:
+  Ordering's Final Critique 9 named a sequence by the sequence key the app supplies (Ordering Identity 1, Identity 2, State 1), and the rebuilt Ordering keeps it in the column `sequence_key`, where the build before kept the list id in `list_id`. Carry every entry of both instances the app holds (task Ordering's `entries`, list Ordering's `list_entries`) to the new column, its item id and place as they stood, after copying the old entries to a file, so the lists and tasks written before the rebuild read in the order they stood.
+
+Owns:
+  ./migrate-ordering.ts
+  ./migrate-ordering.test.ts
+
+Can modify:
+  ./migrate-ordering.ts
+  ./migrate-ordering.test.ts
+
+References:
+  ../../../library/atoms/ordering.idd
+  ../../../library/execution-contract.md
+  ../store/store.sdd
+  ./app.sdd
+
+Must:
+  Read every entry of both instances at one snapshot (Execution Contract Database 2), and write the copy (every old entry with its key and version, to a file that does not exist yet) before any write to the store.
+  Refuse to write the store with no copy file named; with --dry-run, read, copy where a file is named, report, and write nothing to the store.
+  Carry every entry in one commit, all or none (Execution Contract Database 1), with one version check per entry carried, so a write that comes between the read and the commit answers Conflict and nothing is carried.
+  Keep each entry's key text, item id and place: the key of several fields is the JSON text of its values in order (store.sdd), the same before and after, so an entry keeps its row and its history (Database 5).
+  Refuse, writing nothing, where one sequence holds entries of both forms (an entry the rebuilt Ordering wrote beside the old ones), since carrying them would put two entries at one place (Ordering 1).
+  Read back after the commit: every carried entry under its sequence key at its place, and no entry keeping the list id.
+  Write nothing on a second run: every entry already carried.
+  Run against no live store from a test: the tests use the store GRACE_STORE names (memory by default) and a fixture of old-form entries.
+
+Depends on:
+  ../store/store.ts
+  ./app.ts
+
+Exposes:
+  migrateOrdering(store, tables, { copy, dryRun }): the migration, answering per table the entries read, carried and already carried, and the commit's position
+  oldTable(table): the table as the build before declared it, the list id in `list_id`
+  the command line: `npx tsx app/migrate-ordering.ts --copy <file> [--dry-run]`, on the store GRACE_STORE names, as screen/serve.ts opens it

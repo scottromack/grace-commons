@@ -117,6 +117,8 @@ def is_bytes(v) -> bool:
 
 
 def normalize(s: str) -> str:
+    if not isinstance(s, str):
+        return s   # a value that is no string (gen_cases' NON_STRING) is no blank text: itself
     try:
         return unicodedata.normalize("NFC", s.strip())
     except Exception:  # a malformed value normalizes to itself; the malformed guard answers first
@@ -304,6 +306,8 @@ class World:
                 self.inputs[i] = LATER if w_ and i == w_.group(2) else T0
             elif paired_term(lx, i):
                 self.inputs[i] = None   # a structured pair the call may leave out (Term continuation key): none
+            elif (pl := pairs_of(lx)) and i == pl["input"]:
+                self.inputs[i] = pair_good(pl)   # a list of pairs (Term key values): one well-formed pair
             elif (ks := kinds_of(lx, text, i)):
                 self.inputs[i] = ks[0]  # a value the page's Term lists (Term recognized kinds): its first
             elif getattr(self, "seam_key", None) and i == self.digest_of():
@@ -375,6 +379,11 @@ class World:
         # window length — ...` and `Term window length: a whole number of seconds`), as the lowering types it
         m = re.search(r", an? ([a-z][a-z ]*)$", self.lx.terms.get(phrase, "").split(" — ")[0])
         if m and re.search(r"\bwhole number\b", self.lx.terms.get(m.group(1), "")):
+            return True
+        # an input whose own Term says it is a whole number (Ordering's `Term destination: ..., a whole number of
+        # either sign`), as lower_actions.input_type reads it
+        if phrase not in self.lx.fields \
+                and re.search(r"(?:^|, )an? whole number\b", self.lx.terms.get(phrase, "").split(" — ")[0]):
             return True
         # a Term that says it types the input (Invitation's `Term window length: a whole number of seconds — what a
         # lifespan ... carry`), as lower_actions.input_type reads it
@@ -644,6 +653,53 @@ PAIR_GOOD = {"destructionInstant": "2026-11-20T09:00:00Z", "destroyedId": "e1"}
 PAIR_BAD = {"destructionInstant": "not an instant", "destroyedId": "e1"}
 
 
+# -- a list of pairs the call supplies (Deletion Record's key values, resolve.pair_list): each pair a word and a value
+
+def pairs_of(lx):
+    """The page's list-of-pairs input (resolve.pair_list), with each part's field name in the generated record."""
+    pl = R.pair_list(lx) if lx is not None else None
+    return {**pl, "fields": [T.lower_camel(x) for x in pl["parts"]]} if pl else None
+
+
+def pair_good(pl, n: int = 1) -> list:
+    """n well-formed pairs, no two sharing the first part (a key word): `attestation id` and its value, then more."""
+    return [{pl["fields"][0]: "attestation id" if k == 0 else f"key word {k}", pl["fields"][1]: f"att_{5501 + k}"}
+            for k in range(n)]
+
+
+def pairs_atom(a: dict):
+    """The form of a guard atom over the list of pairs, or None: a part of each pair blank, over a bound or malformed;
+    two pairs sharing a part; the count of the pairs over a bound; the list itself malformed."""
+    pl = pairs_of(_LX)
+    if not pl:
+        return None
+    if "cmp" in a and (a["left"].get("detail") or {}).get("input") == pl["input"] and a["left"]["detail"].get("each"):
+        if a["cmp"] == "Equals" and (a["right"].get("detail") or {}).get("constant") == "blank":
+            return "pairs-blank"
+        if a["cmp"] == "Exceeds" and "bound" in (a["right"].get("detail") or {}):
+            return "pairs-exceeds"
+    if "cmp" in a and a["cmp"] == "Exceeds" and (a["left"].get("detail") or {}).get("count of") == pl["input"]:
+        return "pairs-count"
+    if "pred" in a:
+        d = a["pred"]["detail"]
+        if d.get("predicate") == "share" and ((d.get("of") or {}).get("detail") or {}).get("input") == pl["input"]:
+            return "pairs-share"
+        if d.get("predicate") == "malformed" and (d.get("of") or {}).get("shape") == "input" \
+                and d["of"]["detail"].get("input") == pl["input"] and not d["of"]["detail"].get("each"):
+            return "pairs-malformed"
+    return None
+
+
+def pairs_shaped(v) -> bool:
+    """Term key values: a list of word and value pairs (the runtime's isMalformedKeyValues, negated)."""
+    pl = pairs_of(_LX)
+    return isinstance(v, list) and all(isinstance(p, dict) and sorted(p) == sorted(pl["fields"]) for p in v)
+
+
+def pair_part(a: dict) -> str:
+    return T.lower_camel(a["left"]["detail"]["each"])
+
+
 def kinds_of(lx, text: str, i: str) -> list[str] | None:
     """The values a Term lists that a rule tests the input against (`Term recognized kinds: retention-purge,
     erasure-request, and EVERY deployment kind the deployment declared`, `IF authority kind IS NOT IN the recognized
@@ -674,6 +730,9 @@ def bound_value(side: dict) -> int:
     m = re.search(r"(\d[\d,]*) (?:Unicode )?code ?points", side["detail"].get("term", "")) or \
         re.search(r"(\d[\d,]*) bytes where a deployment declares none", side["detail"].get("term", "")) or \
         re.search(r"code ?points\b.*?(\d[\d,]*) where a deployment declares none", side["detail"].get("term", ""))
+    if not m and _LX is not None and (pl := R.pair_list(_LX)):
+        # a count of the pairs a call supplies (Deletion Record's `Term key value cap: 16 key values`)
+        m = re.match(rf"(\d[\d,]*) {re.escape(pl['input'])}\b", side["detail"].get("term", ""))
     if not m:
         raise Stop(f"bound {side['text']!r} names no count of codepoints or bytes")
     return int(m.group(1).replace(",", ""))
@@ -726,6 +785,8 @@ def holds(w: "World", cond: dict) -> bool:
 
 
 def form(a: dict) -> str:
+    if (pf := pairs_atom(a)) is not None:
+        return pf
     if "cmp" in a:
         l, r = a["left"], a["right"]
         if a["cmp"] == "Equals" and r["shape"] == "constant" and r["detail"].get("constant") == "blank" and side_input(l):
@@ -931,6 +992,13 @@ def truth(w: World, a: dict) -> bool:
             return w.inputs[i] is not None and not is_bytes(w.inputs[i])
         if i in w.structured:
             return w.inputs[i] == w.structured[i][1]
+        if w.is_int(i) and w.inputs[i] is not None and w.inputs[i] != MALFORMED:
+            # a whole-number input carrying a value of another type, as 2.5 or "abc" (Execution Contract Input 1; the
+            # runtime's isMalformedInt); a blank one carries none
+            v = w.inputs[i]
+            return not (isinstance(v, int) and not isinstance(v, bool))
+        if getattr(w.inputs[i], "non_string", False):
+            return True   # gen_cases' value that is no string (Execution Contract Input 3)
         return w.inputs[i] == MALFORMED
     if f == "omitted":
         return w.inputs[a["pred"]["detail"]["of"]["detail"]["input"]] is None
@@ -1013,8 +1081,27 @@ def truth(w: World, a: dict) -> bool:
         parts = a["exists"][1]["detail"]["parts"]
         found = any(all(t[k] == w.inputs[v["detail"]["input"]] for k, v in parts.items()) for t in w.tasks)
         return found != a["exists"][0]["text"].startswith("no ")
+    if f.startswith("pairs-"):
+        pl, v = pairs_of(w.lx), w.inputs.get(pairs_of(w.lx)["input"])
+        if f == "pairs-malformed":
+            return not pairs_shaped(v)
+        if not pairs_shaped(v):
+            return False   # the list's own malformed guard answers it (group.py: ahead of the others)
+        if f == "pairs-blank":
+            return any(isinstance(p[pair_part(a)], str) and normalize(p[pair_part(a)]) == "" for p in v)
+        if f == "pairs-exceeds":
+            return any(isinstance(p[pair_part(a)], str) and len(p[pair_part(a)]) > bound_value(a["right"]) for p in v)
+        if f == "pairs-share":
+            ws = [p[pl["fields"][0]] for p in v]
+            return len(set(map(json.dumps, ws))) < len(ws)
+        if f == "pairs-count":
+            return len(v) > bound_value(a["right"])
     if f == "malformed-any":
-        return any(w.inputs.get(i) == MALFORMED for i in a["pred"]["detail"]["of"]["detail"]["inputs"] if i in w.act.inputs)
+        pl = pairs_of(w.lx)
+        each = [e for e in (a["pred"]["detail"]["of"]["detail"].get("each") or []) if pl and e["input"] == pl["input"]]
+        kv = w.inputs.get(pl["input"]) if each else None
+        return any(w.inputs.get(i) == MALFORMED for i in a["pred"]["detail"]["of"]["detail"]["inputs"] if i in w.act.inputs) \
+            or (pairs_shaped(kv) and any(p[T.lower_camel(e["each"])] == MALFORMED for e in each for p in kv))
     if f == "instants-order":
         l, r = w.inputs[a["left"]["detail"]["input"]], w.inputs[a["right"]["detail"]["input"]]
         return all(isinstance(x, str) and re.match(r"\d{4}-\d\d-\d\dT", x) for x in (l, r)) and l < r
@@ -1283,6 +1370,24 @@ def make(w: World, a: dict, want: bool):
         if not pos:
             k0, v0 = next(iter(parts.items()))
             w.inputs[v0["detail"]["input"]] = f"{w.tasks[0][k0]}9"   # a pair no record carries
+    elif f.startswith("pairs-"):
+        pl = pairs_of(w.lx)
+        good = pair_good(pl, 2)
+        if not want:
+            w.inputs[pl["input"]] = good
+        elif f == "pairs-malformed":
+            w.inputs[pl["input"]] = "attestation id=att_5501"   # a delimited string, not a list of pairs
+        elif f == "pairs-blank":
+            good[1][pair_part(a)] = BLANK
+            w.inputs[pl["input"]] = good
+        elif f == "pairs-exceeds":
+            good[1][pair_part(a)] = "x" * (bound_value(a["right"]) + 1)
+            w.inputs[pl["input"]] = good
+        elif f == "pairs-share":
+            good[1][pl["fields"][0]] = good[0][pl["fields"][0]]
+            w.inputs[pl["input"]] = good
+        elif f == "pairs-count":
+            w.inputs[pl["input"]] = pair_good(pl, bound_value(a["right"]) + 1)
     elif f == "malformed-any":
         ins = [i for i in a["pred"]["detail"]["of"]["detail"]["inputs"] if i in w.act.inputs]
         for i in ins:

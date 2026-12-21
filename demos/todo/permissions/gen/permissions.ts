@@ -11,7 +11,7 @@ export type GrantState = { readonly tag: "active" } | { readonly tag: "revoked" 
 
 
 /**
- * One grant (Term records: grant record — one binding, carrying grant id, subject reference (an actor id), action scope, grant instant, status and, once withdrawn, revocation instant.)
+ * One grant (Term records: grant record — one binding, carrying grant id, subject reference (an actor id), action scope, grant instant, status and, once withdrawn, revocation instant)
  */
 export interface Grant {
   readonly subjectRef: string;

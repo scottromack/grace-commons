@@ -52,8 +52,10 @@ const instance = (a: Atom, prefix: string): Atom =>
   ({ ...a, table: { ...a.table, name: `${prefix}_${a.table.name}` }, journal: `${prefix}_${a.journal}`,
      ...(a.tables ? { tables: Object.fromEntries(Object.entries(a.tables).map(([k, t]) => [k, { ...t, name: `${prefix}_${t.name}` }])) } : {}) });
 /** The atoms the app calls, by the name the page gives them. task Ordering keeps the records the one Ordering of Todo's
- *  build kept (the table `entries`), so the lists and tasks written before this build read as they stood, with no
- *  migration; list Ordering, new with this build, keeps its own (`list_entries`). */
+ *  build kept (the table `entries`), so the lists and tasks written before this build read as they stood; list
+ *  Ordering, new with the sharing build, keeps its own (`list_entries`). Since Ordering's sequence key (Final Critique
+ *  9) both keep a sequence in `sequence_key`, where the builds before kept `list_id`: ./migrate-ordering.ts carries the
+ *  entries written before. */
 export const ATOMS: Record<string, Atom> = {
   List: atom(listService, listStore, "lists_journal"),
   Permissions: atom(permService, permStore, "grants_journal"),
@@ -492,7 +494,9 @@ const ON_END: Record<string, (id: string, answer: any) => [string, string, unkno
 // effective-active one, and Session's Revoke Sessions For Credential of each that is not (Term ending a person's
 // sessions); list Ordering's Remove List Sequence of the caller; Profile's Destroy of the caller; where it answers
 // destroyed, Deletion Record's Record Destruction of `profile`, the actor id, `erasure-request`, the caller as authority
-// reference and as actor reference (Profile Composition note 2).
+// reference and as actor reference (Profile Composition note 2), and no key values: the row names none, so the call
+// supplies the empty list, which Deletion Record's lowering takes for none (Term key values: `empty where the call
+// supplies none`).
 // Form that replaces it: a row's iteration over a call's answer, `each`, in lower_app.py.
 const CUSTOM: Record<string, (call: AppCall, c: Ctx, read: ReturnType<typeof callOf>, refuse: AppRefuse) => Promise<unknown>> = {
   // AI-built: move to list's row (App answer 27, App check 1, 5, 27, 28, 42, App answer 3; App permission 37's gate is
@@ -633,7 +637,7 @@ const CUSTOM: Record<string, (call: AppCall, c: Ctx, read: ReturnType<typeof cal
     }
     await runCall(call, "list Ordering", "Remove List Sequence", [me]);
     const gone: any = await runCall(call, "Profile", "Destroy", [me]);
-    if (gone?.tag === "destroyed") await runCall(call, "Deletion Record", "Record Destruction", ["profile", me, "erasure-request", me, me]);
+    if (gone?.tag === "destroyed") await runCall(call, "Deletion Record", "Record Destruction", ["profile", me, "erasure-request", me, me, []]);
   },
 };
 

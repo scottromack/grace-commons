@@ -55,6 +55,9 @@ Exposes:
   rt.pageSize: Deletion Record: Term page size; Operation 15
   rt.isMalformedInstant: Deletion Record: Term window start, Term window end; Operation 27
   rt.isMalformedContinuationKey: Deletion Record: Term continuation key; Operation 26
+  rt.keyValueCap: Deletion Record: Term key value cap; Operation 32; Capability requirement 11
+  rt.isMalformedKeyValues: Deletion Record: Term key values; Operation 33
+  rt.isBlankContinuationKey: Deletion Record: GRACE-lang Term blank, of a continuation key; Term matching deletion record
   rt.listingKeyAfter: Deletion Record: Term listing key; Term matching deletion record; Operation 15, 16
   rt.readDate: Due Date: Term calendar date (the year, the month and the day a due day names, as written); Operation 3
 

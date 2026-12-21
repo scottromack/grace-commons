@@ -26,6 +26,10 @@ export interface Runtime {
    * Execution Contract Input 1, by the input's declared type: not a whole number
    */
   readonly isMalformedInt: ((...args: any[]) => any);
+  /**
+   * GRACE-lang Term blank, of a whole number: the call carries none
+   */
+  readonly isBlankInt: ((...args: any[]) => any);
 }
 
 
@@ -60,7 +64,7 @@ export interface Event {
 
 
 /**
- * A write the runtime applies inside the call's transaction: a record stands as given, one journal record is appended through the atom's journal need, or the record with this key is taken out (a key of several parts, list id and item id: the record taken out, whose key the store reads from it)
+ * A write the runtime applies inside the call's transaction: a record stands as given, one journal record is appended through the atom's journal need, or the record with this key is taken out (a key of several parts, sequence key and item id: the record taken out, whose key the store reads from it)
  */
 export type Write = { readonly tag: "record"; readonly value: $type_ordering.Entry } | { readonly tag: "append"; readonly value: Event } | { readonly tag: "takeOut"; readonly value: $type_ordering.Entry };
 

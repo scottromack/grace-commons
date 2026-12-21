@@ -60,7 +60,8 @@ test("add task: Place Item sees the task Add wrote in the same action, at the bo
   const listId = (await runApp(s, deps(), makeList, ["groceries", "a1"]) as any).value.answer;
   const t1 = (await runApp(s, deps(), addTask, [listId, "milk"]) as any).value.answer;
   const t2 = (await runApp(s, deps(), addTask, [listId, "eggs"]) as any).value.answer;
-  const entries = (await all(s, Ordering)).filter((e) => e.listId === listId).sort((a, b) => a.place - b.place);
+  // the list id is the task order's sequence key (Ordering Identity 1, Final Critique 9; Shared Todo Bond instance 6)
+  const entries = (await all(s, Ordering)).filter((e) => e.sequenceKey === listId).sort((a, b) => a.place - b.place);
   assert.deepEqual(entries.map((e) => e.itemId), [t1, t2]);
   assert.deepEqual((await all(s, Task)).map((t) => t.taskId).sort(), [t1, t2].sort());
 });

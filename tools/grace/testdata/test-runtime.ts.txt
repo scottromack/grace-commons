@@ -150,6 +150,15 @@ export const rt = {
   isMalformedContinuationKey: (k: any) => k == null || typeof k !== "object" || Array.isArray(k)
     || rt.isMalformedInstant(k.destructionInstant) || typeof k.destroyedId !== "string" || blank(k.destroyedId)
     || [...k.destroyedId].length > 256,
+  // Deletion Record's Term key value cap at the page's own default (16 key values), and Term key values: a list of key
+  // word and value pairs, each an object carrying exactly those two; malformed otherwise (a delimited string, an object,
+  // a list holding anything else). A part that is no string is Operation 28's, by isMalformed.
+  keyValueCap: 16,
+  isMalformedKeyValues: (kv: unknown) => !Array.isArray(kv) || kv.some((p: any) => p == null || typeof p !== "object"
+    || Array.isArray(p) || Object.keys(p).length !== 2 || !("keyWord" in p) || !("value" in p)),
+  // GRACE-lang Term blank, of a continuation key (Deletion Record's Term matching deletion record: `where the
+  // continuation key DOES NOT EQUAL blank`): the call carries none
+  isBlankContinuationKey: (k: unknown) => k == null,
   // Term listing key: a record's listing key (its instant, then its id in code point order) comes after the key's
   listingKeyAfter: (k: any, instant: string, id: string) => {
     const a = rt.instantKey(instant), b = rt.instantKey(k.destructionInstant);

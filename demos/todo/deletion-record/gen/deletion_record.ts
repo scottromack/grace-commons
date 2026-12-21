@@ -5,7 +5,16 @@
  */
 
 /**
- * One deletion record (Term records: deletion record — the record that one record was destroyed, carrying destroyed pattern, destroyed id, destruction instant, authority kind, authority reference and actor reference)
+ * One key value (Term key value): one key the destroyed record carried — a key word paired with the opaque value the destroyed record carried under that word
+ */
+export interface KeyValue {
+  readonly keyWord: string;
+  readonly value: string;
+}
+
+
+/**
+ * One deletion record (Term records: deletion record — the record that one record was destroyed, carrying destroyed pattern, destroyed id, destruction instant, authority kind, authority reference, actor reference and key values)
  */
 export interface DeletionRecord {
   readonly destroyedId: string;
@@ -17,5 +26,6 @@ export interface DeletionRecord {
   readonly authorityKind: string;
   readonly authorityRef: string;
   readonly actorRef: string;
+  readonly keyValues: ReadonlyArray<KeyValue>;
 }
 

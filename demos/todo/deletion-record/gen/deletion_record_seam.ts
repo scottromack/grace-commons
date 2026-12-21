@@ -41,6 +41,10 @@ export interface Runtime {
    */
   readonly pageSize: number;
   /**
+   * Term key value cap
+   */
+  readonly keyValueCap: number;
+  /**
    * Term zero
    */
   readonly zero: number;
@@ -53,9 +57,17 @@ export interface Runtime {
    */
   readonly isMalformedContinuationKey: ((...args: any[]) => any);
   /**
+   * GRACE-lang Term blank, of a continuation key: absent from the call
+   */
+  readonly isBlankContinuationKey: ((...args: any[]) => any);
+  /**
    * Term listing key: whether a record's listing key (its instant, then its id) comes after the continuation key
    */
   readonly listingKeyAfter: ((...args: any[]) => any);
+  /**
+   * Term key values: what makes the key values malformed
+   */
+  readonly isMalformedKeyValues: ((...args: any[]) => any);
   /**
    * an input whose Term says it is malformed where it is not an instant: whether it is none (Execution Contract Input 1)
    */

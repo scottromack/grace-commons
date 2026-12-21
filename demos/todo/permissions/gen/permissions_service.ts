@@ -14,31 +14,31 @@ import * as $mod_core_lib_ordering from "./core/overlay/typescript/lib/ordering.
 import * as $mod_core_lib_strings from "./core/overlay/typescript/lib/strings.js";
 
 /**
- * Grant (grant): Operation 4 (guard, invalid-request); Operation 5 (guard, invalid-request); String 6 (guard, invalid-request); Execution Contract Input 3 (guard, invalid-request); Operation 33 (answer where it holds); Operation 3 (answer: the grant id of the record the call leaves); State 4 (effect, stamp); Operation 1 (effect, record); Operation 2 (effect, stand); Grant concurrency 1 (effect, record); answer: grant id (Grant's signature block); Operation 34 (frame: Operation 33's branch writes nothing)
+ * Grant (grant): Grant concurrency 3 (as Operation 33: the call decides its write on the read it is given, the read inside the write's transaction, Execution Contract Database 2); Grant concurrency 4 (as Operation 34: the call decides its write on the read it is given, the read inside the write's transaction, Execution Contract Database 2); Execution Contract Input 3 (guard, invalid-request); Operation 4 (guard, invalid-request); Operation 5 (guard, invalid-request); String 6 (guard, invalid-request); Operation 33 (answer where it holds); Operation 3 (answer: the grant id of the record the call leaves); State 4 (effect, stamp); Operation 1 (effect, record); Operation 2 (effect, stand); Grant concurrency 1 (effect, record); answer: grant id (Grant's signature block); Operation 34 (frame: Operation 33's branch writes nothing)
  */
-export function grant (rt: any, reads: any, subjectRef: string, actionScope: string) : any {
+export function grant (rt: $type_permissions_seam.Runtime, reads: $type_permissions_seam.Read, subjectRef: string, actionScope: string) : any {
   return $mod_core_lib_logic.ifElse (
-    rt.isBlank (subjectRef),
+    $mod_core_lib_logic.or (rt.isMalformed (subjectRef), rt.isMalformed (actionScope)),
     () => ({
       tag : "left",
       value : ({
         tag : "invalidRequest"} as any)} as any),
     () => $mod_core_lib_logic.ifElse (
-      rt.isBlank (actionScope),
+      rt.isBlank (subjectRef),
       () => ({
         tag : "left",
         value : ({
           tag : "invalidRequest"} as any)} as any),
       () => $mod_core_lib_logic.ifElse (
-        $mod_core_lib_logic.or (
-          $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (subjectRef), rt.stringCap),
-          $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (actionScope), rt.stringCap)),
+        rt.isBlank (actionScope),
         () => ({
           tag : "left",
           value : ({
             tag : "invalidRequest"} as any)} as any),
         () => $mod_core_lib_logic.ifElse (
-          $mod_core_lib_logic.or (rt.isMalformed (subjectRef), rt.isMalformed (actionScope)),
+          $mod_core_lib_logic.or (
+            $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (subjectRef), rt.stringCap),
+            $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (actionScope), rt.stringCap)),
           () => ({
             tag : "left",
             value : ({
@@ -81,9 +81,9 @@ export function grant (rt: any, reads: any, subjectRef: string, actionScope: str
 }
 
 /**
- * Permitted (permitted): String 7 (answer: denied where it holds, before the match); Operation 16 (the answer is one of permitted, denied: its type); Operation 17 (answer: permitted, only where the match finds a grant); Operation 18 (answer: denied, where the match finds none); Operation 20 (frame: the action writes nothing); answer: permitted | denied (Permitted's signature block)
+ * Permitted (permitted): String 7 (answer: denied where it holds, before the match); Operation 16 (the answer is one of permitted, denied: its type); Operation 17 (answer: permitted, only where the match finds a grant); Operation 18 (answer: denied, where the match finds none); Operation 20 (frame: the action writes nothing); String 9 (seam: the call takes the pair as the seam leaves it, so a cap is counted there); String 10 (seam: the call never takes a value as the call carries it); answer: permitted | denied (Permitted's signature block)
  */
-export function permitted (rt: any, reads: any, subjectRef: string, actionScope: string) : any {
+export function permitted (rt: $type_permissions_seam.Runtime, reads: $type_permissions_seam.Read, subjectRef: string, actionScope: string) : any {
   const matchedGrant = $mod_core_lib_lists.find (
     (t: any) => $mod_core_lib_logic.and (
       $mod_core_lib_logic.and (
@@ -118,7 +118,7 @@ export function permitted (rt: any, reads: any, subjectRef: string, actionScope:
 /**
  * Read (read): Operation 27 (answer: each record whole); Operation 28 (frame: the query writes nothing); Operation 26 (answer: admits the records it names); Execution Contract Read 5 (the order the page names: grant instant, then grant id); answer: every grant (Read's signature block)
  */
-export function read (rt: any, reads: any) : any {
+export function read (rt: $type_permissions_seam.Runtime, reads: $type_permissions_seam.Read) : any {
   return ({
     tag : "right",
     value : {
@@ -139,7 +139,7 @@ export function read (rt: any, reads: any) : any {
 /**
  * Read Grant (read_grant): Operation 36 (answer: grant, the grant); Operation 37 (answer: none, where the lookup by key finds none; a blank or malformed grant id included, which the lookup admits to no record); Operation 38 (frame: the action writes nothing); answer: grant | none (Read Grant's signature block)
  */
-export function readGrant (rt: any, reads: any, grantId: string) : any {
+export function readGrant (rt: $type_permissions_seam.Runtime, reads: $type_permissions_seam.Read, grantId: string) : any {
   const lookupGrant = $mod_core_lib_lists.find ((r: any) => $mod_core_lib_equality.equal (r.grantId, grantId), reads.grants);
   return $mod_core_lib_optionals.match (
     lookupGrant,
@@ -161,7 +161,7 @@ export function readGrant (rt: any, reads: any, grantId: string) : any {
 /**
  * Revoke (revoke): Operation 9 (guard, not-known: the lookup by key); String 8 (guard, not-known); Operation 10 (guard, not-active); State 5 (effect, stamp); Operation 11 (effect, stand); Identity 8 (frame: the one grant written is the one the lookup by key binds); answer: ok (Revoke's signature block)
  */
-export function revoke (rt: any, reads: any, grantId: string) : any {
+export function revoke (rt: $type_permissions_seam.Runtime, reads: $type_permissions_seam.Read, grantId: string) : any {
   const lookupGrant = $mod_core_lib_lists.find ((r: any) => $mod_core_lib_equality.equal (r.grantId, grantId), reads.grants);
   return $mod_core_lib_optionals.match (
     lookupGrant,

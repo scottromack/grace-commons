@@ -402,6 +402,20 @@ def main(argv: list[str]) -> int:
                     w = ", ".join(f"`{x}`" for x in a.writers()) or "its actions"
                     e = ("transaction", f"{a.where()} {w}, each one transaction through store/runner.ts; "
                                         f"{ck.group(1)} of {name}/gen/{name}.test.ts holds it over seeded sequences on both stores")
+                elif re.search(rf"\bInvariant {re.escape(n)}\b[^\n]*\bhold for each call\b[^\n]*\bthe tests the operations "
+                               rf"compile to test them\b", a.text):
+                    # an invariant the page says holds per call, its Check retired (Ordering Invariant 2.1 and 2.2 since
+                    # Final Critique 9: one app action may commit several calls on one sequence together): the generated
+                    # case-row tests whose row's Effect cites it, each a call of one transaction
+                    lines = a.text.splitlines()
+                    cited = [i + 1 for i, ln in enumerate(lines) if ln.startswith("| [") and ln.count("|") >= 5
+                             and re.search(rf"\bInvariant {re.escape(n)}\b", ln.rstrip().rstrip("|").rsplit("|", 1)[-1])]
+                    hit = [r for r in cited if re.search(rf'^test\("case row {r}(?:\.\d+)?:', tests, re.M)]
+                    if hit:
+                        w = ", ".join(f"`{x}`" for x in a.writers()) or "its actions"
+                        e = ("transaction", f"{a.where()} {w}, each one transaction through store/runner.ts; case row "
+                                            f"{', '.join(map(str, hit))} of {name}/gen/{name}.test.ts tests it per call, "
+                                            f"as the page says it holds")
             row = (f"{name} {m.group(1)}", m.group(2), *(e or ("", "")))
             rows.append(row)
             if not e:

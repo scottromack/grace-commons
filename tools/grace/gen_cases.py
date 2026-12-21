@@ -37,6 +37,8 @@ DURATION, NOT_DURATION = "P6D", "a week or so"
 
 class NonString:
     """An input value that is no string (Execution Contract Input 3): rendered as a number the signature refuses."""
+    non_string = True   # gen_tests.truth reads it as malformed
+
     def __repr__(self):
         return "(7 as any)"
 
@@ -181,6 +183,8 @@ class Case:
         elif f in ("blank", "malformed") and not any(GT.form(a) == f for a in self.atoms_on(i)):
             # no guard reads it: the value witness alone (GRACE-lang Term blank; Execution Contract Input 1)
             v = {"blank": GT.BLANK, "malformed": GT.MALFORMED}[f]
+            if f == "blank" and w.is_int(i):
+                v = None   # GRACE-lang Term blank, of a whole number: the call carries none (Ordering's destination)
             w.inputs[i] = v
             self.holds.append((f"{i} {f}", lambda: w.inputs[i] == v))
         elif f in ("blank", "malformed", "over the cap"):
@@ -585,6 +589,33 @@ def clause_forms(c: Case):
                             lambda: bool(matching(k)) == want))
         return mk
 
+    def input_named(phrase):
+        # an input named by its own name or by its field's (`a subject reference` for the input subject ref)
+        if phrase in act.inputs:
+            return phrase
+        i = next((i for i in act.inputs if lx.fields.get(phrase) == i.replace(" ", "_")), None)
+        if i is None:
+            raise Stop(f"no input of [{act.name}] is the {phrase}")
+        return i
+
+    def at_cap(want):
+        # each input of the pair at the string cap, as the seam leaves it; an active record carrying them, or none
+        def mk(k):
+            if not pair:
+                raise Stop(f"[{act.name}] takes no input Term matches compares")
+            vals = {i: (i.split()[-1][0] * cap_of(i)) for i, _ in pair}
+            k.w.inputs.update(vals)
+            if want:
+                t = next((t for t in k.w.tasks if GT.active(k.w, t)), None)
+                if t is None:
+                    raise Stop(f"no active {lx.record} in the world")
+                for i, f in pair:
+                    t[f] = vals[i]
+                k.that = t
+            k.holds.append((f"the pair at the cap, {'an' if want else 'no'} active {lx.record} matching",
+                            lambda: bool(matching(k)) == want and all(len(k.w.inputs[i]) == cap_of(i) for i, _ in pair)))
+        return mk
+
     def blank_of(i, v):
         # `empty or whitespace-only`: the empty string and White_Space only, each blank (GRACE-lang Term blank)
         def mk(k):
@@ -761,6 +792,26 @@ def clause_forms(c: Case):
         # Permissions' rows: a pair Term matches compares, the key named `the id`, a member named bare
         (r"(?:the )?refs present(?: and within the (?:string )?cap)?",
          lambda m: [lambda k: [k.set_form(i, "valid") for i in act.inputs]]),
+        # (Permissions Final Critique 27 to 31) `a subject reference or an action scope that is not a string`: each
+        # input, by its field's name, carrying no string (Execution Contract Input 1, Input 3)
+        (r"an? (?P<a>[a-z ]+?) or an? (?P<b>[a-z ]+?) that is not a string",
+         lambda m: [value(input_named(m["a"]), "non-string"), value(input_named(m["b"]), "non-string")]),
+        # `the call's read found no active grant matching the pair, a concurrent call's grant is in force when its
+        # write is decided` (Grant concurrency 3, 4): the call decides its write on the read inside the write's
+        # transaction (Execution Contract Database 2; the runner reads again on a failed check), and that read holds
+        # the concurrent call's grant
+        (rf"the call's read found no active {rec} matching the pair, a concurrent call's {rec} is in force when its "
+         rf"write is decided", lambda m: [pair_match(True)]),
+        (r"nothing matches the pair as the seam leaves it, (?P<s>.+?), that case included",
+         lambda m: [pair_match(False)] + included(m["s"])),
+        (r"an empty or malformed argument, a string carrying only white space included",
+         lambda m: [blank_of(i, v) for i in act.inputs for v in ("", GT.BLANK)]
+         + [lambda k, i=i: k.set_form(i, "malformed") for i in act.inputs]),
+        # `an argument over the string cap as the call carries it and within it as the seam leaves it` (String 9, 10):
+        # the atom takes the pair as the seam leaves it, so its arguments are at the cap, and an active grant carries
+        # them, or none does
+        (r"an argument over the string cap as the call carries it and within it as the seam leaves it",
+         lambda m: [at_cap(True), at_cap(False)]),
         (rf"no active {rec} matches the pair", lambda m: [pair_match(False)]),
         (rf"an active {rec} (?:already )?matches the pair", lambda m: [pair_match(True)]),
         (r"nothing matches, (?P<s>.+?) included", lambda m: [pair_match(False)] + included(m["s"])),
@@ -877,8 +928,38 @@ def pair_clause_forms(c: Case) -> list:
         return []
     rec = re.escape(lx.record)
     a_, b_ = w.keys
-    strs = [i for i in act.inputs if not GT.instant_term(lx, i) and not GT.paired_term(lx, i)]
+    pl = GT.pairs_of(lx)
+    strs = [i for i in act.inputs if not GT.instant_term(lx, i) and not GT.paired_term(lx, i)
+            and not (pl and i == pl["input"])]
     kinds = {i: ks for i in act.inputs if (ks := GT.kinds_of(lx, w.text, i))}
+
+    def pairs(v, what):
+        # the list of pairs the call supplies (Deletion Record's key values), as one world makes it
+        def mk(k):
+            if not (pl and pl["input"] in act.inputs):
+                raise Stop(f"[{act.name}] takes no list of pairs")
+            k.w.inputs[pl["input"]] = v
+            k.holds.append((f"{pl['input']} {what}", lambda: k.w.inputs[pl["input"]] == v))
+        return mk
+
+    def bad_pairs():
+        # `key values with a blank or over-long word or value, two values under one key word, more values than the key
+        # value cap or a shape that is not a list of word and value pairs` (Operation 29 to 33)
+        cap = GT.bound_value({"text": "the reference cap", "detail": {"term": lx.terms.get("reference cap", "")}})
+        n = GT.bound_value({"text": "the key value cap", "detail": {"term": lx.terms.get("key value cap", "")}})
+        out = []
+        for part in pl["fields"]:
+            for v, what in ((GT.BLANK, "blank"), ("x" * (cap + 1), "over the reference cap")):
+                g = GT.pair_good(pl, 2)
+                g[1][part] = v
+                out.append(pairs(g, f"with a {what} {part}"))
+        g = GT.pair_good(pl, 2)
+        g[1][pl["fields"][0]] = g[0][pl["fields"][0]]
+        out.append(pairs(g, "two under one word"))
+        out.append(pairs(GT.pair_good(pl, n + 1), "over the key value cap"))
+        out.append(pairs("attestation id=att_5501", "a delimited string"))
+        out.append(pairs({pl["fields"][0]: "attestation id", pl["fields"][1]: "att_5501"}, "one pair, not a list"))
+        return out
 
     def pair(want):
         def mk(k):
@@ -970,6 +1051,15 @@ def pair_clause_forms(c: Case) -> list:
         (rf"(?:for a pair )?no {rec} names(?: the pair)?", lambda m: [pair(False)]),
         (r"a blank field, a field over its cap, a string input that is not a string, or a kind not recognized",
          lambda m: refused(strs, True)),
+        # (Deletion Record Final Critique 9 to 11: the key values' refusals beside the fields'; `an input beside the six
+        # the signature names` (Invariant 3.2) is no world of a call of the generated function, whose signature takes
+        # the six alone: CORNERS.md names it)
+        (r"a blank field, a field over its cap, a string input that is not a string, a kind not recognized, or key values "
+         r"with a blank or over-long word or value, two values under one key word, more values than the key value cap or "
+         r"a shape that is not a list of word and value pairs, or an input beside the six the signature names",
+         lambda m: refused(strs, True) + bad_pairs()),
+        (r"key values none or more and well-formed",
+         lambda m: [pairs([], "none"), pairs(GT.pair_good(pl, 2), "two, well-formed")]),
         (r"a blank pattern or id, a pattern or id over its cap, or a pattern or id that is not a string",
          lambda m: refused([a_, b_], False)),
         (r"a pattern, a window, an optional continuation key",
@@ -1032,6 +1122,14 @@ def pair_effects(k: Case) -> list:
          else (_ for _ in ()).throw(Stop(f"{m['f']} stamped, not the record's own instant"))),
         # a single call cannot show a field unchanged afterward; Invariant 1.1 holds by its Check over sequences
         (r"no field of it changes afterward", lambda m: ["// no field of it changes afterward: Check 1.1, over seeded sequences"]),
+        # `carrying the call's key values, empty where the call supplied none` (Deletion Record Operation 1)
+        (r"carrying the call's (?P<i>[a-z ]+)", lambda m: [
+            f"assert.deepEqual(recs[0].{T.lower_camel(lx.fields[m['i']])}, {json.dumps(w.inputs[m['i']])});"]
+         if m["i"] in lx.fields and m["i"] in k.act.inputs else (_ for _ in ()).throw(Stop(f"no input {m['i']!r} the record carries"))),
+        (r"empty where the call supplied none", lambda m: [
+            f"assert.deepEqual(recs[0].{T.lower_camel(lx.fields[pl])}, []);" if w.inputs.get(pl) == [] else
+            "// the call supplied some: the clause before holds them"] if (pl := (GT.pairs_of(lx) or {}).get("input"))
+         else (_ for _ in ()).throw(Stop("no list of pairs to be empty"))),
     ]
 
 
@@ -1325,6 +1423,19 @@ def run_clause_forms(c: Case) -> list:
         k.holds.append(("the destination is no whole number from the first place to the last",
                         lambda: not (n["first"] <= k.w.inputs[n["to"]] <= k.w.run_last())))
 
+    def to_not_whole(v):
+        # a destination that is no whole number (`as 2.5 or "abc"`, Ordering Final Critique 11): malformed by its
+        # declared type (Execution Contract Input 1)
+        def mk(k):
+            k.w.inputs[n["to"]] = v
+            k.holds.append((f"the destination is no whole number ({v!r})",
+                            lambda: not (isinstance(k.w.inputs[n["to"]], int) and not isinstance(k.w.inputs[n["to"]], bool))))
+        return mk
+
+    def examples(m):
+        # `as 2.5 or "abc"`: each example its own world
+        return [to_not_whole(json.loads(x)) for x in re.findall(r'"[^"]*"|-?\d+(?:\.\d+)?', m.group(1))]
+
     def held_anywhere(want):
         def mk(k):
             if want:  # two groups hold the item: the second gets it at its end
@@ -1359,11 +1470,16 @@ def run_clause_forms(c: Case) -> list:
         (rf"the {to} is the {rec}'s own {fld}", lambda m: [to_own(True)]),
         (rf"no {rec} exists for the {owner} in the {grp}", lambda m: [holds_entry(False)]),
         (rf"the {to} is no whole number from the first {fld} to the last", lambda m: [to_out]),
+        # (Ordering Final Critique 10, 11: `the destination is blank or a whole number outside the first place to the
+        # last`, and `the destination is no whole number, as 2.5 or "abc"`)
+        (rf"(?:the {to} is )?an? whole number outside the first {fld} to the last", lambda m: [to_out]),
+        (rf"the {to} is no whole number, as ([^,]+)", examples),
         (rf"one or more {grp}s hold an {rec} for the {owner}", lambda m: [held_anywhere(True)]),
         (rf"no {grp} holds an {rec} for the {owner}", lambda m: [held_anywhere(False)]),
         (rf"the list's {grp} holds {rec[:-1]}ies", lambda m: [group_holds(True)]),
         (rf"the list's {grp} holds no {rec}", lambda m: [group_holds(False)]),
         (rf"the {grp} holds {rec[:-1]}ies", lambda m: [group_holds(True)]),
+        (rf"the {grp} holds no {rec}", lambda m: [group_holds(False)]),
         (rf"no {rec}, an? blank {gkey} among the cases", lambda m: [group_holds(False), blank_group]),
     ]
 
@@ -1381,7 +1497,8 @@ def run_answer(k: Case, s: str) -> tuple[str, list[str]] | None:
         return "right", [f"assert.equal(r.value.answer, {json.dumps(me[n['fld']])});"]
     if s == f"the new {n['fld']}":
         return "right", [f"assert.equal(r.value.answer, {json.dumps(w.inputs[n['to']])});"]
-    if s == f"their {n['item']}s, first {n['fld']} to last":
+    if s == f"their {n['item']}s, first {n['fld']} to last" or re.fullmatch(rf"its \[[A-Z][a-z]+\], first {n['fld']} to last", s):
+        # (`its [Items], first place to last`, Ordering Final Critique 11: the answer's Term, the item ids in order)
         ids = [t[n["item"]] for t in run_group(w, w.inputs[n["gkey"]])]
         return "right", [f"assert.deepEqual(r.value.answer, {json.dumps(ids)});"]
     if s == "an empty list":
@@ -1430,7 +1547,7 @@ def run_effects(k: Case) -> list:
         (rf"the {rec} stands at the {to}", lambda m: [
             f"assert.equal({after}.find((x: any) => x.{gk} === {g} && x.{ik} === {item_v})?.{f}, "
             f"{json.dumps(w.inputs.get(n['to']))});"]),
-        (r"the others keep their order", lambda m: [
+        (r"the others (?:shift to )?keep their order", lambda m: [
             f"assert.deepEqual(runOf({after}, {g}, {json.dumps(gk)}, {json.dumps(f)}).map((x: any) => x.{ik})"
             f".filter((x: any) => x !== {item_v}), {others_before});",
             f"assert.ok(runs({after}, {g}, {json.dumps(gk)}, {json.dumps(f)}, {n['first']}));"]),
@@ -1443,9 +1560,10 @@ def run_effects(k: Case) -> list:
             f"assert.ok(!{after}.some((x: any) => x.{ik} === {item_v}));",
             f"for (const g of new Set(inj.{recs_name}.map((x: any) => x.{gk}))) "
             f"assert.ok(runs({after}, g as string, {json.dumps(gk)}, {json.dumps(f)}, {n['first']}));"]),
-        (rf"every {rec} of the list is gone", lambda m: [
+        # (`every entry carrying the sequence key is gone; no other sequence changes`, Ordering Final Critique 9)
+        (rf"every {rec} (?:of the list|carrying the {re.escape(n['gkey'])}) is gone", lambda m: [
             f"assert.ok(!{after}.some((x: any) => x.{gk} === {g}));"]),
-        (rf"no other list's {grp} changes", lambda m: [
+        (rf"no other (?:list's {grp}|{grp}) changes", lambda m: [
             f"assert.deepEqual({after}.filter((x: any) => x.{gk} !== {g}), "
             f"inj.{recs_name}.filter((x: any) => x.{gk} !== {g}));"]),
     ]
@@ -1693,6 +1811,17 @@ def read_answer(k: Case, s: str, prev: str | None) -> tuple[str, list[str]]:
         return "right", [f"assert.deepEqual(r.value.answer, [{', '.join(f'inj.{T.lower_camel(lx.records)}[{j}]' for j in idx)}]);"]
     if (sa := session_answer(k, s)) is not None:
         return sa
+    if s in k.act.refuses and s not in k.act.answers and not lx.members.get(s):
+        # a refusal of the action's refuses line the page declares no entry for, written bare (Ordering's
+        # `invalid-request` for a destination that is no whole number: Execution Contract Input 1, Refusal 1)
+        return f"left:{T.lower_camel(s)}", []
+    if m := re.fullmatch(r"\[(?P<a>[^\]]+)\] where an active [a-z ]+ matches the pair(?: as the seam leaves it)?, "
+                         r"otherwise \[(?P<b>[^\]]+)\]", s):
+        # (Permissions String 9, 10: `[Permitted Answer] where an active grant matches the pair as the seam leaves it,
+        # otherwise [Denied]`): the arm the world's records choose, by Term matches
+        pair = [(i, f) for f in GT.matched_fields(lx) if (i := GT.matched_input(lx, k.act, f))]
+        hit = any(GT.active(w, t) and all(t[f] == w.inputs[i] for i, f in pair) for t in w.tasks)
+        return read_answer(k, f"[{m['a'] if hit else m['b']}]", prev)
     if m := re.fullmatch(r"\[([^\]]+)\]", s):
         member = m[1].lower().replace(" ", "-")
         # by the action's own signature (Actor Identity's Verify: not-known is an answer of Verify and a refusal of

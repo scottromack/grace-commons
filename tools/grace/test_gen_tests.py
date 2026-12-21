@@ -141,9 +141,13 @@ def permissions_cases() -> list[str]:
     out = []
     if any("case row" in s for s in stops):
         out.append(f"permissions: a case row stops: {[s for s in stops if 'case row' in s]}")
-    for want in ('test("case row 173: [Grant]', 'test("case row 172.6: [Grant]', 'test("case row 213.3: [Revoke]',
-                 'test("case row 263: [Permitted]', 'test("case row 264.3: [Permitted]', 'test("case row 305: [Read]',
-                 'test("case row 328.2: [Read Grant]', 'test("case row 329.3: [Read Grant]'):
+    # (the rows' lines as the page stands at 8ae377b7, Final Critique 27 to 31; with them the non-string [Grant] row, the
+    # concurrent [Grant] row and [Permitted]'s three rows on the pair as the seam leaves it)
+    for want in ('test("case row 158: [Grant]', 'test("case row 156.6: [Grant]', 'test("case row 196.3: [Revoke]',
+                 'test("case row 240: [Permitted]', 'test("case row 241.3: [Permitted]', 'test("case row 280: [Read]',
+                 'test("case row 301.2: [Read Grant]', 'test("case row 302.3: [Read Grant]',
+                 'test("case row 157.2: [Grant]', 'test("case row 159: [Grant]', 'test("case row 242.6: [Permitted]',
+                 'test("case row 243.2: [Permitted]'):
         if want not in src:
             out.append(f"permissions: missing {want}")
     if 'grant(rt, inj, "a subject reference g1", "a action scope g1")' not in src \
@@ -156,10 +160,10 @@ def permissions_cases() -> list[str]:
     if 'grantedAt: "2026-11-25T09:00:00Z", revokedAt: { tag: "none" }, status: { tag: "active" }, grantId: "g1" }]);' \
             not in src:
         out.append("permissions: [Read]'s answer does not put the later-stamped g1 last")
-    # its twelve Checks (sitting 6): every one generated, the outcome Checks over the calls' answers and the store
-    # each call read, the reconstruction and the set's growth over the store after each step
-    if any(s.startswith("Check ") for s in stops) or src.count("CHECKS.push") != 13:
-        out.append(f"permissions: {src.count('CHECKS.push')} Checks generated, not 13, or stops: {stops}")
+    # its Checks (sitting 6; Check 1.7 since Final Critique 30): every one generated, the outcome Checks over the calls'
+    # answers and the store each call read, the reconstruction and the set's growth over the store after each step
+    if any(s.startswith("Check ") for s in stops) or src.count("CHECKS.push") != 14:
+        out.append(f"permissions: {src.count('CHECKS.push')} Checks generated, not 14, or stops: {stops}")
     if 'h.calls.filter((c: any) => c.name === "Permitted"' not in src or "h.snaps.push({ now: inj.now" not in src:
         out.append("permissions: the outcome Checks read no calls, or the harness keeps no store after each step")
     return out

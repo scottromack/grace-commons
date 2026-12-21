@@ -16,7 +16,13 @@ import * as $mod_core_lib_strings from "./core/overlay/typescript/lib/strings.js
 /**
  * List Destroyed (list_destroyed): Operation 15 (answer: every matching deletion record by Term matching deletion record: of the destroyed pattern, its destruction instant in the half-open window, after the continuation key where one is given; the first page size of them); Operation 18 (guard, invalid-request); Operation 19 (guard, invalid-request); Operation 25 (guard, invalid-request); Operation 26 (guard, invalid-request); Operation 27 (guard, invalid-request); Execution Contract Input 3 (guard, invalid-request); Operation 21 (frame: the action writes nothing); Operation 24 (frame: the answer is the matching deletion records alone, by the filter); Operation 16 (the order: destruction instant, then destroyed id, rising; instants as instants, ids by code point); answer: the matching deletion records (List Destroyed's signature block)
  */
-export function listDestroyed (rt: any, reads: any, destroyedPattern: string, windowStart: string, windowEnd: string, continuationKey: any) : any {
+export function listDestroyed (
+  rt: $type_deletion_record_seam.Runtime,
+  reads: $type_deletion_record_seam.Read,
+  destroyedPattern: string,
+  windowStart: string,
+  windowEnd: string,
+  continuationKey: $type_deletion_record_seam.ContinuationKey) : any {
   return $mod_core_lib_logic.ifElse (
     $mod_core_lib_logic.or (
       $mod_core_lib_logic.or (
@@ -34,7 +40,9 @@ export function listDestroyed (rt: any, reads: any, destroyedPattern: string, wi
         value : ({
           tag : "invalidRequest"} as any)} as any),
       () => $mod_core_lib_logic.ifElse (
-        $mod_core_lib_logic.and ($mod_core_lib_logic.not (rt.isBlank (continuationKey)), rt.isMalformedContinuationKey (continuationKey)),
+        $mod_core_lib_logic.and (
+          $mod_core_lib_logic.not (rt.isBlankContinuationKey (continuationKey)),
+          rt.isMalformedContinuationKey (continuationKey)),
         () => ({
           tag : "left",
           value : ({
@@ -74,7 +82,7 @@ export function listDestroyed (rt: any, reads: any, destroyedPattern: string, wi
                                 $mod_core_lib_logic.not ($mod_core_lib_ordering.lt (rt.instantKey (t.destructionInstant), rt.instantKey (windowStart))),
                                 $mod_core_lib_ordering.lt (rt.instantKey (t.destructionInstant), rt.instantKey (windowEnd)))),
                             $mod_core_lib_logic.ifElse (
-                              rt.isBlank (continuationKey),
+                              rt.isBlankContinuationKey (continuationKey),
                               () => true,
                               () => rt.listingKeyAfter (continuationKey, t.destructionInstant, t.destroyedId))),
                           reads.deletionRecords)))),
@@ -82,23 +90,27 @@ export function listDestroyed (rt: any, reads: any, destroyedPattern: string, wi
 }
 
 /**
- * Read Deletion Record (read_deletion_record): Operation 14 (guard, invalid-request); Execution Contract Input 3 (guard, invalid-request); Operation 12 (answer: the deletion record the lookup by the key finds); Operation 13 (answer: none, where the lookup by the key finds none); Operation 20 (frame: the action writes nothing); answer: the deletion record | none (Read Deletion Record's signature block)
+ * Read Deletion Record (read_deletion_record): Execution Contract Input 3 (guard, invalid-request); Operation 14 (guard, invalid-request); Operation 12 (answer: the deletion record the lookup by the key finds); Operation 13 (answer: none, where the lookup by the key finds none); Operation 20 (frame: the action writes nothing); answer: the deletion record | none (Read Deletion Record's signature block)
  */
-export function readDeletionRecord (rt: any, reads: any, destroyedPattern: string, destroyedId: string) : any {
+export function readDeletionRecord (
+  rt: $type_deletion_record_seam.Runtime,
+  reads: $type_deletion_record_seam.Read,
+  destroyedPattern: string,
+  destroyedId: string) : any {
   return $mod_core_lib_logic.ifElse (
-    $mod_core_lib_logic.or (
-      $mod_core_lib_logic.or (
-        $mod_core_lib_logic.or (
-          $mod_core_lib_logic.or (rt.isBlank (destroyedPattern), rt.isBlank (destroyedId)),
-          $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (destroyedPattern), rt.patternNameCap)),
-        $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (destroyedId), rt.referenceCap)),
-      $mod_core_lib_logic.or (rt.isMalformed (destroyedPattern), rt.isMalformed (destroyedId))),
+    $mod_core_lib_logic.or (rt.isMalformed (destroyedPattern), rt.isMalformed (destroyedId)),
     () => ({
       tag : "left",
       value : ({
         tag : "invalidRequest"} as any)} as any),
     () => $mod_core_lib_logic.ifElse (
-      $mod_core_lib_logic.or (rt.isMalformed (destroyedPattern), rt.isMalformed (destroyedId)),
+      $mod_core_lib_logic.or (
+        $mod_core_lib_logic.or (
+          $mod_core_lib_logic.or (
+            $mod_core_lib_logic.or (rt.isBlank (destroyedPattern), rt.isBlank (destroyedId)),
+            $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (destroyedPattern), rt.patternNameCap)),
+          $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (destroyedId), rt.referenceCap)),
+        $mod_core_lib_logic.or (rt.isMalformed (destroyedPattern), rt.isMalformed (destroyedId))),
       () => ({
         tag : "left",
         value : ({
@@ -128,16 +140,17 @@ export function readDeletionRecord (rt: any, reads: any, destroyedPattern: strin
 }
 
 /**
- * Record Destruction (record_destruction): Operation 4 (guard, duplicate); Operation 5 (guard, invalid-request); Operation 6 (guard, invalid-request); Operation 7 (guard, invalid-request); Operation 8 (guard, invalid-request); Operation 9 (guard, invalid-request); Operation 28 (guard, invalid-request); Execution Contract Input 3 (guard, invalid-request); Operation 10 (runner: Execution Contract Read 4, the runner answers storage-failure where the commit fails); Operation 11 (frame: the Read carries only the deletion records; no record of the destroyed pattern reaches the call); Clock dependence 2 (frame: the signature takes no destruction instant); Operation 3 (answer: recorded); Operation 1 (effect, record); Operation 2 (effect, stamp); answer: recorded (Record Destruction's signature block)
+ * Record Destruction (record_destruction): Operation 4 (guard, duplicate); Execution Contract Input 3 (guard, invalid-request); Operation 33 (guard, invalid-request); Operation 5 (guard, invalid-request); Operation 6 (guard, invalid-request); Operation 7 (guard, invalid-request); Operation 8 (guard, invalid-request); Operation 9 (guard, invalid-request); Operation 28 (guard, invalid-request); Operation 29 (guard, invalid-request); Operation 30 (guard, invalid-request); Operation 31 (guard, invalid-request); Operation 32 (guard, invalid-request); Operation 10 (runner: Execution Contract Read 4, the runner answers storage-failure where the commit fails); Operation 11 (frame: the Read carries only the deletion records; no record of the destroyed pattern reaches the call); Clock dependence 2 (frame: the signature takes no destruction instant); Operation 3 (answer: recorded); Operation 1 (effect, record); Operation 2 (effect, stamp); answer: recorded (Record Destruction's signature block)
  */
 export function recordDestruction (
-  rt: any,
-  reads: any,
+  rt: $type_deletion_record_seam.Runtime,
+  reads: $type_deletion_record_seam.Read,
   destroyedPattern: string,
   destroyedId: string,
   authorityKind: string,
   authorityRef: string,
-  actorRef: string) : any {
+  actorRef: string,
+  keyValues: ReadonlyArray<$type_deletion_record.KeyValue>) : any {
   return $mod_core_lib_logic.ifElse (
     $mod_core_lib_optionals.isGiven ($mod_core_lib_lists.find (
       (r: any) => $mod_core_lib_logic.and (
@@ -149,45 +162,43 @@ export function recordDestruction (
       value : ({
         tag : "duplicate"} as any)} as any),
     () => $mod_core_lib_logic.ifElse (
-      $mod_core_lib_logic.or (rt.isBlank (destroyedPattern), rt.isBlank (destroyedId)),
+      $mod_core_lib_logic.or (
+        $mod_core_lib_logic.or (
+          $mod_core_lib_logic.or (
+            $mod_core_lib_logic.or (rt.isMalformed (destroyedPattern), rt.isMalformed (destroyedId)),
+            rt.isMalformed (authorityKind)),
+          rt.isMalformed (authorityRef)),
+        rt.isMalformed (actorRef)),
       () => ({
         tag : "left",
         value : ({
           tag : "invalidRequest"} as any)} as any),
       () => $mod_core_lib_logic.ifElse (
-        $mod_core_lib_logic.or (rt.isBlank (authorityRef), rt.isBlank (actorRef)),
+        rt.isMalformedKeyValues (keyValues),
         () => ({
           tag : "left",
           value : ({
             tag : "invalidRequest"} as any)} as any),
         () => $mod_core_lib_logic.ifElse (
-          $mod_core_lib_logic.not (rt.inRecognizedKinds (authorityKind)),
+          $mod_core_lib_logic.or (rt.isBlank (destroyedPattern), rt.isBlank (destroyedId)),
           () => ({
             tag : "left",
             value : ({
               tag : "invalidRequest"} as any)} as any),
           () => $mod_core_lib_logic.ifElse (
-            $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (destroyedPattern), rt.patternNameCap),
+            $mod_core_lib_logic.or (rt.isBlank (authorityRef), rt.isBlank (actorRef)),
             () => ({
               tag : "left",
               value : ({
                 tag : "invalidRequest"} as any)} as any),
             () => $mod_core_lib_logic.ifElse (
-              $mod_core_lib_logic.or (
-                $mod_core_lib_logic.or (
-                  $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (destroyedId), rt.referenceCap),
-                  $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (authorityRef), rt.referenceCap)),
-                $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (actorRef), rt.referenceCap)),
+              $mod_core_lib_logic.not (rt.inRecognizedKinds (authorityKind)),
               () => ({
                 tag : "left",
                 value : ({
                   tag : "invalidRequest"} as any)} as any),
               () => $mod_core_lib_logic.ifElse (
-                $mod_core_lib_logic.or (
-                  $mod_core_lib_logic.or (
-                    $mod_core_lib_logic.or (rt.isMalformed (destroyedPattern), rt.isMalformed (destroyedId)),
-                    rt.isMalformed (authorityRef)),
-                  rt.isMalformed (actorRef)),
+                $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (destroyedPattern), rt.patternNameCap),
                 () => ({
                   tag : "left",
                   value : ({
@@ -195,29 +206,74 @@ export function recordDestruction (
                 () => $mod_core_lib_logic.ifElse (
                   $mod_core_lib_logic.or (
                     $mod_core_lib_logic.or (
-                      $mod_core_lib_logic.or (
-                        $mod_core_lib_logic.or (rt.isMalformed (destroyedPattern), rt.isMalformed (destroyedId)),
-                        rt.isMalformed (authorityKind)),
-                      rt.isMalformed (authorityRef)),
-                    rt.isMalformed (actorRef)),
+                      $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (destroyedId), rt.referenceCap),
+                      $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (authorityRef), rt.referenceCap)),
+                    $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (actorRef), rt.referenceCap)),
                   () => ({
                     tag : "left",
                     value : ({
                       tag : "invalidRequest"} as any)} as any),
-                  () => (() => {
-                    const newDeletionRecord = {
-                      destroyedId : destroyedId,
-                      destroyedPattern : destroyedPattern,
-                      destructionInstant : reads.now,
-                      authorityKind : authorityKind,
-                      authorityRef : authorityRef,
-                      actorRef : actorRef};
-                    return ({
-                      tag : "right",
-                      value : {
-                        answer : "recorded",
-                        writes : [({
-                          tag : "record",
-                          value : newDeletionRecord} as any)]}} as any);
-                  }) ()))))))));
+                  () => $mod_core_lib_logic.ifElse (
+                    $mod_core_lib_logic.or (
+                      $mod_core_lib_logic.or (
+                        $mod_core_lib_logic.or (
+                          $mod_core_lib_logic.or (
+                            $mod_core_lib_logic.or (rt.isMalformed (destroyedPattern), rt.isMalformed (destroyedId)),
+                            rt.isMalformed (authorityRef)),
+                          rt.isMalformed (actorRef)),
+                        $mod_core_lib_optionals.isGiven ($mod_core_lib_lists.find ((p: any) => rt.isMalformed (p.keyWord), keyValues))),
+                      $mod_core_lib_optionals.isGiven ($mod_core_lib_lists.find ((p: any) => rt.isMalformed (p.value), keyValues))),
+                    () => ({
+                      tag : "left",
+                      value : ({
+                        tag : "invalidRequest"} as any)} as any),
+                    () => $mod_core_lib_logic.ifElse (
+                      $mod_core_lib_logic.or (
+                        $mod_core_lib_optionals.isGiven ($mod_core_lib_lists.find ((p: any) => rt.isBlank (p.keyWord), keyValues)),
+                        $mod_core_lib_optionals.isGiven ($mod_core_lib_lists.find ((p: any) => rt.isBlank (p.value), keyValues))),
+                      () => ({
+                        tag : "left",
+                        value : ({
+                          tag : "invalidRequest"} as any)} as any),
+                      () => $mod_core_lib_logic.ifElse (
+                        $mod_core_lib_logic.or (
+                          $mod_core_lib_optionals.isGiven ($mod_core_lib_lists.find ((p: any) => $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (p.keyWord), rt.referenceCap), keyValues)),
+                          $mod_core_lib_optionals.isGiven ($mod_core_lib_lists.find ((p: any) => $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (p.value), rt.referenceCap), keyValues))),
+                        () => ({
+                          tag : "left",
+                          value : ({
+                            tag : "invalidRequest"} as any)} as any),
+                        () => $mod_core_lib_logic.ifElse (
+                          $mod_core_lib_optionals.isGiven ($mod_core_lib_lists.find (
+                            (p: any) => $mod_core_lib_ordering.gt (
+                              $mod_core_lib_lists.length ($mod_core_lib_lists.filter ((q: any) => $mod_core_lib_equality.equal (q.keyWord, p.keyWord), keyValues)),
+                              1),
+                            keyValues)),
+                          () => ({
+                            tag : "left",
+                            value : ({
+                              tag : "invalidRequest"} as any)} as any),
+                          () => $mod_core_lib_logic.ifElse (
+                            $mod_core_lib_ordering.gt ($mod_core_lib_lists.length (keyValues), rt.keyValueCap),
+                            () => ({
+                              tag : "left",
+                              value : ({
+                                tag : "invalidRequest"} as any)} as any),
+                            () => (() => {
+                              const newDeletionRecord = {
+                                destroyedId : destroyedId,
+                                destroyedPattern : destroyedPattern,
+                                destructionInstant : reads.now,
+                                authorityKind : authorityKind,
+                                authorityRef : authorityRef,
+                                actorRef : actorRef,
+                                keyValues : keyValues};
+                              return ({
+                                tag : "right",
+                                value : {
+                                  answer : "recorded",
+                                  writes : [({
+                                    tag : "record",
+                                    value : newDeletionRecord} as any)]}} as any);
+                            }) ())))))))))))));
 }

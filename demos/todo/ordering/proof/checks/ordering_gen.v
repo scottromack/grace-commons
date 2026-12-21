@@ -46,7 +46,7 @@ QCDerive (Arbitrary, Show) for qc_runtime_spec.
 Definition qc_gen_runtime : G qc_runtime_spec := arbitrary.
 
 Definition qc_runtime (s : qc_runtime_spec) : grace.ordering_seam.Runtime :=
-  grace.ordering_seam.Build_Runtime qc_blank qc_malformed qc_trim (fun _ : Z => false).
+  grace.ordering_seam.Build_Runtime qc_blank qc_malformed qc_trim (fun _ : Z => false) (fun _ : Z => false).
 
 (* Law 1 (host_laws.blank_not_malformed) on every string the pool holds. *)
 Definition host_law_blank_not_malformed : bool :=

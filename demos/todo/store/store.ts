@@ -4,7 +4,7 @@
 // Read 1 to 7 (assets/design/database-layer.md).
 
 /** A column of an atom's table, one per field of its record (Execution Contract, Data layer contract). */
-export type Column = { field: string; column: string; kind: "text" | "optional" | "member" | "int" | "bytes"; members?: string[] };
+export type Column = { field: string; column: string; kind: "text" | "optional" | "member" | "int" | "bytes" | "pairs"; members?: string[] };
 
 /** An atom's table: one per record type; `key` is the field that identifies a record, or the fields, in order,
  *  where the atom identifies a record by several (Ordering's entry: list id and item id). A key of several fields
@@ -112,6 +112,7 @@ export function toRow(table: Table, rec: Rec): Row {
     else if (c.kind === "optional") row[c.column] = v && v.tag === "given" ? String(v.value) : null;
     else if (c.kind === "int") row[c.column] = v == null ? null : String(v);
     else if (c.kind === "bytes") row[c.column] = v == null ? null : hexOf(v);
+    else if (c.kind === "pairs") row[c.column] = JSON.stringify(v ?? []);
     else row[c.column] = v && typeof v === "object" ? v.tag : v ?? null;
   }
   if (Array.isArray(table.key)) row._id = keyOf(table, rec); // a key of several fields: its key text is the id
@@ -125,7 +126,10 @@ export function fromRow(table: Table, row: Record<string, any>): Rec {
     if (c.kind === "text") rec[c.field] = v;
     else if (c.kind === "optional") rec[c.field] = v == null ? { tag: "none" } : { tag: "given", value: v };
     else if (c.kind === "int") rec[c.field] = v == null ? null : Number(v);
+    // a list of pairs (Deletion Record's key values) as its JSON text; a row written before the column was declared
+    // carries none, which reads as the empty list, as the call that wrote it supplied none
     else if (c.kind === "bytes") rec[c.field] = v == null ? null : bytesOf(v);
+    else if (c.kind === "pairs") rec[c.field] = v == null || v === "" ? [] : JSON.parse(v);
     else rec[c.field] = { tag: v };
   }
   return rec;

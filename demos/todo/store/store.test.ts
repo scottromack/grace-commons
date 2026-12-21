@@ -251,3 +251,20 @@ test("a key of several fields is the JSON text of its fields: two records share 
   assert.notEqual(keyOf(K, { listId: "l1", itemId: "a" }), keyOf(K, { listId: "l2", itemId: "a" }));
   assert.equal(toRow(K, { listId: "l1", itemId: "a" })._id, JSON.stringify(["l1", "a"]));
 });
+
+test("a column of pairs keeps the list as its JSON text, in its order; a row carrying none reads the empty list", async () => {
+  // Deletion Record's key values (Term key values: word and value pairs, empty where the call supplies none), written
+  // and read back through the store GRACE_STORE names
+  const P: Table = { name: "with_pairs", record: "with pairs", key: "id", columns: [
+    { field: "id", column: "_id", kind: "text" }, { field: "keyValues", column: "key_values", kind: "pairs" }] };
+  const kv = [{ keyWord: "attestation id", value: "att_5501" }, { keyWord: "a, b", value: "[x]" }];
+  assert.deepEqual(toRow(P, { id: "r1", keyValues: kv }), { _id: "r1", key_values: JSON.stringify(kv) });
+  assert.deepEqual(fromRow(P, { _id: "r0" }), { id: "r0", keyValues: [] });
+  const s = fresh();
+  await s.declare(P);
+  await s.commit([{ kind: "put", table: P, record: { id: "r1", keyValues: kv } }, { kind: "put", table: P, record: { id: "r2", keyValues: [] } }], []);
+  const snap = await s.snapshot();
+  assert.deepEqual((await s.readKey(snap, P, "r1"))?.record, { id: "r1", keyValues: kv });
+  assert.deepEqual((await s.readKey(snap, P, "r2"))?.record, { id: "r2", keyValues: [] });
+  await s.close();
+});

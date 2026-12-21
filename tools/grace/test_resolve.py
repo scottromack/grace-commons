@@ -278,8 +278,12 @@ def main() -> int:
     check("record EXACTLY ONE record in all", gc1[0].shape == "lookup" and gc1[0].detail.get("in all") is True
           and gc1[0].detail["new"] is True, gc1)
     pcode = [r for r in pres if r["kind"] == "code"]
-    check("Permissions resolves every code-bearing rule", len(pcode) == 27
-          and all(r["verdict"] == "resolved" for r in pcode), [(r["label"], r.get("phrase")) for r in pcode if r["verdict"] != "resolved"])
+    # (since Final Critique 27 to 31, the page the demo is built from at 8ae377b7: Grant concurrency 3 and 4, String 9
+    # and 10 stop here and the lowering holds each by its form, lower_actions.held_stopped; every other resolves)
+    held = ["Grant concurrency 3", "Grant concurrency 4", "String 9", "String 10"]
+    check("Permissions resolves every code-bearing rule but the four the lowering holds by form", len(pcode) == 31
+          and sorted(r["label"] for r in pcode if r["verdict"] != "resolved") == sorted(held),
+          (len(pcode), [(r["label"], r.get("phrase")) for r in pcode if r["verdict"] != "resolved"]))
     # an app page (unit `tooling: the resolver reads an app page's actions and gates`): its actions are the rows of its
     # Actions table and each row's atom calls; the gate form; the checks and the answers the first slice needs
     apage = ROOT / "library" / "apps" / "todo" / "index.md"

@@ -1,0 +1,125 @@
+// ai-built: the tests of Ordering's migration to the sequence key (migrate-ordering.sdd), run on the store GRACE_STORE
+// names (memory by default): a fixture of entries as the build before this one wrote them (the column `list_id`), in
+// both instances the app holds, carried by app/migrate-ordering.ts and read back through the rebuilt Ordering.
+import { after, test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { ATOMS, TABLES } from "./app.js";
+import { INSTANCES, migrateOrdering, oldTable } from "./migrate-ordering.js";
+import { run } from "../store/runner.js";
+import { type Store, type Table } from "../store/store.js";
+import { end, fresh } from "../store/fixtures.js";
+
+const dir = mkdtempSync(join(tmpdir(), "migrate-ordering-"));
+after(async () => { rmSync(dir, { recursive: true, force: true }); await end(); });
+const tables: Record<string, Table> = Object.fromEntries(INSTANCES.map((i) => [i, ATOMS[i].table]));
+let n = 0;
+const copyPath = () => join(dir, `copy-${++n}.json`);
+const deps = { clock: () => "2026-12-21T12:00:00Z", id: () => `id${++n}` };
+
+// the old form, as Todo's and the sharing build's Ordering wrote it: task Ordering's two lists (l1: a, b, c; l2: d),
+// list Ordering's order of one person's lists (p1: l2, l1)
+const OLD = {
+  "task Ordering": [["l1", "a", 1], ["l1", "b", 2], ["l1", "c", 3], ["l2", "d", 1]],
+  "list Ordering": [["p1", "l2", 1], ["p1", "l1", 2]],
+} as Record<string, [string, string, number][]>;
+
+async function oldStore(): Promise<Store> {
+  const s = fresh();
+  for (const t of TABLES) await s.declare(t);
+  for (const i of INSTANCES)
+    await s.commit(OLD[i].map(([listId, itemId, place]) => ({ kind: "put" as const, table: oldTable(tables[i]),
+      record: { listId, itemId, place } })), []);
+  return s;
+}
+const order = async (s: Store, i: string, key: string) => {
+  const r: any = await run(s, ATOMS[i], deps, "readOrder", [key]);
+  assert.equal(r.tag, "right");
+  return r.value.answer;
+};
+const raw = async (s: Store, i: string) =>
+  (await s.reading((snap) => s.readSet(snap, oldTable(tables[i]), []))).map((f) => f.record);
+
+test("before the migration the rebuilt Ordering reads no order from the old entries (why they are carried)", async () => {
+  const s = await oldStore();
+  assert.deepEqual(await order(s, "task Ordering", "l1"), []);
+  assert.deepEqual(await order(s, "list Ordering", "p1"), []);
+});
+
+test("a dry run reads, writes the copy, reports, and writes nothing to the store", async () => {
+  const s = await oldStore();
+  const before = await s.positions();
+  const copy = copyPath();
+  const r = await migrateOrdering(s, tables, { copy, dryRun: true });
+  assert.deepEqual(r.tables.map((t) => [t.table, t.read, t.carried, t.already]), [["entries", 4, 4, 0], ["list_entries", 2, 2, 0]]);
+  assert.deepEqual(await s.positions(), before);
+  const c = JSON.parse(readFileSync(copy, "utf8"));
+  // every old entry, in the store's read order (Read 5: by first commit, then by key)
+  const rows = (t: string) => c.tables[t].map((e: any) => [e.entry.listId, e.entry.itemId, e.entry.place]).sort();
+  assert.deepEqual(rows("entries"), [...OLD["task Ordering"]].sort());
+  assert.deepEqual(rows("list_entries"), [...OLD["list Ordering"]].sort());
+});
+
+test("the migration copies first, then carries every entry to its sequence key in one commit; the order reads as it stood", async () => {
+  const s = await oldStore();
+  const copy = copyPath();
+  const before = (await s.positions()).length;
+  const written: { path: string; text: string; commits: number }[] = [];
+  // the copy is written once, while the store still holds only the old entries' commits
+  let commits = before;
+  const r = await migrateOrdering(s, tables, { copy, write: (path, text) => { written.push({ path, text, commits }); },
+                                               beforeCommit: async () => { commits = (await s.positions()).length; } });
+  assert.equal(written.length, 1);
+  assert.equal(written[0].path, copy);
+  assert.equal(written[0].commits, before);
+  assert.equal(JSON.parse(written[0].text).tables.entries.length, 4);
+  assert.equal((await s.positions()).length, before + 1);          // one commit carries both instances
+  assert.deepEqual(r.tables.map((t) => [t.table, t.carried]), [["entries", 4], ["list_entries", 2]]);
+  assert.equal(typeof r.position, "number");
+  assert.deepEqual(await order(s, "task Ordering", "l1"), ["a", "b", "c"]);
+  assert.deepEqual(await order(s, "task Ordering", "l2"), ["d"]);
+  assert.deepEqual(await order(s, "list Ordering", "p1"), ["l2", "l1"]);
+  for (const i of INSTANCES) assert.ok((await raw(s, i)).every((e) => e.listId == null));   // no entry keeps list_id
+  // the rebuilt Ordering writes on the carried entries: a move and a new entry at the bottom
+  assert.equal((await run(s, ATOMS["task Ordering"], deps, "moveItem", ["l1", "c", 1]) as any).value.answer, 1);
+  assert.equal((await run(s, ATOMS["task Ordering"], deps, "placeItem", ["l1", "e"]) as any).value.answer, 4);
+  assert.deepEqual(await order(s, "task Ordering", "l1"), ["c", "a", "b", "e"]);
+});
+
+test("a second run finds every entry carried and writes nothing", async () => {
+  const s = await oldStore();
+  await migrateOrdering(s, tables, { copy: copyPath() });
+  const before = await s.positions();
+  const r = await migrateOrdering(s, tables, { copy: copyPath() });
+  assert.deepEqual(r.tables.map((t) => [t.carried, t.already]), [[0, 4], [0, 2]]);
+  assert.equal(r.position, undefined);
+  assert.deepEqual(await s.positions(), before);
+});
+
+test("no copy, no migration: a run that writes refuses without a copy file", async () => {
+  const s = await oldStore();
+  const before = await s.positions();
+  await assert.rejects(migrateOrdering(s, tables, {}), /no --copy file/);
+  assert.deepEqual(await s.positions(), before);
+});
+
+test("a write between the reads and the commit: the commit's checks fail and nothing is carried (Execution Contract Database 2)", async () => {
+  const s = await oldStore();
+  await assert.rejects(migrateOrdering(s, tables, { copy: copyPath(), beforeCommit: async () => {
+    await s.commit([{ kind: "put", table: oldTable(tables["task Ordering"]), record: { listId: "l1", itemId: "b", place: 3 } },
+                    { kind: "put", table: oldTable(tables["task Ordering"]), record: { listId: "l1", itemId: "c", place: 2 } }], []);
+  } }), /check/);
+  assert.deepEqual(await order(s, "task Ordering", "l1"), []);
+  assert.ok((await raw(s, "list Ordering")).every((e) => e.listId != null));   // all or none: list Ordering's too
+});
+
+test("a sequence holding entries of both forms is refused, and nothing is written", async () => {
+  const s = await oldStore();
+  const r: any = await run(s, ATOMS["task Ordering"], deps, "placeItem", ["l1", "z"]);   // the rebuilt build wrote first
+  assert.equal(r.tag, "right");
+  const before = await s.positions();
+  await assert.rejects(migrateOrdering(s, tables, { copy: copyPath() }), /both forms.*entries: l1/);
+  assert.deepEqual(await s.positions(), before);
+});

@@ -476,7 +476,17 @@ class Lowering:
             # an input a Term says it types (Invitation's `Term window length: a whole number of seconds — what a
             # lifespan, the default lifespan and the lifespan bounds carry`)
             t = I32
+        if t not in (BIN, I32) and inp not in self.lx.fields \
+                and re.search(r"(?:^|, )an? whole number\b", self.lx.terms.get(inp, "").split(" — ")[0]):
+            # an input whose own Term says it is a whole number (Ordering's `Term destination: the place a [Move Item]
+            # call asks ..., a whole number of either sign`, Final Critique 10)
+            t = I32
         return t if t in (BIN, I32) else S
+
+    def blank_not_malformed(self, inp: str) -> bool:
+        """A whole-number input the page says is not malformed when blank (Ordering: `A blank destination is not
+        malformed (Execution Contract Input 1)`): its malformed test holds only of a value the call carries."""
+        return self.input_type(inp) == I32 and bool(re.search(rf"\bA blank {re.escape(inp)} is not malformed\b", self.text))
 
     def zero(self, d: dict) -> bool:
         """A constant whose Term defines it as nothing (`Term zero duration: a duration of no length`, `Term zero: the
@@ -632,7 +642,9 @@ class Lowering:
     def blank_int(self, inp: str) -> bool:
         """A whole-number input a rule of the page compares to blank (Session's session duration, which the call may
         leave out): GRACE-lang Term blank, of a whole number, is its absence (the runtime's isBlankInt)."""
-        return self.input_type(inp) == I32 and bool(re.search(rf"\b{re.escape(inp)} (?:EQUALS|DOES NOT EQUAL) blank\b", self.text))
+        return self.input_type(inp) == I32 and (
+            bool(re.search(rf"\b{re.escape(inp)} (?:EQUALS|DOES NOT EQUAL) blank\b", self.text))
+            or self.blank_not_malformed(inp))
 
     def row_value(self, d: dict, label: str, env: dict) -> dict:
         """`the <field> of <phrase>`, a field of one <owner> row per <noun> (lower_types.per_rows): the row whose
@@ -1144,8 +1156,10 @@ class Lowering:
                 piece = "isMalformedBytes" if d["predicate"] == "malformed" else "isOmittedBytes"
             elif of["shape"] == "input" and self.input_type(od.get("input", "")) == I32 and d["predicate"] == "malformed":
                 piece = "isMalformedInt"
-                if self.blank_int(od["input"]) and (of.get("text") or "").startswith("a supplied "):
-                    # `a supplied session duration is malformed` (Session Operation 55): one the call carries
+                if (self.blank_int(od["input"]) and (of.get("text") or "").startswith("a supplied ")) \
+                        or self.blank_not_malformed(od["input"]):
+                    # `a supplied session duration is malformed` (Session Operation 55): one the call carries; and an
+                    # input the page says is not malformed when blank (Ordering's destination, Execution Contract Input 1)
                     v = self.value(of, label, env)
                     return prim("logic.and", prim("logic.not", app(project(self.rt_t, "isBlankInt", V("rt")), v)),
                                 app(project(self.rt_t, piece, V("rt")), v))
