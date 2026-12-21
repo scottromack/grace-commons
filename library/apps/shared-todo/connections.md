@@ -14,14 +14,16 @@ How the atoms of [Shared Todo as an app](./index.md) connect, drawn from their o
 
 ```mermaid
 ---
-title: atomic weight 17 · lines written 6
+title: atomic weight 19 · lines written 6
 ---
 %%{init: {"theme": "dark", "flowchart": {"htmlLabels": true}} }%%
 flowchart LR
   c_actor_identity["Actor Identity<br/><small>serves the actor id tags</small>"]
   c_assignment["Assignment<br/><small>actor id · journal</small>"]
   c_calendar_time["Calendar Time"]
+  c_capability["Capability<br/><small>actor id</small>"]
   c_credential["Credential<br/><small>actor id</small>"]
+  c_delegation["Delegation<br/><small>actor id</small>"]
   c_deletion_record["Deletion Record"]
   c_dropped_connection["Dropped Connection"]
   c_due_date["Due Date"]
@@ -36,6 +38,8 @@ flowchart LR
   c_session["Session<br/><small>actor id</small>"]
   c_task["Task<br/><small>actor id · journal</small>"]
   c_assignment -->|"task id"| c_task
+  c_delegation -->|"credential id"| c_credential
+  c_delegation -->|"capability id"| c_capability
   c_invitation -->|"list id"| c_list
   c_permissions -->|"follow-up: Grant after Accept"| c_invitation
   c_session -->|"credential id"| c_credential
@@ -47,14 +51,14 @@ flowchart LR
   c_ordering -->|"instance 8: actor id (list Ordering)"| c_actor_identity
   c_due_date -->|"instance 9: task id"| c_task
   c_reaction -->|"instance 10: task id"| c_task
-  linkStyle 2 stroke:#5fb878,stroke-width:2px,color:#5fb878
   linkStyle 4 stroke:#5fb878,stroke-width:2px,color:#5fb878
-  linkStyle 6 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
-  linkStyle 7 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
+  linkStyle 6 stroke:#5fb878,stroke-width:2px,color:#5fb878
   linkStyle 8 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
   linkStyle 9 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
   linkStyle 10 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
   linkStyle 11 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
+  linkStyle 12 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
+  linkStyle 13 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
 ```
 
 - **Solid arrow:** a key bond that wires itself; the needing atom points at the atom whose offer meets it.
@@ -64,7 +68,7 @@ flowchart LR
 
 ## Tally
 
-**25 bonds**: 2 follow-up arrows, 4 key arrows, 13 tags (actor id 10, journal 3), and 6 bond instances. **No glue lines.**
+**29 bonds**: 2 follow-up arrows, 6 key arrows, 15 tags (actor id 12, journal 3), and 6 bond instances. **No glue lines.**
 
 The app page's own need, no atom's bond and not counted above: permission actor id, met by Permissions.
 
@@ -73,6 +77,8 @@ The app page's own need, no atom's bond and not counted above: permission actor 
 | From | To | Kind | Word | Drawn as |
 |---|---|---|---|---|
 | Assignment | Task | key | task id | arrow |
+| Delegation | Credential | key | credential id | arrow |
+| Delegation | Capability | key | capability id | arrow |
 | Invitation | List | key | list id | arrow |
 | Permissions | Invitation | follow-up | Grant | arrow |
 | Session | Credential | key | credential id | arrow |
@@ -80,7 +86,9 @@ The app page's own need, no atom's bond and not counted above: permission actor 
 | Task | List | key | list id | arrow |
 | Assignment | Actor Identity | key | actor id | tag |
 | Assignment | Event Log | journal | assignment events | tag |
+| Capability | Actor Identity | key | actor id | tag |
 | Credential | Actor Identity | key | actor id | tag |
+| Delegation | Actor Identity | key | actor id | tag |
 | Invitation | Actor Identity | key | actor id | tag |
 | Invitation | Event Log | journal | invitation events | tag |
 | List | Actor Identity | key | actor id | tag |

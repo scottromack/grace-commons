@@ -259,12 +259,16 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 - Sweep needs journal closing record, owed closing, recovery_intended: met by Event Log.
 - Audit Trail as an app needs guard opaque: met by Lease.
 
-**[Shared Todo as an app](./apps/shared-todo/index.md)**. Atoms: Actor Identity, Assignment, Calendar Time, Credential, Deletion Record, Dropped Connection, Due Date, Event Log, Invitation, List, Notification, Ordering, Permissions, Profile, Reaction, Session, Task.
+**[Shared Todo as an app](./apps/shared-todo/index.md)**. Atoms: Actor Identity, Assignment, Calendar Time, Capability, Credential, Delegation, Deletion Record, Dropped Connection, Due Date, Event Log, Invitation, List, Notification, Ordering, Permissions, Profile, Reaction, Session, Task.
 
 - Assignment needs key task id: met by Task.
 - Assignment needs key actor id: met by Actor Identity.
 - Assignment needs journal assignment events: met by Event Log.
+- Capability needs key actor id: met by Actor Identity.
 - Credential needs key actor id: met by Actor Identity.
+- Delegation needs key actor id: met by Actor Identity.
+- Delegation needs key credential id: met by Credential.
+- Delegation needs key capability id: met by Capability.
 - Due Date needs key item: met by List, Task.
 - Invitation needs key list id: met by List.
 - Invitation needs key actor id: met by Actor Identity.
@@ -272,7 +276,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 - List needs key actor id: met by Actor Identity.
 - Notification needs key party: met by Actor Identity.
 - Ordering needs key item: met by List, Task.
-- Ordering needs key opaque: met by Actor Identity, Actor Identity, Assignment, Calendar Time, Credential, Event Log, Invitation, List, Notification, Permissions, Session, Task.
+- Ordering needs key opaque: met by Actor Identity, Actor Identity, Assignment, Calendar Time, Capability, Credential, Delegation, Event Log, Invitation, List, Notification, Permissions, Session, Task.
 - Permissions needs key actor id: met by Actor Identity.
 - Permissions needs follow-up Grant: met by Invitation.
 - Profile needs key actor id: met by Actor Identity.

@@ -330,8 +330,9 @@ class DeriveTest(unittest.TestCase):
         page = root / "library" / "apps" / "shared-todo" / "index.md"
         d = db.derive(page)
         # unit `app: lists keep the person's order, a new list at the bottom` (Scott 2026-12-08 3:48 PM Central, shape
-        # A): seventeen atoms, Ordering listed twice, as task Ordering and list Ordering, so eighteen atom instances
-        self.assertEqual(len(d["atoms"]), 18)
+        # A): seventeen atoms, Ordering listed twice, as task Ordering and list Ordering, so eighteen atom instances;
+        # Capability and Delegation joined (unit `app: Shared Todo's design session`, 2026-12-21), so twenty
+        self.assertEqual(len(d["atoms"]), 20)
         self.assertEqual([n for n, _ in d["atoms"]].count("task Ordering"), 1)
         self.assertEqual([n for n, _ in d["atoms"]].count("list Ordering"), 1)
         c = db.compare(d, page)
@@ -341,12 +342,13 @@ class DeriveTest(unittest.TestCase):
         # needs of both Ordering instances, Due Date and Favorite meet task id and list id, and each Ordering
         # instance's sequence need, keyed on opaque, meets every key offer: six bond instances, each picking one offer
         # the need meets, and the other 19 bonds derive exactly; Reaction's item need took Favorite's (unit `app: Shared
-        # Todo's task row takes its date, its words in place, Take and Drop`, 2026-12-16)
+        # Todo's task row takes its date, its words in place, Take and Drop`, 2026-12-16); Capability's and Delegation's
+        # four needs derive exactly too (unit `app: Shared Todo's design session`, 2026-12-21), so 23
         self.assertEqual(len(instances), 6)
         self.assertTrue(all(r["sort"] == "ambiguous" and "the page picks" in r["note"] for r in instances))
         self.assertEqual({r["need"]["atom"] for r in instances},
                          {"task Ordering", "list Ordering", "Due Date", "Reaction"})
-        self.assertEqual(len(c["rows"]), 25)
+        self.assertEqual(len(c["rows"]), 29)
         self.assertTrue(all(r["sort"] == "exact" for r in c["rows"] if r not in instances))
         self.assertEqual([r for r in c["rows"] if r["sort"] == "missed"], [])
         self.assertEqual(c["extra"], [])

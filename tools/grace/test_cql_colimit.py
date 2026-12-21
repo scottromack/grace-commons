@@ -63,7 +63,8 @@ class SharedTodoProgramTest(unittest.TestCase):
                          "item_as_opaque", "party_as_opaque"} <= fns)
 
     def test_one_schema_per_atom_instance(self):
-        self.assertEqual(len(self.b["nodes"]), 18)
+        # twenty atom instances since Capability and Delegation joined (unit `app: Shared Todo's design session`)
+        self.assertEqual(len(self.b["nodes"]), 20)
         self.assertIn("task_Ordering", self.b["nodes"])
         self.assertIn("list_Ordering", self.b["nodes"])
         self.assertIn("Task", self.b["nodes"]["Task"]["entities"])
@@ -146,8 +147,9 @@ class SharedTodoColimitTest(unittest.TestCase):
         maps = cc.mappings(out)
         rows = cc.compare(b, cc.read_bonds(b, maps), cc.derive_bonds.derive(SHARED_TODO))
         verdicts = [r["verdict"] for r in rows]
-        self.assertEqual(len(rows), 25)
-        self.assertEqual(verdicts.count("same"), 16)
+        # Capability's and Delegation's four needs read the same (unit `app: Shared Todo's design session`, 2026-12-21)
+        self.assertEqual(len(rows), 29)
+        self.assertEqual(verdicts.count("same"), 20)
         self.assertEqual(verdicts.count("same, from the typeside"), 7)
         self.assertEqual(verdicts.count("not stated"), 2)
         self.assertEqual(cc.extras(b, maps), [])

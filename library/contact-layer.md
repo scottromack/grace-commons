@@ -594,13 +594,14 @@ Composition note 4: An app where the outcome is not met MAY declare, beside the 
 
 ### The to-do app
 
-The Shared Todo app ([its page](./apps/shared-todo/index.md)) has thirty-nine actions and three reads, read my lists, read my email and read list. The page map gives each read its page (Page map 2): read my lists' page holds make list, set user name, set my place, delete account and make agent, whose inputs carry no id a read takes, so each stands on the first holding read of its records in page-map order (a list, and the profile whose display name read my lists shows), and issue agent key and revoke agent key, whose agent no read takes as an input, so each stands there too, read my lists answering the agents the caller keeps, and read list's page holds every action whose inputs carry a list id, add agent and remove agent among them, the id read list takes (Page map 3); accept and decline name their invitation by its token and by no id, so they reach no record (Term reached records), and change password reaches no record a read answers, so each takes a page of its own, and so does each of the seven signed-out actions, whatever it reaches (Page map 4). The page of finish sign up is the page a sign-up link opens, and accept and sign up's is the page the link of an invitation to a new person opens. Sign out is the header action: it sits in the header, on every screen (Layout 17), and in no row of the page map. The app names no layout for any page, so every page sits in the default layout (Layout 15).
+The Shared Todo app ([its page](./apps/shared-todo/index.md)) has forty actions and four reads, read my lists, read my email, read list and who I act for. The page map gives each read its page (Page map 2): read my lists' page holds make list, set user name, set my place, delete account and make agent, whose inputs carry no id a read takes, so each stands on the first holding read of its records in page-map order (a list, and the profile whose display name read my lists shows), and issue agent key and revoke agent key, whose agent no read takes as an input, so each stands there too, read my lists answering the agents the caller keeps, and read list's page holds every action whose inputs carry a list id, add agent and remove agent among them, the id read list takes (Page map 3); accept and decline name their invitation by its token and by no id, so they reach no record (Term reached records), and change password reaches no record a read answers, so each takes a page of its own, and so does each of the seven signed-out actions, whatever it reaches (Page map 4). The page of finish sign up is the page a sign-up link opens, and accept and sign up's is the page the link of an invitation to a new person opens. Sign out is the header action: it sits in the header, on every screen (Layout 17), and in no row of the page map. The app names no layout for any page, so every page sits in the default layout (Layout 15).
 
 | Page | Path | Read shown | Actions called from it | Jobs it shows |
 |---|---|---|---|---|
 | My lists | `/read-my-lists` | read my lists | make list, set user name, set my place, delete account, make agent, issue agent key, revoke agent key | 5, 6 and 12 |
 | Your email | `/read-my-email` | read my email | none | 6 |
-| List | `/read-list` | read list | rename list, delete list, add task, edit task, move task, delete task, restore task, take, drop, reassign, complete, reopen task, invite, cancel invitation, move to list, set due date, clear due date, set reaction, clear reaction, add agent, remove agent | 1, 2, 3, 4, 6, 7, 8, 9, 10 and 12 |
+| Who I act for | `/who-i-act-for` | who I act for | none | none |
+| List | `/read-list` | read list | rename list, delete list, add task, edit task, move task, delete task, restore task, take, drop, reassign, complete, reopen task, invite, cancel invitation, move to list, set due date, clear due date, set reaction, clear reaction, leave list, add agent, remove agent | 1, 2, 3, 4, 6, 7, 8, 9, 10 and 12 |
 | Sign in | `/sign-in` | none | sign in | none |
 | Accept | `/accept` | none | accept | none |
 | Decline | `/decline` | none | decline | none |
@@ -640,14 +641,16 @@ The message table for the to-do app, one row for each wording of a refusal its a
 | `unknown-profile` | set user name | Your account is not set up. | Sign in again. |
 | `denied` | rename list, delete list, add task, edit task, move task, delete task, restore task, invite, cancel invitation, set due date, clear due date (App permission 1) | Only the list's author can do that. | Ask the author. |
 | `denied` | move to list (App permission 1, App permission 37) | Only the author of both lists can move a task between them. | Ask the author. |
-| `denied` | read list, take, complete, reopen task, set reaction (App permission 2) | Only people on this list can do that. | Ask the author to invite you. |
+| `denied` | read list, take, complete, reopen task, set reaction, leave list (App permission 2) | Only people on this list can do that. | Ask the author to invite you. |
+| `denied` | leave list (App check 81) | The list's author cannot leave it. | Delete the list, or keep it. |
 | `denied` | reassign (App permission 1, App check 22) | Only the list's author can reassign, and only to a person on the list. | Ask the author, or invite the person first. |
 | `denied` | drop (App permission 2, App check 54) | Only the person on that task, or the list's author, can drop it. | Ask the person on it, or the author. |
 | `denied` | clear reaction (App permission 2, App check 71) | Only the person who set that emoji, or the list's author, can clear it. | Ask the person who set it, or the author. |
+| `denied` | who I act for (App check 77) | Only an assistant signed in through the connector can read who it acts for. | Open your lists. |
 | `not-known` | edit task, delete task, complete, reopen task, set reaction, clear reaction (App check 7), restore task (App check 18) | That task is not on this list any more. | Read the list again. |
 | `not-known` | take, drop, move task, set due date, clear due date (App check 7, App check 5) | That task is done, or is not on this list any more. | Read the list again. |
 | `not-known` | move to list (App check 7, App check 5, App check 28) | That task is done or gone, or the list you picked is gone. | Read your lists again. |
-| `not-known` | add task, invite, read list (App check 8) | That list is gone. | Make a new list. |
+| `not-known` | add task, invite, read list, leave list (App check 8) | That list is gone. | Make a new list. |
 | `not-known` | cancel invitation (App check 8, App check 65; Invitation Operation 69) | That list or that invitation is gone. | Read the list again. |
 | `not-known` | sign in, sign in with a provider, finish sign up, finish reset, change password (App check 9) | Your sign in is not set up. | Try again, and if it happens again, come back later. |
 | `not-known` | reassign (App check 7, App check 5, App check 23) | That task is done, is gone, or has no claim to give. | Read the list again. |
@@ -683,7 +686,7 @@ The app's copy words the `invalid-list-id`, `invalid-id`, `invalid-author`, `inv
 
 The to-do app for one person, Todo ([its page](./apps/todo/index.md)), words in its copy the rows its actions share with the table above, the `password-too-short` row among them, which its finish sign up and finish reset answer for a password shorter than its password minimum (its App answer 22 and App answer 23).
 
-Its read my email, called with a session, answers no refusal of its own (App check 20, App check 21), so it takes the `invalid` row, as every action called with a session does, and the `state-unavailable` row, as every action does.
+Its read my email, called with a session, answers no refusal of its own (App check 20, App check 21), so it takes the `invalid` row, as every action called with a session does, and the `state-unavailable` row, as every action does. Its who I act for is an agent's, which the agent calls through the connector (App check 77): a person who opens its page is answered the `denied` of App check 77, which takes the `denied` row of who I act for.
 
 ## Source
 
