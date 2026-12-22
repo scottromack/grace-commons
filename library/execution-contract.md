@@ -384,7 +384,7 @@ UI = render(Q(state))
 
 The UI is a pure function of projected state. Q is the query surface — the named read queries that execute as direct effects and return typed result sets. `render` is a pure function from typed result sets to UI elements.
 
-The rulebook of `render` is [Contact Layer](./contact-layer.md), a contract of its own beside this one.
+The rulebook of `render` is [Contact Layer](./atoms/contact-layer.idd), a contract of its own beside this one.
 
 Rules:
 - UI components have no direct database access. All data arrives through Q.
