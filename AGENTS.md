@@ -10,6 +10,11 @@
 > - Before you say a tool "does not fit", park a job as blocked, or ask Scott about a tool, search the stack already in use for the fit: the framework's own package for that tool (the todo runs on Hono, so `@hono/mcp`) and the tool's docs for the framework, opening the package itself and not only its readme. Name what the search found in the report. (Scott, 2026-12-22 03:02Z.)
 > - A tool is kept for something it caught or made. One that nothing runs, or that has caught nothing since the last app shipped, retires at the next look. A look happens when an app ships, not on a timer. A new tool names the one it replaces, or says why none can do the job. (Scott, 2026-12-22; assets/design/tool-audit.md in the council.)
 
+> **Page rule (Scott, 2026-12-22 8:33 AM Central): A page writes only what it alone decides.** Anything another page, a published standard or a check already says is named, not repeated.
+> - An atom: its one concept. An app: its picks, its bond instances and the values of settings its atoms expose. Bonds and Contact Layer: what no other page can say. The Execution Contract: what is true everywhere.
+> - A sentence that repeats another page, a standard or a check is a finding on any page, cured by naming the source, or, where an app page holds a rule no atom owns, by drafting the missing atom.
+> - No sweep: a finished page is cleaned to this rule the next time it reopens for its own reason.
+
 > Standing instructions for any AI agent session working on Grace Commons, regardless of vendor or tool. (`CLAUDE.md` is a one-line shim pointing here, so Claude tooling and AGENTS.md-reading tools share this single source.) **This file is an agent-operational index and nothing more**: it points at the canonical documents and records environment quirks. It deliberately carries no canonical content — no vocabulary mirrors, no convention restatements, no library-state snapshots. Every rule it once mirrored now lives in exactly one canonical home, linked below. (The lesson that shaped this: every mirrored sentence in this file's CLAUDE.md-era predecessor eventually drifted from its source — stale counts, stale open-question lists, stale convention text. On 2026-06-11 the file was cut to pointers; the sections below that look like content are one-line redirects kept so historical `per CLAUDE.md §…` references in commit history still resolve — via the shim, they land here.)
 
 ---
@@ -29,29 +34,24 @@ Anything that holds neither (a grouping, a registry, etc.) gets no name a spec c
 
 ## The map of Grace's parts
 
-Every kind of part Grace is made of, the whole tree first, then each part once with its one real example. A part marked *(planned)* does not exist yet.
+Three parts: atoms, apps and ground rules. All is atoms unless it is an app (Scott, 2026-12-22). A part marked *(planned)* does not exist yet.
 
 ```
 Grace
-├─ Grammar              the controlled English every part is written in
-├─ Sub-atomic           what every atom stands on: three primitives, a pipeline, the database contract
-├─ Atoms                one idea each: its state, its actions, its rules
-├─ Bonds                how atoms connect: key, guard, follow-up, journal, permission, outcome, and more planned
-├─ Glue                 the few lines that belong to no atom or bond yet, each with a birth tag
-├─ Data (planned)       typed tables the checkers read
-├─ Outside-world contracts what an app asks of systems that are not Grace's, tested at the edge
-└─ Apps                 atoms + bond instances + marked glue
-   └─ code by form · generated tests · Rocq statements · proofs (three atoms so far)
+├─ Atoms           anything an app can pick: recorded (they keep a state) or recordless (Lease, Money, Dropped Connection, Contact Layer)
+├─ Apps            picks and bonds: the atoms it uses, the bond instances where a need could meet more than one offer, the values of settings its atoms expose
+└─ Ground rules    the four pages everything is written in
+   ├─ Execution Contract    what is true everywhere (the database contract's families: Database, Order, Read, Refusal, Query, Input, Undo)
+   ├─ Bonds                 how atoms connect: key, guard, follow-up, journal, permission, outcome, and more planned
+   ├─ Shared vocabulary     the words every page uses
+   └─ Contracts             what an app asks of systems that are not Grace's, tested at the edge
+   (Sub-atomic, Bonds and Outside-world contracts are named under these four; Grammar is the controlled English all of it is written in)
 ```
 
-- **Grammar** — the controlled English the specs are written in. Example: [GRACE-lang](./how/GRACE-lang.md). A formal grammar in GF reads each rule and says whether it parses as one tree: [GraceCore](https://github.com/scottromack/grace-commons/blob/main/tools/grammar/GraceCore.gf).
-- **Sub-atomic** — the three primitives (state machine, pure function, direct effect), the four-step pipeline every action runs, and the database contract's families (Database, Order, Read, Refusal, Query, Input, Undo). Example: [Execution Contract](./library/execution-contract.md).
-- **Atoms** — one freestanding idea with its state, its actions and its rules; today a model checks each one and a status says how far it is (`todo`, `doing`, `done`). Example: [Task](./library/atoms/task.idd). A proof tag on each rule (proven, tested or assumed) *(planned)*.
-- **Bonds** — the few kinds of connection between atoms, each stated once on one page, [Bonds](./library/bonds.md), so that no atom names another: an atom says what it needs and what it offers by kind, its fields typed by the words of [the shared vocabulary](./library/shared-vocabulary.md). Example: [Lease](./library/atoms/lease.idd) offers a guard. Key, guard, follow-up, journal, permission and outcome are written; owner key, link, range and priority are written when a line lands on one *(planned)*.
-- **Glue** — what is left that belongs to no atom or bond yet, kept at the end of an app's page, every line tagged bond candidate, atom candidate, data or dead; each leaves by promoting, demoting or dying.
-- **Data** *(planned)* — typed tables the checkers read, outside the prose of atoms and glue; Medication Order's clinical tables are planned as the first.
-- **Outside-world contracts** — what an app asks of a system that is not Grace's, stated once on one page, [Contracts](./library/contracts.md), and tested at the edge where that system connects, never trusted. Example: the adopter's commit and its act probe, which [Durable Intent](./library/atoms/durable-intent.idd) and [Sweep](./library/atoms/sweep.idd) need.
-- **Apps** — atoms, bond instances and marked glue, wired for one job. The first whole app is the to-do app for one person (1.0; the shared to-do app is 1.1). Each of its atoms carries code generated by form, which Hydra prints from the atom's page, and tests generated from its rules: [Task's](https://github.com/scottromack/grace-commons/blob/main/demos/todo/task/gen/task.test.ts). Each of its fifteen atoms has Rocq statements for you to review, and three have finished proofs, Task, List and Event Log: [Task's](https://github.com/scottromack/grace-commons/tree/main/demos/todo/task/proof). The models stay as they are until a Rocq statement covers a rule.
+- **Atoms** — anything an app can pick: one freestanding idea with its state, its actions and its rules (recorded), or one that keeps no record (recordless). Two words, no other type and no "core" tier. Example: [Task](./library/atoms/task.idd). A model checks each one today and a status says how far it is (`todo`, `doing`, `done`). Each carries code generated by form, which Hydra prints from the page, and tests generated from its rules.
+- **Apps** — picks and bonds: the atoms an app uses, the bond instances where a need could meet more than one offer, and the values of settings those atoms already expose, and nothing else. Example: [Shared Todo](./library/apps/shared-todo/index.md). Glue stays what it was ruled to be, a marked leftover on an app page and a finding, not a part: each line carries a birth tag and leaves by promoting, demoting or dying.
+- **Ground rules** — the four pages every other page is written in: the [Execution Contract](./library/execution-contract.md) (sub-atomic: the three primitives, the four-step pipeline every action runs, and the database contract's families), [Bonds](./library/bonds.md) (the few kinds of connection between atoms, each stated once so that no atom names another), [Shared vocabulary](./library/shared-vocabulary.md) (the admission rule and the words) and [Contracts](./library/contracts.md) (outside-world contracts, tested at the edge). The controlled English they are written in is [GRACE-lang](./how/GRACE-lang.md), read by a formal grammar in GF.
+- **Data** *(planned)* — typed tables the checkers read, outside the prose of atoms; Medication Order's clinical tables are planned as the first.
 <!-- grace-map:end -->
 
 ---
