@@ -5,31 +5,32 @@ Unit `proof: Shared Todo as a CQL colimit — the solo half` (Scott, 2026-12-08 
 it asks of category theory: if each atom is a schema and the shared vocabulary is the schema they share, does the
 colimit of that diagram glue the atoms where the bonds say they join? derive_bonds.py is the answer key.
 
-What it prints, and nothing written by hand:
-  - one typeside: the base types (String, Integer, Binary, Instant), the kind types (item, party, opaque) and one
-    type per id word the atoms' key lines use, each carrying its kind as a function `<word>_as_<kind>` (Shared
-    vocabulary: a word's declaration type; a kind type narrows opaque, `item_as_opaque`);
-  - one schema per atom instance: its records as entities and their fields as attributes (lower_types.py, which reads
-    the page through resolve.py's lexicon and the grammar trees), a field named for an id word typed by that word;
-    for each key need of an id word, an entity standing for the referent (`Ref_<word>`) with a foreign key from the
-    record its `pairs` names; for each key need of a kind word, an entity `Ref_<kind>_<pairs>` whose value is of
-    that kind; for each journal need, an entity `Journal_<records>`;
-  - the shared vocabulary as one schema: an entity per id word the atoms bond on, and `journal`;
-  - the app as a schema colimit (CQL `schema_colimit ... = literal <graph>`) over a graph with a node per atom
-    instance, the vocabulary node, and one glue node per use of a word: a one-entity schema mapped into the
-    vocabulary (to the word) and into the atom (to the record whose `carried by` offers it, or to the need's
-    referent). A kind word is never glued: it names a type several records share, and gluing on it would identify
-    those records with one another (a colimit is transitive). A kind need's referent is glued instead to the id
-    word of the one offer that serves it: the offer the page's `Bond instance` line names (bonds.md Bond 7), or,
-    where the kind reaches one offer alone, that offer (Bond 8).
+What it prints, and nothing written by hand, written as CQL's own colimit examples write one (FinanceColim1 most
+nearly: several source schemas, one `quotient`, an entity equation per overlap; unit `proof: the colimit is written as
+CQL's own examples write it`, Scott 2026-12-22):
+  - a head comment saying what an atom is, what a bond is and what the colimit shows;
+  - one schema per atom instance on CQL's built-in `sql` typeside (as PharmaColim2): its records as entities and
+    their fields as attributes of their base types (lower_types.py, which reads the page through resolve.py's lexicon
+    and the grammar trees); for each key need, an entity standing for the referent, named by the need's word (`list
+    id` is List, `item` is Item), with a foreign key from the record its `pairs` names; for each journal need, an
+    entity Journal;
+  - the app as `schema_colimit <App> = quotient <the atoms' schemas> : sql { entity_equations ... }`: one equation
+    for each glued reference, the need's referent equal to the record whose `carried by` offers the word, each with
+    the bond in the page's words as a comment. A kind word is never glued: it names a type several records share, and
+    gluing on it would identify those records with one another (a colimit is transitive). A kind need's referent is
+    glued instead to the record of the one offer that serves it: the offer the page's `Bond instance` line names
+    (bonds.md Bond 7), or, where the kind reaches one offer alone, that offer (Bond 8). Which offers a kind reaches
+    is read from the shared vocabulary (a word's declaration type; item and party narrow opaque), not printed;
+  - the colimit's entities renamed to the pages' words with `modify` (as Demo and PharmaColim2): a glued class takes
+    the offering record's name (CQL's own is `<schema>_<entity>` of its member in the first schema).
 
 The need and offer lines are read by check.bond_lines, the reader the gate and derive_bonds use: the IR keeps one
 term per name, so an atom's second `Term need key:` line is not in it.
 
 Then it runs CQL (tools/cql, CqlPrint) and reads the bonds back from CQL's own answer, the mapping of each atom into
 the colimit: a need is identified with every offer whose entity lands on the entity its referent lands on. A kind
-need no glue settles (an ambiguous need with no bond instance) is read from the typeside instead: the stated offers
-whose word's type reaches the kind. What CQL cannot state
+need no glue settles (an ambiguous need with no bond instance) is read from the shared vocabulary instead: the stated
+offers whose word's type reaches the kind. What CQL cannot state
 (a follow-up, a permission, an outcome, which are acts and screens, not data) is listed, not filled.
 
 A follow-up bond (unit `proof: follow-up bonds as rules over history rows in CQL`) is stated as an embedded
@@ -57,6 +58,7 @@ import re
 import shutil
 import subprocess
 import sys
+import textwrap
 import time
 from pathlib import Path
 
@@ -72,9 +74,28 @@ KINDS = ("item", "party", "opaque")
 # unit `tooling: no Java run takes the window focus` (Scott 2026-12-08 10:03 PM Central): no Dock icon, no focus
 JAVA_HEADLESS = ["-Djava.awt.headless=true", "-Dapple.awt.UIElement=true"]
 STATED = ("key", "journal")          # the bond kinds a schema can state: a reference, a journal of records
-BASE = {"string": "String", "binary": "Binary", "instant": "Instant"}
+BASE = {"string": "String", "binary": "Binary", "instant": "Timestamp"}   # CQL's built-in sql typeside
 SETTLED = "same, settled by a bond instance"   # an ambiguous need the colimit identifies with the page's pick
 IDENTIFIED = ("same", SETTLED)                 # the verdicts the colimit itself states
+FROM_VOCABULARY = "same, from the shared vocabulary's kinds"   # a kind need no glue settles
+
+
+# CQL's reserved words that are one plain word (release 20261124, CombinatorParser's res, ops and opts lists): a name
+# among them is printed in double quotes, which CQL reads as that name (Event Log's field `data`)
+RESERVED = frozenset("""
+    aggregate all anonymize attributes back base bindings case chase check coequalize coeval colimit constants
+    copivot coproduct core counit data delta distinct ed edges elements empty entities entity equalize equations
+    eval excel except exists forall from fromConstraints fromCoSpan fromInstance fromSchema front frozen fst
+    functions generators getMapping getPseudo getSchema html identity imports include infer inl inr label labels
+    lambda learn literal match md modify nodes options params pi pivot prefix prover quotient random rdf
+    reformulate remove rename return rext schemaOf sigma simple simplify skolem snd spanify sql sqlNull subseteq
+    timeout tinkerpop toCoQuery toQuery types typesideOf union unique unit void where wrap
+""".split())
+
+
+def q(name: str) -> str:
+    """A name as CQL reads it: quoted where it is a reserved word."""
+    return f'"{name}"' if name in RESERVED else name
 
 
 def ident(s: str) -> str:
@@ -105,13 +126,13 @@ def singular(word: str) -> str:
 
 
 def field_type(t) -> str:
-    """lower_types' Hydra type to a typeside base type; an optional field keeps its inner type."""
+    """lower_types' Hydra type to a type of CQL's sql typeside; an optional field keeps its inner type."""
     if isinstance(t, dict):
         if "optional" in t:
             return field_type(t["optional"])
         if "annotated" in t:
             ann = json.dumps(t["annotated"].get("annotation", {}))
-            return "Instant" if '"instant"' in ann else field_type(t["annotated"]["body"])
+            return "Timestamp" if '"instant"' in ann else field_type(t["annotated"]["body"])
         if "literal" in t:
             lit = t["literal"]
             if isinstance(lit, dict) and "integer" in lit:
@@ -146,6 +167,18 @@ def entity_named(ents: list[str], plural: str) -> str | None:
     return next((e for e in ents if e.lower() == want), None)
 
 
+def noun(word: str) -> str:
+    """A need's word as the entity standing for its referent: `list id` is List, `item` is Item."""
+    w = re.sub(r"\s+id$", "", word.strip())
+    return ident("_".join(x[:1].upper() + x[1:] for x in w.split()))
+
+
+def app_name(page: Path) -> str:
+    """The app's name as a CQL name, from its folder: shared-todo is Shared_Todo."""
+    name = page.parent.name if page.name == "index.md" else page.stem
+    return ident("_".join(x[:1].upper() + x[1:] for x in re.split(r"[-_ ]+", name)))
+
+
 def build(page: Path, root: Path | None = None) -> dict:
     """The CQL program for the page's atoms, and what it states and leaves unstated."""
     root = root or derive_bonds.find_root(page)
@@ -159,7 +192,6 @@ def build(page: Path, root: Path | None = None) -> dict:
 
     id_words = sorted({b["fields"]["key"] for b in lines
                        if b["kind"] == "key" and b["fields"].get("key") and b["fields"]["key"] not in types})
-    camel_word = {camel(w): w for w in id_words}
     unstated, notes = [], []
     nodes, glues = {}, []          # node -> {"atom", "entities", "fks", "attrs"}; glue: (node, entity, word)
     stated_needs, stated_offers = [], []
@@ -170,9 +202,14 @@ def build(page: Path, root: Path | None = None) -> dict:
         ents = [e for e, _ in recs]
         fks, attrs = [], []
         for e, fields in recs:
-            for f, base in fields:
-                attrs.append((f"{e}_{f}", e, ident(camel_word[f].replace(" ", "_")) if f in camel_word else base))
-        extra = []
+            attrs += [(f, e, base) for f, base in fields]
+        extra, kind_refs = [], {}      # kind_refs: a kind need's entity, by (kind, pairs)
+
+        def fresh(name: str) -> str:
+            """A name no record or other referent of this atom holds."""
+            while name in ents or name in extra:
+                name += "_ref"
+            return name
         for b in (x for x in lines if x["instance"] == n):
             f = b["fields"]
             if b["kind"] not in STATED:
@@ -181,7 +218,7 @@ def build(page: Path, root: Path | None = None) -> dict:
             if b["kind"] == "key" and b["side"] == "offer":
                 carrier = entity_named(ents, first(f.get("carried by")))
                 if carrier is None:
-                    carrier = f"Offer_{ident(f['key'])}"
+                    carrier = fresh(noun(f["key"]))
                     extra.append(carrier)
                     notes.append(f"{n}'s key offer of {f['key']}: its `carried by` names no record; stated as {carrier}")
                 glues.append((node, carrier, ident(f["key"])))
@@ -190,34 +227,46 @@ def build(page: Path, root: Path | None = None) -> dict:
                 key = f.get("key", "")
                 pairs = first(f.get("pairs"))
                 if key in types:
-                    ref = f"Ref_{ident(key)}_{ident(pairs)}"
-                    extra.append(ref)
-                    attrs.append((f"{ref}_value", ref, ident(key)))
+                    ref = kind_refs.get((key, pairs))
+                    if ref is None:
+                        ref = noun(key) if noun(key) not in ents + extra else fresh(noun(key) + "_" + ident(pairs))
+                        kind_refs[(key, pairs)] = ref
+                        extra.append(ref)
                 else:
-                    ref = f"Ref_{ident(key)}"
-                    if ref not in extra:
+                    ref = kind_refs.get((key, None))     # two needs of one id word share one stand-in
+                    if ref is None:
+                        ref = fresh(noun(key))
+                        kind_refs[(key, None)] = ref
                         extra.append(ref)
                         glues.append((node, ref, ident(key)))
                 holder = entity_named(ents, pairs)
                 if holder:
-                    fks.append((f"{holder}_{ident(key)}_{ident(pairs)}", holder, ref))
+                    fk = ident(noun(key).lower())
+                    taken = {a for a, e, _ in attrs if e == holder} | {a for a, e, _ in fks if e == holder}
+                    while fk in taken:
+                        fk += "_ref"
+                    fks.append((fk, holder, ref))
                 else:
                     notes.append(f"{n}'s key need of {key}: `pairs {pairs}` names no record; {ref} stands alone")
-                stated_needs.append(dict(b, entity=ref, node=node, glued=key not in types))
+                stated_needs.append(dict(b, entity=ref, node=node, glued=key not in types,
+                                         glue=None if key in types else ident(key)))
             elif b["side"] == "need":           # journal need
-                ref = f"Journal_{ident(first(f.get('records')) or 'records')}"
-                extra.append(ref)
-                glues.append((node, ref, "journal"))
-                stated_needs.append(dict(b, entity=ref, node=node, glued=True))
+                ref = kind_refs.get(("journal", None))
+                if ref is None:
+                    ref = fresh("Journal")
+                    kind_refs[("journal", None)] = ref
+                    extra.append(ref)
+                    glues.append((node, ref, "journal"))
+                stated_needs.append(dict(b, entity=ref, node=node, glued=True, glue="journal"))
             else:                               # journal offer: no record named as carrying it
-                ref = "Offer_journal"
+                ref = fresh("Journal")
                 extra.append(ref)
                 glues.append((node, ref, "journal"))
                 stated_offers.append(dict(b, entity=ref, node=node))
                 notes.append(f"{n}'s journal offer: the line names no record that carries it; stated as {ref}")
         nodes[node] = {"atom": n, "path": str(p), "entities": ents + extra, "fks": fks, "attrs": attrs}
 
-    # the typeside: every id word carries its kind; item and party narrow opaque
+    # the kinds, from the shared vocabulary: every id word carries its kind; item and party narrow opaque
     fns = []
     for w in id_words:
         t = words.get(w)
@@ -226,49 +275,126 @@ def build(page: Path, root: Path | None = None) -> dict:
     for k, v in narrows.items():
         if k in KINDS:
             fns.append((f"{k}_as_{v}", k, v))
-    tys = ["String", "Integer", "Binary", "Instant", *KINDS, *[ident(w) for w in id_words]]
     glue_kind_needs(page, stated_needs, stated_offers, fns, glues, notes)
-    vocab = sorted({w for _, _, w in glues})
+    equations = entity_equations(stated_needs, stated_offers)
 
-    out = ["# Generated by tools/grace/cql_colimit.py from " + str(page.resolve().relative_to(root)) + "; nothing here is written by hand.",
-           "typeside Ty = literal {", "\ttypes " + " ".join(dict.fromkeys(tys))]
-    if fns:
-        out.append("\tfunctions " + "  ".join(f"{a} : {b} -> {c}" for a, b, c in fns))
-    out += ["}", "", "schema Vocabulary = literal : Ty {", "\tentities " + " ".join(vocab)]
-    va = [(f"{w}_value", w, w) for w in vocab if w != "journal"]
-    if va:
-        out.append("\tattributes " + "  ".join(f"{a} : {e} -> {t}" for a, e, t in va))
-    out.append("}")
+    app = app_name(page)
+    derived = derive_bonds.derive(page, root)
+    total = len(derived["needs"])
+    glued_lines = sum(1 for x in stated_needs if x["glued"])
+    store = {derive_bonds.describe(n, n["instance"]) for n, o in follow_up_bonds(derived) if "front" in follow_up_sql(n, o)}
+    left = [derive_bonds.describe(x["line"], x["atom"]) for x in derived["needs"] if x["line"]["kind"] not in STATED]
+    paras = [f"{app.replace('_', ' ')} as a CQL schema colimit. Generated by tools/grace/cql_colimit.py from "
+             f"{page.resolve().relative_to(root)}; nothing here is written by hand. It runs as it is, on CQL's sql "
+             "typeside.",
+             "An atom is one freestanding concept with its own records: each schema below is one atom, its records "
+             "the entities. An atom never names another; where it needs one, it holds a stand-in of its own, named "
+             "by the word of its need (Task's List is the list a task's list id names).",
+             "A bond joins one atom's need to the offer of another that meets it. Each entity equation in the "
+             "colimit is one bond: the need's stand-in is the offering atom's record.",
+             f"The colimit glues the atoms along those {len(equations)} equations into the app's one schema, and each "
+             f"getMapping shows where an atom lands in it: {glued_lines} of the app's {total} bonds."]
+    if left:
+        paras[-1] += (" Not here: " + "; ".join(x + (" (checked instead by front/back queries on the store)"
+                                                     if x in store else "") for x in left)
+                      + ". A follow-up's place is an answer inside one transaction, not a row, so a schema cannot see "
+                      "it: a limit of this proof, not of the bond.")
+    out = [y for x in paras for y in textwrap.wrap(x, 116, initial_indent="# ", subsequent_indent="# ",
+                                                    break_on_hyphens=False)]
     for node, s in nodes.items():
-        out += ["", f"schema {node} = literal : Ty {{"]
+        out += ["", f"schema {node} = literal : sql {{"]
         if s["entities"]:
-            out.append("\tentities " + " ".join(s["entities"]))
+            out += ["\tentities", "\t\t" + " ".join(map(q, s["entities"]))]
         if s["fks"]:
-            out.append("\tforeign_keys " + "  ".join(f"{a} : {e} -> {t}" for a, e, t in s["fks"]))
+            out += ["\tforeign_keys", *[f"\t\t{q(a)} : {q(e)} -> {q(t)}" for a, e, t in s["fks"]]]
         if s["attrs"]:
-            out.append("\tattributes " + "  ".join(f"{a} : {e} -> {t}" for a, e, t in s["attrs"]))
+            out.append("\tattributes")
+            for e in s["entities"]:
+                xs = [(a, t) for a, x, t in s["attrs"] if x == e]
+                for t in dict.fromkeys(t for _, t in xs):
+                    out.append(f"\t\t{' '.join(q(a) for a, y in xs if y == t)} : {q(e)} -> {t}")
         out.append("}")
-    edges = []
-    for i, (node, ent, w) in enumerate(glues, 1):
-        g = f"G{i}"
-        out += ["", f"schema {g} = literal : Ty {{ entities W }}",
-                f"mapping {g}_v = literal : {g} -> Vocabulary {{ entity W -> {w} }}",
-                f"mapping {g}_a = literal : {g} -> {node} {{ entity W -> {ent} }}"]
-        edges += [(f"{g}v", g, "Vocabulary", f"{g}_v"), (f"{g}a", g, node, f"{g}_a")]
-    gnodes = ["Vocabulary", *nodes, *[f"G{i}" for i in range(1, len(glues) + 1)]]
-    out += ["", "graph D = literal {", "\tnodes " + " ".join(gnodes),
-            "\tedges " + "  ".join(f"{e} : {a} -> {b}" for e, a, b, _ in edges), "}", "",
-            "schema_colimit App = literal D : Ty {", "\tnodes " + "  ".join(f"{x} -> {x}" for x in gnodes),
-            "\tedges " + "  ".join(f"{e} -> {m}" for e, _, _, m in edges), "\toptions simplify_names=false", "}",
-            "", "schema AppSchema = getSchema App"]
-    out += [f"mapping into_{x} = getMapping App {x}" for x in ["Vocabulary", *nodes]]
-    return {"page": str(page), "root": str(root), "atoms": atoms, "program": "\n".join(out) + "\n",
-            "nodes": nodes, "glues": glues, "typeside functions": fns, "needs": stated_needs,
-            "offers": stated_offers, "unstated": unstated, "notes": notes}
+    out += ["", f"schema_colimit {app} = quotient",
+            *textwrap.wrap(" + ".join(nodes) + " : sql {", 116, initial_indent="\t", subsequent_indent="\t",
+                           break_on_hyphens=False)]
+    if equations:
+        out.append("\tentity_equations")
+        for (na, ea), (nb, eb), why in equations:
+            out.append(f"\t\t{q(na)}.{q(ea)} = {q(nb)}.{q(eb)}  # {why}")
+    out.append("}")
+    return finish({"page": str(page), "root": str(root), "atoms": atoms, "body": out, "app": app,
+                   "nodes": nodes, "glues": glues, "equations": equations, "kinds": fns, "needs": stated_needs,
+                   "offers": stated_offers, "unstated": unstated, "notes": notes})
+
+
+def finish(b: dict, renames: list[tuple[str, str]] = ()) -> dict:
+    """The program: the quotient, then, where there are renames, `modify` to the pages' words, getSchema and one
+    getMapping per atom."""
+    app, out = b["app"], list(b["body"])
+    if renames:
+        out[out.index(f"schema_colimit {app} = quotient")] = f"schema_colimit {app}_Quotient = quotient"
+        out += ["", f"schema_colimit {app} = modify {app}_Quotient {{", "\trename entities",
+                *[f"\t\t{q(a)} -> {q(c)}" for a, c in renames], "}"]
+    out += ["", f"schema {app}_Schema = getSchema {app}"]
+    out += [f"mapping into_{x} = getMapping {app} {x}" for x in b["nodes"]]
+    return dict(b, program="\n".join(out) + "\n", renames=list(renames))
+
+
+def run_named(b: dict, prog: Path) -> tuple[dict, int, str, float]:
+    """Write and run the program; then, as a person writes Demo's `modify` after reading the colimit CQL computed,
+    rename its entities to the pages' words (colimit_names) and write and run it again."""
+    prog.write_text(b["program"], encoding="utf-8")
+    code, text, secs = run_cql(prog)
+    renames = colimit_names(b, mappings(text)) if code == 0 else []
+    if renames:
+        b = finish(b, renames)
+        prog.write_text(b["program"], encoding="utf-8")
+        code, text, more = run_cql(prog)
+        secs += more
+    return b, code, text, secs
+
+
+def colimit_names(b: dict, maps: dict) -> list[tuple[str, str]]:
+    """The colimit's entities, as CQL named them, renamed to the pages' words (as Demo and PharmaColim2 do with
+    `modify`): a class of glued entities takes the name of the offer's record in it; an entity glued to nothing keeps
+    its record's name; a name two classes would take stays CQL's."""
+    members = {}
+    for node, m in maps.items():
+        for ent, cls in m.items():
+            members.setdefault(cls, []).append((node, ent))
+    offered = {(o["node"], o["entity"]) for o in b["offers"]}
+    want = {}
+    for cls, xs in members.items():
+        rec = next((e for x, e in xs if (x, e) in offered), xs[0][1] if len(xs) == 1 else None)
+        want[cls] = rec or cls
+    taken = {}
+    for cls, w in want.items():
+        taken.setdefault(w, []).append(cls)
+    return sorted((cls, w) for cls, w in want.items() if w != cls and len(taken[w]) == 1 and w not in members)
+
+
+def entity_equations(needs: list[dict], offers: list[dict]) -> list[tuple[tuple, tuple, str]]:
+    """One entity equation for each glued reference: the need's stand-in equals the record of each offer of another
+    atom on the word it is glued to; one equation where two needs of one atom share a stand-in."""
+    eqs = {}
+    for need in needs:
+        if not need["glued"]:
+            continue
+        for o in offers:
+            word = "journal" if o["kind"] == "journal" else ident(o["fields"].get("key", ""))
+            if o["instance"] == need["instance"] or word != need["glue"]:
+                continue
+            k = ((need["node"], need["entity"]), (o["node"], o["entity"]))
+            why = derive_bonds.describe(need, need["instance"])
+            if k in eqs:
+                eqs[k][0].append(why)
+            else:
+                eqs[k] = ([why], derive_bonds.describe(o, o["instance"]) + (f", {need['by']}" if need.get("by") else ""))
+    return [(a, b, " and ".join(dict.fromkeys(ws)) + ", met by " + by) for (a, b), (ws, by) in eqs.items()]
 
 
 def kinds_reached(fns: list[tuple[str, str, str]]):
-    """The typeside's reach: a type to every kind its `<a>_as_<b>` functions lead to (task id to item to opaque)."""
+    """The shared vocabulary's reach: a word to every kind its `<a>_as_<b>` pairs lead to (task id to item to opaque)."""
     reach = {}
     for _, a, c in fns:
         reach.setdefault(a, set()).add(c)
@@ -284,7 +410,7 @@ def kinds_reached(fns: list[tuple[str, str, str]]):
     return kinds_of
 
 
-def typeside_offers(need: dict, offers: list[dict], kinds_of) -> list[dict]:
+def vocabulary_offers(need: dict, offers: list[dict], kinds_of) -> list[dict]:
     """The key offers of other atom instances whose word's type reaches the kind a kind need is keyed on."""
     k = need["fields"]["key"]
     return [o for o in offers if o["instance"] != need["instance"] and o["kind"] == "key"
@@ -297,7 +423,7 @@ def glue_kind_needs(page: Path, needs: list[dict], offers: list[dict], fns: list
     instance` line names for an ambiguous need (bonds.md Bond 7), or, where the kind reaches one offer alone, that
     offer (Bond 8; an exact need takes no bond instance, Bond 4). The need's referent is glued to the offer's id word,
     never to the kind word, so no two records of the kind are identified. An ambiguous need no line settles stays
-    unglued, read from the typeside."""
+    unglued, read from the shared vocabulary's kinds."""
     kinds_of = kinds_reached(fns)
     names = {x["instance"] for x in needs + offers}
 
@@ -317,7 +443,7 @@ def glue_kind_needs(page: Path, needs: list[dict], offers: list[dict], fns: list
     for need in needs:
         if need["glued"]:
             continue
-        met = typeside_offers(need, offers, kinds_of)
+        met = vocabulary_offers(need, offers, kinds_of)
         f = need["fields"]
         line = next((s for s in settles if s[1] == need["instance"] and s[2] == need["kind"]
                      and (s[3] is None or s[3] in (f.get("pairs") or ()))
@@ -328,7 +454,7 @@ def glue_kind_needs(page: Path, needs: list[dict], offers: list[dict], fns: list
                       and (key is None or o["fields"].get("key") == key)]
             if len(served) != 1:
                 notes.append(f"Bond instance {label} names no offer {derive_bonds.describe(need, need['instance'])} "
-                             "meets; the need is read from the typeside")
+                             "meets; the need is read from the shared vocabulary's kinds")
                 continue
             by = f"Bond instance {label}"
         elif len(met) == 1:
@@ -336,7 +462,7 @@ def glue_kind_needs(page: Path, needs: list[dict], offers: list[dict], fns: list
         else:
             continue
         glues.append((need["node"], need["entity"], ident(served[0]["fields"]["key"])))
-        need.update(glued=True, by=by)
+        need.update(glued=True, by=by, glue=ident(served[0]["fields"]["key"]))
 
 
 def java(tool: str = "java") -> str | None:
@@ -391,9 +517,9 @@ def mappings(out: str) -> dict[str, dict[str, str]]:
     return maps
 
 
-def colimit_schema(out: str) -> dict[str, list[str]]:
-    """The colimit's entities and foreign keys as CQL printed them."""
-    m = re.search(r"^== schema AppSchema\n(.*?)(?=^== |\Z)", out, re.S | re.M)
+def colimit_schema(out: str, app: str) -> dict[str, list[str]]:
+    """The colimit's entities and foreign keys as CQL printed them (`schema <app>_Schema = getSchema <app>`)."""
+    m = re.search(rf"^== schema {re.escape(app)}_Schema\n(.*?)(?=^== |\Z)", out, re.S | re.M)
     res, section = {"entities": [], "foreign_keys": []}, None
     for line in (m.group(1).splitlines() if m else []):
         if not line.startswith("\t"):
@@ -407,8 +533,8 @@ def colimit_schema(out: str) -> dict[str, list[str]]:
 
 def read_bonds(b: dict, maps: dict) -> list[dict]:
     """Every stated need with the offers the colimit identifies with it, or, for a kind need no glue settles, the
-    typeside's."""
-    kinds_of = kinds_reached(b["typeside functions"])
+    shared vocabulary's kinds."""
+    kinds_of = kinds_reached(b["kinds"])
     out = []
     for need in b["needs"]:
         landed = maps.get(need["node"], {}).get(need["entity"])
@@ -417,8 +543,8 @@ def read_bonds(b: dict, maps: dict) -> list[dict]:
                    and landed is not None and maps.get(o["node"], {}).get(o["entity"]) == landed]
             how = "identified"
         else:
-            met = typeside_offers(need, b["offers"], kinds_of)
-            how = "typeside"
+            met = vocabulary_offers(need, b["offers"], kinds_of)
+            how = "vocabulary"
         sort = "exact" if len(met) == 1 else "ambiguous" if met else "unmet"
         out.append({"need": need, "colimit entity": landed, "how": how, "offers": met, "sort": sort,
                     "by": need.get("by")})
@@ -443,7 +569,7 @@ def compare(b: dict, read: list[dict], derived: dict) -> list[dict]:
                   and r["sort"] == "exact" and c_offers[0] in d_offers):
                 verdict = SETTLED            # one of the derived candidates, the one the page's bond instance names
             elif c_offers == d_offers and r["sort"] == n["sort"]:
-                verdict = "same, from the typeside"
+                verdict = FROM_VOCABULARY
             elif not c_offers:
                 verdict = "missing"
             else:
@@ -628,11 +754,11 @@ def main(argv: list[str]) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     name = page.parent.name if page.name == "index.md" else page.stem
     prog = out_dir / f"{name}.cql"
-    prog.write_text(b["program"], encoding="utf-8")
     if not run:
-        print(f"wrote {prog}")
+        prog.write_text(b["program"], encoding="utf-8")
+        print(f"wrote {prog} (the colimit's entities as CQL names them: renaming them needs a run)")
         return 0
-    code, text, secs = run_cql(prog)
+    b, code, text, secs = run_named(b, prog)
     (out_dir / f"{name}.out").write_text(text, encoding="utf-8")
     if code:
         print(text, file=sys.stderr)
@@ -642,12 +768,12 @@ def main(argv: list[str]) -> int:
     derived = derive_bonds.derive(page, root)
     rows = compare(b, read, derived)
     extra = extras(b, maps)
-    schema = colimit_schema(text)
+    schema = colimit_schema(text, b["app"])
     total = len(rows)
     same = sum(r["verdict"] == "same" for r in rows)
     settled = sum(r["verdict"] == SETTLED for r in rows)
     fus = follow_ups(page, root, derived, assume, out_dir)
-    stated = sum(r["verdict"] in (*IDENTIFIED, "same, from the typeside") for r in rows) \
+    stated = sum(r["verdict"] in (*IDENTIFIED, FROM_VOCABULARY) for r in rows) \
         + sum(f["stated"] or "front" in f["store"] for f in fus)
     checked = {x for f in fus if "front" in f["store"] for x in f["lines"]}
     for r in rows:      # a follow-up need the store's queries check is no longer listed as not stated
@@ -672,7 +798,7 @@ def main(argv: list[str]) -> int:
         print(f"| {r['need']} | {r['derived']}: {', '.join(r['derived offers']) or '—'} | {r['cql']} | {r['verdict']} |")
     print("\nExtra identifications (offers of two atoms glued): " + ("; ".join(extra) if extra else "none") + ".")
     print("\nNot stated (a form CQL has no schema for): " + ("; ".join(res["unstated"]) or "none") + ".")
-    print(f"\nStated, by the colimit, the typeside, a history rule or the store's front/back queries: {stated} of {total}.")
+    print(f"\nStated, by the colimit, the shared vocabulary's kinds, a history rule or the store's front/back queries: {stated} of {total}.")
     for f in fus:
         if "front" in f["store"]:
             print(f"\nFollow-up: {f['bond']}: {STORE_CHECK}.")
