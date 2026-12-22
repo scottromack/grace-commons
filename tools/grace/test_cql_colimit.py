@@ -170,6 +170,30 @@ class FollowUpTest(unittest.TestCase):
         self.assertIn("generators r1:Row", cc.follow_up_program(need, offer, "following row missing"))
 
 
+class FollowUpStoreQueryTest(unittest.TestCase):
+    """unit `proof: Shared Todo's follow-ups checked as front/back queries on the store`: the two queries read off the
+    two lines (demos/todo/app/app.test.ts runs them on XTDB); a follow-up whose A row the store never holds is named."""
+    @classmethod
+    def setUpClass(cls):
+        bonds = cc.follow_up_bonds(cc.derive_bonds.derive(SHARED_TODO))
+        cls.q = {n["instance"]: cc.follow_up_sql(n, o) for n, o in bonds}
+
+    def test_grant_after_accept_is_two_queries(self):
+        q = self.q["Permissions"]
+        self.assertTrue(q["front"].startswith("SELECT a._id AS a_row, a.accepting_identity_ref AS actor_id, "
+                                              "a.offered_scope AS action_scope FROM {prefix}invitations "))
+        self.assertTrue(q["front"].endswith("AS a WHERE a.status = 'accepted'"))
+        self.assertEqual(q["back"][:len(q["front"])], q["front"])
+        self.assertIn("FROM {prefix}grants ", q["back"])
+        self.assertTrue(q["back"].endswith("WHERE b.subject_ref = a.accepting_identity_ref AND b.action_scope = "
+                                           "a.offered_scope AND b._system_from >= a._system_from)"))
+
+    def test_issue_after_verify_has_no_row_to_read(self):
+        self.assertEqual(self.q["Session"], {
+            "bond": "Session's follow-up need of Issue served by Credential's follow-up offer of Verify",
+            "lacks": "Credential's credentials keep no status verified, so its Verify leaves no row on the store to read"})
+
+
 @unittest.skipUnless((cc.CQL_DIR / "cql.jar").exists() and cc.java() and cc.java("javac"),
                      "CQL is not fetched (tools/cql/fetch.sh) or no Java 17")
 class FollowUpHistoryTest(unittest.TestCase):
@@ -183,6 +207,7 @@ class FollowUpHistoryTest(unittest.TestCase):
             self.assertFalse(r["stated"])
             self.assertEqual(r["histories"], {"keep": "satisfied", "following row missing": "caught",
                                               "recorded before": "caught"})
+        self.assertEqual(sorted("front" in r["store"] for r in res), [False, True])
 
 
 @unittest.skipUnless((cc.CQL_DIR / "cql.jar").exists() and cc.java() and cc.java("javac"),

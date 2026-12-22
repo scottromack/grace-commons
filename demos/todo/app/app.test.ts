@@ -3,18 +3,21 @@
 // test's own setup (no person or password is made up inside the app).
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { act, ATOMS, AGENTS_ACTIONS, TABLES, deploymentAction, openAppPlace, openAgentSession } from "./app.js";
 import { runApp, type Deps } from "../store/runner.js";
 import { type Store } from "../store/store.js";
-import { end, fresh } from "../store/fixtures.js";
+import { end, fresh, kind } from "../store/fixtures.js";
 
 after(end);
 let ids = 0;
 let clock = Date.parse("2026-11-30T12:00:00Z");
 const deps = (): Deps => ({ clock: () => new Date(clock).toISOString(), id: () => `id${++ids}` });
 // the deployment opens the app place before the app's first action (App permission 38, 39)
-const store = async (): Promise<Store> => { const s = fresh(); for (const t of TABLES) await s.declare(t); await openAppPlace(s, deps()); return s; };
+// every store the tests make, kept for the follow-ups' check at the end of the file
+const made: (Store & { prefix?: string })[] = [];
+const store = async (): Promise<Store> => { const s = fresh(); made.push(s); for (const t of TABLES) await s.declare(t); await openAppPlace(s, deps()); return s; };
 /** A session for a person, from Session's Issue as the sign-in row's follow-up gives it (its credential opaque). */
 const signIn = async (s: Store, who: string): Promise<string> => {
   const out: any = await runApp(s, deps(), async (call) =>
@@ -1244,4 +1247,27 @@ test("an agent key's revoke ends its delegations (Bonds Key 3; Delegation Operat
   assert.equal((await validate(s, c3)).tag, "valid");
   ok(await act(s, deps(), "delete account", A.session, {}));
   assert.deepEqual(await validate(s, c3), { tag: "invalid", value: { tag: "revoked" } });
+});
+
+// unit `proof: Shared Todo's follow-ups checked as front/back queries on the store` (Ryan Wisnesky, Scott 2026-12-21
+// 18:10Z): each follow-up bond's two queries, derived from its two bond lines by tools/grace/cql_colimit.py --sql and
+// run on every store the tests above made. Front: every A row; back: every A row with a B row of the same values, no
+// earlier in the one commit order. Equal, the rule holds; unequal, the A rows with no B are named.
+test("the follow-ups hold on the store: front equals back (Bonds Follow-up 1, 2)", { skip: kind !== "xtdb" && "the queries run on XTDB" }, async (t) => {
+  const root = new URL("../../../", import.meta.url).pathname;
+  const pairs = JSON.parse(execFileSync("python3", [`${root}tools/grace/cql_colimit.py`, `${root}library/apps/shared-todo/index.md`, "--sql"], { encoding: "utf8" }));
+  for (const p of pairs) await t.test(p.bond, { todo: p.lacks }, async (t) => {
+    if (p.lacks) return;
+    const missing: unknown[] = [];
+    let fronts = 0;
+    for (const s of made as any[]) {
+      const rows = async (q: string) => (await s.sql.unsafe(q.replaceAll("{prefix}", s.prefix))).map((r: any) => JSON.stringify({ ...r }));
+      const front = await rows(p.front), back = new Set(await rows(p.back));
+      fronts += front.length;
+      missing.push(...front.filter((r: string) => !back.has(r)).map((r: string) => ({ store: s.prefix, ...JSON.parse(r) })));
+    }
+    t.diagnostic(`${fronts} A rows on ${made.length} stores`);
+    assert.ok(fronts > 0, "the tests made no A row");
+    assert.deepEqual(missing, [], `A rows with no B: ${JSON.stringify(missing)}`);
+  });
 });

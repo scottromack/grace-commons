@@ -39,8 +39,13 @@ the act and the values on a row, and one order for both acts; each fact a bond l
 assumes the missing facts and has CQL check the rule against three generated histories: one that keeps it, one
 with the following row missing, one with it recorded first.
 
+A follow-up whose A row the store holds (unit `proof: Shared Todo's follow-ups checked as front/back queries on the
+store`) is checked there instead: --sql prints its front and back queries, read off the two lines, which Shared
+Todo's tests run on XTDB (demos/todo/app/app.test.ts); the report names it checked, not unstated.
+
 Usage:
   python3 tools/grace/cql_colimit.py <app page> [--out <dir>] [--json] [--no-run] [--assume-rows]
+  python3 tools/grace/cql_colimit.py <app page> --sql      # the follow-ups' front and back queries, as JSON
 Writes <dir>/<app>.cql (default build/cql/) and, unless --no-run, <dir>/<app>.out; prints the comparison with
 derive_bonds. Exit 0; 2 where the page names no atom list; 3 where CQL fails or is not installed.
 """
@@ -60,6 +65,7 @@ sys.path.insert(0, str(HERE))
 import check  # noqa: E402
 import derive_bonds  # noqa: E402
 import lower_types  # noqa: E402
+import resolve  # noqa: E402
 
 CQL_DIR = HERE.parent / "cql"
 KINDS = ("item", "party", "opaque")
@@ -548,7 +554,8 @@ def follow_ups(page: Path, root: Path, derived: dict, assume: bool, out_dir: Pat
         lacks = missing_facts(need, offer, facts)
         r = {"bond": f"{derive_bonds.describe(need, need['instance'])} served by "
                      f"{derive_bonds.describe(offer, offer['instance'])}",
-             "stated": not lacks, "lacks": lacks, "histories": {}}
+             "stated": not lacks, "lacks": lacks, "histories": {}, "store": follow_up_sql(need, offer),
+             "lines": (derive_bonds.describe(need, need["instance"]), derive_bonds.describe(offer, offer["instance"]))}
         if not lacks or assume:
             for h in HISTORIES:
                 prog = out_dir / f"follow-up-{ident(need['instance'])}-{ident(h)}.cql"
@@ -561,7 +568,47 @@ def follow_ups(page: Path, root: Path, derived: dict, assume: bool, out_dir: Pat
     return res
 
 
+# Follow-up bonds as two queries on the store (unit `proof: Shared Todo's follow-ups checked as front/back queries on
+# the store`, Ryan Wisnesky and Scott 2026-12-21 18:10Z): a rule "for every A there is a B" holds in a database exactly
+# when two conjunctive queries agree, front = back, run as plain SQL; no chase. Both are read off the two lines: the
+# A row is a version of the offer atom's table whose state is the offer's answer, carrying the answer's fields in the
+# line's order (Bonds Follow-up 2); the B row a version of the need atom's table whose first inputs of the run action
+# hold those values, in the takes' order, written no earlier in the one commit order (XTDB's system time).
+HISTORY = "FOR ALL SYSTEM_TIME FOR VALID_TIME AS OF TIMESTAMP '9999-12-31T23:59:59Z'"   # every version (store/xtdb.ts)
+STORE_CHECK = "checked by the store's front/back queries (demos/todo/app/app.test.ts, on XTDB)"
+
+
+def follow_up_sql(need: dict, offer: dict) -> dict:
+    """The front and back queries of one follow-up, `{prefix}` before each table; or what keeps the store from them."""
+    a, b = resolve.build_lexicon(Path(offer["path"])), resolve.build_lexicon(Path(need["path"]))
+    act, answer, run = first(offer["fields"].get("after")), first(offer["fields"].get("answering")), \
+        first(need["fields"].get("runs"))
+    carried, takes = list(offer["fields"].get("carries") or []), list(need["fields"].get("takes") or [])
+    out = {"bond": f"{derive_bonds.describe(need, need['instance'])} served by "
+                   f"{derive_bonds.describe(offer, offer['instance'])}"}
+    if a.members.get(answer) != a.state:
+        out["lacks"] = (f"{offer['instance']}'s {a.records} keep no {a.state} {answer}, so its {act} leaves no row "
+                        "on the store to read")
+        return out
+    arm = next(x for x in a.actions[act].answers if x.split("(")[0].strip() == answer)
+    fields = [f.strip() for f in arm.split("(", 1)[1].rstrip(")").split(",")][:len(carried)]
+    inputs = [x.replace(" ", "_") for x in b.actions[run].inputs][:len(takes)]
+    col = lambda lx, f: "_id" if f == lx.fields.get(lx.key) else f   # noqa: E731 (a key field is the row's id)
+    table = lambda lx: "{prefix}" + lx.records.replace(" ", "_")     # noqa: E731
+    front = (f"SELECT a._id AS a_row, " + ", ".join(f"a.{col(a, f)} AS {ident(w)}" for w, f in zip(carried, fields))
+             + f" FROM {table(a)} {HISTORY} AS a WHERE a.{a.state_proj} = '{answer}'")
+    same = " AND ".join(f"b.{col(b, i)} = a.{col(a, f)}" for i, f in zip(inputs, fields))
+    out.update(front=front, back=front + f" AND EXISTS (SELECT 1 FROM {table(b)} {HISTORY} AS b WHERE {same} "
+                                         "AND b._system_from >= a._system_from)")
+    return out
+
+
 def main(argv: list[str]) -> int:
+    if "--sql" in argv:     # the follow-ups' front and back queries, as JSON, for the store's tests to run
+        page = Path(next(a for a in argv if a != "--sql"))
+        derived = derive_bonds.derive(page, derive_bonds.find_root(page))
+        print(json.dumps([follow_up_sql(n, o) for n, o in follow_up_bonds(derived)], indent=1))
+        return 0
     as_json, run, assume = "--json" in argv, "--no-run" not in argv, "--assume-rows" in argv
     argv = [a for a in argv if a not in ("--json", "--no-run", "--assume-rows")]
     out_dir = None
@@ -600,12 +647,18 @@ def main(argv: list[str]) -> int:
     same = sum(r["verdict"] == "same" for r in rows)
     settled = sum(r["verdict"] == SETTLED for r in rows)
     fus = follow_ups(page, root, derived, assume, out_dir)
-    stated = sum(r["verdict"] in (*IDENTIFIED, "same, from the typeside") for r in rows) + sum(f["stated"] for f in fus)
+    stated = sum(r["verdict"] in (*IDENTIFIED, "same, from the typeside") for r in rows) \
+        + sum(f["stated"] or "front" in f["store"] for f in fus)
+    checked = {x for f in fus if "front" in f["store"] for x in f["lines"]}
+    for r in rows:      # a follow-up need the store's queries check is no longer listed as not stated
+        if r["verdict"] == "not stated" and r["need"] in checked:
+            r["verdict"] = "checked by the store's front/back queries"
     res = {"page": str(page), "program": str(prog), "cql seconds": round(secs, 1),
            "colimit entities": len(schema["entities"]), "colimit foreign keys": len(schema["foreign_keys"]),
            "same": same, "settled": settled, "identified": same + settled, "of": total, "stated": stated,
            "rows": rows, "extra": extra, "follow-ups": fus,
-           "unstated": [derive_bonds.describe(x, x["instance"]) for x in b["unstated"]], "notes": b["notes"]}
+           "unstated": [d for d in (derive_bonds.describe(x, x["instance"]) for x in b["unstated"]) if d not in checked],
+           "notes": b["notes"]}
     if as_json:
         print(json.dumps(res, indent=1, default=str))
         return 0
@@ -619,11 +672,14 @@ def main(argv: list[str]) -> int:
         print(f"| {r['need']} | {r['derived']}: {', '.join(r['derived offers']) or '—'} | {r['cql']} | {r['verdict']} |")
     print("\nExtra identifications (offers of two atoms glued): " + ("; ".join(extra) if extra else "none") + ".")
     print("\nNot stated (a form CQL has no schema for): " + ("; ".join(res["unstated"]) or "none") + ".")
-    print(f"\nStated, by the colimit, the typeside or a history rule: {stated} of {total}.")
+    print(f"\nStated, by the colimit, the typeside, a history rule or the store's front/back queries: {stated} of {total}.")
     for f in fus:
+        if "front" in f["store"]:
+            print(f"\nFollow-up: {f['bond']}: {STORE_CHECK}.")
+            continue
         print(f"\nFollow-up: {f['bond']}: " + ("stated as a rule over history rows" if f["stated"] else
                                                "not stated; the pages do not declare:"))
-        for x in f["lacks"]:
+        for x in f["lacks"] + [f["store"]["lacks"]]:
             print(f"- {x}")
         if f["histories"]:
             print(("Assumed (--assume-rows), " if f["lacks"] else "") + "checked by CQL: "
