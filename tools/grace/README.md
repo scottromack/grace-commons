@@ -93,44 +93,6 @@ exists because of a specific failure: Lease's `Check 6.1` measured a margin
 Fence 5 set, Fence 5 was repaired, and nothing put the check back in front of a
 reader — the citation graph was there, and only ever read forward (council read 8).
 
-## Which nouns resolve to nothing
-
-`check.py` reads every verb after a modal against the declared record verbs
-(`C-verb`, Closed vocabulary 8). [`nouns.py`](nouns.py) is the reader Closed
-vocabulary 4 lacked — *every normative identifier resolves to a declaration* —
-for the nouns:
-
-```
-python3 tools/grace/nouns.py                 # per-spec counts and the most common misses
-python3 tools/grace/nouns.py --spec lease    # every miss in one spec, by line
-python3 tools/grace/nouns.py --json          # the whole reading
-python3 tools/grace/nouns.py --record "<this unit>"        # this reading becomes the baseline
-```
-
-Every run prints its move against
-[`nouns-baseline.json`](nouns-baseline.json), the totals the last unit closed
-at, so a unit's register entry copies its baseline from the instrument rather
-than from the last entry — which is how the clause went missing three units
-running before council read 136, and the same cure `W-stale-census` gave the
-family counts at council read 33. `--record` names the unit whose close the
-file now holds; a reading taken without it moves nothing.
-
-It tags each labelled rule with NLTK's averaged-perceptron tagger and matches
-each noun phrase against the names the spec declares (`Term` lines, category
-lists and their aliases, a cited list's names up to each owner, signature
-names, value sets and their members), its
-constituents' names and the grammar's, rule nouns included — a rule noun by
-its own spelling or its plural only, never by a stem, and a declared name that
-runs through a preposition (*revoked by ref*) read whole. A
-tagger decides what is a noun, so the count is good to a few percent: the tool
-is advisory, never gates, and needs `nltk` with the
-`averaged_perceptron_tagger_eng` model (`test_checks.py` skips its fixtures when
-they are absent). Measured at council read 105: 20,841 noun phrases in 7,869
-rules, 2,977 resolving to nothing — under nltk 3.10.3 and the
-`averaged_perceptron_tagger_eng` weights whose SHA-256 begins `789e8e35f6fa`.
-The tagger is retrained across nltk releases, so a count is quoted with the
-environment it was taken under; the tool prints its own on every run.
-
 ## The IR
 
 [`ir.py`](ir.py) is the parser (the command and the one import; the reading is in `ir_walk.py`, `ir_keys.py`, `ir_shapes.py`, `ir_wiring.py`, `ir_project.py`,

@@ -2568,95 +2568,6 @@ def check_ge_form_synthetic(problems: list[str]) -> int:
     return len(silent) + len(firing)
 
 
-def check_nouns_synthetic(problems: list[str]) -> int | None:
-    """tools/grace/nouns.py — Closed vocabulary 4's reader (council read 105).
-    A declared noun, a rule noun and a constituent's name resolve; an undeclared
-    one does not, and a name beside an owner in a cited list or a value set's own
-    name is declared.
-    Returns the fixture count, or None when nltk is absent (the
-    tool is advisory and its dependency optional)."""
-    import tempfile
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "grace"))
-    try:
-        import nltk
-        nltk.pos_tag(["probe"])
-    except Exception:
-        return None
-    import nouns  # noqa: E402
-    root = Path(__file__).resolve().parents[2]
-    with tempfile.TemporaryDirectory() as d:
-        atoms = Path(d) / "library" / "atoms"
-        atoms.mkdir(parents=True)
-        (atoms / "hold.md").write_text("Term qualifiers: migrated — rewritten in GRACE lang v0.57 (2026-09-17).\n\n"
-                                       "Term hold: one preservation obligation.\n", encoding="utf-8")
-        page = atoms / "synthetic.md"
-        page.write_text(
-            "Term qualifiers: migrated — rewritten in GRACE lang v0.57 (2026-09-17).\n\n"
-            "Term constituents: [Hold](./hold.md).\n\n"
-            "Term record verbs: read, answer.\n\n"
-            "Term ledger: the store of receipts.\n\n"
-            "```\n"
-            "Operation 1: The atom MUST read the ledger.\n"
-            "Operation 2: A call MUST read the hold.\n"
-            "Operation 3: The atom MUST read the widget.\n"
-            "Operation 4: A call MUST read the acts.\n"
-            "Operation 5: The atom MUST read the representative acting.\n"
-            "```\n", encoding="utf-8")
-        rep = nouns.read([page], root / "how" / "GRACE-lang.md", nltk.pos_tag)
-    misses = set(rep["specs"]["synthetic"]["misses"])
-    for noun in ("ledger", "call", "hold"):
-        if noun in misses:
-            problems.append(f"nouns.py: '{noun}' is declared (own, rule noun, constituent) and read as unresolved")
-    if "widget" not in misses:
-        problems.append("nouns.py: the undeclared 'widget' resolved")
-    # a rule noun matches its plural, never a stem (council read 118)
-    if "act" in misses:
-        problems.append("nouns.py: the rule noun 'act' in its plural read as unresolved")
-    if "representative acting" not in misses:
-        problems.append("nouns.py: 'acting' resolved to the rule noun 'act' by its stem")
-    # a cited list names its owner after each run of names (council read 112)
-    cited = nouns.names_of("Term cited: take, expires_at: Lease. record_action, read_record: Audit Trail.\n")
-    for name in ("expires_at", "record_action"):
-        if name not in cited:
-            problems.append(f"nouns.py: '{name}' beside an owner in a cited list is not read as declared")
-    # a declared name running through a preposition reads whole (council read 132)
-    with tempfile.TemporaryDirectory() as d2:
-        a2 = Path(d2) / "library" / "atoms"
-        a2.mkdir(parents=True)
-        page2 = a2 / "prep.md"
-        page2.write_text(
-            "Term qualifiers: migrated — rewritten in GRACE lang v0.60 (2026-09-18).\n\n"
-            "Term record verbs: carry.\n\n"
-            "Term revoked by ref: the actor that cancelled the capability.\n\n"
-            "```\n"
-            "State 1: A revoked capability MUST carry revoked by ref.\n"
-            "```\n", encoding="utf-8")
-        rep2 = nouns.read([page2], root / "how" / "GRACE-lang.md", nltk.pos_tag)
-    if "ref" in rep2["specs"]["prep"]["misses"]:
-        problems.append("nouns.py: 'revoked by ref' read as the bare 'ref'")
-    # a declared name's words belong to the name, whatever the tagger makes of
-    # the middle one (council read 136)
-    with tempfile.TemporaryDirectory() as d3:
-        a3 = Path(d3) / "library" / "atoms"
-        a3.mkdir(parents=True)
-        page3 = a3 / "gap.md"
-        page3.write_text(
-            "Term qualifiers: migrated — rewritten in GRACE lang v0.60 (2026-09-18).\n\n"
-            "Term record verbs: declare.\n\n"
-            "Term clock offset allowance: the margin the deployment declares.\n\n"
-            "```\n"
-            "Capability requirement 1: The deployment MUST declare the clock offset allowance.\n"
-            "```\n", encoding="utf-8")
-        rep3 = nouns.read([page3], root / "how" / "GRACE-lang.md", nltk.pos_tag)
-    if "allowance" in rep3["specs"]["gap"]["misses"]:
-        problems.append("nouns.py: 'clock offset allowance' read as the bare 'allowance'")
-    # a value set's own name is declared by the value sets line (council read 112)
-    vs = nouns.names_of("Term value sets: landed_by = a | b. enrollment_path = direct | external.\n")
-    if not {"landed_by", "enrollment_path"} <= vs:
-        problems.append("nouns.py: a value set named in the value sets line, first or later, is not read as declared")
-    return 11
-
-
 def check_fence_form_synthetic(problems: list[str]) -> int:
     """D-fence-form and Force 19 after the fence kinds merged (council read 90).
     A bare fence of rules, a Ledger-shaped block, another language's code and a
@@ -4760,17 +4671,6 @@ def main(argv: list[str]) -> int:
     if not ge_problems:
         print(f"W-ge-disjunction: {n_ge} synthetic fixtures hold (DOES NOT EXCEED and a "
               "two-proposition OR silent; the two-arm disjunction fires, gating) \u2713")
-
-    noun_read_problems: list[str] = []
-    n_nr = check_nouns_synthetic(noun_read_problems)
-    failures.extend(noun_read_problems)
-    if n_nr is None:
-        print("nouns.py: skipped — nltk and its tagger model are not installed (advisory tool)")
-    elif not noun_read_problems:
-        print(f"nouns.py: {n_nr} synthetic fixtures hold (the spec's own noun, a rule noun and a "
-              "constituent's noun resolve; an undeclared noun does not; two names beside owners in a "
-              "cited list and a value set's own name are declared; a rule noun matches its plural, not its stem;"
-              " a name running through a preposition or a tagger's verb reads whole) \u2713")
 
     range_problems: list[str] = []
     n_range = check_range_form_synthetic(range_problems)
