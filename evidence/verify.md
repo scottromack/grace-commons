@@ -137,13 +137,13 @@ node check.mjs ../../library/atoms/models/permissions.als
 node check.mjs ../../library/atoms/models/permissions-buggy.als --buggy
 ```
 
-Expected shape (2026-07-06 run):
+Expected shape (2026-12-22 run):
 
 ```
-TLA+  event-log.tla  (states: 119)        -> all invariants hold          PASS
-TLA+  event-log-buggy.tla  (states: 14)   -> VIOLATION: Invariant 0       PASS  (twin correctly rejected)
-ALLOY permissions.als                     -> all guarantees hold, all runs non-vacuous   PASS
-ALLOY permissions-buggy.als               -> 2 checks find COUNTEREXAMPLEs PASS  (twin correctly rejected)
+TLA+  event-log.tla  (states: 119)        -> all invariants hold                         HOLDS
+TLA+  event-log-buggy.tla  (states: 88)   -> VIOLATION: Invariant Safety is violated     CAUGHT
+ALLOY permissions.als  (17 commands)      -> all guarantees hold, all runs non-vacuous   HOLDS
+ALLOY permissions-buggy.als  (17 commands) -> buggy twin correctly rejected              CAUGHT
 ```
 
 To run **every** model in the corpus (about forty minutes, nearly all of it Recoverable Invocation's model and its isolations, which `--except "$(cat recoverable-invocation.pattern)"` leaves out; the tool's output is the authoritative count):
