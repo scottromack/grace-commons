@@ -7,6 +7,8 @@ toc: true
 
 # Verify It Yourself
 
+Steps 1 to 3 check out a fixed earlier commit, 1edfe20c, because the demos and their agreement tests are retired; step 4 returns to main.
+
 <details markdown="block">
 <summary>Table of contents</summary>
 1. TOC
@@ -40,9 +42,7 @@ cd grace-commons
 
 ## Step 1 — Measure one implementation (~2 minutes)
 
-Build the reference store for the clinical-trial-portal surface and point the conformance validator at it. The validator's checks are lifted from the specs' own *Generation acceptance* sections — the records-alone questions an external auditor would ask. The twenty were lifted on 2026-06-05, and the patterns have moved since: 20/20 counts those twenty checks as they were then, and the reconcile of that list against today's specs reports 106 differences (`node extract-manifest.mjs --reconcile clinical-trial-portal`; the public gate holds the count to the number recorded beside the manifest, and it only falls).
-
-The validator retired from the repo on 2026-12-22; Steps 1 to 3 run on its last commit.
+Build the reference store for the clinical-trial-portal surface and point the conformance validator at it. The validator's checks are lifted from the specs' own *Generation acceptance* sections — the records-alone questions an external auditor would ask. The twenty were lifted on 2026-06-05, and the patterns have moved since: 20/20 counts those twenty checks as they were then, and the reconcile of that list against the specs at that commit reports 103 differences (`node extract-manifest.mjs --reconcile clinical-trial-portal`).
 
 ```bash
 git checkout 1edfe20c
@@ -127,14 +127,14 @@ cd ../.. && git checkout main && cd tools/harness
 bash bootstrap.sh      # fetches the checkers from npm; installs a JRE 17 to /tmp — no system Java
 
 # A correct model must hold:
-node check.mjs ../../atoms/models/event-log.tla
+node check.mjs ../../library/atoms/models/event-log.tla
 
 # Its sabotaged twin must be REJECTED:
-node check.mjs ../../atoms/models/event-log-buggy.tla --buggy
+node check.mjs ../../library/atoms/models/event-log-buggy.tla --buggy
 
 # Same discipline on the Alloy side:
-node check.mjs ../../atoms/models/permissions.als
-node check.mjs ../../atoms/models/permissions-buggy.als --buggy
+node check.mjs ../../library/atoms/models/permissions.als
+node check.mjs ../../library/atoms/models/permissions-buggy.als --buggy
 ```
 
 Expected shape (2026-07-06 run):
