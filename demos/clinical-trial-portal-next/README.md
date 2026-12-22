@@ -2,9 +2,9 @@
 
 > **Scope.** Rendered 2026-06-04 through 2026-06-08, against the specs as they stood then. Later commits changed citation wording only. The specs have moved since; this render's drift has not been measured.
 
-### Live demo
+### Run it locally
 
-https://beacon-clinical-next.fly.dev
+Not hosted (see [`../README.md`](../README.md)); run it as *Getting started* below says. The hosted demo is Shared Todo: https://todo.gracecommons.dev/
 
 Login: `anya@beacon.clinical` / `demo-pi` (PI) · `jordan@beacon.clinical` / `demo-cra` (CRA)
 

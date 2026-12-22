@@ -1,4 +1,4 @@
-// tools/conformance/ghost/adapters/clinical-trial-portal-mongo.actions.mjs
+// demos/clinical-trial-portal-mongo/clinical-trial-portal-mongo.actions.mjs (from tools/conformance/ghost/adapters, 2026-12-22)
 //
 // Mongo-render ACTIONS ADAPTER. Async — every op awaits — which the
 // render-agnostic scenario runner already supports. Maps the SAME scenario
@@ -6,7 +6,7 @@
 // `createActions({ uri })` takes a CONNECTION STRING, not a file path: the
 // engine is a server; build.mjs owns the mongod lifecycle and passes the URI.
 
-import { open } from "../../../../demos/clinical-trial-portal-mongo/portal.mjs";
+import { open } from "./portal.mjs";
 
 export default function createActions({ uri }) {
   const portalP = open(uri); // lazily awaited by every verb

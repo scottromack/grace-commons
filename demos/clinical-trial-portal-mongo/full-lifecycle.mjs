@@ -1,4 +1,4 @@
-// tools/conformance/ghost/scenarios/full-lifecycle.mjs
+// demos/clinical-trial-portal-mongo/full-lifecycle.mjs (from tools/conformance/ghost/scenarios, 2026-12-22)
 //
 // Ghost-flow scenario #1 — the Demo2 section 0 lifecycle, as render-AGNOSTIC data.
 // Every step is in spec vocabulary (authenticate / invite / onboard / grant /

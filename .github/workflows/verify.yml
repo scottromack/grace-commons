@@ -1,18 +1,9 @@
 name: Verify corpus claims
 
 # The measured-claims gate — closes the enforcement gap risks.md names ("the
-# model harness and conformance validator still have no gate"). Two jobs:
-#
-#   conformance    build 5 independent renders from a cold checkout, validate,
-#                  require 100% cross-render agreement (agree.mjs exits non-zero
-#                  on any disagreement), then run the NEGATIVE CONTROL: inject
-#                  the historical genesis-hash defect and require the harness to
-#                  catch it and localize it to check C1-2b — a gate that cannot
-#                  fail is not a gate.
-#                  It also reconciles the render's manifest with the specs as they
-#                  stand and fails when the differences exceed the number recorded
-#                  in tools/conformance/manifests/clinical-trial-portal.drift-record
-#                  (the twenty checks were lifted on 2026-06-05; the number only falls).
+# model harness and conformance validator still have no gate"). The conformance
+# job and tools/conformance retired 2026-12-22 with the old demos (unit `demos:
+# the old ones run locally only`); git keeps them. One job:
 #
 #   formal-models  bootstrap the checkers (npm-only; JRE 17 to /tmp) and audit
 #                  every .tla/.als model in the corpus: correct models must
@@ -114,68 +105,6 @@ jobs:
             esac
           fi
           echo "skip=$skip" >> "$GITHUB_OUTPUT"
-
-  conformance:
-    name: Conformance — renders agree
-    needs: decide
-    if: ${{ !cancelled() && needs.decide.outputs.skip != 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    defaults:
-      run:
-        working-directory: tools/conformance
-    steps:
-      - uses: actions/checkout@v5
-
-      - uses: actions/setup-node@v5
-        with:
-          node-version: '22'
-
-      - name: Build the five renders
-        run: |
-          npm install --no-audit --no-fund
-          node fixtures/build-clinical-trial-portal.mjs
-          node render2/build.mjs
-          node render3/build.mjs
-          node render4/build.mjs
-          node render5/build.mjs
-
-      - name: Validate render 1
-        run: node validate.mjs clinical-trial-portal
-
-      - name: Reconcile the manifest with the specs — the drift must not grow
-        # the manifest's twenty checks were lifted on 2026-06-05; the specs have moved since. The count may
-        # fall (lower manifests/clinical-trial-portal.drift-record in a commit) and never rises past the record.
-        run: node drift-gate.mjs clinical-trial-portal
-
-      - name: Multi-render agreement
-        run: |
-          T=$(node -e 'console.log(require("os").tmpdir())')/grace-commons-conformance
-          node agree.mjs clinical-trial-portal \
-            clinical-trial-portal clinical-trial-portal-next \
-            "clinical-trial-portal-pg=$T/clinical-trial-portal-pg" \
-            "clinical-trial-portal-r4=$T/clinical-trial-portal-r4.jsonl" \
-            "clinical-trial-portal-nextjs=$T/clinical-trial-portal-nextjs"
-
-      - name: Negative control — injected defect must be caught and localized
-        run: |
-          T=$(node -e 'console.log(require("os").tmpdir())')/grace-commons-conformance
-          node fixtures/build-clinical-trial-portal.mjs --defect genesis-hash --out "$T/r1-bug.db"
-          if node agree.mjs clinical-trial-portal \
-            "clinical-trial-portal=$T/r1-bug.db" clinical-trial-portal-next \
-            "clinical-trial-portal-pg=$T/clinical-trial-portal-pg" \
-            "clinical-trial-portal-r4=$T/clinical-trial-portal-r4.jsonl" > bug.out 2>&1; then
-            echo "::error::sabotaged render was NOT caught — the instrument itself is broken"
-            cat bug.out
-            exit 1
-          fi
-          if ! grep -q "C1-2b" bug.out; then
-            echo "::error::defect caught but not localized to C1-2b"
-            cat bug.out
-            exit 1
-          fi
-          echo "negative control passed: defect caught and localized to C1-2b"
-          cat bug.out
 
   formal-models:
     name: Formal models — hold; twins rejected

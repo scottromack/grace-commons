@@ -1,4 +1,4 @@
-// tools/conformance/ghost/runner.mjs
+// demos/clinical-trial-portal-mongo/runner.mjs (from tools/conformance/ghost, 2026-12-22)
 //
 // The ghost-flow engine — render-AGNOSTIC. Executes a declarative scenario (a
 // list of user-journey steps, as data) against an actions-adapter that knows how

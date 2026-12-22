@@ -48,7 +48,7 @@ cut a versioned release, so everything below sits under **Unreleased**.
 
 ### Added
 
-- **Conformance validator** ([`tools/conformance/`](https://github.com/scottromack/grace-commons/blob/main/tools/conformance/README.md)) —
+- **Conformance validator** ([`tools/conformance/`](https://github.com/scottromack/grace-commons/blob/1edfe20cf63389b1f3cd9c247c61be8077d7f953/tools/conformance/README.md)) —
   the level-1 feedback loop made into an artifact: it takes a running *render*
   (an implementation) plus its spec-derived manifest and returns a measured
   `correctness(%)` — the fraction of the spec's checkable claims the render

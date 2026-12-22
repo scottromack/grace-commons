@@ -9,7 +9,7 @@ views of this index.
 
 Dependency-free (Python stdlib only), read-only over the repo — same house style as
 [`tools/recipe`](../recipe/) (derive a fact from canonical source rather than
-hand-maintain it) and [`tools/conformance`](../conformance/).
+hand-maintain it).
 
 ## Three axes, three mechanisms
 

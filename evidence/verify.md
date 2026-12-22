@@ -14,7 +14,7 @@ toc: true
 </details>
 
 
-> Every headline claim this library makes is designed to be re-run by a stranger on a cold clone — no accounts, no cloud, no trust required. This page is the trail: about twenty minutes of copy-paste, at the end of which you have measured the claims yourself. The expected outputs shown below are from a verified cold run on 2026-07-06; **your run's output is the authoritative version**, and the tools' own documentation ([`tools/conformance`](https://github.com/scottromack/grace-commons/tree/main/tools/conformance), [`tools/harness`](https://github.com/scottromack/grace-commons/tree/main/tools/harness)) owns the current counts.
+> Every headline claim this library makes is designed to be re-run by a stranger on a cold clone — no accounts, no cloud, no trust required. This page is the trail: about twenty minutes of copy-paste, at the end of which you have measured the claims yourself. The expected outputs shown below are from a verified cold run on 2026-07-06; **your run's output is the authoritative version**, and the tools' own documentation ([`tools/conformance`](https://github.com/scottromack/grace-commons/tree/1edfe20cf63389b1f3cd9c247c61be8077d7f953/tools/conformance), retired 2026-12-22 and kept in git, [`tools/harness`](https://github.com/scottromack/grace-commons/tree/main/tools/harness)) owns the current counts.
 
 ---
 
@@ -42,7 +42,10 @@ cd grace-commons
 
 Build the reference store for the clinical-trial-portal surface and point the conformance validator at it. The validator's checks are lifted from the specs' own *Generation acceptance* sections — the records-alone questions an external auditor would ask. The twenty were lifted on 2026-06-05, and the patterns have moved since: 20/20 counts those twenty checks as they were then, and the reconcile of that list against today's specs reports 106 differences (`node extract-manifest.mjs --reconcile clinical-trial-portal`; the public gate holds the count to the number recorded beside the manifest, and it only falls).
 
+The validator retired from the repo on 2026-12-22; Steps 1 to 3 run on its last commit.
+
 ```bash
+git checkout 1edfe20c
 cd tools/conformance
 node fixtures/build-clinical-trial-portal.mjs
 node validate.mjs clinical-trial-portal
@@ -120,7 +123,7 @@ Read that carefully: the harness did not just go red. It named the exact check (
 The specs' load-bearing temporal and structural claims are machine-checked in TLA+ and Alloy (formal model checkers — tools that exhaustively search every reachable state within a bound, rather than testing samples). Every model ships with a **buggy twin**: a deliberately-wrong sibling that re-introduces a real hazard. The checker must reject the twin, or the correct model's pass proves nothing.
 
 ```bash
-cd ../harness
+cd ../.. && git checkout main && cd tools/harness
 bash bootstrap.sh      # fetches the checkers from npm; installs a JRE 17 to /tmp — no system Java
 
 # A correct model must hold:
@@ -155,7 +158,7 @@ node audit.mjs
 - **Coverage matrices** — [`tools/harness/coverage/`](https://github.com/scottromack/grace-commons/tree/main/tools/harness/coverage) maps every spec invariant to the model construct that checks it, including the ones honestly marked out-of-scope.
 - **The document-store proof** — the MongoDB render (no foreign keys, no CHECK constraints) rebuilds the same surface and its README carries the invariant → enforcer table: every spec invariant survived; only the enforcement locus moved. Requires a mongod binary download; see [`demos/clinical-trial-portal-mongo`](https://github.com/scottromack/grace-commons/tree/main/demos/clinical-trial-portal-mongo).
 - **What the spec checker enforces** — the grammar's rules that say the parser MUST reject, each with the check that holds it and whether that check gates, gates in part or only counts: [What the checker enforces](../enforcement.html).
-- **The live demos** — the same specs, deployed: see [Demos](../demos.html).
+- **The demos** — the same specs, built and kept for local runs: see [Demos](../demos.html); the hosted one is Shared Todo, [todo.gracecommons.dev](https://todo.gracecommons.dev/).
 
 ---
 

@@ -4,7 +4,7 @@
 
 *Written 2026-11-16 for the unit `demo: Beacon's permissions are built from what is written, not patched`. Each line says where it comes from in square brackets: **plan** is [Demo2-plan.md](../clinical-trial-portal/Demo2-plan.md), **wiring** is [WIRING.md](../clinical-trial-portal/WIRING.md), a date is Scott's word that day, **live** is what the running Deno render does today where nothing else says (to be confirmed or changed at the comparison, never copied without a line saying so).*
 
-*This directory is the live render and deploys when it changes (`.github/workflows/deploy-beacon.yml`, Running it below). The earlier Deno render in `../clinical-trial-portal` deploys nothing and is kept for its plan documents and for the comparison.*
+*This directory is the newest render, kept for local runs and not hosted (Running it below; [`../README.md`](../README.md)). The earlier Deno render in `../clinical-trial-portal` deploys nothing and is kept for its plan documents and for the comparison.*
 
 ## What Beacon is
 

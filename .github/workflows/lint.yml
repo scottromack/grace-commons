@@ -7,8 +7,8 @@ name: Lint spec corpus
 # stdlib-only, about five seconds) runs after it, so a gating finding fails
 # this run too.
 #
-# The tools/harness/ and tools/conformance/ gates landed 2026-07-06 as their
-# own workflow — see verify.yml; status.md publishes both gates' live state.
+# The tools/harness/ gate landed 2026-07-06 as its own workflow — see
+# verify.yml; status.md publishes its live state.
 
 on:
   workflow_dispatch:

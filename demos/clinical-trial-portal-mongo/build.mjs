@@ -19,9 +19,9 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { open } from "./portal.mjs";
-import { runScenario } from "../../tools/conformance/ghost/runner.mjs";
-import createActions from "../../tools/conformance/ghost/adapters/clinical-trial-portal-mongo.actions.mjs";
-import { scenario } from "../../tools/conformance/ghost/scenarios/full-lifecycle.mjs";
+import { runScenario } from "./runner.mjs";
+import createActions from "./clinical-trial-portal-mongo.actions.mjs";
+import { scenario } from "./full-lifecycle.mjs";
 
 const argv = process.argv.slice(2);
 const outFlag = argv.indexOf("--out");

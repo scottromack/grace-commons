@@ -11,7 +11,7 @@ nav_order: 3
 
 | Gate | What it enforces | Live |
 |---|---|---|
-| **Verify corpus claims** | Five independent renders built from a cold checkout must agree 100% on the conformance checks; the injected-defect negative control must be caught and localized; every formal model outside Recoverable Invocation's must hold and every buggy twin and probe must be rejected. The whole library is audited every night at 08:00 UTC when something the audit reads (the patterns, their models, the tools) has changed since the last whole-library run, once on Saturdays whatever changed, and on demand, in a run no push can cancel: that run is the library's proof. A night with nothing of that kind new ends green in seconds and says so; a site page alone never starts an audit. A push audits only what it changed, and says so when that is nothing: that run is the proof of a change. | <span id="gate-verify-yml">⏳ …</span> |
+| **Verify corpus claims** | Every formal model outside Recoverable Invocation's must hold and every buggy twin and probe must be rejected. The whole library is audited every night at 08:00 UTC when something the audit reads (the patterns, their models, the tools) has changed since the last whole-library run, once on Saturdays whatever changed, and on demand, in a run no push can cancel: that run is the library's proof. A night with nothing of that kind new ends green in seconds and says so; a site page alone never starts an audit. A push audits only what it changed, and says so when that is nothing: that run is the proof of a change. | <span id="gate-verify-yml">⏳ …</span> |
 | **Verify Recoverable Invocation's models** | Recoverable Invocation's model, its twins, its isolations and its probes — about 37 minutes of model checking: every correct model must hold and every twin and probe must be rejected. Runs when those models or the harness change, and weekly; a newer push never cancels it. | <span id="gate-verify-recoverable-invocation-yml">⏳ …</span> |
 | **Lint spec corpus** | The mechanical cross-reference gate: dangling links, invariant-count drift, missing models and twins, stale forthcoming-markers, count drift, out-of-range invariant references, vocabulary rules. Runs on every push and pull request. | <span id="gate-lint-yml">⏳ …</span> |
 
@@ -94,7 +94,7 @@ nav_order: 3
 
 ## What red would mean
 
-A red **verify** gate is one of: a render disagreeing with its peers (a defect localized to that render, or a spec under-determination), a formal model no longer holding (a spec edit broke a proved property), a buggy twin no longer being rejected (a check went vacuous), or the negative control failing to catch the injected defect (the instrument itself broke). Each is a finding, and findings route through review — see [Contributing](../contributing.html). A red gate on this page is the methodology working, not failing.
+A red **verify** gate is one of: a formal model no longer holding (a spec edit broke a proved property), or a buggy twin no longer being rejected (a check went vacuous). Each is a finding, and findings route through review — see [Contributing](../contributing.html). A red gate on this page is the methodology working, not failing.
 
 ## What this page deliberately is not
 

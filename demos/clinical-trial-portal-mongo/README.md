@@ -34,11 +34,10 @@ prove-serialization.mjs  N concurrent ops — measures the 4th serialization mec
 export-chain.mjs         dump the stored chain as JSONL for the cross-render JS verifier
 ```
 
-The conformance seam lives with the other renders' adapters:
-`tools/conformance/ghost/adapters/clinical-trial-portal-mongo.actions.mjs`
-(scenario driver) and
-`tools/conformance/adapters/clinical-trial-portal-mongo.adapter.mjs`
-(records-alone validator read).
+The scenario driver (`clinical-trial-portal-mongo.actions.mjs`), the scenario
+(`full-lifecycle.mjs`) and its runner (`runner.mjs`) moved here from
+`tools/conformance` when the validator retired on 2026-12-22; git keeps the
+validator and its records-alone adapter.
 
 ## Run it
 
@@ -48,11 +47,6 @@ npm install                                   # mongodb + mongodb-memory-server 
 node build.mjs                                # boot replSet → migrate + seed → ghost full-lifecycle → persist
 #   → built <tmpdir>/grace-commons-conformance/clinical-trial-portal-mongo
 
-cd ../../tools/conformance
-node validate.mjs clinical-trial-portal-mongo --manifest clinical-trial-portal \
-  --db <that dir>                             # → CORRECTNESS: 100.0% (20/20 passed)
-
-cd ../../demos/clinical-trial-portal-mongo
 node prove-serialization.mjs 24               # → SERIALIZED — no fork, no gap, no caller-visible contention failure
 
 node export-chain.mjs <that dir> > /tmp/chain.jsonl

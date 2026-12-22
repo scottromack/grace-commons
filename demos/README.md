@@ -1,0 +1,1 @@
+Every folder here but `todo` (Shared Todo, the one hosted demo) and `visual-design` is an old demo kept for local runs: it is not hosted, and it is not rebuilt or tested when a pattern changes (Scott, 2026-12-22).
