@@ -36,8 +36,10 @@ NAV_KEYS = ("parent", "grand_parent", "nav_order", "permalink", "redirect_from")
 # Layer seems like it's own thing."). Each is no atom and no pattern: it carries no pattern id and sits in no atom
 # list, count, taxonomy, catalog or graph. The rule tools read it as they read a pattern's page (check.py's rule
 # checks, lint.py's page checks, the citation walker, the IR, the grammar's pattern names), so its rules are held
-# to what they were held to before it moved.
-RULE_CONTRACTS = ("library/contact-layer.md",)
+# to what they were held to before it moved. None since 2026-12-22: Contact Layer is an atom again, recordless
+# (library/atoms/contact-layer.idd; Scott 2026-12-22 8:41 AM Central: "Atoms: anything an app can pick, Contact Layer
+# included.").
+RULE_CONTRACTS: tuple[str, ...] = ()
 
 
 @lru_cache(maxsize=None)

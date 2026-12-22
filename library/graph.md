@@ -24,14 +24,14 @@ The atoms that bond, grouped by layer: an arrow runs from an atom to each atom w
 flowchart TB
   layer3["Layer 3: 6 atoms<br/>Category, Due Date, Favorite, Ordering, Reaction, Tag"]
   layer2["Layer 2: 5 atoms<br/>Assignment, Comment, Escalation, Permissions, Sweep"]
-  layer1["Layer 1: 8 atoms"]
-  layer0["Layer 0: 8 atoms"]
+  layer1["Layer 1: 9 atoms"]
+  layer0["Layer 0: 9 atoms"]
   layer3 -->|"6 bonds"| layer2
   layer3 -->|"6 bonds"| layer1
   layer3 -->|"12 bonds"| layer0
   layer2 -->|"5 bonds"| layer1
   layer2 -->|"5 bonds"| layer0
-  layer1 -->|"10 bonds"| layer0
+  layer1 -->|"11 bonds"| layer0
 ```
 
 ### Layer 3
@@ -117,6 +117,7 @@ Layer 2: [Assignment](./atoms/assignment.idd), [Comment](./atoms/comment.idd), [
 ```mermaid
 %%{init: {"theme": "dark", "flowchart": {"htmlLabels": true}} }%%
 flowchart LR
+  b1_contact_layer["Contact Layer"]
   b1_delegation["Delegation<br/><small>actor id</small>"]
   b1_durable_intent["Durable Intent<br/><small>journal</small>"]
   b1_invitation["Invitation<br/><small>actor id · journal</small>"]
@@ -127,11 +128,13 @@ flowchart LR
   b1_task["Task<br/><small>actor id · journal</small>"]
   b1_capability["Capability<br/><small>actor id</small>"]
   b1_credential["Credential<br/><small>actor id</small>"]
+  b1_dropped_connection["Dropped Connection"]
   b1_event_log["Event Log"]
   b1_lease["Lease"]
   b1_list["List<br/><small>actor id</small>"]
   b1_party_identity["Party Identity<br/><small>actor id · journal</small>"]
-  class b1_capability,b1_credential,b1_event_log,b1_lease,b1_list,b1_party_identity lower
+  class b1_capability,b1_credential,b1_dropped_connection,b1_event_log,b1_lease,b1_list,b1_party_identity lower
+  b1_contact_layer -->|"outcome"| b1_dropped_connection
   b1_delegation -->|"credential id"| b1_credential
   b1_delegation -->|"capability id"| b1_capability
   b1_durable_intent -->|"critical section key"| b1_lease
@@ -145,7 +148,7 @@ flowchart LR
   classDef lower stroke-dasharray: 4 4
 ```
 
-Layer 1: [Delegation](./atoms/delegation.idd), [Durable Intent](./atoms/durable-intent.idd), [Invitation](./atoms/invitation.idd), [Notification](./atoms/notification.idd), [Retention Window](./atoms/retention-window.idd), [Sealer](./atoms/sealer.idd), [Session](./atoms/session.idd), [Task](./atoms/task.idd). A dashed box is an atom of a lower layer.
+Layer 1: [Contact Layer](./atoms/contact-layer.idd), [Delegation](./atoms/delegation.idd), [Durable Intent](./atoms/durable-intent.idd), [Invitation](./atoms/invitation.idd), [Notification](./atoms/notification.idd), [Retention Window](./atoms/retention-window.idd), [Sealer](./atoms/sealer.idd), [Session](./atoms/session.idd), [Task](./atoms/task.idd). A dashed box is an atom of a lower layer.
 
 ### Layer 0
 
@@ -154,6 +157,7 @@ Layer 1: [Delegation](./atoms/delegation.idd), [Durable Intent](./atoms/durable-
 flowchart TB
   b0_capability["Capability<br/><small>actor id</small>"]
   b0_credential["Credential<br/><small>actor id</small>"]
+  b0_dropped_connection["Dropped Connection"]
   b0_event_log["Event Log"]
   b0_lease["Lease"]
   b0_list["List<br/><small>actor id</small>"]
@@ -162,6 +166,7 @@ flowchart TB
   b0_party_identity["Party Identity<br/><small>actor id · journal</small>"]
   b0_category["Category"]
   b0_comment["Comment<br/><small>actor id</small>"]
+  b0_contact_layer["Contact Layer"]
   b0_delegation["Delegation<br/><small>actor id</small>"]
   b0_due_date["Due Date"]
   b0_durable_intent["Durable Intent<br/><small>journal</small>"]
@@ -177,11 +182,12 @@ flowchart TB
   b0_sweep["Sweep<br/><small>journal</small>"]
   b0_tag["Tag"]
   b0_task["Task<br/><small>actor id · journal</small>"]
-  class b0_category,b0_comment,b0_delegation,b0_due_date,b0_durable_intent,b0_escalation,b0_favorite,b0_invitation,b0_notification,b0_ordering,b0_reaction,b0_retention_window,b0_sealer,b0_session,b0_sweep,b0_tag,b0_task lower
+  class b0_category,b0_comment,b0_contact_layer,b0_delegation,b0_due_date,b0_durable_intent,b0_escalation,b0_favorite,b0_invitation,b0_notification,b0_ordering,b0_reaction,b0_retention_window,b0_sealer,b0_session,b0_sweep,b0_tag,b0_task lower
   b0_category -->|"item"| b0_list
   b0_category -->|"item"| b0_medication_order
   b0_comment -->|"item"| b0_list
   b0_comment -->|"item"| b0_medication_order
+  b0_contact_layer -->|"outcome"| b0_dropped_connection
   b0_delegation -->|"credential id"| b0_credential
   b0_delegation -->|"capability id"| b0_capability
   b0_due_date -->|"item"| b0_list
@@ -208,7 +214,7 @@ flowchart TB
   classDef lower stroke-dasharray: 4 4
 ```
 
-Layer 0: [Capability](./atoms/capability.idd), [Credential](./atoms/credential.idd), [Event Log](./atoms/event-log.idd), [Lease](./atoms/lease.idd), [List](./atoms/list.idd), [Medication Order](./atoms/medication-order.idd), [Owed Record](./atoms/owed-record.idd), [Party Identity](./atoms/party-identity.idd). A dashed box is an atom of a higher layer that needs one of them.
+Layer 0: [Capability](./atoms/capability.idd), [Credential](./atoms/credential.idd), [Dropped Connection](./atoms/dropped-connection.idd), [Event Log](./atoms/event-log.idd), [Lease](./atoms/lease.idd), [List](./atoms/list.idd), [Medication Order](./atoms/medication-order.idd), [Owed Record](./atoms/owed-record.idd), [Party Identity](./atoms/party-identity.idd). A dashed box is an atom of a higher layer that needs one of them.
 
 A tag in an atom's box names a need met by an offer so many atoms need that it is drawn as no node and no arrows: Actor Identity's actor id and Event Log's journal. An app names the atom that meets it.
 
@@ -260,6 +266,7 @@ pattern count hides.
 | [Category](./atoms/category.html) | 0 | *(none yet)* |
 | [Comment](./atoms/comment.html) | 0 | *(none yet)* |
 | [Communication](./atoms/communication.html) | 0 | *(none yet)* |
+| [Contact Layer](./atoms/contact-layer.html) | 0 | *(none yet)* |
 | [Delegation](./atoms/delegation.html) | 0 | *(none yet)* |
 | [Dropped Connection](./atoms/dropped-connection.html) | 0 | *(none yet)* |
 | [Due Date](./atoms/due-date.html) | 0 | *(none yet)* |
@@ -361,6 +368,7 @@ flowchart LR
     a_communication["Communication"]
     a_condition_register["Condition Register · 1"]
     a_consent["Consent · 2"]
+    a_contact_layer["Contact Layer"]
     a_credential["Credential · 5"]
     a_delegation["Delegation"]
     a_deletion_record["Deletion Record · 1"]
@@ -553,7 +561,7 @@ flowchart LR
   classDef atomSec fill:#16394a,stroke:#f7dc6f,color:#fdfbef;
   classDef comp fill:#3b2a52,stroke:#c7a8e8,color:#f2ebfa;
   classDef compReg fill:#52341f,stroke:#f0b27a,color:#fdf2e9;
-  class a_actor_identity,a_approval_step,a_assignment,a_calendar_time,a_capability,a_capacity_constraint_enforcement,a_cart,a_category,a_comment,a_communication,a_condition_register,a_consent,a_credential,a_delegation,a_deletion_record,a_dropped_connection,a_due_date,a_duplicate_prevention,a_durable_intent,a_escalation,a_event_log,a_favorite,a_gift_card,a_invitation,a_lease,a_legal_hold,a_list,a_medication_order,a_moderation,a_money,a_notification,a_notification_preference,a_observation,a_ordering,a_owed_record,a_party_identity,a_permissions,a_post,a_profile,a_provenance,a_provisional_commitment,a_punch_card,a_reaction,a_recurrence,a_restorable_delete,a_retention_window,a_role,a_sealer,a_selective_disclosure,a_session,a_state_machine,a_subscription,a_sweep,a_tag,a_tamper_evidence,a_task,a_tenure,a_waitlist atom;
+  class a_actor_identity,a_approval_step,a_assignment,a_calendar_time,a_capability,a_capacity_constraint_enforcement,a_cart,a_category,a_comment,a_communication,a_condition_register,a_consent,a_contact_layer,a_credential,a_delegation,a_deletion_record,a_dropped_connection,a_due_date,a_duplicate_prevention,a_durable_intent,a_escalation,a_event_log,a_favorite,a_gift_card,a_invitation,a_lease,a_legal_hold,a_list,a_medication_order,a_moderation,a_money,a_notification,a_notification_preference,a_observation,a_ordering,a_owed_record,a_party_identity,a_permissions,a_post,a_profile,a_provenance,a_provisional_commitment,a_punch_card,a_reaction,a_recurrence,a_restorable_delete,a_retention_window,a_role,a_sealer,a_selective_disclosure,a_session,a_state_machine,a_subscription,a_sweep,a_tag,a_tamper_evidence,a_task,a_tenure,a_waitlist atom;
   class a_actor_identity,a_approval_step,a_assignment,a_capability,a_credential,a_durable_intent,a_escalation,a_invitation,a_party_identity,a_permissions,a_session,a_sweep atomSec;
   class c_actor_suspension,c_attributed_permissions_admin,c_audit_trail,c_authenticated_actor,c_capability_backed_sharing,c_chain_of_custody,c_compensable_workflow,c_customer_onboarding,c_defensible_retention,c_execute_gated_workflow,c_external_onboarding,c_idempotent_reservation,c_immutable_ledger,c_login,c_multi_party_approval,c_notification_fanout,c_preference_aware_notification_fanout,c_privileged_access_provisioning,c_propagate_consent_revocation_downstream,c_recoverable_invocation,c_reserve_from_pool,c_resolve_a_persons_data_rights,c_session_gated_authorization,c_shared_cart,c_shared_todo,c_verified_repair comp;
   class c_actor_suspension,c_attributed_permissions_admin,c_audit_trail,c_authenticated_actor,c_capability_backed_sharing,c_chain_of_custody,c_compensable_workflow,c_customer_onboarding,c_defensible_retention,c_execute_gated_workflow,c_external_onboarding,c_idempotent_reservation,c_immutable_ledger,c_login,c_multi_party_approval,c_notification_fanout,c_preference_aware_notification_fanout,c_privileged_access_provisioning,c_propagate_consent_revocation_downstream,c_recoverable_invocation,c_reserve_from_pool,c_resolve_a_persons_data_rights,c_session_gated_authorization,c_shared_cart,c_shared_todo,c_verified_repair compReg;

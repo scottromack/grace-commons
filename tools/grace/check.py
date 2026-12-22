@@ -2756,8 +2756,8 @@ TEXT_PAGE_CAP = re.compile(r"^Term [a-z ]*(?:cap|bound): [^.;]*\b(?:a|every|each
 TEXT_NOT_KEPT = {
     ("escalation.idd", "credential"): "the substrate validates the operator's credential (resolve 2) and the closing "
                                       "record is written under it (resolve 21); no record keeps it",
-    ("contact-layer.md", "action"): "one of the callable actions of the page (Operation 5), never text a person "
-                                     "types; the render keeps no value of it",
+    ("contact-layer.idd", "action"): "one of the callable actions of the page (Operation 5), never text a person "
+                                      "types; the render keeps no value of it",
 }
 TEXT_NOT_NAME = re.compile(r"\b(?:duration|date|instant|count|number|quantity|amount|interval)s?$")
 
@@ -2837,9 +2837,9 @@ def text_input_findings(path: Path, text: str) -> list[Finding]:
 
 def contact_layer_copies(root: Path) -> list[Path]:
     """The library's Contact Layer and every app's copy of it in the app's `.grace/` folder (Copy 1, Copy 2). The library's
-    page is a contract page since 2026-12-06 (library/contact-layer.md); an app's copy keeps the name it was copied
-    under, either one."""
-    found = [root / "library" / "contact-layer.md"]
+    page is an atom again since 2026-12-22 (library/atoms/contact-layer.idd; a contract page, library/contact-layer.md,
+    from 2026-12-06); an app's copy keeps the name it was copied under, either one."""
+    found = [root / "library" / "atoms" / "contact-layer.idd"]
     for pattern in ("library/apps/*/.grace/contact-layer.idd", "library/apps/*/.grace/contact-layer.md",
                     "demos/*/.grace/contact-layer.idd", "demos/*/.grace/contact-layer.md"):
         found += sorted(root.glob(pattern))

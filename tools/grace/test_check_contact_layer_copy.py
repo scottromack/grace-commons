@@ -49,17 +49,17 @@ class ContactLayerCopyTest(unittest.TestCase):
     def test_copies_are_found_in_an_apps_grace_folder(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
-            (root / "library").mkdir(parents=True)
-            (root / "library" / "contact-layer.md").write_text(GOOD, encoding="utf-8")
+            (root / "library" / "atoms").mkdir(parents=True)
+            (root / "library" / "atoms" / "contact-layer.idd").write_text(GOOD, encoding="utf-8")
             (root / "library" / "apps" / "todo" / ".grace").mkdir(parents=True)
             (root / "library" / "apps" / "todo" / ".grace" / "contact-layer.idd").write_text(GOOD, encoding="utf-8")
             names = [p.relative_to(root).as_posix() for p in check.contact_layer_copies(root)]
-            self.assertEqual(names, ["library/contact-layer.md", "library/apps/todo/.grace/contact-layer.idd"])
+            self.assertEqual(names, ["library/atoms/contact-layer.idd", "library/apps/todo/.grace/contact-layer.idd"])
 
     def test_the_library_page_holds_its_own_table(self):
-        # a contract page since 2026-12-06 (unit `method: Contact Layer is a contract, and a recordless atom is named`)
+        # an atom again since 2026-12-22 (unit `library: Contact Layer is an atom again, recordless`)
         root = Path(HERE).parents[1]
-        atom = root / "library" / "contact-layer.md"
+        atom = root / "library" / "atoms" / "contact-layer.idd"
         self.assertEqual(check.copy_findings(atom, atom.read_text(encoding="utf-8")), [])
 
     def test_it_gates(self):
@@ -67,9 +67,9 @@ class ContactLayerCopyTest(unittest.TestCase):
 
     def test_the_contract_page_is_read_in_an_atoms_form(self):
         # unit `method: Contact Layer is a contract, and a recordless atom is named` (2026-12-06): the rule checks that
-        # read an atom's page read Contact Layer's, and no other page outside atoms/
+        # read an atom's page read Contact Layer's, and no other page outside atoms/; an atom again since 2026-12-22
         root = Path(HERE).parents[1]
-        self.assertTrue(check.atom_form(root / "library" / "contact-layer.md"))
+        self.assertTrue(check.atom_form(root / "library" / "atoms" / "contact-layer.idd"))
         self.assertTrue(check.atom_form(root / "library" / "atoms" / "task.idd"))
         self.assertFalse(check.atom_form(root / "library" / "bonds.md"))
         self.assertFalse(check.atom_form(root / "library" / "compositions" / "login.md"))
@@ -146,7 +146,7 @@ class ShowingTableTest(unittest.TestCase):
 
     def test_the_library_page_puts_every_action_of_its_example_app_under_a_row(self):
         root = Path(HERE).parents[1]
-        atom = root / "library" / "contact-layer.md"
+        atom = root / "library" / "atoms" / "contact-layer.idd"
         text = atom.read_text(encoding="utf-8")
         self.assertEqual(check.copy_app_page(root, atom, text), root / "library" / "apps" / "shared-todo" / "index.md")
         self.assertEqual(check.showing_findings(root, atom, text), [])

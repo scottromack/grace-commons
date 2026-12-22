@@ -20,6 +20,8 @@ module GraceMoved
       site.pages.each do |page|
         path = page.relative_path.sub(%r{\A/}, "")
         olds = (back[path] || []).map { |old| address(old) }
+        # a page moved after the split also had its old path's address under the prefix (Contact Layer, 2026-12-22)
+        olds += (back[path] || []).select { |old| GraceMoved.served?(served, old) }.map { |old| "/" + served["prefix"] + address(old)[1..] }
         moves.fetch("dirs", {}).each do |before, after|
           olds << address(before + path[after.length..]) if path.start_with?(after)
         end

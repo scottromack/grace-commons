@@ -106,8 +106,8 @@
   "atoms/waitlist.md": "library/atoms/waitlist.idd",
   "library/atoms/erasure-tombstone.idd": "library/atoms/deletion-record.idd",
   "library/atoms/erasure-tombstone.hist.md": "library/atoms/deletion-record.hist.md",
-  "library/atoms/contact-layer.idd": "library/contact-layer.md",
-  "library/atoms/contact-layer.hist.md": "library/contact-layer.hist.md",
+  "library/contact-layer.md": "library/atoms/contact-layer.idd",
+  "library/contact-layer.hist.md": "library/atoms/contact-layer.hist.md",
   "library/atoms/message-preference.idd": "library/atoms/notification-preference.idd",
   "library/atoms/message-preference.hist.md": "library/atoms/notification-preference.hist.md"
  },

@@ -28,13 +28,14 @@ class Paths(unittest.TestCase):
         self.assertEqual(layout.new_path("library/atoms/lease.md"), "library/atoms/lease.idd")
         self.assertEqual(layout.new_path("library/compositions/login.md"), "library/compositions/login.md")
 
-    def test_an_atom_that_became_a_contract_page(self):
-        # Contact Layer, a contract page since 2026-12-06: its old address answers with the new one, both ways
-        for old, new in (("library/atoms/contact-layer.idd", "library/contact-layer.md"),
-                         ("library/atoms/contact-layer.hist.md", "library/contact-layer.hist.md")):
+    def test_a_contract_page_that_became_an_atom_again(self):
+        # Contact Layer, a contract page from 2026-12-06 and an atom again since 2026-12-22: its old address answers with
+        # the new one, both ways
+        for old, new in (("library/contact-layer.md", "library/atoms/contact-layer.idd"),
+                         ("library/contact-layer.hist.md", "library/atoms/contact-layer.hist.md")):
             self.assertEqual(layout.new_path(old), new)
             self.assertEqual(layout.old_path(new), old)
-        self.assertIn("library/contact-layer.md", layout.RULE_CONTRACTS)
+        self.assertNotIn("library/contact-layer.md", layout.RULE_CONTRACTS)
 
     def test_a_page_that_never_moved_is_itself(self):
         for path in ("readme.md", "corpus.md", "evidence.md", "tools/grace/check.py", "library/atoms/lease.idd"):

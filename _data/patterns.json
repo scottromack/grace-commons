@@ -582,6 +582,25 @@
   "status": "done \u2014 2026-12-11",
   "title": "Consent"
  },
+ "contact-layer": {
+  "audience": "common",
+  "composed_by": [],
+  "domain": null,
+  "done": true,
+  "invariants": 4,
+  "kind": "atom",
+  "models": {
+   "als": false,
+   "tla": false,
+   "twins": 0
+  },
+  "recordless": true,
+  "regulated_by": [],
+  "security": false,
+  "standards": [],
+  "status": "done \u2014 2026-12-14",
+  "title": "Contact Layer"
+ },
  "credential": {
   "audience": "common",
   "composed_by": [
