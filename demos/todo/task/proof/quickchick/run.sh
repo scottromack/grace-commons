@@ -4,7 +4,8 @@
 #
 #   demos/todo/task/proof/quickchick/run.sh <hydra> [<work dir>] [<twin>...]
 #
-# <hydra>    a Hydra clone at the pin (1ad7c1b); its hand-written Coq library is read there (rocq-assemble.sh).
+# <hydra>    a stock Hydra clone at the release tag 0.18.2 (tools/grace/hydra-run.sh); its hand-written Rocq library is
+#            read there (rocq-assemble.sh).
 # <work dir> where the trees and the results go (default: a fresh temporary folder).
 # <twin>     the twins to plant (python3 plants.py list); the default is every one, `none` runs the printed code alone.
 #

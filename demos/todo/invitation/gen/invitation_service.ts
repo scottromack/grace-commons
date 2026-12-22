@@ -16,7 +16,11 @@ import * as $mod_core_lib_strings from "./core/overlay/typescript/lib/strings.js
 /**
  * Accept (accept): Operation 15 (guard, not-known: the lookup by key); Operation 16 (guard, already-resolved(stored terminal)); Operation 20 (guard, expired); Operation 23 (guard, invalid-request); Operation 50 (guard, invalid-request); Execution Contract Input 3 (guard, invalid-request); Operation 18 (frame: already-resolved carries a value of the status, and expired is none (a member of the action rejection)); Operation 61 (answer: accepted carrying the accepting identity reference the call carries, the offered scope of the record the call leaves); Operation 52 (effect, append); Operation 68 (effect, carry: the journal record holds the action's name and the invitation as the call leaves it); Operation 28 (effect, stand); Operation 29 (effect, record: accepting identity reference, acceptance instant); answer: accepted(accepting_identity_ref, offered_scope) (Accept's signature block)
  */
-export function accept (rt: any, reads: any, invitationToken: string, acceptingIdentityRef: string) : any {
+export function accept (
+  rt: $type_invitation_seam.Runtime,
+  reads: $type_invitation_seam.Read,
+  invitationToken: string,
+  acceptingIdentityRef: string) : any {
   const lookupInvitation = $mod_core_lib_lists.find ((r: any) => $mod_core_lib_equality.equal (r.tokenDigest, reads.tokenDigest), reads.invitations);
   return $mod_core_lib_optionals.match (
     lookupInvitation,
@@ -111,7 +115,7 @@ export function accept (rt: any, reads: any, invitationToken: string, acceptingI
 /**
  * Decline (decline): Operation 15 (guard, not-known: the lookup by key); Operation 62 (guard, not-known); Operation 63 (guard, not-known); Operation 16 (guard, already-resolved(stored terminal)); Operation 20 (guard, expired); Operation 18 (frame: already-resolved carries a value of the status, and expired is none (a member of the action rejection)); Operation 27 (frame: the signature takes no accepting identity reference and no revoked by reference (Term acting reference)); Operation 52 (effect, append); Operation 68 (effect, carry: the journal record holds the action's name and the invitation as the call leaves it); Operation 30 (effect, stand); Operation 31 (effect, record: declination instant); answer: declined (Decline's signature block)
  */
-export function decline (rt: any, reads: any, invitationToken: string) : any {
+export function decline (rt: $type_invitation_seam.Runtime, reads: $type_invitation_seam.Read, invitationToken: string) : any {
   const lookupInvitation = $mod_core_lib_lists.find ((r: any) => $mod_core_lib_equality.equal (r.tokenDigest, reads.tokenDigest), reads.invitations);
   return $mod_core_lib_optionals.match (
     lookupInvitation,
@@ -192,7 +196,14 @@ export function decline (rt: any, reads: any, invitationToken: string) : any {
 /**
  * Initiate (initiate): Operation 1 (guard, invalid-request); Operation 2 (guard, invalid-request); Operation 60 (guard, invalid-request); Operation 3 (guard, invalid-request); Operation 48 (guard, invalid-request); Operation 49 (guard, invalid-request); Execution Contract Input 3 (guard, invalid-request); Operation 4 (binding: a blank lifespan takes the default lifespan); Operation 7 (frame: the refuses line names no not-known, so the rejection type has no arm for it); Operation 14 (answer: the invitation token the seam supplies for the call, unchanged; the record carries its token digest); Operation 52 (effect, append); Operation 68 (effect, carry: the journal record holds the action's name and the invitation as the call leaves it); Operation 8 (effect, assign: the token digest the host allocates at the seam); Operation 9 (effect, record: inviter reference, context, offered scope); Operation 11 (effect, record: initiation instant); Operation 12 (effect, record: expiry instant); Operation 13 (effect, stand); Operation 65 (effect, give); Operation 10 (effect, the invitee reference where its condition holds; none where it does not); answer: invitation token (Initiate's signature block)
  */
-export function initiate (rt: any, reads: any, inviterRef: string, inviteeRef: string, context: string, offeredScope: string, lifespan: number) : any {
+export function initiate (
+  rt: $type_invitation_seam.Runtime,
+  reads: $type_invitation_seam.Read,
+  inviterRef: string,
+  inviteeRef: string,
+  context: string,
+  offeredScope: string,
+  lifespan: number) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isBlank (inviterRef),
     () => ({
@@ -299,7 +310,7 @@ export function initiate (rt: any, reads: any, inviterRef: string, inviteeRef: s
 /**
  * Read (read): Term matching invitation (answer: every invitation the filter matches, by Term filter); Operation 67 (carry: invitation id, a field of the invitation, which the answer holds whole); Operation 42 (answer: the effective status of each answered invitation, from its Term); Operation 43 (frame: the read writes nothing); Operation 44 (frame: the signature refuses nothing; every filter is answered by the match); Operation 66 (the order: initiation instant, then invitation id, rising; instants as instants); answer: the matching invitations (Read's signature block)
  */
-export function read (rt: any, reads: any, filter: any) : any {
+export function read (rt: $type_invitation_seam.Runtime, reads: $type_invitation_seam.Read, filter: $type_invitation_seam.Filter) : any {
   return ({
     tag : "right",
     value : {
@@ -359,7 +370,12 @@ export function read (rt: any, reads: any, filter: any) : any {
 /**
  * Revoke (revoke): Operation 69 (guard, not-known: the lookup by key); Operation 16 (guard, already-resolved(stored terminal)); Operation 20 (guard, expired); Operation 24 (guard, invalid-request); Operation 25 (guard, invalid-request); Operation 51 (guard, invalid-request); Execution Contract Input 3 (guard, invalid-request); Operation 18 (frame: already-resolved carries a value of the status, and expired is none (a member of the action rejection)); Operation 52 (effect, append); Operation 68 (effect, carry: the journal record holds the action's name and the invitation as the call leaves it); Operation 32 (effect, stand); Operation 33 (effect, record: revoked by reference, revocation reason, revocation instant); answer: revoked (Revoke's signature block)
  */
-export function revoke (rt: any, reads: any, invitationId: string, revokedByRef: string, reason: string) : any {
+export function revoke (
+  rt: $type_invitation_seam.Runtime,
+  reads: $type_invitation_seam.Read,
+  invitationId: string,
+  revokedByRef: string,
+  reason: string) : any {
   const lookupInvitation = $mod_core_lib_lists.find ((r: any) => $mod_core_lib_equality.equal (r.invitationId, invitationId), reads.invitations);
   return $mod_core_lib_optionals.match (
     lookupInvitation,
@@ -458,7 +474,7 @@ export function revoke (rt: any, reads: any, invitationId: string, revokedByRef:
 /**
  * Revoke List Invitations (revoke_list_invitations): Operation 53 (effect: every pending invitation carrying the context that reads live stands in revoked); Operation 68 (effect, carry: each journal record holds the action's name and the invitation as the call leaves it); Operation 54 (effect: each invitation of the set records the call's reading of now as revocation instant); Operation 59 (effect: one journal record for each invitation the call stands in revoked, holding the record as the call leaves it); Operation 55 (frame: no effect sets accepting identity reference, acceptance instant, declination instant, revoked by reference, revocation reason; each record keeps its own); Operation 56 (frame: the writes are the set's records alone); Operation 58 (frame: an empty set gives no write); Operation 57 (answer: ok); Operation 64 (answer: ok, the one answer, whatever the condition); answer: ok (Revoke List Invitations's signature block)
  */
-export function revokeListInvitations (rt: any, reads: any, context: string) : any {
+export function revokeListInvitations (rt: $type_invitation_seam.Runtime, reads: $type_invitation_seam.Read, context: string) : any {
   const stood = $mod_core_lib_lists.filter (
     (r: any) => $mod_core_lib_logic.and (
       $mod_core_lib_equality.equal (r.status, ({

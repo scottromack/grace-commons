@@ -16,7 +16,7 @@ import * as $mod_core_lib_strings from "./core/overlay/typescript/lib/strings.js
 /**
  * Create (create): Execution Contract Input 3 (guard, invalid-request); Operation 1 (guard, invalid-actor); Operation 2 (guard, invalid-email); Operation 3 (guard, invalid-user-name); Operation 4 (guard, profile-exists); Operation 5 (guard, email-taken); Operation 9 (answer: ok); Profile 1 (effect, give); Profile 2 (effect, stamp); Operation 6 (effect, record); Operation 7 (effect, the user name where its condition holds; Operation 8 holds where it does not); Operation 8 (effect, the user name where its condition holds; Operation 7 holds where it does not); answer: ok (Create's signature block)
  */
-export function create (rt: any, reads: any, actorId: string, email: string, userName: string) : any {
+export function create (rt: $type_profile_seam.Runtime, reads: $type_profile_seam.Read, actorId: string, email: string, userName: string) : any {
   return $mod_core_lib_logic.ifElse (
     $mod_core_lib_logic.or (
       $mod_core_lib_logic.or (rt.isMalformed (actorId), rt.isMalformed (email)),
@@ -88,7 +88,7 @@ export function create (rt: any, reads: any, actorId: string, email: string, use
 /**
  * Destroy (destroy): Execution Contract Input 3 (guard, invalid-request); Operation 1 (guard, invalid-actor); Profile 6 (effect, erase: every version of the profile the lookup by key finds); Operation 21 (answer: destroyed, carrying the actor id, where it erases); Operation 24 (answer: none, where the lookup by key finds none); Operation 22 (frame: where the lookup by key finds none the call writes nothing); answer: destroyed(actor_id) | none (Destroy's signature block)
  */
-export function destroy (rt: any, reads: any, actorId: string) : any {
+export function destroy (rt: $type_profile_seam.Runtime, reads: $type_profile_seam.Read, actorId: string) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isMalformed (actorId),
     () => ({
@@ -127,7 +127,7 @@ export function destroy (rt: any, reads: any, actorId: string) : any {
 /**
  * Find By Email (find_by_email): Operation 18 (answer: found, carrying owner, user name, display name, creation instant, where the lookup by the email finds the profile); Operation 19 (answer: none, where the lookup finds none, or where the call's value is malformed, before the lookup); Operation 20 (frame: the action writes nothing); Identity 2 (the lookup by the email, which Invariant's `MUST NOT share` keeps to one); answer: found(actor_id, user_name, display_name, creation_instant) | none (Find By Email's signature block)
  */
-export function findByEmail (rt: any, reads: any, email: string) : any {
+export function findByEmail (rt: $type_profile_seam.Runtime, reads: $type_profile_seam.Read, email: string) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isMalformed (email),
     () => ({
@@ -164,7 +164,7 @@ export function findByEmail (rt: any, reads: any, email: string) : any {
 /**
  * Read Profile (read_profile): Operation 15 (answer: found, carrying email, user name, display name, creation instant, where the lookup by the owner finds the profile); Operation 16 (answer: none, where the lookup finds none); Operation 17 (frame: the action writes nothing); answer: found(email, user_name, display_name, creation_instant) | none (Read Profile's signature block)
  */
-export function readProfile (rt: any, reads: any, actorId: string) : any {
+export function readProfile (rt: $type_profile_seam.Runtime, reads: $type_profile_seam.Read, actorId: string) : any {
   const lookupProfile = $mod_core_lib_lists.find ((r: any) => $mod_core_lib_equality.equal (r.actorId, actorId), reads.profiles);
   return $mod_core_lib_optionals.match (
     lookupProfile,
@@ -190,7 +190,7 @@ export function readProfile (rt: any, reads: any, actorId: string) : any {
 /**
  * Set User Name (set_user_name): Execution Contract Input 3 (guard, invalid-request); Operation 1 (guard, invalid-actor); Operation 3 (guard, invalid-user-name); Operation 10 (guard, unknown-profile: the lookup by key); Operation 14 (answer: ok); Operation 11 (effect, the user name, where its condition holds); Operation 12 (effect, the user name, where its condition holds); Operation 13 (frame: its condition excludes every effect's, and the call writes only where an effect's holds); Operation 23 (frame: its condition excludes every effect's, and the call writes only where an effect's holds); answer: ok (Set User Name's signature block)
  */
-export function setUserName (rt: any, reads: any, actorId: string, userName: string) : any {
+export function setUserName (rt: $type_profile_seam.Runtime, reads: $type_profile_seam.Read, actorId: string, userName: string) : any {
   return $mod_core_lib_logic.ifElse (
     $mod_core_lib_logic.or (rt.isMalformed (actorId), rt.isMalformed (userName)),
     () => ({

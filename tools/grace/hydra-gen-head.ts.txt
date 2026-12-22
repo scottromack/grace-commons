@@ -1,19 +1,15 @@
-// Hydra's TypeScript driver (overlay/typescript/hydra-kernel/.../core/bootstrap-cli.ts), our copy for Hydra at an
-// upstream head that npm does not serve (unit `tooling: Hydra at upstream head in a copy, Task built again`,
-// 2026-11-30, at 1ad7c1b). Beside hydra-gen.ts.txt (the npm 0.18.1 copy the atom builds run), it differs in:
-// - writeOne is head's: one generateSourceFiles call over a group, bisecting on failure (Hydra b01e6c6, #820);
-//   module by module, the 0.18.1 host wrote 1 of 262 kernel files in 15 minutes, in one batch all 262 in 18;
-// - the overlay subs are read from .js or .ts files (a head tree generated here is TypeScript, not compiled);
+// Hydra's TypeScript driver (overlay/typescript/hydra-kernel/.../core/bootstrap-cli.ts), our copy taken at the
+// release tag 0.18.2, stock, nothing of ours applied to Hydra (unit `tooling: Hydra at upstream head in a copy, Task
+// built again`, 2026-11-30; moved to the tag by `hydra: the proofs run on stock Hydra, no patch`, 2026-12-22).
+// Beside hydra-gen.ts.txt (the npm copy the atom builds run), it differs from the tag's file in:
+// - the kernel and coder are imported from a folder's node_modules (hydra-kernel/dist, hydra-typescript/dist);
+// - the overlay subs are read from .js or .ts files (a tree generated here is TypeScript, not compiled);
 // - with GRACE_EMIT_CODER set, it also emits hydra-typescript (the coder) beside the kernel;
-// - a `coq` target, Hydra's own Coq coder driven as heads/haskell's ExtGeneration.writeCoq drives it, for the
-//   proofs (demos/todo/task/proof; tools/grace/rocq-check.sh runs it, unit `proof: the statement is generated,
-//   tried on Task's refusals`). It needs the coder generated to TypeScript beside the kernel, from a Hydra whose
-//   hydra-coq carries demos/todo/task/proof/hydra-coq.patch.
-// Stand Hydra up at a head: clone it, run this file under the npm 0.18.1 packages with
-//   GRACE_EMIT_CODER=1 npx tsx gen.ts --target typescript --json-dir <hydra>/dist/json/hydra-kernel/src/main/json --output <ts>
-// copy <hydra>/overlay/typescript/hydra-kernel/src/main/typescript/. over <ts>/src/main/typescript/, and point a
-// folder's node_modules/hydra-kernel/dist and hydra-typescript/dist/hydra at that tree (no "exports" map); tsx
-// then runs the lowering's builds through the head unchanged.
+// - a `rocq` target, Hydra's own Rocq coder (hydra-rocq) driven as heads/haskell's ExtGeneration.writeRocq drives
+//   it, for the proofs (demos/todo/task/proof; tools/grace/rocq-check.sh runs it, unit `proof: the statement is
+//   generated, tried on Task's refusals`). It needs the coder generated to TypeScript beside the kernel
+//   (GRACE_EMIT_ROCQ; tools/grace/hydra-run.sh), since npm does not publish hydra-rocq.
+// Stand Hydra up at the tag: tools/grace/hydra-run.sh.
 // TypeScript bootstrapping entry point: loads Hydra modules from JSON
 // and generates code for a target language. This is the TS analog of
 // hydra.bootstrap in Python (heads/python/src/main/python/hydra/bootstrap.py)
@@ -104,7 +100,7 @@ const distJsonRootFromKernelDir = (kernelDir: string): string | null => {
 // bootstrap-from-json/Main.hs` Step 1: baseline packages first
 // (hydra-kernel always loaded; hydra-haskell as baseline coder package).
 const BASELINE_EXTRA_PACKAGES: readonly string[] = ["hydra-haskell", "hydra-typescript",  // grace: the head coder too
-  ...(process.env.GRACE_EMIT_COQ ? ["hydra-coq"] : [])];  // grace: and Hydra's Coq coder, for the proofs' print
+  ...(process.env.GRACE_EMIT_ROCQ ? ["hydra-rocq"] : [])];  // grace: and Hydra's Rocq coder, for the proofs' print
 
 // Read every .json under <root> and return its (relative-namespace, parsed-JSON) pairs.
 // #727: a JSON number is a scale-preserving decimal ("1.10" keeps scale 2; big integers stay exact), but
@@ -172,13 +168,13 @@ const CODER_DISPATCH: Record<string, {
   doInfer: boolean; doExpand: boolean; doHoistCase: boolean; doHoistPoly: boolean;
   lispDialect?: string; lispFileExt?: string;
 }> = {
-  // the proofs: Hydra's own Coq coder (hydra-coq at the pinned head with hydra-coq.patch, generated to TypeScript
-  // beside the kernel), driven as heads/haskell's ExtGeneration.writeCoq drives it
-  coq: {
-    coderPath:    "hydra-kernel/dist/hydra/coq/generate.js",
-    coderExport:  "moduleToCoq",
-    languagePath: "hydra-kernel/dist/hydra/coq/language.js",
-    languageExport: "coqLanguage",
+  // the proofs: Hydra's own Rocq coder (hydra-rocq at the tag, generated to TypeScript beside the kernel),
+  // driven as heads/haskell's ExtGeneration.writeRocq drives it
+  rocq: {
+    coderPath:    "hydra-kernel/dist/hydra/rocq/generate.js",
+    coderExport:  "moduleToRocq",
+    languagePath: "hydra-kernel/dist/hydra/rocq/language.js",
+    languageExport: "rocqLanguage",
     doInfer: false, doExpand: false, doHoistCase: false, doHoistPoly: false,
   },
   typescript: {
@@ -286,7 +282,7 @@ const CODER_DISPATCH: Record<string, {
   },
 };
 
-let coqUniverse: unknown[] = [];
+let rocqUniverse: unknown[] = [];
 const main = async (): Promise<void> => {
   const opts = parseArgs(process.argv.slice(2));
   const dispatch = CODER_DISPATCH[opts.target];
@@ -341,14 +337,14 @@ const main = async (): Promise<void> => {
   // allowlist — a by-name list silently drops future subs (this is how TS's list ended
   // up missing "hashing": #524 registered it in every host driver except this one).
   const distJsonRoot = distJsonRootFromKernelDir(opts.jsonDir);
-  const LIB_SUBS_FALLBACK = ["chars","effects","eithers","equality","files","hashing","lists","literals","logic","maps","math","optionals","pairs","regex","sets","strings","system","text"];
+  const LIB_SUBS_FALLBACK = ["chars","effects","eithers","equality","files","functions","hashing","lists","literals","logic","maps","math","optionals","ordering","pairs","regex","sets","strings","system","text"];
   const langSegByTarget: Record<string, string> = {
     "common-lisp": "common_lisp",
     "emacs-lisp":  "emacs_lisp",
   };
-  const nonSubEntryNames = new Set(["libraries", "Libraries", "__init__", "PrimitiveType"]);
+  const nonSubEntryNames = new Set(["libraries", "Libraries", "numerics", "__init__", "PrimitiveType"]);
   const libSubsForTarget = (target: string): string[] => {
-    if (target === "haskell" || target === "go" || target === "coq") return [];  // coq: Hydra's own hydra/lib/*.v, no overlay
+    if (target === "haskell" || target === "go" || target === "rocq") return [];  // rocq: Hydra's own hydra/lib/*.v, no overlay
     const langSeg = langSegByTarget[target] ?? target;
     if (!distJsonRoot) {
       // grace build: no dist/json root beside a module folder of our own, so read the subs the
@@ -382,18 +378,18 @@ const main = async (): Promise<void> => {
   //      printExpr to a single string, then keyed under the module's per-dialect file
   //      path. Mirrors heads/haskell/.../ExtGeneration.hs moduleToLispDialect.
   let moduleTo: ((m: unknown, defs: unknown[], cx: unknown, g: unknown) => { tag: "left"; value: unknown } | { tag: "right"; value: Map<string, string> });
-  if (opts.target === "coq") {
-    // writeCoq: the four global tables over the universe (field mapping, constructor counts, ambiguous names with
-    // the hand-written hydra.lib primitives added, sanitized accessors), computed once, then moduleToCoq per module
+  if (opts.target === "rocq") {
+    // writeRocq: the four global tables over the universe (field mapping, constructor counts, ambiguous names with
+    // the hand-written hydra.lib primitives added, sanitized accessors), computed once, then moduleToRocq per module
     const setsLib = await import("hydra-kernel/dist/hydra/core/overlay/typescript/lib/sets.js") as any;
-    const coqPrims = setsLib.fromList(["abs", "acos", "acosh", "add", "addFloat64", "alter", "and", "apply", "asin", "asinh", "at", "atan", "atan2", "atanh", "bigintToDecimal", "bigintToInt16", "bigintToInt32", "bigintToInt64", "bigintToInt8", "bigintToUint16", "bigintToUint32", "bigintToUint64", "bigintToUint8", "bimap", "binaryToBytes", "binaryToBase64", "bind", "cases", "cat", "cat2", "ceiling", "charAt", "compare", "compose", "concat", "concat2", "cons", "contains", "cos", "cosh", "decimalToBigint", "decimalToFloat32", "decimalToFloat64", "delete", "difference", "div", "drop", "dropWhile", "e", "either", "elem", "elems", "empty", "equal", "even", "exp", "filter", "filterWithKey", "find", "findAll", "findWithDefault", "first", "float32ToDecimal", "float32ToFloat64", "float64ToDecimal", "float64ToFloat32", "floor", "foldl", "foldr", "fromJust", "fromLeft", "fromList", "fromOptional", "fromRight", "group", "gt", "gte", "head", "identity", "ifElse", "init", "insert", "int16ToBigint", "int32ToBigint", "int64ToBigint", "int8ToBigint", "intercalate", "intersection", "intersperse", "isAlphaNum", "isGiven", "isLeft", "isLower", "isNone", "isRight", "isSpace", "isUpper", "keys", "last", "lefts", "length", "lines", "log", "logBase", "lookup", "lt", "lte", "map", "mapKeys", "mapList", "mapOptional", "mapSet", "matches", "max", "maybe", "maybeAt", "maybeCharAt", "maybeDiv", "maybeHead", "maybeInit", "maybeLast", "maybeMod", "maybePred", "maybeRem", "maybeSucc", "maybeTail", "member", "min", "mod", "mul", "mulFloat64", "negate", "negateFloat64", "not", "nub", "null", "odd", "or", "parseBigint", "parseBoolean", "parseDecimal", "parseFloat32", "parseFloat64", "parseInt16", "parseInt32", "parseInt64", "parseInt8", "parseString", "parseUint16", "parseUint32", "parseUint64", "parseUint8", "partition", "partitionEithers", "pi", "pow", "pred", "printBigint", "printBoolean", "printDecimal", "printFloat32", "printFloat64", "printInt16", "printInt32", "printInt64", "printInt8", "printString", "printUint16", "printUint32", "printUint64", "printUint8", "pure", "range", "rem", "replace", "replaceAll", "replicate", "reverse", "rights", "round", "roundFloat32", "roundFloat64", "safeHead", "second", "signum", "sin", "singleton", "sinh", "size", "sort", "sortOn", "span", "split", "splitOn", "sqrt", "base64ToBinary", "sub", "subFloat64", "succ", "tail", "take", "tan", "tanh", "toList", "toLower", "toUpper", "transpose", "truncate", "uint16ToBigint", "uint32ToBigint", "uint64ToBigint", "uint8ToBigint", "union", "unions", "unlines", "zip", "zipWith"]);
+    const rocqPrims = setsLib.fromList(["abs", "acos", "acosh", "add", "addFloat64", "alter", "and", "apply", "asin", "asinh", "at", "atan", "atan2", "atanh", "bigintToDecimal", "bigintToInt16", "bigintToInt32", "bigintToInt64", "bigintToInt8", "bigintToUint16", "bigintToUint32", "bigintToUint64", "bigintToUint8", "bimap", "binaryToBytes", "binaryToBase64", "bind", "cases", "cat", "cat2", "ceiling", "charAt", "compare", "compose", "concat", "concat2", "cons", "contains", "cos", "cosh", "decimalToBigint", "decimalToFloat32", "decimalToFloat64", "delete", "difference", "div", "drop", "dropWhile", "e", "either", "elem", "elems", "empty", "equal", "even", "exp", "filter", "filterWithKey", "find", "findAll", "findWithDefault", "first", "float32ToDecimal", "float32ToFloat64", "float64ToDecimal", "float64ToFloat32", "floor", "foldl", "foldr", "fromJust", "fromLeft", "fromList", "fromOptional", "fromRight", "group", "gt", "gte", "head", "identity", "ifElse", "init", "insert", "int16ToBigint", "int32ToBigint", "int64ToBigint", "int8ToBigint", "intercalate", "intersection", "intersperse", "isAlphaNum", "isGiven", "isLeft", "isLower", "isNone", "isRight", "isSpace", "isUpper", "keys", "last", "lefts", "length", "lines", "log", "logBase", "lookup", "lt", "lte", "map", "mapKeys", "mapList", "mapOptional", "mapSet", "matches", "max", "maybe", "maybeAt", "maybeCharAt", "maybeDiv", "maybeHead", "maybeInit", "maybeLast", "maybeMod", "maybePred", "maybeRem", "maybeSucc", "maybeTail", "member", "min", "mod", "mul", "mulFloat64", "negate", "negateFloat64", "not", "nub", "null", "odd", "or", "parseBigint", "parseBoolean", "parseDecimal", "parseFloat32", "parseFloat64", "parseInt16", "parseInt32", "parseInt64", "parseInt8", "parseString", "parseUint16", "parseUint32", "parseUint64", "parseUint8", "partition", "partitionEithers", "pi", "pow", "pred", "printBigint", "printBoolean", "printDecimal", "printFloat32", "printFloat64", "printInt16", "printInt32", "printInt64", "printInt8", "printString", "printUint16", "printUint32", "printUint64", "printUint8", "pure", "range", "rem", "replace", "replaceAll", "replicate", "reverse", "rights", "round", "roundFloat32", "roundFloat64", "safeHead", "second", "signum", "sin", "singleton", "sinh", "size", "sort", "sortOn", "span", "split", "splitOn", "sqrt", "base64ToBinary", "sub", "subFloat64", "succ", "tail", "take", "tan", "tanh", "toList", "toLower", "toUpper", "transpose", "truncate", "uint16ToBigint", "uint32ToBigint", "uint64ToBigint", "uint8ToBigint", "union", "unions", "unlines", "zip", "zipWith"]);
     const cm = coderMod as any;
     let globals: any = null;
     moduleTo = (mod, defs) => {
       if (!globals) {
-        const u = coqUniverse;
+        const u = rocqUniverse;
         globals = [cm.globalFieldMapping(u), cm.globalConstructorCounts(u),
-                   setsLib.union(cm.globalAmbiguousNames(u), coqPrims), cm.globalSanitizedAccessors(u)];
+                   setsLib.union(cm.globalAmbiguousNames(u), rocqPrims), cm.globalSanitizedAccessors(u)];
       }
       return { tag: "right", value: (rawModuleTo as any)(globals[0], globals[1], globals[2], globals[3], mod, defs) };
     };
@@ -561,7 +557,7 @@ const main = async (): Promise<void> => {
   // `const capitalize = mapFirstLetter(toUpper);` which fails under the
   // TS coder's flat-call ABI.
   const allModules = modulesByPath.map((m) => m.module);
-  coqUniverse = allModules;
+  rocqUniverse = allModules;
   const cx = lexical.emptyInferenceContext;
   const outMain = join(opts.output, "src/main", opts.target);
   const outTest = join(opts.output, "src/test", opts.target);
@@ -666,7 +662,7 @@ const main = async (): Promise<void> => {
   const emitPkgs = new Set<string>(["hydra-kernel"]);
   if (opts.target === "haskell") emitPkgs.add("hydra-haskell");
   if (process.env.GRACE_EMIT_CODER) emitPkgs.add("hydra-typescript");  // grace: emit the head coder
-  if (process.env.GRACE_EMIT_COQ) emitPkgs.add("hydra-coq");  // grace: emit Hydra's Coq coder, for the proofs' print
+  if (process.env.GRACE_EMIT_ROCQ) emitPkgs.add("hydra-rocq");  // grace: emit Hydra's Rocq coder, for the proofs' print
   // hydra-build's test modules (hydra.core.test.build.*) ARE emitted alongside the
   // kernel's own test modules, mirroring Python's bootstrap.py where test_mods
   // (kernel + hydra-build test namespaces) are generated together into out_test.

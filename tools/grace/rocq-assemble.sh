@@ -10,7 +10,7 @@
 #   rocq-assemble.sh <hydra clone> <out dir> <printed coq root>... [-- <hand-written dir or .v file>...]
 set -euo pipefail
 HYDRA=$(cd "$1" && pwd); mkdir -p "$2"; OUT=$(cd "$2" && pwd); shift 2
-LIB=$HYDRA/heads/haskell/src/main/coq/hydra/lib
+LIB=$HYDRA/heads/haskell/src/main/rocq/hydra/lib
 rm -rf "$OUT"; mkdir -p "$OUT/hydra/lib" "$OUT/hydra/core/lib"
 cp "$LIB/base.v" "$OUT/hydra/lib/base.v"
 for f in "$LIB"/*.v; do

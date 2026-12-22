@@ -16,7 +16,7 @@ import * as $mod_core_lib_strings from "./core/overlay/typescript/lib/strings.js
 /**
  * Create (create): Operation 4 (guard, invalid-request); Operation 31 (guard, invalid-request); String 6 (guard, invalid-request); Identity 4 (frame: the signature takes no notification id; the host allocates it at the seam); Operation 5 (frame: no guard of Create compares the payload or measures it, the seam's type test aside, so an empty one is admitted); Operation 7 (runner: Execution Contract Read 4, the runner answers storage-failure where the commit fails); Operation 3 (answer: the notification id of the record the call leaves); State 7 (effect, stamp); Operation 1 (effect, record); Operation 2 (effect, stand); Execution Contract Input 4 (recipient reference: the input of its name, recipient_ref); Execution Contract Input 4 (payload: the input of its name); answer: notification id (Create's signature block)
  */
-export function create (rt: any, reads: any, recipientRef: string, payload: string) : any {
+export function create (rt: $type_notification_seam.Runtime, reads: $type_notification_seam.Read, recipientRef: string, payload: string) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isBlank (recipientRef),
     () => ({
@@ -62,7 +62,7 @@ export function create (rt: any, reads: any, recipientRef: string, payload: stri
 /**
  * Deliver (deliver): Operation 8 (guard, not-known: the lookup by key); Operation 32 (guard, not-known); Operation 9 (guard, not-pending); Operation 15 (runner: Execution Contract Read 4, the runner answers storage-failure where the commit fails); State 8 (effect, stamp); Operation 10 (effect, stand); answer: ok (Deliver's signature block)
  */
-export function deliver (rt: any, reads: any, notificationId: string) : any {
+export function deliver (rt: $type_notification_seam.Runtime, reads: $type_notification_seam.Read, notificationId: string) : any {
   const lookupNotification = $mod_core_lib_lists.find ((r: any) => $mod_core_lib_equality.equal (r.notificationId, notificationId), reads.notifications);
   return $mod_core_lib_optionals.match (
     lookupNotification,
@@ -109,7 +109,7 @@ export function deliver (rt: any, reads: any, notificationId: string) : any {
 /**
  * Expire (expire): Operation 8 (guard, not-known: the lookup by key); Operation 32 (guard, not-known); Operation 9 (guard, not-pending); Operation 15 (runner: Execution Contract Read 4, the runner answers storage-failure where the commit fails); Operation 13 (frame: no input of Expire, no field and no guard carries a delivery attempt, the composing pattern's own, Term delivery outcome); State 8 (effect, stamp); Operation 12 (effect, stand); answer: ok (Expire's signature block)
  */
-export function expire (rt: any, reads: any, notificationId: string) : any {
+export function expire (rt: $type_notification_seam.Runtime, reads: $type_notification_seam.Read, notificationId: string) : any {
   const lookupNotification = $mod_core_lib_lists.find ((r: any) => $mod_core_lib_equality.equal (r.notificationId, notificationId), reads.notifications);
   return $mod_core_lib_optionals.match (
     lookupNotification,
@@ -156,7 +156,7 @@ export function expire (rt: any, reads: any, notificationId: string) : any {
 /**
  * Fail (fail): Operation 8 (guard, not-known: the lookup by key); Operation 32 (guard, not-known); Operation 9 (guard, not-pending); Operation 15 (runner: Execution Contract Read 4, the runner answers storage-failure where the commit fails); State 8 (effect, stamp); Operation 11 (effect, stand); answer: ok (Fail's signature block)
  */
-export function fail (rt: any, reads: any, notificationId: string) : any {
+export function fail (rt: $type_notification_seam.Runtime, reads: $type_notification_seam.Read, notificationId: string) : any {
   const lookupNotification = $mod_core_lib_lists.find ((r: any) => $mod_core_lib_equality.equal (r.notificationId, notificationId), reads.notifications);
   return $mod_core_lib_optionals.match (
     lookupNotification,
@@ -203,7 +203,7 @@ export function fail (rt: any, reads: any, notificationId: string) : any {
 /**
  * Pending For (pending_for): Operation 23 (frame: the query writes nothing); Operation 20 (frame: no delivered or failed or expired notification is admitted; every admitting rule puts the record in another state, by form); Operation 19 (answer: admits the records it names); Execution Contract Read 5 (the order the page names: creation instant, then notification id); String 9 (answer: no notifications where it holds); String 8 (answer: no notifications where it holds); Operation 33 (answer: no notifications where it holds); answer: notification ids (Pending For's signature block)
  */
-export function pendingFor (rt: any, reads: any, recipientRef: string) : any {
+export function pendingFor (rt: $type_notification_seam.Runtime, reads: $type_notification_seam.Read, recipientRef: string) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isMalformed (recipientRef),
     () => ({
@@ -246,7 +246,7 @@ export function pendingFor (rt: any, reads: any, recipientRef: string) : any {
 /**
  * Status Of (status_of): Operation 18 (guard, not-known: the lookup by key); Operation 18b (guard, not-known); Operation 22 (frame: the action writes nothing); Operation 17 (answer: the record's stored fields, every one); answer: notification (Status Of's signature block)
  */
-export function statusOf (rt: any, reads: any, notificationId: string) : any {
+export function statusOf (rt: $type_notification_seam.Runtime, reads: $type_notification_seam.Read, notificationId: string) : any {
   const lookupNotification = $mod_core_lib_lists.find ((r: any) => $mod_core_lib_equality.equal (r.notificationId, notificationId), reads.notifications);
   return $mod_core_lib_optionals.match (
     lookupNotification,

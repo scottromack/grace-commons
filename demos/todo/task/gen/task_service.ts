@@ -16,7 +16,7 @@ import * as $mod_core_lib_strings from "./core/overlay/typescript/lib/strings.js
 /**
  * Add (add): Identity 4 (seam: the signature takes no task id); Operation 39 (guard, invalid-list-id); Operation 40 (guard, invalid-list-id); Description 4 (guard, invalid-description); Description 5 (guard, invalid-description); Description 9 (guard, invalid-description); Operation 78 (guard, invalid-note); Operation 79 (guard, invalid-note); Operation 4 (answer where it holds; Operation 79, Operation 78 decide its other conjuncts); State 5 (effect, stamp); Operation 48 (effect, append); Operation 75 (effect, carry: the journal record holds the action's name and the task as the call leaves it); Operation 1 (effect, record); Operation 2 (effect, stand); Operation 38 (effect, give); Operation 77 (effect, the note where its condition holds; none where it does not); Operation 84 (frame: no effect of Add sets last edit instant, so the new task carries none); answer: task id (Add's signature block); Operation 60 (frame: Operation 4's branch writes nothing)
  */
-export function add (rt: any, reads: any, listId: string, description: string, note: string) : any {
+export function add (rt: $type_task_seam.Runtime, reads: $type_task_seam.Read, listId: string, description: string, note: string) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isBlank (listId),
     () => ({
@@ -126,7 +126,7 @@ export function add (rt: any, reads: any, listId: string, description: string, n
 /**
  * Complete (complete): Operation 42 (guard, invalid-completer); Operation 43 (guard, invalid-completer); Operation 36 (guard, not-known); Operation 15 (guard, not-known: the lookup by key); Operation 15 (guard, not-known: where the lookup finds the task); Operation 16 (guard, not-pending); State 7 (effect, stamp); Operation 48 (effect, append); Operation 75 (effect, carry: the journal record holds the action's name and the task as the call leaves it); Operation 17 (effect, stand); Operation 41 (effect, give); Operation 83 (frame: the call sets no field of the task but task state and completion instant and completer); answer: ok (Complete's signature block)
  */
-export function complete (rt: any, reads: any, taskId: string, completer: string) : any {
+export function complete (rt: $type_task_seam.Runtime, reads: $type_task_seam.Read, taskId: string, completer: string) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isBlank (completer),
     () => ({
@@ -201,7 +201,7 @@ export function complete (rt: any, reads: any, taskId: string, completer: string
 /**
  * Delete (delete): Operation 37 (guard, not-known); Operation 18 (guard, not-known: the lookup by key); Operation 18 (guard, not-known: where the lookup finds the task); Operation 48 (effect, append); Operation 75 (effect, carry: the journal record holds the action's name and the task as the call leaves it); Operation 19 (effect, stamp); Operation 20 (frame: the call sets no field of the task but removal instant); answer: ok (Delete's signature block)
  */
-export function delete_ (rt: any, reads: any, taskId: string) : any {
+export function delete_ (rt: $type_task_seam.Runtime, reads: $type_task_seam.Read, taskId: string) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isMalformed (taskId),
     () => ({
@@ -254,7 +254,7 @@ export function delete_ (rt: any, reads: any, taskId: string) : any {
 /**
  * Delete List Tasks (delete_list_tasks): Operation 59 (answer where it holds); Operation 52 (frame: every write is one of a task of Operation 50's set, so none where the set is empty); Operation 51 (answer: the task id of every task taken out, by addition instant rising, then task id rising; instants as instants); Operation 50 (effect, take out: every task carrying the list id, every state); Operation 53 (effect, append: one per task taken out, in order of addition instant rising, then task id rising; its IF holds exactly when one is); Operation 76 (effect, carry: the journal record holds the action's name and the task taken out, whose task id it holds); answer: task ids (Delete List Tasks's signature block)
  */
-export function deleteListTasks (rt: any, reads: any, listId: string) : any {
+export function deleteListTasks (rt: $type_task_seam.Runtime, reads: $type_task_seam.Read, listId: string) : any {
   const takenTasks = $mod_core_lib_lists.filter ((r: any) => $mod_core_lib_equality.equal (r.listId, listId), reads.tasks);
   return $mod_core_lib_logic.ifElse (
     rt.isMalformed (listId),
@@ -283,7 +283,7 @@ export function deleteListTasks (rt: any, reads: any, listId: string) : any {
 /**
  * Edit (edit): Operation 35 (guard, not-known); Operation 7 (guard, not-known: the lookup by key); Operation 7 (guard, not-known: where the lookup finds the task); Operation 8 (guard, not-editable); Operation 32 (guard, invalid-description); Operation 33 (guard, invalid-description); Operation 34 (guard, invalid-description); Operation 81 (guard, invalid-note); Operation 82 (guard, invalid-note); Operation 9 (guard, duplicate-active); Operation 10 (answer where it holds; Operation 8, Operation 33, Operation 34, Operation 81, Operation 82 decide its other conjuncts); Operation 14 (frame: the state is carried over, and Operation 8 leaves it pending); State 6 (effect, stamp); Operation 48 (effect, append); Operation 75 (effect, carry: the journal record holds the action's name and the task as the call leaves it); Operation 13 (effect, replace); Operation 80 (effect, replace: the note, none where the value is blank); answer: ok (Edit's signature block); Operation 10 (its branch writes the task with its note too: Operation 80 hold whatever the condition); Operation 12 (frame: Operation 10's branch writes no record, only Operation 48's journal record)
  */
-export function edit (rt: any, reads: any, taskId: string, newDescription: string, newNote: string) : any {
+export function edit (rt: $type_task_seam.Runtime, reads: $type_task_seam.Read, taskId: string, newDescription: string, newNote: string) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isMalformed (taskId),
     () => ({
@@ -453,7 +453,7 @@ export function edit (rt: any, reads: any, taskId: string, newDescription: strin
 /**
  * Move (move): Operation 86 (guard, not-known); Operation 87 (guard, not-known: the lookup by key); Operation 87 (guard, not-known: where the lookup finds the task); Operation 88 (guard, invalid-list-id); Operation 89 (guard, invalid-list-id); Operation 90 (guard, duplicate-active); Operation 48 (effect, append); Operation 75 (effect, carry: the journal record holds the action's name and the task as the call leaves it); Operation 91 (effect, give); Operation 92 (frame: the call sets no field of the task but list id); answer: ok (Move's signature block)
  */
-export function move (rt: any, reads: any, taskId: string, listId: string) : any {
+export function move (rt: $type_task_seam.Runtime, reads: $type_task_seam.Read, taskId: string, listId: string) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isMalformed (taskId),
     () => ({
@@ -539,7 +539,7 @@ export function move (rt: any, reads: any, taskId: string, listId: string) : any
 /**
  * Read (read): Operation 44 (binding: an omitted window is blank, Earned vocabulary 22, and takes the default window); Operation 29 (answer: each record whole); Operation 30 (frame: the query writes nothing); answer: each task whole; its removal instant always none, since Operation 28, Operation 45 admit only a task carrying none; Operation 46 (frame: no record it names is admitted; disjoint from Operation 28, Operation 45 by form); Operation 68 (frame: no record it names is admitted; disjoint from Operation 28, Operation 45 by form); Operation 47 (answer: no tasks, by form: every admitted record carries the list id); Operation 28 (answer: admits the records it names); Operation 45 (answer: admits the records it names); Operation 85 (the order: addition instant, then task id, rising); Operation 49 (answer: no tasks where it holds); answer: tasks (Read's signature block)
  */
-export function read (rt: any, reads: any, listId: string, window_: string) : any {
+export function read (rt: $type_task_seam.Runtime, reads: $type_task_seam.Read, listId: string, window_: string) : any {
   const windowTaken = $mod_core_lib_logic.ifElse (rt.isBlank (window_), () => rt.defaultWindow, () => window_);
   return $mod_core_lib_logic.ifElse (
     rt.isMalformedWindow (window_),
@@ -588,7 +588,7 @@ export function read (rt: any, reads: any, listId: string, window_: string) : an
 /**
  * Read Task (read_task): Operation 54 (guard, not-known: the lookup by key); Operation 58 (guard, not-known); Operation 56 (frame: the action writes nothing); Operation 55 (answer: the record's fields); Operation 57 (answer: the record's fields); answer: task (Read Task's signature block)
  */
-export function readTask (rt: any, reads: any, taskId: string) : any {
+export function readTask (rt: $type_task_seam.Runtime, reads: $type_task_seam.Read, taskId: string) : any {
   const lookupTask = $mod_core_lib_lists.find ((r: any) => $mod_core_lib_equality.equal (r.taskId, taskId), reads.tasks);
   return $mod_core_lib_optionals.match (
     lookupTask,
@@ -612,7 +612,7 @@ export function readTask (rt: any, reads: any, taskId: string) : any {
 /**
  * Reopen (reopen): Operation 62 (guard, not-known); Operation 61 (guard, not-known: the lookup by key); Operation 61 (guard, not-known: where the lookup finds the task); Operation 63 (guard, not-done); Operation 64 (guard, duplicate-active); Operation 48 (effect, append); Operation 75 (effect, carry: the journal record holds the action's name and the task as the call leaves it); Operation 65 (effect, stand); Operation 66 (effect, replace); Operation 67 (frame: the call sets no field of the task but task state and completion instant and completer); answer: ok (Reopen's signature block)
  */
-export function reopen (rt: any, reads: any, taskId: string) : any {
+export function reopen (rt: $type_task_seam.Runtime, reads: $type_task_seam.Read, taskId: string) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isMalformed (taskId),
     () => ({
@@ -692,7 +692,7 @@ export function reopen (rt: any, reads: any, taskId: string) : any {
 /**
  * Restore (restore): Operation 69 (guard, not-known); Operation 70 (guard, not-known: the lookup by key); Operation 71 (guard, not-removed); Operation 72 (guard, duplicate-active); Operation 48 (effect, append); Operation 75 (effect, carry: the journal record holds the action's name and the task as the call leaves it); Operation 73 (effect, replace); Operation 74 (frame: the call sets no field of the task but removal instant); answer: ok (Restore's signature block)
  */
-export function restore (rt: any, reads: any, taskId: string) : any {
+export function restore (rt: $type_task_seam.Runtime, reads: $type_task_seam.Read, taskId: string) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isMalformed (taskId),
     () => ({

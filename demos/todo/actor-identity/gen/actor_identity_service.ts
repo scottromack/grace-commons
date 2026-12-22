@@ -16,7 +16,12 @@ import * as $mod_core_lib_strings from "./core/overlay/typescript/lib/strings.js
 /**
  * Attest (attest): Operation 6 (guard, invalid-request); Operation 7 (guard, invalid-request); Operation 8 (guard, invalid-request); Operation 37 (guard, invalid-request); Execution Contract Input 3 (guard, invalid-request); Operation 33 (guard, registry-unavailable); Operation 40 (guard, mechanism-unavailable); Operation 9 (guard, invalid-credential); Operation 31 (guard, invalid-credential); Operation 36 (guard, invalid-credential); Operation 13 (frame: no input of Attest and no field of the Read carries the action content); Operation 4 (answer: the attestation id of the record the call leaves); Operation 1 (effect, record); Operation 2 (effect, record); Operation 3 (effect, stamp); Operation 5 (effect, consume: used at the seam, no field written from the credential); Operation 38 (effect, record); Operation 39 (effect, record); answer: attestation id (Attest's signature block)
  */
-export function attest (rt: any, reads: any, actionRef: string, actorRef: string, credential: string) : any {
+export function attest (
+  rt: $type_actor_identity_seam.Runtime,
+  reads: $type_actor_identity_seam.Read,
+  actionRef: string,
+  actorRef: string,
+  credential: string) : any {
   return $mod_core_lib_logic.ifElse (
     rt.isBlank (actionRef),
     () => ({
@@ -114,7 +119,7 @@ export function attest (rt: any, reads: any, actionRef: string, actorRef: string
 /**
  * Mint Actor Id (mint_actor_id): Identity 12 (seam: the signature takes no actor id); Operation 43 (effect: one actor written, carrying the actor id the host allocated); Operation 44 (answer: the actor id the host allocated for the call); storage-failure (Execution Contract Read 4: the runner answers it where the commit fails); answer: actor id (Mint Actor Id's signature block)
  */
-export function mintActorId (rt: any, reads: any) : any {
+export function mintActorId (rt: $type_actor_identity_seam.Runtime, reads: $type_actor_identity_seam.Read) : any {
   return ({
     tag : "right",
     value : {
@@ -128,7 +133,7 @@ export function mintActorId (rt: any, reads: any) : any {
 /**
  * Read (read): Operation 28 (answer: each record whole); Operation 29 (frame: the query writes nothing); Operation 27 (answer: admits the records it names); Execution Contract Read 5 (the order the page names: attestation instant, then attestation id); answer: every attestation (Read's signature block)
  */
-export function read (rt: any, reads: any) : any {
+export function read (rt: $type_actor_identity_seam.Runtime, reads: $type_actor_identity_seam.Read) : any {
   return ({
     tag : "right",
     value : {
@@ -141,7 +146,7 @@ export function read (rt: any, reads: any) : any {
 /**
  * Read Actor (read_actor): Operation 46 (guard, not-known: the lookup by the actor id in the actors); Operation 47 (answer: the actor found, every field it carries); Operation 48 (frame: the action writes nothing); answer: actor (Read Actor's signature block)
  */
-export function readActor (rt: any, reads: any, actorId: string) : any {
+export function readActor (rt: $type_actor_identity_seam.Runtime, reads: $type_actor_identity_seam.Read, actorId: string) : any {
   return $mod_core_lib_optionals.match (
     $mod_core_lib_lists.find ((r: any) => $mod_core_lib_equality.equal (r.actorId, actorId), reads.actors),
     () => ({
@@ -158,7 +163,7 @@ export function readActor (rt: any, reads: any, actorId: string) : any {
 /**
  * Read Attestation (read_attestation): Operation 49 (answer: attestation, the attestation); Operation 50 (answer: none, where the lookup by key finds none; a blank or malformed attestation id included, which the lookup admits to no record); Operation 51 (frame: the action writes nothing); answer: attestation | none (Read Attestation's signature block)
  */
-export function readAttestation (rt: any, reads: any, attestationId: string) : any {
+export function readAttestation (rt: $type_actor_identity_seam.Runtime, reads: $type_actor_identity_seam.Read, attestationId: string) : any {
   const lookupAttestation = $mod_core_lib_lists.find ((r: any) => $mod_core_lib_equality.equal (r.attestationId, attestationId), reads.attestations);
   return $mod_core_lib_optionals.match (
     lookupAttestation,
@@ -180,7 +185,7 @@ export function readAttestation (rt: any, reads: any, attestationId: string) : a
 /**
  * Verify (verify): Operation 15 (answer: not-known, where the lookup by key finds none); Operation 14 (the answer type: exactly the arms verified, failed-verification, not-known); Verification caching 5 (no call: the build keeps no verification result, which Verification caching 1 lets it keep or not, so none EXISTS); Operation 32 (ONLY IF: Operation 19, every rule answering verified, carries it; no verification result is cached, so its IF holds of every call); Operation 16 (answer: failed-verification(actor-unknown-in-registry) where it holds on the found attestation, in page order); Operation 17 (answer: failed-verification(registry-unavailable) where it holds on the found attestation, in page order); Operation 18 (answer: failed-verification(proof-invalid) where it holds on the found attestation, in page order; its clause on a cached result holds of every call); Operation 19 (answer: verified where it holds on the found attestation, in page order; its clause on a cached result holds of every call); Operation 41 (answer: failed-verification(mechanism-unavailable) where it holds on the found attestation, in page order; its clause on a cached result holds of every call; the last, standing where no earlier rule holds, every combination of proof check and registry answer answered); Operation 21 (seam: the host reads it in the proof check it injects, Term proof check); Operation 42 (seam: the host reads it in the proof check it injects, Term proof check); Operation 20 (frame: the action writes nothing); answer: verified | failed-verification(verification failure) | not-known (Verify's signature block)
  */
-export function verify (rt: any, reads: any, attestationId: string) : any {
+export function verify (rt: $type_actor_identity_seam.Runtime, reads: $type_actor_identity_seam.Read, attestationId: string) : any {
   const lookupAttestation = $mod_core_lib_lists.find ((r: any) => $mod_core_lib_equality.equal (r.attestationId, attestationId), reads.attestations);
   return $mod_core_lib_optionals.match (
     lookupAttestation,

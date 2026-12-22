@@ -13,11 +13,11 @@
 #
 #   tools/grace/rocq-check.sh <hydra> <run dir> [<work dir>] [<atom>...]
 #
-# <hydra>    a Hydra clone at the pin (1ad7c1b) with demos/todo/task/proof/hydra-coq.patch applied and its
-#            dist/json made again; its hand-written Coq library and the kernel modules' JSON are read there.
+# <hydra>    a stock Hydra clone at the release tag 0.18.2 (tools/grace/hydra-run.sh); its hand-written Rocq library
+#            and the kernel modules' JSON are read there.
 # <run dir>  a folder whose node_modules/hydra-kernel/dist is Hydra's TypeScript kernel with that Hydra's Coq
-#            coder generated beside it (hydra/coq/*), and which holds tsx; the driver (hydra-gen-head.ts.txt,
-#            its `coq` target) is copied in for the run and taken out after.
+#            coder generated beside it (hydra/rocq/*), and which holds tsx; the driver (hydra-gen-head.ts.txt,
+#            its `rocq` target) is copied in for the run and taken out after.
 # <work dir> where the JSON, the printed files and the compile tree go (default: a fresh temporary folder).
 # <atom>     task, list, event-log, ordering, permissions, session, actor-identity, profile, credential, notification, assignment, invitation, favorite, due-date or deletion-record, or all fifteen (the default): the atoms whose proof folders,
 #            demos/todo/<atom>/proof, are checked.
@@ -41,13 +41,13 @@ shift $(( $# < 3 ? $# : 3 )); ATOMS=${*:-task list event-log ordering permission
 DEMO=$ROOT/demos/todo; SHARED=$DEMO/task/proof; KJSON=$HYDRA/dist/json/hydra-kernel/src/main/json
 rm -rf "$WORK/kjson" "$WORK/tree"; mkdir -p "$WORK/kjson/hydra/core"
 DRIVER=$RUN/.rocq-check-gen.ts; cp "$HERE/hydra-gen-head.ts.txt" "$DRIVER"; trap 'rm -f "$DRIVER"' EXIT
-print() { (cd "$RUN" && npx tsx "$DRIVER" --target coq --json-dir "$1" --output "$2" >/dev/null); }
+print() { (cd "$RUN" && npx tsx "$DRIVER" --target rocq --json-dir "$1" --output "$2" >/dev/null); }
 same() { diff -r "$1" "$2" >/dev/null || { echo "rocq-check: the printed files differ from $2:" >&2; diff -r "$1" "$2" | head -20 >&2; exit 1; }; }
 
 for m in model packaging paths typing util; do cp "$KJSON/hydra/core/$m.json" "$WORK/kjson/hydra/core/"; done
 rm -rf "$WORK/printed-kernel"; print "$WORK/kjson" "$WORK/printed-kernel"
-same "$WORK/printed-kernel/src/main/coq/hydra" "$SHARED/printed/hydra"
-ROOTS=("$WORK/printed-kernel/src/main/coq")
+same "$WORK/printed-kernel/src/main/rocq/hydra" "$SHARED/printed/hydra"
+ROOTS=("$WORK/printed-kernel/src/main/rocq")
 HAND=("$SHARED/refusal_form.v" "$SHARED/call_form.v" "$SHARED/equality.v" "$SHARED/host_laws.v" "$SHARED/invariant_form.v")
 for atom in $ATOMS; do
   PAGE=$ROOT/library/atoms/$atom.idd; PROOF=$DEMO/$atom/proof; mod=${atom//-/_}
@@ -55,7 +55,7 @@ for atom in $ATOMS; do
   (cd "$ROOT" && python3 tools/grace/lower_types.py "$PAGE" "$WORK/json-$atom" >/dev/null \
     && python3 tools/grace/lower_actions.py "$PAGE" "$WORK/json-$atom" >/dev/null)
   print "$WORK/json-$atom" "$WORK/printed-$atom"
-  PRINTED=$WORK/printed-$atom/src/main/coq
+  PRINTED=$WORK/printed-$atom/src/main/rocq
   same "$PRINTED/grace" "$PROOF/printed/grace"
   echo "rocq-check: $atom: printed $(find "$PRINTED" -name '*.v' | wc -l | tr -d ' ') files, the same as the proof folder's"
   (cd "$ROOT" && python3 tools/grace/rocq_statements.py "$PAGE" "$PRINTED" --out-dir "$WORK/statements-$atom" >/dev/null)

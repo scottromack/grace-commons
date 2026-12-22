@@ -31,15 +31,23 @@ inferenceResult_context : InferenceContext ;
 }.
 
 Record Parameter_ : Type := Build_Parameter_ {
-parameter__name : Name ;
+parameter__name : (option) (Name) ;
 parameter__description : (option) (string) ;
 parameter__type : Type_ ;
 parameter__isLazy : bool ;
+parameter__annotations : (option) ((list) ((prod) (Name) (Term))) ;
 }.
 
 Record Result : Type := Build_Result {
 result_description : (option) (string) ;
 result_type : Type_ ;
+result_annotations : (option) ((list) ((prod) (Name) (Term))) ;
+}.
+
+Record TermConstraint : Type := Build_TermConstraint {
+termConstraint_left : Term ;
+termConstraint_right : Term ;
+termConstraint_comment : string ;
 }.
 
 Record TypeParameter : Type := Build_TypeParameter {

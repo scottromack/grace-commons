@@ -22,6 +22,14 @@ export interface Runtime {
    * the description policy (Term description): trim, then normal form C
    */
   readonly normalize: ((...args: any[]) => any);
+  /**
+   * an instant as a key whose text order is time order (Execution Contract Logic confinement 10; PRECEDES)
+   */
+  readonly instantKey: ((...args: any[]) => any);
+  /**
+   * an instant less a duration, the declared arithmetic (now - d)
+   */
+  readonly instantMinus: ((...args: any[]) => any);
 }
 
 
