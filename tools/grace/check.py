@@ -515,6 +515,8 @@ ADVISORY = {"W-or-word", "W-watch-word", "W-term-unused", "W-lowercase-after",
             "W-unstated-exception", "B-bond-unmet", "B-bond-ambiguous", "B-bond-on-end-idle", "B-record-no-need",
             # boundaries.py: a known finding queued for its atom's delta round, and a KNOWN entry that no longer fires
             "B-known-queued", "B-known-stale",
+            # Execution Contract Input 7: a value-fits hit found when the check landed, and a listed one that no longer fires
+            "L-known-held", "L-known-stale",
             }
 # T-text-five gates since the stated defaults (Execution Contract Input 5) and the caps landed (units `execution
 # contract: a silent text input takes the stated defaults` and `library: every text input has a cap`, Scott 2026-11-30)
@@ -2283,6 +2285,73 @@ def irreversible_actions(text: str) -> set[str]:
     return out
 
 
+# L-value-fits, Execution Contract Input 7 (unit `contract: the standards named once, and one limit rule`, Scott
+# 2026-12-22 8:33 AM Central): every value fits the limit of the place it is stored, checked from the declared caps and
+# the bond lines. For each key need of an app's atom that meets exactly one offer (Bonds Bond 8, derive_bonds.derive),
+# the cap the offering atom holds its key to (the most an id the host allocates may run to, Input 2) must not exceed
+# the cap the needing atom holds the key to, each at the default its page states. A cap is a `Term <name> cap:`,
+# `Term maximum length:` or `Term length bound:` line, or such an entry of `Term bounds:`, counted in code points; it
+# reaches the key where its first clause names a string input or the key's word. A side with no such cap is not
+# judged. A hit found when the check landed is listed in LIMITS_KNOWN with what holds it meanwhile, and prints as an
+# advisory until the caps agree; a listed hit that no longer fires prints L-known-stale.
+CAP_TERM = re.compile(r"^Term ([a-z ]*(?:cap|maximum length|length bound)): (.+)$", re.M)
+CAP_ENTRY = re.compile(r"([a-z ]*(?:cap|maximum length|length bound)) \(([^()]*)\)")
+CAP_DEFAULT = re.compile(r"^(\d[\d,]*) Unicode code points|(\d[\d,]*)(?: Unicode)?(?: code points)? where a deployment "
+                         r"declares none")
+HELD_BY_APP_7 = ("held by the app's App permission 7, which has the host supply every actor id within every string cap "
+                 "of an atom of the app; Actor Identity's string cap (4,096) is above its needers' caps")
+LIMITS_KNOWN = {(atom, "actor id", "Actor Identity"): HELD_BY_APP_7 for atom in (
+    "permissions.idd", "invitation.idd", "session.idd", "credential.idd", "capability.idd")}
+
+
+def key_cap(path: Path, word: str) -> tuple[str, int] | None:
+    """The least cap an atom's page states, at its default, that reaches the key `word`: (its name, code points)."""
+    text = path.read_text(encoding="utf-8")
+    decls = {m.group(1).strip(): m.group(2) for m in CAP_TERM.finditer(text)}
+    b = re.search(r"^Term bounds:[ \t]*(.+)$", text, re.M)
+    for m in CAP_ENTRY.finditer(b.group(1) if b else ""):
+        decls.setdefault(m.group(1).strip(), m.group(2))
+    best = None
+    for name, body in decls.items():
+        n, reach = CAP_DEFAULT.search(body), body.split(";")[0]
+        if n and re.search(r"\bstring input\b|(?<![\w-])" + re.escape(word) + r"\b", reach):
+            v = int((n.group(1) or n.group(2)).replace(",", ""))
+            best = (name, v) if best is None or v < best[1] else best
+    return best
+
+
+def limit_findings(root: Path) -> list[Finding]:
+    import derive_bonds
+    out, seen, fired = [], set(), set()
+    for app in sorted((root / "library" / "apps").glob("*/index.md")):
+        d = derive_bonds.derive(app, root)
+        paths = dict(d.get("atoms") or [])
+        for n in d.get("needs", []):
+            need, word = n["line"], n["line"]["fields"].get("key")
+            if need["kind"] != "key" or n["sort"] != "exact" or not isinstance(word, str):
+                continue
+            offer = n["offers"][0]
+            k = (need["path"].name, word, offer["instance"])
+            if k in seen:
+                continue
+            seen.add(k)
+            o, c = key_cap(paths[offer["instance"]], word), key_cap(need["path"], word)
+            if not (o and c and o[1] > c[1]):
+                continue
+            msg = (f"{offer['instance']}'s {word} may run to {o[1]:,} code points ({offer['instance']}'s {o[0]}), "
+                   f"and {n['atom']}'s {c[0]} holds it to {c[1]:,}: the value does not fit the place it is stored "
+                   f"(Execution Contract Input 7)")
+            if k in LIMITS_KNOWN:
+                fired.add(k)
+                out.append(Finding(need["path"], need["line"], "L-known-held", f"[L-value-fits] {msg} — {LIMITS_KNOWN[k]}"))
+            else:
+                out.append(Finding(need["path"], need["line"], "L-value-fits", msg))
+    for k in LIMITS_KNOWN.keys() - fired:
+        out.append(Finding(root / "library" / "atoms" / k[0], 1, "L-known-stale",
+                           f"L-value-fits on `{k[1]}` from {k[2]} no longer fires: take it out of check.LIMITS_KNOWN"))
+    return out
+
+
 def bond_findings(root: Path) -> list[Finding]:
     kinds = bond_kinds(root)
     words, types = declared_words(root)
@@ -2816,6 +2885,7 @@ def main(argv: list[str]) -> int:
         findings += pattern_id_findings(root)
         findings += map_findings(root)
         findings += bond_findings(root)
+        findings += limit_findings(root)
         # an atom stays inside its own boundary (unit `gate: close the evil atom's four holes`, 2026-12-09)
         import boundaries
         findings += boundaries.findings(root)
