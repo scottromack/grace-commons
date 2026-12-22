@@ -14,15 +14,24 @@ and it has no purpose of its own. This script writes it from the library (so it 
   - id words with no kind: a key word ending in `id` on a need or offer line whose vocabulary type is plain opaque, or
     which the vocabulary does not declare at all;
   - the evil atom (evil.py): its seven planted sins, each alone, and the mutating variants, each judged by the gate,
-    the lint, derive_bonds and its cycle check.
+    the lint, derive_bonds and its cycle check;
+  - the order (unit `proof: the kitchen sink prints every order, on every new atom`, Scott 2026-12-22): what
+    derive_bonds already met, printed from the atoms' follow-up and key lines alone in the three parts of the council's
+    hand print (assets/design/order-hand-test.md): A follow-up, B on end, C key. Each need is marked by its producing
+    atoms (an atom's offers merged): forced (one), several (named), dormant (a follow-up need no offer meets, Bonds
+    Follow-up 6) or unmet; an offer no need meets is idle. A cycle among the forced edges fails the run, naming the
+    edge that closes it. The last print is stored in fixtures/kitchen-sink-order.txt.
 
 Usage:
   python3 tools/grace/kitchen_sink.py --write            # write the fixture from the library
-  python3 tools/grace/kitchen_sink.py [--json]           # the derivation, collisions and kindless ids
+  python3 tools/grace/kitchen_sink.py [--json]           # the derivation, collisions, kindless ids and the order
+  python3 tools/grace/kitchen_sink.py --order            # the fast part alone: the order's difference from the last run
   python3 tools/grace/kitchen_sink.py --evil [--variants N] [--seed S] [--jobs J] [--json]   # and the evil atom
+Exit 1 on a cycle among forced edges; 2 where the fixture is stale against the library.
 """
 from __future__ import annotations
 
+import difflib
 import json
 import re
 import sys
@@ -37,6 +46,7 @@ import derive_bonds  # noqa: E402
 
 ROOT = HERE.parent.parent
 FIXTURE = HERE / "fixtures" / "kitchen-sink.md"
+ORDER_STORE = HERE / "fixtures" / "kitchen-sink-order.txt"
 TERM = re.compile(r"^Term ([^:\n]+): (.+)$", re.M)
 
 
@@ -80,7 +90,8 @@ def derivation(page: Path = FIXTURE, root: Path = ROOT) -> dict:
     idle = defaultdict(list)
     for o in d["idle offers"]:
         idle[o["kind"]].append(derive_bonds.describe(o, o["instance"]))
-    cyc = [" -> ".join(c.get("cycle", [])) + (f" (closed by {c.get('closing')})" if c.get("closing") else "")
+    cyc = [" -> ".join(c.get("cycle", [])) + (f" (closed by {'; '.join(c['closed by']['bond'])})"
+                                               if c.get("closed by") else "")
            if isinstance(c, dict) else str(c) for c in d["cycles"]]
     cyc_all = [" -> ".join(c.get("cycle", [])) if isinstance(c, dict) else str(c) for c in d["cycles with every candidate"]]
     return {"atoms": len(d["atoms"]), "needs": len(d["needs"]), "exact": sorts["exact"],
@@ -154,6 +165,78 @@ def kindless_ids(atoms: list[tuple[str, Path]], root: Path = ROOT) -> dict:
             "with a kind": sorted((w, words[w]) for w in used if words.get(w) not in (None, "opaque"))}
 
 
+def order(d: dict) -> tuple[list[str], list[dict]]:
+    """The order section, printed from derive_bonds.derive's result alone, and the cycles among its forced edges."""
+    def v(b: dict, f: str) -> str:
+        x = b["fields"].get(f) or ""
+        return x if isinstance(x, str) else ", ".join(x if isinstance(x, list) else sorted(x))
+
+    def makers(n: dict) -> list[str]:
+        return sorted({o["instance"] for o in n["offers"]})
+
+    def mark(n: dict) -> str:
+        m = makers(n)
+        return (("dormant" if n["line"]["kind"] == "follow-up" else "unmet") if not m else "forced" if len(m) == 1
+                else "several: " + ", ".join(m))
+
+    offers = {(o["instance"], o["line"]): o for o in [o for n in d["needs"] for o in n["offers"]] + d["idle offers"]}
+    met = {(o["instance"], o["line"]) for n in d["needs"] for o in n["offers"]}
+    count = lambda ns: ", ".join(f"{k} {sum(1 for n in ns if mark(n).split(':')[0] == k)}"
+                                 for k in ("forced", "several", "dormant", "unmet"))
+    # A. follow-up
+    fo = [o for o in offers.values() if o["kind"] == "follow-up"]
+    fn = [n for n in d["needs"] if n["line"]["kind"] == "follow-up"]
+    idle = [o for o in fo if (o["instance"], o["line"]) not in met]
+    out = [f"A. After, chosen (follow-up lines): {len(fo)} offers, {len(fn)} needs; {count(fn)}; idle {len(idle)}"]
+    for n in fn:
+        for o in n["offers"] or [None]:
+            head = f"{o['instance']}.{v(o, 'after')} [{v(o, 'answering')}]" if o else "no offer"
+            out.append(f"   {head}  ->  {n['atom']}.{v(n['line'], 'runs')}   {v(n['line'], 'takes')}   "
+                       f"producers {len(makers(n))}   {mark(n)}   consume")
+    out += [f"   {o['instance']}.{v(o, 'after')} [{v(o, 'answering')}]  ->  no need   carries {v(o, 'carries')}   idle"
+            for o in idle]
+    # B. on end
+    ends = [(o, e) for o in offers.values() if o["kind"] == "key" for e in sorted(o["fields"].get("ends") or ())]
+    on_end = [n for n in d["needs"] if n["line"]["kind"] == "key" and n["line"]["fields"].get("on end")]
+    out.append(f"B. After, forced, out of the net (ends and on end lines; Bonds Key 3 owes each call): {len(ends)} "
+               f"ending actions, {len(on_end)} on end needs; {count(on_end)}")
+    step = {}                                            # an ending action -> the on end actions its forced needs run
+    for o, e in ends:
+        reach = [f"{n['atom']}.{v(n['line'], 'on end')}" for n in on_end if mark(n) == "forced" and o in n["offers"]]
+        step[f"{o['instance']}.{e}"] = reach
+        out.append(f"   {o['instance']}.{e}  ({v(o, 'key')})  ->  {', '.join(reach) or 'no need meets it alone'}")
+    for n in on_end:
+        if mark(n) != "forced":
+            cands = [f"{o['instance']}.{e}" for o, e in ends if o in n["offers"]]
+            out.append(f"   {n['atom']}.{v(n['line'], 'on end')}  ({v(n['line'], 'key')})  <-  "
+                       + (f"several, producers {len(makers(n))}, bound per app: {', '.join(cands)}"
+                          if cands else mark(n)))
+    walk, chains = [[a] for a in step if not any(a in r for r in step.values())], []
+    while walk:                                          # follow each ending action's forced steps to their end
+        c = walk.pop()
+        nxt = [b for b in step.get(c[-1], []) if b not in c]
+        walk += [c + [b] for b in nxt]
+        chains += [] if nxt else [c]
+    out += [f"   chain:  {' -> '.join(c)}" for c in sorted(chains) if len(c) > 2]
+    # C. key
+    kn = [n for n in d["needs"] if n["line"]["kind"] == "key"]
+    kidle = [o for o in offers.values() if o["kind"] == "key" and (o["instance"], o["line"]) not in met]
+    out.append(f"C. Before (key lines): a write of a key owes the offer's existence read first (Bonds Key 21 to 24): "
+               f"{len(kn)} key needs; {count(kn)}; idle offers {len(kidle)}")
+    for n in kn:
+        reads = sorted({f"{o['instance']}.{v(o, 'calls')}" for o in n["offers"]})
+        out.append(f"   {n['atom']} ({v(n['line'], 'key')}; pairs {v(n['line'], 'pairs')})  <-  "
+                   + (f"{reads[0]}   read   forced" if mark(n) == "forced" else
+                      f"several, producers {len(makers(n))}: {', '.join(reads)}" if reads else mark(n)))
+    out += [f"   {o['instance']}.{v(o, 'calls')} ({v(o, 'key')})  <-  no need   idle" for o in kidle]
+    edges = [(makers(n)[0], n["atom"], derive_bonds.describe(n["line"], n["atom"]))
+             for n in fn + kn if mark(n) == "forced"]
+    cycles = derive_bonds.cycle_check([a for a, _ in d["atoms"]], edges)
+    out += [f"CYCLE among forced edges: {' -> '.join(c['cycle'])}; closed by {'; '.join(c['closed by']['bond'])}, "
+            f"into {c['closed by']['atom']}" for c in cycles]
+    return out, cycles
+
+
 def main(argv: list[str]) -> int:
     if "--write" in argv:
         print(f"wrote {write_fixture().relative_to(ROOT)}")
@@ -161,10 +244,21 @@ def main(argv: list[str]) -> int:
     if not FIXTURE.exists() or FIXTURE.read_text(encoding="utf-8") != fixture_text(grounded_atoms()):
         print("kitchen-sink.md is stale against the library: run with --write", file=sys.stderr)
         return 2
+    if "--order" in argv:
+        t0 = time.perf_counter()
+        lines, cycles = order(derive_bonds.derive(FIXTURE, ROOT))
+        last = ORDER_STORE.read_text(encoding="utf-8").splitlines() if ORDER_STORE.exists() else []
+        diff = list(difflib.unified_diff(last, lines, "the last run", "this run", lineterm="", n=0))
+        print("\n".join(diff or ["The order: no difference from the last run."]))
+        print("\n".join(l for l in lines if l.startswith(("A.", "B.", "C.", "CYCLE"))))
+        if not cycles:
+            ORDER_STORE.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        print(f"Order run: {time.perf_counter() - t0:.2f} s.")
+        return 1 if cycles else 0
     atoms = grounded_atoms()
     t0 = time.perf_counter()
     res = {"derivation": derivation(), "collisions": collisions(atoms), "kindless ids": kindless_ids(atoms)}
-    res["derivation"].pop("raw")
+    res["order"], cycles = order(res["derivation"].pop("raw"))
     if "--evil" in argv:
         import evil
         n = int(argv[argv.index("--variants") + 1]) if "--variants" in argv else 5
@@ -173,7 +267,7 @@ def main(argv: list[str]) -> int:
         res["evil"] = evil.run(variants=n, seed=seed, jobs=jobs)
     res["seconds"] = round(time.perf_counter() - t0, 1)
     print(json.dumps(res, indent=1, default=list))
-    return 0
+    return 1 if cycles else 0
 
 
 if __name__ == "__main__":

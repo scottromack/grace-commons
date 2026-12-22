@@ -51,6 +51,32 @@ class KitchenSinkTest(unittest.TestCase):
         self.assertNotIn("cart id", words)            # Cart mints the cart id: the owner may word it again
         self.assertGreater(c["an id defined again by the atom that mints it"], 0)
 
+    def test_the_order_prints_three_parts_and_no_cycle(self):
+        lines, cycles = ks.order(ks.derive_bonds.derive(self.page, ks.ROOT))
+        heads = [l[:2] for l in lines if not l.startswith(" ")]
+        self.assertEqual(heads, ["A.", "B.", "C."])
+        self.assertEqual(cycles, [])
+        self.assertIn("   chain:  List.Delete List -> Task.Delete List Tasks -> Assignment.Recall For Task", lines)
+        self.assertTrue(any(l.startswith("   Invitation.Accept [accepted]  ->  Permissions.Grant") for l in lines))
+
+    def test_a_cycle_among_forced_edges_fails_and_names_its_closing_edge(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "atoms").mkdir()
+            (Path(tmp) / "atoms" / "a.idd").write_text(
+                "Term offer key: key task id; carried by as; calls Read A.\n"
+                "Term need key: key list id; pairs as.\n"
+                "Term need follow-up: runs Go; takes credential id.\n", encoding="utf-8")
+            (Path(tmp) / "atoms" / "b.idd").write_text(
+                "Term offer key: key list id; carried by bs; calls Read B.\n"
+                "Term need key: key task id; pairs bs.\n", encoding="utf-8")
+            page = Path(tmp) / "sink.md"
+            page.write_text("## Atoms\n\n- [A](atoms/a.idd)\n- [B](atoms/b.idd)\n", encoding="utf-8")
+            lines, cycles = ks.order(ks.derive_bonds.derive(page, ks.ROOT))
+        self.assertEqual(len(cycles), 1)
+        self.assertEqual(lines[-1], "CYCLE among forced edges: A -> B -> A; closed by A's key need of list id that "
+                                    "pairs as, into A")
+        self.assertIn("   no offer  ->  A.Go   credential id   producers 0   dormant   consume", lines)
+
     def test_kindless_ids(self):
         k = ks.kindless_ids(self.atoms)
         self.assertIn(("task id", "item"), k["with a kind"])
