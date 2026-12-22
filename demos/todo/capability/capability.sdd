@@ -1,0 +1,48 @@
+# The Capability atom (library/atoms/capability.idd at abc3f1c1), AI-built where its form has no lowering yet:
+# tools/grace/lower_build.py stops on every action of the page (Allocate at Operation 6, resolve stopped: 'apply'; Redeem,
+# a union answer with guards; Revoke at Operation 35, 'the token digest of the call'; Read, a filter read with guards),
+# and tools/grace/lower_store.py fails on the page. The host calls Allocate, Redeem and Read (Shared Todo's App permission
+# 87 and 89, Term access token); this piece holds the three and nothing else; Revoke is left on purpose (the app page's
+# Atoms section). Counted in ../CORNERS.md.
+
+Spec: Capability (module)
+
+Purpose:
+  Bearer-token authorization (library/atoms/capability.idd): Allocate records one capability in allocated under the token digest and the capability id the host supplies at the seam, with its allocator reference, scope, max redemptions (one where the call names none) and an expiry instant of the allocation instant plus the lifespan (the default capability lifespan where the call names none, and none where the lifespan is no expiry), answering the token material the seam supplied and the capability id; Redeem lowers the counter of a live capability and answers its scope and allocator reference, standing it redeemed at zero, or answers exhausted, revoked, expired or not-known; Read answers the capabilities a filter matches, each with its effective status (the sections titled Every action, Allocate, Redeem and Read).
+
+Owns:
+  ./capability.service.ts
+  ./capability.store.ts
+  ./capability.test.ts
+
+Can modify:
+  ./capability.service.ts
+  ./capability.store.ts
+  ./capability.test.ts
+
+References:
+  ../../../library/atoms/capability.idd
+  ../store/runner.sdd
+
+Depends on:
+  ../runtime/
+  ../store/
+
+Exposes:
+  allocate(rt, reads, allocator reference, scope, max redemptions (optional), lifespan (optional)): allocated(capability token, capability id), one capability recorded (Operation 1, 2, 6, 10, 14, 15, 17, 72, 73, 79, 81); invalid-request (Operation 4, 5, 8, 9, 13, 70; String 7)
+  redeem(rt, reads, capability token): redeemed(scope, allocator reference), the counter lowered by one and, at zero, the capability redeemed and stamped (Operation 29, 32, 33, 69, 71); invalid(not-known | exhausted | revoked | expired), writing nothing (Operation 23 to 27, 31, 75)
+  read(rt, reads, filter): every capability the filter matches, each whole with its effective status, by allocation instant then capability id; no capability for a filter naming a blank or over-cap value, another field, or two values for one field (Operation 50 to 54, 68, 74, 77, 78)
+  NO_EXPIRY: the lifespan `no-expiry` (Term no expiry)
+  table, plans: the capabilities table, keyed on the token digest (Identity 1), and each action's read, in the shape tools/grace/lower_store.py writes, so store/runner.ts runs it as it runs a lowered atom
+
+Must:
+  Take the token material, its token digest and the capability id of an Allocate from the seam (`allocatedCapabilityToken`, `allocatedTokenDigest`, `allocatedCapabilityId`), and the token digest of the token a Redeem or a Read's filter carries from the seam (`tokenDigest`), computing no digest and drawing no token (Identity 4, 14, 17; Capability requirement 10, 11; Execution Contract Logic confinement 8).
+  Store no capability token (State 17): the record carries its token digest in its place.
+  Record no expiry instant for a capability allocated with the lifespan `no-expiry` (the store keeps its expires_at empty), and derive no lapse of a capability carrying none (Operation 81, Invariant 10.1).
+  Derive a lapse from the stored status, the expiry instant and now, writing nothing (Expiry 2 to 7, Invariant 13.1 to 13.4), and take now from the seam alone.
+  Take the default capability lifespan from the deployment's declarations handed in the runtime (`rt.defaultCapabilityLifespan`), 24 hours where the deployment declares none, and count a string's length in Unicode code points against the maximum length (`rt.stringCap`, 1,024 where none; Term maximum length).
+  Compare string inputs code point for code point, trimming, normalizing and case-folding none (String 1 to 4).
+  Remove no capability (State 13) and record no redeemer's identity (Operation 21, 22; Invariant 3.4).
+
+Must not:
+  Hold Revoke: no action of the app calls it (the app page's Atoms section); it waits for the atom's lowering.

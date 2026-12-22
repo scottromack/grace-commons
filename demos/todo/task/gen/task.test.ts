@@ -1079,7 +1079,7 @@ test("case row 239: [Add] list id and description valid, the note given and not 
   assert.deepEqual(recs[0].note, {"tag": "given", "value": "a note"});
 });
 
-test("case row 240: [Add] list id and description valid, description matches a [Pending] task of the list answers that task's task id", async () => {
+test("case row 240: [Add] list id and description valid, the note within the note cap and not malformed, description matches a task of the list's active set answers that task's task id", async () => {
   const inj = { now: "2026-11-30T12:00:00Z", allocatedTaskId: "t4", tasks: [
       { description: "d one", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t1", listId: "l1", state: { tag: "pending" } },
       { description: "d two", note: { tag: "none" }, addedAt: "2026-11-20T09:00:00Z", lastEditedAt: { tag: "none" }, completedAt: { tag: "none" }, completedBy: { tag: "none" }, removedAt: { tag: "none" }, taskId: "t2", listId: "l1", state: { tag: "pending" } },
@@ -1910,9 +1910,9 @@ test("Check 2.2 holds over 200 seeded sequences of 40 calls", async () => {
   assert.equal(await property(8), null);
 });
 
-CHECKS.push((h) => firstBad(h.edits, (e) => e.after && e.after.taskId !== e.before.taskId));
+CHECKS.push((h) => firstBad(h.versionsByKey(), (vs) => new Set(vs.map((v) => JSON.stringify(v.taskId))).size > 1));
 test("Check 2.3 holds over 200 seeded sequences of 40 calls", async () => {
-  // Check 2.3: An auditor MUST find a task's task id unchanged across an edit (Invariant 8.3; Execution Contract Generation acceptance 1).
+  // Check 2.3: An auditor MUST find a task's task id unchanged across the task's committed versions (Invariant 8.2, Invariant 8.3; Execution Contract Generation acceptance 1).
   assert.equal(await property(9), null);
 });
 

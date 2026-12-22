@@ -30,95 +30,97 @@ export function add (rt: any, reads: any, listId: string, description: string, n
         value : ({
           tag : "invalidListId"} as any)} as any),
       () => $mod_core_lib_logic.ifElse (
-        $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (description), rt.descriptionCap),
+        rt.isMalformed (description),
         () => ({
           tag : "left",
           value : ({
             tag : "invalidDescription"} as any)} as any),
-        () => $mod_core_lib_logic.ifElse (
-          rt.isMalformed (description),
-          () => ({
-            tag : "left",
-            value : ({
-              tag : "invalidDescription"} as any)} as any),
-          () => (() => {
-            const normalizedDescription = rt.normalize (description);
-            return $mod_core_lib_logic.ifElse (
-              rt.isBlank (normalizedDescription),
+        () => (() => {
+          const normalizedDescription = rt.normalize (description);
+          return $mod_core_lib_logic.ifElse (
+            rt.isBlank (normalizedDescription),
+            () => ({
+              tag : "left",
+              value : ({
+                tag : "invalidDescription"} as any)} as any),
+            () => $mod_core_lib_logic.ifElse (
+              $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (normalizedDescription), rt.descriptionCap),
               () => ({
                 tag : "left",
                 value : ({
                   tag : "invalidDescription"} as any)} as any),
               () => $mod_core_lib_logic.ifElse (
-                $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (note), rt.noteCap),
+                rt.isMalformed (note),
                 () => ({
                   tag : "left",
                   value : ({
                     tag : "invalidNote"} as any)} as any),
-                () => $mod_core_lib_logic.ifElse (
-                  rt.isMalformed (note),
-                  () => ({
-                    tag : "left",
-                    value : ({
-                      tag : "invalidNote"} as any)} as any),
-                  () => (() => {
-                    const matchedTask = $mod_core_lib_lists.find (
-                      (t: any) => $mod_core_lib_equality.equal (rt.normalize (normalizedDescription), rt.normalize (t.description)),
-                      $mod_core_lib_lists.filter (
-                        (r: any) => $mod_core_lib_logic.and (
-                          $mod_core_lib_logic.and (
-                            $mod_core_lib_equality.equal (r.listId, listId),
-                            $mod_core_lib_equality.equal (r.state, ({
-                              tag : "pending"} as any))),
-                          $mod_core_lib_logic.not ($mod_core_lib_optionals.isGiven (r.removedAt))),
-                        reads.tasks));
-                    const normalizedNote = rt.normalize (note);
-                    return $mod_core_lib_optionals.match (
-                      matchedTask,
-                      () => (() => {
-                        const newTask = {
-                          description : normalizedDescription,
-                          note : $mod_core_lib_logic.ifElse (
+                () => (() => {
+                  const normalizedNote = rt.normalize (note);
+                  return $mod_core_lib_logic.ifElse (
+                    $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (normalizedNote), rt.noteCap),
+                    () => ({
+                      tag : "left",
+                      value : ({
+                        tag : "invalidNote"} as any)} as any),
+                    () => (() => {
+                      const matchedTask = $mod_core_lib_lists.find (
+                        (t: any) => $mod_core_lib_equality.equal (rt.normalize (normalizedDescription), rt.normalize (t.description)),
+                        $mod_core_lib_lists.filter (
+                          (r: any) => $mod_core_lib_logic.and (
                             $mod_core_lib_logic.and (
-                              $mod_core_lib_logic.not ($mod_core_lib_optionals.isGiven (matchedTask)),
-                              $mod_core_lib_logic.not (rt.isBlank (normalizedNote))),
-                            () => ({
-                              tag : "given",
-                              value : normalizedNote} as any),
-                            () => ({
-                              tag : "none"} as any)),
-                          addedAt : reads.now,
-                          lastEditedAt : ({
-                            tag : "none"} as any),
-                          completedAt : ({
-                            tag : "none"} as any),
-                          completedBy : ({
-                            tag : "none"} as any),
-                          removedAt : ({
-                            tag : "none"} as any),
-                          taskId : reads.allocatedTaskId,
-                          listId : listId,
-                          state : ({
-                            tag : "pending"} as any)};
-                        return ({
+                              $mod_core_lib_equality.equal (r.listId, listId),
+                              $mod_core_lib_equality.equal (r.state, ({
+                                tag : "pending"} as any))),
+                            $mod_core_lib_logic.not ($mod_core_lib_optionals.isGiven (r.removedAt))),
+                          reads.tasks));
+                      return $mod_core_lib_optionals.match (
+                        matchedTask,
+                        () => (() => {
+                          const newTask = {
+                            description : normalizedDescription,
+                            note : $mod_core_lib_logic.ifElse (
+                              $mod_core_lib_logic.and (
+                                $mod_core_lib_logic.not ($mod_core_lib_optionals.isGiven (matchedTask)),
+                                $mod_core_lib_logic.not (rt.isBlank (normalizedNote))),
+                              () => ({
+                                tag : "given",
+                                value : normalizedNote} as any),
+                              () => ({
+                                tag : "none"} as any)),
+                            addedAt : reads.now,
+                            lastEditedAt : ({
+                              tag : "none"} as any),
+                            completedAt : ({
+                              tag : "none"} as any),
+                            completedBy : ({
+                              tag : "none"} as any),
+                            removedAt : ({
+                              tag : "none"} as any),
+                            taskId : reads.allocatedTaskId,
+                            listId : listId,
+                            state : ({
+                              tag : "pending"} as any)};
+                          return ({
+                            tag : "right",
+                            value : {
+                              answer : newTask.taskId,
+                              writes : [({
+                                tag : "record",
+                                value : newTask} as any), ({
+                                tag : "append",
+                                value : {
+                                  action : "Add",
+                                  task : newTask}} as any)]}} as any);
+                        }) (),
+                        (thatTask: any) => ({
                           tag : "right",
                           value : {
-                            answer : newTask.taskId,
-                            writes : [({
-                              tag : "record",
-                              value : newTask} as any), ({
-                              tag : "append",
-                              value : {
-                                action : "Add",
-                                task : newTask}} as any)]}} as any);
-                      }) (),
-                      (thatTask: any) => ({
-                        tag : "right",
-                        value : {
-                          answer : thatTask.taskId,
-                          writes : ([] as any)}} as any));
-                  }) ())));
-          }) ()))));
+                            answer : thatTask.taskId,
+                            writes : ([] as any)}} as any));
+                    }) ());
+                }) ())));
+        }) ())));
 }
 
 /**
@@ -310,75 +312,75 @@ export function edit (rt: any, reads: any, taskId: string, newDescription: strin
               value : ({
                 tag : "notEditable"} as any)} as any),
             () => $mod_core_lib_logic.ifElse (
-              $mod_core_lib_logic.and (
-                $mod_core_lib_equality.equal (task.state, ({
-                  tag : "pending"} as any)),
-                $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (newDescription), rt.descriptionCap)),
+              $mod_core_lib_logic.and ($mod_core_lib_equality.equal (task.state, ({
+                tag : "pending"} as any)), rt.isMalformed (newDescription)),
               () => ({
                 tag : "left",
                 value : ({
                   tag : "invalidDescription"} as any)} as any),
-              () => $mod_core_lib_logic.ifElse (
-                $mod_core_lib_logic.and ($mod_core_lib_equality.equal (task.state, ({
-                  tag : "pending"} as any)), rt.isMalformed (newDescription)),
-                () => ({
-                  tag : "left",
-                  value : ({
-                    tag : "invalidDescription"} as any)} as any),
-                () => (() => {
-                  const normalizedNewDescription = rt.normalize (newDescription);
-                  return $mod_core_lib_logic.ifElse (
+              () => (() => {
+                const normalizedNewDescription = rt.normalize (newDescription);
+                return $mod_core_lib_logic.ifElse (
+                  $mod_core_lib_logic.and (
                     $mod_core_lib_logic.and (
-                      $mod_core_lib_logic.and (
-                        $mod_core_lib_equality.equal (task.state, ({
-                          tag : "pending"} as any)),
-                        $mod_core_lib_logic.not ($mod_core_lib_equality.equal (normalizedNewDescription, task.description))),
-                      rt.isBlank (normalizedNewDescription)),
+                      $mod_core_lib_equality.equal (task.state, ({
+                        tag : "pending"} as any)),
+                      $mod_core_lib_logic.not ($mod_core_lib_equality.equal (normalizedNewDescription, task.description))),
+                    rt.isBlank (normalizedNewDescription)),
+                  () => ({
+                    tag : "left",
+                    value : ({
+                      tag : "invalidDescription"} as any)} as any),
+                  () => $mod_core_lib_logic.ifElse (
+                    $mod_core_lib_logic.and (
+                      $mod_core_lib_equality.equal (task.state, ({
+                        tag : "pending"} as any)),
+                      $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (normalizedNewDescription), rt.descriptionCap)),
                     () => ({
                       tag : "left",
                       value : ({
                         tag : "invalidDescription"} as any)} as any),
                     () => $mod_core_lib_logic.ifElse (
-                      $mod_core_lib_logic.and (
-                        $mod_core_lib_equality.equal (task.state, ({
-                          tag : "pending"} as any)),
-                        $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (newNote), rt.noteCap)),
+                      $mod_core_lib_logic.and ($mod_core_lib_equality.equal (task.state, ({
+                        tag : "pending"} as any)), rt.isMalformed (newNote)),
                       () => ({
                         tag : "left",
                         value : ({
                           tag : "invalidNote"} as any)} as any),
-                      () => $mod_core_lib_logic.ifElse (
-                        $mod_core_lib_logic.and ($mod_core_lib_equality.equal (task.state, ({
-                          tag : "pending"} as any)), rt.isMalformed (newNote)),
-                        () => ({
-                          tag : "left",
-                          value : ({
-                            tag : "invalidNote"} as any)} as any),
-                        () => (() => {
-                          const matchedTask = $mod_core_lib_lists.find (
-                            (t: any) => $mod_core_lib_equality.equal (rt.normalize (normalizedNewDescription), rt.normalize (t.description)),
-                            $mod_core_lib_lists.filter (
-                              (o: any) => $mod_core_lib_logic.not ($mod_core_lib_equality.equal (o.taskId, task.taskId)),
+                      () => (() => {
+                        const normalizedNewNote = rt.normalize (newNote);
+                        return $mod_core_lib_logic.ifElse (
+                          $mod_core_lib_logic.and (
+                            $mod_core_lib_equality.equal (task.state, ({
+                              tag : "pending"} as any)),
+                            $mod_core_lib_ordering.gt ($mod_core_lib_strings.length (normalizedNewNote), rt.noteCap)),
+                          () => ({
+                            tag : "left",
+                            value : ({
+                              tag : "invalidNote"} as any)} as any),
+                          () => (() => {
+                            const matchedTask = $mod_core_lib_lists.find (
+                              (t: any) => $mod_core_lib_equality.equal (rt.normalize (normalizedNewDescription), rt.normalize (t.description)),
                               $mod_core_lib_lists.filter (
-                                (r: any) => $mod_core_lib_logic.and (
-                                  $mod_core_lib_logic.and (
-                                    $mod_core_lib_equality.equal (r.listId, task.listId),
-                                    $mod_core_lib_equality.equal (r.state, ({
-                                      tag : "pending"} as any))),
-                                  $mod_core_lib_logic.not ($mod_core_lib_optionals.isGiven (r.removedAt))),
-                                reads.tasks)));
-                          return $mod_core_lib_logic.ifElse (
-                            $mod_core_lib_logic.and (
-                              $mod_core_lib_equality.equal (task.state, ({
-                                tag : "pending"} as any)),
-                              $mod_core_lib_optionals.isGiven (matchedTask)),
-                            () => ({
-                              tag : "left",
-                              value : ({
-                                tag : "duplicateActive"} as any)} as any),
-                            () => (() => {
-                              const normalizedNewNote = rt.normalize (newNote);
-                              return $mod_core_lib_logic.ifElse (
+                                (o: any) => $mod_core_lib_logic.not ($mod_core_lib_equality.equal (o.taskId, task.taskId)),
+                                $mod_core_lib_lists.filter (
+                                  (r: any) => $mod_core_lib_logic.and (
+                                    $mod_core_lib_logic.and (
+                                      $mod_core_lib_equality.equal (r.listId, task.listId),
+                                      $mod_core_lib_equality.equal (r.state, ({
+                                        tag : "pending"} as any))),
+                                    $mod_core_lib_logic.not ($mod_core_lib_optionals.isGiven (r.removedAt))),
+                                  reads.tasks)));
+                            return $mod_core_lib_logic.ifElse (
+                              $mod_core_lib_logic.and (
+                                $mod_core_lib_equality.equal (task.state, ({
+                                  tag : "pending"} as any)),
+                                $mod_core_lib_optionals.isGiven (matchedTask)),
+                              () => ({
+                                tag : "left",
+                                value : ({
+                                  tag : "duplicateActive"} as any)} as any),
+                              () => $mod_core_lib_logic.ifElse (
                                 $mod_core_lib_equality.equal (normalizedNewDescription, task.description),
                                 () => (() => {
                                   const keptTask = {
@@ -441,10 +443,10 @@ export function edit (rt: any, reads: any, taskId: string, newDescription: strin
                                         value : {
                                           action : "Edit",
                                           task : changedTask}} as any)]}} as any);
-                                }) ());
-                            }) ());
-                        }) ())));
-                }) ())))));
+                                }) ()));
+                          }) ());
+                      }) ())));
+              }) ()))));
     }) ());
 }
 

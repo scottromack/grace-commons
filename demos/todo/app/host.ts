@@ -60,7 +60,8 @@ export const verifyPasswordSeam = (presented: string) => ({
 
 /** Term link token: 128 bits from a cryptographically secure source, as 22 characters of unpadded base64url
  *  (App permission 13, App permission 23); an invitation's token material is drawn the same way (App permission 29,
- *  App permission 30), and a token's link material, 22 code points, a line feed and an email of Profile's email cap,
+ *  App permission 30), and so is every token material the host supplies for Capability's Allocate, a code's and an
+ *  access token's (App permission 82; Term code, Term access token), and a token's link material, 22 code points, a line feed and an email of Profile's email cap,
  *  meets no material bound, since the runtime declares none (App permission 16, App permission 31). */
 export const drawLinkToken = (): string => randomBytes(16).toString("base64url");
 
@@ -74,7 +75,7 @@ export type Mail = { kind: "sign-up link" | "reset link" | "list invitation"; em
                      minted?: boolean };
 
 /** The deployment's declarations the app's rules bound (Shared Todo App permission 4, 5, 7, 9, 11, 17, 18, 19, 20, 21,
- *  22, 24, 25, 26, 27, 28, 31, 36, 40, 55, 56, 57, 58, 59, 61, 62, 63, 65), each held against the runtime's declared bounds: the host checks them at start
+ *  22, 24, 25, 26, 27, 28, 31, 36, 40, 55, 56, 57, 58, 59, 61, 62, 63, 65, 92, 93; Term code life), each held against the runtime's declared bounds: the host checks them at start
  *  and refuses to serve where one fails. The runtime declares no material bound of Credential, so no link material, no
  *  password and no provider's id for a person exceeds one (App permission 17, 27, 31, 64). Form that replaces it: a deployment declaration read and checked
  *  against the rules that bound it. */
@@ -104,6 +105,13 @@ export const declarations = {
   reactionSet: ["heart", "fire", "ice", "thumbs-up", "thumbs-down", "eyes"],
   /** Reaction's holding rule (App permission 59; Reaction Term holding rule). */
   holdingRule: "one-per-item",
+  /** Delegation's scope set (App permission 92; Delegation Term scope set): the single scope `all` (Term scope all). */
+  delegationScopeSet: ["all"],
+  /** Term code life: 600 seconds, the lifespan App permission 87 passes Capability's Allocate for a code. */
+  codeLife: 600,
+  /** The length of a code challenge App permission 87 passes Capability's Allocate as scope: 43 characters (App
+   *  permission 93). */
+  codeChallengeLength: 43,
 };
 /** An actor id as the host mints it (Mint Actor Id's seam: a UUID in its lower-case text form, App permission 47). */
 const ACTOR_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -146,6 +154,12 @@ export function deploymentFails(rt: { stringCap: number; maximumLength: number; 
     ["App permission 62", !ACTOR_ID.test(declarations.appPlace.placeId)],
     ["App permission 63", len("invitation cancelled") <= rt.stringCap],     // cancel invitation's reason
     ["App permission 65", 22 <= rt.stringCap],                             // an invitation's token material, 22 code points
+    ["App permission 92", declarations.delegationScopeSet.join(",") === "all"],
+    // App permission 93: Capability's maximum length is the runtime's string cap (capability.service.ts), so a code
+    // challenge of 43 characters, counted in code points (Execution Contract Input 2), fits
+    ["App permission 93", declarations.codeChallengeLength <= rt.stringCap],
+    // Term code life: a window length above zero, as Capability's Allocate takes a lifespan (Capability Operation 10)
+    ["Term code life", Number.isInteger(declarations.codeLife) && declarations.codeLife === 600],
   ];
   return checks.filter(([, ok]) => !ok).map(([label]) => label);
 }

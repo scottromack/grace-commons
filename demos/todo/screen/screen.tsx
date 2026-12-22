@@ -11,7 +11,8 @@ import type { Context } from "hono";
 import type { Child } from "hono/jsx";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { act, callerOf } from "../app/app.js";
-import * as oauth from "../app/oauth.js";
+import { ANSWER_PATH, relayAnswer, signInRouter } from "../app/oauth.js";
+import { mountConnector } from "../app/connector.js";
 import { rt } from "../runtime/runtime.js";
 import type { Mail } from "../app/host.js";
 import type { Provider, Providers } from "../app/provider.js";
@@ -114,6 +115,11 @@ const SAID: Record<string, string> = {
   moveDuplicateActive: "The other list already has that task.",
   moveDenied: "Only the author of both lists can move a task between them.",
   moveNotKnown: "That list or task is gone. The lists show what is there now.",
+  // leave list's refusals, in Contact Layer's words (Shared Todo's Example, the message table): App permission 2, App
+  // check 81 (the caller holds author of the list) and App check 8
+  leaveDenied: "Only people on this list can do that. Ask the author to invite you.",
+  leaveAuthor: "The list's author cannot leave it. Delete the list, or keep it.",
+  leaveNotKnown: "That list is gone. Make a new list.",
 };
 
 const said = (tag: string | undefined) => (tag ? SAID[tag] ?? "That was not done. Try again." : undefined);
@@ -366,12 +372,13 @@ function Join({ link, message, expired, short }: { link: Link; message?: string;
   );
 }
 
-/** The connector's sign-in, the page an assistant sends a signed-in person to (App permission 69): which of their own lists
- *  the AI may use, none being a choice (it makes its own lists), then Add or Cancel. */
+/** The connector's sign-in, the page an assistant sends a signed-in person to (App permission 79): which of their own lists
+ *  the AI may use, none being a choice (it makes its own lists), then Add or Cancel; the request's parameters ride along
+ *  as hidden fields, posted with the answer to app/oauth.ts ANSWER_PATH (Term authorization exchange). */
 function Consent({ name, hidden, lists }: { name: string; hidden: Record<string, string>; lists: { listId: string; name: string }[] }) {
   return (
     <AuthCard id="consent" title={`Add ${name} to TOTO?`} line={`${name} joins as your AI: it can read and check off tasks on the lists you pick, and make lists of its own, which you author too.`}>
-      <form id="consent-form" method="post" action="/oauth/authorize" class="grid gap-4">
+      <form id="consent-form" method="post" action={ANSWER_PATH} class="grid gap-4">
         {Object.entries(hidden).map(([k, v]) => <input type="hidden" name={k} value={v} />)}
         {lists.length ? (
           <fieldset class="grid gap-2">
@@ -417,13 +424,18 @@ function Invited({ token, message, declined }: { token: string; message?: string
  *  page's own request for a piece, or the page's address, which draws the page the same, Contact Layer Operation 87);
  *  the server keeps nothing between requests, and no clock. */
 type Shown = { confirm?: string; removed?: string; moved?: string; focus?: string; said?: string; on?: string; at?: string;
-               sharing?: string; invitecheck?: string; email?: string; open?: string;
+               sharing?: string; email?: string; open?: string;
+               /** the list whose Add AI confirm stands, with the name typed, or the kept assistant picked (the Sharing bullet) */
+               ai?: string; name?: string; agent?: string;
                /** an AI's bearer key, shown once, after Add AI (comp: ai-member-comp), with its name and the connector's address */
                key?: string; keyName?: string; connector?: string };
 const shown = (c: Context): Shown => {
   const q = (k: string) => c.req.query(k) || undefined;
+  // Add AI with an empty name asks nothing and calls nothing: Sharing stands open on its field, as an empty invite does
+  const ai = q("ai"), name = q("name")?.trim() || undefined, agent = q("agent");
+  const asking = ai && !name && !agent ? { sharing: ai, focus: `ai-name-${ai}` } : { ai, name, agent };
   return { confirm: q("confirm"), removed: q("removed"), moved: q("moved"), focus: q("focus"), said: q("said"), on: q("on"), at: q("at"),
-           sharing: q("sharing"), invitecheck: q("invitecheck"), email: q("email"), open: openOf(c) };
+           sharing: q("sharing"), email: q("email"), open: openOf(c), ...asking };
 };
 /** The cookie that keeps the list a person opened last (the page's lists bullet: the render keeps it, no atom of the
  *  app holds it; Execution Contract, a page's view state). The page script writes it when a list opens; the server
@@ -432,7 +444,7 @@ export const OPEN_COOKIE = "todo_open";
 const openOf = (c: Context) => getCookie(c, OPEN_COOKIE) || undefined;
 /** The fragment a page loaded whole at a piece's address opens at: none where the page marks a control autofocus, since
  *  a browser skips autofocus on a page whose address names a fragment (HTML, the autofocus candidates' flush). */
-const at = (s: Shown, hash: string) => (s.focus || s.removed || s.confirm || s.invitecheck ? "" : hash);
+const at = (s: Shown, hash: string) => (s.focus || s.removed || s.confirm || s.ai ? "" : hash);
 const query = (s: Shown) => {
   const p = new URLSearchParams(Object.entries(s).filter(([k, v]) => v && k !== "open") as [string, string][]).toString();
   return p ? `?${p}` : "";
@@ -448,10 +460,6 @@ const readerOf = (s: Screen, session: string) => callerOf(s.store, s.deps(), ses
  *  else the top list read my lists answers, none where it answers none. */
 const openList = (lists: ListMeta[], show: Shown) =>
   (lists.find((l) => l.listId === show.open) ?? lists[0])?.listId;
-
-/** The warning invite's confirm step shows (Contact Layer Copy 9, Check 8, Term warning): what cannot be undone. Since
- *  the third pass it is not a line of Sharing's popover (the task row comp's rule 23e), only the confirm step's. Invite is irreversible (App answer 21): the mail cannot be unsent, though the invitation can be cancelled. */
-const INVITE_WARNING = "An invitation email can't be unsent. You can cancel the invitation later, which stops its link.";
 
 /** The render's own palette for the people's circles (comp rule 1): one colour a person, picked by the person's actor
  *  id, the same on every list; white letters, readable on each in light and in dark. */
@@ -470,6 +478,13 @@ const aiOf = (p: Person, mineIds: Set<string>) => {
   return at < 0 ? undefined : { name: p.shownName.slice(0, at), keeper: p.shownName.slice(at + 6), mine: mineIds.has(p.actorId) };
 };
 type Pending = { invitationId: string; invitedEmail: string };
+/** An assistant the reader keeps whose agent key is active (read my lists, App check 44, App check 45), with the lists of
+ *  the reader's it is on, the list ids read my lists answers with it (App check 46), in the reader's order of lists. */
+type Kept = { actorId: string; displayName: string; lists: ListMeta[] };
+function keptOf(lists: ListMeta[]): Kept[] {
+  return ((lists as any)?.agents ?? []).filter((a: any) => a.keyActive)
+    .map((a: any) => ({ ...a, lists: lists.filter((l) => (a.listIds ?? []).includes(l.listId)) }));
+}
 type ListRead = { tasks: any[]; persons: Person[]; author?: string; authorShownName?: string; invitations?: Pending[] };
 
 /** A person's circle, the letter alone (`.avatar`, screen.css): a person on the list in the person's colour from the
@@ -492,18 +507,15 @@ async function listsPiece(s: Screen, session: string, show: Shown) {
   const out = await act(s.store, s.deps(), "read my lists", session, {});
   if (refusalOf(out) === "invalid") return null;
   const lists: ListMeta[] = answerOf(out) ?? [];
-  // Send invite with a blank email does nothing, as an empty New task… does (the design round's pass 4): the page script
-  // sends nothing, and an address that names a blank email anyway shows Sharing open, its field, and no step and no words
-  if (show.invitecheck && !show.email?.trim())
-    show = { ...show, sharing: show.invitecheck, invitecheck: undefined, focus: `invite-email-${show.invitecheck}` };
   const message = out.tag === "right" ? (show.on === "lists" ? said(show.said) : undefined) : said(refusalOf(out));
   const confirming = lists.find((l) => l.listId === show.confirm);
-  // invite's confirm step (a warned tap of Send invite): only for an email the field holds, on the author's own list
   const reader = await readerOf(s, session);
-  const checking = show.email?.trim() ? lists.find((l) => l.listId === show.invitecheck && l.author === reader) : undefined;
+  const kept = keptOf(lists);
+  const asking = lists.find((l) => l.listId === show.ai && l.author === reader);
+  const askName = asking && (show.name ?? kept.find((k) => k.actorId === show.agent)?.displayName);
   const open = openList(lists, show);
   const cards = [];
-  for (const l of lists) cards.push(await listCard(s, session, l, { ...show, open }, !!confirming || !!checking, reader, lists));
+  for (const l of lists) cards.push(await listCard(s, session, l, { ...show, open }, !!confirming || !!askName, reader, lists, kept));
   return (
     <section id="lists" aria-label="Your lists" class="grid gap-3" data-open={open ?? ""}>
       <Said id="lists-said" text={message} />
@@ -516,7 +528,7 @@ async function listsPiece(s: Screen, session: string, show: Shown) {
         </button>
       </form>
       {confirming ? <ConfirmDelete l={confirming} /> : ""}
-      {checking ? <ConfirmInvite l={checking} email={show.email!.trim()} /> : ""}
+      {asking && askName ? <ConfirmAi l={asking} name={askName} agent={show.name ? undefined : show.agent} /> : ""}
     </section>
   );
 }
@@ -526,7 +538,7 @@ async function listsPiece(s: Screen, session: string, show: Shown) {
  *  circle holding the open count, the name (to the author, edited in place, calling rename list), the arrow that opens
  *  and closes it, the people's circles and ⋯ (Sharing, Delete; no Rename); then Sharing where it stands
  *  open, the tasks, New task…. */
-async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, inert = false, reader?: string, lists?: ListMeta[]) {
+async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, inert = false, reader?: string, lists?: ListMeta[], kept?: Kept[]) {
   reader ??= await readerOf(s, session);
   const own = l.author !== undefined && l.author === reader;
   const out = await act(s.store, s.deps(), "read list", session, { "list id": l.listId });
@@ -541,12 +553,14 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
   // removed task); Restore answers what it is (App check 17), so a stale name's Undo says so
   const removed = show.removed && out.tag === "right" && !tasks.some((t) => t.taskId === show.removed) ? { taskId: show.removed } : undefined;
   const done = tasks.filter((t) => t.state.tag === "done").length;
-  const sharing = show.sharing === l.listId || show.invitecheck === l.listId;
+  const sharing = show.sharing === l.listId;
   // everyone on the list but the reader, then, to the author, each pending invitation: Sharing's people (the circles are gone
   // from the header: Scott, 2026-12-18 5:51 PM Central)
   const others = (read.persons ?? []).filter((p) => p.actorId !== reader);
   const pending = own ? read.invitations ?? [] : [];
   const mineIds = new Set<string>(((lists as any)?.agents ?? []).map((a: any) => a.actorId));   // the AIs the reader is the keeper of (App check 44)
+  // the assistants the author keeps with an active key that are not on this list, offered beside Add AI (the Sharing bullet)
+  const connected = own ? (kept ?? keptOf(lists ?? [])).filter((k) => !(read.persons ?? []).some((p) => p.actorId === k.actorId)) : [];
   // Take and Drop show only on a list someone else is on (the Take and Drop bullet; App check 55)
   const shared = others.length > 0;
   const rows = (
@@ -579,7 +593,7 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
           {own ? <li><a id={`delete-${l.listId}`} class={`${ui.menuItem} text-destructive`} href={`/lists?confirm=${l.listId}`}
                         fx-action={`/lists/piece?confirm=${l.listId}`} fx-method="get" fx-target="#lists" fx-swap="morph">Delete list</a></li> : ""}
         </menu>
-        <Sharing l={l} others={others} pending={pending} own={own} show={show} open={sharing && !inert} mineIds={mineIds} connector={show.connector ?? `${s.origin ?? ''}/mcp`} />
+        <Sharing l={l} others={others} pending={pending} own={own} show={show} open={sharing && !inert} mineIds={mineIds} connected={connected} connector={show.connector ?? `${s.origin ?? ''}/mcp`} />
         {own ? "" : <p id={`by-${l.listId}`} class="-mt-2 pb-2 pl-14 text-base text-muted-foreground">Shared by {l.authorShownName}</p>}
         <Said id={`said-${l.listId}`} text={message} />
         {rows}
@@ -603,11 +617,13 @@ async function listCard(s: Screen, session: string, l: ListMeta, show: Shown, in
  *  under the circles or Share, which open it on an open list or a closed one, as ⋯'s Sharing does; never a panel inside
  *  the card (the task row comp's rule 23e and f). It holds each person the circles stand for by their full shown name;
  *  to the author, each pending invitation by its invited email, the word invited and Cancel (cancel invitation), then
- *  the email field and Send invite, with no line of warning (23e). Send invite is a warned tap: it asks for the lists
- *  piece with invite's confirm step over it, the typed email kept, and calls nothing (Contact Layer Operation 28). A
- *  member's is the names alone. `open` (the request's `sharing`) marks it `data-show`, which the page script opens
- *  after a reply that leaves Sharing open (an invite, a cancel, a refused email, the confirm's Cancel). */
-function Sharing({ l, others, pending, own, show, open, mineIds, connector }: { l: ListMeta; others: Person[]; pending: Pending[]; own: boolean; show: Shown; open: boolean; mineIds: Set<string>; connector: string }) {
+ *  the email field and Send invite, which calls invite with no line of warning, since cancel invitation undoes it (the
+ *  page's Sharing bullet; App answer 21 narrowed, Execution Contract Undo 1). To the author, Add AI, and beside it each
+ *  assistant the author keeps with an active key that is not on the list, with its lists and Add; each asks first, its
+ *  confirm's warning the assistant made and never unmade (Execution Contract Undo 3). A member's is the names alone. `open`
+ *  (the request's `sharing`) marks it `data-show`, which the page script opens after a reply that leaves Sharing open
+ *  (an invite, a cancel, a refused email). */
+function Sharing({ l, others, pending, own, show, open, mineIds, connected, connector }: { l: ListMeta; others: Person[]; pending: Pending[]; own: boolean; show: Shown; open: boolean; mineIds: Set<string>; connected: Kept[]; connector: string }) {
   const card = `#list-${l.listId}`;
   const bad = show.on === l.listId && show.said === "invalidEmail";
   return (
@@ -652,13 +668,11 @@ function Sharing({ l, others, pending, own, show, open, mineIds, connector }: { 
         </ul>
       ) : ""}
       {own ? (
-        <form id={`invite-${l.listId}`} method="get" action="/lists" class="grid grid-cols-[1fr_auto] items-start gap-x-2"
-              fx-action="/lists/piece" fx-method="get" fx-target="#lists" fx-swap="morph" novalidate>
-          <input type="hidden" name="invitecheck" value={l.listId} />
-          <input type="hidden" name="sharing" value={l.listId} />
+        <form id={`invite-${l.listId}`} method="post" action={`/lists/${l.listId}/invite`} class="grid grid-cols-[1fr_auto] items-start gap-x-2"
+              fx-action={`/lists/${l.listId}/invite`} fx-method="post" fx-target="#lists" fx-swap="morph" novalidate>
           <label class="sr-only" for={`invite-email-${l.listId}`}>Invite by email</label>
           <input id={`invite-email-${l.listId}`} name="email" type="email" class={ui.input} autocomplete="off" placeholder="name@example.com"
-                 value={show.sharing === l.listId || show.invitecheck === l.listId ? show.email ?? "" : ""}
+                 value={show.sharing === l.listId ? show.email ?? "" : ""}
                  aria-invalid={bad ? "true" : undefined} aria-describedby={bad ? `invite-said-${l.listId}` : undefined}
                  autofocus={show.focus === `invite-email-${l.listId}`} />
           <button id={`invite-send-${l.listId}`} class={`${ui.button} ${ui.primary} md:min-w-40`}
@@ -674,12 +688,34 @@ function Sharing({ l, others, pending, own, show, open, mineIds, connector }: { 
             <input id={`ai-address-${l.listId}`} readonly value={connector} class={`${ui.input} font-mono`} aria-label="Connector address" />
             <button type="button" id={`ai-address-copy-${l.listId}`} data-copy={`ai-address-${l.listId}`} class={`${ui.button} ${ui.secondary}`}>Copy</button>
           </div>
-          <details id={`ai-key-details-${l.listId}`} open={show.key && show.on === l.listId ? true : undefined} class="grid gap-2">
+          {connected.length ? (
+            <ul id={`kept-ai-${l.listId}`} aria-label="Your AIs not on this list" class="grid gap-2">
+              {connected.map((k) => (
+                <li id={`kept-ai-${l.listId}-${k.actorId}`} data-ai="" class="flex items-center gap-2">
+                  <Avatar letter="" colour={colourOf(k.actorId)} bot />
+                  <span class="min-w-0 truncate">{k.displayName}</span>
+                  <span data-badge="" class="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-sm text-secondary-foreground">key active</span>
+                  {k.lists.length ? <span class="min-w-0 truncate text-sm text-muted-foreground">on {k.lists.map((x) => x.name).join(", ")}</span> : ""}
+                  {/* Add asks first, the warning Add AI carries (Execution Contract Undo 3), as Delete list's does */}
+                  <form class="ml-auto" method="get" action="/lists" fx-action="/lists/piece" fx-method="get" fx-target="#lists" fx-swap="morph">
+                    <input type="hidden" name="ai" value={l.listId} />
+                    <input type="hidden" name="agent" value={k.actorId} />
+                    <button id={`add-kept-ai-${l.listId}-${k.actorId}`} class={`${ui.button} ${ui.secondary}`}>Add</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          ) : ""}
+          <details id={`ai-key-details-${l.listId}`} open={(show.key && show.on === l.listId) || show.focus === `ai-name-${l.listId}` ? true : undefined} class="grid gap-2">
             <summary class="cursor-pointer text-muted-foreground">Use a key instead</summary>
-            <form id={`add-ai-${l.listId}`} method="post" action={`/lists/${l.listId}/ai`} class="grid grid-cols-[1fr_auto] items-start gap-x-2 pt-2"
-                  fx-action={`/lists/${l.listId}/ai`} fx-method="post" fx-target={card} fx-swap="morph" novalidate>
+            {/* Add AI asks first: the confirm's line of warning names what cannot be undone, the assistant made and never
+                unmade (Execution Contract Undo 3), and only its Add AI calls (the confirm pattern Delete list's uses) */}
+            <form id={`add-ai-${l.listId}`} method="get" action="/lists" class="grid grid-cols-[1fr_auto] items-start gap-x-2 pt-2"
+                  fx-action="/lists/piece" fx-method="get" fx-target="#lists" fx-swap="morph" novalidate>
+              <input type="hidden" name="ai" value={l.listId} />
               <label class="sr-only" for={`ai-name-${l.listId}`}>AI name</label>
-              <input id={`ai-name-${l.listId}`} name="name" class={ui.input} autocomplete="off" placeholder="AI name, e.g. Claude" />
+              <input id={`ai-name-${l.listId}`} name="name" class={ui.input} autocomplete="off" placeholder="AI name, e.g. Claude"
+                     autofocus={show.focus === `ai-name-${l.listId}`} />
               <button id={`add-ai-send-${l.listId}`} class={`${ui.button} ${ui.secondary} md:min-w-40`}>Add AI</button>
             </form>
             {show.key && show.on === l.listId ? (
@@ -717,34 +753,6 @@ const alertDialog = {
   description: "text-sm text-balance text-muted-foreground md:text-pretty",
   footer: "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
 };
-
-/** Invite's confirm step (Contact Layer Term confirm step, Operation 28, 95, 96): the warning, Cancel and Send invite,
- *  server state the request names, as delete list's is; rendered open, the lists behind it inert, and made modal by the
- *  page script once it lands (`data-confirm`), so Esc is its Cancel and focus stays in it; Cancel taking focus.
- *  Cancel puts focus back on Send invite with the typed email kept (Operation 46, 91); Send invite calls invite. */
-function ConfirmInvite({ l, email }: { l: ListMeta; email: string }) {
-  const back = new URLSearchParams({ sharing: l.listId, email, focus: `invite-send-${l.listId}` }).toString();
-  return (
-    <dialog id={`invite-confirm-${l.listId}`} open data-confirm="" aria-labelledby={`invite-confirm-title-${l.listId}`}
-            aria-describedby={`invite-confirm-words-${l.listId}`} class={alertDialog.content}>
-      <div class={alertDialog.box}>
-      <header class={alertDialog.header}>
-        <h2 id={`invite-confirm-title-${l.listId}`} class={alertDialog.title}>Invite {email} to {l.name}?</h2>
-        <p id={`invite-confirm-words-${l.listId}`} class={alertDialog.description}>{INVITE_WARNING}</p>
-      </header>
-      <footer class={alertDialog.footer}>
-        <a id={`invite-confirm-cancel-${l.listId}`} class={`${ui.button} ${ui.outline} md:min-w-40`} href={`/lists?${back}`} autofocus
-           fx-action={`/lists/piece?${back}`} fx-method="get" fx-target="#lists" fx-swap="morph">Cancel</a>
-        <form method="post" action={`/lists/${l.listId}/invite`} class="grid"
-              fx-action={`/lists/${l.listId}/invite`} fx-method="post" fx-target="#lists" fx-swap="morph">
-          <input type="hidden" name="email" value={email} />
-          <button id={`invite-confirm-go-${l.listId}`} class={`${ui.button} ${ui.primary} md:min-w-40`}>Send invite</button>
-        </form>
-      </footer>
-      </div>
-    </dialog>
-  );
-}
 
 /** The list's progress circle (comp rule 13): its ring fills as its tasks are done, of the tasks read list shows, and it
  *  holds the count of the list's pending tasks read my lists answers; a screen reader hears "<n> open" once. */
@@ -978,6 +986,33 @@ function ConfirmDelete({ l }: { l: ListMeta }) {
   );
 }
 
+/** Add AI's confirm, and a kept assistant's Add's (the Sharing bullet): the same dialog as Delete list's, its line of
+ *  warning naming what cannot be undone, the assistant made and never unmade (Execution Contract Undo 3). Only its Add
+ *  AI calls: make agent, issue agent key and add agent for a name typed, add agent alone for an assistant kept. Cancel
+ *  takes focus and puts Sharing back open. */
+function ConfirmAi({ l, name, agent }: { l: ListMeta; name: string; agent?: string }) {
+  const go = agent ? `/lists/${l.listId}/ai/${agent}/add` : `/lists/${l.listId}/ai`;
+  return (
+    <dialog id={`confirm-ai-${l.listId}`} open data-confirm="" aria-labelledby={`confirm-ai-title-${l.listId}`}
+            aria-describedby={`confirm-ai-words-${l.listId}`} class={alertDialog.content}>
+      <div class={alertDialog.box}>
+      <header class={alertDialog.header}>
+        <h2 id={`confirm-ai-title-${l.listId}`} class={alertDialog.title}>Add {name} to {l.name}?</h2>
+        <p id={`confirm-ai-words-${l.listId}`} class={alertDialog.description}>The assistant {name} is made and never unmade. This cannot be undone.</p>
+      </header>
+      <footer class={alertDialog.footer}>
+        <a id={`confirm-cancel-ai-${l.listId}`} class={`${ui.button} ${ui.outline} md:min-w-40`} href={`/lists?sharing=${l.listId}`} autofocus
+           fx-action={`/lists/piece?sharing=${l.listId}`} fx-method="get" fx-target="#lists" fx-swap="morph">Cancel</a>
+        <form method="post" action={go} class="grid" fx-action={go} fx-method="post" fx-target="#lists" fx-swap="morph">
+          {agent ? "" : <input type="hidden" name="name" value={name} />}
+          <button id={`confirm-go-ai-${l.listId}`} class={`${ui.button} ${ui.primary} md:min-w-40`}>Add AI</button>
+        </form>
+      </footer>
+      </div>
+    </dialog>
+  );
+}
+
 /** The you menu (sketch: "your email, Change password, Sign out"). The email is read my email's answer (App check 20),
  *  a line of text above the two controls, none where the read answers none; the menu takes the email's width, up to
  *  the line's 16rem, past which the email is cut short with an ellipsis (no title repeating it: the design round's pass 4). Change password reuses the reset flow (G's
@@ -1174,47 +1209,6 @@ export function screen(s: Screen) {
 
   // `/` goes to the lists for a signed-in person and to sign in for anyone else
   app.get("/", (c) => c.redirect(sessionOf(c) ? "/lists" : "/signin", 303));
-
-  // ---- the connector's sign-in (App permission 66 to 78; app/oauth.ts): discovery, registration, the person's consent, the token
-  const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type, authorization, mcp-protocol-version" };
-  const asJson = (c: Context, body: unknown, status = 200) => c.body(JSON.stringify(body), status as any, { "content-type": "application/json", "cache-control": "no-store", ...cors });
-  for (const path of ["/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp"])
-    app.get(path, (c) => asJson(c, oauth.protectedResource(originOf(c))));
-  for (const path of ["/.well-known/oauth-authorization-server", "/.well-known/oauth-authorization-server/mcp", "/.well-known/openid-configuration"])
-    app.get(path, (c) => asJson(c, oauth.metadata(originOf(c))));
-  app.options("/oauth/*", (c) => c.body(null, 204, cors));
-  app.options("/.well-known/*", (c) => c.body(null, 204, cors));
-  app.post("/oauth/register", async (c) => {
-    const body = await c.req.json().catch(() => undefined);
-    const out = oauth.register(body);
-    return asJson(c, out.body, out.status);
-  });
-  app.post("/oauth/token", async (c) => {
-    const f = await c.req.formData().catch(() => new FormData());
-    const out = oauth.token(Object.fromEntries([...f.entries()].map(([k, v]) => [k, String(v)])));
-    return asJson(c, out.body, out.status);
-  });
-  const authParams = (q: Record<string, string | undefined>) => ({ client_id: q.client_id ?? "", redirect_uri: q.redirect_uri ?? "", response_type: q.response_type ?? "",
-    code_challenge: q.code_challenge ?? "", code_challenge_method: q.code_challenge_method ?? "", state: q.state ?? "" });
-  const authorize = async (c: Context, q: Record<string, string | undefined>, post: boolean, f?: FormData) => {
-    const checked = oauth.check(q);
-    if (!checked.ok && checked.redirect) return c.redirect(checked.redirect, 303);   // App permission 85
-    if (!checked.ok) return html(c, <AuthPage title="Add an AI · Todo"><AuthCard id="consent" title="This link does not work" line={`The AI's request is wrong: ${checked.error}. Start again from your AI.`}><span /></AuthCard></AuthPage>, 400);
-    // App permission 76, 77: not signed in, no action is called and the person is asked to sign in first, the request kept
-    const session = sessionOf(c);
-    const reader = session ? await readerOf(s, session) : undefined;
-    if (!session || !reader) return c.redirect(`/signin?next=${encodeURIComponent("/oauth/authorize?" + new URLSearchParams(authParams(q)))}`, 303);
-    if (post) {
-      if (f!.get("deny")) return c.redirect(oauth.deny(checked.req), 303);
-      const lists = f!.getAll("list").map(String);
-      return c.redirect(await oauth.approve(s.store, s.deps, session, checked.name, checked.req, lists), 303);
-    }
-    const out = await act(s.store, s.deps(), "read my lists", session, {});
-    const mine = (answerOf(out) ?? []).filter((l: ListMeta) => l.author === reader);   // App permission 69: the lists of which the person holds author
-    return html(c, <AuthPage title="Add an AI · Todo"><Consent name={checked.name} hidden={authParams(q)} lists={mine} /></AuthPage>);
-  };
-  app.get("/oauth/authorize", (c) => authorize(c, c.req.query(), false));
-  app.post("/oauth/authorize", async (c) => { const f = await formOf(c); return authorize(c, Object.fromEntries([...f.entries()].map(([k, v]) => [k, String(v)])), true, f); });
 
   // ---- signed out
   app.get("/signin", (c) => html(c, <AuthPage title="Sign in · Todo"><Gateway offered={offered} next={safeNext(c.req.query("next"))}
@@ -1499,14 +1493,21 @@ export function screen(s: Screen) {
     const lists = await listsPiece(s, session, { ...(out.tag === "right" ? {} : { said: refusalOf(out), on: "lists" }), open: openOf(c) });
     return lists ? piece(c, lists) : signedOut(c);
   });
-  // invite, from its confirm step: the lists piece read again, the list's Sharing open, where the dashed circle and the
-  // invitation's line now show (comp rule 6); a refusal keeps the email in the field and says so. The link goes to the
-  // mail transport once the invite commits (App answer 19), never into the page
+  // invite, from Sharing's Send invite with no warning (cancel invitation undoes it; App answer 21 narrowed): the lists
+  // piece read again, the list's Sharing open, where the dashed circle and the invitation's line now show (comp rule 6),
+  // and no line says the invitation was sent; a refusal keeps the email in the field and says so. A blank email does
+  // nothing, as an empty New task… does: the page script sends nothing, and a blank one sent anyway calls nothing and
+  // shows Sharing open on its field, no words. The link goes to the mail transport once the invite commits (App answer
+  // 19), never into the page
   app.post("/lists/:listId/invite", async (c) => {
     const session = sessionOf(c);
     if (!session) return signedOut(c);
     const listId = c.req.param("listId");
     const email = str(await formOf(c), "email").trim();
+    if (!email) {
+      const lists = await listsPiece(s, session, { sharing: listId, focus: `invite-email-${listId}`, open: openOf(c) });
+      return lists ? piece(c, lists) : signedOut(c);
+    }
     let mail: Mail | undefined;
     const out = await act(s.store, s.deps(), "invite", session, { "list id": listId, email }, (m) => { mail = m; });
     const tag = refusalOf(out);
@@ -1517,23 +1518,41 @@ export function screen(s: Screen) {
     return lists ? piece(c, lists) : signedOut(c);
   });
 
-  // Add AI, from Sharing (ai-member-comp): make agent with the name, issue agent key, add agent; the key shown once in the
-  // same Sharing, with the connector's address. An empty name does nothing, as an empty invite does
+  /** A reply from Sharing's AI controls: the lists piece read again (the confirm they come from stands in it), the
+   *  list's Sharing open. */
+  const aiReply = async (c: Context, session: string, show: Shown) => {
+    const lists = await listsPiece(s, session, { ...show, open: openOf(c) });
+    return lists ? piece(c, lists) : signedOut(c);
+  };
+  // Add AI, from its confirm (the Sharing bullet; ai-member-comp): make agent with the name as the user name, issue agent
+  // key of the agent make agent answers, add agent of the list, three actions each committing alone; the key shown once
+  // in the same Sharing, with the connector's address (App answer 28). Where add agent refuses, the agent and its key
+  // stand: Sharing shows the refusal's words and the key the same once. An empty name calls nothing
   app.post("/lists/:listId/ai", async (c) => {
     const session = sessionOf(c);
     if (!session) return signedOut(c);
     const listId = c.req.param("listId");
     const name = str(await formOf(c), "name").trim();
-    if (!name) return cardPiece(c, session, listId, { sharing: listId, focus: `ai-name-${listId}` });
+    if (!name) return aiReply(c, session, { sharing: listId, focus: `ai-name-${listId}` });
     const made = await act(s.store, s.deps(), "make agent", session, { "user name": name });
     if (refusalOf(made) === "invalid") return signedOut(c);
-    if (made.tag !== "right") return cardPiece(c, session, listId, { sharing: listId, said: refusalOf(made), on: listId });
+    if (made.tag !== "right") return aiReply(c, session, { sharing: listId, said: refusalOf(made), on: listId });
     const agent = answerOf(made) as string;
-    const added = await act(s.store, s.deps(), "add agent", session, { "list id": listId, agent });
     const keyed = await act(s.store, s.deps(), "issue agent key", session, { agent });
-    if (added.tag !== "right" || keyed.tag !== "right")
-      return cardPiece(c, session, listId, { sharing: listId, said: refusalOf(added) ?? refusalOf(keyed), on: listId });
-    return cardPiece(c, session, listId, { sharing: listId, on: listId, key: answerOf(keyed), keyName: name, connector: `${originOf(c)}/mcp` });
+    if (keyed.tag !== "right") return aiReply(c, session, { sharing: listId, said: refusalOf(keyed), on: listId });
+    const added = await act(s.store, s.deps(), "add agent", session, { "list id": listId, agent });
+    return aiReply(c, session, { sharing: listId, on: listId, key: answerOf(keyed), keyName: name, connector: `${originOf(c)}/mcp`,
+                                 said: refusalOf(added) });
+  });
+  // a kept assistant's Add, from its confirm (the Sharing bullet): add agent of the list and that assistant, so one that
+  // signed in through the connector joins a further list with no second sign-in
+  app.post("/lists/:listId/ai/:agent/add", async (c) => {
+    const session = sessionOf(c);
+    if (!session) return signedOut(c);
+    const listId = c.req.param("listId");
+    const out = await act(s.store, s.deps(), "add agent", session, { "list id": listId, agent: c.req.param("agent") });
+    if (refusalOf(out) === "invalid") return signedOut(c);
+    return aiReply(c, session, out.tag === "right" ? { sharing: listId } : { sharing: listId, said: refusalOf(out), on: listId });
   });
   // Remove, an AI's, from Sharing: remove agent, then revoke agent key (the key goes, the circle goes)
   app.post("/lists/:listId/ai/:agent/remove", async (c) => {
@@ -1544,6 +1563,47 @@ export function screen(s: Screen) {
     if (refusalOf(out) === "invalid") return signedOut(c);
     if (out.tag === "right") await act(s.store, s.deps(), "revoke agent key", session, { agent });
     return cardPiece(c, session, listId, out.tag === "right" ? { sharing: listId } : { sharing: listId, said: refusalOf(out), on: listId });
+  });
+
+  // leave list (the Sharing bullet: no control on the drawn screen yet; Contact Layer's Example maps it to the List
+  // page): the route a list's actions take, no button drawing it. The lists piece read again, the list gone from it; a
+  // refusal in Contact Layer's words, `denied` of App check 81 where the caller is the list's author, else App
+  // permission 2's, and `not-known` App check 8's
+  app.post("/lists/:listId/leave", async (c) => {
+    const session = sessionOf(c);
+    if (!session) return signedOut(c);
+    const listId = c.req.param("listId");
+    const out = await act(s.store, s.deps(), "leave list", session, { "list id": listId });
+    const tag = refusalOf(out);
+    if (tag === "invalid") return signedOut(c);
+    let word = tag && SAID[`leave${tag[0].toUpperCase()}${tag.slice(1)}`] ? `leave${tag[0].toUpperCase()}${tag.slice(1)}` : tag;
+    if (tag === "denied") {
+      const mine: ListMeta[] = answerOf(await act(s.store, s.deps(), "read my lists", session, {})) ?? [];
+      const reader = await readerOf(s, session);
+      if (mine.some((l) => l.listId === listId && l.author === reader)) word = "leaveAuthor";
+    }
+    const lists = await listsPiece(s, session, { ...(word ? { said: word, on: "lists" } : {}), open: openOf(c) });
+    return lists ? piece(c, lists) : signedOut(c);
+  });
+
+  // who I act for (Contact Layer's page map: Who I act for, `/who-i-act-for`): an agent's read, which the agent calls
+  // through the connector (App check 77); a person who opens the page is answered its `denied`, in the words of the
+  // `denied` row of who I act for. A call it answers shows the keeper's shown name and email (App check 78)
+  app.get("/who-i-act-for", async (c) => {
+    const session = sessionOf(c);
+    if (!session) return signedOut(c, "/who-i-act-for");
+    const out = await act(s.store, s.deps(), "who I act for", session, {});
+    const tag = refusalOf(out);
+    if (tag === "invalid") return signedOut(c, "/who-i-act-for");
+    const email = answerOf(await act(s.store, s.deps(), "read my email", session, {}));
+    const keeper = answerOf(out);
+    return html(c, (
+      <ReadPage title="Who I act for · Todo" h1="Who I act for" top={topOf(email)}>
+        {tag ? <p id="who-said" role="status" class="text-base">{tag === "denied"
+          ? "Only an assistant signed in through the connector can read who it acts for. Open your lists." : said(tag)}</p>
+          : <p id="who-keeper" class="text-base">{keeper?.shownName ?? ""}{keeper?.email ? ` (${keeper.email})` : ""}</p>}
+      </ReadPage>
+    ));
   });
 
   // cancel invitation, from Sharing: the list's card read again, Sharing left open (the dashed circle and the line gone)
@@ -1598,6 +1658,20 @@ export function screen(s: Screen) {
    *  state): a year, the whole site, readable by the page script that writes it as a list opens. */
   const keepOpen = (c: Context, listId: string) =>
     setCookie(c, OPEN_COOKIE, listId, { path: "/", sameSite: "Lax", maxAge: 31536000, secure: !!s.secure });
+
+  // ---- the connector's sign-in (App permission 106; app/oauth.ts): the authorization module's router at the root,
+  // mounted last so its CORS reaches its own addresses alone; the page that asks to pick (App permission 79) and the
+  // person's answer, relayed as JSON to the module's POST /authorize, which checks the request again; and the connector
+  // at /mcp behind the module's bearer check (app/connector.ts)
+  const origin = s.origin ?? "http://localhost";
+  app.post(ANSWER_PATH, (c) => relayAnswer(c, app));
+  mountConnector(app, s.store, s.deps, s.origin);
+  app.route("/", signInRouter({ store: s.store, deps: s.deps, origin, sessionOf,
+    askToPick: async (c, { name, session, person, request }) => {
+      const out = await act(s.store, s.deps(), "read my lists", session, {});
+      const mine = (answerOf(out) ?? []).filter((l: ListMeta) => l.author === person);   // the lists of which the person holds author
+      return html(c, <AuthPage title="Add an AI · Todo"><Consent name={name} hidden={request} lists={mine} /></AuthPage>) as Promise<Response>;
+    } }));
 
   // an address the app does not know answers a page in the app's look, with a way back to the lists
   app.notFound((c) => html(c, <NotFound />, 404));

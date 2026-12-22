@@ -17,7 +17,6 @@ import { rt } from "../runtime/runtime.js";
 import { mailer } from "../app/mail.js";
 import { providers, settingsOf } from "../app/provider.js";
 import { screen } from "./screen.js";
-import { connector } from "../app/connector.js";
 
 const here = (f: string) => fileURLToPath(new URL(f, import.meta.url));
 // the deployment's declarations against the rules that bound them (app/host.ts): refuse to serve where one fails
@@ -84,10 +83,10 @@ const origin = process.env.APP_ORIGIN ? new URL(process.env.APP_ORIGIN).origin :
 /** The link with the deployment's own origin in place of the one the request named. */
 const at = (url: string) => (origin ? origin + url.slice(new URL(url).origin.length) : url);
 const send = mailer();
+// the connector at /mcp and its sign-in (App permission 49 to 54, 106) are the screen's: their origin is the deployment's,
+// APP_ORIGIN, or this machine's port where none is set (the sign-in's issuer must be https or localhost)
 const app = screen({ store, deps, mail: (m, url) => { void send(m, at(url)); }, secure: origin?.startsWith("https:"),
-                    providers: providers(settingsOf(process.env)), origin });
-// the connector (App permission 49 to 54): an AI connects here with its agent key as the bearer token
-app.all("/mcp", (c) => connector(store, deps, c.req.raw, origin));
+                    providers: providers(settingsOf(process.env)), origin: origin ?? `http://localhost:${port}` });
 const files: Record<string, [string, string]> = {
   "/screen.css": ["./screen.built.css", "text/css"],
   "/guard.js": ["./guard.js", "text/javascript"],

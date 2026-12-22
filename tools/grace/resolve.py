@@ -2696,6 +2696,14 @@ def call_answer(call: Call, ws: list[str], lx: AppLexicon, negated: bool = False
     f = s.removesuffix(" the call carries")
     if f in alx.fields and arms in ([alx.records], [f"{alx.record}s"], [alx.record]):
         return {"record carrying": f, "value": "the call's", "of": alx.record}
+    # `the task id, a declared read of Task, and the key check of the task id where ...` (Shared Todo App check 1 at
+    # 6b9fc534): a comma after the answered value sets off words that say what the read is, not what it answers; the
+    # answer is the value before the comma
+    if "," in core and core.index(",") > 0:
+        try:
+            return call_answer(call, core[:core.index(",")], lx, negated)
+        except Stop:
+            pass
     raise Stop(" ".join(ws), f"{possessive(call.atom)} {call.action} answers {arms}; nothing of it reads {s!r}")
 
 
@@ -2901,6 +2909,16 @@ def resolve_app_read(acts: list[str], modal: str, ow: list[str], lx: AppLexicon,
             s_ = " ".join(it)
             if (mm := re.fullmatch(rf"the {rec} 's (.+)", s_)) and mm.group(1) in r[1].fields:
                 carry.append({"field": mm.group(1), "projection": r[1].fields[mm.group(1)]})
+            # `the list's author that List's Read List answers` (Shared Todo App check 12 at 6b9fc534): the record's
+            # field, named with the call of the record's own atom that answers it, the read the join already makes
+            elif (mm := re.fullmatch(rf"the {rec} 's (.+?) that (.+) answers", s_)) and mm.group(1) in r[1].fields \
+                    and (ac := atom_call(mm.group(2).split(), lx)) and ac[0].atom == r[0] and not ac[1]:
+                carry.append({"field": mm.group(1), "projection": r[1].fields[mm.group(1)]})
+            # `the shown name of that author` (App check 12 at 6b9fc534): a Term of a field an earlier item carries
+            elif (mm := re.fullmatch(r"the ([a-z ]+?) of that (.+)", s_)) and mm.group(1) in lx.terms \
+                    and any(c.get("field") == mm.group(2) for c in carry):
+                carry.append({"term": mm.group(1), "of field": mm.group(2), "projection": r[1].fields[mm.group(2)],
+                              "calls": term_calls(lx, mm.group(1))})
             elif (mm := re.fullmatch(rf"the ([a-z ]+?) of the {rec} 's (.+)", s_)) and mm.group(1) in lx.terms \
                     and mm.group(2) in r[1].fields:
                 carry.append({"term": mm.group(1), "of field": mm.group(2), "projection": r[1].fields[mm.group(2)],

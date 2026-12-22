@@ -41,6 +41,11 @@ import * as reactService from "../reaction/reaction.service.js";
 import * as reactStore from "../reaction/reaction.store.js";
 import * as calService from "../calendar-time/calendar-time.service.js";
 import * as calStore from "../calendar-time/calendar-time.store.js";
+import * as capService from "../capability/capability.service.js";
+import * as capStore from "../capability/capability.store.js";
+import * as dlgService from "../delegation/delegation.service.js";
+import * as dlgStore from "../delegation/delegation.store.js";
+import * as clients from "./clients.js";
 import { declarations, derive, drawLinkToken, linkMaterial, registerPasswordSeam, registerSeam, verifyPasswordSeam, verifySeam, type Mail } from "./host.js";
 
 const atom = (service: any, st: any, journal: string): Atom =>
@@ -79,9 +84,19 @@ export const ATOMS: Record<string, Atom> = {
   Reaction: { ...atom(reactService, reactStore, "reactions_journal"),
               rt: { ...rt, reactionSet: declarations.reactionSet, holdingRule: declarations.holdingRule } },
   "Calendar Time": atom(calService, calStore, "places_journal"),
+  // the connector's sign-in: Capability and Delegation AI-built (capability.sdd, delegation.sdd), the calls the host
+  // makes (App permission 87, 89; Term code, Term access token) and the on end call of every Credential's Revoke (Bonds
+  // Key 3); neither keeps a journal the page names, so each stand-in journal stays empty. Delegation's scope set the
+  // deployment's, `all` (App permission 92); Capability's maximum length the runtime's string cap (App permission 93)
+  Capability: atom(capService, capStore, "capabilities_journal"),
+  Delegation: { ...atom(dlgService, dlgStore, "delegations_journal"), rt: { ...rt, scopeSet: declarations.delegationScopeSet } },
 };
-/** Every table the app's atoms keep, for a store to declare. */
-export const TABLES = Object.values(ATOMS).flatMap((a) => [a.table, ...Object.values(a.tables ?? {})]);
+/** The app's one table (Execution Contract, App state, the one app table): the registered clients of the connector's
+ *  sign-in and the client's agent of each person (App permission 97, App permission 101; ./clients.ts), run by the runner
+ *  as an atom's table is, named `registered clients` in a call. No journal: its stand-in journal stays empty. */
+export const APP_TABLE: Atom = { service: clients, table: clients.table, plans: clients.plans, rt, journal: "registered_clients_journal" };
+/** Every table the app's atoms keep, and the app's one table, for a store to declare. */
+export const TABLES = [...Object.values(ATOMS).flatMap((a) => [a.table, ...Object.values(a.tables ?? {})]), APP_TABLE.table];
 
 const fn = (action: string) => {
   const c = action.replace(/^./, (x) => x.toLowerCase()).replace(/ (.)/g, (_, x) => x.toUpperCase());
@@ -89,7 +104,7 @@ const fn = (action: string) => {
 };
 const callOf = (call: AppCall) => (atomName: string, action: string, args: unknown[],
                                    opts?: { refusal?: "answer"; seam?: Record<string, unknown> }) =>
-  call(ATOMS[atomName], fn(action), args, opts);
+  call(atomName === "registered clients" ? APP_TABLE : ATOMS[atomName], fn(action), args, opts);
 
 // Term one week (604800 seconds) as Task's Read takes a window: a duration
 const ONE_WEEK = "P7D";
@@ -103,9 +118,9 @@ const camel = (p: string) => p.replace(/_(.)/g, (_, x) => x.toUpperCase());
 type Ctx = { input: Record<string, any>; caller: string; session: string; answers: any[]; now: string;
              token?: string; mail?: Mail; place?: string };
 /** Term agent's actions: the actions an agent may call; every other action called with a session answers `denied` for
- *  an agent (App check 43). */
+ *  an agent (App check 43); who I act for is called by an agent alone (App check 77). */
 export const AGENTS_ACTIONS = new Set(["make list", "read list", "take", "drop", "complete", "reopen task",
-                                "set reaction", "clear reaction", "read my lists"]);
+                                "set reaction", "clear reaction", "read my lists", "who I act for"]);
 /** Term agent domain: no mail reaches an address in it (App answer 31). */
 const AGENT_DOMAIN = "agent.invalid";
 /** The list id the scope `member` of a list names: the scope with its 7-code-point suffix `:member` taken off (Term
@@ -150,11 +165,13 @@ const ARGS: Record<string, (c: Ctx, i: number) => unknown[]> = {
   // Permissions' Read, which finds the agent's keeper (App check 74); Grant of `author` and of `member` on the new list to
   // the caller, an agent as a person ("AI is just another worker", Scott, 2026-12-18 11:49 PM Central); where the caller is
   // an agent, Grant of `author` and of `member` on it to its keeper (App check 74, App check 75, SKIP otherwise); the list
-  // touch
+  // touch, and, where the caller is an agent, the list touch of its keeper, the keeper as a second sequence key (Term
+  // list touch, App check 52; SKIP otherwise)
   "make list": (c, i) => [[c.input["name"], c.caller], [c.caller, `${c.caller}:is-agent`], [],
                           [c.caller, `${c.answers[0]}:author`], [c.caller, `${c.answers[0]}:member`],
                           [keeperOf(c.answers[2], c.caller), `${c.answers[0]}:author`],
-                          [keeperOf(c.answers[2], c.caller), `${c.answers[0]}:member`], [c.caller, c.answers[0]]][i],
+                          [keeperOf(c.answers[2], c.caller), `${c.answers[0]}:member`], [c.caller, c.answers[0]],
+                          [keeperOf(c.answers[2], c.caller), c.answers[0]]][i],
   // make agent: Mint Actor Id; Profile's Create of that actor id, its agent email and the user name; Grant of the scope
   // `is-agent` of the agent to the agent, and of the scope `keeper` of the agent to the caller (Term agent, Term agent's
   // keeper); the answer is the actor id (App answer 3)
@@ -317,8 +334,9 @@ const EACH: Record<string, (c: Ctx, i: number) => unknown[][] | undefined> = {
 // AI-built: a call the row makes only where an earlier answer holds (`or, where none is effective-active, Register`).
 // Form that replaces it: a branch on a call's answer's contents, beside `where it answers <answer>,`.
 const SKIP: Record<string, (c: Ctx, i: number) => boolean> = {
-  // make list: the keeper's two grants only where the caller is an agent (Permitted answered permitted) whose keeper stands
-  "make list": (c, i) => (i === 5 || i === 6) && !(c.answers[1] === "permitted" && keeperOf(c.answers[2], c.caller)),
+  // make list: the keeper's two grants and its list touch only where the caller is an agent (Permitted answered
+  // permitted) whose keeper stands
+  "make list": (c, i) => (i === 5 || i === 6 || i === 8) && !(c.answers[1] === "permitted" && keeperOf(c.answers[2], c.caller)),
   "finish reset": (c, i) => (i === 4 ? activeOf(c.answers[3]).length === 0 : i === 5 ? activeOf(c.answers[3]).length > 0 : false),
   // sign in with a provider: Register on the found branch only where no credential of the provider's type is effective-active
   "sign in with a provider": (c, i) => i === 2 && activeOf(c.answers[1]).length > 0,
@@ -477,10 +495,14 @@ const ON_END: Record<string, (id: string, answer: any) => [string, string, unkno
   // so an emoji on a task taken out stays and no read answers it (the Bonds section's `Not ended by deleting a list`)
   "Task Delete List Tasks": (_id, ids) => (Array.isArray(ids) ? ids : []).flatMap((t: string) =>
     [["task Ordering", "Remove Item Everywhere", [t]], ["Assignment", "Recall For Task", [t]], ["Due Date", "Clear", [t]]] as [string, string, unknown[]][]),
-  // Credential's Revoke ends a credential id (its offer: `ends Revoke`); Session's Revoke Sessions For Credential
-  // follows in the same transaction (Bonds Key 3; App permission 10 names it for a Revoke outside an action's flow).
-  // Rotate ends none: a reset ends the person's sessions by the app's own calls (Term ending a person's sessions)
-  "Credential Revoke": (id) => [["Session", "Revoke Sessions For Credential", [id]]],
+  // Credential's Revoke ends a credential id (its offer: `ends Revoke`); Session's Revoke Sessions For Credential and
+  // Delegation's Revoke Delegations For Client follow in the same transaction, in each action of the app that revokes
+  // (finish sign up, accept and sign up, request reset, finish reset, delete account, issue agent key and revoke agent
+  // key; Bonds Key 3; App permission 10 names both for a Revoke outside an action's flow), so an agent key's delegations
+  // end with it and every token they recorded answers revoked (Delegation Operation 34). Rotate ends none: a reset ends
+  // the person's sessions by the app's own calls (Term ending a person's sessions)
+  "Credential Revoke": (id) => [["Session", "Revoke Sessions For Credential", [id]],
+                                ["Delegation", "Revoke Delegations For Client", [id]]],
 };
 
 // AI-built: delete account's row (App answer 4): the calls the row names, in its order, each repeated over what the earlier
@@ -595,18 +617,36 @@ const CUSTOM: Record<string, (call: AppCall, c: Ctx, read: ReturnType<typeof cal
   // call's answer, `each`, in lower_app.py.
   "remove agent": async (call, ctx, r) => {
     const list = ctx.input["list id"], agent = ctx.input["agent"];
-    const grants: any[] = await r("Permissions", "Read", []);
-    const g = grants.find((x) => x.subjectRef === agent && x.actionScope === `${list}:member` && x.status?.tag === "active");
-    if (g) await runCall(call, "Permissions", "Revoke", [g.grantId]);
-    const ids: string[] = await r("task Ordering", "Read Order", [list]);
-    for (const t of Array.isArray(ids) ? ids : []) {
-      const task: any = await r("Task", "Read Task", [t]);
-      const a: any = await r("Assignment", "Active For", [t]);
-      const pending = !given(task?.completedAt) && !given(task?.value?.completedAt);
-      if (a?.tag === "assignment" && a.value.assigneeRef === agent && pending) await runCall(call, "Assignment", "Recall", [a.value.assignmentId]);
-    }
-    await runCall(call, "list Ordering", "Remove Item", [agent, list]);
+    await leaveOf(call, r, list, agent);
     await runCall(call, "list Ordering", "Place Item", touch(ctx));
+  },
+  // AI-built: who I act for's row (App check 77, 78, 79; App permission 3, ungated; Term agent's actions): Permissions'
+  // Permitted of the caller on the scope `is-agent` of the caller, `denied` where it does not answer permitted (App check
+  // 77, a person's call); Permissions' Read, which finds the agent's keeper (Term agent's keeper: the subject of the grant
+  // on the scope `keeper` of the agent, active or revoked); Profile's Read Profile of the keeper; the answer the keeper's
+  // shown name and the email Read Profile answers found, or none (null) where it answers none, and nothing else (App
+  // check 79). Form that replaces it: the row's answer of a Term and a call's field, read by lower_app.py (the resolver
+  // stops on App check 77: "'denied' is no refusal any atom of the app answers", and App check 78: "'answer': no form
+  // for an action's rule with this verb and object yet").
+  "who I act for": async (_call, ctx, r, refuse) => {
+    if (await r("Permissions", "Permitted", [ctx.caller, `${ctx.caller}:is-agent`]) !== "permitted") refuse("denied");
+    const grants: any[] = await r("Permissions", "Read", []);
+    const keeper = grants.find((g) => g.actionScope === `${ctx.caller}:keeper`)?.subjectRef;
+    const p: any = keeper === undefined ? undefined : await r("Profile", "Read Profile", [keeper]);
+    return { shownName: (await shownName(r, keeper)) ?? null, email: p?.tag === "found" ? p.value.email : null };
+  },
+  // AI-built: leave list's row (App permission 2, the gate `member`; App check 3, 8, then App check 80, 81, 82; App answer
+  // 4): Permissions' Permitted of the caller on the scope `author` of the list, `denied` where it answers permitted (App
+  // check 81: the author does not leave); then as remove agent's row for the caller: Permissions' Read and Revoke of the
+  // caller's active grant on the scope `member` of the list; task Ordering's Read Order of the list id (a removed task
+  // keeps its place, so removed tasks are among them), Task's Read Task and Assignment's Active For of each task id, and
+  // Assignment's Recall of each active assignment whose assignee is the caller and whose task carries the list id and no
+  // completion instant (App check 82); list Ordering's Remove Item of the caller and the list id; no list touch; the
+  // action answers ok (App answer 4). Form that replaces it: as remove agent's.
+  "leave list": async (call, ctx, r, refuse) => {
+    const list = ctx.input["list id"];
+    if (await r("Permissions", "Permitted", [ctx.caller, `${list}:author`]) === "permitted") refuse("denied");
+    await leaveOf(call, r, list, ctx.caller);
   },
   "delete account": async (call, ctx, read) => {
     const me = ctx.caller, r = callOf(call), why = "account deleted";
@@ -641,25 +681,52 @@ const CUSTOM: Record<string, (call: AppCall, c: Ctx, read: ReturnType<typeof cal
   },
 };
 
+/** A person or agent taken off a list (remove agent's row and leave list's, App check 47, App check 82): Permissions'
+ *  Read, then Revoke of the active grant of who on the scope `member` of the list, where one stands; task Ordering's
+ *  Read Order of the list id, Task's Read Task and Assignment's Active For of each task id, and Assignment's Recall of
+ *  each active assignment whose assignee is who and whose task carries the list id and no completion instant; list
+ *  Ordering's Remove Item of who and the list id, which writes nothing where who's order holds none. */
+async function leaveOf(call: AppCall, r: ReturnType<typeof callOf>, list: string, who: string) {
+  const grants: any[] = await r("Permissions", "Read", []);
+  const g = grants.find((x) => x.subjectRef === who && x.actionScope === `${list}:member` && x.status?.tag === "active");
+  if (g) await runCall(call, "Permissions", "Revoke", [g.grantId]);
+  const ids: string[] = await r("task Ordering", "Read Order", [list]);
+  for (const t of Array.isArray(ids) ? ids : []) {
+    const task: any = await r("Task", "Read Task", [t]);
+    const a: any = await r("Assignment", "Active For", [t]);
+    const rec = task?.value ?? task;
+    const pending = !given(rec?.completedAt);
+    const onList = rec?.listId === undefined || rec.listId === list;
+    if (a?.tag === "assignment" && a.value.assigneeRef === who && pending && onList)
+      await runCall(call, "Assignment", "Recall", [a.value.assignmentId]);
+  }
+  await runCall(call, "list Ordering", "Remove Item", [who, list]);
+}
+
 async function runCall(call: AppCall, atomName: string, action: string, args: unknown[], seam?: Record<string, unknown>) {
   const a = await callOf(call)(atomName, action, args, seam ? { seam } : undefined);
   for (const [o, oa, oargs] of ON_END[`${atomName} ${action}`]?.(String(args[0]), a) ?? []) await runCall(call, o, oa, oargs);
   return a;
 }
 
-/** The app's irreversible actions (App answer 21; Execution Contract Undo 1, Undo 2): the link each mails cannot be
- *  called back, and delete account erases every version of the profile (its module builds it). */
-export const IRREVERSIBLE = ["request sign up", "request reset", "invite", "delete account"] as const;
+/** The app's irreversible actions (App answer 21; Execution Contract Undo 1, Undo 2): the link each sign-up or reset
+ *  mails cannot be called back, and delete account erases every version of the profile (its module builds it). Invite
+ *  is not one: cancel invitation undoes it (App answer 21 narrowed). */
+export const IRREVERSIBLE = ["request sign up", "request reset", "delete account"] as const;
 
 /** One app action: the session it is called with (a token digest, Session's Validate) and its inputs by name. A read
  *  that gets no answer answers state-unavailable ahead of every refusal the call decides, through runApp
  *  (App answer 35; store/runner.ts, Constituent failure 3). */
 export async function act(store: Store, deps: Deps, action: string, session: string | null,
-                          input: Record<string, unknown>, transport?: (mail: Mail) => void): Promise<Outcome> {
+                          input: Record<string, unknown>, transport?: (mail: Mail) => void,
+                          within?: (call: DeploymentCall, answer: any, refuse: AppRefuse) => Promise<void>): Promise<Outcome> {
   const flow = (flows as any)[action];
   if (!flow) throw new Error(`no action ${action} in the slice`);
   let mail: Mail | undefined;
   const out = await runApp(store, deps, async (call: AppCall, _a: unknown[], refuse: AppRefuse) => {
+   // `within`: the host's own calls in the action's one transaction, after its answer (App permission 97: the agent make
+   // agent answers kept as the client's agent, in the transaction of make agent); a refusal of one commits nothing
+   const answer = await (async () => {
     const c = callOf(call);
     // the refusal order (Term refusal order; App answer 32): each refusal below is decided in the order the page lists
     // them, and the first that applies answers, so no later refusal answers where an earlier one applies
@@ -749,6 +816,9 @@ export async function act(store: Store, deps: Deps, action: string, session: str
     if (flow.success) return { tag: flow.success };   // App answer 4: ok on success, whichever branch ran (App answer 5)
     if (action === "issue agent key") return `${input["agent"]}.${ctx.token}`;   // App answer 28: the bearer key (Term bearer key)
     return ctx.answers[flow.answer];
+   })();
+   if (within) await within(deploymentCall(call), answer, refuse);
+   return answer;
   }, []);
   // App answer 19: the link goes to the mail transport alone, at the seam, once the action commits; never in the answer
   if (out.tag === "right" && mail) transport?.(mail);
@@ -846,17 +916,22 @@ async function readJoin(c: ReturnType<typeof callOf>, ctx: Ctx, spec: any, read:
     await CARRY[action]?.(c, row, grants, ctx);
     out.push(row);
   }
-  // App check 44, 45 (AI-built: the answer stays the array of lists, the agents carried on it as `agents`, which the
+  // App check 44 to 46 (AI-built: the answer stays the array of lists, the agents carried on it as `agents`, which the
   // page's own pages read in-process): every agent on whose scope `keeper` an active grant of the caller stands, its actor
-  // id, the display name Profile's Read Profile answers, and whether its `agent key` has an effective-active credential
+  // id, the display name Profile's Read Profile answers, whether its `agent key` has an effective-active credential, and
+  // the list id of each of the caller's lists (the lists answered above, in their order) on whose scope `member` an
+  // active grant of the agent stands
   if (action === "read my lists") {
-    const mine = (await grants()).filter((g: any) => g.subjectRef === ctx.caller && g.status?.tag === "active"
+    const all: any[] = await grants();
+    const mine = all.filter((g: any) => g.subjectRef === ctx.caller && g.status?.tag === "active"
       && String(g.actionScope).endsWith(":keeper")).map((g: any) => String(g.actionScope).slice(0, -":keeper".length));
     const agents = [];
     for (const actorId of [...new Set(mine)]) {
       const p: any = await c("Profile", "Read Profile", [actorId]);
       const keys: any[] = await c("Credential", "Read", [{ principalRef: actorId, credentialType: "agent key" }]);
-      agents.push({ actorId, displayName: p?.tag === "found" ? p.value.displayName : "", keyActive: activeOf(keys).length > 0 });
+      const listIds = out.map((l: any) => l.listId).filter((id: string) => all.some((g: any) =>
+        g.subjectRef === actorId && g.actionScope === `${id}:member` && g.status?.tag === "active"));
+      agents.push({ actorId, displayName: p?.tag === "found" ? p.value.displayName : "", keyActive: activeOf(keys).length > 0, listIds });
     }
     Object.defineProperty(out, "agents", { value: agents, enumerable: false });   // beside the lists, in the answer
   }
@@ -1026,6 +1101,29 @@ export async function openAppPlace(store: Store, deps: Deps): Promise<string> {
   return placeId;
 }
 
+/** One atom call of the deployment's own, by the page's names, its on end calls following (Bonds Key 3). */
+export type DeploymentCall = (atomName: string, action: string, args: unknown[],
+                              opts?: { refusal?: "answer"; seam?: Record<string, unknown> }) => Promise<any>;
+/** The deployment's own calls, one action of the deployment and no action of the app (App permission 10, App permission
+ *  87, App permission 89; Term access token; Execution Contract Database 1): the body's calls run in one transaction
+ *  through the runner, each atom named as the page names it (ATOMS), every on end call following the call that ends a
+ *  key (Bonds Key 3: a Credential's Revoke is followed by Session's Revoke Sessions For Credential and Delegation's Revoke
+ *  Delegations For Client, App permission 10); a refusal commits nothing. Answers the runner's outcome, the body's answer
+ *  in its right arm. AI-built; CORNERS.md. */
+export async function deploymentAction(store: Store, deps: Deps,
+                                       body: (call: DeploymentCall, refuse: AppRefuse) => Promise<unknown>): Promise<Outcome> {
+  return runApp(store, deps, async (call: AppCall, _a: unknown[], refuse: AppRefuse) => body(deploymentCall(call), refuse), []);
+}
+/** A call of the deployment's own, inside the runner's transaction, its on end calls following. */
+function deploymentCall(call: AppCall): DeploymentCall {
+  const c = callOf(call);
+  return async (atomName, action, args, opts) => {
+    const a = await c(atomName, action, args, opts);
+    if (!(opts?.refusal && a?.refused))
+      for (const [o, oa, oargs] of ON_END[`${atomName} ${action}`]?.(String(args[0]), a) ?? []) await runCall(call, o, oa, oargs);
+    return a;
+  };
+}
 
 /** The connector's session (App permission 49, 50, 51; Term bearer key): Credential's Verify of the actor id and the key
  *  token a bearer key carries and `agent key`, Credential's Read of the credential id Verify answers, then Session's Issue
@@ -1044,7 +1142,32 @@ export async function openAgentSession(store: Store, deps: Deps, bearer: string)
     if (!Array.isArray(got) || got.length === 0) refuse("notKnown");
     return c("Session", "Issue", [v.value.principalRef, v.value.credentialId, "shared todo", null]);
   }, []);
-  // App permission 81: a state the database could not answer is answered as it was, never as a key that failed Verify.
-  if (out.tag === "left" && (out.value?.tag === "stateUnavailable" || out.value?.tag === "storageFailure")) return { failure: out.value.tag };
+  return sessionOf(out);
+}
+/** App permission 81: a state the database could not answer, or no answer, is answered as it was (no answer as
+ *  state-unavailable), never as a key that failed Verify; App permission 71: a credential Read answers none for is
+ *  not-known. Else the session's token digest, or undefined where the token or key does not verify. */
+function sessionOf(out: Outcome): string | undefined | { failure: string } {
+  if (out.tag === "noAnswer") return { failure: "stateUnavailable" };
+  if (out.tag === "left" && ["stateUnavailable", "storageFailure", "notKnown"].includes(out.value?.tag)) return { failure: out.value.tag };
   return out.tag === "right" ? out.value.answer?.value?.sessionTokenDigest : undefined;
+}
+
+/** Term access token: the connector's session for a call carrying an access token, one action of the deployment in one
+ *  transaction: Capability's Read of the token (its digest at the seam), refused unless its effective status is allocated;
+ *  Delegation's Validate Token of its capability id, refused unless valid; Credential's Read of the credential id the
+ *  delegation names, its principal the agent; then Session's Issue of the agent and that credential id, `shared todo` as
+ *  the issued by reference and no session duration, as App permission 49 does for a bearer key. Answers as
+ *  openAgentSession does. AI-built; CORNERS.md. */
+export async function openTokenSession(store: Store, deps: Deps, token: string): Promise<string | undefined | { failure: string }> {
+  const out = await deploymentAction(store, deps, async (call, refuse) => {
+    const [cap]: any[] = await call("Capability", "Read", [{ capabilityToken: token }], { seam: { tokenDigest: derive(token) } });
+    if (cap?.effectiveStatus !== "allocated") refuse("invalidToken");
+    const v: any = await call("Delegation", "Validate Token", [cap.capabilityId]);
+    if (v?.tag !== "valid") refuse("invalidToken");
+    const [cred]: any[] = await call("Credential", "Read", [{ credentialId: v.value.credentialId }]);
+    if (!cred) refuse("notKnown");
+    return call("Session", "Issue", [cred.principalRef, v.value.credentialId, "shared todo", null]);
+  });
+  return sessionOf(out);
 }

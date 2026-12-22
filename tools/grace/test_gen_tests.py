@@ -187,7 +187,10 @@ def main() -> int:
         fails.append("the two database rows (lines 158, 159) are not listed as the runtime's")
     for want in ('"case row 237.3: [Add] description blank, over the cap or malformed answers [Invalid Description]"',
                  '"case row 317.4: [Edit] task is done, whatever the new description answers [Not Editable]"',
-                 'read(rt, inj, "l1", undefined)'):
+                 'read(rt, inj, "l1", undefined)',
+                 # Task's Add row since Final Critique 36 (94a90aec): the note's cap and form, and a match in the active set
+                 '"case row 240: [Add] list id and description valid, the note within the note cap and not malformed, '
+                 'description matches a task of the list\'s active set answers that task\'s task id"'):
         if want not in src:
             fails.append(f"missing {want}")
     lx = R.build_lexicon(PAGE)
@@ -201,6 +204,14 @@ def main() -> int:
         fails.append("a Case clause in no form did not stop")
     except GT.Stop:
         pass
+    add_guards = sorted(((g, res[g["label"]]) for g in grp["Add"]["guard"]), key=lambda x: x[0]["order"])
+    try:
+        got = GC.read_case(GC.Case(lx, text, lx.actions["Add"], add_guards),
+                           "the note within the note cap and not malformed, description matches a task of the list's active set")
+        if [len(g) for g in got] != [1, 1]:
+            fails.append(f"the Add row's two clauses read as {[len(g) for g in got]} alternatives, not [1, 1]")
+    except GT.Stop as e:
+        fails.append(f"the Add row's clauses stopped: {e}")
     bad = text.replace("| [Edit] | task is done, whatever the new description | [Not Editable] |",
                        "| [Edit] | task is done, whatever the new description | [Duplicate Active] |")
     _, bstops, _, _ = GC.gen_cases(PAGE, lx, bad, res, grp)

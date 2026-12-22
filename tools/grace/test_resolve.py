@@ -802,7 +802,15 @@ def main() -> int:
     check("App check 6 read in the active grant set's words; App answer 3 excludes a stopped rule's actions",
           sres["App check 6"].get("form") == "answer every" and sres["App answer 3"].get("verdict") == "resolved"
           and "issue agent key" in sres["App answer 3"]["but"], (sres["App check 6"], sres["App answer 3"]))
-    n_tests = 202
+    s1, s5, s12 = sres["App check 1"], sres["App check 5"], sres["App check 12"]
+    check("a confirm's answered value set off by a comma from words saying what the read is (App check 1), and the "
+          "check that reads its answer (App check 5)",
+          s1.get("form") == "confirm" and s1["answers"] == {"record carrying": "task id", "value": "the call's", "of": "task"}
+          and s5.get("where") == {"read of": "App check 1", "record": "task", "state": "done"}, (s1, s5))
+    check("carry: `the <record>'s <field> that <its atom's call> answers`, and `the <Term> of that <field>`",
+          [i.get("field") for i in s12.get("carries", [])[:3]] == ["list id", "name", "author"]
+          and s12["carries"][3].get("term") == "shown name" and s12["carries"][3].get("of field") == "author", s12)
+    n_tests = 204
     print(f"test_resolve: {n_tests - len(problems)} of {n_tests} pass")
     for p in problems:
         print("  " + p)

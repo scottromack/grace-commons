@@ -4,7 +4,7 @@
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { act, ATOMS, AGENTS_ACTIONS, TABLES, openAppPlace, openAgentSession } from "./app.js";
+import { act, ATOMS, AGENTS_ACTIONS, TABLES, deploymentAction, openAppPlace, openAgentSession } from "./app.js";
 import { runApp, type Deps } from "../store/runner.js";
 import { type Store } from "../store/store.js";
 import { end, fresh } from "../store/fixtures.js";
@@ -665,7 +665,7 @@ test("App answer 34 and App check 43: no session answers invalid not-known; an a
 test("the connector's tools are the agent's actions, as the page's Connector table names them (Term agent's actions)", async () => {
   const page = readFileSync(new URL("../.grace/shared-todo.idd", import.meta.url), "utf8");
   const table = page.split("\n## Connector")[1].split("\n## ")[0];
-  const tools = [...table.matchAll(/^\| ([a-z][a-z ]+?) \| /gm)].map((m) => m[1]).filter((x) => x !== "Tool");
+  const tools = [...table.matchAll(/^\| ([a-z][a-zA-Z ]+?) \| /gm)].map((m) => m[1]).filter((x) => x !== "Tool");
   assert.deepEqual([...AGENTS_ACTIONS].sort(), tools.sort());
   assert.ok(tools.includes("take") && tools.includes("drop") && !tools.includes("claim"));
 });
@@ -1098,7 +1098,7 @@ test("AI members (App check 74, 75; App permission 41, 42, 49, 50): an author ma
   assert.equal(refused(await act(s, deps(), "make agent", A.session, { "user name": "  " })), "invalidUserName");
   const agent = ok(await act(s, deps(), "make agent", A.session, { "user name": "Claude" }));
   const mine = ok(await act(s, deps(), "read my lists", A.session, {}));
-  assert.deepEqual((mine as any).agents, [{ actorId: agent, displayName: "Claude", keyActive: false }]);
+  assert.deepEqual((mine as any).agents, [{ actorId: agent, displayName: "Claude", keyActive: false, listIds: [] }]);
   // the key is shown once, as the bearer key; only the keeper issues it
   assert.equal(refused(await act(s, deps(), "issue agent key", B.session, { agent })), "denied");
   const bearer = ok(await act(s, deps(), "issue agent key", A.session, { agent })) as string;
@@ -1110,6 +1110,9 @@ test("AI members (App check 74, 75; App permission 41, 42, 49, 50): an author ma
   const t = ok(await act(s, deps(), "add task", A.session, { "list id": l, description: "feed the dog" }));
   assert.equal(refused(await act(s, deps(), "add agent", B.session, { "list id": l, agent })), "denied");
   ok(await act(s, deps(), "add agent", A.session, { "list id": l, agent }));
+  // App check 46: with each agent, the list id of each of the caller's lists the agent is a member of
+  assert.deepEqual((ok(await act(s, deps(), "read my lists", A.session, {})) as any).agents[0].listIds, [l]);
+  assert.deepEqual((ok(await act(s, deps(), "read my lists", B.session, {})) as any).agents, []);
   // the connector: a bearer key opens a session; a wrong one does not (App permission 49, 50)
   assert.equal(await openAgentSession(s, deps(), `${agent}.not-the-key-at-all-xx`), undefined);
   assert.equal(await openAgentSession(s, deps(), "nodots"), undefined);
@@ -1126,6 +1129,7 @@ test("AI members (App check 74, 75; App permission 41, 42, 49, 50): an author ma
   // remove agent takes it off the list; revoke agent key ends its sessions and the connector opens none
   ok(await act(s, deps(), "remove agent", A.session, { "list id": l, agent }));
   assert.equal(refused(await act(s, deps(), "read list", bot, { "list id": l })), "denied");
+  assert.deepEqual((ok(await act(s, deps(), "read my lists", A.session, {})) as any).agents[0].listIds, [mk]);   // App check 46
   ok(await act(s, deps(), "revoke agent key", A.session, { agent }));
   assert.equal(refused(await act(s, deps(), "read my lists", bot, {})), "invalid");
   assert.equal(await openAgentSession(s, deps(), bearer), undefined);
@@ -1160,4 +1164,84 @@ test("the connector (App permission 49 to 54): initialize, list the tools, call 
   assert.equal(row.state.tag, "done");
   const bad: any = await (await post({ jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "rename_list", arguments: {} } })).json();
   assert.equal(bad.error.code, -32602);
+});
+
+// The page at 6b9fc534: who I act for, leave list, and the on end call of Delegation after every Credential's Revoke.
+/** An agent of A's with an active key and a session the connector opens by its bearer key. */
+const agentOf = async (s: Store, A: { session: string }, name = "Claude") => {
+  const agent = ok(await act(s, deps(), "make agent", A.session, { "user name": name })) as string;
+  const bearer = ok(await act(s, deps(), "issue agent key", A.session, { agent })) as string;
+  return { agent, bearer, session: (await openAgentSession(s, deps(), bearer)) as string };
+};
+
+test("who I act for (App check 77, 78, 79): an agent reads its keeper's shown name and email, and nothing else; a person is refused denied", async () => {
+  const s = await store(); const A = await signUp(s, "ann@example.com", "Ann");
+  const bot = await agentOf(s, A);
+  assert.deepEqual(ok(await act(s, deps(), "who I act for", bot.session, {})), { shownName: "Ann", email: "ann@example.com" });
+  assert.equal(refused(await act(s, deps(), "who I act for", A.session, {})), "denied");                    // App check 77
+  assert.ok(AGENTS_ACTIONS.has("who I act for"));                                                           // Term agent's actions
+  // make list by an agent: the list touch of its keeper too, the keeper a second sequence key (Term list touch, App check 52)
+  const mk = ok(await act(s, deps(), "make list", bot.session, { name: "Claude's list" }));
+  const order = ok(await runApp(s, deps(), async (call) => call(ATOMS["list Ordering"], "readOrder", [A.actor]), []));
+  assert.deepEqual(order.slice(-1), [mk]);
+});
+
+test("Job 6, leave list (App permission 2; App check 8, 80, 81, 82): a person leaves a list shared with them, their open claims on it end, removed tasks' included; the author is refused denied, a non-member by the gate", async () => {
+  const s = await store(); const A = await signUp(s, "ann@example.com", "Ann"); const B = await signUp(s, "bea@example.com", "Bea");
+  const C = await signUp(s, "cy@example.com", "Cy");
+  const l = ok(await act(s, deps(), "make list", A.session, { name: "Groceries" }));
+  const other = ok(await act(s, deps(), "make list", A.session, { name: "Chores" }));
+  await sharedWith(s, A, B, l, "bea@example.com"); await sharedWith(s, A, B, other, "bea@example.com");
+  const t1 = ok(await act(s, deps(), "add task", A.session, { "list id": l, description: "milk" }));
+  const t2 = ok(await act(s, deps(), "add task", A.session, { "list id": l, description: "eggs" }));
+  const t3 = ok(await act(s, deps(), "add task", A.session, { "list id": l, description: "bread" }));
+  const t4 = ok(await act(s, deps(), "add task", A.session, { "list id": other, description: "sweep" }));
+  for (const [list, t] of [[l, t1], [l, t2], [l, t3], [other, t4]]) ok(await act(s, deps(), "take", B.session, { "list id": list, "task id": t }));
+  ok(await act(s, deps(), "complete", B.session, { "list id": l, "task id": t2 }));
+  ok(await act(s, deps(), "delete task", A.session, { "list id": l, "task id": t3 }));              // removed, its claim kept
+  assert.equal(refused(await act(s, deps(), "leave list", A.session, { "list id": l })), "denied");   // App check 81
+  assert.equal(refused(await act(s, deps(), "leave list", C.session, { "list id": l })), "denied");   // the gate, App permission 2
+  assert.equal(refused(await act(s, deps(), "leave list", B.session, { "list id": "no-such-list" })), "denied");
+  assert.deepEqual(ok(await act(s, deps(), "leave list", B.session, { "list id": l })), { tag: "ok" });   // App answer 4
+  // the list leaves B's read my lists and B leaves read list's persons; B's other list and account stay
+  assert.deepEqual(ok(await act(s, deps(), "read my lists", B.session, {})).map((x: any) => x.listId), [other]);
+  assert.deepEqual(ok(await act(s, deps(), "read list", A.session, { "list id": l })).persons.map((p: any) => p.shownName), ["Ann"]);
+  assert.equal(refused(await act(s, deps(), "read list", B.session, { "list id": l })), "denied");
+  const held = ok(await runApp(s, deps(), async (call) => {
+    const out: Record<string, unknown> = {};
+    for (const t of [t1, t2, t3, t4]) { const a: any = await call(ATOMS.Assignment, "activeFor", [t]); out[t] = a?.tag === "assignment" ? a.value.assigneeRef : null; }
+    return out;
+  }, []));
+  assert.deepEqual(held, { [t1]: null, [t2]: B.actor, [t3]: null, [t4]: B.actor });               // App check 82: a done task keeps its claim
+  ok(await act(s, deps(), "read list", B.session, { "list id": other }));
+});
+
+/** A delegation of the person over the agent's active key and a token recorded under it, as App permission 87 and 89
+ *  have the host make them: the deployment's own calls in one transaction. Answers the token's capability id. */
+const delegate = async (s: Store, person: string, agent: string): Promise<string> => ok(await deploymentAction(s, deps(), async (call) => {
+  const keys: any[] = await call("Credential", "Read", [{ principalRef: agent, credentialType: "agent key" }]);
+  const live = keys.find((k) => k.effectiveStatus === "active");
+  const g: any = await call("Delegation", "Grant", [person, live.credentialId, "all"]);
+  const code = `code${++ids}`;
+  const a: any = await call("Capability", "Allocate", [person, "c".repeat(43), null, 600],
+    { seam: { allocatedCapabilityToken: code, allocatedTokenDigest: `digest-${code}`, allocatedCapabilityId: `cap-${code}` } });
+  await call("Delegation", "Add Token", [g.value.delegationId, a.value.capabilityId]);
+  return a.value.capabilityId;
+}));
+const validate = async (s: Store, capabilityId: string) =>
+  ok(await deploymentAction(s, deps(), (call) => call("Delegation", "Validate Token", [capabilityId])));
+
+test("an agent key's revoke ends its delegations (Bonds Key 3; Delegation Operation 34): revoke agent key, issue agent key's replace and delete account", async () => {
+  const s = await store(); const A = await signUp(s, "ann@example.com", "Ann");
+  const one = await agentOf(s, A, "Claude"), two = await agentOf(s, A, "Gemini"), three = await agentOf(s, A, "Grok");
+  const [c1, c2, c3] = [await delegate(s, A.actor, one.agent), await delegate(s, A.actor, two.agent), await delegate(s, A.actor, three.agent)];
+  assert.equal((await validate(s, c1)).tag, "valid");
+  ok(await act(s, deps(), "revoke agent key", A.session, { agent: one.agent }));
+  assert.deepEqual(await validate(s, c1), { tag: "invalid", value: { tag: "revoked" } });
+  assert.equal((await validate(s, c2)).tag, "valid");
+  ok(await act(s, deps(), "issue agent key", A.session, { agent: two.agent }));                       // the replace
+  assert.deepEqual(await validate(s, c2), { tag: "invalid", value: { tag: "revoked" } });
+  assert.equal((await validate(s, c3)).tag, "valid");
+  ok(await act(s, deps(), "delete account", A.session, {}));
+  assert.deepEqual(await validate(s, c3), { tag: "invalid", value: { tag: "revoked" } });
 });

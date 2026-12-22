@@ -13,7 +13,7 @@
 // back on its button (Contact Layer Operation 98 to 100); (w) the second pass at 1280 px; (x) the third pass, Sharing a
 // popover and rule 23's look; (z) the design round's pass 2: the confirms modal, Esc their Cancel; the due day's solid
 // fill and today's tint; the date picker within a short window; (aa) the design round's pass 3: every popover placed by
-// the browser (CSS anchor positioning), on screen from a row at the window's top or foot. With SCREEN_SHOTS naming a folder, states are pictured in
+// the browser (CSS anchor positioning), on screen from a row at the window's top or foot; (ac) Add AI asks first, its confirm modal. With SCREEN_SHOTS naming a folder, states are pictured in
 // dark mode (Scott, 2026-12-04 1:50 PM Central: "darkmode SS only please").
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -707,21 +707,12 @@ test("(x) rule 23 a to i: p-12; the X at 30% until hovered; the dashed border; S
     assert.equal(await b.eval(`document.getElementById('sharing-${L}').closest('details') === document.getElementById('open-${L}')`), true);
     assert.equal(await b.eval(`document.body.textContent.includes("can't be unsent")`), false);
     await pictures("x-sharing-popover");
-    // Send invite, a warned tap: the confirm step over the page, Sharing closed under it; its Cancel opens Sharing again
-    // with the email kept and focus on Send invite
+    // Send invite calls invite at once, no warning and no confirm step (App answer 21 narrowed: cancel invitation undoes
+    // it): Sharing left open, the invitation's line in it, placed under ⋯ again, and no line says it was sent
     await b.eval(`document.getElementById('invite-email-${L}').value = 'bo@example.com'`);
     await b.eval(`document.getElementById('invite-send-${L}').click()`);
-    await b.until(`document.getElementById('invite-confirm-${L}') !== null && !(${open(`sharing-${L}`)})`);
-    await b.until(`document.activeElement?.id === 'invite-confirm-cancel-${L}'`);
-    await b.eval(`document.getElementById('invite-confirm-cancel-${L}').click()`);
-    await b.until(`document.getElementById('invite-confirm-${L}') === null && ${open(`sharing-${L}`)}`);
-    await b.until(`document.activeElement?.id === 'invite-send-${L}'`);
-    assert.equal(await b.eval(`document.getElementById('invite-email-${L}').value`), "bo@example.com");
-    // the step's Send invite: Sharing open again, the invitation's line in it, placed under ⋯ again
-    await b.eval(`document.getElementById('invite-send-${L}').click()`);
-    await b.until(`document.getElementById('invite-confirm-go-${L}') !== null`);
-    await b.eval(`document.getElementById('invite-confirm-go-${L}').click()`);
     await b.until(`${open(`sharing-${L}`)} && document.querySelector('#sharing-${L} [id^=invitation-]') !== null`);
+    assert.equal(await b.eval(`document.querySelector('dialog') === null && !document.body.textContent.includes('Invitation sent')`), true, "no confirm, no sent line");
     await settled();
     const circles = await rect(`#menu-button-${L}`), again = await rect(`#sharing-${L}`);
     assert.ok(again.top >= circles.bottom && (Math.abs((again.left + again.right) - (circles.left + circles.right)) <= 2 || again.right === 1280 - 8), "placed again under ⋯, centred on it");
@@ -819,6 +810,7 @@ test("(z) pass 2: the confirms are modal, Esc their Cancel and focus kept in the
     await b.eval(`document.getElementById('delete-${W}').click()`);
     await b.until(`document.getElementById('confirm-${W}')?.matches(':modal')`);
     await b.until(`document.activeElement?.id === 'confirm-cancel-${W}'`);
+    assert.equal(await b.eval(`getComputedStyle(document.getElementById('confirm-${W}'), '::backdrop').backgroundColor`), "rgba(0, 0, 0, 0.1)", "AlertDialog's overlay");
     for (let i = 0; i < 4; i++) {
       await b.key("Tab");
       assert.ok(await b.eval<boolean>(`document.getElementById('confirm-${W}').contains(document.activeElement) || document.activeElement === document.body`), "focus stays in the dialog");
@@ -826,23 +818,6 @@ test("(z) pass 2: the confirms are modal, Esc their Cancel and focus kept in the
     await b.key("Escape");
     await b.until(`document.getElementById('confirm-${W}') === null`);
     assert.equal(await b.eval(`document.getElementById('list-${W}') !== null && !document.getElementById('list-${W}').inert`), true, "Esc kept the list");
-    await settled();
-    // invite's confirm: modal, Esc is its Cancel: Sharing open again, the email kept, focus on Send invite
-    await b.eval(`document.getElementById('open-${L}').open || document.querySelector('#open-${L} > summary').click()`);
-    await b.until(`document.getElementById('open-${L}').open`);
-    await b.eval(`document.getElementById('menu-button-${L}').click()`);
-    await b.until(`document.getElementById('menu-${L}').matches(':popover-open')`);
-    await b.eval(`document.getElementById('sharing-${L}-go').click()`);
-    await b.until(`document.getElementById('sharing-${L}').matches(':popover-open')`);
-    await b.eval(`document.getElementById('invite-email-${L}').value = 'bo@example.com'`);
-    await b.eval(`document.getElementById('invite-send-${L}').click()`);
-    await b.until(`document.getElementById('invite-confirm-${L}')?.matches(':modal')`);
-    await b.until(`document.activeElement?.id === 'invite-confirm-cancel-${L}'`);
-    await b.key("Escape");
-    await b.until(`document.getElementById('invite-confirm-${L}') === null && document.getElementById('sharing-${L}').matches(':popover-open')`);
-    await b.until(`document.activeElement?.id === 'invite-send-${L}'`);
-    assert.equal(await b.eval(`document.getElementById('invite-email-${L}').value`), "bo@example.com");
-    await b.key("Escape");
     await settled();
     // the calendar: a task due 3 days off, in this month, opens with that day solid and today only tinted
     const now = await today();
@@ -1018,14 +993,11 @@ test("(ab) pass 4: the checkbox and the focus ring 3:1 in light and dark; the ri
     assert.equal(await b.eval(`performance.getEntriesByType('resource').length`), 0, "no call");
     assert.equal(await b.eval(`document.querySelector('dialog') === null && document.getElementById('invite-said-${L}') === null`), true);
     assert.equal(await b.eval(`document.getElementById('sharing-${L}').matches(':popover-open')`), true);
-    // a bad email today: the confirm step opens, and the refusal is said under the field only after its Send invite
-    // (the page's logic item, Share checks the email before its confirm, waits for its round)
+    // a bad email: Send invite calls invite, no confirm step, and the refusal is said under the field, the email kept
     await b.eval(`document.getElementById('invite-email-${L}').value = 'not an email'`);
     await b.eval(`document.getElementById('invite-send-${L}').click()`);
-    await b.until(`document.getElementById('invite-confirm-${L}')?.matches(':modal') === true`);
-    assert.equal(await b.eval(`getComputedStyle(document.getElementById('invite-confirm-${L}'), '::backdrop').backgroundColor`), "rgba(0, 0, 0, 0.1)", "AlertDialog's overlay");
-    await b.eval(`document.getElementById('invite-confirm-go-${L}').click()`);
     await b.until(`document.getElementById('invite-said-${L}') !== null`);
+    assert.equal(await b.eval(`document.querySelector('dialog') === null && document.getElementById('invite-email-${L}').value === 'not an email'`), true);
     // the toast: Lucide's undo-2 at its left, on the popover's surface (Sonner's)
     await b.eval(`document.getElementById('delete-${t.milk}').click()`);
     await b.until(`document.getElementById('removed-${t.milk}') !== null`);
@@ -1033,4 +1005,34 @@ test("(ab) pass 4: the checkbox and the focus ring 3:1 in light and dark; the ri
     assert.equal(await bg(`#removed-${t.milk}`), await bg(`#list-${L}`), "the popover's surface, as the card's in Vega's neutral");
     await pictures("ab-pass4-toast");
   } finally { await b.size(); await b.scheme(true); await srv.close(); }
+});
+
+test("(ac) Add AI asks first (the Sharing bullet; Execution Contract Undo 3): an empty name sends nothing; a name opens the modal confirm over a closed Sharing, Cancel taking focus; Esc puts Sharing back; its Add AI shows the key in Sharing", { skip }, async () => {
+  const { W, srv } = await page();
+  try {
+    await openCard(W);
+    await b.eval(`document.getElementById('sharing-${W}').showPopover()`);
+    await b.eval(`document.getElementById('ai-key-details-${W}').open = true`);
+    // an empty name: no call, no confirm
+    await b.eval(`document.getElementById('add-ai-send-${W}').click()`);
+    await new Promise((r) => setTimeout(r, 300));
+    assert.equal(await b.eval(`document.querySelector('dialog') === null && document.getElementById('sharing-${W}').matches(':popover-open')`), true, "no confirm");
+    await b.eval(`document.getElementById('ai-name-${W}').value = 'Claude'`);
+    await b.eval(`document.getElementById('add-ai-send-${W}').click()`);
+    await b.until(`document.getElementById('confirm-ai-${W}')?.matches(':modal')`);
+    await b.until(`document.activeElement?.id === 'confirm-cancel-ai-${W}'`);
+    assert.equal(await b.eval(`document.getElementById('sharing-${W}').matches(':popover-open')`), false, "Sharing closed under the confirm");
+    assert.match(await b.eval<string>(`document.getElementById('confirm-ai-words-${W}').textContent`), /made and never unmade/);
+    await pictures("ac-add-ai-confirm");
+    await b.key("Escape");
+    await b.until(`document.getElementById('confirm-ai-${W}') === null && document.getElementById('sharing-${W}').matches(':popover-open')`);
+    await settled();
+    await b.eval(`document.getElementById('ai-key-details-${W}').open = true`);
+    await b.eval(`document.getElementById('ai-name-${W}').value = 'Claude'`);
+    await b.eval(`document.getElementById('add-ai-send-${W}').click()`);
+    await b.until(`document.getElementById('confirm-go-ai-${W}')`);
+    await b.eval(`document.getElementById('confirm-go-ai-${W}').click()`);
+    await b.until(`document.getElementById('confirm-ai-${W}') === null && document.getElementById('ai-key-${W}') !== null`);
+    await b.until(`document.getElementById('sharing-${W}').matches(':popover-open')`);
+  } finally { await srv.close(); }
 });

@@ -308,13 +308,16 @@ def clause_forms(c: Case):
         return mk
 
     def matches_member(i, m):
+        # m None: a record of the list's active set (Term active set; Task's Add row since Final Critique 36)
         def mk(k):
-            t = next((t for t in k.w.tasks if t[k.w.group_field] == k.group() and t[k.w.state] == m), None)
+            t = next((t for t in k.w.tasks if t[k.w.group_field] == k.group()
+                      and (GT.active(k.w, t) if m is None else t[k.w.state] == m)), None)
             if t is None:
-                raise Stop(f"no {m} {lx.record} of the list in the world")
+                raise Stop(f"no {m or 'active'} {lx.record} of the list in the world")
             k.w.inputs[i] = t[k.w.desc]
             k.that = t
-            k.holds.append((f"{i} matches a {m} {lx.record}", lambda: GT.normalize(k.w.inputs[i]) == GT.normalize(t[k.w.desc])))
+            k.holds.append((f"{i} matches {'an active' if m is None else 'a ' + m} {lx.record}",
+                            lambda: GT.normalize(k.w.inputs[i]) == GT.normalize(t[k.w.desc])))
         return mk
 
     def carries(want, i=None):
@@ -715,6 +718,9 @@ def clause_forms(c: Case):
         (rf"no {rec} of the {S} matches", lambda m: [supplied_events(False)]),
         (rf"(?:the )?{S} well-formed", lambda m: [supplied_ok]),
         (rf"(?:the )?{S} malformed", lambda m: [supplied_malformed]),
+        # `the note within the note cap and not malformed` (Task's Add row, Final Critique 36)
+        (rf"(?:the )?(?P<i>{I}) within the [a-z]+ cap and not malformed",
+         lambda m: [lambda k: k.set_form(m["i"], "valid")]),
         (rf"(?:the )?(?P<i>{I}) within the cap", lambda m: [lambda k: k.set_form(m["i"], "valid")]),
         (rf"(?:the )?(?P<i>{I}) omitted", lambda m: [omitted(m["i"])]),
         # `the call gives no new note and is otherwise admitted` (Task's Edit row, Operation 80, Final Critique 30): no
@@ -759,6 +765,7 @@ def clause_forms(c: Case):
          lambda m: [lambda k: active_match(k, True)]),
         (rf"(?:the )?(?P<i>{I}) matches an? \[(?P<m>{M})\] {rec} of the list",
          lambda m: [matches_member(m["i"], m["m"].lower())]),
+        (rf"(?:the )?(?P<i>{I}) matches an? {rec} of the list's active set", lambda m: [matches_member(m["i"], None)]),
         (rf"(?:the )?(?P<i>{I}) (?P<s>{ITEMS}(?:(?:, or |, | or ){ITEMS})*)", lambda m: items(m["i"], m["s"])),
         (rf"(?:the )?{KEY} names an? (?P<q>{QT}) {rec}", lambda m: [qual(m["q"], True)]),
         # Task's Restore row: `task is removed and done, or removed and pending with no task of its list's active set

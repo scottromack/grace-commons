@@ -1,0 +1,49 @@
+# The Delegation atom (library/atoms/delegation.idd at a9190341), AI-built where its form has no lowering yet:
+# tools/grace/lower_build.py lowers Grant alone and stops on the rest of the page (Revoke, Add Token, List Delegations and
+# Read Delegation at an admitted answer it does not build yet; Revoke Delegations For Client, a change over a set with
+# guards; Validate Token, a union answer with guards), and tools/grace/lower_store.py fails on the page. The host calls
+# Grant, Add Token and Validate Token (Shared Todo's App permission 87 and 89, Term access token) and Revoke Delegations
+# For Client (App permission 10, the on end call after Credential's Revoke; Bonds Key 3); this piece holds the four and
+# nothing else; Revoke, List Delegations and Read Delegation are left on purpose (the app page's Atoms section).
+# Grant is held here beside the three, not lowered alone, so the atom's two tables stay in one piece. Counted in
+# ../CORNERS.md.
+
+Spec: Delegation (module)
+
+Purpose:
+  A person lets a client act for them (library/atoms/delegation.idd): Grant records one delegation in granted under the delegation id the host allocates, with the person reference, the client's credential id and a scope of the scope set; Add Token records a token joining a granted delegation and a capability id; Validate Token answers valid, with the token's delegation's delegation id, person reference, credential id and scope, while that delegation stands granted, and revoked once it stands revoked; Revoke Delegations For Client stands every granted delegation of a credential revoked (the sections titled Every action, Grant, Revoke Delegations For Client, Add Token and Validate Token).
+
+Owns:
+  ./delegation.service.ts
+  ./delegation.store.ts
+  ./delegation.test.ts
+
+Can modify:
+  ./delegation.service.ts
+  ./delegation.store.ts
+  ./delegation.test.ts
+
+References:
+  ../../../library/atoms/delegation.idd
+  ../capability/capability.sdd
+  ../store/runner.sdd
+
+Depends on:
+  ../runtime/
+  ../store/
+
+Exposes:
+  grant(rt, reads, person reference, credential id, scope): granted(delegation id), one delegation recorded (Operation 5 to 12); invalid-request (Operation 1 to 4)
+  addToken(rt, reads, delegation id, capability id): added, one token recorded, or none where the delegation's token already carries the capability id (Operation 29 to 31); invalid-request (Operation 24, 25), not-known (Operation 26, 27), already-terminal (Operation 28), in the refuses line's order
+  validateToken(rt, reads, capability id): valid(delegation id, person reference, credential id, scope) | invalid(revoked | not-known), writing nothing (Operation 32 to 38)
+  revokeDelegationsForClient(rt, reads, credential id): ok, every granted delegation carrying the credential id revoked and stamped now, nothing else written (Operation 19 to 23); invalid-request (Operation 48)
+  table, tables, plans: the delegations table, keyed on the delegation id (Identity 1), the tokens table under the write tag `token`, keyed on the capability id (Identity 4), and each action's read, in the shape tools/grace/lower_store.py writes, so store/runner.ts runs it as it runs a lowered atom of two tables
+
+Must:
+  Take the scope set from the deployment's declarations handed in the runtime (`rt.scopeSet`), the single scope `all` where the deployment declares none (Term scope set; Shared Todo App permission 92), and the delegation id of a Grant from the seam (`allocatedDelegationId`; Identity 2, 3).
+  Compare every string input code point for code point, normalizing none, and count its length in Unicode code points against the string cap (`rt.stringCap`, 1,024 where none; Term string cap).
+  Write no token on a revoke: a token answers through the delegation it was recorded under (Operation 34, Invariant 2.1).
+  Remove no delegation and no token (State 5, State 8), and never change a delegation's person reference, credential id, scope or grant instant, nor a token's delegation id (Invariant 4.1 to 4.5).
+
+Must not:
+  Hold Revoke, List Delegations or Read Delegation: no action of the app calls them (the app page's Atoms section); they wait for the atom's lowering.

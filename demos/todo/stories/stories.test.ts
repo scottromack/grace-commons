@@ -2,11 +2,14 @@
 // Each story in stories.json is one Job's acceptance check as people, the acts they take in order and what each then sees,
 // played through the app's own rows (act) against a fresh store, on whichever build GRACE_STORE names (memory, XTDB):
 // no person or password is made up inside the app, a link is the mail the test's transport keeps, and a step's words are
-// data, so the runner holds no story of its own.
+// data, so the runner holds no story of its own. A value `$name` is an earlier step's answer (`$name.path` a field of
+// it, `$nameMail` the mail that step handed the transport), `@who` a person's actor id; `is` is the whole answer,
+// `sees` rows of it; `sign in with the key` is the connector's opening of an agent's session by its bearer key (App
+// permission 49), refused where the connector opens none (App permission 50).
 import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { act, TABLES, openAppPlace } from "../app/app.js";
+import { act, TABLES, openAppPlace, openAgentSession } from "../app/app.js";
 import { type Deps } from "../store/runner.js";
 import { type Store } from "../store/store.js";
 import { end, fresh } from "../store/fixtures.js";
@@ -27,7 +30,10 @@ for (const story of file.stories) {
   test(`Job ${story.job}, ${story.title}: ${story.people.join(", ")} (a story of the page's Jobs)`, async () => {
     const s: Store = fresh(); for (const t of TABLES) await s.declare(t); await openAppPlace(s, deps());
     const people = new Map<string, Person>(); const vars = new Map<string, any>(); const mails = new Map<string, any>();
-    const sub = (v: any): any => typeof v === "string" && v.startsWith("$") ? vars.get(v.slice(1)) : v;
+    const sub = (v: any): any => typeof v !== "string" ? v
+      : v.startsWith("$") ? (([k, ...p]) => p.length ? dig(vars.get(k), p.join(".")) : vars.get(k))(v.slice(1).split("."))
+      : v.startsWith("@") ? people.get(v.slice(1))?.actor : v;
+    const deep = (v: any): any => Array.isArray(v) ? v.map(deep) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, deep(x)])) : sub(v);
     const input = (i: any = {}) => Object.fromEntries(Object.entries(i).map(([k, v]) => [k, sub(v)]));
     for (const [n, step] of story.steps.entries()) {
       const at = `step ${n + 1} (${step.who} ${step.do})`;
@@ -49,6 +55,13 @@ for (const story of file.stories) {
         people.set(step.who, { session: out.value.sessionTokenDigest, actor: mail.actorId, name: step.in["user name"] });
         continue;
       }
+      if (step.do === "sign in with the key") {          // the connector's session for the bearer key (App permission 49, 50)
+        const session = await openAgentSession(s, deps(), sub(step.key));
+        if (step.refused) { assert.equal(session, undefined, at); continue; }
+        assert.equal(typeof session, "string", at);
+        people.set(step.who, { session: session as string, actor: String(sub(step.key)).slice(0, String(sub(step.key)).lastIndexOf(".")), name: step.name });
+        continue;
+      }
       const sent: any[] = [];
       const given = step.token ? { "invitation token": mails.get(step.token).token, ...input(step.in) } : input(step.in);
       const out = await act(s, deps(), step.do, me?.session ?? null, given, (m: any) => sent.push(m));
@@ -56,11 +69,13 @@ for (const story of file.stories) {
       const answer = ok(out);
       if (step.answers) assert.equal(answer.tag, step.answers.tag, at);
       if (step.as) vars.set(step.as, answer);
-      if (step.do === "invite" && step.as) mails.set(step.as, sent[0]);
+      if (step.as && sent[0]) { mails.set(step.as, sent[0]); vars.set(`${step.as}Mail`, sent[0]); }
+      if ("is" in step) assert.deepEqual(answer, deep(step.is), at);
       if (step.sees) {
-        const rows = step.sees.of ? answer[step.sees.of] : answer;
-        const seen = rows.map((r: any) => step.sees.rows.map((p: string) => dig(r, p)));
-        assert.deepEqual(seen, step.sees.equals.map((r: any[]) => r.map(sub)), at);
+        const got = step.sees.of ? answer[step.sees.of] : answer;
+        const rows = Array.isArray(got) ? got : [got];
+        const seen = rows.map((r: any) => step.sees.rows.map((p: string) => dig(r, p) ?? null));
+        assert.deepEqual(seen, deep(step.sees.equals), at);
       }
     }
   });

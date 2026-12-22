@@ -500,22 +500,19 @@ test("the emailed link opens one page, and a reply to a signed-out form is its c
 // ---- Shared Todo's sharing (library/apps/shared-todo/index.md at b302aa49; units `build: sharing reaches staging` and
 // `build: the live app takes sharing`), the list card to assets/design/list-card-comp.md
 
-/** The author's invite through Sharing's form: the warned tap of Send invite, which shows the confirm step and calls
- *  nothing, then the step's Send invite; the lists piece's reply and the link the transport got. */
+/** The author's invite through Sharing's form: Send invite calls invite at once, no confirm step and no warning
+ *  (App answer 21 narrowed: cancel invitation undoes it); the lists piece's reply and the link the transport got. */
 async function inviteBy(a: App, session: string, listId: string, email: string) {
-  const step = await text(req(a, `/lists/piece?${new URLSearchParams({ invitecheck: listId, sharing: listId, email })}`, { session, fx: true }));
-  const before = a.sent.length;
-  if (email.trim()) assert.match(step, new RegExp(`<dialog id="invite-confirm-${listId}" open=""`));
-  assert.equal(a.sent.length, before);                                           // the warned tap calls nothing
   const html = await text(req(a, `/lists/${listId}/invite`, { body: { email }, session }));
-  return { html, step, link: a.sent.length ? new URL(a.sent.pop()!.link) : undefined };
+  assert.doesNotMatch(html, /<dialog id="invite-confirm-|can&#39;t be unsent/);
+  return { html, link: a.sent.length ? new URL(a.sent.pop()!.link) : undefined };
 }
 
 test("Job 7: the author invites by email from the list's menu; a new address joins from the link and sees the list, shared by its author", async () => {
   const a = await fresh(); const ana = await person(a);
   const L = await withLists(a, ana, [["Groceries", ["Milk", "Eggs"]]]); const id = L.Groceries.id;
   // the menu holds Sharing for the author; it opens Sharing, a popover, not a panel in the card (the task row comp's
-  // rule 23e): the email field and Send invite, and no line of warning; the confirm step holds the warning
+  // rule 23e): the email field and Send invite, which posts to invite itself, and no line of warning anywhere
   const page = await text(req(a, "/lists", { session: ana }));
   assert.match(card(page, id), new RegExp(`id="sharing-${id}-go"[^>]*popovertarget="sharing-${id}">Share</button>`));
   // named by its own heading, Sharing, no label over it (the design round's pass 4)
@@ -524,26 +521,25 @@ test("Job 7: the author invites by email from the list's menu; a new address joi
   const opened = await text(req(a, `/lists/${id}/card?sharing=${id}`, { session: ana, fx: true }));
   assert.match(opened, new RegExp(`<section id="sharing-${id}" popover="auto" aria-labelledby="sharing-title-${id}" data-sharing="" data-show=""`));
   assert.match(opened, /<input id="invite-email-[^"]*" name="email" type="email"/);
-  assert.doesNotMatch(opened, /invite-warning|can&#39;t be unsent/);
+  assert.doesNotMatch(opened, /invite-warning|can&#39;t be unsent|invite-confirm-/);
+  assert.match(opened, new RegExp(`<form id="invite-${id}" method="post" action="/lists/${id}/invite"[^>]*fx-action="/lists/${id}/invite" fx-method="post"`));
   // a blank email does nothing, as an empty New task… does (the design round's pass 4): the page script sends nothing,
-  // and an address that names one anyway shows no confirm step and no words, Sharing open on its field
-  const blank = await text(req(a, `/lists/piece?invitecheck=${id}&sharing=${id}&email=`, { session: ana, fx: true }));
-  assert.doesNotMatch(blank, /<dialog id="invite-confirm-|id="invite-said-|aria-invalid="true"/);
+  // and one sent anyway calls nothing and shows no words, Sharing open on its field
+  const sentBefore = a.sent.length;
+  const blank = (await inviteBy(a, ana, id, "  ")).html;
+  assert.equal(a.sent.length, sentBefore);
+  assert.doesNotMatch(blank, /id="invite-said-|aria-invalid="true"|<li id="invitation-/);
   assert.match(blank, new RegExp(`<section id="sharing-${id}"[^>]*data-show=""`));
   assert.match(blank, new RegExp(`id="invite-email-${id}"[^>]*autofocus=""`));
-  // the confirm step's Cancel keeps the email and puts focus back on Send invite (Contact Layer Operation 46, 91)
-  const { step } = await inviteBy(a, ana, id, "not an email");
-  assert.match(step, /An invitation email can&#39;t be unsent/);
-  const back = /id="invite-confirm-cancel-[^"]*"[^>]*fx-action="([^"]*)"/.exec(step)![1].replace(/&amp;/g, "&");
-  const cancelled = await text(req(a, back, { session: ana, fx: true }));
-  assert.doesNotMatch(cancelled, /<dialog/);
-  assert.match(cancelled, new RegExp(`id="invite-email-${id}"[^>]*value="not an email"`));
-  assert.match(cancelled, new RegExp(`id="invite-send-${id}"[^>]*autofocus=""`));
-  // a bad address, sent from the step, is said beside the field, the email kept; a good one shows its dashed circle
-  // and its line in Sharing, and no line says it was sent (comp rule 6)
+  // a bad address is said beside the field, the email kept; a good one, sent by Send invite with no confirm, calls
+  // invite (its link to the transport) and shows its dashed circle and its line in Sharing, the popover left open,
+  // and no line says it was sent (comp rule 6)
   const bad = (await inviteBy(a, ana, id, "not an email")).html;
   assert.equal(said(bad, `invite-said-${id}`), "Enter an email address, like name@example.com.");
+  assert.match(bad, new RegExp(`id="invite-email-${id}"[^>]*value="not an email"`));
   const { html, link } = await inviteBy(a, ana, id, "Bea@Example.com");
+  assert.ok(link, "Send invite called invite, its link handed to the transport");
+  assert.match(html, new RegExp(`<section id="sharing-${id}"[^>]*data-show=""`));
   assert.doesNotMatch(html, /Invitation sent/);
   assert.match(card(html, id), /<li id="invitation-[^"]*"[^>]*>.*?bea@example\.com<\/span>.*?<span data-badge="" class="[^"]*rounded-full bg-secondary[^"]*">invited<\/span>/s);
   assert.equal(circleWords(card(html, id), id), "bea@example.com, invited");
@@ -883,6 +879,12 @@ test("the task row comp, rules 2, 4, 11, 16: the date's words in the reader's ow
   // the shortcuts: Tomorrow; this week's and next week's Friday, the week from the reader's week start; each month's last day
   assert.deepEqual(D.picks(today, "sunday"), [["Today", "2026-12-16"], ["Tomorrow", "2026-12-17"], ["This week", "2026-12-18"], ["Next week", "2026-12-25"],
                                               ["This month", "2026-12-31"], ["Next month", "2027-01-31"]]);
+  // Next week the Friday of the week after the reader's, each week by the reader's week start: Sunday 2026-12-27 opens
+  // a Sunday week (Friday Jan 1, then Jan 8) but closes a Monday one (Friday Dec 25, then Jan 1); Next month the last
+  // day of the month after the reader's, February's in a year with no leap day
+  assert.deepEqual(D.picks("2026-12-27", "sunday").slice(2, 4), [["This week", "2027-01-01"], ["Next week", "2027-01-08"]]);
+  assert.deepEqual(D.picks("2026-12-27", "monday").slice(2, 4), [["This week", "2026-12-25"], ["Next week", "2027-01-01"]]);
+  assert.deepEqual(D.picks("2027-01-31", "monday").slice(4), [["This month", "2027-01-31"], ["Next month", "2027-02-28"]]);
   // the month calendar as the comp draws December 2026: Su to Sa, the 1st a Tuesday, no year in its name
   const m = D.month(2026, 12, "sunday");
   assert.equal(m.name, "December");
@@ -1123,13 +1125,13 @@ test("pass 4: no tabindex and no label over shown words anywhere on the lists pa
   await req(a, `/tasks/${bread}/complete?list=${id}`, { body: {}, session: bo });
   await req(a, `/tasks/${milk}/react?list=${id}`, { body: { "reaction name": "fire" }, session: bo, fx: true });
   await act(a.store, deps(), "set due date", ana, { "list id": id, "task id": eggs, "due day": "2026-12-28" });
-  // the author's page, with a toast, Sharing open, each confirm over it; a member's; another member's
+  // the author's page, with a toast, Sharing open, the confirm over it, after an invite; a member's; another member's
   const pages = [
     await text(req(a, "/lists", { session: ana })),
     await text(req(a, `/lists?sharing=${id}`, { session: ana })),
     await text(req(a, `/tasks/${eggs}/delete?list=${id}`, { body: {}, session: ana })),
     await text(req(a, `/lists?confirm=${id}`, { session: ana })),
-    (await inviteBy(a, ana, id, "eve@example.com")).step,
+    (await inviteBy(a, ana, id, "eve@example.com")).html,
     await text(req(a, "/lists", { session: bo })),
     await text(req(a, "/lists", { session: cy })),
     await text(req(a, "/account", { session: ana })),
@@ -1222,7 +1224,7 @@ test("AI members (ai-member-comp): Add AI in Sharing makes the agent, adds it, s
   const { Chores } = await withLists(a, session, [["Chores", ["feed the dog"]]]);
   const id = Chores.id;
   const page = await text(req(a, "/lists", { session }));
-  assert.match(card(page, id), new RegExp(`<form id="add-ai-${id}" method="post" action="/lists/${id}/ai"`));
+  assert.match(card(page, id), new RegExp(`<form id="add-ai-${id}" method="get" action="/lists"`));
   const empty = await text(req(a, `/lists/${id}/ai`, { body: { name: " " }, session }));
   assert.doesNotMatch(empty, /id="ai-key-id/);
   const added = await text(req(a, `/lists/${id}/ai`, { body: { name: "Claude" }, session }));
@@ -1239,68 +1241,111 @@ test("AI members (ai-member-comp): Add AI in Sharing makes the agent, adds it, s
   assert.doesNotMatch(removed, /data-bot=""/);
 });
 
-test("the connector signs in (App permission 66 to 78): metadata, registration of safe addresses only, sign in first, the person picks lists, the token once with its verifier, the key works at /mcp", async () => {
-  const { createHash } = await import("node:crypto");
-  const { connector } = await import("../app/connector.js");
-  const a = await fresh();
-  const session = await person(a);
-  const { Groceries, Work } = await withLists(a, session, [["Groceries", ["Milk"]], ["Work", ["Send the invoice"]]]);
-  const json = async (r: Response | Promise<Response>) => (await r).json() as Promise<any>;
-  const meta = await json(req(a, "/.well-known/oauth-authorization-server"));
-  assert.deepEqual([meta.code_challenge_methods_supported, meta.response_types_supported, meta.grant_types_supported], [["S256"], ["code"], ["authorization_code"]]);
-  assert.match(meta.registration_endpoint, /\/oauth\/register$/);
-  assert.match((await json(req(a, "/.well-known/oauth-protected-resource"))).resource, /\/mcp$/);
-  // App permission 68: a registered client only with safe addresses
-  const post = (path: string, body: unknown) => a.app.request(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-  assert.equal((await post("/oauth/register", { redirect_uris: ["http://evil.example/cb"] })).status, 400);
-  assert.equal((await post("/oauth/register", { redirect_uris: [] })).status, 400);
-  const reg = await json(post("/oauth/register", { client_name: "Claude", redirect_uris: ["https://claude.ai/api/mcp/auth_callback"] }));
-  assert.ok(reg.client_id);
-  const verifier = "v".repeat(50), challenge = createHash("sha256").update(verifier).digest("base64url");
-  const q = new URLSearchParams({ response_type: "code", client_id: reg.client_id, redirect_uri: "https://claude.ai/api/mcp/auth_callback",
-    code_challenge: challenge, code_challenge_method: "S256", state: "xyz" });
-  // App permission 72: an unregistered address or a plain challenge is refused
-  assert.equal((await req(a, `/oauth/authorize?${new URLSearchParams({ ...Object.fromEntries(q), redirect_uri: "https://evil.example/cb" })}`, { session })).status, 400);
-  // App permission 85: a registered client and address with the method plain is sent back with invalid_request and the state
-  const plain = await req(a, `/oauth/authorize?${new URLSearchParams({ ...Object.fromEntries(q), code_challenge_method: "plain" })}`, { session });
-  assert.equal(plain.status, 303);
-  assert.equal(new URL(plain.headers.get("location")!).searchParams.get("error"), "invalid_request");
-  assert.equal(new URL(plain.headers.get("location")!).searchParams.get("state"), "xyz");
-  // App permission 76, 77: not signed in, the person is sent to sign in, the request kept
-  const unsigned = await req(a, `/oauth/authorize?${q}`);
-  assert.equal(unsigned.status, 303);
-  assert.match(unsigned.headers.get("location")!, /^\/signin\?next=%2Foauth%2Fauthorize%3F/);
-  // App permission 69: the person's own lists to pick from
-  const consent = await text(req(a, `/oauth/authorize?${q}`, { session }));
-  assert.match(consent, /Add Claude to TOTO\?/);
-  assert.match(consent, new RegExp(`name="list" value="${Groceries.id}"`));
-  // pick Groceries only; the browser goes back to the client with a code and the state
-  const done = await req(a, "/oauth/authorize", { body: { ...Object.fromEntries(q), list: Groceries.id }, session });
-  assert.equal(done.status, 303);
-  const back = new URL(done.headers.get("location")!);
-  assert.equal(back.origin + back.pathname, "https://claude.ai/api/mcp/auth_callback");
-  assert.equal(back.searchParams.get("state"), "xyz");
-  const code = back.searchParams.get("code")!;
-  // App permission 70, 78: the verifier must match; a wrong one and a replay are invalid_grant; the right one answers the key once
-  const exchange = (v: string, c = code) => a.app.request("/oauth/token", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ grant_type: "authorization_code", code: c, code_verifier: v, client_id: reg.client_id, redirect_uri: "https://claude.ai/api/mcp/auth_callback" }) });
-  assert.equal((await json(exchange("wrong"))).error, "invalid_grant");
-  const got = await json(exchange(verifier));
-  assert.equal(got.token_type, "Bearer");
-  assert.equal((await json(exchange(verifier))).error, "invalid_grant");
-  assert.equal((await json(exchange(verifier, "not-a-code"))).error, "invalid_grant");
-  // the access token is the agent's bearer key: it opens the connector, on Groceries and not on Work (App permission 49, 69)
-  const call = (name: string, args: unknown, id = 1) => connector(a.store, deps, new Request("http://x/mcp", { method: "POST",
-    headers: { authorization: `Bearer ${got.access_token}`, "content-type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } }) })).then((r) => r.json()) as Promise<any>;
-  assert.equal((await call("read_list", { "list id": Groceries.id })).result.isError, false);
-  assert.equal((await call("read_list", { "list id": Work.id })).result.isError, true);
-  assert.equal((await call("take", { "list id": Groceries.id, "task id": Groceries.tasks[0] })).result.isError, false);
-  // App permission 66: no bearer token answers the authorization challenge naming the resource metadata
-  const bare = await connector(a.store, deps, new Request("http://x/mcp", { method: "POST", body: "{}" }), "https://todo.example");
-  assert.equal(bare.status, 401);
-  assert.equal(bare.headers.get("www-authenticate"), 'Bearer resource_metadata="https://todo.example/.well-known/oauth-protected-resource"');
-  // Cancel is access_denied and makes nothing
-  const denied = await req(a, "/oauth/authorize", { body: { ...Object.fromEntries(q), deny: "1" }, session });
-  assert.equal(new URL(denied.headers.get("location")!).searchParams.get("error"), "access_denied");
+test("Add AI asks first (the Sharing bullet; Execution Contract Undo 3): its confirm's warning names the assistant made and never unmade, the lists inert, nothing called until its Add AI; Cancel puts Sharing back; an empty name asks nothing", async () => {
+  const a = await fresh(); const session = await person(a);
+  const L = await withLists(a, session, [["Chores", []], ["Work", []]]); const id = L.Chores.id;
+  const agentsOf = async () => (await act(a.store, deps(), "read my lists", session, {}) as any).value.answer.agents;
+  // an empty name: no confirm, no call; Sharing stands open on the name field
+  const empty = await text(req(a, `/lists/piece?ai=${id}&name=+`, { session, fx: true }));
+  assert.doesNotMatch(empty, /<dialog/);
+  assert.match(empty, new RegExp(`<section id="sharing-${id}"[^>]*data-show=""`));
+  assert.match(empty, new RegExp(`id="ai-name-${id}"[^>]*autofocus=""`));
+  // a name: the confirm, open over the lists made inert, Cancel taking focus; no agent made yet
+  const ask = await text(req(a, `/lists/piece?ai=${id}&name=Claude`, { session, fx: true }));
+  assert.match(ask, new RegExp(`<dialog id="confirm-ai-${id}" open="" data-confirm=""`));
+  assert.match(ask, />Add Claude to Chores\?</);
+  assert.match(ask, new RegExp(`id="confirm-ai-words-${id}"[^>]*>The assistant Claude is made and never unmade\\. This cannot be undone\\.<`));
+  assert.match(ask, new RegExp(`id="confirm-cancel-ai-${id}"[^>]*autofocus=""`));
+  assert.match(ask, new RegExp(`<section id="list-${id}"[^>]*inert=""`));
+  assert.match(ask, new RegExp(`<form method="post" action="/lists/${id}/ai"[^>]*><input type="hidden" name="name" value="Claude"/>`));
+  assert.deepEqual(await agentsOf(), []);
+  // the page's address draws the same confirm (a reload)
+  assert.match(await text(req(a, `/lists?ai=${id}&name=Claude`, { session })), new RegExp(`<dialog id="confirm-ai-${id}"`));
+  // Cancel: Sharing open again, no dialog
+  const back = await text(req(a, `/lists/piece?sharing=${id}`, { session, fx: true }));
+  assert.doesNotMatch(back, /<dialog/);
+  assert.match(back, new RegExp(`<section id="sharing-${id}"[^>]*data-show=""`));
+  // the confirm's Add AI: make agent, issue agent key, add agent; the key once, Sharing open, no dialog
+  const added = await text(req(a, `/lists/${id}/ai`, { body: { name: "Claude" }, session }));
+  assert.ok(added.startsWith('<section id="lists"'));
+  assert.doesNotMatch(added, /<dialog/);
+  assert.match(added, new RegExp(`id="ai-key-${id}"`));
+  assert.match(added, new RegExp(`<section id="sharing-${id}"[^>]*data-show=""`));
+  assert.deepEqual((await agentsOf()).map((x: any) => [x.displayName, x.keyActive]), [["Claude", true]]);
+  // a member's Sharing has no Add AI
+  const bo = await person(a, "bo@example.com");
+  await req(a, "/invite/accept", { body: { t: (await inviteBy(a, session, id, "bo@example.com")).link!.searchParams.get("t")! }, session: bo });
+  assert.doesNotMatch(card(await text(req(a, "/lists", { session: bo })), id), /id="add-ai-|id="kept-ai-/);
+  // a member's address for it asks nothing
+  assert.doesNotMatch(await text(req(a, `/lists/piece?ai=${id}&name=Claude`, { session: bo, fx: true })), /<dialog/);
+});
+
+test("connected AIs (the Sharing bullet; read my lists' agents, App check 44, 45): beside Add AI, each assistant the author keeps with an active key not on the list, its mark and its lists; Add asks the same warning, then add agent; a revoked key is offered nowhere", async () => {
+  const a = await fresh(); const session = await person(a);
+  const L = await withLists(a, session, [["Chores", []], ["Work", []]]); const chores = L.Chores.id, work = L.Work.id;
+  // none kept: no line
+  assert.doesNotMatch(await text(req(a, "/lists", { session })), /id="kept-ai-/);
+  await req(a, `/lists/${chores}/ai`, { body: { name: "Claude" }, session });
+  const agent = ((await act(a.store, deps(), "read my lists", session, {})) as any).value.answer.agents[0].actorId;
+  let page = await text(req(a, "/lists", { session }));
+  // on Chores it is a person on the list, not offered; on Work it is offered, with its key mark and the lists it is on
+  assert.doesNotMatch(card(page, chores), new RegExp(`id="kept-ai-${chores}-`));
+  const line = new RegExp(`<li id="kept-ai-${work}-${agent}"[^>]*>(.*?)</li>`, "s").exec(card(page, work))?.[1] ?? "";
+  assert.match(line, /<span class="min-w-0 truncate">Claude<\/span>/);
+  assert.match(line, />key active</);
+  assert.match(line, />on Chores</);
+  assert.match(line, new RegExp(`<input type="hidden" name="agent" value="${agent}"/><button id="add-kept-ai-${work}-${agent}"`));
+  // Add asks first, with Add AI's warning; nothing called until its Add AI
+  const ask = await text(req(a, `/lists/piece?ai=${work}&agent=${agent}`, { session, fx: true }));
+  assert.match(ask, />Add Claude to Work\?</);
+  assert.match(ask, />The assistant Claude is made and never unmade\. This cannot be undone\.</);
+  assert.match(ask, new RegExp(`<form method="post" action="/lists/${work}/ai/${agent}/add"`));
+  assert.doesNotMatch(card(await text(req(a, "/lists", { session })), work), new RegExp(`id="person-${work}-${agent}"`));
+  // its Add AI: add agent of the list and that assistant; Sharing open, the assistant on the list, offered no more
+  const added = await text(req(a, `/lists/${work}/ai/${agent}/add`, { body: {}, session }));
+  assert.doesNotMatch(added, /<dialog/);
+  assert.match(card(added, work), new RegExp(`id="person-${work}-${agent}"`));
+  assert.doesNotMatch(added, /id="kept-ai-/);
+  // a third list offers it, on both lists; Remove (remove agent, then revoke agent key) leaves it offered nowhere
+  const { Home } = await withLists(a, session, [["Home", []]]);
+  page = await text(req(a, "/lists", { session }));
+  assert.match(card(page, Home.id), />on Chores, Work</);
+  await req(a, `/lists/${work}/ai/${agent}/remove`, { body: {}, session });
+  assert.doesNotMatch(await text(req(a, "/lists", { session })), /id="kept-ai-/);
+});
+
+test("leave list (the Sharing bullet; Contact Layer's Example, the List page): a route of the list page and no button; a member leaves, the list gone from their lists and from Sharing; the author, a stranger and a gone list are refused in Contact Layer's words", async () => {
+  const a = await fresh(); const ana = await person(a); const bo = await person(a, "bo@example.com"); const cy = await person(a, "cy@example.com");
+  const L = await withLists(a, ana, [["Groceries", ["Milk"]]]); const id = L.Groceries.id;
+  await req(a, "/invite/accept", { body: { t: (await inviteBy(a, ana, id, "bo@example.com")).link!.searchParams.get("t")! }, session: bo });
+  // no control draws it: the page says it waits for a later drawing
+  for (const who of [ana, bo]) assert.doesNotMatch(await text(req(a, "/lists", { session: who })), /\/leave"|>Leave/);
+  // the author cannot leave (App check 81)
+  assert.equal(said(await text(req(a, `/lists/${id}/leave`, { body: {}, session: ana })), "lists-said"), "The list&#39;s author cannot leave it. Delete the list, or keep it.");
+  // a person not on the list (App permission 2)
+  assert.equal(said(await text(req(a, `/lists/${id}/leave`, { body: {}, session: cy })), "lists-said"), "Only people on this list can do that. Ask the author to invite you.");
+  // bo takes Milk, then leaves: the list gone from bo's lists, bo gone from ana's Sharing, the claim recalled
+  await req(a, `/tasks/${L.Groceries.tasks[0]}/take?list=${id}`, { body: {}, session: bo });
+  const left = await text(req(a, `/lists/${id}/leave`, { body: {}, session: bo }));
+  assert.ok(left.startsWith('<section id="lists"'));
+  assert.doesNotMatch(left, new RegExp(`id="list-${id}"`));
+  const anas = await text(req(a, "/lists", { session: ana }));
+  assert.equal(circleWords(anas, id), "");
+  assert.doesNotMatch(card(anas, id), new RegExp(`id="who-${L.Groceries.tasks[0]}"`));
+  // a gone list (App check 8)
+  await req(a, `/lists/${id}/delete`, { body: {}, session: ana });
+  assert.equal(said(await text(req(a, `/lists/${id}/leave`, { body: {}, session: ana })), "lists-said"), "That list is gone. Make a new list.");
+  // signed out, the gateway
+  assert.deepEqual(sentTo(await req(a, `/lists/${id}/leave`, { body: {} })), [204, "/signin"]);
+});
+
+test("who I act for (Contact Layer's page map, /who-i-act-for): a person who opens it is answered App check 77's denied, in the words of its row; signed out, the gateway returns to it", async () => {
+  const a = await fresh(); const ana = await person(a);
+  const html = await text(req(a, "/who-i-act-for", { session: ana }));
+  assert.match(html, /<h1>Who I act for<\/h1>/);
+  assert.equal(said(html, "who-said"), "Only an assistant signed in through the connector can read who it acts for. Open your lists.");
+  assert.match(html, /id="back-to-lists"[^>]*href="\/lists"/);
+  assert.doesNotMatch(html, /id="who-keeper"/);
+  const out = await req(a, "/who-i-act-for");
+  assert.match(await out.text(), /who-i-act-for/);
 });
