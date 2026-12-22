@@ -133,7 +133,7 @@ node check.mjs ../../atoms/models/event-log.tla
 node check.mjs ../../atoms/models/event-log-buggy.tla --buggy
 
 # Same discipline on the Alloy side:
-node check.mjs ../../compositions/models/session-gated-authorization.als
+node check.mjs ../../atoms/models/permissions.als
 node check.mjs ../../atoms/models/permissions-buggy.als --buggy
 ```
 
@@ -142,7 +142,7 @@ Expected shape (2026-07-06 run):
 ```
 TLA+  event-log.tla  (states: 119)        -> all invariants hold          PASS
 TLA+  event-log-buggy.tla  (states: 14)   -> VIOLATION: Invariant 0       PASS  (twin correctly rejected)
-ALLOY session-gated-authorization.als     -> all guarantees hold, all runs non-vacuous   PASS
+ALLOY permissions.als                     -> all guarantees hold, all runs non-vacuous   PASS
 ALLOY permissions-buggy.als               -> 2 checks find COUNTEREXAMPLEs PASS  (twin correctly rejected)
 ```
 

@@ -52,6 +52,7 @@ A retired pattern leaves the library — its file, its models and its demo — a
 - Undo History — 2026-10-20; Execution Contract Database 5 owns its guarantee.
 - Forensic Recovery — 2026-10-21; Execution Contract Database 5 and Audit Trail own its guarantee.
 - Soft Delete — 2026-10-21; Execution Contract Database 5 and Defensible Retention own its guarantee.
+- Session-Gated Authorization — 2026-12-22; no app used it (Scott, 2026-12-22: the compositions retire to history, and a rule comes back only when an app needs it). Its page, history, models and coverage file are at commit `3e4eba18`, the last that held them.
 
 ---
 

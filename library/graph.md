@@ -233,14 +233,14 @@ pattern count hides.
 | [Durable Intent](./atoms/durable-intent.html) | 10 | audit-trail, capability-backed-sharing, chain-of-custody, customer-onboarding, external-onboarding, immutable-ledger, multi-party-approval, propagate-consent-revocation-downstream, resolve-a-persons-data-rights, verified-repair |
 | [Sweep](./atoms/sweep.html) | 10 | audit-trail, capability-backed-sharing, chain-of-custody, customer-onboarding, external-onboarding, immutable-ledger, multi-party-approval, propagate-consent-revocation-downstream, resolve-a-persons-data-rights, verified-repair |
 | [Escalation](./atoms/escalation.html) | 9 | capability-backed-sharing, chain-of-custody, customer-onboarding, external-onboarding, immutable-ledger, multi-party-approval, propagate-consent-revocation-downstream, resolve-a-persons-data-rights, verified-repair |
-| [Permissions](./atoms/permissions.html) | 9 | actor-suspension, attributed-permissions-admin, execute-gated-workflow, multi-party-approval, privileged-access-provisioning, propagate-consent-revocation-downstream, session-gated-authorization, shared-cart, shared-todo |
+| [Permissions](./atoms/permissions.html) | 8 | actor-suspension, attributed-permissions-admin, execute-gated-workflow, multi-party-approval, privileged-access-provisioning, propagate-consent-revocation-downstream, shared-cart, shared-todo |
 | [Credential](./atoms/credential.html) | 5 | actor-suspension, authenticated-actor, external-onboarding, login, privileged-access-provisioning |
 | [Event Log](./atoms/event-log.html) | 5 | audit-trail, compensable-workflow, preference-aware-notification-fanout, reserve-from-pool, shared-cart |
 | [Actor Identity](./atoms/actor-identity.html) | 4 | attributed-permissions-admin, audit-trail, authenticated-actor, reserve-from-pool |
 | [Retention Window](./atoms/retention-window.html) | 4 | audit-trail, customer-onboarding, defensible-retention, propagate-consent-revocation-downstream |
-| [Session](./atoms/session.html) | 4 | actor-suspension, login, privileged-access-provisioning, session-gated-authorization |
 | [Assignment](./atoms/assignment.html) | 3 | execute-gated-workflow, multi-party-approval, shared-todo |
 | [Selective Disclosure](./atoms/selective-disclosure.html) | 3 | capability-backed-sharing, immutable-ledger, resolve-a-persons-data-rights |
+| [Session](./atoms/session.html) | 3 | actor-suspension, login, privileged-access-provisioning |
 | [Approval Step](./atoms/approval-step.html) | 2 | execute-gated-workflow, multi-party-approval |
 | [Capability](./atoms/capability.html) | 2 | capability-backed-sharing, privileged-access-provisioning |
 | [Consent](./atoms/consent.html) | 2 | propagate-consent-revocation-downstream, resolve-a-persons-data-rights |
@@ -350,7 +350,7 @@ flowchart LR
 ## The full graph
 
 <details markdown="block">
-<summary>Every composition → atom edge (97 edges — expand)</summary>
+<summary>Every composition → atom edge (95 edges — expand)</summary>
 
 ```mermaid
 %%{init: {"theme": "dark", "flowchart": {"htmlLabels": true}} }%%
@@ -393,7 +393,7 @@ flowchart LR
     a_ordering["Ordering"]
     a_owed_record["Owed Record · 1"]
     a_party_identity["Party Identity · 2"]
-    a_permissions["Permissions · 9"]
+    a_permissions["Permissions · 8"]
     a_post["Post"]
     a_profile["Profile"]
     a_provenance["Provenance · 1"]
@@ -406,7 +406,7 @@ flowchart LR
     a_role["Role"]
     a_sealer["Sealer"]
     a_selective_disclosure["Selective Disclosure · 3"]
-    a_session["Session · 4"]
+    a_session["Session · 3"]
     a_state_machine["State Machine · 2"]
     a_subscription["Subscription · 2"]
     a_sweep["Sweep · 10"]
@@ -439,7 +439,6 @@ flowchart LR
     c_recoverable_invocation["Recoverable Invocation"]
     c_reserve_from_pool["Reserve from Pool"]
     c_resolve_a_persons_data_rights["Resolve a Person's Data Rights"]
-    c_session_gated_authorization["Session-Gated Authorization"]
     c_shared_cart["Shared Cart"]
     c_shared_todo["Shared Todo"]
     c_verified_repair["Verified Repair"]
@@ -530,8 +529,6 @@ flowchart LR
   c_resolve_a_persons_data_rights --> a_durable_intent
   c_resolve_a_persons_data_rights --> a_sweep
   c_resolve_a_persons_data_rights --> a_escalation
-  c_session_gated_authorization --> a_session
-  c_session_gated_authorization --> a_permissions
   c_shared_cart --> a_cart
   c_shared_cart --> a_permissions
   c_shared_cart --> a_event_log
@@ -563,8 +560,8 @@ flowchart LR
   classDef compReg fill:#52341f,stroke:#f0b27a,color:#fdf2e9;
   class a_actor_identity,a_approval_step,a_assignment,a_calendar_time,a_capability,a_capacity_constraint_enforcement,a_cart,a_category,a_comment,a_communication,a_condition_register,a_consent,a_contact_layer,a_credential,a_delegation,a_deletion_record,a_dropped_connection,a_due_date,a_duplicate_prevention,a_durable_intent,a_escalation,a_event_log,a_favorite,a_gift_card,a_invitation,a_lease,a_legal_hold,a_list,a_medication_order,a_moderation,a_money,a_notification,a_notification_preference,a_observation,a_ordering,a_owed_record,a_party_identity,a_permissions,a_post,a_profile,a_provenance,a_provisional_commitment,a_punch_card,a_reaction,a_recurrence,a_restorable_delete,a_retention_window,a_role,a_sealer,a_selective_disclosure,a_session,a_state_machine,a_subscription,a_sweep,a_tag,a_tamper_evidence,a_task,a_tenure,a_waitlist atom;
   class a_actor_identity,a_approval_step,a_assignment,a_capability,a_credential,a_durable_intent,a_escalation,a_invitation,a_party_identity,a_permissions,a_session,a_sweep atomSec;
-  class c_actor_suspension,c_attributed_permissions_admin,c_audit_trail,c_authenticated_actor,c_capability_backed_sharing,c_chain_of_custody,c_compensable_workflow,c_customer_onboarding,c_defensible_retention,c_execute_gated_workflow,c_external_onboarding,c_idempotent_reservation,c_immutable_ledger,c_login,c_multi_party_approval,c_notification_fanout,c_preference_aware_notification_fanout,c_privileged_access_provisioning,c_propagate_consent_revocation_downstream,c_recoverable_invocation,c_reserve_from_pool,c_resolve_a_persons_data_rights,c_session_gated_authorization,c_shared_cart,c_shared_todo,c_verified_repair comp;
-  class c_actor_suspension,c_attributed_permissions_admin,c_audit_trail,c_authenticated_actor,c_capability_backed_sharing,c_chain_of_custody,c_compensable_workflow,c_customer_onboarding,c_defensible_retention,c_execute_gated_workflow,c_external_onboarding,c_idempotent_reservation,c_immutable_ledger,c_login,c_multi_party_approval,c_notification_fanout,c_preference_aware_notification_fanout,c_privileged_access_provisioning,c_propagate_consent_revocation_downstream,c_recoverable_invocation,c_reserve_from_pool,c_resolve_a_persons_data_rights,c_session_gated_authorization,c_shared_cart,c_shared_todo,c_verified_repair compReg;
+  class c_actor_suspension,c_attributed_permissions_admin,c_audit_trail,c_authenticated_actor,c_capability_backed_sharing,c_chain_of_custody,c_compensable_workflow,c_customer_onboarding,c_defensible_retention,c_execute_gated_workflow,c_external_onboarding,c_idempotent_reservation,c_immutable_ledger,c_login,c_multi_party_approval,c_notification_fanout,c_preference_aware_notification_fanout,c_privileged_access_provisioning,c_propagate_consent_revocation_downstream,c_recoverable_invocation,c_reserve_from_pool,c_resolve_a_persons_data_rights,c_shared_cart,c_shared_todo,c_verified_repair comp;
+  class c_actor_suspension,c_attributed_permissions_admin,c_audit_trail,c_authenticated_actor,c_capability_backed_sharing,c_chain_of_custody,c_compensable_workflow,c_customer_onboarding,c_defensible_retention,c_execute_gated_workflow,c_external_onboarding,c_idempotent_reservation,c_immutable_ledger,c_login,c_multi_party_approval,c_notification_fanout,c_preference_aware_notification_fanout,c_privileged_access_provisioning,c_propagate_consent_revocation_downstream,c_recoverable_invocation,c_reserve_from_pool,c_resolve_a_persons_data_rights,c_shared_cart,c_shared_todo,c_verified_repair compReg;
 ```
 
 </details>

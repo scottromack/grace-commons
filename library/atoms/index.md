@@ -18,7 +18,7 @@ has_children: true
 
 The freestanding semantic units of Grace Commons — each fully specifiable without naming another atom. Atoms are stored flat (`library/atoms/<name>.md`); their classification is not a folder but a set of **lenses** over the Intent Graph. Overlays (regulated · security · standards) are read off the composition graph and **report usage, not essence** — a standard shows as *HIPAA via audit-trail*, an uncomposed atom as *composed by: (none yet)*, never a bare boolean. **Domain** is the one intrinsic axis: an optional, EOS-gated tag, default absent. The design and its rationale are in [the taxonomy note](./_TAXONOMY.md). An atom marked *recordless* holds no records and says so in its front matter (`recordless: true`); it is still an atom, no third kind ([the Execution Contract's Two kinds](../execution-contract.md#two-kinds)).
 
-_26 compositions (26 regulated) · 59 atoms · 97 composition→atom edges. Generated from `tools/taxonomy/reverse_index.py`; regenerate with `python3 tools/taxonomy/generate_views.py .`_
+_25 compositions (25 regulated) · 59 atoms · 95 composition→atom edges. Generated from `tools/taxonomy/reverse_index.py`; regenerate with `python3 tools/taxonomy/generate_views.py .`_
 
 ## All atoms
 
@@ -61,7 +61,7 @@ _26 compositions (26 regulated) · 59 atoms · 97 composition→atom edges. Gene
 | [Ordering](./ordering.idd) | — | — | — | *(none yet)* |
 | [Owed Record](./owed-record.idd) | — | yes (1) | — | audit-trail |
 | [Party Identity](./party-identity.idd) | — | yes (2) | yes | customer-onboarding, external-onboarding |
-| [Permissions](./permissions.idd) | — | yes (9) | yes | actor-suspension, attributed-permissions-admin, execute-gated-workflow, multi-party-approval, privileged-access-provisioning, propagate-consent-revocation-downstream, session-gated-authorization, shared-cart, shared-todo |
+| [Permissions](./permissions.idd) | — | yes (8) | yes | actor-suspension, attributed-permissions-admin, execute-gated-workflow, multi-party-approval, privileged-access-provisioning, propagate-consent-revocation-downstream, shared-cart, shared-todo |
 | [Post](./post.idd) | — | — | — | *(none yet)* |
 | [Profile](./profile.idd) | — | — | — | *(none yet)* |
 | [Provenance](./provenance.idd) | — | yes (1) | — | chain-of-custody |
@@ -74,7 +74,7 @@ _26 compositions (26 regulated) · 59 atoms · 97 composition→atom edges. Gene
 | [Role](./role.idd) | — | — | — | *(none yet)* |
 | [Sealer](./sealer.idd) | — | — | — | *(none yet)* |
 | [Selective Disclosure](./selective-disclosure.idd) | — | yes (3) | — | capability-backed-sharing, immutable-ledger, resolve-a-persons-data-rights |
-| [Session](./session.idd) | — | yes (4) | yes | actor-suspension, login, privileged-access-provisioning, session-gated-authorization |
+| [Session](./session.idd) | — | yes (3) | yes | actor-suspension, login, privileged-access-provisioning |
 | [State Machine](./state-machine.idd) | — | yes (2) | — | compensable-workflow, execute-gated-workflow |
 | [Subscription](./subscription.idd) | — | yes (2) | — | notification-fanout, preference-aware-notification-fanout |
 | [Sweep](./sweep.idd) | — | yes (10) | yes | audit-trail, capability-backed-sharing, chain-of-custody, customer-onboarding, external-onboarding, immutable-ledger, multi-party-approval, propagate-consent-revocation-downstream, resolve-a-persons-data-rights, verified-repair |
@@ -109,12 +109,12 @@ Atoms that a regulated composition (one carrying a `## Generation acceptance` se
 - [Notification Preference](./notification-preference.idd) — via preference-aware-notification-fanout
 - [Owed Record](./owed-record.idd) — via audit-trail
 - [Party Identity](./party-identity.idd) — via customer-onboarding, external-onboarding
-- [Permissions](./permissions.idd) — via actor-suspension, attributed-permissions-admin, execute-gated-workflow, multi-party-approval, privileged-access-provisioning, propagate-consent-revocation-downstream, session-gated-authorization, shared-cart, shared-todo
+- [Permissions](./permissions.idd) — via actor-suspension, attributed-permissions-admin, execute-gated-workflow, multi-party-approval, privileged-access-provisioning, propagate-consent-revocation-downstream, shared-cart, shared-todo
 - [Provenance](./provenance.idd) — via chain-of-custody
 - [Provisional Commitment](./provisional-commitment.idd) — via idempotent-reservation, reserve-from-pool
 - [Retention Window](./retention-window.idd) — via audit-trail, customer-onboarding, defensible-retention, propagate-consent-revocation-downstream
 - [Selective Disclosure](./selective-disclosure.idd) — via capability-backed-sharing, immutable-ledger, resolve-a-persons-data-rights
-- [Session](./session.idd) — via actor-suspension, login, privileged-access-provisioning, session-gated-authorization
+- [Session](./session.idd) — via actor-suspension, login, privileged-access-provisioning
 - [State Machine](./state-machine.idd) — via compensable-workflow, execute-gated-workflow
 - [Subscription](./subscription.idd) — via notification-fanout, preference-aware-notification-fanout
 - [Sweep](./sweep.idd) — via audit-trail, capability-backed-sharing, chain-of-custody, customer-onboarding, external-onboarding, immutable-ledger, multi-party-approval, propagate-consent-revocation-downstream, resolve-a-persons-data-rights, verified-repair

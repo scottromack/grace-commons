@@ -1852,7 +1852,6 @@ TERM_PROSE_PENDING: frozenset[str] = frozenset({
     "library/compositions/recoverable-invocation.md",
     "library/compositions/reserve-from-pool.md",
     "library/compositions/resolve-a-persons-data-rights.md",
-    "library/compositions/session-gated-authorization.md",
     "library/compositions/shared-cart.md",
     "library/compositions/shared-todo.md",
     "library/compositions/verified-repair.md",

@@ -1588,7 +1588,6 @@
    "multi-party-approval",
    "privileged-access-provisioning",
    "propagate-consent-revocation-downstream",
-   "session-gated-authorization",
    "shared-cart",
    "shared-todo"
   ],
@@ -1609,7 +1608,6 @@
    "multi-party-approval",
    "privileged-access-provisioning",
    "propagate-consent-revocation-downstream",
-   "session-gated-authorization",
    "shared-cart",
    "shared-todo"
   ],
@@ -2105,8 +2103,7 @@
   "composed_by": [
    "actor-suspension",
    "login",
-   "privileged-access-provisioning",
-   "session-gated-authorization"
+   "privileged-access-provisioning"
   ],
   "domain": null,
   "done": true,
@@ -2121,8 +2118,7 @@
   "regulated_by": [
    "actor-suspension",
    "login",
-   "privileged-access-provisioning",
-   "session-gated-authorization"
+   "privileged-access-provisioning"
   ],
   "security": true,
   "standards": [
@@ -2140,33 +2136,6 @@
   ],
   "status": "done \u2014 2026-12-02",
   "title": "Session"
- },
- "session-gated-authorization": {
-  "audience": "common",
-  "composes": [
-   "session",
-   "permissions"
-  ],
-  "done": false,
-  "invariants": 4,
-  "kind": "composition",
-  "models": {
-   "als": true,
-   "tla": true,
-   "twins": 18
-  },
-  "regulated": true,
-  "standards": [
-   "HIPAA",
-   "ISO 27001",
-   "NIST 800-53",
-   "NIST 800-63",
-   "OWASP ASVS",
-   "PCI DSS"
-  ],
-  "status": "doing",
-  "substrates": [],
-  "title": "Session-Gated Authorization"
  },
  "shared-cart": {
   "audience": "common",

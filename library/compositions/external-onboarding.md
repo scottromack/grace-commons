@@ -701,7 +701,7 @@ Non-goal 16: The composition MUST NOT choose among the candidates the onboarding
 Non-goal 17: The composition MUST NOT exclude from the onboarding probe's candidates a party another token digest's records name.
 ```
 
-NOTE: the owners — a [Permissions](../atoms/permissions.idd) instance over the invitation initiate and invitation revoke scopes, checked by the caller before [Invite] and [Revoke] or by a wrapping composition such as [Session-Gated Authorization](./session-gated-authorization.md) or [Attributed Permissions Admin](./attributed-permissions-admin.md) (Non-goal 1 through 3, External check 8); a principal calling [Credential](../atoms/credential.idd)'s rotate directly (Non-goal 7).
+NOTE: the owners — a [Permissions](../atoms/permissions.idd) instance over the invitation initiate and invitation revoke scopes, checked by the caller before [Invite] and [Revoke] or by a wrapping composition such as [Attributed Permissions Admin](./attributed-permissions-admin.md) (Non-goal 1 through 3, External check 8); a principal calling [Credential](../atoms/credential.idd)'s rotate directly (Non-goal 7).
 
 ---
 
@@ -735,8 +735,6 @@ A Party Identity or Credential refusal inside the onboarding transaction, or an 
 **Relationship to Customer Onboarding.** External Onboarding admits a party to the system in `Unverified` state. Customer Onboarding drives the identity verification workflow that transitions the party to `Verified`. The two compositions address adjacent points in the regulated identity lifecycle: External Onboarding is the admission gate; Customer Onboarding is the verification gate. A deployment requiring `Verified` status before granting access to regulated functionality places Customer Onboarding downstream of this composition in the onboarding pipeline.
 
 **Relationship to Login.** External Onboarding registers the credential. Login uses that credential: `login(principal_ref, credential_type, presented_material, ...)` calls `Credential.verify`, and on success issues a Session. After a successful [Onboard], the principal can immediately call `login` using the registered credential_type and their credential material. The two compositions are adjacent lifecycle boundaries: External Onboarding creates the credential record; Login produces the authenticated session.
-
-**Relationship to Session-Gated Authorization.** Once the onboarded principal has an active session (from Login), runtime authorization queries flow through Session-Gated Authorization: `check_permitted(session_token, action_scope)` gates every permission check on session validity. External Onboarding is the entry point; Session-Gated Authorization is the access-time gate.
 
 **Relationship to Attributed Permissions Admin.** Once onboarded, the principal appears as a subject in Permissions. An authorized actor calls `Attributed Permissions Admin.grant(subject_ref=party_id, action_scope, ...)` to grant the newly onboarded party access to specific scopes. The `party_id` produced by External Onboarding becomes the `subject_ref` in Permissions grants.
 
