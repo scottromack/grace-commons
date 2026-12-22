@@ -7,6 +7,7 @@
 > - Use the tools how they want to be used.
 > - Write as little custom code as possible.
 > - And the custom code should be as easy as possible.
+> - Before you say a tool "does not fit", park a job as blocked, or ask Scott about a tool, search the stack already in use for the fit: the framework's own package for that tool (the todo runs on Hono, so `@hono/mcp`) and the tool's docs for the framework, opening the package itself and not only its readme. Name what the search found in the report. (Scott, 2026-12-22 03:02Z.)
 
 > Standing instructions for any AI agent session working on Grace Commons, regardless of vendor or tool. (`CLAUDE.md` is a one-line shim pointing here, so Claude tooling and AGENTS.md-reading tools share this single source.) **This file is an agent-operational index and nothing more**: it points at the canonical documents and records environment quirks. It deliberately carries no canonical content — no vocabulary mirrors, no convention restatements, no library-state snapshots. Every rule it once mirrored now lives in exactly one canonical home, linked below. (The lesson that shaped this: every mirrored sentence in this file's CLAUDE.md-era predecessor eventually drifted from its source — stale counts, stale open-question lists, stale convention text. On 2026-06-11 the file was cut to pointers; the sections below that look like content are one-line redirects kept so historical `per CLAUDE.md §…` references in commit history still resolve — via the shim, they land here.)
 
