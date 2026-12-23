@@ -7,7 +7,7 @@ nav_order: 2
 
 ## What it is
 
-The shared vocabulary: the words two or more atoms use and every minted id, declared once and owned by no atom (Scott, 2026-11-23 5:23 PM Central: "I have no problems with some sort of global shared vocabulary"; 5:26 PM: "it is a pattern not a 'page'"). An atom may use a word declared here, as it uses a word the Execution Contract declares. Each declared word's declaration is a name, a type and one line of meaning, in the corpus's own `Term` form, and the gate reads this page as it reads a pattern (`tools/grace/check.py`). It holds the words the Needs and Offers lines of the atoms use as a field's value, every minted id ([Bonds](./bonds.md) Key 18), the kind types that say whether an id names an item or a party, so that a general atom's need keys on a kind and not on any value at all (Scott, 2026-12-08 10:16 AM Central), and the record types appended to a journal: each atom's events type, which that atom alone may append (Scott's to-do design, 2026-11-24 2:03 PM Central, "Declarations owed"), and the closing record, which the atom that closes an invocation appends; it holds too the words that say what a read found when it verifies a record against its attestation and its seal (Term verify outcome), the adverbs no rephrase keeps and the predicates that test an input. A word only a contract's rules use is that contract's, stated on [Contracts](./contracts.md), as the pairing datum is. It is not [the glossary](../how/glossary.md), which defines English words for readers.
+The shared vocabulary: the words two or more atoms use and every surrogate key, declared once and owned by no atom (Scott, 2026-11-23 5:23 PM Central: "I have no problems with some sort of global shared vocabulary"; 5:26 PM: "it is a pattern not a 'page'"). An atom may use a word declared here, as it uses a word the Execution Contract declares. Each declared word's declaration is a name, a type and one line of meaning, in the corpus's own `Term` form, and the gate reads this page as it reads a pattern (`tools/grace/check.py`). It holds the words the Needs and Offers lines of the atoms use as a field's value, every surrogate key ([Bonds](./bonds.md) Key 18), the kind types that say whether an id names an item or a party, so that a general atom's need keys on a kind and not on any value at all (Scott, 2026-12-08 10:16 AM Central), and the record types appended to a journal: each atom's events type, which that atom alone may append (Scott's to-do design, 2026-11-24 2:03 PM Central, "Declarations owed"), and the closing record, which the atom that closes an invocation appends; it holds too the words that say what a read found when it verifies a record against its attestation and its seal (Term verify outcome), the adverbs no rephrase keeps and the predicates that test an input. A word only a contract's rules use is that contract's, stated on [Contracts](./contracts.md), as the pairing datum is. It is not [the glossary](../how/glossary.md), which defines English words for readers.
 
 ## Shared vocabulary
 
@@ -38,7 +38,7 @@ Term terms: declared word, cited line, nothing-holder, IO socket, declaration ty
 
 Term qualifiers: empty.
 
-Term cited: typed field, matches, guard, take, journal, stream, need line, offer line, bond instance: Bonds. kind, state projection: Durable Intent. sequence number: Event Log. attestation: Actor Identity. seal: Tamper Evidence.
+Term cited: typed field, matches, lock, acquire, journal, stream, need line, offer line, bond instance: Bonds. kind, state projection: Durable Intent. sequence number: Event Log. attestation: Actor Identity. seal: Tamper Evidence.
 
 Term composing patterns: empty.
 
@@ -78,11 +78,11 @@ Term invocation journal: opaque — the one stream of a journal that holds every
 
 Term invocation id: opaque — injected by the host at the seam (Execution Contract Logic confinement 14) alongside now (Logic confinement 11) at the call that opens an invocation, and never supplied to two invocations of the instance, on any node (Logic confinement 16); every record written for the invocation carries it, a record a later call writes for the invocation among them, that call carrying the id as given and taking none of its own.
 
-Term act key: opaque — the key an app gives an act: the app's own field or tuple, in an encoding that gives two different fields or tuples two different values, by which the atom holding the act tells two invocations of one act from invocations of two acts; the critical section key carries it.
+Term act key: opaque — the key an app gives an act: the app's own field or tuple, in an encoding that gives two different fields or tuples two different values, by which the atom holding the act tells two invocations of one act from invocations of two acts; the lock key carries it.
 
-Term critical section key: opaque — the act's kind (Durable Intent Term kind) and its act key as one key of a guard (Bonds Term guard), in an encoding that gives two different pairs two different values, the same on every node of the instance.
+Term lock key: opaque — the act's kind (Durable Intent Term kind) and its act key as one key of a lock (Bonds Term lock), in an encoding that gives two different pairs two different values, the same on every node of the instance.
 
-Term critical section holder: opaque — the value naming one take (Bonds Term take) of an act's critical section, so that no two takes carry one value; which value a take carries is the taking atom's.
+Term lock holder: opaque — the value naming one acquire (Bonds Term acquire) of an act's critical section, so that no two acquires carry one value; which value an acquire carries is the acquiring atom's.
 
 Term actor id: party — the one value naming one actor, a party who acts, minted by the host when the actor is made and never reused, the same in every record that names that actor.
 

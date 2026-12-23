@@ -362,7 +362,7 @@ Operation 57: IF the database refuses a write THEN a writing action MUST answer 
 Operation 58: A refused action MUST leave the pool as the call found the pool.
 Operation 59: A refused action MUST NOT append an audit event.
 Operation 69: EVERY admitted call of an addressed writing action MUST append one pool events record through the atom's journal need.
-Operation 70: IF the journal refuses the append THEN the writing action MUST answer storage-failure (Execution Contract Constituent failure 1).
+Operation 70: IF the journal refuses the append THEN the writing action MUST answer storage-failure (Execution Contract Partial failure 1).
 ```
 
 Term whole count: a count of zero or more; what capacity and new capacity must be.

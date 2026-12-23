@@ -349,7 +349,7 @@ The case space, and the rule that owns each case:
 
 #### Read Subscription
 
-Answers one subscription by its [Subscription Id] and changes nothing: its subscription id, subscriber reference, event scope, subscription instant, status and, once withdrawn, cancellation instant. It is the read an app's key check makes on a subscription id (Bonds Key 26).
+Answers one subscription by its [Subscription Id] and changes nothing: its subscription id, subscriber reference, event scope, subscription instant, status and, once withdrawn, cancellation instant. It is the read an app's referential integrity check makes on a subscription id (Bonds Key 26).
 
 Kind: Operation
 

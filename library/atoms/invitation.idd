@@ -297,7 +297,7 @@ The case space, and the rule that owns each case:
 | [Revoke] | no invitation carries the call's invitation id, a malformed invitation id included | [Not Known] | none (Operation 69) |
 | [Accept], [Decline] or [Revoke] | the invitation stands in a stored terminal, a [Decline] call Operation 62 or Operation 63 refuses excepted | [Already Resolved], naming that terminal | none (Operation 16, Operation 17) |
 | [Accept], [Decline] or [Revoke] | the invitation stands in [Pending] and reads lapsed, a [Decline] call Operation 62 or Operation 63 refuses excepted | expired | none: an [Expired Rejection] names no stored terminal, and the invitation stays [Pending] (Operation 20, Operation 18, Invariant 12.1) |
-| [Initiate], [Accept], [Decline] or [Revoke] | every check passes, the database or the journal refuses the write | [Storage Failure] | none (Operation 35, Operation 52, Execution Contract Database 1, Execution Contract Constituent failure 1) |
+| [Initiate], [Accept], [Decline] or [Revoke] | every check passes, the database or the journal refuses the write | [Storage Failure] | none (Operation 35, Operation 52, Execution Contract Database 1, Execution Contract Partial failure 1) |
 
 NOTE: watch the cap's refusal (Operation 49, Operation 50, Operation 51).
 
@@ -528,7 +528,7 @@ The case space, and the rule that owns each case:
 |---|---|---|---|
 | [Revoke List Invitations] | a pending invitation carrying the context reads live | ok (Operation 57) | each such invitation stands in [Revoked], carrying now as its revocation instant and no revoked by reference or revocation reason, and one invitation events record is appended for each (Operation 53, Operation 54, Operation 55, Operation 59, Operation 68); every other invitation is left as it is (Operation 56) |
 | [Revoke List Invitations] | no pending invitation carrying the context reads live, a malformed context included | ok (Operation 57, Operation 64) | none, no write (Operation 58) |
-| [Revoke List Invitations] | a pending invitation carrying the context reads live, the database or the journal refuses the write | [Storage Failure] | none, each such invitation stays [Pending] (Execution Contract Read 4, Execution Contract Database 1, Execution Contract Constituent failure 1) |
+| [Revoke List Invitations] | a pending invitation carrying the context reads live, the database or the journal refuses the write | [Storage Failure] | none, each such invitation stays [Pending] (Execution Contract Read 4, Execution Contract Database 1, Execution Contract Partial failure 1) |
 
 ### Read
 

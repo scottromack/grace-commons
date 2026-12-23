@@ -1742,7 +1742,7 @@ class Lowering:
         if self.key and a == f"{self.key}s" and len(act.answers) == 1:
             # `answers task ids` (Task's Delete List Tasks, since Restore): the key of each record a take out over a set
             # takes, in the order its answer rule states (Operation 51)
-            return "taken keys", {"list": S}
+            return "foreign key values", {"list": S}
         states = sorted(x for x, of in self.lx.members.items() if of == self.lx.state)
         if self.lx.key_term and len(act.answers) > 1 and sorted(act.answers) == states:
             # `answers marked | unmarked` (Favorite's Look Up): the members of the state, the one the record its key
@@ -2060,7 +2060,7 @@ class Lowering:
                 split = (c, self.value(ans_sh, a["label"], env), a["label"], "that")
             elif ans_sh["shape"] == "member" and (ans_sh.get("detail") or {}).get("member") in act.answers:
                 split = (c, {"literal": {"string": ans_sh["detail"]["member"]}}, a["label"], "if")
-            elif ans_sh["shape"] == "constant" and kind == "taken keys" \
+            elif ans_sh["shape"] == "constant" and kind == "foreign key values" \
                     and (ans_sh.get("detail") or {}).get("constant") == "empty list" \
                     and ans_sh["detail"].get("of") == self.key:
                 # `IF the list id is malformed THEN [Delete List Tasks] MUST answer no task ids` (Task Operation 59)
@@ -2303,7 +2303,7 @@ class Lowering:
             if kind == "member" and m == act.answers[0]:
                 labels.append(f"{a['label']} (answer: {m})")
                 continue
-            if kind == "taken keys" and every and len(objs) == 1 and objs[0]["shape"] == "lookup" \
+            if kind == "foreign key values" and every and len(objs) == 1 and objs[0]["shape"] == "lookup" \
                     and objs[0]["detail"].get("taken out") and objs[0]["detail"].get("project") == self.key \
                     and all(o["field"] in self.lx.fields for o in objs[0]["detail"].get("order") or []):
                 # `[Delete List Tasks] MUST answer the task id of EVERY task the call takes out, in order of addition
@@ -2961,7 +2961,7 @@ class Lowering:
                 [(lower_camel(self.lx.fields[f]), V(lower_camel(cv[f][1])) if cv.get(f, ("",))[0] == "input"
                   else project(self.rec_t, lower_camel(self.lx.fields[f]), V(rec_name)))
                  for f in flds]))
-        elif kind == "taken keys":
+        elif kind == "foreign key values":
             if not every or "taken_order" not in env:
                 raise NoForm(name, "an answer of the keys taken out with no take out over a set, or no rule answering them")
             taken = self.sorted_by(env["taken_order"], V(every[2]))

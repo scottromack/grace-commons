@@ -140,7 +140,7 @@ The case space, and the rule that owns each case:
 | [Recall] or [Reassign] | id names nothing | [Not Known] | none (Operation 8, Operation 14) |
 | any call | its read of the assignment records fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
 | [Assign], [Recall] or [Reassign], admitted | the database accepts | the call's answer | one assignment events record appended (Operation 40) |
-| [Assign], [Recall], [Reassign] or [Recall For Task], preconditions pass | the journal refuses the append of Operation 40 or Operation 53 | [Storage Failure] | none, the writes to the assignment records roll back with it (Execution Contract Database 1, Execution Contract Constituent failure 1) |
+| [Assign], [Recall], [Reassign] or [Recall For Task], preconditions pass | the journal refuses the append of Operation 40 or Operation 53 | [Storage Failure] | none, the writes to the assignment records roll back with it (Execution Contract Database 1, Execution Contract Partial failure 1) |
 
 Where two cases of one action hold at once, the refusal listed first on the action's refuses line answers (Execution Contract Refusal 1).
 

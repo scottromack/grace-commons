@@ -12,7 +12,7 @@ What it reads, from the page and its atoms alone:
 - the gate: the resolved `App permission` gate rules (the standing and the list the call carries), and the forms
   `The app MUST gate <actions> on the scope `<standing>` of the [new] list the call carries`, which resolve.py stops on
   (App permission 37, App permission 41); a scope of an agent (`keeper`, `is-agent`) is reported, not modeled;
-- the key checks, in the refusal order (Term refusal order): the resolved confirm and refuse-where forms (App check 1
+- the referential integrity checks, in the refusal order (Term refusal order): the resolved confirm and refuse-where forms (App check 1
   and 7, 3 and 8, 5, 17 and 18), and the forms resolve.py stops on: `<action> MUST answer `denied` where Permissions'
   Permitted of the new assignee on the scope `member` of the list ... does not answer permitted` (App check 22),
   `... MUST answer `not-known` where Assignment's Active For of the task id the call carries answers none` (App
@@ -22,7 +22,7 @@ What it reads, from the page and its atoms alone:
   54),
   `IF the new list id the call carries EQUALS the list id the call carries THEN move to list MUST answer
   invalid-request` (App answer 27), and the two calls a check makes (App check 42, App check 47);
-- the joined records: the atoms the gate and the key checks read (Permissions, List, Task, Assignment), each record
+- the joined records: the atoms the gate and the referential integrity checks read (Permissions, List, Task, Assignment), each record
   keyed as its atom's key need is served (derive_bonds.py's exact bonds: Task's list id need by List's offer,
   Assignment's task id need by Task's), and the on end calls of those needs (`Term need key: ...; on end <Action>`,
   Bonds Key 3), so delete list's cascade is the atoms' own;
@@ -40,7 +40,7 @@ done task is shown at every step); a description and a note (Task's description 
 
 The rules over time it states (each named for its page line): the gate (App permission 1, 2, 37, 41: a call that
 is not refused `denied` was made by a caller holding the scope before the step); App answer 33 (a caller without the
-scope is answered `denied`, ahead of every check, the refusal order); the key checks' refusals (App check 7, 8, 5,
+scope is answered `denied`, ahead of every check, the refusal order); the referential integrity checks' refusals (App check 7, 8, 5,
 22, 23, 18, 28, 54; App answer 27); the joined key (Bonds Key 24 by App check 1: an assignment enters naming a task the
 list shows; Bonds Key 3: no active assignment names a task id Task no longer carries, and no task a list id List no
 longer carries); the frames of the Actions table (Execution Contract Atom interface 1: a step changes an atom's
@@ -254,9 +254,9 @@ class AppPrinter:
                                                         r"call carries does not answer permitted"),
         ]
         found = {}
-        # a key check the page no longer states is Bonds Key 21, Key 24 and Key 33 (the key taken, not only written)
+        # a referential integrity check the page no longer states is Bonds Key 21, Key 24 and Key 33 (the key taken, not only written)
         bonds = page_bonds = (Path(self.page_path).parent.parent.parent / "bonds.md") if hasattr(self, "page_path") else None
-        widened = bool(bonds and bonds.exists() and "Term taken key:" in bonds.read_text(encoding="utf-8"))
+        widened = bool(bonds and bonds.exists() and "Term foreign key value:" in bonds.read_text(encoding="utf-8"))
         owed = {"App check 7": ["edit task", "delete task", "move task", "take", "complete", "reopen task", "drop", "reassign",
                                  "move to list", "set due date", "clear due date", "set reaction", "clear reaction"],
                 "App check 8": ["cancel invitation", "read list", "leave list", "add agent", "remove agent"],
@@ -490,7 +490,7 @@ class AppPrinter:
                 continue
             cks.append((cond, ans, labl))
         if plant == "read-before-gate" and any(c[2] == "App check 7" for c in cks):
-            # the twin's fault: the existence read runs before the gate
+            # the twin's fault: the existence check runs before the gate
             first = [c for c in cks if c[2] == "App check 7"]
             chain = first + chain + [c for c in cks if c[2] != "App check 7"]
         else:
@@ -626,7 +626,7 @@ class AppPrinter:
             out.append(("A_App_answer_33", "App answer 33", f"({' or '.join(parts)}) implies S.ans' = Denied"))
             stated.append("App answer 33 (with Term refusal order, App answer 32): a caller lacking a scope the action "
                           "is gated on is answered `denied`, ahead of every check")
-        # the key checks
+        # the referential integrity checks
         def permitted(a):
             gs = self.gate.get(a, [])
             return " and ".join(f"holds[S.caller', {'S.onL' if on == 'onL' else 'S.newL'}', {st.capitalize()}]"
@@ -653,11 +653,11 @@ class AppPrinter:
             out.append((name, labl, body))
             stated.append(f"{labl}: answered `{cs[0][1]}` where the gate admits the call and its check fails, in the "
                           f"refusal order")
-        # the joined key: App check 1's read is Assignment's key check (Bonds Key 24), and the on end calls (Key 3)
+        # the joined key: App check 1's read is Assignment's referential integrity check (Bonds Key 24), and the on end calls (Key 3)
         if "App check 1" in self.rules and "Assignment" in [x for x, _ in self.on_end.values()]:
             out.append(("A_App_check_1_key", "App check 1",
                         "all a: S.asg' - S.asg | a.atask in S.tasks and a.atask not in S.removed"))
-            stated.append("App check 1 (Bonds Key 24, the key check of Assignment's task id need): an assignment enters "
+            stated.append("App check 1 (Bonds Key 24, the referential integrity check of Assignment's task id need): an assignment enters "
                           "the store naming a task Task carries and has not removed")
         if self.on_end.get("Task") == ("Assignment", "Recall For Task"):
             out.append(("A_Key_3_assignment", "Bonds Key 3", "all a: S.activeA | a.atask in S.tasks"))

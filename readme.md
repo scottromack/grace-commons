@@ -38,7 +38,7 @@ Grace
 ├─ Apps            picks and bonds: the atoms it uses, the bond instances where a need could meet more than one offer, the values of settings its atoms expose
 └─ Ground rules    the four pages everything is written in
    ├─ Execution Contract    what is true everywhere (the database contract's families: Database, Order, Read, Refusal, Query, Input, Undo)
-   ├─ Bonds                 how atoms connect: key, guard, follow-up, journal, permission, outcome, and more planned
+   ├─ Bonds                 how atoms connect: key, lock, follow-up, journal, permission, outcome, and more planned
    ├─ Shared vocabulary     the words every page uses
    └─ Contracts             what an app asks of systems that are not Grace's, tested at the edge
    (Sub-atomic, Bonds and Outside-world contracts are named under these four; Grammar is the controlled English all of it is written in)

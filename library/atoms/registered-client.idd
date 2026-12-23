@@ -325,7 +325,7 @@ Term string cap: the bound on a client id's length, on a name's length, on each 
 
 ## Needs
 
-The bonds this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom meets each is the app's choice (Bonds Key 27). A pairing holds two references to records another atom keeps, the person and the agent, both actor ids; [Pair] is the one write of either, so the app's key check (Bonds Key 21 to Key 24) is made on that call alone.
+The bonds this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom meets each is the app's choice (Bonds Key 27). A pairing holds two references to records another atom keeps, the person and the agent, both actor ids; [Pair] is the one write of either, so the app's referential integrity check (Bonds Key 21 to Key 24) is made on that call alone.
 
 Term need key: key actor id; pairs pairings.
 

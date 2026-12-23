@@ -369,7 +369,7 @@ The case space, and the rule that owns each case:
 
 #### Reaches
 
-The read-only query answering how far the evidence the atom holds reaches: the reach place the host answers over the record set references of every evidence the atom holds, or none. It changes nothing, and it is the second call of the seal bond kind (Bonds, Term reaches call).
+The read-only query answering how far the evidence the atom holds reaches: the reach place the host answers over the record set references of every evidence the atom holds, or none. It changes nothing, and it is the second call of the seal bond kind (Bonds, Term latest checkpoint).
 
 Kind: Operation
 

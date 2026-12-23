@@ -300,7 +300,7 @@ Projection: invalid-request
 
 #### Registry Unavailable
 
-The refusal [Place Hold] returns when the host could not read the registry's availability verdict at the seam (Operation 44), so no verdict was read; the host's failure to read, which the registry never gave. Distinct from [Resource Unavailable], which the registry gives once read: the place hold may be retried. No commitment is recorded. The app action that makes the call answers it unchanged (Execution Contract Constituent failure 2).
+The refusal [Place Hold] returns when the host could not read the registry's availability verdict at the seam (Operation 44), so no verdict was read; the host's failure to read, which the registry never gave. Distinct from [Resource Unavailable], which the registry gives once read: the place hold may be retried. No commitment is recorded. The app action that makes the call answers it unchanged (Execution Contract Partial failure 2).
 
 Kind:       Member
 Member of:  the Place Hold rejection

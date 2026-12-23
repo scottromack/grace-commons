@@ -2696,7 +2696,7 @@ def call_answer(call: Call, ws: list[str], lx: AppLexicon, negated: bool = False
     f = s.removesuffix(" the call carries")
     if f in alx.fields and arms in ([alx.records], [f"{alx.record}s"], [alx.record]):
         return {"record carrying": f, "value": "the call's", "of": alx.record}
-    # `the task id, a declared read of Task, and the key check of the task id where ...` (Shared Todo App check 1 at
+    # `the task id, a declared read of Task, and the referential integrity check of the task id where ...` (Shared Todo App check 1 at
     # 6b9fc534): a comma after the answered value sets off words that say what the read is, not what it answers; the
     # answer is the value before the comma
     if "," in core and core.index(",") > 0:
@@ -3044,7 +3044,7 @@ def resolve_app_rule(label: str, tree, lx: AppLexicon, done: dict) -> dict:
         refusal = ow[0].strip("`")
         # `..., after the refusal a malformed input of the call answers`, or `... a malformed input or a blank id of
         # the call answers` (Execution Contract Refusal 3 as amended at d6ec8843: a blank id an atom refuses answers
-        # ahead of the key check; Shared Todo Final Critique 26, Todo's port of it)
+        # ahead of the referential integrity check; Shared Todo Final Critique 26, Todo's port of it)
         tail, after = [], ""
         for words in ("after the refusal a malformed input or a blank id of the call answers",
                       "after the refusal a malformed input of the call answers"):

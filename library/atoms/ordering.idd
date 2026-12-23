@@ -341,10 +341,10 @@ Non-goal 4: The atom MUST NOT give an order a meaning.
 Non-goal 5: The atom MUST NOT keep one sequence's order per person.
 ```
 
-NOTE: the owners — the app's permission, gated before the call (Non-goal 1); the atom that holds the items (Non-goal 2); the item key need's on end, which the app calls when an action the meeting offer's ends names ends an item (Non-goal 3); whoever arranges the sequence, such as the author of a list (Non-goal 4); the app, which gives each person a sequence of their own under a sequence key of their own where it keeps one order per person (Non-goal 5).
+NOTE: the owners — the app's permission, gated before the call (Non-goal 1); the atom that holds the items (Non-goal 2); the item key need's on end, which the app calls when an action the parent key's ends names ends an item (Non-goal 3); whoever arranges the sequence, such as the author of a list (Non-goal 4); the app, which gives each person a sequence of their own under a sequence key of their own where it keeps one order per person (Non-goal 5).
 
 ```
-Deleted: Composition note 1. The item key need's on end owns it: the app calls [Remove Item Everywhere] when an action the meeting offer's ends names ends the item (Bonds Key 3).
+Deleted: Composition note 1. The item key need's on end owns it: the app calls [Remove Item Everywhere] when an action the parent key's ends names ends the item (Bonds Key 3).
 Composition note 2: A composing pattern MUST decide who may change a sequence, since no action of the atom checks a caller (Non-goal 1).
 ```
 

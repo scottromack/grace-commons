@@ -19,7 +19,7 @@ Role lets a business name sets of allowed actions â€” member, moderator, admin â
 <details markdown="block">
 <summary>WHY</summary>
 
-Giving each person each permission one at a time works for a handful of people and fails for a community: a forum with a thousand members needs to say "moderators may hide posts" once. This atom is that and nothing more. Three decisions carry the weight. Deny is the default and cannot be switched off: an action listed by no role a person holds is denied under every setting, so a missing line is never a hole. An ask only reads: it answers from the holdings as they stand, reads no clock and writes nothing, and where its read answers it answers allow or deny, a failed read answering state-unavailable (Execution Contract Read 1), so every page can gate on it the same way. And granting and removing a role are actions the table itself governs, so who may hand out power is written in the same place as everything else, and the very first holders come from onboarding, outside the atom. A permission is read once, at the ask: an action already allowed finishes even if the role is taken away mid-way, and the next ask denies.
+Giving each person each permission one by one works for a handful of people and fails for a community: a forum with a thousand members needs to say "moderators may hide posts" once. This atom is that and nothing more. Three decisions carry the weight. Deny is the default and cannot be switched off: an action listed by no role a person holds is denied under every setting, so a missing line is never a hole. An ask only reads: it answers from the holdings as they stand, reads no clock and writes nothing, and where its read answers it answers allow or deny, a failed read answering state-unavailable (Execution Contract Read 1), so every page can gate on it the same way. And granting and removing a role are actions the table itself governs, so who may hand out power is written in the same place as everything else, and the very first holders come from onboarding, outside the atom. A permission is read once, at the ask: an action already allowed finishes even if the role is taken away mid-way, and the next ask denies.
 
 </details>
 
@@ -384,7 +384,7 @@ The case space, and the rule that owns each case:
 
 #### Read Holding
 
-Answers one holding by its [Holding Id] and changes nothing: its holding id, person reference, role name, granter reference, granted instant, status and, once revoked, revoker reference and revoked instant. It is the read an app's key check makes on a holding id (Bonds Key 26).
+Answers one holding by its [Holding Id] and changes nothing: its holding id, person reference, role name, granter reference, granted instant, status and, once revoked, revoker reference and revoked instant. It is the read an app's referential integrity check makes on a holding id (Bonds Key 26).
 
 Kind: Operation
 

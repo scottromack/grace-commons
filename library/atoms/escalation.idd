@@ -96,15 +96,15 @@ The human-attested close: an operator closes an open intent the sweep cannot —
 resolve 1: The operator MUST supply disposition as EXACTLY ONE OF `outcome(outcome action reference, outcome data)`, `abandoned(cause)`, `escalated(candidates)`.
 resolve 2: The substrate MUST validate the operator's credential at the closing record_action and nowhere earlier.
 resolve 3: A credential failure MUST land invalid-credential with the critical section released and nothing appended.
-resolve 4: Except for a call that lands as `invalid-request(malformed)` (resolve 4a, resolve 30, resolve 31, resolve 33, resolve 33a, or an input malformed under Execution Contract Input 1, Input 2 or Input 3), [Resolve] MUST take the critical section: `take((kind, act key), operator run id, sweep lease)`.
-resolve 4a: IF caller kind EQUALS service THEN [Resolve] MUST land `invalid-request(malformed)` with no take and nothing appended.
-resolve 6: A failed take, a state-unavailable, a registry-unavailable, a storage-failure and no answer included, MUST land section-unavailable (Execution Contract Constituent failure 1, Constituent failure 2, Constituent failure 3, Bonds guard 2).
+resolve 4: Except for a call that lands as `invalid-request(malformed)` (resolve 4a, resolve 30, resolve 31, resolve 33, resolve 33a, or an input malformed under Execution Contract Input 1, Input 2 or Input 3), [Resolve] MUST acquire the critical section: `acquire((kind, act key), operator run id, sweep lease)`.
+resolve 4a: IF caller kind EQUALS service THEN [Resolve] MUST land `invalid-request(malformed)` with no acquire and nothing appended.
+resolve 6: A failed acquire, a state-unavailable, a registry-unavailable, a storage-failure and no answer included, MUST land section-unavailable (Execution Contract Partial failure 1, Partial failure 2, Partial failure 3, Bonds lock 2).
 resolve 7: WHEN a remaining [Resolve] queried DOES NOT EXCEED write floor:
     resolve 7a: [Resolve] MUST NOT write.
     resolve 7b: [Resolve] MUST release.
     resolve 7c: [Resolve] MUST land section-unavailable.
-resolve 38: [Resolve] MUST NOT re-read BEFORE querying `remaining((kind, act key), operator run id)`.
-resolve 39: [Resolve] MUST NOT write the closing record of resolve 21 BEFORE querying `remaining((kind, act key), operator run id)` again, behind the re-read of resolve 8, for the closing record.
+resolve 38: [Resolve] MUST NOT re-read BEFORE querying `time_left((kind, act key), operator run id)`.
+resolve 39: [Resolve] MUST NOT write the closing record of resolve 21 BEFORE querying `time_left((kind, act key), operator run id)` again, behind the re-read of resolve 8, for the closing record.
 NOTE: a remaining that exceeds write floor (resolve 7) holds the section through the closing write (Term write floor), so the pause between the second query and the write is resolve 7's.
 resolve 8: [Resolve] MUST re-read the journal from sequence high water for the act key under the critical section.
 NOTE: watch rule inheritance.
@@ -141,10 +141,10 @@ resolve 27a: IF the grounds of more than one cause of resolve 27 apply to one ca
 resolve 28: A candidate list exceeding intent candidates cap MUST land `invalid-request(candidates-over-cap)`.
 resolve 29: An `invalid-request(step-1)`, `invalid-request(step-2)` or `invalid-request(step-3)` from the closing write MUST land `recording-failure(resolution)`.
 resolve 40: [Resolve] MUST surface a hard alert for an `invalid-request(step-1)`, `invalid-request(step-2)` or `invalid-request(step-3)` from the closing write.
-resolve 30: A disposition outside the three forms resolve 1 names MUST land `invalid-request(malformed)` with no take and nothing appended.
-resolve 31: A disposition whose outcome action reference IS NOT IN the kind's enumerated outcome refs MUST land `invalid-request(malformed)` with no take and nothing appended.
-resolve 33: IF kind IS NOT IN the bindings table THEN [Resolve] MUST land `invalid-request(malformed)` with no take and nothing appended.
-resolve 33a: IF act key EQUALS blank OR invocation id EQUALS blank OR intent event id EQUALS blank THEN [Resolve] MUST land `invalid-request(malformed)` with no take and nothing appended.
+resolve 30: A disposition outside the three forms resolve 1 names MUST land `invalid-request(malformed)` with no acquire and nothing appended.
+resolve 31: A disposition whose outcome action reference IS NOT IN the kind's enumerated outcome refs MUST land `invalid-request(malformed)` with no acquire and nothing appended.
+resolve 33: IF kind IS NOT IN the bindings table THEN [Resolve] MUST land `invalid-request(malformed)` with no acquire and nothing appended.
+resolve 33a: IF act key EQUALS blank OR invocation id EQUALS blank OR intent event id EQUALS blank THEN [Resolve] MUST land `invalid-request(malformed)` with no acquire and nothing appended.
 resolve 33b: [Resolve] MUST NOT answer already-accounted or not-known for a call that resolve 4a, resolve 30, resolve 31, resolve 33 or resolve 33a lands as `invalid-request(malformed)`.
 NOTE: watch the blank id (resolve 34).
 resolve 34: An intent event id naming no `<kind>.intended` record of the act key carrying invocation id MUST land not-known, an intent whose payload the substrate reports Purged and a blank act key, invocation id or intent event id excepted (resolve 33a).
@@ -154,25 +154,25 @@ resolve 37: IF [Resolve] holds the critical section AND [Resolve] lands a refusa
 
 #### Section Unavailable
 
-[Resolve]'s refusal when the critical section cannot be had or has too little term left to write under: the take failed, a state-unavailable, a registry-unavailable, a storage-failure and no answer included (resolve 6), or the remaining term the call queried does not exceed the write floor (resolve 7). Nothing is written, and a section the call held is released.
+[Resolve]'s refusal when the critical section cannot be had or has too little term left to write under: the acquire failed, a state-unavailable, a registry-unavailable, a storage-failure and no answer included (resolve 6), or the remaining term the call queried does not exceed the write floor (resolve 7). Nothing is written, and a section the call held is released.
 
 Kind:       Member
 Member of:  the resolve rejections
 Role:       Rejection
 Projection: section-unavailable
 
-**[Resolve] → [Section Unavailable]:** An operator resolves an escalated act while the sweep's run holds the act's critical section. The operator's take fails (resolve 6), so [Resolve] refuses with [Section Unavailable], nothing written, and the operator calls again once the sweep has released.
+**[Resolve] → [Section Unavailable]:** An operator resolves an escalated act while the sweep's run holds the act's critical section. The operator's acquire fails (resolve 6), so [Resolve] refuses with [Section Unavailable], nothing written, and the operator calls again once the sweep has released.
 
 #### Invalid Credential
 
-[Resolve]'s refusal when the operator's credential does not validate at the closing record_action (resolve 2). The validation stands nowhere earlier, so the refusal lands after the take and the re-read; the critical section is released and nothing is appended (resolve 3).
+[Resolve]'s refusal when the operator's credential does not validate at the closing record_action (resolve 2). The validation stands nowhere earlier, so the refusal lands after the acquire and the re-read; the critical section is released and nothing is appended (resolve 3).
 
 Kind:       Member
 Member of:  the resolve rejections
 Role:       Rejection
 Projection: invalid-credential
 
-**[Resolve] → [Invalid Credential]:** An operator resolves an escalated act with a credential rotated out that morning. The take and the re-read succeed and the closing record_action refuses the credential, so [Resolve] refuses with [Invalid Credential], the section released and nothing appended (resolve 3), and the operator calls again with the current credential.
+**[Resolve] → [Invalid Credential]:** An operator resolves an escalated act with a credential rotated out that morning. The acquire and the re-read succeed and the closing record_action refuses the credential, so [Resolve] refuses with [Invalid Credential], the section released and nothing appended (resolve 3), and the operator calls again with the current credential.
 
 ## What is and what should never be (Invariants)
 
@@ -194,7 +194,7 @@ Projection: invalid-credential
 
 ### Terms the primitive policy reads
 
-Term operator run id: injected at the operator's seam once per [Resolve] call, fresh for every call; the critical section holder for [Resolve].
+Term operator run id: injected at the operator's seam once per [Resolve] call, fresh for every call; the lock holder for [Resolve].
 
 ## Optional
 
@@ -212,7 +212,7 @@ Capability requirement 10: A read_record failing to reach the journal MUST NOT a
 
 The bonds this atom needs, each of a bond kind [Bonds](../bonds.md) states.
 
-Term need guard: key critical section key; holder critical section holder; span duration; calls take, remaining, release; arms expires_at, unavailable, remaining_term, none, released, no answer; writes closing record.
+Term need lock: key lock key; holder lock holder; span duration; calls acquire, time left, release; arms expires_at, unavailable, remaining_term, none, released, no answer; writes closing record.
 
 Term need key: key invocation id; pairs closing record.
 
@@ -275,9 +275,9 @@ Term actors: invocation; sweep run (also: the sweep, the run); operator; adopter
 
 Term records: `<kind>.intended`, `<kind>.<outcome>`, `<kind>.refused`, `<kind>.recovery_intended`, `<kind>.abandoned`, `<kind>.escalated`, [Finding].
 
-Term record verbs: write, read, read back, take, release, hold, yield, adopt, retry, refuse, return, surface, count, probe, close, examine, keep, drop, name, carry, size, validate, land, supersede, rebuild, populate, clear, discard, report, proceed, wait, persist, start, derive, sample, declare, bind, treat, transcribe, issue, mint, reach, reveal, escalate, abandon, open, advance, set, move, admit, exclude, stand, serialize, time, query, run, pass, decide, pair, share, stay, sum, rely, trigger, exist, answer, call, follow, re-read, leave, supply, perform, exempt, bound, block, use, re-run, match, map, make, export, classify, choose, cap, vary, update, touch, suppress, stamp, retain, resolve, remove, reject, recover, record, re-take, partition, own, owe, omit, offer, know, inspect, govern, free, fire, end, describe, corroborate, confirm, compare, collapse, check, charge, change, belong, add, commit, append, quantify, survive.
+Term record verbs: write, read, read back, take, acquire, release, hold, yield, adopt, retry, refuse, return, surface, count, probe, close, examine, keep, drop, name, carry, size, validate, land, supersede, rebuild, populate, clear, discard, report, proceed, wait, persist, start, derive, sample, declare, bind, treat, transcribe, issue, mint, reach, reveal, escalate, abandon, open, advance, set, move, admit, exclude, stand, serialize, time, query, run, pass, decide, pair, share, stay, sum, rely, trigger, exist, answer, call, follow, re-read, leave, supply, perform, exempt, bound, block, use, re-run, match, map, make, export, classify, choose, cap, vary, update, touch, suppress, stamp, retain, resolve, remove, reject, recover, record, re-take, re-acquire, partition, own, owe, omit, offer, know, inspect, govern, free, fire, end, describe, corroborate, confirm, compare, collapse, check, charge, change, belong, add, commit, append, quantify, survive.
 
-Term cited: take, try_take, remaining, expiry instant, call in flight, no answer: Bonds. critical section key, critical section holder, invocation id, act key, closing record, invocation journal: Shared vocabulary. record_action, read_record, payload cap, reference length cap, attestation id width, retention policy, recording instant, sequence number, next sequence number, event id, action reference, policy reference, retention deadline, reserved namespace, retention state, Retained, Purged: Audit Trail. caller kind, in-flight, standing closing, lost reply, hard alert, write floor, sequence high water, read path, now: Durable Intent. aged, elapsed intent, horizon edge, sweep lease, acting actor reference, recovery_intended, database candidates: Sweep.
+Term cited: acquire, try_acquire, time left, lease expiry, call in flight, no answer: Bonds. lock key, lock holder, invocation id, act key, closing record, invocation journal: Shared vocabulary. record_action, read_record, max payload size, reference length cap, attestation id width, retention policy, recording instant, sequence number, next sequence number, event id, action reference, policy reference, retention deadline, reserved namespace, retention state, Retained, Purged: Audit Trail. caller kind, in-flight, standing closing, lost reply, hard alert, write floor, sequence high water, read path, now: Durable Intent. aged, elapsed intent, horizon edge, sweep lease, acting actor reference, recovery_intended, database candidates: Sweep.
 
 Term value sets: landing actor = invocation | sweep | operator. state = open | closed | refused | abandoned | escalated | resolved. disposition = outcome | abandoned | escalated. act probe answers committed | not-committed | undecidable | unavailable. commit partition = pre-commit | committed | unknown. repeatable = yes | no. service identity = an actor | none. finding conditions = journal-unavailable | store-unavailable | credential-refused | closure-at-risk | unbound-kind | escalated. [Resolve]'s invalid-request causes = malformed | candidates-over-cap | purged | already-abandoned | too-young.
 
@@ -297,7 +297,7 @@ Term cadences: sweep cadence.
 
 Term qualifiers: migrated — rewritten in GRACE-lang, the corpus's rule grammar, v0.35 (2026-09-11).
 
-Term terms: (named expressions, each declared where it is used) worst closure, examine window end, retention floor, lease spend, run floor, sweep lease spend, examine edge, at risk threshold, settling edge, intent age, settle bound, retention end, run interval, partition, examined, skipped, reported, surfaced, unreached, closed already, terminus, payload match, act quiescence, read-your-writes, journal join, `position's existing arm`, cross-seam comparison, critical section key, critical section duration, reply, release, unfenced write, commit floor, act finding, instance finding, operator run id, resolve refusal, open result, close result, reconcile tally, invocation report, invocation entry, first seen, last seen, condition read, span, resolving actor, readable intent.
+Term terms: (named expressions, each declared where it is used) worst closure, examine window end, retention floor, lease spend, run floor, sweep lease spend, examine edge, at risk threshold, settling edge, intent age, settle bound, retention end, run interval, partition, examined, skipped, reported, surfaced, unreached, closed already, terminus, payload match, act quiescence, read-your-writes, journal join, `position's existing arm`, cross-seam comparison, lock key, critical section duration, reply, release, unfenced write, commit floor, act finding, instance finding, operator run id, resolve refusal, open result, close result, reconcile tally, invocation report, invocation entry, first seen, last seen, condition read, span, resolving actor, readable intent.
 
 [Resolve]: #resolve
 [Section Unavailable]: #section-unavailable

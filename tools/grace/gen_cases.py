@@ -2439,7 +2439,7 @@ def gen_cases(page, lx: R.Lexicon, text: str, res: dict, grp: dict) -> tuple[lis
                                           re.fullmatch(r"(?:the )?database refuses the write|its read of the database fails", case) or
                                           re.search(r", the database (?:or the journal )?refuses the write$", case)) or \
                 re.fullmatch(r"the journal refuses the append of .+|either write refused", case):
-            # (Assignment's rows: the journal's refusal of the append, Execution Contract Constituent failure 1, over the
+            # (Assignment's rows: the journal's refusal of the append, Execution Contract Partial failure 1, over the
             # actions that append, and Reassign's two writes refused: each the runner's arm, whatever the Call cell names)
             runtime.append(f"line {line}: {case} answers {strip_cites(answer)}, the runtime's arm "
                            f"({re.search(r'[(]([^)]*)[)]', effect)[1] if '(' in effect else 'Execution Contract'})")

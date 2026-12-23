@@ -152,7 +152,7 @@ append(data)
 Operation 1: [Append] MUST record EXACTLY ONE event per successful call, the event carrying the next sequence number of the supplied stream.
 Operation 2: [Append] MUST stamp recording instant from the injected now.
 Operation 4: [Append] MUST answer event id.
-Operation 5: IF data EXCEEDS the payload cap THEN [Append] MUST answer invalid-payload.
+Operation 5: IF data EXCEEDS the max payload size THEN [Append] MUST answer invalid-payload.
 Operation 6: IF data is empty THEN [Append] MUST NOT answer invalid-payload.
 Operation 11: A caller MUST read storage-failure as the event not landing.
 Operation 21: The business caller MUST NOT supply recording instant.
@@ -342,16 +342,16 @@ Erasure 3: A deployment under an erasure obligation MUST NOT read this atom as s
 Capability requirement 1: The deployment MUST supply now at the seam PER Execution Contract Logic confinement 3.
 Capability requirement 2: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Read 1 through 4, Execution Contract Read 6 and Execution Contract Query 1 through 4.
 Capability requirement 3: The deployment MUST supply EVERY event id PER Execution Contract Logic confinement 16.
-Capability requirement 4: The deployment MAY declare the payload cap PER Execution Contract Input 2.
+Capability requirement 4: The deployment MAY declare the max payload size PER Execution Contract Input 2.
 Capability requirement 5: The deployment MUST supply the log name of EVERY log instance the deployment runs PER Execution Contract Logic confinement 15.
 Capability requirement 6: The deployment MUST begin a fresh log instance at the first start for EVERY log instance a composing pattern owns PER Identity 10 and Execution Contract Logic confinement 17.
 ```
 
-Term payload cap: the per-instance bound on the number of bytes the composing pattern supplies as data, a whole number no less than 0; 65,536 bytes where a deployment declares none.
+Term max payload size: the per-instance bound on the number of bytes the composing pattern supplies as data, a whole number no less than 0; 65,536 bytes where a deployment declares none.
 
 ## Offers
 
-The bonds this atom offers, each of a bond kind [Bonds](../bonds.md) states. Its own checks of whether a call may happen, a malformed supplied stream (Operation 25, Operation 27), data over the payload cap (Operation 5), data omitted or no sequence of bytes (Operation 22) and a malformed query (Operation 15), are rules of the offer, answered on its arms, and no need it declares (Bonds Direction 4); so is [Read Event]'s answer of none where no landed event of the supplied stream carries the event id the call carries (Operation 29), answered on the none arm. The stream is the app's to supply at the seam: one for each need the offer serves, the need's own unless the need names a stream (Bonds journal 8), so one instance keeps the records of every need it serves apart, each in its own order (Bonds Bond 9), and needs that must read one order name one stream, and a need that binds the key offer names the stream the event it seeks is in. A read of one event is the read of the range that holds the event's sequence number, the place an append answers (Operation 23), or the read by event id the key offer names (Operation 28), and no other (Bonds journal 7). The atom keeps no seal of its own, so the app sets its tamper to the evidence of the needs it serves, as it sets its keep.
+The bonds this atom offers, each of a bond kind [Bonds](../bonds.md) states. Its own checks of whether a call may happen, a malformed supplied stream (Operation 25, Operation 27), data over the max payload size (Operation 5), data omitted or no sequence of bytes (Operation 22) and a malformed query (Operation 15), are rules of the offer, answered on its arms, and no need it declares (Bonds Direction 4); so is [Read Event]'s answer of none where no landed event of the supplied stream carries the event id the call carries (Operation 29), answered on the none arm. The stream is the app's to supply at the seam: one for each need the offer serves, the need's own unless the need names a stream (Bonds journal 8), so one instance keeps the records of every need it serves apart, each in its own order (Bonds Bond 9), and needs that must read one order name one stream, and a need that binds the key offer names the stream the event it seeks is in. A read of one event is the read of the range that holds the event's sequence number, the place an append answers (Operation 23), or the read by event id the key offer names (Operation 28), and no other (Bonds journal 7). The atom keeps no seal of its own, so the app sets its tamper to the evidence of the needs it serves, as it sets its keep.
 
 Term offer journal: calls append, read; arms append: event_id, sequence_number, invalid-stream, invalid-payload / read: events, invalid-stream, invalid-query; keep duration; tamper opaque; order sequence number per stream.
 
@@ -374,7 +374,7 @@ Non-goal 7: The atom MUST NOT index data.
 Non-goal 8: A pattern needing look-up by payload field MUST compose a reverse-index pattern.
 Non-goal 9: The atom MUST NOT order events across log instances.
 Non-goal 10: A pattern needing an order across more than one host MUST compose a consensus pattern.
-Non-goal 11: The atom MUST NOT read data, beyond counting the bytes of data for the payload cap (Operation 5).
+Non-goal 11: The atom MUST NOT read data, beyond counting the bytes of data for the max payload size (Operation 5).
 Non-goal 12: A pattern needing schema validation MUST compose a schema-evolution pattern.
 Non-goal 13: The atom MUST NOT collapse events into a snapshot.
 Non-goal 14: The atom MUST NOT push an event to a subscriber.
@@ -463,7 +463,7 @@ Term committed version: a record as it stood at the commit that wrote it.
 ```
 External check 4: An auditor needing the log confirmed free of tampering MUST compose Tamper Evidence (Non-goal 4).
 External check 5: An auditor needing an event's writer confirmed MUST compose Actor Identity (Non-goal 6).
-External check 6: An auditor needing the payload cap confirmed MUST read the cap the instance holds PER Execution Contract Input 2 (Operation 5, Capability requirement 4).
+External check 6: An auditor needing the max payload size confirmed MUST read the cap the instance holds PER Execution Contract Input 2 (Operation 5, Capability requirement 4).
 ```
 
 ### Vocabulary
@@ -478,13 +478,13 @@ Term record verbs: derive, identify, allocate, supply, reuse, reassign, compare,
 
 Term value sets: event field (declared once, at `Term event field`; cited here by GRACE-lang Closed vocabulary 15).
 
-Term bounds: payload cap (the per-instance bound on data's size).
+Term bounds: max payload size (the per-instance bound on data's size).
 
 Term cadences: empty.
 
 Term qualifiers: migrated — rewritten in GRACE lang v0.35 (2026-09-11); landed (declared once, at `Term landed`; cited here by GRACE-lang Closed vocabulary 15).
 
-Term terms: seam, now, transition, business caller, event, stream, supplied stream, sequence number, recording instant, data, log name, next sequence number, landed, event field, query, payload cap, committed version.
+Term terms: seam, now, transition, business caller, event, stream, supplied stream, sequence number, recording instant, data, log name, next sequence number, landed, event field, query, max payload size, committed version.
 
 Term cited: malformed, omitted, event id: Shared vocabulary.
 

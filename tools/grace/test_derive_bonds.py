@@ -292,7 +292,7 @@ class DeriveTest(unittest.TestCase):
         # instance since 2026-12-11 (Final Critiques 18 to 24), each a case of the form
         import check
         kinds = {"key": {"need": ["key", "pairs", "on end"], "offer": ["key", "carried by", "ends", "calls"]},
-                 "guard": {"need": ["key", "holder", "span", "calls", "arms", "writes"],
+                 "lock": {"need": ["key", "holder", "span", "calls", "arms", "writes"],
                            "offer": ["key", "holder", "span", "calls", "arms"]},
                  "follow-up": {"need": ["runs", "takes"], "offer": ["after", "answering", "carries"]}}
 
@@ -303,10 +303,10 @@ class DeriveTest(unittest.TestCase):
         o1, o2 = (line("follow-up", "offer", after="Verify", answering={"ok"}, carries={"credential id"}),
                   line("follow-up", "offer", after="Reset", answering={"ok"}, carries={"credential id"}))
         self.assertEqual(db.name_line(o1, [o1, o2], "Credential", kinds), "Credential's follow-up offer of Verify")
-        # the order of the fields is the bond kind's: two guard needs differing in holder and span are named by holder
-        g1, g2 = (line("guard", "need", key="list id", holder="actor id", span="a minute"),
-                  line("guard", "need", key="list id", holder="session id", span="an hour"))
-        self.assertEqual(db.name_line(g2, [g1, g2], "Task", kinds), "Task's guard need of session id")
+        # the order of the fields is the bond kind's: two lock needs differing in holder and span are named by holder
+        g1, g2 = (line("lock", "need", key="list id", holder="actor id", span="a minute"),
+                  line("lock", "need", key="list id", holder="session id", span="an hour"))
+        self.assertEqual(db.name_line(g2, [g1, g2], "Task", kinds), "Task's lock need of session id")
         # a field the named line leaves blank is written no <field>
         k1, k2 = (line("key", "need", key="list id", pairs={"tasks"}),
                   line("key", "need", key="list id", pairs={"tasks"}, on_end={"Delete List Tasks"}))

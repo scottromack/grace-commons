@@ -1818,7 +1818,7 @@ BOND_TYPED = ("key", "holder", "span", "keep", "tamper", "subject", "scope")
 # unit `composition: Login dissolved, the first dissolve` (Scott 2026-11-27 6:43 PM Central, "agree"): a follow-up's
 # takes and carries are typed list fields, their order counting (bonds.md Term typed list field, Bond 3, Follow-up 2)
 BOND_TYPED_LISTS = ("takes", "carries")
-LAYERED = {"guard", "journal", "permission"}
+LAYERED = {"lock", "journal", "permission"}
 _UNIT_SECONDS = {"s": 1, "sec": 1, "min": 60, "h": 3600, "d": 86400, "w": 604800, "y": 31536000}
 _LENGTH = re.compile(r"^(\d+(?:\.\d+)?)\s*(s|sec|min|h|d|w|y)$")
 
@@ -2177,7 +2177,7 @@ def app_findings(root: Path, lines: list[dict], kinds: dict, words: dict[str, st
                 findings.append(Finding(app, 1, "B-app-unmet",
                                         f"{need['path'].name}:{need['line']}: the {need['kind']} need meets no offer of the app's atoms (bonds.md Bond 10)"))
         # Unit `bonds: a key is checked on write` (Scott 2026-11-25 11:10 PM Central, "Foreign keys are checked on write
-        # and acted on at delete"): the app checks a written key through the offering atom's existence read (bonds.md
+        # and acted on at delete"): the app checks a foreign key value through the offering atom's existence check (bonds.md
         # Key 21 to 26), so a key need served by an offer that names no read under calls cannot be checked. Advisory
         # until every key offer carries its read: each atom's read rides in its own next unit.
         for need in (b for b in mine if b["side"] == "need" and b["kind"] == "key"):
@@ -2188,7 +2188,7 @@ def app_findings(root: Path, lines: list[dict], kinds: dict, words: dict[str, st
                 where = ", ".join(f"{o['path'].name}:{o['line']}" for o in served)
                 findings.append(Finding(app, 1, "B-app-key-read",
                                         f"{need['path'].name}:{need['line']}: the key need is served by an offer ({where}) "
-                                        "that names no existence read under calls, so the app cannot make the key check "
+                                        "that names no existence check under calls, so the app cannot make the referential integrity check "
                                         "(bonds.md Key 21 to 26)"))
         findings += instance_findings(app, app.read_text(encoding="utf-8"), mine, words, types)
         atom_texts = {t.strip("*"): (root / "library" / "atoms" / f"{slug}.idd").read_text(encoding="utf-8")
@@ -2415,7 +2415,7 @@ def bond_findings(root: Path) -> list[Finding]:
                                         f"the follow-up offer follows [{after}], an action Execution Contract Undo 1 "
                                         "makes irreversible (bonds.md Follow-up 9)"))
         # unit `bonds: on end` (Scott 2026-11-25 10:48 AM Central): a key need's on end names one action the needing atom
-        # declares, taking one input, the ended value; a key offer's ends names actions the offering atom declares
+        # declares, taking one input, the deleted parent key; a key offer's ends names actions the offering atom declares
         # (bonds.md Key, Bond 6)
         if b["kind"] == "key" and ("on end" in b["fields"] or "ends" in b["fields"]):
             own = page_actions(b["path"].read_text(encoding="utf-8"))
@@ -2425,7 +2425,7 @@ def bond_findings(root: Path) -> list[Finding]:
                 if name is None or own.get(name) != 1:
                     findings.append(Finding(b["path"], b["line"], "B-bond-on-end",
                                             "on end names one action the needing atom declares, taking one input, "
-                                            "the ended value (bonds.md Key)"))
+                                            "the deleted parent key (bonds.md Key)"))
             for name in sorted(b["fields"].get("ends", set()) if b["side"] == "offer" else set()):
                 if name not in own:
                     findings.append(Finding(b["path"], b["line"], "B-bond-ends",
@@ -2436,15 +2436,15 @@ def bond_findings(root: Path) -> list[Finding]:
         # dissolved, the first dissolve` (Scott 2026-11-27 6:43 PM Central): the runs action takes at least one input
         # per value the need takes, the app supplying the rest (Follow-up 2, Follow-up 8), and every answer the offer
         # follows carries one value per word of carries and no other (Follow-up 7)
-        # unit `atoms: every key offer names its existence read` (Scott 2026-11-27 8:02 to 8:06 AM Central): a key
-        # offer names under calls one read the offering atom declares, its existence read; a gate finding, so the
-        # app's key check always has a read to make (bonds.md Key 26; B-app-key-read gates with it)
+        # unit `atoms: every key offer names its existence check` (Scott 2026-11-27 8:02 to 8:06 AM Central): a key
+        # offer names under calls one read the offering atom declares, its existence check; a gate finding, so the
+        # app's referential integrity check always has a read to make (bonds.md Key 26; B-app-key-read gates with it)
         if b["kind"] == "key" and b["side"] == "offer" and "calls" in kinds.get("key", {}).get("offer", []):
             own = page_actions(b["path"].read_text(encoding="utf-8"))
             calls = b["fields"].get("calls") or set()
             if not calls or any(c not in own for c in calls):
                 findings.append(Finding(b["path"], b["line"], "B-key-read",
-                                        "a key offer names under calls the offering atom's existence read, an action "
+                                        "a key offer names under calls the offering atom's existence check, an action "
                                         "the atom declares (bonds.md Key 26)"))
         if b["kind"] == "follow-up":
             text_b = b["path"].read_text(encoding="utf-8")
@@ -2475,7 +2475,7 @@ def bond_findings(root: Path) -> list[Finding]:
                                                 f"({', '.join(short) or 'carries names none'}) (bonds.md Follow-up 7)"))
         # on end and ends name the line's own atom's actions, whose names may hold another atom's title as a word
         # (`ends Delete List`); Bond 6 reads the rest of the line (unit `bonds: on end for lists and assignments`)
-        # an offer's calls names the offering atom's own existence read (bonds.md Key 26), which may hold its own
+        # an offer's calls names the offering atom's own existence check (bonds.md Key 26), which may hold its own
         # title as a word (Waitlist's `calls Read Waitlist`, unit `atom: Waitlist, converted`)
         named = ";".join(part for part in b["text"].split(";")
                          if not re.match(r"(?:Term (?:need|offer) [\w -]+:)?\s*(on end|ends|runs|after)\b", part)

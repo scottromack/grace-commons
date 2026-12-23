@@ -305,7 +305,9 @@ def main() -> int:
 
     # Event Log, the third atom: a value the seam supplies, the byte layer, a row kept per stream, the answer's arms,
     # a refusal a rule says must not be answered (under the host's laws), the query's malformed test by its own piece
-    epage, eproof = ROOT / "library" / "atoms" / "event-log.idd", ROOT / "demos" / "todo" / "event-log" / "proof"
+    # Event Log as its proof folder was printed from it (built_page): the unit `bonds: the established names`
+    # (2026-12-23) renamed its Term payload cap to max payload size, and the printed seam follows the next build
+    epage, eproof = built_page.page("event-log", proof=True), ROOT / "demos" / "todo" / "event-log" / "proof"
     epre = json.loads(subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(epage)],
                                      capture_output=True, text=True, check=True).stdout)
     ep = RS.Printer(epage, epre, eproof / "printed")

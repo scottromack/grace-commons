@@ -1,4 +1,4 @@
-# Every pattern rests on these, so changes go one at a time:
+# Every pattern rests on these, so changes go one by one:
 # a pull request that touches one of these paths asks for the owner's review.
 /library/execution-contract.md @scottromack
 /library/execution-contract.hist.md @scottromack

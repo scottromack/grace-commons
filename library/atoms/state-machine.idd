@@ -347,7 +347,7 @@ The case space, and the rule that owns each case:
 | 5 | the current state is not terminal, no declared transition matches | invalid-transition | Operation 15 |
 | 6 | a declared transition matches, it carries a guard, guard satisfied is not true, a value neither true nor false included | guard-not-satisfied | Operation 17 |
 | 7 | the call is a cleared fire, a firing check fails | invalid-request | Operation 64; Operation 2, Operation 19, Operation 20, Operation 66, Operation 69, Operation 77; Execution Contract Input 1, Execution Contract Input 3 |
-| 8 | every precondition passes, the database or the journal refuses the write | storage-failure | Operation 33; Execution Contract Constituent failure 1 |
+| 8 | every precondition passes, the database or the journal refuses the write | storage-failure | Operation 33; Execution Contract Partial failure 1 |
 | 9 | every precondition passes, the database accepts the write | new_state | Operation 28, Operation 94; Invariant 1.1 |
 
 Where two rows hold at once, the earlier row answers: row 1 answers ahead of every refusal, since in an atom every guard runs after the read (Execution Contract Read 1); the other rows follow the refuses line (Execution Contract Refusal 1), except that row 7 answers only on a cleared fire (Operation 64) and so stands below rows 3 through 6.
@@ -378,7 +378,7 @@ Projection: invalid-request
 
 #### Storage Failure
 
-The rejection any write action returns when the database refuses the write, or the journal refuses the append of Operation 94 (Execution Contract Constituent failure 1), after all preconditions pass; guarantees no partial record and an unchanged [Current State] (Operation 33, Operation 35).
+The rejection any write action returns when the database refuses the write, or the journal refuses the append of Operation 94 (Execution Contract Partial failure 1), after all preconditions pass; guarantees no partial record and an unchanged [Current State] (Operation 33, Operation 35).
 
 Kind:       Member
 Member of:  the action rejection
@@ -419,7 +419,7 @@ The case space, and the rule that owns each case:
 |---|---|---|---|
 | 1 | the declaration is malformed or not well-formed | invalid-declaration | Declaration 5 through 15, Declaration 18 through 20 |
 | 2 | the call carries an actor reference that is blank, over the string cap or not a string, a subject reference over the string cap or not a string, or an instantiation instant that is malformed or later than now | invalid-request | Operation 2, Operation 3, Operation 77, Operation 78; Execution Contract Input 1, Execution Contract Input 3 |
-| 3 | every precondition passes, the database or the journal refuses the write | storage-failure | Operation 33; Execution Contract Constituent failure 1 |
+| 3 | every precondition passes, the database or the journal refuses the write | storage-failure | Operation 33; Execution Contract Partial failure 1 |
 | 4 | every precondition passes, the database accepts the write | the workflow id | Operation 4, Operation 5, Operation 8, Operation 72, Operation 94, Operation 95 |
 
 Where two rows hold at once, the earlier row answers (Execution Contract Refusal 1). [Instantiate] decides on no record it reads, so no read-failure row stands.

@@ -27,7 +27,7 @@
 | State 3 — the log carries log name | No | `checked` covered (Alloy, 2026-11-12) | `A_State_3`: every version a log's appends leave carries its name. Broken by `event-log-buggy-name-dropped.als`. |
 | State 4 — the log carries next sequence number | No | `checked` covered (Alloy, 2026-11-12) | `A_State_4`. Broken by `event-log-buggy-next-dropped.als` ([Append] writes no next sequence number). |
 | State 5 — a fresh log instance begins next sequence number at one (Check 4.2) | No | `checked` covered (Alloy, 2026-11-12) | `A_State_5`: a fresh instance carries one, and the first event to land in a log carries one. Broken by `event-log-buggy-begins-at-zero.als`. Who starts a fresh instance is not stated (open line 2026-10-20-d); the model takes one as given. |
-| Operation 5 — data over the payload cap answers invalid-payload | No | `checked` covered (Alloy, 2026-11-12) | `A_Operation_5`: no event in a log carries data over the cap (with Execution Contract Read 4, a refused call writes nothing). Broken by `event-log-buggy-cap-unguarded.als` (the guard dropped). |
+| Operation 5 — data over the max payload size answers invalid-payload | No | `checked` covered (Alloy, 2026-11-12) | `A_Operation_5`: no event in a log carries data over the cap (with Execution Contract Read 4, a refused call writes nothing). Broken by `event-log-buggy-cap-unguarded.als` (the guard dropped). |
 | Operation 16 — a well-formed query matching nothing answers an empty sequence (Check 3.3) | No | `checked` covered (Alloy, 2026-11-12) | `A_Operation_16`. Broken by `event-log-buggy-filters-any-of.als` (a query's two ranges combined as any-of, not all-of, Execution Contract Query 4). |
 
 ## Step 3 — bound saturation

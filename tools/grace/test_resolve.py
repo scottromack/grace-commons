@@ -813,7 +813,7 @@ def main() -> int:
     slx = R.build_app_lexicon(st)
     stext = st.read_text(encoding="utf-8")
     rl = LA.from_bonds(R, slx, "read list", stext, {})
-    check("a read of one record: its records the atom read the row calls, joined on the key Bond instance 5 pairs, in "
+    check("a read of one record: its records the atom read the row calls, joined on the foreign key instance 5 pairs, in "
           "the joined Read Order's order, each with its place",
           rl["every"]["where"][0]["source"]["call"] == {"atom": "Task", "action": "Read"}
           and rl["every"]["where"][0]["source"]["inputs"]["window"]["term"] == "one week"

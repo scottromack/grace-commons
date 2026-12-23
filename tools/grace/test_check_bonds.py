@@ -14,9 +14,9 @@ import check  # noqa: E402
 
 BONDS = """# Bonds
 
-Term guard need fields: key, the key; holder, the holder; span, how long; calls, the calls; arms, the answers; writes, the records.
+Term lock need fields: key, the key; holder, the holder; span, how long; calls, the calls; arms, the answers; writes, the records.
 
-Term guard offer fields: key, the keys; holder, the holders; span, the length; calls, the calls; arms, the answers.
+Term lock offer fields: key, the keys; holder, the holders; span, the length; calls, the calls; arms, the answers.
 
 Term key need fields: key, the value; pairs, the records.
 
@@ -40,8 +40,8 @@ Term journal need fields: records, the records; calls, the calls; arms, the answ
 Term journal offer fields: calls, the calls; arms, the answers; keep, how long; tamper, how a change shows; order, the order.
 """
 
-OFFER = "Term offer guard: key opaque; holder opaque; span duration; calls take, remaining, release; arms take: expires_at / remaining: none / release: released.\n"
-NEED = "Term need guard: key section key; holder section holder; span duration; calls take, release; arms expires_at, released; writes closing record.\n"
+OFFER = "Term offer lock: key opaque; holder opaque; span duration; calls acquire, time left, release; arms acquire: expires_at / time left: none / release: released.\n"
+NEED = "Term need lock: key section key; holder section holder; span duration; calls acquire, release; arms expires_at, released; writes closing record.\n"
 
 
 PERMISSION = """
@@ -80,7 +80,7 @@ class BondTest(unittest.TestCase):
         self.assertEqual(self.codes(), [])
 
     def test_a_kind_the_bonds_page_does_not_state_gates(self):
-        self.write("guard-needer", atom("Guard Needer", NEED.replace("need guard", "need priority")))
+        self.write("guard-needer", atom("Guard Needer", NEED.replace("need lock", "need priority")))
         self.assertEqual(self.codes(), ["B-bond-kind"])
 
     def test_a_field_the_kind_does_not_carry_gates(self):
@@ -96,7 +96,7 @@ class BondTest(unittest.TestCase):
         self.assertEqual(self.codes(), ["B-bond-names-atom"])
 
     def test_a_call_the_offer_lacks_meets_nothing(self):
-        self.write("guard-needer", atom("Guard Needer", NEED.replace("calls take,", "calls try_take,")))
+        self.write("guard-needer", atom("Guard Needer", NEED.replace("calls acquire,", "calls try_acquire,")))
         self.assertEqual(self.codes(), ["B-bond-unmet"])
 
     def test_two_offers_are_reported_not_forced(self):
@@ -130,11 +130,11 @@ class BondTest(unittest.TestCase):
         self.assertEqual(self.codes(), ["B-contract-unknown"])
 
     def test_an_offer_whose_arms_are_not_named_per_call_gates_and_meets_nothing(self):
-        self.write("guard-offerer", atom("Guard Offerer", OFFER.replace("take: expires_at / remaining: none / release: released", "expires_at, none, released")))
+        self.write("guard-offerer", atom("Guard Offerer", OFFER.replace("acquire: expires_at / time left: none / release: released", "expires_at, none, released")))
         self.assertEqual(self.codes(), ["B-bond-arms", "B-bond-unmet"])
 
     def test_an_offer_naming_arms_for_a_call_it_does_not_offer_gates(self):
-        self.write("guard-offerer", atom("Guard Offerer", OFFER.replace("release: released", "release: released / try_take: held")))
+        self.write("guard-offerer", atom("Guard Offerer", OFFER.replace("release: released", "release: released / try_acquire: held")))
         self.assertEqual(self.codes(), ["B-bond-arms"])
 
     def test_an_arm_only_a_call_the_need_does_not_list_gives_meets_nothing(self):
@@ -153,7 +153,7 @@ class BondTest(unittest.TestCase):
         self.assertEqual(self.codes(), [])
 
     # unit `bonds: on end` (Scott 2026-11-25 10:48 AM Central): a key offer's ends and a key need's on end name only
-    # their own atom's actions; the on end action takes one input, the ended value
+    # their own atom's actions; the on end action takes one input, the deleted parent key
     ON_END_BONDS = BONDS.replace("Term key need fields: key, the value; pairs, the records.",
                                  "Term key need fields: key, the value; pairs, the records; on end, the action.").replace(
                                  "Term key offer fields: key, the value; carried by, the records.",
@@ -225,14 +225,14 @@ class BondTest(unittest.TestCase):
         self.assertEqual(self.codes(), [])
 
     def test_an_app_key_need_served_by_an_offer_with_no_existence_read_is_reported(self):
-        # unit `bonds: a key is checked on write`: the app checks a written key through the offer's existence read
+        # unit `bonds: a key is checked on write`: the app checks a foreign key value through the offer's existence check
         (self.root / "library" / "bonds.md").write_text(BONDS.replace("carried by, the records.", "carried by, the records; calls, the read."))
         (self.root / "library" / "apps" / "pair").mkdir(parents=True)
         app = self.root / "library" / "apps" / "pair" / "index.md"
         app.write_text("# Pair\n\n- [Key Offerer](../../atoms/key-offerer.md)\n- [Key Needer](../../atoms/key-needer.md)\n")
         self.write("key-needer", atom("Key Needer", "Term need key: key invocation id; pairs closing record.\n"))
         self.write("key-offerer", atom("Key Offerer", "Term offer key: key invocation id; carried by intent record.\n"))
-        # unit `atoms: every key offer names its existence read`: both the offer's own finding and the app's gate
+        # unit `atoms: every key offer names its existence check`: both the offer's own finding and the app's gate
         self.assertIn("B-app-key-read", self.codes())
         self.assertIn("B-key-read", self.codes())
         self.assertNotIn("B-app-key-read", check.ADVISORY)
@@ -260,7 +260,7 @@ class BondTest(unittest.TestCase):
         self.assertEqual(instance_codes(good.replace("of invocation id", "of section key")), [
             "Bond instance 1: Key Offerer's key offer of section key is no offer of the app's atoms the need meets (bonds.md Term bond instance)"])
         self.assertIn("so it is no ambiguous need", instance_codes(
-            "Bond instance 1: Guard Needer's guard need MUST be served by Guard Offerer's guard offer (Bonds Bond 7).")[0])
+            "Bond instance 1: Guard Needer's lock need MUST be served by Guard Offerer's lock offer (Bonds Bond 7).")[0])
         self.assertIn("exactly one key need that pairs tasks", instance_codes(good.replace("pairs entries", "pairs tasks"))[0])
         self.assertIn("names no need and offer", instance_codes("Bond instance 1: Key Needer is served by Key Offerer.")[0])
         # the active form reads the same (unit `app: Todo's rules written in GRACE lang, from the reviewed draft`)
@@ -319,7 +319,7 @@ class BondTest(unittest.TestCase):
         # the offerer comes to need what the needer offers: guard-needer -> guard-offerer -> guard-needer
         self.write("guard-offerer", atom("Guard Offerer", OFFER + "\nTerm need key: key invocation id; pairs closing record.\n"))
         self.write("guard-needer", atom("Guard Needer", NEED + "\nTerm offer key: key invocation id; carried by closing record.\n"))
-        # the key offer names no existence read, so the app's key check is reported too (advisory)
+        # the key offer names no existence check, so the app's referential integrity check is reported too (advisory)
         self.assertEqual(self.codes(), ["B-app-cycle", "B-app-key-read"])
         self.assertNotIn("B-app-cycle", check.ADVISORY)
         self.assertEqual(check.need_cycle([], {}, set()), [])
@@ -354,7 +354,7 @@ class BondTest(unittest.TestCase):
 
     def test_an_atoms_layer_is_computed_from_its_needs_and_a_layered_cycle_has_none(self):
         (self.root / "library" / "bonds.md").write_text(BONDS + JOURNAL)
-        mid = "Term offer guard: key opaque; holder opaque; span duration; calls take, remaining, release; arms take: expires_at / remaining: none / release: released.\n"
+        mid = "Term offer lock: key opaque; holder opaque; span duration; calls acquire, time left, release; arms acquire: expires_at / time left: none / release: released.\n"
         lines = []
         for name, body in (("lease", mid), ("log", "Term offer journal: calls append; arms append: place; keep duration; tamper opaque; order per stream.\n"),
                            ("intent", NEED + "Term need journal: records record; calls append; arms place.\n" + "Term offer key: key invocation id; carried by record.\n"),
@@ -551,7 +551,7 @@ Term follow-up offer fields: after, the action; answering, the answers; carries,
         self.assertEqual(self.codes(), [])
 
     def test_a_key_offer_naming_no_existence_read_gates(self):
-        # unit `atoms: every key offer names its existence read` (Scott 2026-11-27): Key 26 is a gate finding where
+        # unit `atoms: every key offer names its existence check` (Scott 2026-11-27): Key 26 is a gate finding where
         # the bonds page gives the key offer its calls field
         (self.root / "library" / "bonds.md").write_text(
             BONDS.replace("Term key offer fields: key, the value; carried by, the records.",

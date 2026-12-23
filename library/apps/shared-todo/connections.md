@@ -62,7 +62,7 @@ flowchart LR
   linkStyle 13 stroke:#e8a33d,stroke-width:2px,color:#e8a33d
 ```
 
-- **Solid arrow:** a key bond that wires itself; the needing atom points at the atom whose offer meets it.
+- **Solid arrow:** a foreign key that wires itself; the needing atom points at the atom whose offer meets it.
 - **Green arrow:** a follow-up bond that wires itself; the atom whose action follows points at the atom whose action it follows, and the app makes the call.
 - **Orange arrow:** a bond instance the app writes, for a need several offers meet.
 - **Dashed arrow:** a glue line between the atoms it names (a `glue:` tag where it names one), with its birth tag, where it is headed: an atom candidate or a bond candidate; glue is counted apart and is no bond.

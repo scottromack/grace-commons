@@ -100,10 +100,10 @@ flowchart LR
   b2_comment -->|"item"| b2_list
   b2_comment -->|"item"| b2_medication_order
   b2_comment -->|"item"| b2_task
-  b2_escalation -->|"critical section key"| b2_lease
+  b2_escalation -->|"lock key"| b2_lease
   b2_escalation -->|"invocation id"| b2_durable_intent
   b2_permissions -->|"Grant"| b2_invitation
-  b2_sweep -->|"critical section key"| b2_lease
+  b2_sweep -->|"lock key"| b2_lease
   b2_sweep -->|"invocation id"| b2_durable_intent
   b2_sweep -->|"owed id"| b2_owed_record
   classDef lower stroke-dasharray: 4 4
@@ -136,7 +136,7 @@ flowchart LR
   b1_contact_layer -->|"outcome"| b1_dropped_connection
   b1_delegation -->|"credential id"| b1_credential
   b1_delegation -->|"capability id"| b1_capability
-  b1_durable_intent -->|"critical section key"| b1_lease
+  b1_durable_intent -->|"lock key"| b1_lease
   b1_invitation -->|"list id"| b1_list
   b1_notification -->|"party"| b1_party_identity
   b1_retention_window -->|"Place Under Retention"| b1_event_log
@@ -192,8 +192,8 @@ flowchart TB
   b0_delegation -->|"capability id"| b0_capability
   b0_due_date -->|"item"| b0_list
   b0_due_date -->|"item"| b0_medication_order
-  b0_durable_intent -->|"critical section key"| b0_lease
-  b0_escalation -->|"critical section key"| b0_lease
+  b0_durable_intent -->|"lock key"| b0_lease
+  b0_escalation -->|"lock key"| b0_lease
   b0_favorite -->|"item"| b0_list
   b0_favorite -->|"item"| b0_medication_order
   b0_invitation -->|"list id"| b0_list
@@ -208,7 +208,7 @@ flowchart TB
   b0_sealer -->|"opaque"| b0_lease
   b0_session -->|"credential id"| b0_credential
   b0_session -->|"Issue"| b0_credential
-  b0_sweep -->|"critical section key"| b0_lease
+  b0_sweep -->|"lock key"| b0_lease
   b0_sweep -->|"owed id"| b0_owed_record
   b0_tag -->|"item"| b0_list
   b0_tag -->|"item"| b0_medication_order

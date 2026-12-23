@@ -695,7 +695,7 @@ Projection: not-on-hold
 
 #### Storage Failure
 
-The refusal any writing action returns when the database refuses the write, or the journal refuses the append of Operation 88 (Execution Contract Constituent failure 1, Execution Contract Database 1), after every precondition passes. No partial record is left.
+The refusal any writing action returns when the database refuses the write, or the journal refuses the append of Operation 88 (Execution Contract Partial failure 1, Execution Contract Database 1), after every precondition passes. No partial record is left.
 
 Kind:       Member
 Member of:  the action rejection

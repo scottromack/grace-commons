@@ -443,7 +443,7 @@ The case space, and the rule that owns each case:
 
 #### Read Line
 
-Answers one line by its [Line Id] and changes nothing: the line's [Line Id], [Cart Id], [Item Reference], [Quantity] and [Unit Price]. It is the read an app's key check makes on a line id (Bonds Key 26).
+Answers one line by its [Line Id] and changes nothing: the line's [Line Id], [Cart Id], [Item Reference], [Quantity] and [Unit Price]. It is the read an app's referential integrity check makes on a line id (Bonds Key 26).
 
 Kind: Operation
 

@@ -477,7 +477,7 @@ Projection:   continuation_key
 
 #### Read Standing
 
-The behavior an auditor or an app's key check invokes to read one [Standing Record] by its standing id. It only reads.
+The behavior an auditor or an app's referential integrity check invokes to read one [Standing Record] by its standing id. It only reads.
 
 Kind: Operation
 

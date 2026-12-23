@@ -5,7 +5,7 @@
     python3 tools/grace/test_ir.py --update-golden    # rewrite testdata/reaction.ir.json from testdata/reaction.md, then run
 
 The corpus proof (`ir.py --check`) pins acceptance: every spec parses, the counts and labels agree. It does not pin the shape of what a reader
-carries, and the projector reads the shape. These cases do: the small parsers one at a time (the owners line, a Term's list of Field entries, a guard's
+carries, and the projector reads the shape. These cases do: the small parsers one by one (the owners line, a Term's list of Field entries, a guard's
 clause, the setting a guard reads, the table of what a rule may be taken as), the proof's own findings, and one golden file: the document of a fixed spec
 (testdata/reaction.md, a copy of the page as it stood when the golden was written), less the fields that say where and when it was read
 (`spec`, `source_sha256`) and the normalized forms (normalize.py's own).

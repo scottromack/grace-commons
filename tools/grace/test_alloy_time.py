@@ -46,7 +46,7 @@ recognized kinds a set of the authority kinds, the inputs a call supplies beside
 write, and a plant, from Deletion Record's own table, for each of the seventeen twins the time model can carry.
 It reads Shared Todo's app page (unit `proof: generated checks for Shared Todo's own rules`), which alloy_time.py hands
 to alloy_app.py: the app as joined, the records its actions write in List, Task, Permissions and Assignment keyed as the
-derived bonds join them, one step per action that writes a joined record or is gated on a list, the gate, the key checks
+derived bonds join them, one step per action that writes a joined record or is gated on a list, the gate, the referential integrity checks
 in the refusal order, delete list's cascade from the atoms' on end lines, and the app's rules over time; a plant for each
 of the nine hand-written twins of the superseded composition, each breaking the line it names; and no atom page goes
 there, so every atom's model prints as before.

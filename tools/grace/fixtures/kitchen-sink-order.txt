@@ -12,7 +12,7 @@ B. After, forced, out of the net (ends and on end lines; Bonds Key 3 owes each c
    Ordering.Remove Item Everywhere  (item)  <-  several, producers 4, bound per app: Task.Delete List Tasks, List.Delete List
    Ordering.Remove List Sequence  (opaque)  <-  several, producers 40, bound per app: Task.Delete List Tasks, List.Delete List, Credential.Revoke, Delegation.Revoke
    chain:  List.Delete List -> Task.Delete List Tasks -> Assignment.Recall For Task
-C. Before (key lines): a write of a key owes the offer's existence read first (Bonds Key 21 to 24): 41 key needs; forced 32, several 9, dormant 0, unmet 0; idle offers 0
+C. Before (key lines): a write of a key owes the offer's existence check first (Bonds Key 21 to 24): 41 key needs; forced 32, several 9, dormant 0, unmet 0; idle offers 0
    Approval Step (actor id; pairs steps)  <-  Actor Identity.Read Actor   read   forced
    Assignment (task id; pairs assignments)  <-  Task.Read Task   read   forced
    Assignment (actor id; pairs assignees)  <-  Actor Identity.Read Actor   read   forced

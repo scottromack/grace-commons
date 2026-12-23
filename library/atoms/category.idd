@@ -555,7 +555,7 @@ The case space, and the rule that owns each case:
 
 #### Read Category
 
-Answers one category by its [Category Id] and changes nothing: its category id, name, position, status and, under another category, its parent. It is the read an app's key check makes on a category id (Bonds Key 26).
+Answers one category by its [Category Id] and changes nothing: its category id, name, position, status and, under another category, its parent. It is the read an app's referential integrity check makes on a category id (Bonds Key 26).
 
 Kind: Operation
 
@@ -630,7 +630,7 @@ The bond this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom
 
 Term need key: key item; pairs homes; on end Unplace.
 
-When an action the meeting offer's ends names ends the item, the app calls [Unplace] with it in that action's transaction: the item's home is removed where one stands, and nothing is written where none does (Operation 18, Operation 19; Bonds Key 3, Key 7). [Unplace] refuses an item reference over the string cap, and the refusal undoes the ending action (Bonds Key 8), so an app holds every id it ends within this atom's string cap.
+When an action the parent key's ends names ends the item, the app calls [Unplace] with it in that action's transaction: the item's home is removed where one stands, and nothing is written where none does (Operation 18, Operation 19; Bonds Key 3, Key 7). [Unplace] refuses an item reference over the string cap, and the refusal undoes the ending action (Bonds Key 8), so an app holds every id it ends within this atom's string cap.
 
 ## Offers
 

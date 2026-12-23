@@ -92,11 +92,11 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 **[Durable Intent](./atoms/durable-intent.idd)** (943 lines). Durable Intent is the account a regulated action leaves of something it cannot take back: one record written before the act says what the act is about to do, the adopter's database makes the act, and one record written after says what happened, so that every act has one closing that stands, written by one writer at a time.
 
-- Mints invocation id. Needs guard critical section key; journal closing record, intent record. Offers key invocation id.
+- Mints invocation id. Needs lock lock key; journal closing record, intent record. Offers key invocation id.
 
 **[Escalation](./atoms/escalation.idd)** (339 lines). Escalation is how a person finishes what the sweep could not: the findings the instance leaves on the deployment's compliance surface (the place an auditor and an operator read what the system reports about itself: what the sweep, the background run that closes the acts it can prove and escalates the rest, could not close, and what the instance could not do), the closure-at-risk finding that tells a person an act's window is running out, and [Resolve], the operator's own closing of an act under the same critical section (the one hold on an act that only one of the invocation, the sweep and the operator has at a time) the invocation and the sweep use.
 
-- Needs guard critical section key; key invocation id; journal closing record.
+- Needs lock lock key; key invocation id; journal closing record.
 
 **[Event Log](./atoms/event-log.idd)** (545 lines). Event Log is an append-only record: what is written to it stays in the order it arrived, and by design the log itself never changes or removes it.
 
@@ -116,7 +116,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 **[Lease](./atoms/lease.idd)** (562 lines). A **lease** lets one worker have a thing to itself until a set time.
 
-- Offers guard opaque.
+- Offers lock opaque.
 
 **[Legal Hold](./atoms/legal-hold.idd)** (779 lines). Legal Hold records a formal instruction to keep one record intact, overriding any normal deletion schedule, until the legal matter behind it ends.
 
@@ -216,7 +216,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 **[Sealer](./atoms/sealer.idd)** (299 lines). Sealer seals the unsealed tail of an append-only log on a schedule, its cadence.
 
-- Needs guard opaque; journal log record; seal.
+- Needs lock opaque; journal log record; seal.
 
 **[Selective Disclosure](./atoms/selective-disclosure.idd)** (629 lines). Selective Disclosure keeps a permanent, add-only record of every time someone's data was shared with anyone other than that person — answering the question regulators and individuals routinely ask: what was shared about this person, with whom, under what authority, and when?
 
@@ -234,9 +234,9 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints subscription id. Offers key subscription id.
 
-**[Sweep](./atoms/sweep.idd)** (465 lines). Sweep finishes the account of an act whose invocation (the one running call that makes the act) died or yielded (gave the act up with its result unknown): a clean-up run, started at every restart and on a set cadence, that looks only at intents (records written before an act, saying what the act is about to do) whose time limit has passed, takes the same critical section (a hold on the act that one process has at a time) the invocation held, asks the database of the adopter (the system that makes the act) whether the act happened, and writes only what it can read back from that database.
+**[Sweep](./atoms/sweep.idd)** (465 lines). Sweep finishes the account of an act whose invocation (the one running call that makes the act) died or yielded (gave the act up with its result unknown): a clean-up run, started at every restart and on a set cadence, that looks only at intents (records written before an act, saying what the act is about to do) whose time limit has passed, acquires the same critical section (a hold on the act that one process has at a time) the invocation held, asks the database of the adopter (the system that makes the act) whether the act happened, and writes only what it can read back from that database.
 
-- Needs guard critical section key; key invocation id; key owed id; journal closing record, owed closing, recovery_intended.
+- Needs lock lock key; key invocation id; key owed id; journal closing record, owed closing, recovery_intended.
 
 **[Tag](./atoms/tag.idd)** (561 lines). Tag lets a business keep a flat list of named tags — clay, cover-crops, beginners — and put several on one item, so the item is found through any of them.
 

@@ -395,7 +395,7 @@ The case space, and the rule that owns each case:
 
 #### Read Comment
 
-Answers one comment by its [Comment Id] and changes nothing: its comment id, target reference, author reference, text, added instant, status and, for a reply, the parent's comment id; the text is blank for a retracted comment. It is the read an app's key check makes on a comment id (Bonds Key 26).
+Answers one comment by its [Comment Id] and changes nothing: its comment id, target reference, author reference, text, added instant, status and, for a reply, the parent's comment id; the text is blank for a retracted comment. It is the read an app's referential integrity check makes on a comment id (Bonds Key 26).
 
 Kind: Operation
 

@@ -417,7 +417,7 @@ Term need key: key item; pairs reactions.
 
 No on end is needed: a reaction names its item by reference only, [Look Up] and [Count] answer the reference as recorded, and an app that wants an ended item's reactions gone calls [Withdraw] for each person it knows to have reacted (the atom lists none, Non-goal 10).
 
-The app's key check (Bonds Key 21 to 24) is made on the recording of a new reaction alone (Operation 5). That recording is the one write of the person reference and the item reference. [Withdraw], and a [React] that records no new reaction, write neither reference (Invariant 2.2, Invariant 2.3). So a withdrawal of a reaction on an ended item is never refused for its key.
+The app's referential integrity check (Bonds Key 21 to 24) is made on the recording of a new reaction alone (Operation 5). That recording is the one write of the person reference and the item reference. [Withdraw], and a [React] that records no new reaction, write neither reference (Invariant 2.2, Invariant 2.3). So a withdrawal of a reaction on an ended item is never refused for its key.
 
 ## Left to others
 

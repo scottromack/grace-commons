@@ -221,7 +221,7 @@ def order(d: dict) -> tuple[list[str], list[dict]]:
     # C. key
     kn = [n for n in d["needs"] if n["line"]["kind"] == "key"]
     kidle = [o for o in offers.values() if o["kind"] == "key" and (o["instance"], o["line"]) not in met]
-    out.append(f"C. Before (key lines): a write of a key owes the offer's existence read first (Bonds Key 21 to 24): "
+    out.append(f"C. Before (key lines): a write of a key owes the offer's existence check first (Bonds Key 21 to 24): "
                f"{len(kn)} key needs; {count(kn)}; idle offers {len(kidle)}")
     for n in kn:
         reads = sorted({f"{o['instance']}.{v(o, 'calls')}" for o in n["offers"]})

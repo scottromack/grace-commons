@@ -79,7 +79,7 @@ def event_log_append() -> list[str]:
         if want not in src:
             out.append(f"event log: missing {want}")
     if "Array(65537).fill(97)" not in src or "Array(65536).fill(97)" not in src:
-        out.append("event log: the payload cap's witnesses are not 65,536 and 65,537 bytes")
+        out.append("event log: the max payload size's witnesses are not 65,536 and 65,537 bytes")
     if "append(rt, inj, null)" not in src or "append(rt, inj, 42)" not in src or "suppliedStream: []" not in src:
         out.append("event log: no omitted, not-bytes or empty-stream witness")
     if any("nextSequenceNumber" in ln for ln in src.splitlines() if ln.lstrip().startswith("{ stream:")) \

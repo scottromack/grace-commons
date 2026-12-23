@@ -390,7 +390,7 @@ def render_connections(c: dict, app_title: str) -> str:
             L.append(f'  {nid[g["atoms"][0]]} -.->|"glue: {g["name"]}<br/>{g["birth"]}"| {nid[q]}')
             n += 1
     L += styles + ["```", "",
-                   "- **Solid arrow:** a key bond that wires itself; the needing atom points at the atom whose offer "
+                   "- **Solid arrow:** a foreign key that wires itself; the needing atom points at the atom whose offer "
                    "meets it.",
                    ] + ([
                    "- **Green arrow:** a follow-up bond that wires itself; the atom whose action follows points at the "

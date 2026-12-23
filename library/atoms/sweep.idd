@@ -14,7 +14,7 @@ audience: common
 
 ## What it is
 
-Sweep finishes the account of an act whose invocation (the one running call that makes the act) died or yielded (gave the act up with its result unknown): a clean-up run, started at every restart and on a set cadence, that looks only at intents (records written before an act, saying what the act is about to do) whose time limit has passed, takes the same critical section (a hold on the act that one process has at a time) the invocation held, asks the database of the adopter (the system that makes the act) whether the act happened, and writes only what it can read back from that database. It closes an act as done only where the database answers that the act committed with exactly one matching record; where the database answers that the act did not commit, or answers without settling whether the act did, the sweep records the act for a person to settle; where the database does not answer, the sweep leaves the act for the next run; and it never abandons an act. It closes an overdue owed record (a note that some write is still owed) the same way, read as an intent: an app hands a run the open owed records, the run writes its account of each under the owed id, and the app settles the owed record from the run's answer.
+Sweep finishes the account of an act whose invocation (the one running call that makes the act) died or yielded (gave the act up with its result unknown): a clean-up run, started at every restart and on a set cadence, that looks only at intents (records written before an act, saying what the act is about to do) whose time limit has passed, acquires the same critical section (a hold on the act that one process has at a time) the invocation held, asks the database of the adopter (the system that makes the act) whether the act happened, and writes only what it can read back from that database. It closes an act as done only where the database answers that the act committed with exactly one matching record; where the database answers that the act did not commit, or answers without settling whether the act did, the sweep records the act for a person to settle; where the database does not answer, the sweep leaves the act for the next run; and it never abandons an act. It closes an overdue owed record (a note that some write is still owed) the same way, read as an intent: an app hands a run the open owed records, the run writes its account of each under the owed id, and the app settles the owed record from the run's answer.
 
 <details markdown="block">
 <summary>WHY</summary>
@@ -40,7 +40,7 @@ The defaults sit together, well inside the start conditions over these settings 
 
 ### Reconcile
 
-The sweep, the composition's second writer: at restart and on cadence, examines open intents between the invocation completion bound and the horizon, takes each act's critical section, probes the database, and closes each act with a re-derived outcome or an escalation — under the service identity behind a recovery-intended record, or as a report only where none is declared.
+The sweep, the composition's second writer: at restart and on cadence, examines open intents between the invocation completion bound and the horizon, acquires each act's critical section, probes the database, and closes each act with a re-derived outcome or an escalation — under the service identity behind a recovery-intended record, or as a report only where none is declared.
 
 Kind: Operation
 
@@ -58,7 +58,7 @@ reconcile 1: WHEN step 1's enumeration fails:
     reconcile 1b: The run MUST open or advance the instance finding journal-unavailable on compliance surface.
     reconcile 1c: The run MUST return journal-unavailable.
 reconcile 2: WHEN service identity EQUALS none for the act's kind:
-    reconcile 2a: The run MUST examine the act under the critical section reconcile step 2.1 takes.
+    reconcile 2a: The run MUST examine the act under the critical section reconcile step 2.1 acquires.
     reconcile 2b: IF step 2 counted the act in no count THEN the run MUST run act probe under the critical section.
     reconcile 2c: The run MUST release the critical section the run holds for the act.
     reconcile 2d: The run MUST NOT write to the journal for the act.
@@ -84,7 +84,7 @@ Term escalated: an act the run examined whose `<kind>.escalated` the run landed.
 
 Term closed already: an act for which step 2's re-read finds a closing record naming the invocation id, another writer's (reconcile step 2.6).
 
-Term skipped: an act the run examined and left for the next run — a failed take, a storage-failure and no answer included (reconcile step 2.3, reconcile 9); a release that answered storage-failure (reconcile 9a); a re-read at step 2 that failed (reconcile step 2.10); an act whose act probe answered unavailable (reconcile 2h, reconcile step 3.13b); an act with a step-3 write the run left for the next run, whether the run did not issue the write, the lease cut the write short or the read-back found nothing or failed (reconcile step 3.15b, reconcile step 3.16b, reconcile step 3.16c, reconcile step 3.17); an act whose remaining did not exceed write floor at step 2 before any write, a remaining of none or no answer included (reconcile step 2.7); an act whose write under the service identity answered invalid-credential (reconcile step 3.18, reconcile step 3.28); an act whose outcome-unrecordable escalation answered invalid-request(step-1), invalid-request(step-2) or invalid-request(step-3) (reconcile step 3.23, reconcile step 3.28). The list is exhaustive.
+Term skipped: an act the run examined and left for the next run — a failed acquire, a storage-failure and no answer included (reconcile step 2.3, reconcile 9); a release that answered storage-failure (reconcile 9a); a re-read at step 2 that failed (reconcile step 2.10); an act whose act probe answered unavailable (reconcile 2h, reconcile step 3.13b); an act with a step-3 write the run left for the next run, whether the run did not issue the write, the lease cut the write short or the read-back found nothing or failed (reconcile step 3.15b, reconcile step 3.16b, reconcile step 3.16c, reconcile step 3.17); an act whose remaining did not exceed write floor at step 2 before any write, a remaining of none or no answer included (reconcile step 2.7); an act whose write under the service identity answered invalid-credential (reconcile step 3.18, reconcile step 3.28); an act whose outcome-unrecordable escalation answered invalid-request(step-1), invalid-request(step-2) or invalid-request(step-3) (reconcile step 3.23, reconcile step 3.28). The list is exhaustive.
 
 Term reported: an act the run examined, of a kind whose service identity EQUALS none, that step 2 counted in no count and whose act probe did not answer unavailable.
 
@@ -110,12 +110,12 @@ Term late owed intents: the owed intents an app hands the run for which now DOES
    reconcile step 1.8: The run MUST keep EVERY aged owed intent of a kind the bindings table serves for which now PRECEDES horizon edge, and no other owed intent.
    reconcile step 1.9: The run MUST NOT examine a late owed intent.
    ```
-2. **Take the act's critical section and re-read.**
+2. **Acquire the act's critical section and re-read.**
 
    ```
-   reconcile step 2.1: The run MUST take the critical section for each kept intent: `take((kind, act key), critical section holder, sweep lease)`, an intent not yet examined when a write under the service identity of the intent's kind answers invalid-credential excepted.
+   reconcile step 2.1: The run MUST acquire the critical section for each kept intent: `acquire((kind, act key), lock holder, sweep lease)`, an intent not yet examined when a write under the service identity of the intent's kind answers invalid-credential excepted.
    NOTE: watch applicability (reconcile step 1.2).
-   reconcile step 2.3: A take that fails after the wait, no answer included, MUST count the act in skipped.
+   reconcile step 2.3: An acquire that fails after the wait, no answer included, MUST count the act in skipped.
    reconcile step 2.4: Under the critical section, the run MUST re-read open invocations and act closings at `(kind, act key)` and sweep closed ids from sequence high water.
    NOTE: watch rule inheritance.
    reconcile step 2.5: IF the step-2 re-read finds a closing record naming the invocation id THEN the run MUST release.
@@ -123,16 +123,16 @@ Term late owed intents: the owed intents an app hands the run for which now DOES
    reconcile step 2.7: WHEN the step-2 re-read finds no closing record naming the invocation id AND service identity DOES NOT EQUAL none for the act's kind AND a remaining the run queried for the act DOES NOT EXCEED write floor, a remaining of none or no answer included:
        reconcile step 2.7a: The run MUST count the act in skipped.
        reconcile step 2.7b: The run MUST release.
-   reconcile step 2.8: The run MUST NOT take the critical section for an intent reconcile step 2.1 excepts.
+   reconcile step 2.8: The run MUST NOT acquire the critical section for an intent reconcile step 2.1 excepts.
    reconcile step 2.9: The run MUST count EVERY intent reconcile step 2.1 excepts in unreached.
    reconcile step 2.10: WHEN the step-2 re-read fails:
        reconcile step 2.10a: The run MUST NOT write to the journal for the act.
        reconcile step 2.10b: The run MUST release.
        reconcile step 2.10c: The run MUST count the act in skipped.
        reconcile step 2.10d: The run MUST open or advance the instance finding journal-unavailable on compliance surface.
-   reconcile step 2.11: The run MUST NOT call act probe BEFORE querying `remaining((kind, act key), critical section holder)`.
+   reconcile step 2.11: The run MUST NOT call act probe BEFORE querying `time_left((kind, act key), lock holder)`.
    reconcile step 2.12: The run MUST examine the kept intents oldest recording instant first and, between two intents of one recording instant, the lower sequence number first (Invariant 4.2).
-   reconcile step 2.13: The run MUST examine the kept intents one at a time, steps 2 through 4 for each intent.
+   reconcile step 2.13: The run MUST examine the kept intents one by one, steps 2 through 4 for each intent.
    ```
 3. **Probe the database.**
 
@@ -160,7 +160,7 @@ Term late owed intents: the owed intents an app hands the run for which now DOES
        reconcile step 3.13b: The run MUST leave the act for the next run.
        reconcile step 3.13c: The run MUST open or advance the instance finding store-unavailable for the act's kind.
    reconcile step 3.15: EVERY closing write's arms and EVERY recovery_intended write's arms MUST follow the outcome position of Durable Intent Primitive policy 19 through 23 and Durable Intent Primitive policy 27 through 43.
-   reconcile step 3.15a: The run MUST query `remaining((kind, act key), critical section holder)` for EVERY journal write of step 3 ONLY AFTER the act probe and EVERY earlier step-3 write for the act (Durable Intent journal write bound 1).
+   reconcile step 3.15a: The run MUST query `time_left((kind, act key), lock holder)` for EVERY journal write of step 3 ONLY AFTER the act probe and EVERY earlier step-3 write for the act (Durable Intent journal write bound 1).
    reconcile step 3.15b: IF a remaining reconcile step 3.15a queries for a write answers none, gives no answer or DOES NOT EXCEED write floor THEN the run MUST leave the act for the next run.
    reconcile step 3.16: After `invalid-request(step-4)`, the run MUST read the record back by invocation id (Audit Trail as an app record action step 4.5).
    reconcile step 3.16a: IF the read-back finds the record THEN the run MUST count the act in closed or escalated, as the write's arm counts the act and in place of any count the act held, with a hard alert.
@@ -208,9 +208,9 @@ reconcile 6: An actor that is not a writer MUST NOT write a closing record.
 reconcile 7: Two sweep runs MUST serialize on the critical section per act.
 reconcile 7a: Two sweep runs MUST serialize on the invocation id of an act's intent, or the owed id of an act's owed intent, in sweep closed ids under the act's critical section.
 reconcile 8: The run MUST commit EVERY journal write for an act as a separate transaction, the recovery_intended record and the closing record apart, so a recovery_intended record stays committed when the closing write fails (reconcile step 3.3, reconcile step 3.22; Execution Contract Database 1 holds within each write).
-reconcile 9: IF a take on act section answers storage-failure THEN the run MUST count the act in skipped with nothing written for the act (Execution Contract Constituent failure 1).
-reconcile 9a: IF a release on act section answers storage-failure THEN the run MUST count the act in skipped in place of any count the act held, a write already committed for the act standing (Execution Contract Constituent failure 1).
-reconcile 10: IF a take on act section answers storage-failure THEN the run MUST open or advance the instance finding journal-unavailable on compliance surface, as reconcile step 2.10d does.
+reconcile 9: IF an acquire on act section answers storage-failure THEN the run MUST count the act in skipped with nothing written for the act (Execution Contract Partial failure 1).
+reconcile 9a: IF a release on act section answers storage-failure THEN the run MUST count the act in skipped in place of any count the act held, a write already committed for the act standing (Execution Contract Partial failure 1).
+reconcile 10: IF an acquire on act section answers storage-failure THEN the run MUST open or advance the instance finding journal-unavailable on compliance surface, as reconcile step 2.10d does.
 reconcile 11: The deployment MUST NOT declare as the service identity of a kind an actor that attested an intent of the kind inside the horizon.
 ```
 ## What is and what should never be (Invariants)
@@ -266,7 +266,7 @@ Term horizon edge: `(((recorded_at + retention_period) - clock_allowance) - run_
 
 - **act section**
   ```
-  act section 11: The sweep MUST take the critical section on every act key the sweep examines.
+  act section 11: The sweep MUST acquire the critical section on every act key the sweep examines.
   act section 12: The sweep MUST hold the critical section across the pre-check and the closing write.
   act section 13: A sweep run MUST leave a closing write in flight at expiry for the next run.
   ```
@@ -290,10 +290,10 @@ Term horizon edge: `(((recorded_at + retention_period) - clock_allowance) - run_
   ```
   closure latency 1: The instance MAY start ONLY IF closure latency EXCEEDS sweep lease spend.
   ```
-  Term sweep lease spend: `max((((read_bound + (2 * journal_write_bound)) + probe_round_trip) + (7 * pause_bound)), (((2 * read_bound) + journal_write_bound) + (6 * pause_bound)))` — the sweep's closure, or [Resolve]'s work under the same lease, whichever is longer, for every kind the bindings table serves, each on the path with no retry and no lost reply, a reading and the issue behind it counting as one pause: seven pauses for the closure — the take, reconcile step 2.7's reading, the recovery_intended's reading and issue, the closing's reading and issue, the release, and Lease Sizing 4's two — and six for [Resolve]'s — the take, Escalation resolve 7's reading, the closing's reading and issue, the release, and Lease Sizing 4's two.
+  Term sweep lease spend: `max((((read_bound + (2 * journal_write_bound)) + probe_round_trip) + (7 * pause_bound)), (((2 * read_bound) + journal_write_bound) + (6 * pause_bound)))` — the sweep's closure, or [Resolve]'s work under the same lease, whichever is longer, for every kind the bindings table serves, each on the path with no retry and no lost reply, a reading and the issue behind it counting as one pause: seven pauses for the closure — the acquire, reconcile step 2.7's reading, the recovery_intended's reading and issue, the closing's reading and issue, the release, and Lease Sizing 4's two — and six for [Resolve]'s — the acquire, Escalation resolve 7's reading, the closing's reading and issue, the release, and Lease Sizing 4's two.
 
 - **run bound**
-  Term run bound: the disclosed bound from a [Reconcile] run's start to the run's return, over the largest backlog the deployment sizes for, the wait of each take counted, no take waiting longer than the longest wait the guard's offer states (guard 5, reconcile step 2.3); a backlog past the one the deployment sizes for is a breach of the deployment's own sizing, and no bound is claimed for it. *Default:* 10 minutes.
+  Term run bound: the disclosed bound from a [Reconcile] run's start to the run's return, over the largest backlog the deployment sizes for, the wait of each acquire counted, no acquire waiting longer than the longest wait the lock's offer states (lock 5, reconcile step 2.3); a backlog past the one the deployment sizes for is a breach of the deployment's own sizing, and no bound is claimed for it. *Default:* 10 minutes.
 
   ```
   run bound 1: A node MUST NOT start a run beside the node's own run in flight, the run a process restart starts and the node's own run that has not returned WITHIN run bound of the run's start excepted (Execution Contract Scheduled leg 1, sweep cadence 3).
@@ -326,7 +326,7 @@ Term horizon edge: `(((recorded_at + retention_period) - clock_allowance) - run_
 
 The bonds this atom needs, each of a bond kind [Bonds](../bonds.md) states, and the contract it needs of a system that is not Grace's, which [Contracts](../contracts.md) states.
 
-Term need guard: key critical section key; holder critical section holder; span duration; calls take, remaining, release; arms expires_at, unavailable, remaining_term, none, released, no answer; writes closing record.
+Term need lock: key lock key; holder lock holder; span duration; calls acquire, time left, release; arms expires_at, unavailable, remaining_term, none, released, no answer; writes closing record.
 
 Term need key: key invocation id; pairs closing record, recovery_intended.
 
@@ -353,7 +353,7 @@ NOTE: the owners — the atom whose records the sweep follows by key (the intent
 
 ### The crash
 
-**The crash.** The invocation dies between `SelectiveDisclosure.record` returning `dsc-411` and [Close]. The invocation's critical section stays held until its lease runs out at `t + 30 s`; the host does not see the death. The kind's invocation completion bound here is 30 seconds and the clock allowance 2 seconds, not the defaults. Thirty-two seconds after the death a [Reconcile] run keeps `inv-7f2` (older than `30 + 2 s`, inside the horizon), takes the critical section, re-reads — still open — and probes: exactly one record matches → `committed(ledger.disclosure.disclosed, {disclosure_id: dsc-411, ...})`. The sweep writes `ledger.disclosure.recovery_intended` then `ledger.disclosure.disclosed` with `recovery = true, acting_actor_ref = <the discloser>`, both under `ledger-reconciler`, and releases. Accounted for within about forty-five seconds, inside the one-hour closure window, by the one writer left alive.
+**The crash.** The invocation dies between `SelectiveDisclosure.record` returning `dsc-411` and [Close]. The invocation's critical section stays held until its lease runs out at `t + 30 s`; the host does not see the death. The kind's invocation completion bound here is 30 seconds and the clock allowance 2 seconds, not the defaults. Thirty-two seconds after the death a [Reconcile] run keeps `inv-7f2` (older than `30 + 2 s`, inside the horizon), acquires the critical section, re-reads — still open — and probes: exactly one record matches → `committed(ledger.disclosure.disclosed, {disclosure_id: dsc-411, ...})`. The sweep writes `ledger.disclosure.recovery_intended` then `ledger.disclosure.disclosed` with `recovery = true, acting_actor_ref = <the discloser>`, both under `ledger-reconciler`, and releases. Accounted for within about forty-five seconds, inside the one-hour closure window, by the one writer left alive.
 
 **The credential refused.** The next run probes `inv-7f3` and the probe answers committed, but the first write under `ledger-reconciler` answers `invalid-credential`. The run surfaces a hard alert at once, opens the finding credential-refused for `ledger.disclosure`, counts the act in skipped and the intents it had not yet examined in unreached, writes nothing further under the credential, and surfaces every aged intent of the kind it kept as closure-at-risk, for an operator to close through [Resolve]. The run after it tries the credential again with its first write.
 
@@ -398,9 +398,9 @@ Term actors: invocation; sweep run (also: the sweep, the run); operator; adopter
 
 Term records: `<kind>.intended`, `<kind>.<outcome>`, `<kind>.refused`, `<kind>.recovery_intended`, `<kind>.abandoned`, `<kind>.escalated`, owed closing, [Finding].
 
-Term record verbs: write, read, read back, take, release, hold, yield, adopt, retry, refuse, return, surface, count, probe, close, examine, keep, drop, name, carry, size, validate, land, supersede, rebuild, populate, clear, discard, report, proceed, wait, persist, start, derive, sample, declare, bind, treat, transcribe, issue, mint, reach, reveal, escalate, abandon, open, advance, set, move, admit, exclude, stand, serialize, time, query, run, pass, decide, pair, share, stay, sum, rely, trigger, exist, answer, call, follow, re-read, leave, supply, perform, exempt, bound, block, use, re-run, match, map, make, export, classify, choose, cap, vary, update, touch, suppress, stamp, retain, resolve, remove, reject, recover, record, re-take, partition, own, owe, omit, offer, know, inspect, govern, free, fire, end, describe, corroborate, confirm, compare, collapse, check, charge, change, belong, add, commit, append, quantify, survive.
+Term record verbs: write, read, read back, take, acquire, release, hold, yield, adopt, retry, refuse, return, surface, count, probe, close, examine, keep, drop, name, carry, size, validate, land, supersede, rebuild, populate, clear, discard, report, proceed, wait, persist, start, derive, sample, declare, bind, treat, transcribe, issue, mint, reach, reveal, escalate, abandon, open, advance, set, move, admit, exclude, stand, serialize, time, query, run, pass, decide, pair, share, stay, sum, rely, trigger, exist, answer, call, follow, re-read, leave, supply, perform, exempt, bound, block, use, re-run, match, map, make, export, classify, choose, cap, vary, update, touch, suppress, stamp, retain, resolve, remove, reject, recover, record, re-take, re-acquire, partition, own, owe, omit, offer, know, inspect, govern, free, fire, end, describe, corroborate, confirm, compare, collapse, check, charge, change, belong, add, commit, append, quantify, survive.
 
-Term cited: take, try_take, remaining, expiry instant, call in flight, no answer: Bonds. critical section key, critical section holder, invocation id, act key, closing record, invocation journal, provably, owed id: Shared vocabulary. owed record, owing pattern, due-by instant: Owed Record. record_action, read_record, payload cap, reference length cap, attestation id width, retention policy, recording instant, sequence number, next sequence number, event id, action reference, policy reference, retention deadline, reserved namespace, retention state, Retained, Purged: Audit Trail. write floor, examine edge, horizon, in-flight, hard alert, open invocations, act closings, sequence high water, standing closing, service identity, attested append: Durable Intent. act finding, instance finding, condition read, resolving actor, first seen, last seen: Escalation.
+Term cited: acquire, try_acquire, time left, lease expiry, call in flight, no answer: Bonds. lock key, lock holder, invocation id, act key, closing record, invocation journal, provably, owed id: Shared vocabulary. owed record, owing pattern, due-by instant: Owed Record. record_action, read_record, max payload size, reference length cap, attestation id width, retention policy, recording instant, sequence number, next sequence number, event id, action reference, policy reference, retention deadline, reserved namespace, retention state, Retained, Purged: Audit Trail. write floor, examine edge, horizon, in-flight, hard alert, open invocations, act closings, sequence high water, standing closing, service identity, attested append: Durable Intent. act finding, instance finding, condition read, resolving actor, first seen, last seen: Escalation.
 
 Term value sets: landing actor = invocation | sweep | operator. state = open | closed | refused | abandoned | escalated | resolved. disposition = outcome | abandoned | escalated. act probe answers committed | not-committed | undecidable | unavailable. commit partition = pre-commit | committed | unknown. repeatable = yes | no. service identity = an actor | none. findings = journal-unavailable | store-unavailable | credential-refused | closure-at-risk | unbound-kind | escalated. [Resolve]'s invalid-request causes = purged | malformed | too-young | already-abandoned | candidates-over-cap.
 
@@ -414,7 +414,7 @@ Term recovery_intended: a `<kind>.recovery_intended` record — the sweep's stat
 
 Term database candidates: the records in the database an `<kind>.escalated` record names as possibly the intent's, at most intent candidates cap of them (reconcile step 3.8a).
 
-Term run id: a sweep run's own seam-injected id, fresh for every run; with the examined intent's invocation id, the critical section holder for one take.
+Term run id: a sweep run's own seam-injected id, fresh for every run; with the examined intent's invocation id, the lock holder for one acquire.
 
 Term bounds: invocation completion bound, commit round trip, probe round trip, journal write bound, pause bound, read bound, closure latency, run bound, closure window, clock allowance, retention period, settling period, intent candidates cap, read cap.
 
@@ -422,7 +422,7 @@ Term cadences: sweep cadence.
 
 Term qualifiers: migrated — rewritten in GRACE-lang, the corpus's rule grammar, v0.35 (2026-09-11).
 
-Term terms: (named expressions, each declared where it is used) worst closure, examine window end, retention floor, sweep lease spend, examine edge, horizon edge, at risk threshold, settling edge, intent age, sweep lease, run interval, in-flight, aged, partition, examined, closed, escalated, skipped, reported, surfaced, unreached, closed already, standing closing, critical section key, critical section holder, release, hard alert, write floor, act finding, instance finding, kind, act key, invocation id, now, reconcile tally, first seen, last seen, condition read, span, acting actor reference, resolving actor, recovery_intended, database candidates, readable intent, owed intents, owed intent, owed closing, owed settlements, late owed intents, elapsed intent, recovered outcome payload, plan.
+Term terms: (named expressions, each declared where it is used) worst closure, examine window end, retention floor, sweep lease spend, examine edge, horizon edge, at risk threshold, settling edge, intent age, sweep lease, run interval, in-flight, aged, partition, examined, closed, escalated, skipped, reported, surfaced, unreached, closed already, standing closing, lock key, lock holder, release, hard alert, write floor, act finding, instance finding, kind, act key, invocation id, now, reconcile tally, first seen, last seen, condition read, span, acting actor reference, resolving actor, recovery_intended, database candidates, readable intent, owed intents, owed intent, owed closing, owed settlements, late owed intents, elapsed intent, recovered outcome payload, plan.
 
 [Reconcile]: #reconcile
 [Close]: ./durable-intent.idd#close

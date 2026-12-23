@@ -76,7 +76,7 @@ run's summary. It gates nothing, blocks no deploy, opens no issue and commits no
 
 Retired on 2026-11-13, when no pattern wrote the shape any of them reads (0 sites each); the property each defended is a pattern rule now.
 
-- **S-recording-step** (a substrate arm transcribed without its step): Execution Contract Constituent failure 4, with Recoverable Invocation Invariant 9.3.
+- **S-recording-step** (a substrate arm transcribed without its step): Execution Contract Partial failure 4, with Recoverable Invocation Invariant 9.3.
 - **T-seal-key** (a seal presentation keyed by an identifier): Audit Trail Primitive policy 26, the presentation being the covering range in sequence-number order.
 - **U-retry-bit** (one bare code on both sides of the commit): Recoverable Invocation Invariant 8.1 and Invariant 8.2.
 

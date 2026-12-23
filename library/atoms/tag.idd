@@ -351,7 +351,7 @@ The case space, and the rule that owns each case:
 
 ### Read Tag
 
-Answers one tag by its [Tag Id] and changes nothing: its tag id and tag name. It is the read an app's key check makes on a tag id (Bonds Key 26).
+Answers one tag by its [Tag Id] and changes nothing: its tag id and tag name. It is the read an app's referential integrity check makes on a tag id (Bonds Key 26).
 
 Kind: Operation
 
