@@ -1,82 +1,107 @@
 # Permanent pattern ids (governance.md, *Permanent ids*). Given when a pattern is admitted, never changed, never reused.
 # A rename changes a title, a file name and the path below; the id stays. No human reads an id: anything a person sees names a pattern by its name.
-# `was` is a composition's old roadmap number, kept so an old commit that says C19 still finds it. Ids 3 and 14 are retired. Id 81, Contact Layer, was retired while it was a contract page (library/contact-layer.md, 2026-12-06) and is its id again since it became an atom again (2026-12-22).
+# `was` is a composition's old roadmap number, kept so an old commit that says C19 still finds it. Ids 1 through 27, the compositions', are retired: 3 on 2026-10-21, 14 and the rest on 2026-12-22, when every composition retired to history. Id 81, Contact Layer, was retired while it was a contract page (library/contact-layer.md, 2026-12-06) and is its id again since it became an atom again (2026-12-22).
 patterns:
   - id: 1
-    file: library/compositions/defensible-retention.md
+    retired: true
+    last_name: Defensible Retention
     was: C1
   - id: 2
-    file: library/compositions/propagate-consent-revocation-downstream.md
+    retired: true
+    last_name: Propagate Consent Revocation Downstream
     was: C2
   - id: 3
     retired: true
     last_name: Forensic Recovery
     was: C3
   - id: 4
-    file: library/compositions/multi-party-approval.md
+    retired: true
+    last_name: Multi-Party Approval
     was: C4
   - id: 5
-    file: library/compositions/notification-fanout.md
+    retired: true
+    last_name: Notification Fanout
     was: C5
   - id: 6
-    file: library/compositions/immutable-ledger.md
+    retired: true
+    last_name: Immutable Ledger with Selective Disclosure
     was: C6
   - id: 7
-    file: library/compositions/resolve-a-persons-data-rights.md
+    retired: true
+    last_name: Resolve a Person's Data Rights
     was: C7
   - id: 8
-    file: library/compositions/customer-onboarding.md
+    retired: true
+    last_name: Customer Onboarding
     was: C8
   - id: 9
-    file: library/compositions/reserve-from-pool.md
+    retired: true
+    last_name: Reserve from Pool
     was: C9
   - id: 10
-    file: library/compositions/execute-gated-workflow.md
+    retired: true
+    last_name: Execute Gated Workflow
     was: C10
   - id: 11
-    file: library/compositions/preference-aware-notification-fanout.md
+    retired: true
+    last_name: Preference-Aware Notification Fanout
     was: C11
   - id: 12
-    file: library/compositions/chain-of-custody.md
+    retired: true
+    last_name: Chain of Custody
     was: C12
   - id: 13
-    file: library/compositions/login.md
+    retired: true
+    last_name: Login
     was: C13
   - id: 14
     retired: true
     last_name: Session-Gated Authorization
     was: C14
   - id: 15
-    file: library/compositions/capability-backed-sharing.md
+    retired: true
+    last_name: Capability-Backed Sharing
     was: C15
   - id: 16
-    file: library/compositions/external-onboarding.md
+    retired: true
+    last_name: External Onboarding
     was: C16
   - id: 17
-    file: library/compositions/authenticated-actor.md
+    retired: true
+    last_name: Authenticated Actor
     was: C17
   - id: 18
-    file: library/compositions/actor-suspension.md
+    retired: true
+    last_name: Actor Suspension
     was: C18
   - id: 19
-    file: library/compositions/compensable-workflow.md
+    retired: true
+    last_name: Compensable Workflow
     was: C19
   - id: 20
-    file: library/compositions/attributed-permissions-admin.md
+    retired: true
+    last_name: Attributed Permissions Admin
   - id: 21
-    file: library/compositions/audit-trail.md
+    retired: true
+    last_name: Audit Trail
   - id: 22
-    file: library/compositions/idempotent-reservation.md
+    retired: true
+    last_name: Idempotent Reservation
   - id: 23
-    file: library/compositions/privileged-access-provisioning.md
+    retired: true
+    last_name: Privileged Access Provisioning
   - id: 24
-    file: library/compositions/recoverable-invocation.md
+    retired: true
+    last_name: Recoverable Invocation
   - id: 25
-    file: library/compositions/shared-cart.md
+    retired: true
+    last_name: Shared Cart
   - id: 26
-    file: library/compositions/shared-todo.md
+    retired: true
+    last_name: Shared Todo
   - id: 27
-    file: library/compositions/verified-repair.md
+    retired: true
+    last_name: Verified Repair
   - id: 28
     file: library/atoms/actor-identity.idd
   - id: 29

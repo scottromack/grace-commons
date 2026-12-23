@@ -6,7 +6,7 @@ permalink: /start-here.html
 
 # Start Here
 
-> {{ site.data.stats.patterns }} atoms and app pages ({{ site.data.stats.done }} done, and {{ site.data.stats.frozen }} compositions frozen until they dissolve), a methodology, formal models, and a verification harness is a lot of surface to land on. This is the short path through it: four stops, about an hour of focused attention, and at the end you will know what this library is, whether its claims hold, and whether it matters to you.
+> {{ site.data.stats.patterns }} atoms and app pages ({{ site.data.stats.done }} done), a methodology, formal models, and a verification harness is a lot of surface to land on. This is the short path through it: three stops, about an hour of focused attention, and at the end you will know what this library is, whether its claims hold, and whether it matters to you.
 
 > Grace wants the commons, not your gold: what is yours stays yours. Read [Our IP pledge](./ip-pledge.md).
 
@@ -68,7 +68,7 @@ Example:           one real scene, with real names and values
 Source:            where the idea came from (MIT, a forum, a client)
 ```
 
-The four stops below are the longer way in, for whoever wants it.
+The three stops below are the longer way in, for whoever wants it.
 
 ## In software as in life you need Grace
 
@@ -87,31 +87,21 @@ What to notice while you read:
 - **Time and identity are injected, not grabbed.** The spec forbids the core logic from reading the clock or generating ids itself — that is what makes the behavior deterministic and checkable. (The rule is the Logic Confinement Principle; you will meet it again.)
 - **What it refuses to do.** Retention, tamper-evidence, who-did-it attribution — all explicitly out of scope, each pointing at the pattern that owns it. The discipline of *not* absorbing responsibilities is most of what makes atoms composable.
 
-## Stop 2 — Read one composition: [Audit Trail](./library/compositions/audit-trail.md) *(~15 minutes)*
+## Stop 2 — Run the evidence: [Verify It Yourself](./evidence/verify.md) *(~20 minutes hands-on, or 5 skimming)*
 
-A **composition** wires atoms together and is where the payoff lives. Audit Trail composes Event Log with Actor Identity, Tamper Evidence, and Retention Window — and produces guarantees *none of the four carries alone*.
-
-What to notice:
-
-- **The Composes section names constituents by reference.** Nothing is re-specified; the atoms remain unchanged. Compositions are wiring, not new primitives.
-- **Emergent invariants.** Attribution coverage, cascade-on-purge, forensic completability — properties that only exist because of how the atoms are wired. This middle layer — guarantees that appear at composition time — is the library's most distinctive idea.
-- **Generation acceptance.** The section listing what an external auditor must be able to verify *from the records alone*, with no access to source code. Hold that thought for stop three, because those sentences are about to become executable.
-
-## Stop 3 — Run the evidence: [Verify It Yourself](./evidence/verify.md) *(~20 minutes hands-on, or 5 skimming)*
-
-The auditor checks you just read are not aspirational prose — they are the literal source of a conformance validator, and this library's claims are built to be re-run by strangers. The verify page walks you through measuring an implementation (20/20, counted by a program, on twenty checks lifted on 2026-06-05; the patterns have moved since, and the verify page says by how much), watching five independent implementations on unrelated storage engines agree identically, injecting a real historical bug and watching the machinery catch and localize it, and running the formal models with their deliberately-sabotaged twins.
+The checks you just read are not aspirational prose — they are the literal source of a conformance validator, and this library's claims are built to be re-run by strangers. The verify page walks you through measuring an implementation (20/20, counted by a program, on twenty checks lifted on 2026-06-05; the patterns have moved since, and the verify page says by how much), watching five independent implementations on unrelated storage engines agree identically, injecting a real historical bug and watching the machinery catch and localize it, and running the formal models with their deliberately-sabotaged twins.
 
 If you only have five minutes, read the *negative control* step and the *what each number means* section — the failure behavior is more persuasive than the passes.
 
-## Stop 4 — Read the why: [The Spec Layer](./essays/the-spec-layer.md) *(~25 minutes)*
+## Stop 3 — Read the why: [The Spec Layer](./essays/the-spec-layer.md) *(~25 minutes)*
 
-Now the manifesto will read as a description of things you have touched rather than an ambition. The sections worth the closest read: **The Problem** (why software's truth is scattered across eight artifacts that silently disagree), **The Architecture** (why verbose structured English is the canonical form and code is derived), and **Bridges** (the litmus test every addition here must pass, which now lives on [The Method](./how/method.md#the-bridge-test)). You have already seen each principle operating — the three-tier Event Log spec, the emergent invariants, the validator.
+Now the manifesto will read as a description of things you have touched rather than an ambition. The sections worth the closest read: **The Problem** (why software's truth is scattered across eight artifacts that silently disagree), **The Architecture** (why verbose structured English is the canonical form and code is derived), and **Bridges** (the litmus test every addition here must pass, which now lives on [The Method](./how/method.md#the-bridge-test)). You have already seen each principle operating — the three-tier Event Log spec and the validator.
 
 ---
 
 ## Where to go next — by who you are
 
-- **Compliance, audit, or regulatory:** browse the regulated patterns from the [atoms catalog](./library/atoms/index.md) — start with Retention Window, Legal Hold, and the Defensible Retention composition; every regulated pattern carries auditor-facing scenarios and standards anchors (HIPAA, GDPR, SOX, FDA).
+- **Compliance, audit, or regulatory:** browse the regulated patterns from the [atoms catalog](./library/atoms/index.md) — start with Retention Window and Legal Hold; every regulated pattern carries auditor-facing scenarios and standards anchors (HIPAA, GDPR, SOX, FDA).
 - **Engineer wondering how this becomes software:** the [Execution Contract](./library/execution-contract.md) — the deterministic compilation target: three primitives, a four-step pipeline, and the mapping from spec sections to runtime obligations. Then the live [demos](./evidence/demos.md) and their RECIPEs.
 - **Formal methods background:** the section titled *Formal models* in [Pressure Testing](./how/pressure-testing.md) — the vote, the model-present bar, the buggy-twin vacuity guard, the coverage cross-check — then `tools/harness/` for the reproducible checker.
 - **Thinking about contributing:** [Contributing](./community/contributing.md). The cheapest real contribution is reporting an ambiguity you found while reading — a finding routed through review is exactly how this library improves, and its first external issue produced a canonicalized methodology section.

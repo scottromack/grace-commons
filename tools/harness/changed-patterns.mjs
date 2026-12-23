@@ -15,15 +15,13 @@
 // A pattern is touched when its page (`library/atoms/x.md`), its history (`library/atoms/x.hist.md`), its
 // coverage matrix (`tools/harness/coverage/x.md`) or one of its models or twins (`library/atoms/models/x.tla`,
 // `library/atoms/models/x-buggy-y.als`, ...) is in the push. The regex it prints names a pattern by its old
-// spelling (`atoms/x`), which audit.mjs still answers since `library: the files match the tree`. Recoverable Invocation
-// is left out: its models are audited by their own workflow (verify-recoverable-invocation.yml).
+// spelling (`atoms/x`), which audit.mjs still answers since `library: the files match the tree`.
 import { existsSync, readdirSync } from "node:fs";
 import { join, basename } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const FOLDERS = ["library/atoms", "library/compositions"];
 const NOT_PATTERNS = new Set(["README", "TAXONOMY", "index"]);
-const OWN_WORKFLOW = new Set(["library/compositions/recoverable-invocation"]);
 
 // The pattern names of a folder: every page there but history files and the folder's own index pages.
 export function patternNames(root, folder) {
@@ -60,7 +58,7 @@ export function selection(paths, names = {}) {
       const base = matrix[1].replace(/\.(md|idd)$/, "");
       for (const folder of FOLDERS) {
         const name = owner(base, names[folder] ?? []);
-        if (name !== null && name === base && !OWN_WORKFLOW.has(`${folder}/${name}`)) touched.add(`${folder}/${name}`);
+        if (name !== null && name === base) touched.add(`${folder}/${name}`);
       }
       continue;
     }
@@ -68,7 +66,7 @@ export function selection(paths, names = {}) {
     const base = basename(file).replace(/\.(hist\.md|md|idd|als|tla|cfg)$/, "");
     if (base === basename(file)) continue; // not a page, history or model file
     const name = owner(base, names[folder] ?? []);
-    if (name !== null && !OWN_WORKFLOW.has(`${folder}/${name}`)) touched.add(`${folder}/${name}`);
+    if (name !== null) touched.add(`${folder}/${name}`);
   }
   if (touched.size === 0) return { mode: "none" };
   const alt = [...touched].map((t) => t.split("/").pop()).sort().join("|");

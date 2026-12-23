@@ -146,7 +146,7 @@ ALLOY permissions.als  (17 commands)      -> all guarantees hold, all runs non-v
 ALLOY permissions-buggy.als  (17 commands) -> buggy twin correctly rejected              CAUGHT
 ```
 
-To run **every** model in the corpus (about forty minutes, nearly all of it Recoverable Invocation's model and its isolations, which `--except "$(cat recoverable-invocation.pattern)"` leaves out; the tool's output is the authoritative count):
+To run **every** model in the corpus (the tool's output is the authoritative count):
 
 ```bash
 node audit.mjs

@@ -177,10 +177,6 @@ def main():
         for a in internal:
             P(f"- {link(a)}")
         P("")
-    P("---")
-    P("")
-    P("For structured assemblies of atoms, see [Compositions](../compositions/).")
-    P("")
 
     out = root / "library" / "atoms" / "index.md"
     out.write_text("\n".join(L), encoding="utf-8")

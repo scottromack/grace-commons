@@ -52,7 +52,7 @@ brought current` (2026-12-10), which brought log/ai-usage-log.md to the day.
   <section class="raised rounded-2xl p-6 md:p-10">
     <h2 class="text-2xl font-bold tracking-tight text-neutral-950">Where to go next</h2>
     <ul class="mt-4 max-w-3xl list-disc space-y-2 pl-5 leading-relaxed text-neutral-800 [&_a]:underline [&_a]:decoration-current/40 [&_a]:underline-offset-2 [&_a:hover]:decoration-current">
-      <li>See it: browse <a href="{% link library/atoms/index.md %}">the patterns</a> and <a href="{% link library/compositions/README.md %}">the compositions</a>.</li>
+      <li>See it: browse <a href="{% link library/atoms/index.md %}">the patterns</a>.</li>
       <li>Check it: <a href="{% link proof.md %}">Proof</a>.</li>
       <li>Your edge stays yours: <a href="{% link ip-pledge.md %}">the IP pledge</a>.</li>
       <li>The long argument, for the few who want it: <a href="{% link essays/the-spec-layer.md %}">The Spec Layer</a> and <a href="{% link essays/positioning.md %}">Earning "Source of Truth,"</a> two dated essays.</li>

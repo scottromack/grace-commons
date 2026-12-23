@@ -18,7 +18,7 @@ flowchart LR
   C ==>|"emergent invariants"| E["guarantees no constituent carries"]
 ```
 
-The lattice, argued interactively, an exploration: [**Undoing Undos**](./three-undos.html) — one input stream, three engines, three shapes of the past, and therefore three concepts rather than one with options. Two of its three were written as patterns (Undo History, reversing by replay-skip, retired on 2026-10-20 when Execution Contract Database 5 took its guarantee; [Compensable Workflow](./library/compositions/compensable-workflow.md), reversing by compensating action); the third — branching undo — is a candidate concept that has not yet faced the freestanding test. The exhibit demonstrates every state of the lattice by accident, which is the best way.
+The lattice, argued interactively, an exploration: [**Undoing Undos**](./three-undos.html) — one input stream, three engines, three shapes of the past, and therefore three concepts rather than one with options. Two of its three were written as patterns (Undo History, reversing by replay-skip, retired on 2026-10-20 when Execution Contract Database 5 took its guarantee; Compensable Workflow, reversing by compensating action, retired on 2026-12-22 with the other compositions); the third — branching undo — is a candidate concept that has not yet faced the freestanding test. The exhibit demonstrates every state of the lattice by accident, which is the best way.
 
 The pages below are the lattice populated, in reading order:
 
@@ -30,7 +30,6 @@ The pages below are the lattice populated, in reading order:
 6. [Pressure Testing](./how/pressure-testing.md): the three review passes, what DONE means, and the formal models.
 7. [Governance](./how/governance.md): a draft of how patterns are admitted and how trust is signalled.
 8. [Atomic Concepts](./library/atoms/index.md): the catalogue of atoms.
-9. [Conceptual Compositions](./library/compositions/README.md): the catalogue of compositions.
-10. [Composition Graph](./library/graph.md): which pattern composes which, drawn from the patterns themselves.
-11. [Open Questions](./how/open-questions.md): the decisions deliberately still open, each with what would decide it.
-12. [Project Log](./project-log.md): the dated record: the roadmap, the changelog, discoveries, risks and the AI usage log.
+9. [Bond Graph](./library/graph.md): which atom's needs meet which atom's offers, drawn from the patterns themselves.
+10. [Open Questions](./how/open-questions.md): the decisions deliberately still open, each with what would decide it.
+11. [Project Log](./project-log.md): the dated record: the roadmap, the changelog, discoveries, risks and the AI usage log.

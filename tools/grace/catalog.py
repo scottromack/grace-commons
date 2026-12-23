@@ -201,8 +201,7 @@ def bond_graph(root: Path, data: dict | None = None) -> list[str]:
          "needs meets ([Bonds](./bonds.md)), and an atom's layer is how deep its arrows go (layer 0 is the "
          "foundations, atoms other atoms need and that need none). An atom that needs nothing and that nothing "
          "needs is not drawn; the [Catalog](./catalog.md) lists every atom with its need and offer lines. Drawn "
-         "from those lines by tools/grace/catalog.py. Compositions keep the composition graph below until they "
-         "dissolve.", ""]
+         "from those lines by tools/grace/catalog.py.", ""]
     top = sorted(set(layer.values()), reverse=True)
     L += ["```mermaid", init, "flowchart TB"]
     for k in top:
@@ -265,7 +264,7 @@ def bond_graph(root: Path, data: dict | None = None) -> list[str]:
 # Unit `site: an app's connector diagram, generated — the to-do app first` (Scott 2026-11-27 10:56 AM Central,
 # "Yes,"): an app page's connector diagram is generated from the same bond lines, never drawn by hand. Every render
 # change is pretested on one page; Scott 2026-11-27 11:25 AM Central, on the pretest: "yes every app".
-CONNECTOR_APPS = ("audit-trail", "shared-todo", "todo")
+CONNECTOR_APPS = ("shared-todo", "todo")
 GLUE_LINE = re.compile(r"^([a-z][\w ]*?): (.+?)\s*\{birth: ([^}]+)\}\s*$")
 
 

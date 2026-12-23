@@ -90,10 +90,12 @@ class PagePartsTest(unittest.TestCase):
     """`boundaries.py --parts <page>` (unit `measure: two purposes on Preference-Aware Notification Fan-out`): a page
     path, a composition included, measured from its own `Term records:` line."""
 
-    def test_a_composition_page(self):
-        out = B.page_parts(ROOT / "library" / "compositions" / "preference-aware-notification-fanout.md")
-        self.assertEqual(out["actions"], ["fanout_shaped", "redispose", "reconcile_gaps", "reconcile_overshoots"])
-        self.assertIn("initiation entry", out["records"])
+    def test_a_page(self):
+        # the composition this first measured, Preference-Aware Notification Fanout, retired with the compositions
+        # (2026-12-22); an atom's page is measured the same way, from its own `Term records:` line
+        out = B.page_parts(ROOT / "library" / "atoms" / "assignment.idd")
+        self.assertIn("assign", out["actions"])
+        self.assertIn("assignment", out["records"])
         held = sorted(r for p in out["parts"] for r in p["records"])
         self.assertEqual(held, sorted(out["records"]))
         self.assertTrue(out["mermaid"].startswith("flowchart LR"))

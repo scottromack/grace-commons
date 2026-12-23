@@ -13,12 +13,12 @@ Our code is these eleven lines. We hold ourselves to them and ask the same of ev
 3.  **Keep boundaries.** Stay inside what was agreed, and nothing gets trampled. — [Logic confinement](../library/execution-contract.md#logic-confinement-principle)
 4.  **Keep your promises.** Say what you'll do, then do it. — [Provisional Commitment](../library/atoms/provisional-commitment.idd)
 5.  **Ask first.** Don't act for someone without their okay. — [Consent](../library/atoms/consent.idd)
-6.  **Fail honestly.** Say when something didn't work. — [Recoverable Invocation](../library/compositions/recoverable-invocation.md)
-7.  **Make it right.** When you cause harm, repair it. — [Compensable Workflow](../library/compositions/compensable-workflow.md), [Verified Repair](../library/compositions/verified-repair.md)
-8.  **Remember what happened.** Keep the record straight, and don't rewrite it. — [Immutable Ledger](../library/compositions/immutable-ledger.md), [Audit Trail](../library/compositions/audit-trail.md)
-9.  **Hearing it twice isn't doing it twice.** A repeated request gets the same answer, not a second action. — [Idempotent Reservation](../library/compositions/idempotent-reservation.md)
-10. **Trust, then verify.** Give trust so things can move, and let your track record confirm it. — [Capability-Backed Sharing](../library/compositions/capability-backed-sharing.md), [Tamper Evidence](../library/atoms/tamper-evidence.idd)
-11. **Forgive.** When someone makes it right, let them back in. — [Actor Suspension](../library/compositions/actor-suspension.md)
+6.  **Fail honestly.** Say when something didn't work. — Recoverable Invocation
+7.  **Make it right.** When you cause harm, repair it. — Compensable Workflow, Verified Repair
+8.  **Remember what happened.** Keep the record straight, and don't rewrite it. — Immutable Ledger, Audit Trail
+9.  **Hearing it twice isn't doing it twice.** A repeated request gets the same answer, not a second action. — Idempotent Reservation
+10. **Trust, then verify.** Give trust so things can move, and let your track record confirm it. — Capability-Backed Sharing, [Tamper Evidence](../library/atoms/tamper-evidence.idd)
+11. **Forgive.** When someone makes it right, let them back in. — Actor Suspension
 <!-- code:end -->
 
 ## Where it applies

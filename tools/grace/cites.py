@@ -19,7 +19,7 @@ reading, the human does it (GRACE-lang Principle 8).
     python3 tools/grace/cites.py 'Fence 5'          # what rests on this
     python3 tools/grace/cites.py --changed HEAD~1   # what today's edits re-open
     python3 tools/grace/cites.py --changed HEAD~1 --paths atoms/lease.md
-    python3 tools/grace/cites.py --reach compositions/audit-trail.md --changed HEAD~1
+    python3 tools/grace/cites.py --reach atoms/lease.md --changed HEAD~1
     python3 tools/grace/cites.py --standard          # which families ARE standard, and what each means
     python3 tools/grace/cites.py --promote Housekeeping
     python3 tools/grace/cites.py --promote 'Action wiring' --means 'what the promotion would declare'

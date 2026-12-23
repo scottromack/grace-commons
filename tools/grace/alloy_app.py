@@ -50,7 +50,8 @@ records names); App check 42 and App check 47 (the claims a move to list and a r
 (read list answers as a task's active assignment the one Assignment's Active For answers).
 
 `--plant <fault>` prints the model with one planted fault, named for the hand-written twin of the superseded
-composition (library/compositions/models/shared-todo-buggy-<name>.als, shared-todo-buggy.tla) whose fault it is, on
+composition (library/compositions/models/shared-todo-buggy-<name>.als, shared-todo-buggy.tla, retired with the
+compositions and held by git at 0d661dd6) whose fault it is, on
 the app's action that now carries the composition's wiring; `--plants` lists them with the checks each runs.
 """
 from __future__ import annotations

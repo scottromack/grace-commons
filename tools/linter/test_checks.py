@@ -1601,7 +1601,11 @@ def check_notation_synthetic(problems: list[str]) -> int:
             "the section titled *Real heading* in `t.md`\n"
             "the entry *An entry* in [T](./t.md)\n"
             "the section titled *No such heading* in `t.md`\n"
-            "the section titled *Moved heading* in `t.md`\n", encoding="utf-8")
+            "the section titled *Moved heading* in `t.md`\n"
+            "the section titled *Any heading* in `gone.md`\n", encoding="utf-8")
+        # gone.md left the library: a citation into it is read where git holds it
+        _w(root / "_data" / "moves.json").write_text(
+            '{"dirs": {}, "files": {}, "deleted": {"gone.md": "t.md"}}', encoding="utf-8")
         # t.md's history file: its sections are t.md's, and it cites t.md's own
         (root / "t.hist.md").write_text(
             "# h\n\n## Moved heading\n\nthe section titled *Real heading*\n"
@@ -1609,7 +1613,7 @@ def check_notation_synthetic(problems: list[str]) -> int:
         hits = {(f.path.name, f.line) for f in check_page_citations(root)}
         if hits != {("p.md", 3), ("t.hist.md", 6)}:
             problems.append(f"X-page-citation: fired at {sorted(hits)}, want p.md 3 and t.hist.md 6")
-        n += 6
+        n += 7
     with tempfile.TemporaryDirectory() as d:
         root = Path(d)
         real = Path(__file__).resolve().parents[2]

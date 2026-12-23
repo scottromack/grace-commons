@@ -52,16 +52,12 @@ markdown: kramdown
 # tried on Task` and `site: the fixed words on every pattern, one colour for each group`): on each page `pages` names and
 # `except` does not (paths or globs), each reserved word in a rule's code block takes its group's colour and carries its one
 # line from GRACE lang as a title, a bracketed name links to its heading, and one link at the top, "How to read a rule",
-# leads to the key, GRACE lang's own first section (how/GRACE-lang.html#reserved-words). Every atom and every composition.
+# leads to the key, GRACE lang's own first section (how/GRACE-lang.html#reserved-words). Every atom.
 reserved_words:
   pages:
     - library/atoms/*.idd
-    - library/compositions/*.md
-  except:
-    - library/compositions/*.hist.md
-    - library/compositions/README.md
 
-# Derived pattern cards: library/atoms/ and library/compositions/ pages get the theme's `pattern` layout
+# Derived pattern cards: library/atoms/ pages get the theme's `pattern` layout
 # (which injects its pattern-card.html from _data/patterns.json) via defaults,
 # so the canonical pattern files themselves are never edited. Regenerate the data
 # with `python3 tools/taxonomy/generate_graph.py .`.
@@ -88,15 +84,6 @@ defaults:
       parent: "Atomic Concepts"
   - scope:
       path: "library/atoms/index.md"
-    values:
-      parent: "The Library"
-  - scope:
-      path: "library/compositions"
-    values:
-      layout: "pattern"
-      parent: "Conceptual Compositions"
-  - scope:
-      path: "library/compositions/README.md"
     values:
       parent: "The Library"
   - scope:

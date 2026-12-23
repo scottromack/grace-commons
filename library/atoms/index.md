@@ -18,69 +18,69 @@ has_children: true
 
 The freestanding semantic units of Grace Commons — each fully specifiable without naming another atom. Atoms are stored flat (`library/atoms/<name>.md`); their classification is not a folder but a set of **lenses** over the Intent Graph. Overlays (regulated · security · standards) are read off the composition graph and **report usage, not essence** — a standard shows as *HIPAA via audit-trail*, an uncomposed atom as *composed by: (none yet)*, never a bare boolean. **Domain** is the one intrinsic axis: an optional, EOS-gated tag, default absent. The design and its rationale are in [the taxonomy note](./_TAXONOMY.md). An atom marked *recordless* holds no records and says so in its front matter (`recordless: true`); it is still an atom, no third kind ([the Execution Contract's Two kinds](../execution-contract.md#two-kinds)).
 
-_25 compositions (25 regulated) · 59 atoms · 95 composition→atom edges. Generated from `tools/taxonomy/reverse_index.py`; regenerate with `python3 tools/taxonomy/generate_views.py .`_
+_0 compositions (0 regulated) · 59 atoms · 0 composition→atom edges. Generated from `tools/taxonomy/reverse_index.py`; regenerate with `python3 tools/taxonomy/generate_views.py .`_
 
 ## All atoms
 
 | Atom | Domain | Regulated | Security | Composed by |
 |---|---|---|---|---|
-| [Actor Identity](./actor-identity.idd) | — | yes (4) | yes | attributed-permissions-admin, audit-trail, authenticated-actor, reserve-from-pool |
-| [Approval Step](./approval-step.idd) | — | yes (2) | yes | execute-gated-workflow, multi-party-approval |
-| [Assignment](./assignment.idd) | — | yes (3) | yes | execute-gated-workflow, multi-party-approval, shared-todo |
+| [Actor Identity](./actor-identity.idd) | — | — | — | *(none yet)* |
+| [Approval Step](./approval-step.idd) | — | — | — | *(none yet)* |
+| [Assignment](./assignment.idd) | — | — | — | *(none yet)* |
 | [Calendar Time](./calendar-time.idd) | — | — | — | *(none yet)* |
-| [Capability](./capability.idd) | — | yes (2) | yes | capability-backed-sharing, privileged-access-provisioning |
-| [Capacity Constraint Enforcement](./capacity-constraint-enforcement.idd) | — | yes (1) | — | reserve-from-pool |
-| [Cart](./cart.idd) | — | yes (1) | — | shared-cart |
+| [Capability](./capability.idd) | — | — | — | *(none yet)* |
+| [Capacity Constraint Enforcement](./capacity-constraint-enforcement.idd) | — | — | — | *(none yet)* |
+| [Cart](./cart.idd) | — | — | — | *(none yet)* |
 | [Category](./category.idd) | — | — | — | *(none yet)* |
 | [Comment](./comment.idd) | — | — | — | *(none yet)* |
 | [Communication](./communication.idd) | — | — | — | *(none yet)* |
-| [Condition Register](./condition-register.idd) | — | yes (1) | — | audit-trail |
-| [Consent](./consent.idd) | — | yes (2) | — | propagate-consent-revocation-downstream, resolve-a-persons-data-rights |
+| [Condition Register](./condition-register.idd) | — | — | — | *(none yet)* |
+| [Consent](./consent.idd) | — | — | — | *(none yet)* |
 | [Contact Layer](./contact-layer.idd) *(recordless)* | — | — | — | *(none yet)* |
-| [Credential](./credential.idd) | — | yes (5) | yes | actor-suspension, authenticated-actor, external-onboarding, login, privileged-access-provisioning |
+| [Credential](./credential.idd) | — | — | — | *(none yet)* |
 | [Delegation](./delegation.idd) | — | — | — | *(none yet)* |
-| [Deletion Record](./deletion-record.idd) | — | yes (1) | — | audit-trail |
+| [Deletion Record](./deletion-record.idd) | — | — | — | *(none yet)* |
 | [Dropped Connection](./dropped-connection.idd) *(recordless)* | — | — | — | *(none yet)* |
 | [Due Date](./due-date.idd) | — | — | — | *(none yet)* |
-| [Duplicate Prevention](./duplicate-prevention.idd) | — | yes (2) | — | idempotent-reservation, reserve-from-pool |
-| [Durable Intent](./durable-intent.idd) | — | yes (10) | yes | audit-trail, capability-backed-sharing, chain-of-custody, customer-onboarding, external-onboarding, immutable-ledger, multi-party-approval, propagate-consent-revocation-downstream, resolve-a-persons-data-rights, verified-repair |
-| [Escalation](./escalation.idd) | — | yes (9) | yes | capability-backed-sharing, chain-of-custody, customer-onboarding, external-onboarding, immutable-ledger, multi-party-approval, propagate-consent-revocation-downstream, resolve-a-persons-data-rights, verified-repair |
-| [Event Log](./event-log.idd) | — | yes (5) | — | audit-trail, compensable-workflow, preference-aware-notification-fanout, reserve-from-pool, shared-cart |
+| [Duplicate Prevention](./duplicate-prevention.idd) | — | — | — | *(none yet)* |
+| [Durable Intent](./durable-intent.idd) | — | — | — | *(none yet)* |
+| [Escalation](./escalation.idd) | — | — | — | *(none yet)* |
+| [Event Log](./event-log.idd) | — | — | — | *(none yet)* |
 | [Favorite](./favorite.idd) | — | — | — | *(none yet)* |
 | [Gift Card](./gift-card.idd) | — | — | — | *(none yet)* |
-| [Invitation](./invitation.idd) | — | yes (1) | yes | external-onboarding |
-| [Lease](./lease.idd) *(recordless)* | — | yes (2) | — | preference-aware-notification-fanout, recoverable-invocation |
-| [Legal Hold](./legal-hold.idd) | — | yes (1) | — | defensible-retention |
+| [Invitation](./invitation.idd) | — | — | — | *(none yet)* |
+| [Lease](./lease.idd) *(recordless)* | — | — | — | *(none yet)* |
+| [Legal Hold](./legal-hold.idd) | — | — | — | *(none yet)* |
 | [List](./list.idd) | — | — | — | *(none yet)* |
 | [Medication Order](./medication-order.idd) | healthcare | — | — | *(none yet)* |
 | [Moderation](./moderation.idd) | — | — | — | *(none yet)* |
 | [Money](./money.idd) *(recordless)* | — | — | — | *(none yet)* |
-| [Notification](./notification.idd) | — | yes (2) | — | notification-fanout, preference-aware-notification-fanout |
-| [Notification Preference](./notification-preference.idd) | — | yes (1) | — | preference-aware-notification-fanout |
+| [Notification](./notification.idd) | — | — | — | *(none yet)* |
+| [Notification Preference](./notification-preference.idd) | — | — | — | *(none yet)* |
 | [Observation](./observation.idd) | — | — | — | *(none yet)* |
 | [Ordering](./ordering.idd) | — | — | — | *(none yet)* |
-| [Owed Record](./owed-record.idd) | — | yes (1) | — | audit-trail |
-| [Party Identity](./party-identity.idd) | — | yes (2) | yes | customer-onboarding, external-onboarding |
-| [Permissions](./permissions.idd) | — | yes (8) | yes | actor-suspension, attributed-permissions-admin, execute-gated-workflow, multi-party-approval, privileged-access-provisioning, propagate-consent-revocation-downstream, shared-cart, shared-todo |
+| [Owed Record](./owed-record.idd) | — | — | — | *(none yet)* |
+| [Party Identity](./party-identity.idd) | — | — | — | *(none yet)* |
+| [Permissions](./permissions.idd) | — | — | — | *(none yet)* |
 | [Post](./post.idd) | — | — | — | *(none yet)* |
 | [Profile](./profile.idd) | — | — | — | *(none yet)* |
-| [Provenance](./provenance.idd) | — | yes (1) | — | chain-of-custody |
-| [Provisional Commitment](./provisional-commitment.idd) | — | yes (2) | — | idempotent-reservation, reserve-from-pool |
+| [Provenance](./provenance.idd) | — | — | — | *(none yet)* |
+| [Provisional Commitment](./provisional-commitment.idd) | — | — | — | *(none yet)* |
 | [Punch Card](./punch-card.idd) | — | — | — | *(none yet)* |
 | [Reaction](./reaction.idd) | — | — | — | *(none yet)* |
 | [Recurrence](./recurrence.idd) | — | — | — | *(none yet)* |
 | [Restorable Delete](./restorable-delete.idd) | — | — | — | *(none yet)* |
-| [Retention Window](./retention-window.idd) | — | yes (4) | — | audit-trail, customer-onboarding, defensible-retention, propagate-consent-revocation-downstream |
+| [Retention Window](./retention-window.idd) | — | — | — | *(none yet)* |
 | [Role](./role.idd) | — | — | — | *(none yet)* |
 | [Sealer](./sealer.idd) | — | — | — | *(none yet)* |
-| [Selective Disclosure](./selective-disclosure.idd) | — | yes (3) | — | capability-backed-sharing, immutable-ledger, resolve-a-persons-data-rights |
-| [Session](./session.idd) | — | yes (3) | yes | actor-suspension, login, privileged-access-provisioning |
-| [State Machine](./state-machine.idd) | — | yes (2) | — | compensable-workflow, execute-gated-workflow |
-| [Subscription](./subscription.idd) | — | yes (2) | — | notification-fanout, preference-aware-notification-fanout |
-| [Sweep](./sweep.idd) | — | yes (10) | yes | audit-trail, capability-backed-sharing, chain-of-custody, customer-onboarding, external-onboarding, immutable-ledger, multi-party-approval, propagate-consent-revocation-downstream, resolve-a-persons-data-rights, verified-repair |
+| [Selective Disclosure](./selective-disclosure.idd) | — | — | — | *(none yet)* |
+| [Session](./session.idd) | — | — | — | *(none yet)* |
+| [State Machine](./state-machine.idd) | — | — | — | *(none yet)* |
+| [Subscription](./subscription.idd) | — | — | — | *(none yet)* |
+| [Sweep](./sweep.idd) | — | — | — | *(none yet)* |
 | [Tag](./tag.idd) | — | — | — | *(none yet)* |
-| [Tamper Evidence](./tamper-evidence.idd) | — | yes (1) | — | audit-trail |
-| [Task](./task.idd) | — | yes (1) | — | shared-todo |
+| [Tamper Evidence](./tamper-evidence.idd) | — | — | — | *(none yet)* |
+| [Task](./task.idd) | — | — | — | *(none yet)* |
 | [Tenure](./tenure.idd) | — | — | — | *(none yet)* |
 | [Waitlist](./waitlist.idd) | — | — | — | *(none yet)* |
 
@@ -88,55 +88,11 @@ _25 compositions (25 regulated) · 59 atoms · 95 composition→atom edges. Gene
 
 Atoms that a regulated composition (one carrying a `## Generation acceptance` section) composes. Derived, attributed per composer.
 
-- [Actor Identity](./actor-identity.idd) — via attributed-permissions-admin, audit-trail, authenticated-actor, reserve-from-pool
-- [Approval Step](./approval-step.idd) — via execute-gated-workflow, multi-party-approval
-- [Assignment](./assignment.idd) — via execute-gated-workflow, multi-party-approval, shared-todo
-- [Capability](./capability.idd) — via capability-backed-sharing, privileged-access-provisioning
-- [Capacity Constraint Enforcement](./capacity-constraint-enforcement.idd) — via reserve-from-pool
-- [Cart](./cart.idd) — via shared-cart
-- [Condition Register](./condition-register.idd) — via audit-trail
-- [Consent](./consent.idd) — via propagate-consent-revocation-downstream, resolve-a-persons-data-rights
-- [Credential](./credential.idd) — via actor-suspension, authenticated-actor, external-onboarding, login, privileged-access-provisioning
-- [Deletion Record](./deletion-record.idd) — via audit-trail
-- [Duplicate Prevention](./duplicate-prevention.idd) — via idempotent-reservation, reserve-from-pool
-- [Durable Intent](./durable-intent.idd) — via audit-trail, capability-backed-sharing, chain-of-custody, customer-onboarding, external-onboarding, immutable-ledger, multi-party-approval, propagate-consent-revocation-downstream, resolve-a-persons-data-rights, verified-repair
-- [Escalation](./escalation.idd) — via capability-backed-sharing, chain-of-custody, customer-onboarding, external-onboarding, immutable-ledger, multi-party-approval, propagate-consent-revocation-downstream, resolve-a-persons-data-rights, verified-repair
-- [Event Log](./event-log.idd) — via audit-trail, compensable-workflow, preference-aware-notification-fanout, reserve-from-pool, shared-cart
-- [Invitation](./invitation.idd) — via external-onboarding
-- [Lease](./lease.idd) — via preference-aware-notification-fanout, recoverable-invocation
-- [Legal Hold](./legal-hold.idd) — via defensible-retention
-- [Notification](./notification.idd) — via notification-fanout, preference-aware-notification-fanout
-- [Notification Preference](./notification-preference.idd) — via preference-aware-notification-fanout
-- [Owed Record](./owed-record.idd) — via audit-trail
-- [Party Identity](./party-identity.idd) — via customer-onboarding, external-onboarding
-- [Permissions](./permissions.idd) — via actor-suspension, attributed-permissions-admin, execute-gated-workflow, multi-party-approval, privileged-access-provisioning, propagate-consent-revocation-downstream, shared-cart, shared-todo
-- [Provenance](./provenance.idd) — via chain-of-custody
-- [Provisional Commitment](./provisional-commitment.idd) — via idempotent-reservation, reserve-from-pool
-- [Retention Window](./retention-window.idd) — via audit-trail, customer-onboarding, defensible-retention, propagate-consent-revocation-downstream
-- [Selective Disclosure](./selective-disclosure.idd) — via capability-backed-sharing, immutable-ledger, resolve-a-persons-data-rights
-- [Session](./session.idd) — via actor-suspension, login, privileged-access-provisioning
-- [State Machine](./state-machine.idd) — via compensable-workflow, execute-gated-workflow
-- [Subscription](./subscription.idd) — via notification-fanout, preference-aware-notification-fanout
-- [Sweep](./sweep.idd) — via audit-trail, capability-backed-sharing, chain-of-custody, customer-onboarding, external-onboarding, immutable-ledger, multi-party-approval, propagate-consent-revocation-downstream, resolve-a-persons-data-rights, verified-repair
-- [Tamper Evidence](./tamper-evidence.idd) — via audit-trail
-- [Task](./task.idd) — via shared-todo
 
 ## Lens — security
 
 An overlay, not a domain: an atom carries it iff it derives an identity / access / crypto-family standard (NIST 800-63/53/207, OWASP ASVS, SCIM, FIPS 180-4). Cross-cutting and multi-valued — an atom can hold it alongside any domain.
 
-- [Actor Identity](./actor-identity.idd)
-- [Approval Step](./approval-step.idd)
-- [Assignment](./assignment.idd)
-- [Capability](./capability.idd)
-- [Credential](./credential.idd)
-- [Durable Intent](./durable-intent.idd)
-- [Escalation](./escalation.idd)
-- [Invitation](./invitation.idd)
-- [Party Identity](./party-identity.idd)
-- [Permissions](./permissions.idd)
-- [Session](./session.idd)
-- [Sweep](./sweep.idd)
 
 ## Lens — by domain
 
@@ -148,65 +104,67 @@ The one intrinsic axis. A domain earns a tag only when stripping it fails to lea
 
 The union of standards each atom's composers carry, attributed per composer in the atom's own pattern.
 
-- **21 CFR Part 11**: [Actor Identity](./actor-identity.idd), [Approval Step](./approval-step.idd), [Assignment](./assignment.idd), [Capability](./capability.idd), [Condition Register](./condition-register.idd), [Credential](./credential.idd), [Deletion Record](./deletion-record.idd), [Durable Intent](./durable-intent.idd), [Escalation](./escalation.idd), [Event Log](./event-log.idd), [Lease](./lease.idd), [Owed Record](./owed-record.idd), [Permissions](./permissions.idd), [Provenance](./provenance.idd), [Retention Window](./retention-window.idd), [Selective Disclosure](./selective-disclosure.idd), [Session](./session.idd), [State Machine](./state-machine.idd), [Sweep](./sweep.idd), [Tamper Evidence](./tamper-evidence.idd)
-- **AMLD**: [Durable Intent](./durable-intent.idd), [Escalation](./escalation.idd), [Party Identity](./party-identity.idd), [Retention Window](./retention-window.idd), [Sweep](./sweep.idd)
-- **BSA/AML**: [Durable Intent](./durable-intent.idd), [Escalation](./escalation.idd), [Party Identity](./party-identity.idd), [Retention Window](./retention-window.idd), [Sweep](./sweep.idd)
-- **Basel III**: [Actor Identity](./actor-identity.idd), [Condition Register](./condition-register.idd), [Deletion Record](./deletion-record.idd), [Duplicate Prevention](./duplicate-prevention.idd), [Durable Intent](./durable-intent.idd), [Event Log](./event-log.idd), [Owed Record](./owed-record.idd), [Provisional Commitment](./provisional-commitment.idd), [Retention Window](./retention-window.idd), [Sweep](./sweep.idd), [Tamper Evidence](./tamper-evidence.idd)
-- **COSO/COBIT**: [Actor Identity](./actor-identity.idd), [Condition Register](./condition-register.idd), [Deletion Record](./deletion-record.idd), [Durable Intent](./durable-intent.idd), [Event Log](./event-log.idd), [Owed Record](./owed-record.idd), [Retention Window](./retention-window.idd), [Sweep](./sweep.idd), [Tamper Evidence](./tamper-evidence.idd)
-- **DoD 5015**: [Actor Identity](./actor-identity.idd), [Condition Register](./condition-register.idd), [Deletion Record](./deletion-record.idd), [Durable Intent](./durable-intent.idd), [Event Log](./event-log.idd), [Owed Record](./owed-record.idd), [Retention Window](./retention-window.idd), [Sweep](./sweep.idd), [Tamper Evidence](./tamper-evidence.idd)
-- **FATF**: [Credential](./credential.idd), [Durable Intent](./durable-intent.idd), [Escalation](./escalation.idd), [Invitation](./invitation.idd), [Party Identity](./party-identity.idd), [Retention Window](./retention-window.idd), [Sweep](./sweep.idd)
-- **FINRA**: [Actor Identity](./actor-identity.idd), [Condition Register](./condition-register.idd), [Deletion Record](./deletion-record.idd), [Durable Intent](./durable-intent.idd), [Event Log](./event-log.idd), [Owed Record](./owed-record.idd), [Retention Window](./retention-window.idd), [Sweep](./sweep.idd), [Tamper Evidence](./tamper-evidence.idd)
-- **FRCP 37(e)**: [Consent](./consent.idd), [Durable Intent](./durable-intent.idd), [Escalation](./escalation.idd), [Legal Hold](./legal-hold.idd), [Retention Window](./retention-window.idd), [Selective Disclosure](./selective-disclosure.idd), [Sweep](./sweep.idd)
-- **FinCEN**: [Durable Intent](./durable-intent.idd), [Escalation](./escalation.idd), [Party Identity](./party-identity.idd), [Retention Window](./retention-window.idd), [Sweep](./sweep.idd)
-- **GDPR**: [Actor Identity](./actor-identity.idd), [Capability](./capability.idd), [Condition Register](./condition-register.idd), [Consent](./consent.idd), [Credential](./credential.idd), [Deletion Record](./deletion-record.idd), [Duplicate Prevention](./duplicate-prevention.idd), [Durable Intent](./durable-intent.idd), [Escalation](./escalation.idd), [Event Log](./event-log.idd), [Invitation](./invitation.idd), [Lease](./lease.idd), [Legal Hold](./legal-hold.idd), [Notification](./notification.idd), [Notification Preference](./notification-preference.idd), [Owed Record](./owed-record.idd), [Party Identity](./party-identity.idd), [Permissions](./permissions.idd), [Provenance](./provenance.idd), [Provisional Commitment](./provisional-commitment.idd), [Retention Window](./retention-window.idd), [Selective Disclosure](./selective-disclosure.idd), [Session](./session.idd), [Subscription](./subscription.idd), [Sweep](./sweep.idd), [Tamper Evidence](./tamper-evidence.idd)
-- **HIPAA**: [Actor Identity](./actor-identity.idd), [Approval Step](./approval-step.idd), [Assignment](./assignment.idd), [Capability](./capability.idd), [Condition Register](./condition-register.idd), [Consent](./consent.idd), [Credential](./credential.idd), [Deletion Record](./deletion-record.idd), [Duplicate Prevention](./duplicate-prevention.idd), [Durable Intent](./durable-intent.idd), [Escalation](./escalation.idd), [Event Log](./event-log.idd), [Invitation](./invitation.idd), [Lease](./lease.idd), [Legal Hold](./legal-hold.idd), [Owed Record](./owed-record.idd), [Party Identity](./party-identity.idd), [Permissions](./permissions.idd), [Provenance](./provenance.idd), [Provisional Commitment](./provisional-commitment.idd), [Retention Window](./retention-window.idd), [Selective Disclosure](./selective-disclosure.idd), [Session](./session.idd), [State Machine](./state-machine.idd), [Sweep](./sweep.idd), [Tamper Evidence](./tamper-evidence.idd)
-- **ISO 15489**: [Legal Hold](./legal-hold.idd), [Retention Window](./retention-window.idd)
-- **ISO 27001**: [Actor Identity](./actor-identity.idd), [Approval Step](./approval-step.idd), [Assignment](./assignment.idd), [Capability](./capability.idd), [Condition Register](./condition-register.idd), [Consent](./consent.idd), [Credential](./credential.idd), [Deletion Record](./deletion-record.idd), [Durable Intent](./durable-intent.idd), [Escalation](./escalation.idd), [Event Log](./event-log.idd), [Owed Record](./owed-record.idd), [Permissions](./permissions.idd), [Provenance](./provenance.idd), [Retention Window](./retention-window.idd), [Selective Disclosure](./selective-disclosure.idd), [Session](./session.idd), [State Machine](./state-machine.idd), [Sweep](./sweep.idd), [Tamper Evidence](./tamper-evidence.idd)
-- **NIST 800-207**: [Credential](./credential.idd), [Permissions](./permissions.idd), [Session](./session.idd)
-- **NIST 800-53**: [Actor Identity](./actor-identity.idd), [Approval Step](./approval-step.idd), [Assignment](./assignment.idd), [Capability](./capability.idd), [Credential](./credential.idd), [Durable Intent](./durable-intent.idd), [Escalation](./escalation.idd), [Permissions](./permissions.idd), [Session](./session.idd), [Sweep](./sweep.idd)
-- **NIST 800-57**: [Actor Identity](./actor-identity.idd), [Credential](./credential.idd)
-- **NIST 800-63**: [Actor Identity](./actor-identity.idd), [Credential](./credential.idd), [Durable Intent](./durable-intent.idd), [Escalation](./escalation.idd), [Invitation](./invitation.idd), [Party Identity](./party-identity.idd), [Permissions](./permissions.idd), [Session](./session.idd), [Sweep](./sweep.idd)
-- **NIST 800-92**: [Actor Identity](./actor-identity.idd), [Condition Register](./condition-register.idd), [Deletion Record](./deletion-record.idd), [Durable Intent](./durable-intent.idd), [Event Log](./event-log.idd), [Owed Record](./owed-record.idd), [Retention Window](./retention-window.idd), [State Machine](./state-machine.idd), [Sweep](./sweep.idd), [Tamper Evidence](./tamper-evidence.idd)
-- **OWASP ASVS**: [Credential](./credential.idd), [Permissions](./permissions.idd), [Session](./session.idd)
-- **PCI DSS**: [Actor Identity](./actor-identity.idd), [Approval Step](./approval-step.idd), [Assignment](./assignment.idd), [Capability](./capability.idd), [Capacity Constraint Enforcement](./capacity-constraint-enforcement.idd), [Condition Register](./condition-register.idd), [Credential](./credential.idd), [Deletion Record](./deletion-record.idd), [Duplicate Prevention](./duplicate-prevention.idd), [Durable Intent](./durable-intent.idd), [Escalation](./escalation.idd), [Event Log](./event-log.idd), [Lease](./lease.idd), [Owed Record](./owed-record.idd), [Permissions](./permissions.idd), [Provenance](./provenance.idd), [Provisional Commitment](./provisional-commitment.idd), [Retention Window](./retention-window.idd), [Selective Disclosure](./selective-disclosure.idd), [Session](./session.idd), [State Machine](./state-machine.idd), [Sweep](./sweep.idd), [Tamper Evidence](./tamper-evidence.idd)
-- **SCIM**: [Credential](./credential.idd), [Durable Intent](./durable-intent.idd), [Escalation](./escalation.idd), [Invitation](./invitation.idd), [Party Identity](./party-identity.idd), [Sweep](./sweep.idd)
-- **SEC 17a-4**: [Actor Identity](./actor-identity.idd), [Capability](./capability.idd), [Condition Register](./condition-register.idd), [Consent](./consent.idd), [Credential](./credential.idd), [Deletion Record](./deletion-record.idd), [Durable Intent](./durable-intent.idd), [Escalation](./escalation.idd), [Event Log](./event-log.idd), [Legal Hold](./legal-hold.idd), [Owed Record](./owed-record.idd), [Permissions](./permissions.idd), [Provenance](./provenance.idd), [Retention Window](./retention-window.idd), [Selective Disclosure](./selective-disclosure.idd), [Session](./session.idd), [Sweep](./sweep.idd), [Tamper Evidence](./tamper-evidence.idd)
-- **SOC 2**: [Actor Identity](./actor-identity.idd), [Approval Step](./approval-step.idd), [Assignment](./assignment.idd), [Condition Register](./condition-register.idd), [Credential](./credential.idd), [Deletion Record](./deletion-record.idd), [Durable Intent](./durable-intent.idd), [Escalation](./escalation.idd), [Event Log](./event-log.idd), [Invitation](./invitation.idd), [Owed Record](./owed-record.idd), [Party Identity](./party-identity.idd), [Permissions](./permissions.idd), [Retention Window](./retention-window.idd), [Sweep](./sweep.idd), [Tamper Evidence](./tamper-evidence.idd)
-- **SOX**: [Actor Identity](./actor-identity.idd), [Approval Step](./approval-step.idd), [Assignment](./assignment.idd), [Capability](./capability.idd), [Condition Register](./condition-register.idd), [Consent](./consent.idd), [Credential](./credential.idd), [Deletion Record](./deletion-record.idd), [Duplicate Prevention](./duplicate-prevention.idd), [Durable Intent](./durable-intent.idd), [Escalation](./escalation.idd), [Event Log](./event-log.idd), [Lease](./lease.idd), [Legal Hold](./legal-hold.idd), [Owed Record](./owed-record.idd), [Permissions](./permissions.idd), [Provenance](./provenance.idd), [Provisional Commitment](./provisional-commitment.idd), [Retention Window](./retention-window.idd), [Selective Disclosure](./selective-disclosure.idd), [Session](./session.idd), [State Machine](./state-machine.idd), [Sweep](./sweep.idd), [Tamper Evidence](./tamper-evidence.idd)
-- **eIDAS**: [Actor Identity](./actor-identity.idd), [Condition Register](./condition-register.idd), [Credential](./credential.idd), [Deletion Record](./deletion-record.idd), [Durable Intent](./durable-intent.idd), [Event Log](./event-log.idd), [Owed Record](./owed-record.idd), [Retention Window](./retention-window.idd), [Sweep](./sweep.idd), [Tamper Evidence](./tamper-evidence.idd)
 
 ## Lens — uncomposed
 
 Atoms no composition yet composes. The overlays say nothing about them — an honest gap, not a claim of non-regulation.
 
+- [Actor Identity](./actor-identity.idd)
+- [Approval Step](./approval-step.idd)
+- [Assignment](./assignment.idd)
 - [Calendar Time](./calendar-time.idd)
+- [Capability](./capability.idd)
+- [Capacity Constraint Enforcement](./capacity-constraint-enforcement.idd)
+- [Cart](./cart.idd)
 - [Category](./category.idd)
 - [Comment](./comment.idd)
 - [Communication](./communication.idd)
+- [Condition Register](./condition-register.idd)
+- [Consent](./consent.idd)
 - [Contact Layer](./contact-layer.idd)
+- [Credential](./credential.idd)
 - [Delegation](./delegation.idd)
+- [Deletion Record](./deletion-record.idd)
 - [Dropped Connection](./dropped-connection.idd)
 - [Due Date](./due-date.idd)
+- [Duplicate Prevention](./duplicate-prevention.idd)
+- [Durable Intent](./durable-intent.idd)
+- [Escalation](./escalation.idd)
+- [Event Log](./event-log.idd)
 - [Favorite](./favorite.idd)
 - [Gift Card](./gift-card.idd)
+- [Invitation](./invitation.idd)
+- [Lease](./lease.idd)
+- [Legal Hold](./legal-hold.idd)
 - [List](./list.idd)
 - [Medication Order](./medication-order.idd)
 - [Moderation](./moderation.idd)
 - [Money](./money.idd)
+- [Notification](./notification.idd)
+- [Notification Preference](./notification-preference.idd)
 - [Observation](./observation.idd)
 - [Ordering](./ordering.idd)
+- [Owed Record](./owed-record.idd)
+- [Party Identity](./party-identity.idd)
+- [Permissions](./permissions.idd)
 - [Post](./post.idd)
 - [Profile](./profile.idd)
+- [Provenance](./provenance.idd)
+- [Provisional Commitment](./provisional-commitment.idd)
 - [Punch Card](./punch-card.idd)
 - [Reaction](./reaction.idd)
 - [Recurrence](./recurrence.idd)
 - [Restorable Delete](./restorable-delete.idd)
+- [Retention Window](./retention-window.idd)
 - [Role](./role.idd)
 - [Sealer](./sealer.idd)
+- [Selective Disclosure](./selective-disclosure.idd)
+- [Session](./session.idd)
+- [State Machine](./state-machine.idd)
+- [Subscription](./subscription.idd)
+- [Sweep](./sweep.idd)
 - [Tag](./tag.idd)
+- [Tamper Evidence](./tamper-evidence.idd)
+- [Task](./task.idd)
 - [Tenure](./tenure.idd)
 - [Waitlist](./waitlist.idd)
-
----
-
-For structured assemblies of atoms, see [Compositions](../compositions/).

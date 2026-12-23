@@ -10,7 +10,7 @@ nav_order: 8
 
 Every atom and app in one page, small enough to keep loaded whole: what each one is, the ids it mints, and what it needs and offers, by bond kind and declared word ([Bonds](./bonds.md), [Shared vocabulary](./shared-vocabulary.md)). Read this first; open a page only for its rules. The [bond graph](./graph.md) draws the same needs and offers.
 
-59 atoms, 51 with bond lines; 3 app(s).
+59 atoms, 51 with bond lines; 2 app(s).
 
 ## Atoms
 
@@ -251,17 +251,6 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 - Mints spot id, waitlist id. Offers key waitlist id; key spot id.
 
 ## Apps
-
-**[Audit Trail as an app](./apps/audit-trail/index.md)**. Atoms: Actor Identity, Condition Register, Deletion Record, Durable Intent, Event Log, Lease, Owed Record, Retention Window, Sweep, Tamper Evidence.
-
-- Durable Intent needs guard critical section key: met by Lease.
-- Durable Intent needs journal closing record, intent record: met by Event Log.
-- Retention Window needs follow-up Place Under Retention: met by Event Log.
-- Sweep needs guard critical section key: met by Lease.
-- Sweep needs key invocation id: met by Durable Intent.
-- Sweep needs key owed id: met by Owed Record.
-- Sweep needs journal closing record, owed closing, recovery_intended: met by Event Log.
-- Audit Trail as an app needs guard opaque: met by Lease.
 
 **[Shared Todo as an app](./apps/shared-todo/index.md)**. Atoms: Actor Identity, Assignment, Calendar Time, Capability, Credential, Delegation, Deletion Record, Dropped Connection, Due Date, Event Log, Invitation, List, Notification, Ordering, Permissions, Profile, Reaction, Session, Task.
 

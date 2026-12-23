@@ -11,8 +11,7 @@ nav_order: 3
 
 | Gate | What it enforces | Live |
 |---|---|---|
-| **Verify corpus claims** | Every formal model outside Recoverable Invocation's must hold and every buggy twin and probe must be rejected. The whole library is audited every night at 08:00 UTC when something the audit reads (the patterns, their models, the tools) has changed since the last whole-library run, once on Saturdays whatever changed, and on demand, in a run no push can cancel: that run is the library's proof. A night with nothing of that kind new ends green in seconds and says so; a site page alone never starts an audit. A push audits only what it changed, and says so when that is nothing: that run is the proof of a change. | <span id="gate-verify-yml">⏳ …</span> |
-| **Verify Recoverable Invocation's models** | Recoverable Invocation's model, its twins, its isolations and its probes — about 37 minutes of model checking: every correct model must hold and every twin and probe must be rejected. Runs when those models or the harness change, and weekly; a newer push never cancels it. | <span id="gate-verify-recoverable-invocation-yml">⏳ …</span> |
+| **Verify corpus claims** | Every hand-written formal model (the atoms' Alloy and TLA+ models) must hold and every buggy twin and probe must be rejected. The whole library is audited every night at 08:00 UTC when something the audit reads (the patterns, their models, the tools) has changed since the last whole-library run, once on Saturdays whatever changed, and on demand, in a run no push can cancel: that run is the library's proof. A night with nothing of that kind new ends green in seconds and says so; a site page alone never starts an audit. A push audits only what it changed, and says so when that is nothing: that run is the proof of a change. | <span id="gate-verify-yml">⏳ …</span> |
 | **Lint spec corpus** | The mechanical cross-reference gate: dangling links, invariant-count drift, missing models and twins, stale forthcoming-markers, count drift, out-of-range invariant references, vocabulary rules. Runs on every push and pull request. | <span id="gate-lint-yml">⏳ …</span> |
 
 ## Latest runs
@@ -29,7 +28,6 @@ nav_order: 3
   var items = [
     { wf: "verify.yml", label: "the whole library (nightly)", events: ["schedule", "workflow_dispatch"], gate: "gate-verify-yml" },
     { wf: "verify.yml", label: "the latest push", events: ["push"] },
-    { wf: "verify-recoverable-invocation.yml", gate: "gate-verify-recoverable-invocation-yml" },
     { wf: "lint.yml", gate: "gate-lint-yml" }
   ];
 

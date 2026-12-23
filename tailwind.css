@@ -14,7 +14,6 @@
 @source "./_layouts";
 @source "./*.md";
 @source "./atoms/*.md";
-@source "./compositions/*.md";
 /* Reserved words key's classes, written by the build (_plugins/reserved_words.rb). */
 @source "./_plugins/reserved_words.rb";
 /* The front's script (its popover's classes) and its link marks (unit `site: the front and the docs split, Home first`). */

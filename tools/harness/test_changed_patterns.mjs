@@ -58,12 +58,6 @@ test("a pattern's coverage matrix names the pattern, and no other harness file d
   assert.deepEqual(selection(["tools/harness/coverage/event-log-extra.md"], NAMES).patterns, ["library/atoms/event-log-extra"]);
 });
 
-test("Recoverable Invocation is left to its own workflow", () => {
-  assert.deepEqual(selection(["library/compositions/models/recoverable-invocation.tla"], NAMES), { mode: "none" });
-  const both = selection(["library/compositions/models/recoverable-invocation.tla", "library/atoms/models/cart.als"], NAMES);
-  assert.deepEqual(both.patterns, ["library/atoms/cart"]);
-});
-
 test("a file that names no page is no pattern file", () => {
   assert.deepEqual(selection(["library/atoms/models/unknown-thing.tla", "library/atoms/notes.txt"], NAMES), { mode: "none" });
 });

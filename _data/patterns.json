@@ -1,12 +1,7 @@
 {
  "actor-identity": {
   "audience": "common",
-  "composed_by": [
-   "attributed-permissions-admin",
-   "audit-trail",
-   "authenticated-actor",
-   "reserve-from-pool"
-  ],
+  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 10,
@@ -17,76 +12,15 @@
    "twins": 36
   },
   "recordless": false,
-  "regulated_by": [
-   "attributed-permissions-admin",
-   "audit-trail",
-   "authenticated-actor",
-   "reserve-from-pool"
-  ],
-  "security": true,
-  "standards": [
-   "21 CFR Part 11",
-   "Basel III",
-   "COSO/COBIT",
-   "DoD 5015",
-   "FINRA",
-   "GDPR",
-   "HIPAA",
-   "ISO 27001",
-   "NIST 800-53",
-   "NIST 800-57",
-   "NIST 800-63",
-   "NIST 800-92",
-   "PCI DSS",
-   "SEC 17a-4",
-   "SOC 2",
-   "SOX",
-   "eIDAS"
-  ],
+  "regulated_by": [],
+  "security": false,
+  "standards": [],
   "status": "done \u2014 2026-12-06",
   "title": "Actor Identity"
  },
- "actor-suspension": {
-  "audience": "common",
-  "composes": [
-   "permissions",
-   "session",
-   "credential"
-  ],
-  "done": false,
-  "invariants": 5,
-  "kind": "composition",
-  "models": {
-   "als": true,
-   "tla": true,
-   "twins": 35
-  },
-  "regulated": true,
-  "standards": [
-   "21 CFR Part 11",
-   "GDPR",
-   "HIPAA",
-   "ISO 27001",
-   "NIST 800-207",
-   "NIST 800-53",
-   "NIST 800-63",
-   "OWASP ASVS",
-   "PCI DSS",
-   "SEC 17a-4",
-   "SOX"
-  ],
-  "status": "doing",
-  "substrates": [
-   "audit-trail"
-  ],
-  "title": "Actor Suspension"
- },
  "approval-step": {
   "audience": "common",
-  "composed_by": [
-   "execute-gated-workflow",
-   "multi-party-approval"
-  ],
+  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 10,
@@ -97,30 +31,15 @@
    "twins": 13
   },
   "recordless": false,
-  "regulated_by": [
-   "execute-gated-workflow",
-   "multi-party-approval"
-  ],
-  "security": true,
-  "standards": [
-   "21 CFR Part 11",
-   "HIPAA",
-   "ISO 27001",
-   "NIST 800-53",
-   "PCI DSS",
-   "SOC 2",
-   "SOX"
-  ],
+  "regulated_by": [],
+  "security": false,
+  "standards": [],
   "status": "done \u2014 2026-12-10",
   "title": "Approval Step"
  },
  "assignment": {
   "audience": "common",
-  "composed_by": [
-   "execute-gated-workflow",
-   "multi-party-approval",
-   "shared-todo"
-  ],
+  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 10,
@@ -131,139 +50,11 @@
    "twins": 12
   },
   "recordless": false,
-  "regulated_by": [
-   "execute-gated-workflow",
-   "multi-party-approval",
-   "shared-todo"
-  ],
-  "security": true,
-  "standards": [
-   "21 CFR Part 11",
-   "HIPAA",
-   "ISO 27001",
-   "NIST 800-53",
-   "PCI DSS",
-   "SOC 2",
-   "SOX"
-  ],
+  "regulated_by": [],
+  "security": false,
+  "standards": [],
   "status": "done \u2014 2026-11-25",
   "title": "Assignment"
- },
- "attributed-permissions-admin": {
-  "audience": "common",
-  "composes": [
-   "permissions",
-   "actor-identity"
-  ],
-  "done": false,
-  "invariants": 9,
-  "kind": "composition",
-  "models": {
-   "als": true,
-   "tla": true,
-   "twins": 38
-  },
-  "regulated": true,
-  "standards": [
-   "21 CFR Part 11",
-   "GDPR",
-   "HIPAA",
-   "ISO 27001",
-   "NIST 800-53",
-   "PCI DSS",
-   "SOX"
-  ],
-  "status": "doing",
-  "substrates": [],
-  "title": "Attributed Permissions Admin"
- },
- "audit-trail": {
-  "audience": "common",
-  "composes": [
-   "event-log",
-   "actor-identity",
-   "retention-window",
-   "tamper-evidence",
-   "owed-record",
-   "sweep",
-   "durable-intent",
-   "condition-register",
-   "deletion-record"
-  ],
-  "done": false,
-  "invariants": 8,
-  "kind": "composition",
-  "models": {
-   "als": true,
-   "tla": true,
-   "twins": 21
-  },
-  "regulated": true,
-  "standards": [
-   "21 CFR Part 11",
-   "Basel III",
-   "COSO/COBIT",
-   "DoD 5015",
-   "FINRA",
-   "GDPR",
-   "HIPAA",
-   "ISO 27001",
-   "NIST 800-92",
-   "PCI DSS",
-   "SEC 17a-4",
-   "SOC 2",
-   "SOX",
-   "eIDAS"
-  ],
-  "status": "doing",
-  "substrate_of": [
-   "actor-suspension",
-   "capability-backed-sharing",
-   "chain-of-custody",
-   "customer-onboarding",
-   "defensible-retention",
-   "execute-gated-workflow",
-   "external-onboarding",
-   "immutable-ledger",
-   "login",
-   "multi-party-approval",
-   "privileged-access-provisioning",
-   "propagate-consent-revocation-downstream",
-   "recoverable-invocation",
-   "verified-repair"
-  ],
-  "substrates": [],
-  "title": "Audit Trail"
- },
- "authenticated-actor": {
-  "audience": "common",
-  "composes": [
-   "credential",
-   "actor-identity"
-  ],
-  "done": true,
-  "invariants": 4,
-  "kind": "composition",
-  "models": {
-   "als": true,
-   "tla": true,
-   "twins": 18
-  },
-  "regulated": true,
-  "standards": [
-   "21 CFR Part 11",
-   "GDPR",
-   "HIPAA",
-   "ISO 27001",
-   "NIST 800-57",
-   "NIST 800-63",
-   "PCI DSS",
-   "SOX",
-   "eIDAS"
-  ],
-  "status": "done \u2014 2026-11-29",
-  "substrates": [],
-  "title": "Authenticated Actor"
  },
  "calendar-time": {
   "audience": "common",
@@ -286,10 +77,7 @@
  },
  "capability": {
   "audience": "common",
-  "composed_by": [
-   "capability-backed-sharing",
-   "privileged-access-provisioning"
-  ],
+  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 13,
@@ -300,62 +88,15 @@
    "twins": 24
   },
   "recordless": false,
-  "regulated_by": [
-   "capability-backed-sharing",
-   "privileged-access-provisioning"
-  ],
-  "security": true,
-  "standards": [
-   "21 CFR Part 11",
-   "GDPR",
-   "HIPAA",
-   "ISO 27001",
-   "NIST 800-53",
-   "PCI DSS",
-   "SEC 17a-4",
-   "SOX"
-  ],
+  "regulated_by": [],
+  "security": false,
+  "standards": [],
   "status": "done \u2014 2026-12-21",
   "title": "Capability"
  },
- "capability-backed-sharing": {
-  "audience": "common",
-  "composes": [
-   "capability",
-   "selective-disclosure",
-   "durable-intent",
-   "sweep",
-   "escalation"
-  ],
-  "done": false,
-  "invariants": 4,
-  "kind": "composition",
-  "models": {
-   "als": true,
-   "tla": true,
-   "twins": 29
-  },
-  "regulated": true,
-  "standards": [
-   "21 CFR Part 11",
-   "GDPR",
-   "HIPAA",
-   "ISO 27001",
-   "PCI DSS",
-   "SEC 17a-4",
-   "SOX"
-  ],
-  "status": "doing",
-  "substrates": [
-   "audit-trail"
-  ],
-  "title": "Capability-Backed Sharing"
- },
  "capacity-constraint-enforcement": {
   "audience": "common",
-  "composed_by": [
-   "reserve-from-pool"
-  ],
+  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 13,
@@ -366,21 +107,15 @@
    "twins": 16
   },
   "recordless": false,
-  "regulated_by": [
-   "reserve-from-pool"
-  ],
+  "regulated_by": [],
   "security": false,
-  "standards": [
-   "PCI DSS"
-  ],
+  "standards": [],
   "status": "done \u2014 2026-11-27",
   "title": "Capacity Constraint Enforcement"
  },
  "cart": {
   "audience": "common",
-  "composed_by": [
-   "shared-cart"
-  ],
+  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 6,
@@ -391,9 +126,7 @@
    "twins": 23
   },
   "recordless": false,
-  "regulated_by": [
-   "shared-cart"
-  ],
+  "regulated_by": [],
   "security": false,
   "standards": [],
   "status": "done \u2014 2026-11-27",
@@ -417,38 +150,6 @@
   "standards": [],
   "status": "done \u2014 2026-12-09",
   "title": "Category"
- },
- "chain-of-custody": {
-  "audience": "common",
-  "composes": [
-   "provenance",
-   "durable-intent",
-   "sweep",
-   "escalation"
-  ],
-  "done": true,
-  "invariants": 6,
-  "kind": "composition",
-  "models": {
-   "als": true,
-   "tla": true,
-   "twins": 21
-  },
-  "regulated": true,
-  "standards": [
-   "21 CFR Part 11",
-   "GDPR",
-   "HIPAA",
-   "ISO 27001",
-   "PCI DSS",
-   "SEC 17a-4",
-   "SOX"
-  ],
-  "status": "done \u2014 2026-11-22",
-  "substrates": [
-   "audit-trail"
-  ],
-  "title": "Chain of Custody"
  },
  "comment": {
   "audience": "common",
@@ -488,35 +189,9 @@
   "status": "done \u2014 2026-12-11",
   "title": "Communication"
  },
- "compensable-workflow": {
-  "audience": "common",
-  "composes": [
-   "state-machine",
-   "event-log"
-  ],
-  "done": false,
-  "invariants": 8,
-  "kind": "composition",
-  "models": {
-   "als": true,
-   "tla": true,
-   "twins": 23
-  },
-  "regulated": true,
-  "standards": [
-   "21 CFR Part 11",
-   "ISO 27001",
-   "NIST 800-92"
-  ],
-  "status": "doing",
-  "substrates": [],
-  "title": "Compensable Workflow"
- },
  "condition-register": {
   "audience": "common",
-  "composed_by": [
-   "audit-trail"
-  ],
+  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 5,
@@ -527,35 +202,15 @@
    "twins": 24
   },
   "recordless": false,
-  "regulated_by": [
-   "audit-trail"
-  ],
+  "regulated_by": [],
   "security": false,
-  "standards": [
-   "21 CFR Part 11",
-   "Basel III",
-   "COSO/COBIT",
-   "DoD 5015",
-   "FINRA",
-   "GDPR",
-   "HIPAA",
-   "ISO 27001",
-   "NIST 800-92",
-   "PCI DSS",
-   "SEC 17a-4",
-   "SOC 2",
-   "SOX",
-   "eIDAS"
-  ],
+  "standards": [],
   "status": "done \u2014 2026-11-28",
   "title": "Condition Register"
  },
  "consent": {
   "audience": "common",
-  "composed_by": [
-   "propagate-consent-revocation-downstream",
-   "resolve-a-persons-data-rights"
-  ],
+  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 10,
@@ -566,19 +221,9 @@
    "twins": 30
   },
   "recordless": false,
-  "regulated_by": [
-   "propagate-consent-revocation-downstream",
-   "resolve-a-persons-data-rights"
-  ],
+  "regulated_by": [],
   "security": false,
-  "standards": [
-   "FRCP 37(e)",
-   "GDPR",
-   "HIPAA",
-   "ISO 27001",
-   "SEC 17a-4",
-   "SOX"
-  ],
+  "standards": [],
   "status": "done \u2014 2026-12-11",
   "title": "Consent"
  },
@@ -603,13 +248,7 @@
  },
  "credential": {
   "audience": "common",
-  "composed_by": [
-   "actor-suspension",
-   "authenticated-actor",
-   "external-onboarding",
-   "login",
-   "privileged-access-provisioning"
-  ],
+  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 12,
@@ -620,98 +259,11 @@
    "twins": 19
   },
   "recordless": false,
-  "regulated_by": [
-   "actor-suspension",
-   "authenticated-actor",
-   "external-onboarding",
-   "login",
-   "privileged-access-provisioning"
-  ],
-  "security": true,
-  "standards": [
-   "21 CFR Part 11",
-   "FATF",
-   "GDPR",
-   "HIPAA",
-   "ISO 27001",
-   "NIST 800-207",
-   "NIST 800-53",
-   "NIST 800-57",
-   "NIST 800-63",
-   "OWASP ASVS",
-   "PCI DSS",
-   "SCIM",
-   "SEC 17a-4",
-   "SOC 2",
-   "SOX",
-   "eIDAS"
-  ],
+  "regulated_by": [],
+  "security": false,
+  "standards": [],
   "status": "done \u2014 2026-12-07",
   "title": "Credential"
- },
- "customer-onboarding": {
-  "audience": "common",
-  "composes": [
-   "party-identity",
-   "retention-window",
-   "durable-intent",
-   "sweep",
-   "escalation"
-  ],
-  "done": false,
-  "invariants": 8,
-  "kind": "composition",
-  "models": {
-   "als": true,
-   "tla": true,
-   "twins": 24
-  },
-  "regulated": true,
-  "standards": [
-   "AMLD",
-   "BSA/AML",
-   "FATF",
-   "FinCEN",
-   "GDPR",
-   "HIPAA"
-  ],
-  "status": "doing",
-  "substrates": [
-   "audit-trail"
-  ],
-  "title": "Customer Onboarding"
- },
- "defensible-retention": {
-  "audience": "common",
-  "composes": [
-   "legal-hold",
-   "retention-window"
-  ],
-  "done": false,
-  "invariants": 12,
-  "kind": "composition",
-  "models": {
-   "als": true,
-   "tla": true,
-   "twins": 20
-  },
-  "regulated": true,
-  "standards": [
-   "FRCP 37(e)",
-   "GDPR",
-   "HIPAA",
-   "ISO 15489",
-   "SEC 17a-4",
-   "SOX"
-  ],
-  "status": "doing",
-  "substrate_of": [
-   "resolve-a-persons-data-rights"
-  ],
-  "substrates": [
-   "audit-trail"
-  ],
-  "title": "Defensible Retention"
  },
  "delegation": {
   "audience": "common",
@@ -734,9 +286,7 @@
  },
  "deletion-record": {
   "audience": "common",
-  "composed_by": [
-   "audit-trail"
-  ],
+  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 5,
@@ -747,26 +297,9 @@
    "twins": 29
   },
   "recordless": false,
-  "regulated_by": [
-   "audit-trail"
-  ],
+  "regulated_by": [],
   "security": false,
-  "standards": [
-   "21 CFR Part 11",
-   "Basel III",
-   "COSO/COBIT",
-   "DoD 5015",
-   "FINRA",
-   "GDPR",
-   "HIPAA",
-   "ISO 27001",
-   "NIST 800-92",
-   "PCI DSS",
-   "SEC 17a-4",
-   "SOC 2",
-   "SOX",
-   "eIDAS"
-  ],
+  "standards": [],
   "status": "done \u2014 2026-12-11",
   "title": "Deletion Record"
  },
@@ -810,10 +343,7 @@
  },
  "duplicate-prevention": {
   "audience": "common",
-  "composed_by": [
-   "idempotent-reservation",
-   "reserve-from-pool"
-  ],
+  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 2,
@@ -824,35 +354,15 @@
    "twins": 9
   },
   "recordless": false,
-  "regulated_by": [
-   "idempotent-reservation",
-   "reserve-from-pool"
-  ],
+  "regulated_by": [],
   "security": false,
-  "standards": [
-   "Basel III",
-   "GDPR",
-   "HIPAA",
-   "PCI DSS",
-   "SOX"
-  ],
+  "standards": [],
   "status": "done \u2014 2026-11-20",
   "title": "Duplicate Prevention"
  },
  "durable-intent": {
   "audience": "common",
-  "composed_by": [
-   "audit-trail",
-   "capability-backed-sharing",
-   "chain-of-custody",
-   "customer-onboarding",
-   "external-onboarding",
-   "immutable-ledger",
-   "multi-party-approval",
-   "propagate-consent-revocation-downstream",
-   "resolve-a-persons-data-rights",
-   "verified-repair"
-  ],
+  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 4,
@@ -863,59 +373,15 @@
    "twins": 0
   },
   "recordless": false,
-  "regulated_by": [
-   "audit-trail",
-   "capability-backed-sharing",
-   "chain-of-custody",
-   "customer-onboarding",
-   "external-onboarding",
-   "immutable-ledger",
-   "multi-party-approval",
-   "propagate-consent-revocation-downstream",
-   "resolve-a-persons-data-rights",
-   "verified-repair"
-  ],
-  "security": true,
-  "standards": [
-   "21 CFR Part 11",
-   "AMLD",
-   "BSA/AML",
-   "Basel III",
-   "COSO/COBIT",
-   "DoD 5015",
-   "FATF",
-   "FINRA",
-   "FRCP 37(e)",
-   "FinCEN",
-   "GDPR",
-   "HIPAA",
-   "ISO 27001",
-   "NIST 800-53",
-   "NIST 800-63",
-   "NIST 800-92",
-   "PCI DSS",
-   "SCIM",
-   "SEC 17a-4",
-   "SOC 2",
-   "SOX",
-   "eIDAS"
-  ],
+  "regulated_by": [],
+  "security": false,
+  "standards": [],
   "status": "done \u2014 2026-12-12",
   "title": "Durable Intent"
  },
  "escalation": {
   "audience": "common",
-  "composed_by": [
-   "capability-backed-sharing",
-   "chain-of-custody",
-   "customer-onboarding",
-   "external-onboarding",
-   "immutable-ledger",
-   "multi-party-approval",
-   "propagate-consent-revocation-downstream",
-   "resolve-a-persons-data-rights",
-   "verified-repair"
-  ],
+  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 2,
@@ -926,48 +392,15 @@
    "twins": 0
   },
   "recordless": false,
-  "regulated_by": [
-   "capability-backed-sharing",
-   "chain-of-custody",
-   "customer-onboarding",
-   "external-onboarding",
-   "immutable-ledger",
-   "multi-party-approval",
-   "propagate-consent-revocation-downstream",
-   "resolve-a-persons-data-rights",
-   "verified-repair"
-  ],
-  "security": true,
-  "standards": [
-   "21 CFR Part 11",
-   "AMLD",
-   "BSA/AML",
-   "FATF",
-   "FRCP 37(e)",
-   "FinCEN",
-   "GDPR",
-   "HIPAA",
-   "ISO 27001",
-   "NIST 800-53",
-   "NIST 800-63",
-   "PCI DSS",
-   "SCIM",
-   "SEC 17a-4",
-   "SOC 2",
-   "SOX"
-  ],
+  "regulated_by": [],
+  "security": false,
+  "standards": [],
   "status": "done \u2014 2026-11-30",
   "title": "Escalation"
  },
  "event-log": {
   "audience": "common",
-  "composed_by": [
-   "audit-trail",
-   "compensable-workflow",
-   "preference-aware-notification-fanout",
-   "reserve-from-pool",
-   "shared-cart"
-  ],
+  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 7,
@@ -978,95 +411,11 @@
    "twins": 14
   },
   "recordless": false,
-  "regulated_by": [
-   "audit-trail",
-   "compensable-workflow",
-   "preference-aware-notification-fanout",
-   "reserve-from-pool",
-   "shared-cart"
-  ],
+  "regulated_by": [],
   "security": false,
-  "standards": [
-   "21 CFR Part 11",
-   "Basel III",
-   "COSO/COBIT",
-   "DoD 5015",
-   "FINRA",
-   "GDPR",
-   "HIPAA",
-   "ISO 27001",
-   "NIST 800-92",
-   "PCI DSS",
-   "SEC 17a-4",
-   "SOC 2",
-   "SOX",
-   "eIDAS"
-  ],
+  "standards": [],
   "status": "done \u2014 2026-12-10",
   "title": "Event Log"
- },
- "execute-gated-workflow": {
-  "audience": "common",
-  "composes": [
-   "state-machine",
-   "approval-step",
-   "permissions",
-   "assignment"
-  ],
-  "done": false,
-  "invariants": 7,
-  "kind": "composition",
-  "models": {
-   "als": true,
-   "tla": true,
-   "twins": 26
-  },
-  "regulated": true,
-  "standards": [
-   "21 CFR Part 11",
-   "HIPAA",
-   "ISO 27001",
-   "PCI DSS",
-   "SOX"
-  ],
-  "status": "doing",
-  "substrates": [
-   "audit-trail"
-  ],
-  "title": "Execute Gated Workflow"
- },
- "external-onboarding": {
-  "audience": "common",
-  "composes": [
-   "invitation",
-   "credential",
-   "party-identity",
-   "durable-intent",
-   "sweep",
-   "escalation"
-  ],
-  "done": false,
-  "invariants": 5,
-  "kind": "composition",
-  "models": {
-   "als": true,
-   "tla": true,
-   "twins": 23
-  },
-  "regulated": true,
-  "standards": [
-   "FATF",
-   "GDPR",
-   "HIPAA",
-   "NIST 800-63",
-   "SCIM",
-   "SOC 2"
-  ],
-  "status": "doing",
-  "substrates": [
-   "audit-trail"
-  ],
-  "title": "External Onboarding"
  },
  "favorite": {
   "audience": "common",
@@ -1106,69 +455,9 @@
   "status": "done \u2014 2026-11-30",
   "title": "Gift Card"
  },
- "idempotent-reservation": {
-  "audience": "common",
-  "composes": [
-   "provisional-commitment",
-   "duplicate-prevention"
-  ],
-  "done": true,
-  "invariants": 6,
-  "kind": "composition",
-  "models": {
-   "als": true,
-   "tla": true,
-   "twins": 27
-  },
-  "regulated": true,
-  "standards": [
-   "Basel III",
-   "GDPR",
-   "HIPAA",
-   "PCI DSS",
-   "SOX"
-  ],
-  "status": "done \u2014 2026-11-23",
-  "substrates": [],
-  "title": "Idempotent Reservation"
- },
- "immutable-ledger": {
-  "audience": "common",
-  "composes": [
-   "selective-disclosure",
-   "durable-intent",
-   "sweep",
-   "escalation"
-  ],
-  "done": false,
-  "invariants": 4,
-  "kind": "composition",
-  "models": {
-   "als": true,
-   "tla": true,
-   "twins": 21
-  },
-  "regulated": true,
-  "standards": [
-   "21 CFR Part 11",
-   "GDPR",
-   "HIPAA",
-   "ISO 27001",
-   "PCI DSS",
-   "SEC 17a-4",
-   "SOX"
-  ],
-  "status": "doing",
-  "substrates": [
-   "audit-trail"
-  ],
-  "title": "Immutable Ledger with Selective Disclosure"
- },
  "invitation": {
   "audience": "common",
-  "composed_by": [
-   "external-onboarding"
-  ],
+  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 11,
@@ -1179,27 +468,15 @@
    "twins": 17
   },
   "recordless": false,
-  "regulated_by": [
-   "external-onboarding"
-  ],
-  "security": true,
-  "standards": [
-   "FATF",
-   "GDPR",
-   "HIPAA",
-   "NIST 800-63",
-   "SCIM",
-   "SOC 2"
-  ],
+  "regulated_by": [],
+  "security": false,
+  "standards": [],
   "status": "done \u2014 2026-12-10",
   "title": "Invitation"
  },
  "lease": {
   "audience": "common",
-  "composed_by": [
-   "preference-aware-notification-fanout",
-   "recoverable-invocation"
-  ],
+  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 5,
@@ -1210,26 +487,15 @@
    "twins": 15
   },
   "recordless": true,
-  "regulated_by": [
-   "preference-aware-notification-fanout",
-   "recoverable-invocation"
-  ],
+  "regulated_by": [],
   "security": false,
-  "standards": [
-   "21 CFR Part 11",
-   "GDPR",
-   "HIPAA",
-   "PCI DSS",
-   "SOX"
-  ],
+  "standards": [],
   "status": "done \u2014 2026-12-04",
   "title": "Lease"
  },
  "legal-hold": {
   "audience": "common",
-  "composed_by": [
-   "defensible-retention"
-  ],
+  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 8,
@@ -1240,18 +506,9 @@
    "twins": 23
   },
   "recordless": false,
-  "regulated_by": [
-   "defensible-retention"
-  ],
+  "regulated_by": [],
   "security": false,
-  "standards": [
-   "FRCP 37(e)",
-   "GDPR",
-   "HIPAA",
-   "ISO 15489",
-   "SEC 17a-4",
-   "SOX"
-  ],
+  "standards": [],
   "status": "done \u2014 2026-11-28",
   "title": "Legal Hold"
  },
@@ -1273,36 +530,6 @@
   "standards": [],
   "status": "done \u2014 2026-12-01",
   "title": "List"
- },
- "login": {
-  "audience": "common",
-  "composes": [
-   "credential",
-   "session"
-  ],
-  "done": true,
-  "invariants": 5,
-  "kind": "composition",
-  "models": {
-   "als": true,
-   "tla": true,
-   "twins": 18
-  },
-  "regulated": true,
-  "standards": [
-   "GDPR",
-   "HIPAA",
-   "NIST 800-53",
-   "NIST 800-63",
-   "OWASP ASVS",
-   "PCI DSS",
-   "SOX"
-  ],
-  "status": "done \u2014 2026-11-21",
-  "substrates": [
-   "audit-trail"
-  ],
-  "title": "Login"
  },
  "medication-order": {
   "audience": "common",
@@ -1361,47 +588,9 @@
   "status": "done \u2014 2026-11-27",
   "title": "Money"
  },
- "multi-party-approval": {
-  "audience": "common",
-  "composes": [
-   "approval-step",
-   "permissions",
-   "assignment",
-   "durable-intent",
-   "sweep",
-   "escalation"
-  ],
-  "done": false,
-  "invariants": 9,
-  "kind": "composition",
-  "models": {
-   "als": true,
-   "tla": true,
-   "twins": 36
-  },
-  "regulated": true,
-  "standards": [
-   "21 CFR Part 11",
-   "NIST 800-53",
-   "PCI DSS",
-   "SOC 2",
-   "SOX"
-  ],
-  "status": "doing",
-  "substrate_of": [
-   "privileged-access-provisioning"
-  ],
-  "substrates": [
-   "audit-trail"
-  ],
-  "title": "Multi-Party Approval"
- },
  "notification": {
   "audience": "common",
-  "composed_by": [
-   "notification-fanout",
-   "preference-aware-notification-fanout"
-  ],
+  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 8,
@@ -1412,42 +601,15 @@
    "twins": 35
   },
   "recordless": false,
-  "regulated_by": [
-   "notification-fanout",
-   "preference-aware-notification-fanout"
-  ],
+  "regulated_by": [],
   "security": false,
-  "standards": [
-   "GDPR"
-  ],
+  "standards": [],
   "status": "done \u2014 2026-12-11",
   "title": "Notification"
  },
- "notification-fanout": {
-  "audience": "common",
-  "composes": [
-   "subscription",
-   "notification"
-  ],
-  "done": true,
-  "invariants": 6,
-  "kind": "composition",
-  "models": {
-   "als": true,
-   "tla": true,
-   "twins": 26
-  },
-  "regulated": true,
-  "standards": [],
-  "status": "done \u2014 2026-11-26",
-  "substrates": [],
-  "title": "Notification Fanout"
- },
  "notification-preference": {
   "audience": "common",
-  "composed_by": [
-   "preference-aware-notification-fanout"
-  ],
+  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 8,
@@ -1458,13 +620,9 @@
    "twins": 23
   },
   "recordless": false,
-  "regulated_by": [
-   "preference-aware-notification-fanout"
-  ],
+  "regulated_by": [],
   "security": false,
-  "standards": [
-   "GDPR"
-  ],
+  "standards": [],
   "status": "done \u2014 2026-11-28",
   "title": "Notification Preference"
  },
@@ -1508,9 +666,7 @@
  },
  "owed-record": {
   "audience": "common",
-  "composed_by": [
-   "audit-trail"
-  ],
+  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 5,
@@ -1521,35 +677,15 @@
    "twins": 32
   },
   "recordless": false,
-  "regulated_by": [
-   "audit-trail"
-  ],
+  "regulated_by": [],
   "security": false,
-  "standards": [
-   "21 CFR Part 11",
-   "Basel III",
-   "COSO/COBIT",
-   "DoD 5015",
-   "FINRA",
-   "GDPR",
-   "HIPAA",
-   "ISO 27001",
-   "NIST 800-92",
-   "PCI DSS",
-   "SEC 17a-4",
-   "SOC 2",
-   "SOX",
-   "eIDAS"
-  ],
+  "standards": [],
   "status": "done \u2014 2026-12-10",
   "title": "Owed Record"
  },
  "party-identity": {
   "audience": "common",
-  "composed_by": [
-   "customer-onboarding",
-   "external-onboarding"
-  ],
+  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 7,
@@ -1560,37 +696,15 @@
    "twins": 18
   },
   "recordless": false,
-  "regulated_by": [
-   "customer-onboarding",
-   "external-onboarding"
-  ],
-  "security": true,
-  "standards": [
-   "AMLD",
-   "BSA/AML",
-   "FATF",
-   "FinCEN",
-   "GDPR",
-   "HIPAA",
-   "NIST 800-63",
-   "SCIM",
-   "SOC 2"
-  ],
+  "regulated_by": [],
+  "security": false,
+  "standards": [],
   "status": "done \u2014 2026-12-11",
   "title": "Party Identity"
  },
  "permissions": {
   "audience": "common",
-  "composed_by": [
-   "actor-suspension",
-   "attributed-permissions-admin",
-   "execute-gated-workflow",
-   "multi-party-approval",
-   "privileged-access-provisioning",
-   "propagate-consent-revocation-downstream",
-   "shared-cart",
-   "shared-todo"
-  ],
+  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 11,
@@ -1601,31 +715,9 @@
    "twins": 38
   },
   "recordless": false,
-  "regulated_by": [
-   "actor-suspension",
-   "attributed-permissions-admin",
-   "execute-gated-workflow",
-   "multi-party-approval",
-   "privileged-access-provisioning",
-   "propagate-consent-revocation-downstream",
-   "shared-cart",
-   "shared-todo"
-  ],
-  "security": true,
-  "standards": [
-   "21 CFR Part 11",
-   "GDPR",
-   "HIPAA",
-   "ISO 27001",
-   "NIST 800-207",
-   "NIST 800-53",
-   "NIST 800-63",
-   "OWASP ASVS",
-   "PCI DSS",
-   "SEC 17a-4",
-   "SOC 2",
-   "SOX"
-  ],
+  "regulated_by": [],
+  "security": false,
+  "standards": [],
   "status": "done \u2014 2026-12-04",
   "title": "Permissions"
  },
@@ -1648,62 +740,6 @@
   "status": "done \u2014 2026-11-23",
   "title": "Post"
  },
- "preference-aware-notification-fanout": {
-  "audience": "common",
-  "composes": [
-   "subscription",
-   "notification",
-   "notification-preference",
-   "event-log",
-   "lease"
-  ],
-  "done": false,
-  "invariants": 9,
-  "kind": "composition",
-  "models": {
-   "als": true,
-   "tla": true,
-   "twins": 19
-  },
-  "regulated": true,
-  "standards": [
-   "GDPR"
-  ],
-  "status": "doing",
-  "substrates": [],
-  "title": "Preference-Aware Notification Fanout"
- },
- "privileged-access-provisioning": {
-  "audience": "common",
-  "composes": [
-   "credential",
-   "session",
-   "permissions",
-   "capability"
-  ],
-  "done": false,
-  "invariants": 10,
-  "kind": "composition",
-  "models": {
-   "als": true,
-   "tla": true,
-   "twins": 23
-  },
-  "regulated": true,
-  "standards": [
-   "HIPAA",
-   "ISO 27001",
-   "NIST 800-53",
-   "PCI DSS",
-   "SOX"
-  ],
-  "status": "doing",
-  "substrates": [
-   "multi-party-approval",
-   "audit-trail"
-  ],
-  "title": "Privileged Access Provisioning"
- },
  "profile": {
   "audience": "common",
   "composed_by": [],
@@ -1723,40 +759,9 @@
   "status": "done \u2014 2026-11-30",
   "title": "Profile"
  },
- "propagate-consent-revocation-downstream": {
-  "audience": "common",
-  "composes": [
-   "consent",
-   "permissions",
-   "retention-window",
-   "durable-intent",
-   "sweep",
-   "escalation"
-  ],
-  "done": false,
-  "invariants": 8,
-  "kind": "composition",
-  "models": {
-   "als": true,
-   "tla": true,
-   "twins": 15
-  },
-  "regulated": true,
-  "standards": [
-   "GDPR",
-   "HIPAA"
-  ],
-  "status": "doing",
-  "substrates": [
-   "audit-trail"
-  ],
-  "title": "Propagate Consent Revocation Downstream"
- },
  "provenance": {
   "audience": "common",
-  "composed_by": [
-   "chain-of-custody"
-  ],
+  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 9,
@@ -1767,28 +772,15 @@
    "twins": 19
   },
   "recordless": false,
-  "regulated_by": [
-   "chain-of-custody"
-  ],
+  "regulated_by": [],
   "security": false,
-  "standards": [
-   "21 CFR Part 11",
-   "GDPR",
-   "HIPAA",
-   "ISO 27001",
-   "PCI DSS",
-   "SEC 17a-4",
-   "SOX"
-  ],
+  "standards": [],
   "status": "done \u2014 2026-11-28",
   "title": "Provenance"
  },
  "provisional-commitment": {
   "audience": "common",
-  "composed_by": [
-   "idempotent-reservation",
-   "reserve-from-pool"
-  ],
+  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 8,
@@ -1799,18 +791,9 @@
    "twins": 17
   },
   "recordless": false,
-  "regulated_by": [
-   "idempotent-reservation",
-   "reserve-from-pool"
-  ],
+  "regulated_by": [],
   "security": false,
-  "standards": [
-   "Basel III",
-   "GDPR",
-   "HIPAA",
-   "PCI DSS",
-   "SOX"
-  ],
+  "standards": [],
   "status": "done \u2014 2026-12-10",
   "title": "Provisional Commitment"
  },
@@ -1852,33 +835,6 @@
   "status": "done \u2014 2026-12-10",
   "title": "Reaction"
  },
- "recoverable-invocation": {
-  "audience": "common",
-  "composes": [
-   "lease"
-  ],
-  "done": true,
-  "invariants": 9,
-  "kind": "composition",
-  "models": {
-   "als": true,
-   "tla": true,
-   "twins": 27
-  },
-  "regulated": true,
-  "standards": [
-   "21 CFR Part 11",
-   "GDPR",
-   "HIPAA",
-   "PCI DSS",
-   "SOX"
-  ],
-  "status": "done \u2014 2026-11-29",
-  "substrates": [
-   "audit-trail"
-  ],
-  "title": "Recoverable Invocation"
- },
  "recurrence": {
   "audience": "common",
   "composed_by": [],
@@ -1897,63 +853,6 @@
   "standards": [],
   "status": "done \u2014 2026-11-27",
   "title": "Recurrence"
- },
- "reserve-from-pool": {
-  "audience": "common",
-  "composes": [
-   "provisional-commitment",
-   "capacity-constraint-enforcement",
-   "duplicate-prevention",
-   "event-log",
-   "actor-identity"
-  ],
-  "done": false,
-  "invariants": 7,
-  "kind": "composition",
-  "models": {
-   "als": true,
-   "tla": true,
-   "twins": 17
-  },
-  "regulated": true,
-  "standards": [
-   "PCI DSS"
-  ],
-  "status": "doing",
-  "substrates": [],
-  "title": "Reserve from Pool"
- },
- "resolve-a-persons-data-rights": {
-  "audience": "common",
-  "composes": [
-   "selective-disclosure",
-   "consent",
-   "durable-intent",
-   "sweep",
-   "escalation"
-  ],
-  "done": false,
-  "invariants": 8,
-  "kind": "composition",
-  "models": {
-   "als": true,
-   "tla": true,
-   "twins": 23
-  },
-  "regulated": true,
-  "standards": [
-   "FRCP 37(e)",
-   "GDPR",
-   "HIPAA",
-   "ISO 27001",
-   "SEC 17a-4",
-   "SOX"
-  ],
-  "status": "doing",
-  "substrates": [
-   "defensible-retention"
-  ],
-  "title": "Resolve a Person's Data Rights"
  },
  "restorable-delete": {
   "audience": "common",
@@ -1976,12 +875,7 @@
  },
  "retention-window": {
   "audience": "common",
-  "composed_by": [
-   "audit-trail",
-   "customer-onboarding",
-   "defensible-retention",
-   "propagate-consent-revocation-downstream"
-  ],
+  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 11,
@@ -1992,35 +886,9 @@
    "twins": 41
   },
   "recordless": false,
-  "regulated_by": [
-   "audit-trail",
-   "customer-onboarding",
-   "defensible-retention",
-   "propagate-consent-revocation-downstream"
-  ],
+  "regulated_by": [],
   "security": false,
-  "standards": [
-   "21 CFR Part 11",
-   "AMLD",
-   "BSA/AML",
-   "Basel III",
-   "COSO/COBIT",
-   "DoD 5015",
-   "FATF",
-   "FINRA",
-   "FRCP 37(e)",
-   "FinCEN",
-   "GDPR",
-   "HIPAA",
-   "ISO 15489",
-   "ISO 27001",
-   "NIST 800-92",
-   "PCI DSS",
-   "SEC 17a-4",
-   "SOC 2",
-   "SOX",
-   "eIDAS"
-  ],
+  "standards": [],
   "status": "done \u2014 2026-12-10",
   "title": "Retention Window"
  },
@@ -2064,11 +932,7 @@
  },
  "selective-disclosure": {
   "audience": "common",
-  "composed_by": [
-   "capability-backed-sharing",
-   "immutable-ledger",
-   "resolve-a-persons-data-rights"
-  ],
+  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 6,
@@ -2079,32 +943,15 @@
    "twins": 37
   },
   "recordless": false,
-  "regulated_by": [
-   "capability-backed-sharing",
-   "immutable-ledger",
-   "resolve-a-persons-data-rights"
-  ],
+  "regulated_by": [],
   "security": false,
-  "standards": [
-   "21 CFR Part 11",
-   "FRCP 37(e)",
-   "GDPR",
-   "HIPAA",
-   "ISO 27001",
-   "PCI DSS",
-   "SEC 17a-4",
-   "SOX"
-  ],
+  "standards": [],
   "status": "done \u2014 2026-12-11",
   "title": "Selective Disclosure"
  },
  "session": {
   "audience": "common",
-  "composed_by": [
-   "actor-suspension",
-   "login",
-   "privileged-access-provisioning"
-  ],
+  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 12,
@@ -2115,76 +962,15 @@
    "twins": 31
   },
   "recordless": false,
-  "regulated_by": [
-   "actor-suspension",
-   "login",
-   "privileged-access-provisioning"
-  ],
-  "security": true,
-  "standards": [
-   "21 CFR Part 11",
-   "GDPR",
-   "HIPAA",
-   "ISO 27001",
-   "NIST 800-207",
-   "NIST 800-53",
-   "NIST 800-63",
-   "OWASP ASVS",
-   "PCI DSS",
-   "SEC 17a-4",
-   "SOX"
-  ],
+  "regulated_by": [],
+  "security": false,
+  "standards": [],
   "status": "done \u2014 2026-12-02",
   "title": "Session"
  },
- "shared-cart": {
-  "audience": "common",
-  "composes": [
-   "cart",
-   "permissions",
-   "event-log"
-  ],
-  "done": true,
-  "invariants": 4,
-  "kind": "composition",
-  "models": {
-   "als": true,
-   "tla": true,
-   "twins": 31
-  },
-  "regulated": true,
-  "standards": [],
-  "status": "done \u2014 2026-11-22",
-  "substrates": [],
-  "title": "Shared Cart"
- },
- "shared-todo": {
-  "audience": "common",
-  "composes": [
-   "task",
-   "permissions",
-   "assignment"
-  ],
-  "done": true,
-  "invariants": 5,
-  "kind": "composition",
-  "models": {
-   "als": true,
-   "tla": true,
-   "twins": 9
-  },
-  "regulated": true,
-  "standards": [],
-  "status": "done \u2014 2026-11-21",
-  "substrates": [],
-  "title": "Shared Todo"
- },
  "state-machine": {
   "audience": "common",
-  "composed_by": [
-   "compensable-workflow",
-   "execute-gated-workflow"
-  ],
+  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 8,
@@ -2195,28 +981,15 @@
    "twins": 23
   },
   "recordless": false,
-  "regulated_by": [
-   "compensable-workflow",
-   "execute-gated-workflow"
-  ],
+  "regulated_by": [],
   "security": false,
-  "standards": [
-   "21 CFR Part 11",
-   "HIPAA",
-   "ISO 27001",
-   "NIST 800-92",
-   "PCI DSS",
-   "SOX"
-  ],
+  "standards": [],
   "status": "done \u2014 2026-11-28",
   "title": "State Machine"
  },
  "subscription": {
   "audience": "common",
-  "composed_by": [
-   "notification-fanout",
-   "preference-aware-notification-fanout"
-  ],
+  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 9,
@@ -2227,31 +1000,15 @@
    "twins": 34
   },
   "recordless": false,
-  "regulated_by": [
-   "notification-fanout",
-   "preference-aware-notification-fanout"
-  ],
+  "regulated_by": [],
   "security": false,
-  "standards": [
-   "GDPR"
-  ],
+  "standards": [],
   "status": "done \u2014 2026-11-28",
   "title": "Subscription"
  },
  "sweep": {
   "audience": "common",
-  "composed_by": [
-   "audit-trail",
-   "capability-backed-sharing",
-   "chain-of-custody",
-   "customer-onboarding",
-   "external-onboarding",
-   "immutable-ledger",
-   "multi-party-approval",
-   "propagate-consent-revocation-downstream",
-   "resolve-a-persons-data-rights",
-   "verified-repair"
-  ],
+  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 4,
@@ -2262,43 +1019,9 @@
    "twins": 0
   },
   "recordless": false,
-  "regulated_by": [
-   "audit-trail",
-   "capability-backed-sharing",
-   "chain-of-custody",
-   "customer-onboarding",
-   "external-onboarding",
-   "immutable-ledger",
-   "multi-party-approval",
-   "propagate-consent-revocation-downstream",
-   "resolve-a-persons-data-rights",
-   "verified-repair"
-  ],
-  "security": true,
-  "standards": [
-   "21 CFR Part 11",
-   "AMLD",
-   "BSA/AML",
-   "Basel III",
-   "COSO/COBIT",
-   "DoD 5015",
-   "FATF",
-   "FINRA",
-   "FRCP 37(e)",
-   "FinCEN",
-   "GDPR",
-   "HIPAA",
-   "ISO 27001",
-   "NIST 800-53",
-   "NIST 800-63",
-   "NIST 800-92",
-   "PCI DSS",
-   "SCIM",
-   "SEC 17a-4",
-   "SOC 2",
-   "SOX",
-   "eIDAS"
-  ],
+  "regulated_by": [],
+  "security": false,
+  "standards": [],
   "status": "done \u2014 2026-12-11",
   "title": "Sweep"
  },
@@ -2323,9 +1046,7 @@
  },
  "tamper-evidence": {
   "audience": "common",
-  "composed_by": [
-   "audit-trail"
-  ],
+  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 9,
@@ -2336,34 +1057,15 @@
    "twins": 31
   },
   "recordless": false,
-  "regulated_by": [
-   "audit-trail"
-  ],
+  "regulated_by": [],
   "security": false,
-  "standards": [
-   "21 CFR Part 11",
-   "Basel III",
-   "COSO/COBIT",
-   "DoD 5015",
-   "FINRA",
-   "GDPR",
-   "HIPAA",
-   "ISO 27001",
-   "NIST 800-92",
-   "PCI DSS",
-   "SEC 17a-4",
-   "SOC 2",
-   "SOX",
-   "eIDAS"
-  ],
+  "standards": [],
   "status": "done \u2014 2026-12-15",
   "title": "Tamper Evidence"
  },
  "task": {
   "audience": "common",
-  "composed_by": [
-   "shared-todo"
-  ],
+  "composed_by": [],
   "domain": null,
   "done": true,
   "invariants": 8,
@@ -2374,9 +1076,7 @@
    "twins": 29
   },
   "recordless": false,
-  "regulated_by": [
-   "shared-todo"
-  ],
+  "regulated_by": [],
   "security": false,
   "standards": [],
   "status": "done \u2014 2026-12-21",
@@ -2400,29 +1100,6 @@
   "standards": [],
   "status": "done \u2014 2026-12-12",
   "title": "Tenure"
- },
- "verified-repair": {
-  "audience": "internal",
-  "composes": [
-   "durable-intent",
-   "sweep",
-   "escalation"
-  ],
-  "done": false,
-  "invariants": 8,
-  "kind": "composition",
-  "models": {
-   "als": true,
-   "tla": true,
-   "twins": 15
-  },
-  "regulated": true,
-  "standards": [],
-  "status": "doing",
-  "substrates": [
-   "audit-trail"
-  ],
-  "title": "Verified Repair"
  },
  "waitlist": {
   "audience": "common",

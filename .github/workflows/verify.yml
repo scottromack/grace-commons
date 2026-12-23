@@ -9,9 +9,8 @@ name: Verify corpus claims
 #                  every .tla/.als model in the corpus: correct models must
 #                  hold, buggy twins and reachability probes must be rejected
 #                  (audit.mjs exits non-zero otherwise). Recoverable
-#                  Invocation's models run in verify-recoverable-invocation.yml:
-#                  they take about 37 minutes, and a run this workflow cancels
-#                  on every new push would rarely finish.
+#                  Invocation's models, which ran in their own workflow, retired
+#                  with the compositions on 2026-12-22.
 #
 # status.md publishes these runs' live state via the GitHub API — the page
 # renders GitHub's record of the actual runs, never a hand-written mirror.
@@ -52,7 +51,6 @@ on:
       - main
     paths:
       - 'library/atoms/**'
-      - 'library/compositions/**'
       - 'tools/**'
       - '.github/workflows/verify.yml'
   schedule:
@@ -170,8 +168,8 @@ jobs:
         if: steps.choose.outputs.mode == 'only'
         env:
           ONLY: ${{ steps.choose.outputs.only }}
-        run: node audit.mjs --limit-min 45 --only "$ONLY" --except "$(cat recoverable-invocation.pattern)"
+        run: node audit.mjs --limit-min 45 --only "$ONLY"
 
-      - name: Audit every model but Recoverable Invocation's — correct hold, buggy twins rejected, every check broken by a twin
+      - name: Audit every model — correct hold, buggy twins rejected, every check broken by a twin
         if: steps.choose.outputs.mode == 'all'
-        run: node audit.mjs --limit-min 45 --except "$(cat recoverable-invocation.pattern)"
+        run: node audit.mjs --limit-min 45

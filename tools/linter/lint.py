@@ -1830,31 +1830,6 @@ TERM_PROSE_PENDING: frozenset[str] = frozenset({
     "library/atoms/tamper-evidence.idd",
     "library/atoms/tenure.idd",
     "library/atoms/waitlist.idd",
-    "library/compositions/actor-suspension.md",
-    "library/compositions/attributed-permissions-admin.md",
-    "library/compositions/audit-trail.md",
-    "library/compositions/authenticated-actor.md",
-    "library/compositions/capability-backed-sharing.md",
-    "library/compositions/chain-of-custody.md",
-    "library/compositions/compensable-workflow.md",
-    "library/compositions/customer-onboarding.md",
-    "library/compositions/defensible-retention.md",
-    "library/compositions/execute-gated-workflow.md",
-    "library/compositions/external-onboarding.md",
-    "library/compositions/idempotent-reservation.md",
-    "library/compositions/immutable-ledger.md",
-    "library/compositions/login.md",
-    "library/compositions/multi-party-approval.md",
-    "library/compositions/notification-fanout.md",
-    "library/compositions/preference-aware-notification-fanout.md",
-    "library/compositions/privileged-access-provisioning.md",
-    "library/compositions/propagate-consent-revocation-downstream.md",
-    "library/compositions/recoverable-invocation.md",
-    "library/compositions/reserve-from-pool.md",
-    "library/compositions/resolve-a-persons-data-rights.md",
-    "library/compositions/shared-cart.md",
-    "library/compositions/shared-todo.md",
-    "library/compositions/verified-repair.md",
 })
 
 _TERM_ENTRY_FIELD = re.compile(r"^(Kind|Field of|Parameter of|Member of|Projection|Role|Wire):[ \t]")
@@ -3603,6 +3578,16 @@ def _record_lines(root: Path, path: Path, lines: list[str]) -> set[int]:
     return rec
 
 
+def _retired_page(root: Path, page: Path) -> bool:
+    """A page that is gone and that _data/moves.json lists as `deleted`."""
+    import layout  # tools/grace, put on the path by _named_file
+    try:
+        rel = page.resolve().relative_to(root.resolve()).as_posix()
+    except ValueError:
+        return False
+    return not page.exists() and rel in layout.moves(str(root)).get("deleted", {})
+
+
 def _named_file(root: Path, md: Path, fname: str) -> Path:
     """The file a citation names by its file name: beside the citing page, where the move put a
     page that sat at the root or that the citing page's link reached before the move (unit
@@ -3662,7 +3647,10 @@ def check_retired_sign(root: Path) -> list[Finding]:
 def check_page_citations(root: Path) -> list[Finding]:
     """X-page-citation: `X-section-title` for every Markdown page outside the
     specifications — a citation *the section titled X* or *the entry X* names a
-    heading or entry of the file it names, or of its own page (council read 216)."""
+    heading or entry of the file it names, or of its own page (council read 216). A
+    citation into a page that left the library (_data/moves.json `deleted`: unit
+    `library: the compositions retire`, 2026-12-22) is read where git holds the page,
+    and is not checked here."""
     cite = re.compile(r"\b[Tt]he (?:section titled|entry) \*([^*]+)\*")
     tfile = re.compile(r"^(?: under [^.;]{1,40}?)? in (?:\[?`?([\w./-]+\.md)`?\]?|\[[^\]]+\]\(\.?/?([\w./-]+\.md)\))")
     cache: dict[Path, set[str]] = {}
@@ -3700,6 +3688,8 @@ def check_page_citations(root: Path) -> list[Finding]:
                 if fm:
                     fname = fm.group(1) or fm.group(2)
                     named = _named_file(root, md, fname)
+                    if _retired_page(root, named):
+                        continue
                     known |= titles(named)
                 else:
                     # the file may be named earlier in the sentence
@@ -3801,7 +3791,7 @@ def check_views_current(root: Path) -> list[Finding]:
     import subprocess
     import tempfile
     views = ["library/graph.md", "library/catalog.md", "library/atoms/index.md", "_data/patterns.json", "_data/stats.json",
-             "evidence/enforcement.md", "library/apps/audit-trail/connections.md", "library/apps/shared-todo/connections.md",
+             "evidence/enforcement.md", "library/apps/shared-todo/connections.md",
              "library/apps/todo/connections.md"]
 
     def view_text(path: Path, name: str) -> str:

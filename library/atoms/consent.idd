@@ -702,7 +702,7 @@ Non-goal 23: The atom MUST NOT suppress a processing act.
 Non-goal 24: The atom MUST NOT hold a purpose taxonomy.
 ```
 
-NOTE: the owners — an idempotency pattern (Non-goal 1); the deployment (Non-goal 11, Non-goal 22); [Propagate Consent Revocation Downstream](../compositions/propagate-consent-revocation-downstream.md) (Non-goal 9, Non-goal 10); the app's permission (Non-goal 12); a guardian-relationship pattern *(forthcoming)* (Non-goal 14, Non-goal 15); a tamper-evidence pattern (Non-goal 16); a retention pattern (Non-goal 18); a legal-hold pattern (Non-goal 18); an audit pattern (Non-goal 20, Non-goal 25); an attestation pattern (Non-goal 20, Non-goal 25); a composing pattern (Non-goal 3, Non-goal 4, Non-goal 5, Non-goal 6, Non-goal 7, Non-goal 8, Non-goal 24, Composition note 5; Non-goal 23, Composition note 3).
+NOTE: the owners — an idempotency pattern (Non-goal 1); the deployment (Non-goal 11, Non-goal 22); Propagate Consent Revocation Downstream (Non-goal 9, Non-goal 10); the app's permission (Non-goal 12); a guardian-relationship pattern *(forthcoming)* (Non-goal 14, Non-goal 15); a tamper-evidence pattern (Non-goal 16); a retention pattern (Non-goal 18); a legal-hold pattern (Non-goal 18); an audit pattern (Non-goal 20, Non-goal 25); an attestation pattern (Non-goal 20, Non-goal 25); a composing pattern (Non-goal 3, Non-goal 4, Non-goal 5, Non-goal 6, Non-goal 7, Non-goal 8, Non-goal 24, Composition note 5; Non-goal 23, Composition note 3).
 
 ```
 Deleted: Composition note 1. Execution Contract Conformance 9 owns it.
