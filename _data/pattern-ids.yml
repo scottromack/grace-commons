@@ -223,4 +223,5 @@ patterns:
   - id: 87
     file: library/atoms/registered-client.idd
   - id: 88
-    file: library/atoms/scheduled-publish.idd
+    retired: true
+    last_name: Scheduled Publish

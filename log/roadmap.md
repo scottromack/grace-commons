@@ -111,7 +111,6 @@ A retired pattern leaves the library — its file, its models and its demo — a
 | **Reactor List** | [Reaction](../library/atoms/reaction.idd) (`Non-goal 10`) | Listing the persons who hold a reaction on an item: Reaction keeps and counts the reactions an item carries and does not say who holds each. |
 | **Priority Waitlist** | [Waitlist](../library/atoms/waitlist.idd) (`Non-goal 15`) | Letting some spots stand ahead of others: Waitlist keeps one line, first come, first served by join number, and gives no spot priority. |
 | **Group Booking** | [Waitlist](../library/atoms/waitlist.idd) (`Non-goal 16`) | A party of more than one person holding one spot on a line: Waitlist holds one person to a spot and keeps no party size. |
-| **Scheduled Publish** | [Post](../library/atoms/post.idd) (`Non-goal 7`) | Publishing a post at a set time: Post publishes when it is told to and keeps no time at which a post will go out. |
 | **Post Address** | [Post](../library/atoms/post.idd) (`Non-goal 8`) | Giving a post a web address, derived from its title and kept when the title changes: Post keeps the post and gives it none. |
 | **Category Move** | [Category](../library/atoms/category.idd) (`Non-goal 5`) | Moving a category under another category: Category keeps the tree as it was made and has no move. |
 | **Tag Promotion** | [Category](../library/atoms/category.idd) (`Non-goal 6`), [Tag](../library/atoms/tag.idd) (`Non-goal 6`) | Graduating a busy tag into a category, as communities already do by hand: Category holds the tree and says nothing of tags. |

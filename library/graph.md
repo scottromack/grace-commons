@@ -16,13 +16,13 @@ The atoms that bond, grouped by layer: an arrow runs from an atom to each atom w
 ```mermaid
 %%{init: {"theme": "dark", "flowchart": {"htmlLabels": true}} }%%
 flowchart TB
-  layer3["Layer 3: 7 atoms"]
+  layer3["Layer 3: 6 atoms<br/>Category, Due Date, Favorite, Ordering, Reaction, Tag"]
   layer2["Layer 2: 5 atoms<br/>Assignment, Comment, Escalation, Permissions, Sweep"]
   layer1["Layer 1: 9 atoms"]
   layer0["Layer 0: 9 atoms"]
-  layer3 -->|"7 bonds"| layer2
-  layer3 -->|"7 bonds"| layer1
-  layer3 -->|"14 bonds"| layer0
+  layer3 -->|"6 bonds"| layer2
+  layer3 -->|"6 bonds"| layer1
+  layer3 -->|"12 bonds"| layer0
   layer2 -->|"5 bonds"| layer1
   layer2 -->|"5 bonds"| layer0
   layer1 -->|"11 bonds"| layer0
@@ -38,7 +38,6 @@ flowchart LR
   b3_favorite["Favorite<br/><small>actor id</small>"]
   b3_ordering["Ordering"]
   b3_reaction["Reaction<br/><small>actor id</small>"]
-  b3_scheduled_publish["Scheduled Publish"]
   b3_tag["Tag"]
   b3_comment["Comment<br/><small>actor id</small>"]
   b3_list["List<br/><small>actor id</small>"]
@@ -65,10 +64,6 @@ flowchart LR
   b3_reaction -->|"item"| b3_list
   b3_reaction -->|"item"| b3_medication_order
   b3_reaction -->|"item"| b3_task
-  b3_scheduled_publish -->|"item"| b3_comment
-  b3_scheduled_publish -->|"item"| b3_list
-  b3_scheduled_publish -->|"item"| b3_medication_order
-  b3_scheduled_publish -->|"item"| b3_task
   b3_tag -->|"item"| b3_comment
   b3_tag -->|"item"| b3_list
   b3_tag -->|"item"| b3_medication_order
@@ -76,7 +71,7 @@ flowchart LR
   classDef lower stroke-dasharray: 4 4
 ```
 
-Layer 3: [Category](./atoms/category.idd), [Due Date](./atoms/due-date.idd), [Favorite](./atoms/favorite.idd), [Ordering](./atoms/ordering.idd), [Reaction](./atoms/reaction.idd), [Scheduled Publish](./atoms/scheduled-publish.idd), [Tag](./atoms/tag.idd). A dashed box is an atom of a lower layer.
+Layer 3: [Category](./atoms/category.idd), [Due Date](./atoms/due-date.idd), [Favorite](./atoms/favorite.idd), [Ordering](./atoms/ordering.idd), [Reaction](./atoms/reaction.idd), [Tag](./atoms/tag.idd). A dashed box is an atom of a lower layer.
 
 ### Layer 2
 
@@ -176,13 +171,12 @@ flowchart TB
   b0_ordering["Ordering"]
   b0_reaction["Reaction<br/><small>actor id</small>"]
   b0_retention_window["Retention Window"]
-  b0_scheduled_publish["Scheduled Publish"]
   b0_sealer["Sealer<br/><small>journal</small>"]
   b0_session["Session<br/><small>actor id</small>"]
   b0_sweep["Sweep<br/><small>journal</small>"]
   b0_tag["Tag"]
   b0_task["Task<br/><small>actor id · journal</small>"]
-  class b0_category,b0_comment,b0_contact_layer,b0_delegation,b0_due_date,b0_durable_intent,b0_escalation,b0_favorite,b0_invitation,b0_notification,b0_ordering,b0_reaction,b0_retention_window,b0_scheduled_publish,b0_sealer,b0_session,b0_sweep,b0_tag,b0_task lower
+  class b0_category,b0_comment,b0_contact_layer,b0_delegation,b0_due_date,b0_durable_intent,b0_escalation,b0_favorite,b0_invitation,b0_notification,b0_ordering,b0_reaction,b0_retention_window,b0_sealer,b0_session,b0_sweep,b0_tag,b0_task lower
   b0_category -->|"item"| b0_list
   b0_category -->|"item"| b0_medication_order
   b0_comment -->|"item"| b0_list
@@ -203,8 +197,6 @@ flowchart TB
   b0_reaction -->|"item"| b0_list
   b0_reaction -->|"item"| b0_medication_order
   b0_retention_window -->|"Place Under Retention"| b0_event_log
-  b0_scheduled_publish -->|"item"| b0_list
-  b0_scheduled_publish -->|"item"| b0_medication_order
   b0_sealer -->|"opaque"| b0_lease
   b0_session -->|"credential id"| b0_credential
   b0_session -->|"Issue"| b0_credential
