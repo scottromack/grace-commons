@@ -92,7 +92,7 @@ VOCABULARY_CATEGORIES = vocabulary_categories()
 # 79). The keyword set is derived from the grammar's own declarations, like the
 # category set above, so the checker holds no copy of its own.
 _RESERVED_SOURCES = ("keyword", "quantifier", "modal", "condition operator",
-                     "tail", "reserved grammar verbs", "force", "value sets")
+                     "tail", "keyword verbs", "force", "value sets")
 
 
 def reserved_capitals(grammar_path=None):
@@ -607,7 +607,7 @@ def declared_arithmetic(body: str) -> list[str]:
         why.append("a division naming no rounding; name rounded down, rounded up or rounded to "
                    "nearest with ties to even after the division (Closed vocabulary 32, Hard invariant 37)")
     return why
-# the reserved grammar verbs a modal may take: an ordering claim is a grammar
+# the keyword verbs a modal may take: an ordering claim is a grammar
 # claim, not a record verb the specification declares (council read 146)
 RESERVED_VERBS = {"EXCEED", "PRECEDE"}
 

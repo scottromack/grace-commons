@@ -224,7 +224,7 @@ Standard label 4 through 8 are the promotion path; the threshold is a count beca
 
 #### Casing tiers
 
-Term keyword: a modal, a quantifier, a condition operator, a tail, IF, THEN, WHEN, IS AUTHORITATIVE FOR, one of the reserved grammar verbs, a force prefix, or a diff result — each declared elsewhere in this document and cited here (Closed vocabulary 15); what each keyword of a rule means is its one line under Keywords, below.
+Term keyword: a modal, a quantifier, a condition operator, a tail, IF, THEN, WHEN, IS AUTHORITATIVE FOR, one of the keyword verbs, a force prefix, or a diff result — each declared elsewhere in this document and cited here (Closed vocabulary 15); what each keyword of a rule means is its one line under Keywords, below.
 
 Term casing tier: upper case | title case | sentence case | lower case.
 
@@ -589,7 +589,7 @@ Closed vocabulary 4: EVERY normative identifier MUST resolve to a declaration.
 Closed vocabulary 5: The parser MUST NOT infer a term's type from the term's name.
 Closed vocabulary 6: A specification MUST declare record verbs explicitly.
 Closed vocabulary 7: A record MUST NOT acquire behavior from the record's noun.
-Closed vocabulary 8: A rule carrying a modal MUST carry a declared record verb or a reserved grammar verb after the modal.
+Closed vocabulary 8: A rule carrying a modal MUST carry a declared record verb or a keyword verb after the modal.
 Closed vocabulary 9: A rule MUST name a term where the rule needs arithmetic.
 Closed vocabulary 10: A writer MUST write a declaration in the declaration form.
 Closed vocabulary 11: A definition MAY carry arithmetic, comparison operators, a value set, or a sentence saying what the name is.
@@ -632,7 +632,7 @@ Term definitional sentence: *X is Y*, *X counts Z*, *the key is (kind, act_key)*
 
 Term effect verbs: the record verbs whose obligation changes what an action leaves or answers, each in one sense — record, adds one record to the database; stand, puts a record in a state; stamp, sets an instant field from the injected now, or from the instant a rule names after the word from; give, sets a field of a record from an input or from a value the host allocates; replace, sets a field that holds a value to another value; take out, ends a record or an entry, so that a later read answers none for it; append, adds one record at the end of a journal's stream; leave, keeps a record or a field as it stands; write, any change an action makes to the database, so that a rule saying MUST NOT write forbids every change; answer, lands the action's outcome for the caller. A specification still declares each one it uses among its own record verbs (Closed vocabulary 6).
 
-Term reserved grammar verbs: EXCEED (in MUST NOT EXCEED), PRECEDE (in DOES NOT PRECEDE) and IS AUTHORITATIVE FOR carry grammar semantics; a specification never declares them as record verbs. Every other verb in a rule is a record verb the specification declares, the `is` and `are` of a test clause (Term predicate) excepted.
+Term keyword verbs: EXCEED (in MUST NOT EXCEED), PRECEDE (in DOES NOT PRECEDE) and IS AUTHORITATIVE FOR carry grammar semantics; a specification never declares them as record verbs. Every other verb in a rule is a record verb the specification declares, the `is` and `are` of a test clause (Term predicate) excepted.
 
 Term identifier: a subject, an object, a term name or a value in a rule; every identifier resolves to a declaration (Closed vocabulary 4).
 
