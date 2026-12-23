@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Tests for site_reserved_words.py (units `site: a rule's fixed words explain themselves, tried on Task` and `site: the fixed
+"""Tests for site_keywords.py (units `site: a rule's fixed words explain themselves, tried on Task` and `site: the fixed
 words on every pattern, one colour for each group`, and `method: GRACE lang is its own overview, each section folded under a
 plain summary`, which made the key GRACE lang's first section): a small grammar, a switched page and its built site, each
 mismatch once.
 
-    python3 tools/linter/test_site_reserved_words.py
+    python3 tools/linter/test_site_keywords.py
 """
 from __future__ import annotations
 
@@ -16,13 +16,13 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import site_reserved_words as sfw  # noqa: E402
+import site_keywords as sfw  # noqa: E402
 
 GRAMMAR = """# GRACE lang
 
-#### Reserved words
+#### Keywords
 
-What each reserved word of a rule means.
+What each keyword of a rule means.
 
 Must and may:
 
@@ -40,7 +40,7 @@ Term PRECEDES: comes earlier in time.
 """
 
 CONFIG = """title: t
-reserved_words:
+keywords:
   pages:
     - library/atoms/*.idd
   except:
@@ -69,10 +69,10 @@ add(id)
 ```
 """
 
-MUST = '<span class="reserved-word" title="it has to happen. Anything else is a defect."><span class="text-blue-700">MUST</span></span>'
-MUST_NOT = '<span class="reserved-word" title="it is never allowed."><span class="text-blue-700">MUST NOT</span></span>'
-IF = '<span class="reserved-word" title="starts the condition a rule depends on."><span class="text-purple-700">IF</span></span>'
-KEY_LINK = '<p class="reserved-words-key"><a href="/docs/how/GRACE-lang.html#reserved-words">How to read a rule</a></p>'
+MUST = '<span class="keyword" title="it has to happen. Anything else is a defect."><span class="text-blue-700">MUST</span></span>'
+MUST_NOT = '<span class="keyword" title="it is never allowed."><span class="text-blue-700">MUST NOT</span></span>'
+IF = '<span class="keyword" title="starts the condition a rule depends on."><span class="text-purple-700">IF</span></span>'
+KEY_LINK = '<p class="keywords-key"><a href="/docs/how/GRACE-lang.html#keywords">How to read a rule</a></p>'
 GRAY = '<span class="text-neutral-600">'
 
 
@@ -106,24 +106,24 @@ def key(lines: dict[str, str] | None = None, heads: dict[str, str] | None = None
                  f'<dd class="m-0">{l}</dd>\n')
     body += "</dl>\n"
     opened = " open" if open_ else ""
-    return (f'<html><body><h1>GRACE lang</h1><h3 id="reserved-words"><span id="the-fixed-words"></span>0. Reserved words</h3>\n'
-            f'<details class="grace-fold"{opened}><summary>The words in capitals.</summary>\n{body}</details>\n<hr />\n'
+    return (f'<html><body><h1>GRACE lang</h1><h3 id="keywords"><span id="reserved-words"></span><span id="the-fixed-words"></span>0. Keywords</h3>\n'
+            f'<details class="grace-fold"{opened}><summary>The words and phrases in capitals.</summary>\n{body}</details>\n<hr />\n'
             '<h3 id="1-core-principles">1. Core Principles</h3>\n<details class="grace-fold"><summary>What.</summary>\n'
             '<p>x</p>\n</details>\n</body></html>')
 
 
-REDIRECT = '<meta http-equiv="refresh" content="0; url=https://example.org/docs/how/GRACE-lang.html#reserved-words">'
+REDIRECT = '<meta http-equiv="refresh" content="0; url=https://example.org/docs/how/GRACE-lang.html#keywords">'
 
 
 def build(task_html: str, key_html: str, theme: dict | None = None, redirect: str = REDIRECT) -> tuple[Path, Path]:
-    root = Path(tempfile.mkdtemp(prefix="reserved-words-root-"))
+    root = Path(tempfile.mkdtemp(prefix="keywords-root-"))
     (root / "how").mkdir()
     (root / "how/GRACE-lang.md").write_text(GRAMMAR, encoding="utf-8")
     (root / "_config.yml").write_text(CONFIG, encoding="utf-8")
     (root / "library/atoms").mkdir(parents=True)
     (root / "library/atoms/x.idd").write_text(SOURCE, encoding="utf-8")
     (root / "library/atoms/y.idd").write_text(SOURCE, encoding="utf-8")
-    site = Path(tempfile.mkdtemp(prefix="reserved-words-site-"))
+    site = Path(tempfile.mkdtemp(prefix="keywords-site-"))
     (site / "how/how-to-read-a-rule").mkdir(parents=True)
     (site / sfw.KEY).parent.mkdir(parents=True, exist_ok=True)
     (site / sfw.KEY).write_text(key_html, encoding="utf-8")
@@ -150,7 +150,7 @@ def run(task_html: str, key_html: str, theme: dict | None = None, redirect: str 
     return errs
 
 
-class ReservedWords(unittest.TestCase):
+class Keywords(unittest.TestCase):
     def test_reads_the_grammar_and_the_switch(self) -> None:
         root, _ = build(page(), key())
         self.assertEqual(list(sfw.words(root)), ["MUST", "MUST NOT", "IF", "PRECEDES"])
@@ -171,7 +171,7 @@ class ReservedWords(unittest.TestCase):
 
     def test_a_word_left_without_a_title_fails(self) -> None:
         bare = page().replace(IF, '<span class="text-purple-700">IF</span>')
-        self.assertTrue(any("holds 2 reserved words and titles 1" in e for e in run(bare, key())))
+        self.assertTrue(any("holds 2 keywords and titles 1" in e for e in run(bare, key())))
 
     def test_a_rule_that_no_longer_copies_as_written_fails(self) -> None:
         moved = page().replace(" write.", " write it.")
@@ -185,8 +185,8 @@ class ReservedWords(unittest.TestCase):
         self.assertTrue(any("0 links to the key" in e for e in run(page(key_link=""), key())))
 
     def test_a_link_to_the_old_key_fails(self) -> None:
-        other = page(key_link='<p class="reserved-words-key"><a href="/how/how-to-read-a-rule/x.html">How to read a rule</a></p>')
-        self.assertTrue(any(f"not one to {sfw.KEY}#reserved-words" in e for e in run(other, key())))
+        other = page(key_link='<p class="keywords-key"><a href="/how/how-to-read-a-rule/x.html">How to read a rule</a></p>')
+        self.assertTrue(any(f"not one to {sfw.KEY}#keywords" in e for e in run(other, key())))
 
     def test_a_word_in_another_group_colour_fails(self) -> None:
         wrong = page().replace('<span class="text-purple-700">IF</span>', '<span class="text-blue-700">IF</span>')
@@ -210,9 +210,10 @@ class ReservedWords(unittest.TestCase):
     def test_a_folded_key_fails(self) -> None:
         self.assertTrue(any("the key is not open" in e for e in run(page(), key(open_=False))))
 
-    def test_a_key_without_its_old_anchor_fails(self) -> None:
-        bare = key().replace('<span id="the-fixed-words"></span>', "")
-        self.assertTrue(any("old anchor #the-fixed-words is gone" in e for e in run(page(), bare)))
+    def test_a_key_without_its_old_anchors_fails(self) -> None:
+        for old in ("reserved-words", "the-fixed-words"):
+            bare = key().replace(f'<span id="{old}"></span>', "")
+            self.assertTrue(any(f"old anchor #{old} is gone" in e for e in run(page(), bare)))
 
     def test_an_old_key_that_does_not_redirect_to_the_key_fails(self) -> None:
         errs = run(page(), key(), redirect='<meta http-equiv="refresh" content="0; url=https://example.org/how/GRACE-lang.html">')

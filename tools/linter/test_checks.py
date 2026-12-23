@@ -1236,10 +1236,10 @@ def check_caps_synthetic(problems: list[str]) -> None:
     from check import unreserved_capitals  # noqa: E402
     cases = (
         ("a watched form", "A reader MUST NOT read x WHILE y = no.", ["WHILE"], []),
-        ("an inflection of a reserved token", "IF the candidates EXIST THEN x MUST drop y.", ["EXIST"], []),
+        ("an inflection of a keyword", "IF the candidates EXIST THEN x MUST drop y.", ["EXIST"], []),
         ("a provisional form", "x DEGRADES TO y.", ["DEGRADES", "TO"], []),
         ("a proper noun in capitals", "A deployment under SOX MUST NOT set advisory.", [], ["SOX"]),
-        ("reserved tokens only", "IF x EXISTS AND y EXCEEDS z THEN EVERY w MUST NOT EXCEED v ONLY AFTER u.", [], []),
+        ("keywords only", "IF x EXISTS AND y EXCEEDS z THEN EVERY w MUST NOT EXCEED v ONLY AFTER u.", [], []),
         ("a code span quoting a form", "A spec MUST mark a `DEGRADES TO` pairing.", [], []),
     )
     for name, text, shaped, other in cases:
@@ -2655,7 +2655,7 @@ def check_code_span_synthetic(problems: list[str]) -> int:
     bare, a code spelling, a file name, a wire token on a Projection line and a
     name quoted inside the Ledger stay silent; a declared Term name, a value-set
     member, a signature arm and an input in backticks fire. The grammar's
-    category set, reserved tokens and standard families still read with their
+    category set, keywords and standard families still read with their
     names bare. Returns the fixture count."""
     import tempfile
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "grace"))
@@ -2696,7 +2696,7 @@ def check_code_span_synthetic(problems: list[str]) -> int:
     for want, have, what in (
         ({"actors", "records", "record verbs", "value sets", "terms", "qualifiers"},
          VOCABULARY_CATEGORIES, "category set"),
-        ({"MUST", "NOT", "MAY", "EVERY", "EXISTS", "IF", "WHEN"}, reserved_capitals()[0], "reserved tokens"),
+        ({"MUST", "NOT", "MAY", "EVERY", "EXISTS", "IF", "WHEN"}, reserved_capitals()[0], "keywords"),
         ({"Identity", "Invariant", "External check", "Housekeeping", "Action wiring",
           "Composition state", "Concurrency", "String"}, STANDARD_FAMILIES, "standard families"),
     ):
@@ -4516,8 +4516,8 @@ def main(argv: list[str]) -> int:
     if not span_problems:
         print(f"D-code-span: {n_span} synthetic fixtures hold (a bare name, a code spelling, a file "
               "name, a Projection line and the Ledger silent; a Term name, a value-set member, a "
-              "signature arm and an input in backticks fire; the grammar's category set, reserved "
-              "tokens and standard families read bare) \u2713")
+              "signature arm and an input in backticks fire; the grammar's category set, "
+              "keywords and standard families read bare) \u2713")
 
     bracket_problems: list[str] = []
     n_bracket = check_bracket_synthetic(bracket_problems)
@@ -4709,7 +4709,7 @@ def main(argv: list[str]) -> int:
     if not caps_problems:
         print("R-caps: 6 synthetic fixtures hold (a watched form, an "
               "inflection and a provisional form gate; a capitalized proper noun is "
-              "sorted apart, both gating; reserved tokens and a quoted form stay silent) \u2713")
+              "sorted apart, both gating; keywords and a quoted form stay silent) \u2713")
 
     r_problems: list[str] = []
     check_r_synthetic(r_problems)

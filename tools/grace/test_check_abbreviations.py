@@ -23,7 +23,7 @@ class AbbreviationTest(unittest.TestCase):
     def test_a_named_standard_is_silent(self):
         self.assertEqual(tokens("HIPAA section 164.312(b), ISO 8601, RFC 9562, SHA-256 and PCI DSS."), [])
 
-    def test_the_whitelist_and_reserved_tokens_are_silent(self):
+    def test_the_whitelist_and_keywords_are_silent(self):
         self.assertEqual(tokens("An SMS to a URL with an ID. The atom MUST refuse IF blank."), [])
 
     def test_code_spans_and_link_targets_are_silent(self):

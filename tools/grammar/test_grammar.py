@@ -36,11 +36,11 @@ class Tokens(unittest.TestCase):
                          ["the", "check", "MUST", "find", "for", "EVERY", "row", ",", "the", "sum"])
         # a list comma between two words of one phrase stays in the tree
         self.assertIn(",", grammar.tokenize("The atom MUST keep the amount, the currency and the scale."))
-        # a comma before a reserved token is an edge
+        # a comma before a keyword is an edge
         self.assertNotIn(",", grammar.tokenize("IF the cap EQUALS blank, THEN [Add] MUST answer over-cap."))
 
-    def test_reserved_tokens_keep_their_case(self):
-        # a reserved tail is never lowered into a phrase word (Casing 2, 3): the corpus run found BEFORE,
+    def test_keywords_keep_their_case(self):
+        # a tail keyword is never lowered into a phrase word (Casing 2, 3): the corpus run found BEFORE,
         # WITHIN and AFTER read as "before", "within", "after" inside an object
         toks = grammar.tokenize("A workflow MUST NOT record a change BEFORE the landing read.")
         self.assertIn("BEFORE", toks)

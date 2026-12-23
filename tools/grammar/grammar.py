@@ -109,7 +109,7 @@ def tokenize(text: str) -> list[str]:
         out.append(t.replace(" ", "_") if t.startswith("[") else t)
     fw = set(FUNCTION_WORDS)
     # a capitalised function word is lowered where a sentence starts (the rule's first word, or the first
-    # after a reserved token, "THEN The"), never inside a phrase ("the section titled Which closing stands")
+    # after a keyword, "THEN The"), never inside a phrase ("the section titled Which closing stands")
     out = [t.lower() if (i == 0 or out[i - 1] in KEYWORDS) and t not in KEYWORDS and t[:1].isupper()
            and (len(t) == 1 or not t.isupper()) and t.lower() in fw and t not in fw else t for i, t in enumerate(out)]
     return [t for i, t in enumerate(out) if not (t in (",", ":") and edge_comma(out, i))]
@@ -141,7 +141,7 @@ def edge_comma(toks: list[str], i: int) -> bool:
     """A comma is a separator (the corpus run, step 1, and GLM's comma policy): between two words of
     one phrase it separates a list's members, and the tree keeps it; at a phrase's edge it separates
     nothing, and the tree drops it, as normalize.py does. A phrase's edges are the rule's ends, a
-    reserved token on either side, and the end of the act (`find, for EVERY row ...`)."""
+    keyword on either side, and the end of the act (`find, for EVERY row ...`)."""
     if i == 0 or i == len(toks) - 1 or toks[i - 1] in KEYWORDS or toks[i + 1] in KEYWORDS:
         return True
     if i >= 2 and toks[i - 2] in MODAL_HEADS:
@@ -155,7 +155,7 @@ LEX_TOKEN = re.compile(r"[A-Za-z][A-Za-z_-]*|\[[^\]`]+\]|'s|'|[,.;:]")
 
 
 def reserved(t: str) -> bool:
-    """An upper-case token is a reserved token (GRACE-lang Casing 2), never a domain word (Casing 5): the
+    """An upper-case token is a keyword (GRACE-lang Casing 2), never a domain word (Casing 5): the
     lexicon takes none, or a tail the grammar lacks (BEFORE, WITHIN, ONLY AFTER) reads as a phrase's
     word. GRACE's quantifiers in a phrase (EVERY, EXACTLY ONE OF, NO) are FUNCTION_WORDS."""
     return len(t) > 1 and t.isupper() and t not in FUNCTION_WORDS
@@ -542,7 +542,7 @@ def home(row: dict, toks: list[str], lex: dict[str, str], form: dict, text: str)
       page        the page writes outside GRACE-lang: a word no source supplies, a modal outside the three,
                   EXISTS qualified otherwise than by a preposition phrase, a parenthesis outside a citation
                   or a code span, AND joining subjects, a second comparison inside one phrase,
-                  a lower-case reserved word, AFTER outside ONLY AFTER (no sugar since v0.79, Hard
+                  a lower-case keyword, AFTER outside ONLY AFTER (no sugar since v0.79, Hard
                   invariant 10), IS or ONLY outside its form, a second obligation, OR outside a condition,
                   a rule symbol.
     """
@@ -577,9 +577,9 @@ def home(row: dict, toks: list[str], lex: dict[str, str], form: dict, text: str)
     if at in NOT_MODALS:
         return "page", f"'{at}', no modal of GRACE-lang's three", "rephrase in closed vocabulary"
     if at in ("EXCEED", "EQUAL", "PRECEDE") and prev == "not":
-        return "page", f"a reserved word in lower case (does not {at})", f"write DOES NOT {at} (Casing 2, Earned vocabulary 17)"
+        return "page", f"a keyword in lower case (does not {at})", f"write DOES NOT {at} (Casing 2, Earned vocabulary 17)"
     if at in ("after", "within", "before", "exactly") and prev in ("ONLY", "MUST", "NOT") or at == "exactly":
-        return "page", f"a reserved word in lower case ({at})", "write it in upper case or rephrase (Casing 2)"
+        return "page", f"a keyword in lower case ({at})", "write it in upper case or rephrase (Casing 2)"
     if at == "(" or (")" in before and "(" in before and at not in lex):
         return "page", "a parenthetical before the rule's end", "move the citation to the rule's end (Rule shape 9), or rephrase"
     if ")" in before and before.index(")") < len(before) and before[-1] == ")":

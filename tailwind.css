@@ -14,8 +14,8 @@
 @source "./_layouts";
 @source "./*.md";
 @source "./atoms/*.md";
-/* Reserved words key's classes, written by the build (_plugins/reserved_words.rb). */
-@source "./_plugins/reserved_words.rb";
+/* Keywords key's classes, written by the build (_plugins/keywords.rb). */
+@source "./_plugins/keywords.rb";
 /* The front's script (its popover's classes) and its link marks (unit `site: the front and the docs split, Home first`). */
 @source "./assets/js/front.js";
 @source "./_plugins/front_links.rb";
@@ -28,7 +28,7 @@
   }
 }
 
-/* GRACE lang's folded sections (_plugins/reserved_words.rb): a section's summary is the plain account a newcomer reads, so
+/* GRACE lang's folded sections (_plugins/keywords.rb): a section's summary is the plain account a newcomer reads, so
    it reads as body text, and its example rule can be selected and copied, where the theme dims every summary and makes
    it unselectable. Written outside the layers to outrank the theme's [&_summary] utilities, and held to .grace-fold, so
    no other summary on any page changes. */

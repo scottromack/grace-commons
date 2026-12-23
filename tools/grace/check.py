@@ -86,20 +86,20 @@ VOCABULARY_CATEGORIES = vocabulary_categories()
 
 
 # The capital-letter tier is the grammar's (Casing 2, Casing 6): a parser reads an
-# upper-case token as reserved before it looks anything up. Nothing checked the
+# upper-case token as a keyword before it looks anything up. Nothing checked the
 # converse, so WHILE and WHERE (watched, never admitted) and EXIST (an inflection
 # of EXISTS) sat in normative rules and both checkers passed them (council read
-# 79). The reserved set is derived from the grammar's own declarations, like the
+# 79). The keyword set is derived from the grammar's own declarations, like the
 # category set above, so the checker holds no copy of its own.
-_RESERVED_SOURCES = ("reserved token", "quantifier", "modal", "condition operator",
+_RESERVED_SOURCES = ("keyword", "quantifier", "modal", "condition operator",
                      "tail", "reserved grammar verbs", "force", "value sets")
 
 
 def reserved_capitals(grammar_path=None):
-    """(reserved, grammar-shaped) upper-case words, both derived from GRACE-lang.md.
+    """(keywords, grammar-shaped) upper-case words, both derived from GRACE-lang.md.
 
-    reserved: every upper-case word on the declarations that enumerate the
-    reserved tokens (bare since v0.51; a code span still counts). grammar-shaped: the upper-case words of the
+    keywords: every upper-case word on the declarations that enumerate the
+    keywords (bare since v0.51; a code span still counts). grammar-shaped: the upper-case words of the
     provisional forms and of the watch list (governance.md, its own page `watch-list.md`
     beside the grammar since v0.70) — forms the grammar has named and not admitted, so
     one in a rule is a finding and never a proper noun.
@@ -116,7 +116,7 @@ def reserved_capitals(grammar_path=None):
         m = re.search(r"^Term " + re.escape(name) + r":(.*)$", g, re.M)
         if not m:
             raise SystemExit(f"check.py: GRACE-lang.md carries no `Term {name}` line; "
-                             "the reserved tokens have no authority to derive from (Casing 2)")
+                             "the keywords have no authority to derive from (Casing 2)")
         reserved.update(re.findall(r"\b[A-Z]{2,}\b", m.group(1)))
     shaped: set[str] = set()
     for line in re.findall(r"^PROVISIONAL: (.*)$", g, re.M):
@@ -133,7 +133,7 @@ CAPITAL_WORD = re.compile(r"\b[A-Z][A-Z0-9]+\b")
 # Abbreviations (spec-format, *Abbreviations only for named standards*; Scott 2026-11-28 8:12 AM
 # Central: "They save a few bytes on a page but cost untold lookup costs"): an all-capitals token
 # of 2 to 7 letters in an atom or an app page is the name of a published standard, law or
-# regulation, a dictionary word on the whitelist, a reserved token, or a finding. GRACE is the
+# regulation, a dictionary word on the whitelist, a keyword, or a finding. GRACE is the
 # language's own name, not an abbreviation.
 ABBREVIATION_WHITELIST = {"SMS", "GPS", "URL", "HTML", "US", "USA", "ID", "PDF", "FAQ", "AM", "PM",
                           "GLM"}  # AM and PM are dictionary words; GLM a model's name (Scott, 2026-11-29 8:08 AM Central)
@@ -156,7 +156,7 @@ ABBREVIATION = re.compile(r"(?<![A-Za-z0-9_-])([A-Z]{2,7})(?![A-Za-z0-9_])")
 
 def abbreviations(line: str) -> list[str]:
     """The all-capitals tokens of one page line that are no named standard, whitelisted word,
-    reserved token or the language's name; code spans, link targets and addresses scrubbed."""
+    keyword or the language's name; code spans, link targets and addresses scrubbed."""
     t = re.sub(r"`[^`]*`", " ", line)
     t = re.sub(r"\]\([^)]*\)", "]", t)
     t = re.sub(r"https?://\S+", " ", t)
@@ -167,10 +167,10 @@ def abbreviations(line: str) -> list[str]:
 
 
 def unreserved_capitals(text: str) -> tuple[list[str], list[str]]:
-    """(grammar-shaped, other) upper-case words in a rule that are not reserved.
+    """(grammar-shaped, other) upper-case words in a rule that are not keywords.
 
-    Grammar-shaped: a provisional or watched form, or an inflection of a reserved
-    token (EXIST, EXCEEDING). Other: a proper noun written in capitals (an
+    Grammar-shaped: a provisional or watched form, or an inflection of a
+    keyword (EXIST, EXCEEDING). Other: a proper noun written in capitals (an
     acronym, the language's name). Both gate: the maintainer ruled at council
     read 85 that a rule spells a proper noun out, with no declared exception.
     """
@@ -1265,13 +1265,13 @@ def scan(path: Path) -> list[Finding]:
         caps_shaped, caps_other = unreserved_capitals(r.text)
         if caps_shaped:
             add(r.line, "R-caps",
-                f"{r.label}: {', '.join(caps_shaped)} in capitals is not a reserved token — "
+                f"{r.label}: {', '.join(caps_shaped)} in capitals is not a keyword — "
                 f"a watched or provisional form, or an inflection of one (Casing 2, Casing 6)")
         if caps_other:
             add(r.line, "R-caps",
-                f"{r.label}: {', '.join(caps_other)} in capitals is not a reserved token — a proper "
+                f"{r.label}: {', '.join(caps_other)} in capitals is not a keyword — a proper "
                 f"noun or acronym in a rule is spelled out, because Casing 6 reads the capital "
-                f"tier as reserved (ruled at council read 85)")
+                f"tier as keywords (ruled at council read 85)")
         for why in condition_form(body, sig_inputs, True):
             add(r.line, "D-condition-form", f"{r.label}: {why}")
         bare_arith, arith_why = inline_arithmetic(body)

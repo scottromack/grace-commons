@@ -150,7 +150,7 @@ Term hold_bound: max(completion_bound, (closure_latency + journal_write_bound)).
 
 ### 3. Core Rule Shape
 
-NOTE: The shape of every rule: a label, then one sentence with a subject, a reserved word such as MUST, a verb and an object. Its subsections hold the label families, the casing, the standard sentences and the reserved words, whose key opens this page. From Favorite: `Operation 8: [Mark] MUST answer ok.`
+NOTE: The shape of every rule: a label, then one sentence with a subject, a keyword such as MUST, a verb and an object. Its subsections hold the label families, the casing, the standard sentences and the keywords, whose key opens this page. From Favorite: `Operation 8: [Mark] MUST answer ok.`
 
 Term statement shape: subject modal verb object | subject modal verb object tail | `IF condition THEN statement` | `WHEN condition:` followed by statements | quantifier subject modal verb object | `subject IS AUTHORITATIVE FOR proposition`.
 
@@ -224,7 +224,7 @@ Standard label 4 through 8 are the promotion path; the threshold is a count beca
 
 #### Casing tiers
 
-Term reserved token: a modal, a quantifier, a condition operator, a tail, IF, THEN, WHEN, IS AUTHORITATIVE FOR, one of the reserved grammar verbs, a force prefix, or a diff result — each declared elsewhere in this document and cited here (Closed vocabulary 15); what each reserved word of a rule means is its one line under Reserved words, below.
+Term keyword: a modal, a quantifier, a condition operator, a tail, IF, THEN, WHEN, IS AUTHORITATIVE FOR, one of the reserved grammar verbs, a force prefix, or a diff result — each declared elsewhere in this document and cited here (Closed vocabulary 15); what each keyword of a rule means is its one line under Keywords, below.
 
 Term casing tier: upper case | title case | sentence case | lower case.
 
@@ -232,8 +232,8 @@ Term domain identifier: a record verb, a value-set member, a field name or an ac
 
 ```
 Casing 1: The grammar IS AUTHORITATIVE FOR the casing tiers.
-Casing 2: EVERY reserved token MUST carry upper case.
-Casing 3: The parser MUST NOT read a lower-case token as a reserved token.
+Casing 2: EVERY keyword MUST carry upper case.
+Casing 3: The parser MUST NOT read a lower-case token as a keyword.
 Casing 4: EVERY bracket marker MUST carry title case.
 Casing 5: EVERY domain identifier MUST carry lower case.
 Casing 6: The parser MUST read a token's tier from the token's case.
@@ -242,9 +242,9 @@ Casing 6: The parser MUST read a token's tier from the token's case.
 WHY:
 The tiers were already in force and declared nowhere, which is why the cheap tier checks work at all: lower case is the tell. Casing 3 is the load-bearing one — a lower-case `and` is English and carries no operator, so prose stays legal and the drift becomes visible without a new prohibition. A family's casing is not this section's to set (Rule shape 7 owns it) but the tier set must contain sentence case, or Casing 6 has no tier for the corpus's commonest family casing; families named as compound identifiers are Casing 5 winning, not exceptions. Casing 6 is what the tiers buy: a parser classifies by shape before lookup. The census that admitted this and the drift numbers are `cites.py --drift`'s.
 
-#### Reserved words
+#### Keywords
 
-What each reserved word of a rule means, one plain line each, written once here: every other sentence of this document that touches a word's meaning points here, and a tool finds a word's line as the `Term` line under this heading that names the word in upper case. Where a word may stand in a rule is the section that declares it.
+What each keyword of a rule means, one plain line each, written once here: every other sentence of this document that touches a word's meaning points here, and a tool finds a word's line as the `Term` line under this heading that names the word in upper case. Where a word may stand in a rule is the section that declares it.
 
 Must and may:
 
@@ -308,6 +308,12 @@ Authority:
 
 Term IS AUTHORITATIVE FOR: is the one source that settles the named fact.
 
+A word or phrase a rule depends on is either a keyword, declared once in this list, or plain English that means what English means. There is no third kind: no defined phrase-term sits between them (Scott, 2026-12-23 9:15 AM Central).
+
+A specification borrows the established name for what it names, and invents a name only where the field has none: in specifications, least surprise is least invention (Scott, 2026-12-23 10:07 AM Central).
+
+At the higher level Grace pushes for the smallest number of well-defined layers possible: a design choice that adds a layer says which layer it replaces, or why none can carry it (Scott, 2026-12-23 9:16 AM Central).
+
 #### Standard sentences
 
 Term data claim: a rule that says what a specification's records hold whatever any call does — a key, a key within an owner, a link or a range.
@@ -348,11 +354,11 @@ One claim, one sentence: a reader, the IR and a generator of the data half read 
 
 NOTE: The words a condition may use, and the one way to say each thing: a missing value, a value in a set, two instants compared, and the nouns every pattern shares. From Approval Step: `Operation 4: IF scope EQUALS blank THEN [Submit] MUST answer invalid-request.`
 
-Term quantifier: EVERY | EXACTLY ONE | EXACTLY ONE OF — each word's meaning its line under Reserved words.
+Term quantifier: EVERY | EXACTLY ONE | EXACTLY ONE OF — each word's meaning its line under Keywords.
 
-Term modal: MUST | MUST NOT | MAY — each word's meaning its line under Reserved words.
+Term modal: MUST | MUST NOT | MAY — each word's meaning its line under Keywords.
 
-Term condition operator: EQUALS | DOES NOT EQUAL | EXISTS | IS IN | IS NOT IN | EXCEEDS | DOES NOT EXCEED | PRECEDES | DOES NOT PRECEDE | AND (flat) | OR (flat) — each word's meaning its line under Reserved words.
+Term condition operator: EQUALS | DOES NOT EQUAL | EXISTS | IS IN | IS NOT IN | EXCEEDS | DOES NOT EXCEED | PRECEDES | DOES NOT PRECEDE | AND (flat) | OR (flat) — each word's meaning its line under Keywords.
 
 Term blank: a value that is absent, empty, or carries only whitespace, code points with the Unicode White_Space property as Unicode 6.3 and every later version define it (U+180E, the Mongolian vowel separator, has none since 6.3) — a caller's input, a stored field or a deployment setting that holds nothing.
 
@@ -431,7 +437,7 @@ Earned vocabulary 27 and 28 are v0.77's, the maintainer's ruling of 2026-11-28, 
 
 Earned vocabulary 23 through 26 are v0.76's, the maintainer's ruling of 2026-11-27, 8:02 to 8:06 AM Central. A predicate is the corpus's commonest condition, `IF the database refuses the write`, 382 rules when the grammar first read the corpus: a declared verb reads one way, and rephrasing each as a comparison buys nothing. A relative comparison names a thing by a test, `a value that DOES NOT EQUAL blank`; one to a subject, an object or a clause, because the phrase *a field whose value EQUALS blank* reads the same as the comparison of *a field whose value* with blank, and a second operator in one phrase has two readings. Could and cannot inside a phrase say what is possible, `every code that could land on more than one side of the commit`, and the three modals stay the only obligations. A proper name is the dictionary's, never minted: *European* in *the European Union*; a negative number stays a named term (Closed vocabulary 34).
 
-One operator, one sense, each sense its line under Reserved words (section 3): EXISTS for a thing, EQUALS blank for a missing value, IS IN for a set. The operators are English words so a rule read aloud says what it means. `=` and `|` stay only where a value set is declared. The rule nouns are the grammar's for the reason blank is: every spec's rules lean on them, so a declaration in each spec would redeclare a constituent's term (Closed vocabulary 17); words a spec declares for itself stay the spec's. Renamed second senses (*argument*, State Machine's *instance*, Party Identity's *identifier*, Audit Trail's *tail*, bare *section* beside *critical section*) are history, in the Changes section.
+One operator, one sense, each sense its line under Keywords (section 3): EXISTS for a thing, EQUALS blank for a missing value, IS IN for a set. The operators are English words so a rule read aloud says what it means. `=` and `|` stay only where a value set is declared. The rule nouns are the grammar's for the reason blank is: every spec's rules lean on them, so a declaration in each spec would redeclare a constituent's term (Closed vocabulary 17); words a spec declares for itself stay the spec's. Renamed second senses (*argument*, State Machine's *instance*, Party Identity's *identifier*, Audit Trail's *tail*, bare *section* beside *critical section*) are history, in the Changes section.
 
 ---
 
@@ -439,7 +445,7 @@ One operator, one sense, each sense its line under Reserved words (section 3): E
 
 NOTE: The endings that narrow a rule: ONLY AFTER, ONLY IF, WITHIN, PER and BEFORE. From Audit Trail: `Invariant 1.2: [Record Action] MUST NOT append BEFORE attesting.`
 
-Term tail: `ONLY AFTER term` | `ONLY IF condition` | `WITHIN term` | `PER term` | `BEFORE term` (under MUST NOT only, Timing 5) — each word's meaning its line under Reserved words.
+Term tail: `ONLY AFTER term` | `ONLY IF condition` | `WITHIN term` | `PER term` | `BEFORE term` (under MUST NOT only, Timing 5) — each word's meaning its line under Keywords.
 
 ```
 Tail 1: A reader MUST NOT infer beyond a tail's text.
