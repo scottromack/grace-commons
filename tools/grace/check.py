@@ -2860,10 +2860,7 @@ GRAMMAR_APPS = {"library/apps/todo/index.md", "library/apps/shared-todo/index.md
 # atom`, 2026-12-23): the gate began reading pages with no `migrated` qualifier, and a page whose round is in flight is not
 # edited outside that round; its findings go in as the round's refining cures. The gate prints every page left out here.
 # Take a line out at its round's settle, once the page reads clean.
-GATE_WAITS = {
-    "library/atoms/registered-client.idd": "its round is in flight (frozen 2026-12-23 20:50Z); B-before and P-pronoun "
-                                           "at Composition note 2 go in as that round's refining cures",
-}
+GATE_WAITS = {}
 APP_RULE_CHECKS = {"P-pronoun", "C-copula", "V-or-obligation", "W-demonstrative"}
 
 
