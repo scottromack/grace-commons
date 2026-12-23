@@ -331,8 +331,9 @@ class DeriveTest(unittest.TestCase):
         d = db.derive(page)
         # unit `app: lists keep the person's order, a new list at the bottom` (Scott 2026-12-08 3:48 PM Central, shape
         # A): seventeen atoms, Ordering listed twice, as task Ordering and list Ordering, so eighteen atom instances;
-        # Capability and Delegation joined (unit `app: Shared Todo's design session`, 2026-12-21), so twenty
-        self.assertEqual(len(d["atoms"]), 20)
+        # Capability and Delegation joined (unit `app: Shared Todo's design session`, 2026-12-21), so twenty; Registered
+        # Client joined (unit `atom: the assistant's sign-in is an atom`, 2026-12-23), so twenty-one
+        self.assertEqual(len(d["atoms"]), 21)
         self.assertEqual([n for n, _ in d["atoms"]].count("task Ordering"), 1)
         self.assertEqual([n for n, _ in d["atoms"]].count("list Ordering"), 1)
         c = db.compare(d, page)
@@ -348,7 +349,7 @@ class DeriveTest(unittest.TestCase):
         self.assertTrue(all(r["sort"] == "ambiguous" and "the page picks" in r["note"] for r in instances))
         self.assertEqual({r["need"]["atom"] for r in instances},
                          {"task Ordering", "list Ordering", "Due Date", "Reaction"})
-        self.assertEqual(len(c["rows"]), 29)
+        self.assertEqual(len(c["rows"]), 30)
         self.assertTrue(all(r["sort"] == "exact" for r in c["rows"] if r not in instances))
         self.assertEqual([r for r in c["rows"] if r["sort"] == "missed"], [])
         self.assertEqual(c["extra"], [])

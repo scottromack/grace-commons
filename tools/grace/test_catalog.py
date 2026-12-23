@@ -187,7 +187,8 @@ class Connections(unittest.TestCase):
         # takes Favorite's place, its item need Bond instance 10 and its actor id a tag, so the tally stands
         # unit `app: Shared Todo's design session` (2026-12-21): Capability and Delegation join, Delegation's credential
         # id and capability id needs two key arrows and the actor id needs of both two tags, so 25 bonds become 29
-        self.assertIn("**29 bonds**: 2 follow-up arrows, 6 key arrows, 15 tags (actor id 12, journal 3), and 6 bond instances. "
+        # (unit `atom: the assistant's sign-in is an atom`, 2026-12-23): Registered Client joins, its actor id need one more tag, so 30
+        self.assertIn("**30 bonds**: 2 follow-up arrows, 6 key arrows, 16 tags (actor id 13, journal 3), and 6 bond instances. "
                       "**No glue lines.**", page)
         self.assertIn('  c_due_date -->|"instance 9: task id"| c_task', page)
         self.assertIn('  c_reaction -->|"instance 10: task id"| c_task', page)
@@ -204,7 +205,7 @@ class Connections(unittest.TestCase):
         # unit `app: due dates, important, moving tasks and a completed view` (2026-12-07): Due Date, Favorite and
         # Calendar Time join beside Deletion Record, 17; unit `app: Shared Todo's design session` (2026-12-21):
         # Capability and Delegation join, 19
-        self.assertIn("title: atomic weight 19 · lines written 6", page)
+        self.assertIn("title: atomic weight 20 · lines written 6", page)   # 19 until Registered Client joined (2026-12-23)
         self.assertIn('  c_delegation -->|"capability id"| c_capability', page)
         self.assertIn('  c_delegation -->|"credential id"| c_credential', page)
         self.assertNotIn("glue: sign in", page)

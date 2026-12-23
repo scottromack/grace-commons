@@ -14,7 +14,7 @@ How the atoms of [Shared Todo as an app](./index.md) connect, drawn from their o
 
 ```mermaid
 ---
-title: atomic weight 19 · lines written 6
+title: atomic weight 20 · lines written 6
 ---
 %%{init: {"theme": "dark", "flowchart": {"htmlLabels": true}} }%%
 flowchart LR
@@ -35,6 +35,7 @@ flowchart LR
   c_permissions["Permissions<br/><small>actor id</small>"]
   c_profile["Profile<br/><small>actor id</small>"]
   c_reaction["Reaction<br/><small>actor id</small>"]
+  c_registered_client["Registered Client<br/><small>actor id</small>"]
   c_session["Session<br/><small>actor id</small>"]
   c_task["Task<br/><small>actor id · journal</small>"]
   c_assignment -->|"task id"| c_task
@@ -68,7 +69,7 @@ flowchart LR
 
 ## Tally
 
-**29 bonds**: 2 follow-up arrows, 6 key arrows, 15 tags (actor id 12, journal 3), and 6 bond instances. **No glue lines.**
+**30 bonds**: 2 follow-up arrows, 6 key arrows, 16 tags (actor id 13, journal 3), and 6 bond instances. **No glue lines.**
 
 The app page's own need, no atom's bond and not counted above: permission actor id, met by Permissions.
 
@@ -96,6 +97,7 @@ The app page's own need, no atom's bond and not counted above: permission actor 
 | Permissions | Actor Identity | key | actor id | tag |
 | Profile | Actor Identity | key | actor id | tag |
 | Reaction | Actor Identity | key | actor id | tag |
+| Registered Client | Actor Identity | key | actor id | tag |
 | Session | Actor Identity | key | actor id | tag |
 | Task | Actor Identity | key | actor id | tag |
 | Task | Event Log | journal | task events | tag |

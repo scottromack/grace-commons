@@ -170,6 +170,8 @@ Term invitation id: opaque — the one value naming one invitation, minted by th
 
 Term delegation id: opaque — the one value naming one delegation, minted by the host when the delegation is granted and never reused; it grants nothing.
 
+Term client id: opaque — the one value naming one registered client, allocated by the host when the client registers and never reused; it grants nothing.
+
 Term task events: opaque — the record type of the journal records Task's admitted actions append; plain, carrying no seal.
 
 Term assignment events: opaque — the record type of the journal records Assignment's admitted actions append; plain, carrying no seal.

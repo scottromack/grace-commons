@@ -854,6 +854,25 @@
   "status": "done \u2014 2026-11-27",
   "title": "Recurrence"
  },
+ "registered-client": {
+  "audience": "common",
+  "composed_by": [],
+  "domain": null,
+  "done": false,
+  "invariants": 2,
+  "kind": "atom",
+  "models": {
+   "als": false,
+   "tla": false,
+   "twins": 0
+  },
+  "recordless": false,
+  "regulated_by": [],
+  "security": false,
+  "standards": [],
+  "status": "todo",
+  "title": "Registered Client"
+ },
  "restorable-delete": {
   "audience": "common",
   "composed_by": [],

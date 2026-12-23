@@ -10,7 +10,7 @@ nav_order: 8
 
 Every atom and app in one page, small enough to keep loaded whole: what each one is, the ids it mints, and what it needs and offers, by bond kind and declared word ([Bonds](./bonds.md), [Shared vocabulary](./shared-vocabulary.md)). Read this first; open a page only for its rules. The [bond graph](./graph.md) draws the same needs and offers.
 
-59 atoms, 51 with bond lines; 2 app(s).
+60 atoms, 52 with bond lines; 2 app(s).
 
 ## Atoms
 
@@ -194,6 +194,10 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints series id. Offers key series id.
 
+**[Registered Client](./atoms/registered-client.idd)** (466 lines). Registered Client holds the clients an app registers, each with its name and its redirect addresses under a client id, and, for each person who signs in from a client, the one agent the client acts as for that person: register a client, read it, pair a person's agent with it, read the agent it holds for a person.
+
+- Mints client id. Needs key actor id. Offers key client id.
+
 **[Restorable Delete](./atoms/restorable-delete.idd)** (552 lines). Restorable Delete makes deleting something a two-step act: delete marks an item deleted and opens a window to bring it back, 30 days unless the business sets another; restore brings it back inside that window; purge makes the delete final, and nothing brings back a purged item.
 
 - No bond lines yet.
@@ -252,7 +256,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 ## Apps
 
-**[Shared Todo as an app](./apps/shared-todo/index.md)**. Atoms: Actor Identity, Assignment, Calendar Time, Capability, Credential, Delegation, Deletion Record, Dropped Connection, Due Date, Event Log, Invitation, List, Notification, Ordering, Permissions, Profile, Reaction, Session, Task.
+**[Shared Todo as an app](./apps/shared-todo/index.md)**. Atoms: Actor Identity, Assignment, Calendar Time, Capability, Credential, Delegation, Deletion Record, Dropped Connection, Due Date, Event Log, Invitation, List, Notification, Ordering, Permissions, Profile, Reaction, Registered Client, Session, Task.
 
 - Assignment needs key task id: met by Task.
 - Assignment needs key actor id: met by Actor Identity.
@@ -269,12 +273,13 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 - List needs key actor id: met by Actor Identity.
 - Notification needs key party: met by Actor Identity.
 - Ordering needs key item: met by List, Task.
-- Ordering needs key opaque: met by Actor Identity, Actor Identity, Assignment, Calendar Time, Capability, Credential, Delegation, Event Log, Invitation, List, Notification, Permissions, Session, Task.
+- Ordering needs key opaque: met by Actor Identity, Actor Identity, Assignment, Calendar Time, Capability, Credential, Delegation, Event Log, Invitation, List, Notification, Permissions, Registered Client, Session, Task.
 - Permissions needs key actor id: met by Actor Identity.
 - Permissions needs follow-up Grant: met by Invitation.
 - Profile needs key actor id: met by Actor Identity.
 - Reaction needs key actor id: met by Actor Identity.
 - Reaction needs key item: met by List, Task.
+- Registered Client needs key actor id: met by Actor Identity.
 - Session needs key actor id: met by Actor Identity.
 - Session needs key credential id: met by Credential.
 - Session needs follow-up Issue: met by Credential.

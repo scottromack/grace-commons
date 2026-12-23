@@ -18,7 +18,7 @@ has_children: true
 
 The freestanding semantic units of Grace Commons — each fully specifiable without naming another atom. Atoms are stored flat (`library/atoms/<name>.md`); their classification is not a folder but a set of **lenses** over the Intent Graph. Overlays (regulated · security · standards) are read off the composition graph and **report usage, not essence** — a standard shows as *HIPAA via audit-trail*, an uncomposed atom as *composed by: (none yet)*, never a bare boolean. **Domain** is the one intrinsic axis: an optional, EOS-gated tag, default absent. The design and its rationale are in [the taxonomy note](./_TAXONOMY.md). An atom marked *recordless* holds no records and says so in its front matter (`recordless: true`); it is still an atom, no third kind ([the Execution Contract's Two kinds](../execution-contract.md#two-kinds)).
 
-_0 compositions (0 regulated) · 59 atoms · 0 composition→atom edges. Generated from `tools/taxonomy/reverse_index.py`; regenerate with `python3 tools/taxonomy/generate_views.py .`_
+_0 compositions (0 regulated) · 60 atoms · 0 composition→atom edges. Generated from `tools/taxonomy/reverse_index.py`; regenerate with `python3 tools/taxonomy/generate_views.py .`_
 
 ## All atoms
 
@@ -69,6 +69,7 @@ _0 compositions (0 regulated) · 59 atoms · 0 composition→atom edges. Generat
 | [Punch Card](./punch-card.idd) | — | — | — | *(none yet)* |
 | [Reaction](./reaction.idd) | — | — | — | *(none yet)* |
 | [Recurrence](./recurrence.idd) | — | — | — | *(none yet)* |
+| [Registered Client](./registered-client.idd) | — | — | — | *(none yet)* |
 | [Restorable Delete](./restorable-delete.idd) | — | — | — | *(none yet)* |
 | [Retention Window](./retention-window.idd) | — | — | — | *(none yet)* |
 | [Role](./role.idd) | — | — | — | *(none yet)* |
@@ -154,6 +155,7 @@ Atoms no composition yet composes. The overlays say nothing about them — an ho
 - [Punch Card](./punch-card.idd)
 - [Reaction](./reaction.idd)
 - [Recurrence](./recurrence.idd)
+- [Registered Client](./registered-client.idd)
 - [Restorable Delete](./restorable-delete.idd)
 - [Retention Window](./retention-window.idd)
 - [Role](./role.idd)

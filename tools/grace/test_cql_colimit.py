@@ -83,7 +83,7 @@ class SharedTodoProgramTest(unittest.TestCase):
         self.assertEqual(self.prog.count("\t\tTask.List = List.List  # Task's key need of list id"), 1)
         block = self.prog.split("\tentity_equations\n", 1)[1].split("\n}", 1)[0].splitlines()
         self.assertEqual(len(block), len(self.b["equations"]))
-        self.assertEqual(len(block), 27)     # the 27 bonds the colimit states, one equation each
+        self.assertEqual(len(block), 28)     # the 28 bonds the colimit states, one equation each (27 until unit `atom: the assistant's sign-in is an atom`, 2026-12-23)
 
     def test_each_id_word_carries_its_kind(self):
         fns = {f for f, _, _ in self.b["kinds"]}
@@ -91,8 +91,9 @@ class SharedTodoProgramTest(unittest.TestCase):
                          "item_as_opaque", "party_as_opaque"} <= fns)
 
     def test_one_schema_per_atom_instance(self):
-        # twenty atom instances since Capability and Delegation joined (unit `app: Shared Todo's design session`)
-        self.assertEqual(len(self.b["nodes"]), 20)
+        # twenty atom instances since Capability and Delegation joined (unit `app: Shared Todo's design session`), and
+        # twenty-one since Registered Client joined (unit `atom: the assistant's sign-in is an atom`, 2026-12-23)
+        self.assertEqual(len(self.b["nodes"]), 21)
         self.assertIn("task_Ordering", self.b["nodes"])
         self.assertIn("list_Ordering", self.b["nodes"])
         self.assertIn("Task", self.b["nodes"]["Task"]["entities"])
@@ -246,8 +247,8 @@ class SharedTodoColimitTest(unittest.TestCase):
         # Capability's and Delegation's four needs read the same (unit `app: Shared Todo's design session`, 2026-12-21);
         # the colimit itself states every need but the follow-ups (Scott 2026-12-21 8:08 AM Central): Notification's
         # party need the same as derived, the six ambiguous kind needs settled by the page's bond instances
-        self.assertEqual(len(rows), 29)
-        self.assertEqual(verdicts.count("same"), 21)
+        self.assertEqual(len(rows), 30)   # 29 until Registered Client joined
+        self.assertEqual(verdicts.count("same"), 22)   # 21 until Registered Client's actor id need joined (2026-12-23)
         self.assertEqual(verdicts.count(cc.SETTLED), 6)
         self.assertEqual(verdicts.count(cc.FROM_VOCABULARY), 0)
         self.assertEqual(verdicts.count("not stated"), 2)

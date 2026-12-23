@@ -220,3 +220,5 @@ patterns:
     file: library/atoms/sealer.idd
   - id: 86
     file: library/atoms/delegation.idd
+  - id: 87
+    file: library/atoms/registered-client.idd

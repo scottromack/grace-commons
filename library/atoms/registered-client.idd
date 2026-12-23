@@ -1,0 +1,465 @@
+---
+title: Registered Client
+id: 87
+audience: common
+---
+
+# Registered Client
+
+<details markdown="block">
+<summary>Table of contents</summary>
+1. TOC
+{:toc}
+</details>
+
+## What it is
+
+Registered Client holds the clients an app registers, each with its name and its redirect addresses under a client id, and, for each person who signs in from a client, the one agent the client acts as for that person: register a client, read it, pair a person's agent with it, read the agent it holds for a person. It holds nothing of how a client signs in: no code, no token, no scope and no person's yes.
+
+<details markdown="block">
+<summary>WHY</summary>
+
+Shared Todo's connector signs an assistant in by the Model Context Protocol's authorization specification, and kept the clients that sign-in registers, and the agent each person's sign-in from a client acts as, in a table of the app's own (Shared Todo App permission 101). All is atoms unless it is an app (Scott, 2026-12-22), so those records are an atom's: this one (Scott, 2026-12-22 10:31 PM Central, "the assistant's sign-in is an atom"). The standard's own records stay the standard's, and the person's yes and its tokens are Delegation's and Capability's.
+
+</details>
+
+## What it keeps
+
+### The clients
+
+Term client: one name with its redirect addresses under one client id — a [Client Record].
+
+#### Client Record
+
+Kind: Type
+
+```
+Identity 1: The atom MUST identify a client by the client's client id.
+Identity 2: The host MUST allocate the client id for [Register] at the atom's seam.
+Identity 3: [Register] MUST NOT take a client id from the business caller.
+Identity 4: The host MUST NOT reuse a client id.
+```
+
+Term name: the text a client is called by — a [Name].
+
+#### Name
+
+Kind:       Field
+Field of:   Client Record
+Projection: name
+
+NOTE: no rule asks a name to be unique, so two clients may carry one name.
+
+Term redirect addresses: the addresses a client names for its sign-in to answer at, one or more, each a string — [Redirect Addresses].
+
+#### Redirect Addresses
+
+Kind:       Field
+Field of:   Client Record
+Projection: redirect_addresses
+
+```
+State 1: EVERY client MUST carry client id, name and redirect addresses.
+```
+
+### The pairings
+
+Term pairing: one person's agent under one client — a [Pairing Record].
+
+#### Pairing Record
+
+Kind: Type
+
+```
+Identity 5: The atom MUST identify a pairing by the pairing's client id AND person.
+```
+
+Term person: the actor id of the party who signs in from the client — a [Person].
+
+#### Person
+
+Kind:       Field
+Field of:   Pairing Record
+Projection: person
+
+Term agent: the actor id the client acts as for the person — an [Agent].
+
+#### Agent
+
+Kind:       Field
+Field of:   Pairing Record
+Projection: agent
+
+```
+State 2: EVERY pairing MUST carry client id, person and agent.
+```
+
+### The rules of a client
+
+```
+Client 1: [Register] MUST give the client the client id the host allocated for the call.
+Client 2: An action MUST NOT change a client's client id, name or redirect addresses.
+Client 3: IF no pairing carries the client id AND the person the call carries THEN [Pair] MUST record a pairing carrying the client id, the person and the agent the call carries.
+Client 4: An action MUST NOT take out a client or a pairing.
+```
+
+## What people do
+
+### Every action
+
+```
+Operation 1: IF the client id EQUALS blank OR the person EQUALS blank OR the agent EQUALS blank THEN [Pair] MUST answer invalid-id.
+Operation 2: IF the name EQUALS blank OR the name EXCEEDS the string cap THEN [Register] MUST answer invalid-name.
+Operation 3: IF the redirect addresses hold no address OR an address EQUALS blank OR an address EXCEEDS the string cap THEN [Register] MUST answer invalid-redirect.
+```
+
+The case space, and the rule that owns each case:
+
+| Call | Case | Answer | Effect on the clients and pairings |
+|---|---|---|---|
+| a writing action | an input is not of its type, or an id is over the string cap | [Invalid Request] | none (Execution Contract Input 3, Execution Contract Input 2) |
+| a writing action | an id is blank, the name is blank or over the string cap, or the redirect addresses hold none or a blank or over-cap one | [Invalid Id] for a blank id, [Invalid Name] for the name, [Invalid Redirect] for the redirect addresses; with two at once, the last row of this table decides | none (Operation 1, Operation 2, Operation 3) |
+| any writing call | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
+| any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
+| any writing call | more than one refusal applies | the refusal listed first on the action's refuses line | none (Execution Contract Refusal 1) |
+
+#### Invalid Id
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: invalid-id
+
+#### Invalid Name
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: invalid-name
+
+#### Invalid Redirect
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: invalid-redirect
+
+#### Invalid Request
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: invalid-request
+
+#### Storage Failure
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: storage-failure
+
+### Register
+
+Kind: Operation
+
+```
+register(name, redirect_addresses)
+  answers client id
+  refuses invalid-request | invalid-name | invalid-redirect | storage-failure
+```
+
+```
+Operation 4: [Register] MUST answer the client's client id.
+```
+
+| Call | Case | Answer | Effect on the clients and pairings |
+|---|---|---|---|
+| [Register] | a name and one or more redirect addresses | the new client id | one client lands, carrying the name and the redirect addresses (Client 1, Execution Contract Input 4, Operation 4) |
+
+- `register("Claude", ["https://claude.ai/api/mcp/auth_callback"])` — answers a client id, say `c1`: the client named Claude stands with its one redirect address.
+- `register("Claude", ["https://claude.ai/api/mcp/auth_callback"])` again — answers a second client id, `c2`: each registration is a client of its own (Name).
+
+### Read Client
+
+Kind: Operation
+
+```
+read_client(client_id)
+  answers found(name, redirect_addresses) | none
+```
+
+Term found client: the name and redirect addresses of one client.
+
+Term none: the answer of [Read Client] and of [Agent For] that carries nothing.
+
+```
+Operation 5: IF a client carries the client id THEN [Read Client] MUST answer the client's name AND redirect addresses.
+Operation 6: IF no client EXISTS for the client id THEN [Read Client] MUST answer none.
+Operation 7: [Read Client] MUST NOT write.
+```
+
+| Call | Case | Answer | Effect on the clients and pairings |
+|---|---|---|---|
+| [Read Client] | the client exists | [Found], its name and redirect addresses | none (Operation 5, Operation 7) |
+| [Read Client] | no client exists for the client id, a blank, over-cap (Execution Contract Input 2, Query 5) or non-string one included | [None] | none (Operation 6, Operation 7) |
+
+### Pair
+
+Kind: Operation
+
+```
+pair(client_id, person, agent)
+  answers ok
+  refuses invalid-request | invalid-id | unknown-client | already-paired | storage-failure
+```
+
+```
+Operation 8: IF no client EXISTS for the client id THEN [Pair] MUST answer unknown-client.
+Operation 9: IF a pairing carries the client id AND the person the call carries AND the pairing's agent DOES NOT EQUAL the agent the call carries THEN [Pair] MUST answer already-paired.
+Operation 10: [Pair] MUST answer ok.
+Operation 11: IF a pairing carries the client id, the person AND the agent the call carries THEN [Pair] MUST NOT write.
+```
+
+NOTE: why Operation 11 — a repeat of a pair whose answer was lost finds its pairing there and answers ok again.
+
+Term ok: an answer that carries nothing.
+
+| Call | Case | Answer | Effect on the clients and pairings |
+|---|---|---|---|
+| [Pair] | the client exists and no pairing carries the client id and the person | [Ok] | one pairing lands, carrying the client id, the person and the agent (Client 3, Operation 10) |
+| [Pair] | a pairing carries the client id, the person and the agent | [Ok] | none, no write (Operation 11, Operation 10) |
+| [Pair] | a pairing carries the client id and the person with another agent | [Already Paired] | none (Operation 9, Invariant 2.1) |
+| [Pair] | no client exists for the client id | [Unknown Client] | none (Operation 8) |
+
+- `pair("c1", "a1", "g1")` — answers ok: client c1 acts as agent g1 for person a1.
+- `pair("c1", "a1", "g1")` again — answers ok and writes nothing.
+- `pair("c1", "a1", "g2")` — rejected as [Already Paired]: c1 already acts as g1 for a1.
+
+#### Unknown Client
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: unknown-client
+
+#### Already Paired
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Outcome
+Projection: already-paired
+
+#### Ok
+
+Kind:       Member
+Member of:  the action answer
+Role:       Outcome
+Projection: ok
+
+### Agent For
+
+Kind: Operation
+
+```
+agent_for(client_id, person)
+  answers found(agent) | none
+```
+
+Term found agent: the agent of one pairing.
+
+```
+Operation 12: IF a pairing carries the client id AND the person the call carries THEN [Agent For] MUST answer the pairing's agent.
+Operation 13: IF no pairing carries the client id AND the person the call carries THEN [Agent For] MUST answer none.
+Operation 14: [Agent For] MUST NOT write.
+```
+
+| Call | Case | Answer | Effect on the clients and pairings |
+|---|---|---|---|
+| [Agent For] | a pairing carries the client id and the person | [Found], its agent | none (Operation 12, Operation 14) |
+| [Agent For] | no pairing carries them, a blank, over-cap or non-string input included | [None] | none (Operation 13, Operation 14) |
+
+#### Found
+
+Kind:       Member
+Member of:  the read answer
+Role:       Outcome
+Projection: found
+
+#### None
+
+Kind:       Member
+Member of:  the read answer
+Role:       Outcome
+Projection: none
+
+## What is and what should never be (Invariants)
+
+- **Invariant 1 — A client id names one client for good.**
+  ```
+  Invariant 1.1: A client id MUST NOT name two client records.
+  ```
+
+- **Invariant 2 — A client acts as one agent for a person, for good.**
+  ```
+  Invariant 2.1: A client id and a person MUST NOT name two pairing records.
+  Invariant 2.2: A pairing's agent MUST NOT change between two versions of the pairing.
+  ```
+
+## When something happens
+
+### Concurrency
+
+Two calls for one client are serialized in the commit order (Execution Contract Database 2, Order 2): so of two [Pair] calls for one client and one person with two agents, the later answers already-paired (Operation 9), and a read after a pair answers its agent (Operation 12).
+
+### What undoes a write
+
+No write of this atom is undone by it: a client and a pairing stay for good (Client 4), so a restart or a deploy leaves each client registered and each person's agent named. A [Register] the caller did not mean leaves a client no sign-in names (Execution Contract Undo 4).
+
+## Optional
+
+```
+Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Order 1 through 2, Execution Contract Read 1 through 6, Execution Contract Refusal 1 AND Execution Contract Input 1 through 4.
+Capability requirement 2: The host MUST supply EVERY client id PER Execution Contract Logic confinement 3, Execution Contract Logic confinement 14 AND Execution Contract Logic confinement 16.
+Capability requirement 3: The deployment MAY declare the string cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
+```
+
+Term string cap: the bound on a client id's length, on a name's length, on each redirect address's length and on a person's and an agent's length in Unicode code points; 1,024 code points where a deployment declares none.
+
+## Needs
+
+The bonds this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom meets each is the app's choice (Bonds Key 27). A pairing holds two references to records another atom keeps, the person and the agent, both actor ids; [Pair] is the one write of either, so the app's key check (Bonds Key 21 to Key 24) is made on that call alone.
+
+Term need key: key actor id; pairs pairings.
+
+## Offers
+
+Term offer key: key client id; carried by clients; calls Read Client.
+
+The app's flow calls the four actions; the key offer names [Read Client] under calls, for the app to call, and no action under ends, since no action takes out a client (Client 4).
+
+## Left to others
+
+```
+Non-goal 1: The atom MUST NOT tell how a client signs in.
+Non-goal 2: The atom MUST NOT hold a code, a token or a scope.
+Non-goal 3: The atom MUST NOT tell whether a person or an agent names a real party.
+Non-goal 4: The atom MUST NOT tell who may register a client or pair an agent.
+Non-goal 5: The atom MUST NOT make the agent.
+```
+
+NOTE: the owners — the sign-in standard the app names (Non-goal 1); the atoms that keep a person's yes and the tokens under it, such as Delegation and Capability (Non-goal 2); the atom that names parties, through the need for an actor id (Non-goal 3); the app's host, which registers a client for the standard's registration request and pairs an agent at a person's first sign-in (Non-goal 4); the app, whose action makes the agent before [Pair] names it (Non-goal 5).
+
+```
+Composition note 1: A composing pattern MUST decide when a client is registered AND when an agent is paired, since [Register] and [Pair] check no caller (Non-goal 4).
+Composition note 2: A composing pattern MUST make the agent BEFORE [Pair] names it, since the atom makes no party (Non-goal 5).
+```
+
+NOTE: composing patterns — Shared Todo as an app.
+
+## Example
+
+### A client registered and paired
+
+An assistant registers with an app's sign-in: `register("Claude", ["https://claude.ai/api/mcp/auth_callback"])` answers `c1`. A person, actor a1, signs in from it for the first time; the app makes an agent, g1, and `pair("c1", "a1", "g1")` answers ok. When a1 signs in from c1 again, `agent_for("c1", "a1")` is answered g1, so the app makes no second agent. Calls that change nothing leave the records as they were: `register("", ["https://x"])` answers invalid-name; `register("Claude", [])` answers invalid-redirect; `pair("zz", "a1", "g1")` answers unknown-client; `pair("c1", "a1", "g2")` answers already-paired; `agent_for("c1", "a2")` is answered none.
+
+## Source
+
+Registered Client is a primitive with no regulatory anchor. It inherits from:
+
+- **RFC 7591, OAuth 2.0 Dynamic Client Registration Protocol** — a client registered by its own request, named by the client identifier the server issues, with its client name and redirect URIs (section 2, section 3.2.1).
+- **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design.
+
+## Proof
+
+### Generation acceptance
+
+Acceptable when the checks below are provable to an external auditor from the clients and pairings the database holds, with their earlier versions (Execution Contract Database 5, Execution Contract Generation acceptance 1). The input a call gave is no record of the database, so that [Register] carried it as given (Execution Contract Input 4) lives at the seam, outside the auditor's frame. The atom is not regulated and carries no adversarial scenarios.
+
+#### Conformance checks
+
+```
+Check 1.1: An auditor MUST find EVERY client carrying client id, name AND redirect addresses (State 1).
+Check 1.2: An auditor MUST find EVERY pairing carrying client id, person AND agent (State 2).
+Check 1.3: An auditor MUST find no two client records sharing a client id across the committed versions (Identity 4, Invariant 1.1).
+Check 1.4: An auditor MUST find no two pairing records sharing a client id AND a person (Invariant 2.1).
+Check 1.5: An auditor MUST find every pairing's agent the same in every version of the pairing (Invariant 2.2).
+Check 1.6: An auditor MUST find every client's name AND redirect addresses the same in every version of the client (Client 2).
+```
+
+NOTE: EVERY check names the rule the check tests.
+
+### Vocabulary
+
+Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind**.
+
+Term actors: the atom; the host; the deployment (also: a deployment); a composing pattern; the database; an auditor; the business caller.
+
+Term records: client — one name with its redirect addresses under one client id, carrying client id, name and redirect addresses; pairing — one person's agent under one client, carrying client id, person and agent.
+
+Term record verbs: identify, carry, hold, keep, tell, give, register, read, pair, answer, write, change, supply, find, name, allocate, declare, reuse, take, take out, record, make, decide, check, sign in.
+
+Term value sets: action rejection — invalid-request | invalid-id | invalid-name | invalid-redirect | unknown-client | already-paired | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
+
+Term bounds: string cap (the bound on a client id's length, on a name's length, on each redirect address's length and on a person's and an agent's length in Unicode code points, 1,024 where a deployment declares none).
+
+Term cadences: empty.
+
+Term qualifiers: drafted — in GRACE lang from Scott's ruling of 2026-12-22 10:31 PM Central.
+
+Term terms: client, name, redirect addresses, pairing, person, agent, found client, found agent, none, ok, string cap.
+
+Term cited: client id, actor id: Shared vocabulary.
+
+<!-- Term registry — shortcut-reference definitions. These produce no visible
+     output; each resolves a [Term] marker to its term entry heading above. -->
+
+[Register]: #register
+[Read Client]: #read-client
+[Pair]: #pair
+[Agent For]: #agent-for
+[Client Record]: #client-record
+[Name]: #name
+[Redirect Addresses]: #redirect-addresses
+[Pairing Record]: #pairing-record
+[Person]: #person
+[Agent]: #agent
+[Invalid Id]: #invalid-id
+[Invalid Name]: #invalid-name
+[Invalid Redirect]: #invalid-redirect
+[Invalid Request]: #invalid-request
+[Storage Failure]: #storage-failure
+[Unknown Client]: #unknown-client
+[Already Paired]: #already-paired
+[Ok]: #ok
+[Found]: #found
+[None]: #none
+
+## Status
+
+`todo` — see the Ledger.
+
+<details markdown="block">
+<summary>
+    <h2 id="ledger" style="display: inline-block; margin-left: 1.5rem;">Ledger</h2>
+</summary>
+
+```
+status: todo
+formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Rocq replaces the model layer
+last gate: none
+
+open: none
+```
+
+</details>
+
+<details markdown="block">
+<summary>
+    <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
+</summary>
+
+Decisions are kept in [the pattern's history](./registered-client.hist.md#decisions), one dated entry for each turn the pattern took; everything smaller lives in the commit that made it: `git log -- library/atoms/registered-client.idd`.
+
+</details>
+
+NOTE: End of Registered Client.
