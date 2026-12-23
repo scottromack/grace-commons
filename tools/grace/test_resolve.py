@@ -802,15 +802,35 @@ def main() -> int:
     check("App check 6 read in the active grant set's words; App answer 3 excludes a stopped rule's actions",
           sres["App check 6"].get("form") == "answer every" and sres["App answer 3"].get("verdict") == "resolved"
           and "issue agent key" in sres["App answer 3"]["but"], (sres["App check 6"], sres["App answer 3"]))
-    s1, s5, s12 = sres["App check 1"], sres["App check 5"], sres["App check 12"]
+    s1, s5 = sres["App check 1"], sres["App check 5"]
     check("a confirm's answered value set off by a comma from words saying what the read is (App check 1), and the "
           "check that reads its answer (App check 5)",
           s1.get("form") == "confirm" and s1["answers"] == {"record carrying": "task id", "value": "the call's", "of": "task"}
           and s5.get("where") == {"read of": "App check 1", "record": "task", "state": "done"}, (s1, s5))
-    check("carry: `the <record>'s <field> that <its atom's call> answers`, and `the <Term> of that <field>`",
-          [i.get("field") for i in s12.get("carries", [])[:3]] == ["list id", "name", "author"]
-          and s12["carries"][3].get("term") == "shown name" and s12["carries"][3].get("of field") == "author", s12)
-    n_tests = 204
+    # Shared Todo's reads come from the bonds (unit `app: Shared Todo's reads come from the bonds`, 2026-12-23): where
+    # a read's rules no longer say its join or its fields, lower_app.py takes them from the bonds and the read's row
+    import lower_app as LA
+    slx = R.build_app_lexicon(st)
+    stext = st.read_text(encoding="utf-8")
+    rl = LA.from_bonds(R, slx, "read list", stext, {})
+    check("a read of one record: its records the atom read the row calls, joined on the key Bond instance 5 pairs, in "
+          "the joined Read Order's order, each with its place",
+          rl["every"]["where"][0]["source"]["call"] == {"atom": "Task", "action": "Read"}
+          and rl["every"]["where"][0]["source"]["inputs"]["window"]["term"] == "one week"
+          and rl["every"]["where"][1]["key"] == "task id"
+          and rl["order"]["answer of"]["call"] == {"atom": "task Ordering", "action": "Read Order"}
+          and rl["carries"]["items"][0]["field of the call"] == "place", rl)
+    rm = LA.from_bonds(R, slx, "read my lists", stext, {"every": sres["App check 6"]})
+    check("over the records a rule answers: the record read's own fields, the shown name and the count the row names",
+          [i.get("field") for i in rm["carries"]["items"][:3]] == ["list id", "name", "author"]
+          and rm["carries"]["items"][3].get("term") == "shown name" and rm["carries"]["items"][3].get("of field") == "author"
+          and rm["carries"]["items"][4].get("count of") == "task" and rm["carries"]["items"][4].get("state") == "pending",
+          rm)
+    re_ = LA.from_bonds(R, slx, "read my email", stext, {})
+    check("a read of one field: the one call of the caller, the field its row names, none where it answers none",
+          re_["field"]["field"] == "email" and re_["field"]["inputs"] == {"actor id": {"from": "the caller"}}
+          and re_["none where"]["answers"] == {"arm": "none"}, re_)
+    n_tests = 206
     print(f"test_resolve: {n_tests - len(problems)} of {n_tests} pass")
     for p in problems:
         print("  " + p)

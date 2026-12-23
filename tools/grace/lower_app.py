@@ -34,6 +34,103 @@ def atoms_of(call: str) -> str:
     return re.match(r"^(.+?)'s? ", call).group(1)
 
 
+def from_bonds(R, lx, name: str, text: str, read: dict) -> dict:
+    """What a read's rules leave unsaid, from the bonds and the read's row (unit `app: Shared Todo's reads come from the
+    bonds`, 2026-12-23): a read of one record answers the bonded atoms' own reads, joined on the key, in the atoms' own
+    orders, and the app names only the fields its screen shows, in the row's `the answer carries` clause.
+    - The read's records: the first call of the row whose atom answers its records and takes the read's key input, the
+      key from the call and an optional input from the page's Term `the <input> the app passes to <Atom>'s <Action>`;
+      joined on their key with the Read Order of the instance a Bond instance pairs on that key, whose sequence key a Bond
+      instance pairs on the read's key; in that Read Order's order, each record with its place in it.
+    - A read of one field: the one call, of the caller, its found arm's field the row names, or none where it answers none.
+    - Over the records the read's rules answer: the fields of the record's own read, the Term shown name of a field the row
+      names (`its <field> with the <field>'s shown name`), and the row's `the count of the <state> <records>`."""
+    a = lx.actions[name]
+    if any(R.writes_records(lx, c) for c in a.calls):
+        return read
+    row = a.row if isinstance(a.row, str) else ""
+    label = f"the {name} row"
+    bonds = re.findall(r"^Bond instance \d+: (.+?)'s? key offer of (.+?) MUST serve (.+?)'s key need (?:of \S+ )?that pairs "
+                       r"(\w+)", text, re.M)
+
+    def inputs_of(atom: str, act: str, given: dict) -> dict:
+        out = dict(given)
+        for p in lx.atoms[atom].actions[act].inputs:
+            if p in out:
+                continue
+            t = next((t for t, d in lx.terms.items() if d.startswith(f"the {p} the app passes to {R.possessive(atom)} {act}")), None)
+            if t is None:
+                raise SystemExit(f"stop: {name}: {R.possessive(atom)} {act} takes {p}, which no Term of the page passes")
+            out[p] = {"term": t, "definition": lx.terms[t]}
+        return out
+
+    keys = [i["name"] for i in a.inputs or []]
+    if not read and len(keys) == 1:
+        key = keys[0]
+        src = next((c for c in a.calls if lx.atoms[c.atom].actions[c.action].answers == [lx.atoms[c.atom].records]
+                    and key in lx.atoms[c.atom].actions[c.action].inputs), None)
+        if src is None:
+            return read
+        rec = lx.atoms[src.atom]
+        source = {"call": {"atom": src.atom, "action": src.action},
+                  "inputs": inputs_of(src.atom, src.action, {key: {"from": "the call"}})}
+        inst = next((x for o, k, x, p in bonds if o == src.atom and k == rec.key and p == "entries"
+                     and any(x2 == x and k2 == key and p2 == "sequences" for _, k2, x2, p2 in bonds)), None)
+        order = next((n for n, act in lx.atoms[inst].actions.items() if act.answers[:1] and act.answers[0].startswith("items(")),
+                     None) if inst else None
+        if order is None:
+            return read
+        seq = {"call": {"atom": inst, "action": order},
+               "inputs": {lx.atoms[inst].actions[order].inputs[0]: {"from": "the call", "value": key}}}
+        k = {"field": rec.key, "projection": rec.fields[rec.key]}
+        read["every"] = {"rule": label, "record": rec.record, "atom": src.atom,
+                         "where": [{"source": source}, {"key": rec.key, "projection": k["projection"], "in answer of": seq}]}
+        read["none outside"] = {"rule": label, "of": label}
+        read["order"] = {"rule": label, "answer of": seq, **k}
+        if "place" in lx.atoms[inst].fields:
+            read["carries"] = {"rule": label, "items": [{"field of the call": "place", "in": seq, "by": rec.key,
+                                                         "projection": k["projection"]}]}
+    elif not read and not keys and len(a.calls) == 1:
+        c = a.calls[0]
+        alx = lx.atoms[c.atom]
+        act = alx.actions[c.action]
+        f = next((f for f in alx.fields if f"the answer carries the {f} " in row), None)
+        found = [x for x in act.answers if f and x.split("(")[0] != "none" and alx.fields[f] in x]
+        if f is None or len(found) != 1 or "none" not in act.answers or act.inputs != ["actor id"]:
+            return read
+        call = {"call": {"atom": c.atom, "action": c.action}, "inputs": {"actor id": {"from": "the caller"}}}
+        read["field"] = {"rule": label, **call, "arm": found[0].split("(")[0], "record": alx.record, "field": f,
+                         "projection": alx.fields[f]}
+        read["none where"] = {"rule": label, **call, "answers": {"arm": "none"}}
+    elif "every" in read and "carries" not in read:
+        rec = lx.atoms[read["every"]["atom"]]
+        own = next((c for c in a.calls if c.atom == read["every"]["atom"]), None)
+        if own is None:
+            return read
+        arm = next((x for x in lx.atoms[own.atom].actions[own.action].answers if x.startswith("found(")), "")
+        items = [{"field": rec.key, "projection": rec.fields[rec.key]}]
+        items += [{"field": f, "projection": p} for f, p in rec.fields.items()
+                  if f != rec.key and p in arm[len("found("):-1].split(", ")]
+        for f in [i["field"] for i in items]:
+            if f"its {f} with the {f}'s shown name" in row:
+                items.append({"term": "shown name", "of field": f, "projection": rec.fields[f],
+                              "calls": R.term_calls(lx, "shown name")})
+        if (m := re.search(r"the count of the ([a-z]+) ([a-z]+)\b", row)):
+            state, recs = m.groups()
+            cnt = next((c for c in a.calls if lx.atoms[c.atom].records == recs
+                        and lx.atoms[c.atom].actions[c.action].answers == [recs]), None)
+            calx = lx.atoms[cnt.atom] if cnt else None
+            if calx and calx.members.get(state) == calx.state:
+                kin = next(i for i in calx.actions[cnt.action].inputs if i == rec.key)
+                items.append({"count of": calx.record, "state": state, "state field": calx.state_proj,
+                              "in": {"call": {"atom": cnt.atom, "action": cnt.action},
+                                     "inputs": inputs_of(cnt.atom, cnt.action, {kin: {"from": "the record", "record": rec.record,
+                                                                                      "field": rec.key}})},
+                              "projection": f"{state}_{calx.record}_count"})
+        read["carries"] = {"rule": label, "items": items}
+    return read
+
+
 def main(argv: list[str]) -> int:
     page, out = Path(argv[1]), Path(argv[2])
     built = set()
@@ -55,6 +152,9 @@ def main(argv: list[str]) -> int:
         sessionless = set(R.name_list(m.group(1).replace(",", " ,").split(), app["actions"]) or
                           [x.strip() for x in re.split(r", | and ", m.group(1))])
     rules = {r["label"]: r for r in app["rules"]}
+    sys.path.insert(0, str(HERE))
+    import resolve as R
+    lx = R.build_app_lexicon(page)
     # an atom held in more than one instance (Shared Todo's `task Ordering` and `list Ordering`): the Atoms section
     # links each instance's name to the atom's page, so an instance is built where its atom is
     atoms_sec = text.split("\n## Atoms", 1)[1].split("\n## ", 1)[0] if "\n## Atoms" in text else ""
@@ -138,6 +238,7 @@ def main(argv: list[str]) -> int:
                 elif f == "answer none where":
                     # the call's none arm answered as none (App check 21)
                     read["none where"] = {"rule": lab, "call": r["call"], "inputs": r["inputs"], "answers": r["answers"]}
+        read = from_bonds(R, lx, name, text, read)
         if a.get("inputs") is None:
             raise SystemExit(f"stop: {name}: the Actions table has no Inputs column")
         flows[name] = {"session": name not in sessionless, "inputs": a["inputs"], "gate": gate, "checks": checks,

@@ -46,8 +46,8 @@ list shows; Bonds Key 3: no active assignment names a task id Task no longer car
 longer carries); the frames of the Actions table (Execution Contract Atom interface 1: a step changes an atom's
 records only where its row calls one of the atom's writing actions, its on end calls included), and the page's `A
 grant is taken back only by <actions>`; App check 2 and the glue line claim (whom an assignment a reassign or a claim
-records names); App check 42 and App check 47 (the claims a move to list and a remove agent recall); App check 24
-(read list answers as a task's active assignment the one Assignment's Active For answers).
+records names); App check 42 and App check 47 (the claims a move to list and a remove agent recall); the read list row
+(read list answers as a task's active assignment the one Assignment's Active For answers; App check 24 until 2026-12-23).
 
 `--plant <fault>` prints the model with one planted fault, named for the hand-written twin of the superseded
 composition (library/compositions/models/shared-todo-buggy-<name>.als, shared-todo-buggy.tla, retired with the
@@ -66,10 +66,11 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 sys.path.insert(0, str(HERE))
 import derive_bonds as DB  # noqa: E402
+import resolve as R  # noqa: E402
 
 # Each plant: (its twin, the page line the fault breaks, the checks it runs)
 APP_PLANTS = {
-    "answer-from-history": ("shared-todo-buggy-answer-from-history.als", "App check 24",
+    "answer-from-history": ("shared-todo-buggy-answer-from-history.als", "the read list row",
                             ["A_App_check_24"]),
     "assign-unchecked": ("shared-todo-buggy-assign-unchecked.als", "App check 1",
                          ["A_App_check_1_key", "A_Key_3_assignment", "A_App_check_7"]),
@@ -707,12 +708,13 @@ class AppPrinter:
                         f"a.atask not in S.done)"))
             stated.append("App check 47: after a remove agent, no active assignment of a task of the list not done "
                           "names the agent")
-        if "read list" in steps_of and re.search(r"^read list MUST answer, with EVERY task read list answers, the "
-                                                 r"assignment that Assignment's Active For of the task id answers",
-                                                 self.rules.get("App check 24", "")):
-            out.append(("A_App_check_24", "App check 24", f"(S.act' = {ident('read list')} and S.ans' = Ok) implies "
+        # read list's row (App check 24 until the unit `app: Shared Todo's reads come from the bonds`, 2026-12-23):
+        # it calls Assignment's Active For of each task and answers each task with its active assignment
+        row = next((c for a, c, _ in R.app_rows(self.text) if a == "read list"), "")
+        if "read list" in steps_of and "Assignment's Active For" in row and re.search(r"\beach with its active assignment\b", row):
+            out.append(("A_App_check_24", "the read list row", f"(S.act' = {ident('read list')} and S.ans' = Ok) implies "
                         f"(all k: TaskId, a: Assignment | k -> a in S.shown' implies a in S.activeA)"))
-            stated.append("App check 24 (Term active assignee): the assignment read list answers as a task's active one "
+            stated.append("the read list row (Term active assignee): the assignment read list answers as a task's active one "
                           "is the one Assignment's Active For answers, an active assignment of the task")
         return out
 
