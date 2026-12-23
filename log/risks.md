@@ -70,7 +70,7 @@ Net: **early-foundational** — inside the Years 0–3 band of [`the-spec-layer.
 
 **Readability debt (author-side)** — The bridge principle erodes as terse expert shorthand accumulates faster than it is cleaned; past readability sweeps failed to stick because a one-pass edit fights the same completeness pressure that produced the terseness.
 
-*Mitigation (in place):* Self-explanatory-over-shorthand as standing guidance when authoring or touching a line. *(gap):* The discipline that actually holds — a standing rule, a terse-form linter, or a readability arm on the scheduled rescan — is undecided; filed in the section titled *Readability ↔ completeness* in [`open-questions.md`](../how/open-questions.md).
+*Mitigation (in place):* Self-explanatory-over-shorthand as standing guidance when authoring or touching a line. *(gap):* The discipline that actually holds — a standing rule, a terse-form linter, or a readability arm on the scheduled rescan — is undecided (the question was filed on the open-questions page, since retired to git history).
 
 **Adoption Resistance** — Engineers resent reduced code ownership; business resists writing or maintaining specs.
 

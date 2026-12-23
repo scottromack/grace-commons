@@ -171,7 +171,7 @@ node audit.mjs
 
 ## What this does not prove
 
-Honesty about the boundary, in the library's own tradition: the implementations you just measured were **hand-written against the specs**. Hydra now prints code and tests from the rules, but the earlier renders were not built that way. Model checking is exhaustive **within declared bounds**, and each model's bounds and deliberate exclusions are recorded in its pattern's coverage matrix and Lineage notes. Records-alone conformance cannot observe every property class — concurrency behavior, notably, is probed separately where it is load-bearing (see the Mongo render's serialization prover) and is an open expansion area ([open questions](../open-questions.html)).
+Honesty about the boundary, in the library's own tradition: the implementations you just measured were **hand-written against the specs**. Hydra now prints code and tests from the rules, but the earlier renders were not built that way. Model checking is exhaustive **within declared bounds**, and each model's bounds and deliberate exclusions are recorded in its pattern's coverage matrix and Lineage notes. Records-alone conformance cannot observe every property class — concurrency behavior, notably, is probed separately where it is load-bearing (see the Mongo render's serialization prover) and is an open expansion area.
 
 ## If a step goes red
 

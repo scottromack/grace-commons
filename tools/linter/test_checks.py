@@ -1659,7 +1659,6 @@ def check_notation_synthetic(problems: list[str]) -> int:
         # the roadmap's record is in roadmap.hist.md; roadmap.md prints its state
         _w(root / "log" / "roadmap.hist.md").write_text("A ledger: 52 grounded, 58 patterns.\n", encoding="utf-8")
         _w(root / "log" / "roadmap.md").write_text("State: 52 grounded patterns.\n", encoding="utf-8")
-        _w(root / "how" / "open-questions.md").write_text("A register: thirty-seven grounded patterns.\n", encoding="utf-8")
         # the grammar's Watch list, its own page since GRACE-lang v0.70, counts at the read it names
         _w(root / "essays" / "watch-list.md").write_text("Fifty-three documents at council read 101; 12 patterns.\n", encoding="utf-8")
         # the register is record in governance.hist.md; governance.md keeps only rules

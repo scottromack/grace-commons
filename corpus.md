@@ -31,5 +31,4 @@ The pages below are the lattice populated, in reading order:
 7. [Governance](./how/governance.md): a draft of how patterns are admitted and how trust is signalled.
 8. [Atomic Concepts](./library/atoms/index.md): the catalogue of atoms.
 9. [Bond Graph](./library/graph.md): which atom's needs meet which atom's offers, drawn from the patterns themselves.
-10. [Open Questions](./how/open-questions.md): the decisions deliberately still open, each with what would decide it.
-11. [Project Log](./project-log.md): the dated record: the roadmap, the changelog, discoveries, risks and the AI usage log.
+10. [Project Log](./project-log.md): the dated record: the roadmap, the changelog, discoveries, risks and the AI usage log.

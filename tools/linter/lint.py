@@ -3713,7 +3713,7 @@ _LIVE_COUNT = re.compile(
     r"(?:specifications|specs)\b", re.IGNORECASE)
 # the dated ledgers and registers, where a number is the count at the date it was written
 _LIVE_LEDGERS = {"log/roadmap.hist.md", "log/changelog.md", "project-log.md", "log/ai-usage-log.md", "RELEASES.md",
-                 "how/governance.hist.md", "evidence/measurement.md", "how/open-questions.md", "log/discoveries.md",
+                 "how/governance.hist.md", "evidence/measurement.md", "log/discoveries.md",
                  "essays/watch-list.md"}
 
 

@@ -14,4 +14,3 @@ How the library is written, checked and kept: the method, the language its patte
 - [Glossary](./how/glossary.md)
 - [Pressure Testing](./how/pressure-testing.md)
 - [Governance](./how/governance.md)
-- [Open Questions](./how/open-questions.md)

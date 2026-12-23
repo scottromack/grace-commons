@@ -89,8 +89,7 @@ When drafting a new pattern, additionally read the most structurally adjacent ex
 - [`marketing.md`](./essays/marketing.md) — the rules for anything said in Grace's name outside the library; read before writing or changing a front-door page.
 - [`execution-contract.md`](./library/execution-contract.md) — runtime semantics; the database contract; testing model; conformance.
 - [`roadmap.md`](./log/roadmap.md) — the library's state, printed: a pattern's own Status line is the source of its state and roadmap.md prints it, beside the retired names, the forthcoming patterns and the open method work.
-- [`open-questions.md`](./how/open-questions.md) — only what is open: the deliberately-deferred decisions and the classes the grammar is still accumulating, each with what would decide it; the answered ones are in [`open-questions.hist.md`](./how/open-questions.hist.md). Read before touching anything it names.
-- [`discoveries.md`](./log/discoveries.md) — dated findings log (the mirror of open-questions: found things vs. open things).
+- [`discoveries.md`](./log/discoveries.md) — dated findings log (found things).
 - [`risks.md`](./log/risks.md) — the risk register and dated maturity estimate; owned, re-assessed on dated markers.
 - [`changelog.md`](./log/changelog.md) — dated change records through 2026-07-12; closed 2026-10-07. What changed since is in the commit that made it and in each pattern's Decisions.
 - [`governance.md`](./how/governance.md) — draft admission/sealing proposal. [`measurement.md`](./evidence/measurement.md) — token-cost ledger. [`demos.md`](./evidence/demos.md) — the retired demos. [`glossary.md`](./how/glossary.md) — strict definitions for load-bearing English. [`ai-usage-log.md`](./log/ai-usage-log.md) — AI-assistance disclosure.
@@ -129,7 +128,7 @@ Moved — owned by the section titled *Workflow for adding a new pattern* in [`s
 
 ## Open architectural questions
 
-Moved — [`open-questions.md`](./how/open-questions.md) lists what is open, and [`open-questions.hist.md`](./how/open-questions.hist.md) what was answered. No list is mirrored here: the last mirrored list in this file went stale (it carried two questions as open after they were resolved and executed on 2026-06-08).
+Retired — the open-questions page and its history left the tree (Scott, 2026-12-23); git holds them. No list is kept: a decision still open is recorded where it is decided, in the council's queue.
 
 ## Implementation-discovered findings
 
