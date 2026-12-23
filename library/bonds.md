@@ -102,7 +102,7 @@ Term call bound: of a call of a need's bond kind, the need's call pause bound; f
 
 Term no answer: a call of a need's bond kind that returns neither the call's answers nor a refusal within the call bound, or whose answer is lost (Execution Contract Error model 1), or that returns an answer or a refusal that the arms of the need leave out, where the need names arms, a constituent failure excepted (Term closed list, Term constituent failure). It stands from the first instant past the call bound, a lost answer's included, and for such an answer or refusal from the instant it reaches the needing atom; an answer or a refusal that reaches the needing atom later changes nothing: the call stays no answer, and the answer or refusal is read as the answer of no call.
 
-Term owed call: a call of a need's bond kind that the app makes for another call, the owing call, and no step of an atom makes: the key check, owed by the call of an action of the needing atom that writes a key (Term key check); the on end call, owed by the call of an action the meeting offer's ends names that ends a value (Term on end call); and the follow-up call, owed by the call of the followed action that answers an answer the meeting offer names (Term follow-up call). A key check is made before the owing call's write commits, an on end call and a follow-up call immediately after the owing call answers and before the next call of the owing call's app action's own flow, or before the app action answers where no call of that flow follows. Where one owing call owes calls of atom instances, the app makes them instance by instance in the order it lists the atom instances, all the calls owed to one instance before any call owed to the next.
+Term owed call: a call of a need's bond kind that the app makes for another call, the owing call, and no step of an atom makes: the key check, owed by the call of an action of the needing atom that takes a key (Term key check); the on end call, owed by the call of an action the meeting offer's ends names that ends a value (Term on end call); and the follow-up call, owed by the call of the followed action that answers an answer the meeting offer names (Term follow-up call). A key check is made before the owing call's write commits, an on end call and a follow-up call immediately after the owing call answers and before the next call of the owing call's app action's own flow, or before the app action answers where no call of that flow follows. Where one owing call owes calls of atom instances, the app makes them instance by instance in the order it lists the atom instances, all the calls owed to one instance before any call owed to the next.
 
 Term build: of an app, the making of the app from its page and the atoms its page lists; an app whose build fails is not made.
 
@@ -193,9 +193,9 @@ Term on end call: the app's call of a need's on end action for one ended value, 
 
 Term existence read: the offering atom's own read that answers, for one value, whether a record of the offering atom that the offer names under carried by carries it; a key offer names it under calls.
 
-Term written key: a key value an action of the needing atom writes onto a record the need names under pairs, or takes to read or act on the record that carries it.
+Term taken key: a key value a call of an app action carries, or an action of the needing atom takes, naming a record of the offering atom; a written key is a taken key.
 
-Term key check: the app's existence read of a written key, an owed call (Term owed call), owed by the call that writes the key.
+Term key check: the app's read of a taken key through the offering atom's declared read, one per key value per app action, an owed call (Term owed call).
 
 Term minted id: the value an atom mints for one of its records when the record is made, the host supplying it at the atom's seam (Key 15), naming that record alone.
 
@@ -226,17 +226,18 @@ Key 17: EVERY minted id's word MUST name the record the minted id names, followe
 Key 18: EVERY minted id's word MUST stand in the shared vocabulary.
 Key 19: An action MUST NOT take an id as the action's authority to act.
 Key 20: An atom MUST NOT use a name, an email address or a token digest as a record's id.
-Key 21: An action of the needing atom MUST write or take a key a key need names under pairs ONLY IF a record of the offering atom carries the written key at that write or take, a write in a run Bond 15 names excepted (Term written key).
-Key 22: The app MUST make the key check as Bond 21 says, reading the existence read inside the transaction that writes the key (Execution Contract Database 2) and through the offering atom's declared read (Execution Contract Atom interface 1).
+Key 21: An action of the needing atom MUST take a key ONLY IF a record of the offering atom carries that key at that call, a call in a run Bond 15 names and a take of an ended value excepted.
+Key 22: The app MUST make the key check for EVERY taken key, inside the transaction of the app action, through a declared read of the offering atom, a take of an ended value excepted.
 Key 23: The needing atom MUST NOT call the offering atom.
-Key 24: IF the key check finds no record carrying the written key THEN the app action whose call writes or takes the key MUST answer not-known AND MUST commit nothing (Execution Contract Refusal 3).
-Key 25: The app action whose call writes or takes a key MUST NOT answer storage-failure for a written key no record carries (Execution Contract Refusal 3).
+Key 24: IF the key check finds no record carrying the taken key THEN the app action MUST answer not-known AND MUST commit nothing (Execution Contract Refusal 3).
+Key 25: The app action MUST NOT answer storage-failure for a taken key no record carries (Execution Contract Refusal 3).
 Key 26: EVERY key offer MUST name the offering atom's existence read under calls.
 Key 27: An atom MUST declare a key need for EVERY reference the atom holds to a record another atom keeps.
 Key 29: IF two key needs of one atom each name an on end action THEN the two key needs MUST NOT name one record under pairs.
 Key 31: A key offer MUST NOT name under ends an action that shreds a record or a value, or that hands a value to a party outside the deployment (Execution Contract Undo 1).
 Key 32: IF one call of an action an offer's ends names ends several values for which on end calls of one atom instance are owed (Key 3) THEN the records the instance's on end calls for the several values leave, up to the ids the host supplies (Key 15), MUST NOT depend on the order the app makes the on end calls in.
-Key 33: IF an app action gates on the id of a record a key need names AND the action then acts on a second record THEN the app MUST confirm, in the action's transaction, that the second record lies in the scope of the gated id, the gated id being the key, AND MUST answer not-known where the second record does not (Execution Contract Refusal 3).
+Key 33: IF a call of an app action carries a key value AND the id of a paired record THEN the app MUST confirm, inside the transaction, that the paired record carries that key value, a key value the call's own action writes onto the paired record excepted.
+Key 34: IF the paired record does not carry the key value THEN the app action MUST answer not-known AND MUST commit nothing (Execution Contract Refusal 3).
 ```
 
 A key bond is a foreign key: it is checked on write and acted on at delete (Scott, 2026-11-25 11:10 PM Central, "Foreign keys are checked on write and acted on at delete"). The write half is the key check (Key 21 to 26 and Bond 20), the delete half is on end (Key 3 to 8), each decided once here for every key need, an opaque one included. An atom's own rule that it does not confirm a reference stands: the app confirms it. The database runs no cascade (Execution Contract Database 4) and no atom calls another (Key 23): the on end call is the app's (Key 3), and each field names only its own atom's actions, so nothing looks up and no atom is named (Bond 6, Direction). Key 31 bars the two irreversible actions of Execution Contract Undo 1 that a refused on end call cannot roll back, shredding and handing a value outside the deployment; an action that erases or purges is not barred, since the ending action's transaction rolls it back (Key 8; Execution Contract Database 1, Database 5). A refusal of an on end call commits nothing (Key 8), and the app action answers it as the Execution Contract lands a constituent's refusal (Execution Contract Constituent failure 1 to Constituent failure 3).
