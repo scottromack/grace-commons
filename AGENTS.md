@@ -66,7 +66,7 @@ A public library of **atoms** and **apps** written in [GRACE](./how/GRACE-lang.m
 
 If you have no prior context, read in this order:
 
-1. **[`why.md`](./why.md)** — the front door's argument, in five minutes: why Grace exists and what it checks. (Atoms, compositions and the three layers: [`spec-format.md`](./how/spec-format.md) and the [Roadmap](./log/roadmap.md).) (`readme.md` is the Start Here landing/tour — orientation for humans, not canon.)
+1. **[`why.md`](./why.md)** — the front door's argument, in five minutes: why Grace exists and what it checks. (Atoms, bonds, apps and the three layers: [`spec-format.md`](./how/spec-format.md) and the [Roadmap](./log/roadmap.md).) (`readme.md` is the Start Here landing/tour — orientation for humans, not canon.)
 2. **[`the-spec-layer.md`](./essays/the-spec-layer.md)** — the manifesto, a dated essay: the argument, which owns no rule. The rules it once owned are on [`method.md`](./how/method.md) (the information-management triad and the bridge test), [`pressure-testing.md`](./how/pressure-testing.md) (the minimum-formalism principle and the three-tier formal verification stack) and [`spec-format.md`](./how/spec-format.md) (every visual has a plain text source; atoms are stored flat).
 3. **[`pressure-testing.md`](./how/pressure-testing.md)** — the three-pass methodology, round structure and grounding semantics, formal-layer machinery, regulated-pattern conventions, capability provenance, the no-snapshot rule.
 4. **[`spec-format.md`](./how/spec-format.md)** — the three spec shapes, required sections in order, and the cross-cutting authoring conventions (owned there as of 2026-06-11).
@@ -81,19 +81,19 @@ When drafting a new pattern, additionally read the most structurally adjacent ex
 
 ## Canonical documents — where every rule lives
 
-- [`why.md`](./why.md) — the front door's argument, cut to about 300 words on 2026-11-14 (the atom and composition vocabulary lives in [`spec-format.md`](./how/spec-format.md)). [`readme.md`](./readme.md) — the Start Here landing/tour at the site root.
+- [`why.md`](./why.md) — the front door's argument, cut to about 300 words on 2026-11-14 (the vocabulary lives in [`glossary.md`](./how/glossary.md)). [`readme.md`](./readme.md) — the Start Here landing/tour at the site root.
 - [`the-spec-layer.md`](./essays/the-spec-layer.md) — the architectural manifesto, a dated essay that owns no rule. [`method.md`](./how/method.md) — the method's loops and its principles: the information-management triad and the bridge test.
 - [`pressure-testing.md`](./how/pressure-testing.md) — three-pass methodology; the section titled *What DONE means* (the round and the status words); formal models (every pattern carries both), the coverage cross-check; capability provenance; regulated-pattern conventions; the no-snapshot rule.
 - [`spec-format.md`](./how/spec-format.md) — the two spec shapes, required sections, reading tiers, authoring conventions, the term entry, the workflow for adding a new pattern.
 - [`contributing.md`](./community/contributing.md) — contribution lifecycle, and where each kind of contribution goes; the workflow, the findings rule and the model conventions it once held are in `spec-format.md` and `pressure-testing.md`.
 - [`marketing.md`](./essays/marketing.md) — the rules for anything said in Grace's name outside the library; read before writing or changing a front-door page.
-- [`execution-contract.md`](./library/execution-contract.md) — runtime semantics; composition state; substrate invocation; testing model; conformance.
+- [`execution-contract.md`](./library/execution-contract.md) — runtime semantics; the database contract; testing model; conformance.
 - [`roadmap.md`](./log/roadmap.md) — the library's state, printed: a pattern's own Status line is the source of its state and roadmap.md prints it, beside the retired names, the forthcoming patterns and the open method work.
 - [`open-questions.md`](./how/open-questions.md) — only what is open: the deliberately-deferred decisions and the classes the grammar is still accumulating, each with what would decide it; the answered ones are in [`open-questions.hist.md`](./how/open-questions.hist.md). Read before touching anything it names.
 - [`discoveries.md`](./log/discoveries.md) — dated findings log (the mirror of open-questions: found things vs. open things).
 - [`risks.md`](./log/risks.md) — the risk register and dated maturity estimate; owned, re-assessed on dated markers.
 - [`changelog.md`](./log/changelog.md) — dated change records through 2026-07-12; closed 2026-10-07. What changed since is in the commit that made it and in each pattern's Decisions.
-- [`governance.md`](./how/governance.md) — draft admission/sealing proposal. [`measurement.md`](./evidence/measurement.md) — token-cost ledger. [`demos.md`](./evidence/demos.md) — live renders. [`glossary.md`](./how/glossary.md) — strict definitions for load-bearing English. [`ai-usage-log.md`](./log/ai-usage-log.md) — AI-assistance disclosure.
+- [`governance.md`](./how/governance.md) — draft admission/sealing proposal. [`measurement.md`](./evidence/measurement.md) — token-cost ledger. [`demos.md`](./evidence/demos.md) — the retired demos. [`glossary.md`](./how/glossary.md) — strict definitions for load-bearing English. [`ai-usage-log.md`](./log/ai-usage-log.md) — AI-assistance disclosure.
 - [`library/catalog.md`](./library/catalog.md) — generated, one entry per atom and app (what it is, the ids it mints, its needs and offers by bond kind and declared word, its length), small enough to load whole: read it first and open a page only for its rules (regenerated with the views by `python3 tools/taxonomy/generate_graph.py .`; the bond graph heads [`graph.md`](./library/graph.md)).
 - [`library/atoms/index.md`](./library/atoms/index.md) — generated browse-by-overlay catalog (regenerate via `python3 tools/taxonomy/generate_views.py .`).
 
@@ -101,7 +101,7 @@ When drafting a new pattern, additionally read the most structurally adjacent ex
 
 ## Vocabulary — load-bearing terms
 
-Moved — no mirror kept. Atom (atomic concept), composition and freestanding are defined in [`glossary.md`](./how/glossary.md), emergent invariant in [`spec-format.md`](./how/spec-format.md); GRID, the three passes, `grounded`, and the Ledger in [`pressure-testing.md`](./how/pressure-testing.md); the three shapes and regulated overlay in [`spec-format.md`](./how/spec-format.md); strict spec-language terms in [`glossary.md`](./how/glossary.md).
+Moved — no mirror kept. Atom, bond, app and freestanding are defined in [`glossary.md`](./how/glossary.md); GRID, the three passes, `grounded`, and the Ledger in [`pressure-testing.md`](./how/pressure-testing.md); the three shapes and regulated overlay in [`spec-format.md`](./how/spec-format.md); strict spec-language terms in [`glossary.md`](./how/glossary.md).
 
 ## Authoring conventions
 
@@ -119,7 +119,7 @@ Moved — owned by the section titled *Regulated-pattern conventions* in [`press
 
 Moved — a pattern's own Status line is the source of its state, and [`roadmap.md`](./log/roadmap.md) prints it. The no-snapshot rule that used to live here is owned by the section titled *The no-snapshot rule* in [`pressure-testing.md`](./how/pressure-testing.md).
 
-Whole systems already run from these patterns. [`demos.md`](./evidence/demos.md) lists them: the Beacon Clinical Research Portal (118 tests), Multi-Party Approval (67) and Attributed Permissions Admin (35), each live; the counts are as `demos.md` states them. Beacon is rendered on four different stacks from the same patterns, and an audit chain written by one render verifies byte for byte under another. Before saying what Grace has not built, read `demos.md`. The one true limit: those renders were written to the patterns, by hand and by AI, and are not yet produced mechanically from a pattern.
+Shared Todo at todo.gracecommons.dev is the one hosted demo; the earlier demos are retired, listed in [`demos.md`](./evidence/demos.md), and still run locally. Before saying what Grace has not built, read `demos.md`. The one true limit: the earlier renders were written to the patterns, by hand and by AI, and are not produced mechanically from a pattern.
 
 Built code changes only by changing what it is built from and building again (Scott, 2026-11-16: "We don't hack code ever"). No hand patches, demos included: a demo's code is a render of the patterns and its own written specification, and an edit to the render alone is a defect, not a fix. A fix that cannot be made by building again names what is missing from the patterns or the specification, writes it there first, and then builds.
 

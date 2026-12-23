@@ -11,8 +11,8 @@ nav_order: 3
 
 | Gate | What it enforces | Live |
 |---|---|---|
-| **Verify corpus claims** | Every hand-written formal model (the atoms' Alloy and TLA+ models) must hold and every buggy twin and probe must be rejected. The whole library is audited every night at 08:00 UTC when something the audit reads (the patterns, their models, the tools) has changed since the last whole-library run, once on Saturdays whatever changed, and on demand, in a run no push can cancel: that run is the library's proof. A night with nothing of that kind new ends green in seconds and says so; a site page alone never starts an audit. A push audits only what it changed, and says so when that is nothing: that run is the proof of a change. | <span id="gate-verify-yml">⏳ …</span> |
-| **Lint spec corpus** | The mechanical cross-reference gate: dangling links, invariant-count drift, missing models and twins, stale forthcoming-markers, count drift, out-of-range invariant references, vocabulary rules. Runs on every push and pull request. | <span id="gate-lint-yml">⏳ …</span> |
+| **Verify corpus claims** | Every hand-written formal model still in the library (Alloy and TLA+, retiring as Rocq covers them) must hold and every buggy twin and probe must be rejected. The whole library is audited every night at 08:00 UTC when something the audit reads (the patterns, their models, the tools) has changed since the last whole-library run, once on Saturdays whatever changed, and on demand, in a run no push can cancel: that run is the library's proof. A night with nothing of that kind new ends green in seconds and says so; a site page alone never starts an audit. A push audits only what it changed, and says so when that is nothing: that run is the proof of a change. | <span id="gate-verify-yml">⏳ …</span> |
+| **Lint spec corpus** | The mechanical cross-reference gate: dangling links, count drift, out-of-range references, vocabulary rules. Runs on every push and pull request. | <span id="gate-lint-yml">⏳ …</span> |
 
 ## Latest runs
 

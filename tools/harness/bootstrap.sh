@@ -95,7 +95,5 @@ fi
 
 echo
 echo "Ready. Examples:"
-echo "  node check.mjs ../../grants/tla-poc/MultiPartyApproval.tla"
-echo "  node check.mjs ../../grants/tla-poc/MultiPartyApprovalBuggy.tla --buggy"
-echo "  node check.mjs ../../atoms/models/permissions.als"
+echo "  node check.mjs ../../library/atoms/models/permissions.als"
 echo "  node audit.mjs        # run every existing model"

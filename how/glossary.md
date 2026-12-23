@@ -48,39 +48,33 @@ a different sense, it must say so locally.
 - **should** — recommended; a deviation must be justified. (Avoid in invariants —
   an invariant is `must` or it is not an invariant.)
 
-## Concept, atom, composition, candidate concept
+## Atom, bond, app, ground rules
 
-The four terms the library is organized by, drawn as a diagram on [The Library](../corpus.md).
+The words the library is organized by, drawn on [The Library](../corpus.md).
 
-- A **concept** is the unit of separation (Jackson's word, and this library's): one purpose, its own state, actions, and invariants, specifiable without naming anything else.
-- An **atom** is a concept realized in this library — freestanding, stored flat, naming no other pattern.
-- A **composition** is the wiring of concepts, never a new concept — it names atoms (or other compositions, as substrates) and owns only the emergent guarantees that appear when they work together.
-- A **candidate concept** is a proposal that has not yet survived triage — promoted to an atom by the freestanding test, or routed to reuse. It never outlives that decision.
+- An **atom** is one concept: one purpose, its own state, actions and invariants, freestanding, naming no other pattern (Jackson's *concept*).
+- A **bond** is how atoms connect: an atom's need of a kind meets another's offer of that kind. Bonds own connections; atoms own behavior ([Bonds](../library/bonds.md)).
+- An **app** picks atoms, names its bond instances and sets the values its atoms expose, and says only what no atom or ground rule can.
+- **Ground rules** are the four pages every other page is written in, led by the [Execution Contract](../library/execution-contract.md).
+- A **candidate concept** is a proposal not yet triaged: promoted to an atom by the freestanding test, or routed to reuse.
 
 ## Separation
 
 - **tombstone (2026-06-11)** — the corpus does not use the working noun from
   "Separation of Concerns" (the ancestor principle's name, permitted only in that
-  title-case form — lint rule J). The unit of separation is the **concept**
-  (realized in the library as the **atom**; a composition is the wiring of
-  concepts, never a new concept — Jackson's wiring-not-primitive rule, made
-  structural by the composition-state rule); a
-  pre-triage item in the guided tool is a **candidate concept** (a stage, consumed
-  by triage — promoted or rejected, never outliving Phase 1). Atom and composition
-  are defined under *Concept, atom, composition, candidate concept* above; the thesis phrase is claimed in
-  [`the-spec-layer.md`](../essays/the-spec-layer.md).
+  title-case form — lint rule J). The unit of separation is the **concept**,
+  realized as the **atom**.
+
 - **particle (2026-11-09)** — short for *sub-atomic particle*: a chunk of Grace
   logic smaller than an atom, such as Compensable Workflow's compensating action,
-  a recorded closure. It lives inside the atoms and compositions that use it and
-  is no artifact of its own, so the canonical layer keeps its two artifact kinds
+  a recorded closure. It lives inside the atoms that use it and
+  is no artifact of its own, so the canonical layer keeps its artifact kinds
   (lint rule K). The corpus does not write *sub-atomic* or *sub-atom*.
 - **ALL (2026-11-11)** — AI and humans reading and writing the corpus together,
   each doing what it does best. Written in capitals; lowercase *all* keeps its
   English sense, and the grammar's quantifier stays EVERY.
-- **application** — a deployed build output; output-level vocabulary only, never
-  a spec-layer artifact. The canonical layer has exactly two artifact kinds:
-  atomic concepts and compositions thereof (lint rule K). Component / module /
-  service are likewise projection-internal — generated, never authored.
+- **application** — a deployed build output; output-level vocabulary only.
+  Component / module / service are likewise generated, never authored.
 
 ## Records
 

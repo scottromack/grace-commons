@@ -5,6 +5,8 @@ nav_order: 5
 
 # Measurement
 
+The ledger below stops at June 2026 and counts compositions, which retired on 2026-12-22. It is kept as the record of what those patterns cost; nothing has been added since.
+
 Companion to [`pressure-testing.md`](../how/pressure-testing.md): that's the quality
 bar, this is the cost. One rule, kept deliberately simple.
 

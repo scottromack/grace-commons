@@ -43,7 +43,7 @@ Loops cost, so the cheap ones (1, 2, 4, 5) run on every commit, the expensive on
 
 **The information-management triad** is the architecture's specific contribution. These three principles produce most of the Spec Layer's shape when applied at the intent level rather than the code level:
 
-- **DRY** (Don't Repeat Yourself) → *Don't Repeat Intent.* Every concept is defined once and referenced, not duplicated. The atom-and-composition split makes this structural rather than aspirational: an atom is freestanding intent named in one place; a composition names the atoms it composes by reference, never by re-stating them.
+- **DRY** (Don't Repeat Yourself) → *Don't Repeat Intent.* Every concept is defined once and referenced, not duplicated. Atoms and bonds make this structural rather than aspirational: an atom is freestanding intent named in one place; a bond connects atoms by kind, never by re-stating them.
 - **SSOT** (Single Source of Truth) → *One Canonical Intent Layer.* The spec is canonical; code, tests, documentation, contracts, runbooks are derived. Competing sources of truth disappear by construction — there is one place where the system's intent lives, and everything else regenerates from it.
 - **Explicit over Implicit** → *No Hidden Semantics Across Boundaries.* The load-bearing decisions — identity, normalization, atomicity, clock semantics, what an action returns, what gets rejected and why — are stated, not inferred. Decisions deferred dressed up as ambiguity are a defect that pressure-testing catches.
 
@@ -62,4 +62,4 @@ Four numbers decide when the method acts on a recurrence. Each has one owner, na
 | A rule freezes | three | a rule on the pattern is closed to amendment once the third fresh-reader gates return findings of its shape and its text is complete for the evidence in hand | the entry *No abstraction without recurrence* in [`pressure-testing.md`](./pressure-testing.md), and each `FROZEN` note there |
 | A label family is a candidate | three | a label family three specifications name stands as a promotion candidate, which the maintainer decides | [`GRACE-lang.md`](./GRACE-lang.md) Standard label 4 |
 | A repeat is stated once | five | a cure five specifications repeat is stated once, in the Execution Contract or the grammar, and each specification cites it | the note on the [Watch list](../essays/watch-list.md), under [`GRACE-lang.md`](./GRACE-lang.md) Section 18 |
-| A compound needs | five | a higher-order composition is extracted only on five exact instances of one problem | the entry *No abstraction without recurrence* in [`pressure-testing.md`](./pressure-testing.md) |
+| A compound needs | five | a higher-order pattern is extracted only on five exact instances of one problem | the entry *No abstraction without recurrence* in [`pressure-testing.md`](./pressure-testing.md) |

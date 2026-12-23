@@ -25,11 +25,11 @@ This installs `tla-checker` into `tools/harness/node_modules` and the JRE 17 int
 
 ```bash
 # A correct model must hold (TLA+) / have all checks UNSAT and all runs SAT (Alloy):
-node check.mjs ../../atoms/models/party-identity.tla
-node check.mjs ../../atoms/models/permissions.als
+node check.mjs ../../library/atoms/models/party-identity.tla
+node check.mjs ../../library/atoms/models/permissions.als
 
 # A buggy twin must be REJECTED (the vacuity guard):
-node check.mjs ../../atoms/models/party-identity-buggy.tla --buggy
+node check.mjs ../../library/atoms/models/party-identity-buggy.tla --buggy
 
 # Run every model in the repo, and ask which twin breaks each check:
 node audit.mjs
