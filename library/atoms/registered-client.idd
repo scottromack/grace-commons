@@ -203,7 +203,7 @@ Operation 7: [Read Client] MUST NOT write.
 | Call | Case | Answer | Effect on the clients and pairings |
 |---|---|---|---|
 | [Read Client] | the client exists | [Found], its name and redirect addresses | none (Operation 5, Operation 7) |
-| [Read Client] | no client exists for the client id, a blank, over-cap or non-string one included | [None] | none, the atom's own answer in place of the refusal of Execution Contract Query 5 (Operation 6, Operation 7) |
+| [Read Client] | no client exists for the client id, a blank, over-cap or non-string one included | [None] | none, the atom's own answer in place of the refusal of Execution Contract Input 2 and Execution Contract Query 5 (Operation 6, Operation 7) |
 
 ### Pair
 
@@ -274,7 +274,7 @@ Operation 14: [Agent For] MUST NOT write.
 | Call | Case | Answer | Effect on the clients and pairings |
 |---|---|---|---|
 | [Agent For] | a pairing carries the client id and the person | [Found], its agent | none (Operation 12, Operation 14) |
-| [Agent For] | no pairing carries them, a blank, over-cap or non-string input included | [None] | none, the atom's own answer in place of the refusal of Execution Contract Query 5 (Operation 13, Operation 14) |
+| [Agent For] | no pairing carries them, a blank, over-cap or non-string input included | [None] | none, the atom's own answer in place of the refusal of Execution Contract Input 2 and Execution Contract Query 5 (Operation 13, Operation 14) |
 
 #### Found
 
@@ -445,8 +445,7 @@ Term cited: client id, actor id: Shared vocabulary.
 ```
 status: doing
 formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Rocq replaces the model layer
-last gate: 2026-12-23 — Final Critique 1, a full round, frozen at 7c465667 — foundational count 1, not clean
-foundational: 2026-12-23 — Final Critique 1 — Pair's person and agent were actor ids held with no rule telling the seam's canonical form (Execution Contract Logic confinement 13) from the exact comparison of an id (Logic confinement 22), so one build answered already-paired for one person spelled composed and decomposed and another recorded two pairings; cured by Term reference naming person and agent as references canonicalized at the seam, and Capability requirement 1 citing both rules
+last gate: 2026-12-23 — Final Critique 2, a delta round, frozen at d4dc8e92 — foundational count 0, not clean
 
 open: none
 ```

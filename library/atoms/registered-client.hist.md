@@ -14,4 +14,6 @@ The dated record of how [Registered Client](./registered-client.idd) got here, m
 
 ## Gate history
 
+- last gate: 2026-12-23 — Final Critique 1, a full round, frozen at 7c465667 — foundational count 1, not clean
+  - foundational: 2026-12-23 — Final Critique 1 — Pair's person and agent were actor ids held with no rule telling the seam's canonical form (Execution Contract Logic confinement 13) from the exact comparison of an id (Logic confinement 22), so one build answered already-paired for one person spelled composed and decomposed and another recorded two pairings; cured by Term reference naming person and agent as references canonicalized at the seam, and Capability requirement 1 citing both rules
 - last gate: none
