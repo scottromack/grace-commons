@@ -2855,6 +2855,15 @@ def contact_layer_copies(root: Path) -> list[Path]:
 # grows from Todo — sharing`, 2026-12-07). Audit Trail joined as an app with no screen (unit `audit trail: the residue`,
 # 2026-12-09) and left with the compositions (unit `library: the compositions retire`, 2026-12-22).
 GRAMMAR_APPS = {"library/apps/todo/index.md", "library/apps/shared-todo/index.md"}
+
+# An atom page the gate does not read until its round settles, each named with why (unit `tooling: the gate reads every
+# atom`, 2026-12-23): the gate began reading pages with no `migrated` qualifier, and a page whose round is in flight is not
+# edited outside that round; its findings go in as the round's refining cures. The gate prints every page left out here.
+# Take a line out at its round's settle, once the page reads clean.
+GATE_WAITS = {
+    "library/atoms/registered-client.idd": "its round is in flight (frozen 2026-12-23 20:50Z); B-before and P-pronoun "
+                                           "at Composition note 2 go in as that round's refining cures",
+}
 APP_RULE_CHECKS = {"P-pronoun", "C-copula", "V-or-obligation", "W-demonstrative"}
 
 
@@ -2874,8 +2883,12 @@ def main(argv: list[str]) -> int:
             for p in sorted([*(root / d).glob("*.md"), *(root / d).glob("*.idd")]):
                 if p.match(HISTORY):
                     continue
-                # a spec declares itself migrated; a stray fence is not a claim
-                if MIGRATED.search(p.read_text(encoding="utf-8")):
+                if p.relative_to(root).as_posix() in GATE_WAITS:
+                    continue
+                # every atom's page is gated (unit `tooling: the gate reads every atom`, 2026-12-23: Registered Client
+                # and Sealer carried no `migrated` qualifier and were never read); a `.md` page beside the atoms (the
+                # index, the taxonomy) is read only where it declares itself migrated, a stray fence being no claim
+                if p.suffix == ".idd" or MIGRATED.search(p.read_text(encoding="utf-8")):
                     paths.append(p)
     findings: list[Finding] = []
     for p in paths:
@@ -2910,6 +2923,9 @@ def main(argv: list[str]) -> int:
     gating = [f for f in findings if f.code not in ADVISORY]
     advisory = [f for f in findings if f.code in ADVISORY]
     print(f"\n— {len(paths)} file(s); {len(gating)} finding(s) + {len(advisory)} advisory.", file=sys.stderr)
+    if not args:
+        for page, why in sorted(GATE_WAITS.items()):
+            print(f"— not read: {page}, {why}", file=sys.stderr)
     return 1 if (gate and gating) else 0
 
 

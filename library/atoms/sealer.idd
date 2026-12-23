@@ -131,7 +131,7 @@ A rule that the deployment MUST set a setting is met by the setting's default wh
   seal cadence 3: IF seal cadence DOES NOT EQUAL on-demand THEN a run of threshold one MUST start WITHIN T of the window origin of the time arm (Execution Contract Scheduled leg 1).
   seal cadence 4: The starter MUST start every run of the time arm with threshold one and every run of the events arm with threshold N.
   seal cadence 4c: IF the seal cadence carries an events arm THEN a run whose threshold EQUALS N MUST start WITHIN the events arm period of the window origin of the events arm (Term events arm period; Execution Contract Scheduled leg 1).
-  seal cadence 5a: IF seal cadence EQUALS per-event THEN a composing pattern MUST run [Seal] with threshold one as a call of its own once for EVERY app action that appends a record to the log the instance seals, ONLY AFTER that app action's transaction committed, the run standing outside every app action (Bonds Bond 15; Execution Contract Database 1).
+  seal cadence 5a: IF seal cadence EQUALS per-event THEN a composing pattern MUST run [Seal] with threshold one as a separate call once for EVERY app action that appends a record to the log the instance seals, ONLY AFTER that app action's transaction committed, the run standing outside every app action (Bonds Bond 15; Execution Contract Database 1).
   seal cadence 5b: IF seal cadence EQUALS per-event THEN the deployment MUST declare a composing pattern for the instance (seal cadence 5a).
   seal cadence 6: IF seal cadence DOES NOT EQUAL on-demand THEN the deployment MUST set T as a positive count of seconds.
   seal cadence 6a: IF the seal cadence carries an events arm THEN the deployment MUST set N as a positive count of records AND events arm period as a positive count of seconds.
@@ -251,7 +251,7 @@ Check 2.1: A seal MUST exist for EVERY slice a [Seal] answered an evidence id fo
 #### External checks
 
 ```
-External check 10: An auditor MUST clear from external evidence, read against the deployment's record of every run's start with its threshold and of every start and restart of the instance, that runs start as seal cadence 3 and seal cadence 4c state (Term run start; Term window origin; Execution Contract Scheduled leg 1).
+External check 10: An auditor MUST clear from external evidence, read against the deployment's record of every run's start with the run's threshold and of every start and restart of the instance, that runs start as seal cadence 3 and seal cadence 4c state (Term run start; Term window origin; Execution Contract Scheduled leg 1).
 ```
 ### Vocabulary
 
@@ -259,7 +259,7 @@ Term actors: starter; caller; a composing pattern; deployment; auditor; host.
 
 Term records: empty.
 
-Term record verbs: read, seal, take, release, hold, refuse, cover, cut, advance, mint, surface, declare, run, start, make, pass, expose, issue, inspect, log, alert, count, set, select, include, restart, supply, land, carry, stand, keep, define, verify, decide, fall, exist, clear, recompute, deduplicate.
+Term record verbs: read, seal, acquire, request, release, hold, refuse, cover, cut, advance, mint, surface, declare, run, start, make, pass, expose, issue, inspect, log, alert, count, set, select, include, restart, supply, land, carry, stand, keep, define, verify, decide, fall, exist, clear, recompute, deduplicate.
 
 Term bounds: seal completion bound, call timeout, events arm period.
 
