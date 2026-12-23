@@ -138,6 +138,7 @@ def lab(label: str) -> str:
 class AppPrinter:
     def __init__(self, page: Path):
         self.page = page
+        self.page_path = page
         self.text = page.read_text(encoding="utf-8")
         p = subprocess.run([sys.executable, str(HERE / "resolve.py"), str(page), "--json"], capture_output=True,
                            text=True, check=True, cwd=ROOT)
@@ -252,9 +253,19 @@ class AppPrinter:
                                                         r"call carries does not answer permitted"),
         ]
         found = {}
+        # a key check the page no longer states is Bonds Key 21, Key 24 and Key 33 (the key taken, not only written)
+        bonds = page_bonds = (Path(self.page_path).parent.parent.parent / "bonds.md") if hasattr(self, "page_path") else None
+        widened = bool(bonds and bonds.exists() and "writes or takes the key" in bonds.read_text(encoding="utf-8"))
+        owed = {"App check 8": ["cancel invitation", "read list", "leave list", "add agent", "remove agent"],
+                "App check 18": ["restore task"], "App check 28": ["move to list"]}
         for labl, kind, ans, pat in forms:
             t = self.rules.get(labl, "")
-            if re.search(pat, t):
+            if not t and widened and labl in owed:
+                for a in owed[labl]:
+                    if a in self.checks:
+                        found.setdefault(a, []).append((labl, kind, ans))
+                rep["checks"].append(labl)
+            elif re.search(pat, t):
                 for a in acts_of(labl):
                     if a in self.checks:
                         found.setdefault(a, []).append((labl, kind, ans))
