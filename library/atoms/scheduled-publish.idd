@@ -1,0 +1,400 @@
+---
+title: Scheduled Publish
+id: 88
+audience: common
+---
+
+# Scheduled Publish
+
+<details markdown="block">
+<summary>Table of contents</summary>
+1. TOC
+{:toc}
+</details>
+
+## What it is
+
+Scheduled Publish keeps the instant something is to go out: a post, an announcement, a page. Each item has one publish instant or none. Scheduling it again moves the instant, and cancelling leaves the item with none. When the instant has come, the atom answers the item among those due, and the pattern that composes it publishes the item and cancels its schedule. The atom is given the item by a reference it reads nothing in, so the same schedule serves a post, a newsletter and a release note alike. It publishes nothing, repeats nothing and holds no place.
+
+<details markdown="block">
+<summary>WHY</summary>
+
+A forum or a blog that can publish a post can be asked to publish it later, and the atom that keeps posts declines it: Post names publishing at a set time among what it leaves to others, so that a post stays a post. Two decisions carry the weight. The atom keeps when and never what: it answers which items are due and leaves the publishing to the pattern that holds the item, so one schedule serves any item that goes out. And a publish instant is an instant, a point in time with no place, so an item goes out at one moment for every reader, wherever each one is.
+
+</details>
+
+## What it keeps
+
+### The schedules
+
+Term schedule: the record of the instant one item is to go out, carrying the item's reference and its publish instant — a [Schedule Record].
+
+#### Schedule Record
+
+Kind: Type
+Projection: schedule
+
+```
+Identity 1: The atom MUST identify a schedule by the item reference.
+```
+
+Term item reference: the string naming the item a schedule is for, such as a post, an announcement or a page, in the deployment's own scheme — an [Item Reference]; the atom reads nothing in it.
+
+#### Item Reference
+
+Kind:       Field
+Field of:   Schedule Record
+Projection: item_reference
+
+```
+Identity 2: The atom MUST NOT normalize an item reference.
+Identity 3: The atom MUST compare two item references code point for code point.
+```
+
+Term publish instant: the instant the item is to go out — a [Publish Instant].
+
+#### Publish Instant
+
+Kind:       Field
+Field of:   Schedule Record
+Projection: publish_instant
+
+```
+State 1: EVERY schedule MUST carry item reference and publish instant.
+```
+
+## What people do
+
+### Every action
+
+The case space, and the rule that owns each case:
+
+| Call | Case | Answer | Effect on the schedules |
+|---|---|---|---|
+| any writing call | database refuses the write | [Storage Failure] | none (Execution Contract Read 4) |
+| any call | its read of the database fails | `state-unavailable` | none (Execution Contract Read 1, Execution Contract Read 3) |
+| any call | more than one refusal applies | the refusal listed first on the action's refuses line | none (Execution Contract Refusal 1) |
+
+#### Storage Failure
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Rejection
+Projection: storage-failure
+
+### Schedule
+
+Kind: Operation
+
+```
+schedule(item_reference, publish_instant)
+  answers ok
+  refuses invalid-item-reference | invalid-instant | storage-failure
+```
+
+```
+Operation 1: IF the item reference EQUALS blank OR the item reference EXCEEDS the string cap THEN [Schedule] MUST answer invalid-item-reference.
+Operation 2: IF the item reference is malformed THEN [Schedule] MUST answer invalid-item-reference (Execution Contract Input 1).
+Operation 3: IF the publish instant EQUALS blank THEN [Schedule] MUST answer invalid-instant.
+Operation 4: IF the publish instant is malformed THEN [Schedule] MUST answer invalid-instant (Execution Contract Input 1).
+Operation 5: IF no schedule EXISTS for the item reference THEN [Schedule] MUST record EXACTLY ONE schedule carrying the item reference AND the publish instant the call carries.
+Operation 6: IF a schedule EXISTS for the item reference AND the schedule's publish instant DOES NOT EQUAL the publish instant the call carries THEN [Schedule] MUST replace the schedule's publish instant with the publish instant the call carries.
+Operation 7: IF a schedule EXISTS for the item reference AND the schedule's publish instant EQUALS the publish instant the call carries THEN [Schedule] MUST NOT write.
+Operation 8: [Schedule] MUST answer ok.
+```
+
+| Call | Case | Answer | Effect on the schedules |
+|---|---|---|---|
+| [Schedule] | item reference blank, over the string cap, or not a string | [Invalid Item Reference] | none (Operation 1, Operation 2) |
+| [Schedule] | item reference valid, publish instant blank or not an instant | [Invalid Instant] | none (Operation 3, Operation 4) |
+| [Schedule] | item reference valid, publish instant an instant, no schedule for the item, database accepts | ok | one schedule lands, carrying the item reference and the publish instant (Operation 5, Operation 8) |
+| [Schedule] | item reference valid, publish instant an instant, a schedule for the item at another instant | ok | the schedule's publish instant becomes the call's; its item reference stands (Operation 6, Operation 8, Invariant 2.1) |
+| [Schedule] | item reference valid, the schedule for the item already at that instant | ok | none, no write (Operation 7, Operation 8) |
+
+- `schedule("post-41", 2027-01-04T14:00:00Z)` — answers ok: `post-41` goes out at 14:00 UTC on January 4, 2027.
+- `schedule("post-41", 2027-01-05T09:00:00Z)` — answers ok: `post-41` now goes out on the 5th, and no longer on the 4th.
+- `schedule("", 2027-01-04T14:00:00Z)` — rejected as [Invalid Item Reference]: the reference is blank.
+- `schedule("post-41", "next Monday")` — rejected as [Invalid Instant]: the publish instant is not an instant (Operation 4).
+- `schedule("", "next Monday")` — rejected as [Invalid Item Reference]: two refusals apply, and the one listed first on [Schedule]'s refuses line answers (Execution Contract Refusal 1).
+- `schedule("post-41", 2027-01-04T14:00:00Z)` while the database refuses the write — rejected as [Storage Failure]: nothing is recorded.
+
+#### Invalid Item Reference
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Rejection
+Projection: invalid-item-reference
+
+#### Invalid Instant
+
+Kind:       Member
+Member of:  the action rejection
+Role:       Rejection
+Projection: invalid-instant
+
+### Cancel
+
+Kind: Operation
+
+```
+cancel(item_reference)
+  answers ok
+  refuses storage-failure
+```
+
+```
+Operation 9: [Cancel] MUST take out the schedule carrying the item reference.
+Operation 10: IF no schedule EXISTS for the item reference THEN [Cancel] MUST NOT write.
+Operation 11: IF the item reference is malformed THEN [Cancel] MUST answer ok (Execution Contract Input 3).
+Operation 12: [Cancel] MUST answer ok.
+```
+
+| Call | Case | Answer | Effect on the schedules |
+|---|---|---|---|
+| [Cancel] | a schedule for the item, database accepts | ok | the schedule leaves; its earlier versions stay readable (Operation 9, Execution Contract Database 5) |
+| [Cancel] | no schedule for the item, or the item reference blank, over the string cap, or not a string | ok | none, no write (Operation 10, Operation 11, Operation 12; no schedule carries a blank reference, Operation 1) |
+
+- `cancel("post-41")` — answers ok: `post-41` has no publish instant.
+- `cancel("post-41")` again — answers ok and writes nothing (Operation 10).
+
+### Read
+
+Kind: Operation
+
+```
+read(item_reference)
+  answers found(publish_instant) | none
+```
+
+```
+Operation 13: IF a schedule EXISTS for the item reference THEN [Read] MUST answer found, carrying the schedule's publish instant.
+Operation 14: IF no schedule EXISTS for the item reference THEN [Read] MUST answer none.
+Operation 15: IF the item reference is malformed OR the item reference EQUALS blank OR the item reference EXCEEDS the string cap THEN [Read] MUST answer none (Execution Contract Query 5).
+Operation 16: [Read] MUST NOT write.
+```
+
+| Call | Case | Answer | Effect on the schedules |
+|---|---|---|---|
+| [Read] | a schedule for the item | [Found], with its publish instant | none (Operation 13, Operation 16) |
+| [Read] | no schedule for the item, or the item reference blank, over the string cap, or not a string | [None] | none (Operation 14, Operation 15, Operation 16) |
+
+- `read("")` — answers none: the reference is blank (Operation 15).
+
+#### Found
+
+Kind:       Member
+Member of:  the read answer
+Role:       Outcome
+Projection: found
+
+#### None
+
+Kind:       Member
+Member of:  the read answer
+Role:       Outcome
+Projection: none
+
+### Due
+
+Kind: Operation
+
+```
+due()
+  answers schedules(item_reference, publish_instant)
+```
+
+```
+Operation 17: IF now DOES NOT PRECEDE a schedule's publish instant THEN [Due] MUST answer the schedule.
+Operation 18: [Due] MUST answer a schedule ONLY IF now DOES NOT PRECEDE the schedule's publish instant.
+Operation 19: [Due] MUST answer a schedule's item reference AND publish instant.
+Operation 20: IF now PRECEDES EVERY schedule's publish instant THEN [Due] MUST answer an empty list.
+Operation 21: [Due] MUST answer schedules by publish instant, earliest first, then by item reference (Execution Contract Read 5, Execution Contract Logic confinement 10).
+Operation 22: [Due] MUST NOT write.
+```
+
+| Call | Case | Answer | Effect on the schedules |
+|---|---|---|---|
+| [Due] | some schedules' publish instants at or before now | each one's item reference and publish instant, earliest first, then by item reference | none (Operation 17, Operation 19, Operation 21, Operation 22) |
+| [Due] | a schedule's publish instant after now | not answered | none (Operation 18) |
+| [Due] | every publish instant after now, or no schedule | an empty list | none (Operation 20, Operation 22) |
+
+- `due()` at 2027-01-05T09:00:00Z, with `post-41` at that instant and `post-42` at 2027-01-06T09:00:00Z — answers `post-41` alone: its instant has come and `post-42`'s has not.
+
+Term now: the deployment's clock reading at the call — a [Now], as Execution Contract Logic confinement 11 declares it; [Due] compares now with a publish instant a caller stated, never with a stamp another clock made, so the atom spends no clock allowance (Execution Contract Logic confinement 18).
+
+#### Now
+
+Kind:         Parameter
+Parameter of: Due
+Projection:   now
+
+## What is and what should never be (Invariants)
+
+- **Invariant 1 — An item goes out at one instant.**
+  ```
+  Invariant 1.1: Two schedules MUST NOT share an item reference.
+  ```
+- **Invariant 2 — A schedule keeps its item.**
+  ```
+  Invariant 2.1: The atom MUST NOT change a schedule's item reference.
+  ```
+
+## When something happens
+
+### Concurrency
+
+Two [Schedule] calls for one item are serialized (Execution Contract Database 2): the later one reads what the earlier left, so the item ends at the later call's instant and never carries two schedules (Invariant 1.1). A [Schedule] and a [Cancel] for one item are serialized the same way, and the item stands as the later call leaves it. A [Due] answers against the commits made before its clock reading (Execution Contract Logic confinement 25), so a schedule committed after that reading waits for the next [Due].
+
+### Indeterminate outcome
+
+A caller whose answer is lost may call again (Execution Contract Error model 1). A repeated [Schedule] where the first landed and the schedule still stands at that instant writes nothing and answers ok (Operation 7); a repeated [Cancel] where the first landed and no [Schedule] has recorded the item's schedule since writes nothing and answers ok (Operation 10). A caller needing the truth asks [Read].
+
+### What undoes a write
+
+A [Schedule] that recorded a schedule is undone by a [Cancel], and one that moved a publish instant by a [Schedule] back to the earlier instant, which the schedule's earlier versions hold (Execution Contract Database 5). A [Cancel] is undone by a [Schedule] of the earlier instant (Execution Contract Undo 4).
+
+## Optional
+
+```
+Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 7, Execution Contract Read 1 through 6, Execution Contract Refusal 1, Execution Contract Input 1 and Execution Contract Query 5.
+Capability requirement 2: The deployment MAY declare the string cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
+Capability requirement 3: The deployment MUST NOT normalize an item reference at the seam.
+Capability requirement 4: The deployment MUST supply now at the seam PER Execution Contract Logic confinement 11.
+```
+
+Term string cap: the bound on an item reference's length in Unicode code points; 1,024 code points where a deployment declares none.
+
+Term seam: the atom's input and output boundary, as Execution Contract Logic confinement 14 declares it; the host injects the clock reading here.
+
+NOTE: Capability requirement 3 is the atom's own rule for the canonical form of an item reference, which stands in place of Execution Contract Logic confinement 13, so each item reference is recorded as the call carries it (Execution Contract Input 4; Identity 2, Identity 3).
+
+## Needs
+
+The bond this atom needs, of a bond kind [Bonds](../bonds.md) states; which atom meets it is the app's choice (Bonds Key 27). A schedule holds one reference to a record another atom keeps, the item reference.
+
+Term need key: key item; pairs schedules; on end Cancel.
+
+## Left to others
+
+```
+Non-goal 1: The atom MUST NOT publish an item.
+Non-goal 2: The atom MUST NOT take out a schedule that [Due] answers.
+Non-goal 3: The atom MUST NOT repeat a schedule.
+Non-goal 4: The atom MUST NOT withdraw an item at a set instant.
+Non-goal 5: The atom MUST NOT check an item reference against the items.
+Non-goal 6: The atom MUST NOT tell who may schedule an item.
+```
+
+NOTE: the owners — the composing pattern, which publishes each item [Due] answers through the atom that keeps the item, as [Post](./post.idd)'s Publish, and then calls [Cancel] (Non-goal 1, Non-goal 2, Composition note 2); [Recurrence](./recurrence.idd) (Non-goal 3); the composing pattern that keeps what an item's withdrawal means (Non-goal 4); the composing pattern, through the key need (Non-goal 5); the app's permission, gated before the call (Non-goal 6).
+
+```
+Composition note 1: A composing pattern MUST own what this atom declines.
+Composition note 2: A composing pattern that publishes an item [Due] answers MUST take out the item's schedule through [Cancel] in the app action that publishes the item.
+```
+
+## Example
+
+The same atom in two uses. Instants are written in UTC.
+
+### A forum post
+
+An author writes the post `post-41` and asks for it to go out on Monday morning: `schedule("post-41", 2027-01-04T14:00:00Z)` answers ok. The author moves it a day: `schedule("post-41", 2027-01-05T09:00:00Z)` answers ok, and `read("post-41")` answers found, 2027-01-05T09:00:00Z. At 09:00 the forum's sweep calls `due()`, which answers `post-41`; the forum publishes the post through Post and calls `cancel("post-41")` in the same app action (Composition note 2), so the next `due()` does not answer it again.
+
+### A newsletter
+
+A newsletter `issue-12` is set to go out at the month's start: `schedule("issue-12", 2027-02-01T08:00:00Z)` answers ok. A second `schedule("issue-12", 2027-02-01T08:00:00Z)` from a retry answers ok and writes nothing (Operation 7). The editor holds the issue back: `cancel("issue-12")` answers ok, and `due()` on February 1 does not answer it.
+
+## Source
+
+Scheduled Publish is a primitive with no regulatory anchor. It inherits from:
+
+- **ISO (the International Organization for Standardization) 8601** — instants written with a date, a time of day and an offset from UTC.
+- **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design; the schedule is the addition Post declines.
+
+## Proof
+
+### Generation acceptance
+
+Acceptable when the checks below are provable to an external auditor from the schedules the database holds (Execution Contract Database 5, Execution Contract Database 8, Execution Contract Generation acceptance 1). The atom is not regulated and carries no adversarial scenarios.
+
+#### Conformance checks
+
+```
+Check 1.1: An auditor MUST find EVERY schedule carrying item reference AND publish instant (State 1).
+Check 2.1: An auditor MUST find no two schedules sharing an item reference (Invariant 1.1).
+Check 3.1: An auditor MUST find EVERY version of a schedule carrying the item reference of the schedule's first version (Invariant 2.1).
+```
+
+Term version: a record as it stood at the commit that wrote it, which Execution Contract Database 5 keeps readable after the record changes and Execution Contract Generation acceptance 1 has a check read.
+
+NOTE: EVERY check names the rule the check tests.
+
+### Vocabulary
+
+Each `[Term]` marker above links to its term entry here; a term entry states what the concept *is* and its **Kind**.
+
+Term actors: the atom; the host; the deployment; a composing pattern; the database; a schedule; an auditor; a caller.
+
+Term records: schedule — the record of the instant one item is to go out, carrying item reference and publish instant.
+
+Term record verbs: identify, normalize, compare, carry, record, replace, take, answer, write, hold, change, share, supply, declare, publish, repeat, withdraw, check, tell, schedule, own, find.
+
+Term value sets: read answer — found | none; action rejection — invalid-item-reference | invalid-instant | storage-failure.
+
+Term bounds: string cap (the bound on an item reference's length in Unicode code points, 1,024 where a deployment declares none).
+
+Term cadences: empty.
+
+Term qualifiers: migrated — drafted in GRACE lang v0.79 (2026-12-23).
+
+Term terms: schedule, item reference, publish instant, now, string cap, seam, version.
+
+Term cited: malformed: Shared vocabulary.
+
+<!-- Term registry — shortcut-reference definitions. These produce no visible
+     output; each resolves a [Term] marker to its term entry heading above. -->
+
+[Schedule]: #schedule
+[Cancel]: #cancel
+[Read]: #read
+[Due]: #due
+[Schedule Record]: #schedule-record
+[Item Reference]: #item-reference
+[Publish Instant]: #publish-instant
+[Now]: #now
+[Found]: #found
+[None]: #none
+[Invalid Item Reference]: #invalid-item-reference
+[Invalid Instant]: #invalid-instant
+[Storage Failure]: #storage-failure
+
+## Status
+
+`todo` — see the Ledger.
+
+<details markdown="block">
+<summary>
+    <h2 id="ledger" style="display: inline-block; margin-left: 1.5rem;">Ledger</h2>
+</summary>
+
+```
+status: todo
+formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Rocq replaces the model layer
+last gate: none
+
+retired labels: 0
+open: none
+```
+
+</details>
+
+<details markdown="block">
+<summary>
+    <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
+</summary>
+
+Decisions are kept in [the pattern's history](./scheduled-publish.hist.md#decisions), one dated entry for each turn the pattern took; everything smaller lives in the commit that made it: `git log -- library/atoms/scheduled-publish.idd`.
+
+</details>
+
+NOTE: End of Scheduled Publish.

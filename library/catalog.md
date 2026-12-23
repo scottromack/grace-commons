@@ -10,7 +10,7 @@ nav_order: 8
 
 Every atom and app in one page, small enough to keep loaded whole: what each one is, the ids it mints, and what it needs and offers, by bond kind and declared word ([Bonds](./bonds.md), [Shared vocabulary](./shared-vocabulary.md)). Read this first; open a page only for its rules. The [bond graph](./graph.md) draws the same needs and offers.
 
-60 atoms, 52 with bond lines; 2 app(s).
+61 atoms, 53 with bond lines; 2 app(s).
 
 ## Atoms
 
@@ -194,7 +194,7 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 
 - Mints series id. Offers key series id.
 
-**[Registered Client](./atoms/registered-client.idd)** (464 lines). Registered Client holds the clients an app registers, each with its name and its redirect addresses under a client id, and, for each person who signs in from a client, the one agent the client acts as for that person: register a client, read it, pair a person's agent with it, read the agent it holds for a person.
+**[Registered Client](./atoms/registered-client.idd)** (465 lines). Registered Client holds the clients an app registers, each with its name and its redirect addresses under a client id, and, for each person who signs in from a client, the one agent the client acts as for that person: register a client, read it, pair a person's agent with it, read the agent it holds for a person.
 
 - Mints client id. Needs key actor id. Offers key client id.
 
@@ -209,6 +209,10 @@ Every atom and app in one page, small enough to keep loaded whole: what each one
 **[Role](./atoms/role.idd)** (644 lines). Role lets a business name sets of allowed actions — member, moderator, admin — and put people in them.
 
 - Mints holding id. Offers key holding id.
+
+**[Scheduled Publish](./atoms/scheduled-publish.idd)** (401 lines). Scheduled Publish keeps the instant something is to go out: a post, an announcement, a page.
+
+- Needs key item.
 
 **[Sealer](./atoms/sealer.idd)** (299 lines). Sealer seals the unsealed tail of an append-only log on a schedule, its cadence.
 

@@ -222,3 +222,5 @@ patterns:
     file: library/atoms/delegation.idd
   - id: 87
     file: library/atoms/registered-client.idd
+  - id: 88
+    file: library/atoms/scheduled-publish.idd
