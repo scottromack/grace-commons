@@ -58,6 +58,8 @@ Kind:       Field
 Field of:   Client Record
 Projection: redirect_addresses
 
+NOTE: no rule bounds the count of redirect addresses, asks them to be distinct or gives an address a form, so a client carries as many as the call names, a repeat among them, each any string within the string cap; the sign-in standard's registration (Non-goal 1) owns what an address may be.
+
 ```
 State 1: EVERY client MUST carry client id, name and redirect addresses.
 ```
@@ -94,12 +96,14 @@ Projection: agent
 State 2: EVERY pairing MUST carry client id, person and agent.
 ```
 
+Term reference: person OR agent — every actor id this atom records, canonicalized at the seam before it is compared or recorded (Execution Contract Logic confinement 13); a client id is the host's own and is held as the seam carried it (Execution Contract Logic confinement 22).
+
 ### The rules of a client
 
 ```
 Client 1: [Register] MUST give the client the client id the host allocated for the call.
 Client 2: An action MUST NOT change a client's client id, name or redirect addresses.
-Client 3: IF no pairing carries the client id AND the person the call carries THEN [Pair] MUST record a pairing carrying the client id, the person and the agent the call carries.
+Client 3: IF a client carries the client id AND no pairing carries the client id AND the person the call carries THEN [Pair] MUST record a pairing carrying the client id, the person and the agent the call carries.
 Client 4: An action MUST NOT take out a client or a pairing.
 ```
 
@@ -188,8 +192,6 @@ read_client(client_id)
   answers found(name, redirect_addresses) | none
 ```
 
-Term found client: the name and redirect addresses of one client.
-
 Term none: the answer of [Read Client] and of [Agent For] that carries nothing.
 
 ```
@@ -201,7 +203,7 @@ Operation 7: [Read Client] MUST NOT write.
 | Call | Case | Answer | Effect on the clients and pairings |
 |---|---|---|---|
 | [Read Client] | the client exists | [Found], its name and redirect addresses | none (Operation 5, Operation 7) |
-| [Read Client] | no client exists for the client id, a blank, over-cap (Execution Contract Input 2, Query 5) or non-string one included | [None] | none (Operation 6, Operation 7) |
+| [Read Client] | no client exists for the client id, a blank, over-cap or non-string one included | [None] | none, the atom's own answer in place of the refusal of Execution Contract Query 5 (Operation 6, Operation 7) |
 
 ### Pair
 
@@ -221,8 +223,6 @@ Operation 11: IF a pairing carries the client id, the person AND the agent the c
 ```
 
 NOTE: why Operation 11 — a repeat of a pair whose answer was lost finds its pairing there and answers ok again.
-
-Term ok: an answer that carries nothing.
 
 | Call | Case | Answer | Effect on the clients and pairings |
 |---|---|---|---|
@@ -265,8 +265,6 @@ agent_for(client_id, person)
   answers found(agent) | none
 ```
 
-Term found agent: the agent of one pairing.
-
 ```
 Operation 12: IF a pairing carries the client id AND the person the call carries THEN [Agent For] MUST answer the pairing's agent.
 Operation 13: IF no pairing carries the client id AND the person the call carries THEN [Agent For] MUST answer none.
@@ -276,7 +274,7 @@ Operation 14: [Agent For] MUST NOT write.
 | Call | Case | Answer | Effect on the clients and pairings |
 |---|---|---|---|
 | [Agent For] | a pairing carries the client id and the person | [Found], its agent | none (Operation 12, Operation 14) |
-| [Agent For] | no pairing carries them, a blank, over-cap or non-string input included | [None] | none (Operation 13, Operation 14) |
+| [Agent For] | no pairing carries them, a blank, over-cap or non-string input included | [None] | none, the atom's own answer in place of the refusal of Execution Contract Query 5 (Operation 13, Operation 14) |
 
 #### Found
 
@@ -309,16 +307,16 @@ Projection: none
 
 ### Concurrency
 
-Two calls for one client are serialized in the commit order (Execution Contract Database 2, Order 2): so of two [Pair] calls for one client and one person with two agents, the later answers already-paired (Operation 9), and a read after a pair answers its agent (Operation 12).
+Two calls for one client are serialized in the commit order (Execution Contract Database 2, Order 2): so of two [Pair] calls for one client and one person with two agents, the later answers already-paired (Operation 9), and an [Agent For] after a pair answers its agent (Operation 12).
 
 ### What undoes a write
 
-No write of this atom is undone by it: a client and a pairing stay for good (Client 4), so a restart or a deploy leaves each client registered and each person's agent named. A [Register] the caller did not mean leaves a client no sign-in names (Execution Contract Undo 4).
+No write of this atom is undone by it: no action of this atom takes out a client or a pairing (Client 4), so a restart or a deploy leaves each client registered and each person's agent named. A [Register] the caller did not mean leaves a client no sign-in names (Execution Contract Undo 4).
 
 ## Optional
 
 ```
-Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Order 1 through 2, Execution Contract Read 1 through 6, Execution Contract Refusal 1 AND Execution Contract Input 1 through 4.
+Capability requirement 1: The deployment MUST supply the database PER Execution Contract Database 1 through 8, Execution Contract Order 1 through 2, Execution Contract Read 1 through 6, Execution Contract Refusal 1, Execution Contract Query 1 through 5, Execution Contract Input 1 through 5, Execution Contract Input 7, Execution Contract Logic confinement 13 AND Execution Contract Logic confinement 22.
 Capability requirement 2: The host MUST supply EVERY client id PER Execution Contract Logic confinement 3, Execution Contract Logic confinement 14 AND Execution Contract Logic confinement 16.
 Capability requirement 3: The deployment MAY declare the string cap PER Execution Contract Input 2 and Execution Contract Logic confinement 17.
 ```
@@ -366,7 +364,7 @@ An assistant registers with an app's sign-in: `register("Claude", ["https://clau
 
 Registered Client is a primitive with no regulatory anchor. It inherits from:
 
-- **RFC 7591, OAuth 2.0 Dynamic Client Registration Protocol** — a client registered by its own request, named by the client identifier the server issues, with its client name and redirect URIs (section 2, section 3.2.1).
+- **RFC 7591 (Request for Comments 7591, OAuth 2.0 Dynamic Client Registration Protocol)** — a client registered by its own request, named by the client identifier the server issues, with its client name and redirect URIs (section 2, section 3.2.1).
 - **Daniel Jackson, *The Essence of Software*** — the concept as a freestanding, composable unit of software design.
 
 ## Proof
@@ -380,10 +378,11 @@ Acceptable when the checks below are provable to an external auditor from the cl
 ```
 Check 1.1: An auditor MUST find EVERY client carrying client id, name AND redirect addresses (State 1).
 Check 1.2: An auditor MUST find EVERY pairing carrying client id, person AND agent (State 2).
-Check 1.3: An auditor MUST find no two client records sharing a client id across the committed versions (Identity 4, Invariant 1.1).
+Check 1.3: An auditor MUST find no two client records sharing a client id at every commit (Execution Contract Database 8; Identity 4, Invariant 1.1).
 Check 1.4: An auditor MUST find no two pairing records sharing a client id AND a person (Invariant 2.1).
 Check 1.5: An auditor MUST find every pairing's agent the same in every version of the pairing (Invariant 2.2).
 Check 1.6: An auditor MUST find every client's name AND redirect addresses the same in every version of the client (Client 2).
+Check 1.7: An auditor MUST find no pairing record with more than one version (Operation 11).
 ```
 
 NOTE: EVERY check names the rule the check tests.
@@ -398,7 +397,7 @@ Term records: client — one name with its redirect addresses under one client i
 
 Term record verbs: identify, carry, hold, keep, tell, give, register, read, pair, answer, write, change, supply, find, name, allocate, declare, reuse, take, take out, record, make, decide, check, sign in.
 
-Term value sets: action rejection — invalid-request | invalid-id | invalid-name | invalid-redirect | unknown-client | already-paired | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member.
+Term value sets: action rejection — invalid-request | invalid-id | invalid-name | invalid-redirect | unknown-client | already-paired | storage-failure; the set is what the actions' refuses lines carry, so `state-unavailable`, which a failed read answers and no refuses line lists, is no member; action answer — ok; read answer — found | none.
 
 Term bounds: string cap (the bound on a client id's length, on a name's length, on each redirect address's length and on a person's and an agent's length in Unicode code points, 1,024 where a deployment declares none).
 
@@ -406,7 +405,7 @@ Term cadences: empty.
 
 Term qualifiers: drafted — in GRACE lang from Scott's ruling of 2026-12-22 10:31 PM Central.
 
-Term terms: client, name, redirect addresses, pairing, person, agent, found client, found agent, none, ok, string cap.
+Term terms: client, name, redirect addresses, pairing, person, agent, reference, none, string cap.
 
 Term cited: client id, actor id: Shared vocabulary.
 
@@ -436,7 +435,7 @@ Term cited: client id, actor id: Shared vocabulary.
 
 ## Status
 
-`todo` — see the Ledger.
+`doing` — see the Ledger.
 
 <details markdown="block">
 <summary>
@@ -444,9 +443,10 @@ Term cited: client id, actor id: Shared vocabulary.
 </summary>
 
 ```
-status: todo
+status: doing
 formal: pending — no model yet; new formal modelling is paused (budget.toml formal_new_models, Scott 2026-11-23) and Rocq replaces the model layer
-last gate: none
+last gate: 2026-12-23 — Final Critique 1, a full round, frozen at 7c465667 — foundational count 1, not clean
+foundational: 2026-12-23 — Final Critique 1 — Pair's person and agent were actor ids held with no rule telling the seam's canonical form (Execution Contract Logic confinement 13) from the exact comparison of an id (Logic confinement 22), so one build answered already-paired for one person spelled composed and decomposed and another recorded two pairings; cured by Term reference naming person and agent as references canonicalized at the seam, and Capability requirement 1 citing both rules
 
 open: none
 ```
