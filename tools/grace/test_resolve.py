@@ -315,19 +315,20 @@ def main() -> int:
     apre = json.loads(subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(apage)],
                                      capture_output=True, text=True, check=True).stdout)
     ares = {r["label"]: r for r in R.run(apage, apre)}
-    p1 = ares["App permission 1"]
-    check("the gate: its actions, its standing, the scope's bytes, what it is on and the call it asks",
-          p1.get("form") == "gate" and len(p1["actions"]) == 7 and p1["standing"] == "author"
-          and p1["scope"] == "<list id>:author" and p1["on"]["by"] == "list id"
-          and (p1["asks"]["atom"], p1["asks"]["action"]) == ("Permissions", "Permitted"), p1)
+    # Todo's need line names each action's scopes (unit `lane: Todo as an app's need line in the per-action form`,
+    # 2026-12-24, App permission 1 and 2 retired into it; bonds.md Term per-action field)
     p3 = ares["App permission 3"]
     check("MUST NOT gate: the actions ungated", p3.get("form") == "ungated" and "make list" in p3["actions"], p3)
     cov = R.gate_cover(alx, list(ares.values()))
-    less = R.gate_cover(alx, [r for r in ares.values() if r["label"] != "App permission 3"])
-    twice = R.gate_cover(alx, list(ares.values()) + [{**p1, "label": "again"}])
-    check("every action gated or ungated by exactly one rule, and the ones that are not named",
-          cov["none"] == [] and cov["twice"] == [] and "make list" in less["none"] and "rename list" in twice["twice"],
-          (cov["none"], less["none"], twice["twice"]))
+    twice = R.gate_cover(alx, list(ares.values()) + [{**p3, "actions": ["rename list"], "label": "again"}])
+    check("the need gates its actions on the scopes it names, every other action ungated, none gated twice",
+          alx.gates is not None and len(alx.gates) == 10
+          and cov["need"]["rename list"] == ["<list id>:author"] and cov["need"]["read list"] == ["<list id>:member"]
+          and alx.gates["complete"] == [{"scope": "<list id>:member", "of": "list id", "standing": "member"}]
+          and sum(g == ["<list id>:author"] for g in cov["need"].values()) == 7
+          and "make list" in cov["ungated"] and cov["none"] == [] and cov["twice"] == [] and cov["faults"] == []
+          and "rename list" in twice["twice"],
+          (alx.gates, cov, twice["twice"]))
     c1 = ares["App check 1"]
     check("a check confirms an atom call's answer: its inputs from the call and a Term, the record it answers",
           c1.get("form") == "confirm" and c1["call"] == {"atom": "Task", "action": "Read"}
@@ -802,6 +803,28 @@ def main() -> int:
     check("App check 6 read in the active grant set's words; App answer 3 excludes a stopped rule's actions",
           sres["App check 6"].get("form") == "answer every" and sres["App answer 3"].get("verdict") == "resolved"
           and "issue agent key" in sres["App answer 3"]["but"], (sres["App check 6"], sres["App answer 3"]))
+    # the need line names each action's scopes (unit `bonds: the permission need names each action's scopes`,
+    # 2026-12-24; bonds.md Term per-action field): the need gates the actions it names, on the scopes it names, and
+    # every action outside it is ungated
+    scov = R.gate_cover(slx, list(sres.values()))
+    check("the need line's per-action field: each action's scopes, the inputs they are formed of, every other action "
+          "ungated, and none gated twice",
+          slx.gates is not None and slx.need["actions"] == list(slx.gates) and len(slx.gates) == 26
+          and scov["need"]["move to list"] == ["<list id>:author", "<new list id>:author"]
+          and scov["need"]["add agent"] == ["<list id>:author", "<agent>:keeper"]
+          and scov["need"]["who I act for"] == ["<caller>:is-agent"]
+          and slx.gates["issue agent key"] == [{"scope": "<agent>:keeper", "of": "agent", "standing": "keeper"}]
+          and "make list" in scov["ungated"] and "who I act for" not in scov["ungated"]
+          and scov["none"] == [] and scov["twice"] == [] and scov["faults"] == [],
+          (slx.gates, scov))
+    sp3 = sres["App permission 3"]
+    check("a rule that ungates an action the need gates names it twice; a need entry over an input its row lacks is a "
+          "fault",
+          R.gate_cover(slx, list(sres.values()) + [{**sp3, "label": "again", "actions": ["who I act for"]}])["twice"]
+          == ["who I act for"]
+          and R.gate_cover(type(slx)(**{**slx.__dict__, "gates": {**slx.gates, "take": [
+              {"scope": "<agent>:keeper", "of": "agent", "standing": "keeper"}]}}), list(sres.values()))["faults"]
+          == ["take: <agent>:keeper names no input of the take row"], sp3)
     s1, s5 = sres["App check 1"], sres["App check 5"]
     check("a confirm's answered value set off by a comma from words saying what the read is (App check 1), and the "
           "check that reads its answer (App check 5)",
@@ -872,12 +895,12 @@ def main() -> int:
           and moves["take"][-1]["kind"] == "answer", moves["take"])
     ci, ad, rk = calls("cancel invitation"), calls("add agent"), calls("revoke agent key")
     check("a filter naming an input (`of a filter naming the invitation id`), Bonds Key 33's confirm of the record it "
-          "answers, a second gate read from its rule (App permission 41, 42), a grant's scope by the page's form, and a "
+          "answers, a second gate read from the need line (Term need permission), a grant's scope by the page's form, and a "
           "call made for each record a Term holds of (`of each effective-active one`)",
           ci[3] == ("Invitation", "Read", (("filter", [("invitationId", ("input", "invitation id"))]),))
           and any(m.get("rule") == "Bonds Key 33, Key 34" for m in moves["cancel invitation"])
           and [m["rule"] for m in moves["add agent"] if m["kind"] == "call" and m["action"] == "Permitted"][1:]
-          == ["App permission 41", "App permission 42"]
+          == ["Term need permission", "Term need permission"]
           and ad[4] == ("Permissions", "Grant", (("input", "agent"), ("join", [("input", "list id"), ("text", ":member")])))
           and next(m for m in moves["revoke agent key"] if m["kind"] == "call" and m["action"] == "Revoke")["each"]
           == {"over": 3, "field": "effectiveStatus", "arm": "active", "rule": "Credential Term effective-active credential"}
@@ -887,7 +910,7 @@ def main() -> int:
           [m["kind"] for m in moves["accept"] if m["kind"] in ("call", "followed")][-3:] == ["call", "followed", "call"]
           and moves["set my place"] == "App permission 60 names set my place, and no form of the step prints it",
           (moves["accept"], moves["set my place"]))
-    n_tests = 211
+    n_tests = 212
     print(f"test_resolve: {n_tests - len(problems)} of {n_tests} pass")
     for p in problems:
         print("  " + p)
