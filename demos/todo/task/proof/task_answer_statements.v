@@ -10,7 +10,7 @@ Require Import host_laws.
 Definition invariant_6_1 (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) : Prop :=
   forall a b : grace.task.Task, In a (grace.task_seam.read_tasks reads) -> In b (grace.task_seam.read_tasks reads) -> grace.task.task_listId a = grace.task.task_listId b -> grace.task.task_state a = (grace.task.TaskState_Pending tt) -> grace.task.task_state b = (grace.task.TaskState_Pending tt) -> grace.task.task_removedAt a = None -> grace.task.task_removedAt b = None -> grace.task_seam.runtime_normalize rt (grace.task.task_description a) = grace.task_seam.runtime_normalize rt (grace.task.task_description b) -> a = b.
 
-(* Operation 4: IF the normalized description matches a task in the active set of the list id the call carries AND the note is not malformed AND the note the call carries DOES NOT EXCEED the note cap THEN [Add] MUST answer that task's task id. *)
+(* Operation 4: IF the normalized description matches a task in the active set of the list id the call carries AND the note is not malformed AND the normalized note DOES NOT EXCEED the note cap THEN [Add] MUST answer that task's task id. *)
 Definition operation_4 : Prop :=
   forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string) (description : string) (note : string) (that : grace.task.Task),
     (* an admitted call *)
@@ -22,15 +22,15 @@ Definition operation_4 : Prop :=
     grace.task_seam.runtime_isMalformed rt listId = false ->
     (* not Description 4: the normalized description EQUALS blank *)
     grace.task_seam.runtime_isBlank rt (grace.task_seam.runtime_normalize rt description) = false ->
-    (* not Description 5: the description the call carries EXCEEDS the description cap *)
-    (Z.of_nat (String.length description) <= (grace.task_seam.runtime_descriptionCap rt))%Z ->
+    (* not Description 5: the normalized description EXCEEDS the description cap *)
+    (Z.of_nat (String.length (grace.task_seam.runtime_normalize rt description)) <= (grace.task_seam.runtime_descriptionCap rt))%Z ->
     (* not Description 9: the description is malformed *)
     grace.task_seam.runtime_isMalformed rt description = false ->
-    (* not Operation 78: the note the call carries EXCEEDS the note cap *)
-    (Z.of_nat (String.length note) <= (grace.task_seam.runtime_noteCap rt))%Z ->
+    (* not Operation 78: the normalized note EXCEEDS the note cap *)
+    (Z.of_nat (String.length (grace.task_seam.runtime_normalize rt note)) <= (grace.task_seam.runtime_noteCap rt))%Z ->
     (* not Operation 79: the note is malformed *)
     grace.task_seam.runtime_isMalformed rt note = false ->
-    (* Operation 4: the normalized description matches a task in the active set of the list id the call carries AND the note is not malformed AND the note the call carries DOES NOT EXCEED the note cap; that task: any task the read holds that the condition finds *)
+    (* Operation 4: the normalized description matches a task in the active set of the list id the call carries AND the note is not malformed AND the normalized note DOES NOT EXCEED the note cap; that task: any task the read holds that the condition finds *)
     In that (grace.task_seam.read_tasks reads) ->
     grace.task.task_listId that = listId ->
     grace.task.task_state that = (grace.task.TaskState_Pending tt) ->
@@ -41,7 +41,7 @@ Definition operation_4 : Prop :=
       (* Operation 4: the call answers that task's task id *)
       grace.task_seam.addOutcome_answer out = grace.task.task_taskId that.
 
-(* Operation 10: IF the task state EQUALS pending AND the normalized new description EQUALS the task's description AND the new description the call carries DOES NOT EXCEED the description cap AND the new description is not malformed AND the new note the call carries DOES NOT EXCEED the note cap AND the new note is not malformed THEN [Edit] MUST answer ok. *)
+(* Operation 10: IF the task state EQUALS pending AND the normalized new description EQUALS the task's description AND the normalized new description DOES NOT EXCEED the description cap AND the new description is not malformed AND the normalized new note DOES NOT EXCEED the note cap AND the new note is not malformed THEN [Edit] MUST answer ok. *)
 Definition operation_10 : Prop :=
   forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (taskId : string) (newDescription : string) (newNote : string) (before after : list grace.task.Task) (task : grace.task.Task),
     (* an admitted call *)
@@ -57,22 +57,22 @@ Definition operation_10 : Prop :=
     grace.task.task_state task <> (grace.task.TaskState_Done tt) ->
     (* not Operation 32: the task state EQUALS pending AND the normalized new description DOES NOT EQUAL the task's description AND the normalized new description EQUALS blank *)
     ~ (grace.task.task_state task = (grace.task.TaskState_Pending tt) /\ (grace.task_seam.runtime_normalize rt newDescription) <> grace.task.task_description task /\ grace.task_seam.runtime_isBlank rt (grace.task_seam.runtime_normalize rt newDescription) = true) ->
-    (* not Operation 33: the task state EQUALS pending AND the new description the call carries EXCEEDS the description cap *)
-    ~ (grace.task.task_state task = (grace.task.TaskState_Pending tt) /\ (Z.of_nat (String.length newDescription) > (grace.task_seam.runtime_descriptionCap rt))%Z) ->
+    (* not Operation 33: the task state EQUALS pending AND the normalized new description EXCEEDS the description cap *)
+    ~ (grace.task.task_state task = (grace.task.TaskState_Pending tt) /\ (Z.of_nat (String.length (grace.task_seam.runtime_normalize rt newDescription)) > (grace.task_seam.runtime_descriptionCap rt))%Z) ->
     (* not Operation 34: the task state EQUALS pending AND the new description is malformed *)
     ~ (grace.task.task_state task = (grace.task.TaskState_Pending tt) /\ grace.task_seam.runtime_isMalformed rt newDescription = true) ->
-    (* not Operation 81: the task state EQUALS pending AND the new note the call carries EXCEEDS the note cap *)
-    ~ (grace.task.task_state task = (grace.task.TaskState_Pending tt) /\ (Z.of_nat (String.length newNote) > (grace.task_seam.runtime_noteCap rt))%Z) ->
+    (* not Operation 81: the task state EQUALS pending AND the normalized new note EXCEEDS the note cap *)
+    ~ (grace.task.task_state task = (grace.task.TaskState_Pending tt) /\ (Z.of_nat (String.length (grace.task_seam.runtime_normalize rt newNote)) > (grace.task_seam.runtime_noteCap rt))%Z) ->
     (* not Operation 82: the task state EQUALS pending AND the new note is malformed *)
     ~ (grace.task.task_state task = (grace.task.TaskState_Pending tt) /\ grace.task_seam.runtime_isMalformed rt newNote = true) ->
     (* not Operation 9: the task state EQUALS pending AND the normalized new description matches another task in the active set of the task's list *)
     ~ (grace.task.task_state task = (grace.task.TaskState_Pending tt) /\ (exists o : grace.task.Task, In o (grace.task_seam.read_tasks reads) /\ grace.task.task_listId o = grace.task.task_listId task /\ grace.task.task_state o = (grace.task.TaskState_Pending tt) /\ grace.task.task_removedAt o = None /\ grace.task.task_taskId o <> grace.task.task_taskId task /\ grace.task_seam.runtime_normalize rt (grace.task_seam.runtime_normalize rt newDescription) = grace.task_seam.runtime_normalize rt (grace.task.task_description o))) ->
-    (* Operation 10: the task state EQUALS pending AND the normalized new description EQUALS the task's description AND the new description the call carries DOES NOT EXCEED the description cap AND the new description is not malformed AND the new note the call carries DOES NOT EXCEED the note cap AND the new note is not malformed *)
+    (* Operation 10: the task state EQUALS pending AND the normalized new description EQUALS the task's description AND the normalized new description DOES NOT EXCEED the description cap AND the new description is not malformed AND the normalized new note DOES NOT EXCEED the note cap AND the new note is not malformed *)
     grace.task.task_state task = (grace.task.TaskState_Pending tt) ->
     (grace.task_seam.runtime_normalize rt newDescription) = grace.task.task_description task ->
-    (Z.of_nat (String.length newDescription) <= (grace.task_seam.runtime_descriptionCap rt))%Z ->
+    (Z.of_nat (String.length (grace.task_seam.runtime_normalize rt newDescription)) <= (grace.task_seam.runtime_descriptionCap rt))%Z ->
     grace.task_seam.runtime_isMalformed rt newDescription = false ->
-    (Z.of_nat (String.length newNote) <= (grace.task_seam.runtime_noteCap rt))%Z ->
+    (Z.of_nat (String.length (grace.task_seam.runtime_normalize rt newNote)) <= (grace.task_seam.runtime_noteCap rt))%Z ->
     grace.task_seam.runtime_isMalformed rt newNote = false ->
     exists out : grace.task_seam.EditOutcome,
       grace.task_service.edit rt reads taskId newDescription newNote = inr out /\

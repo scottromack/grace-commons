@@ -72,7 +72,7 @@ If you have no prior context, read in this order:
 4. **[`spec-format.md`](./how/spec-format.md)** — the three spec shapes, required sections in order, and the cross-cutting authoring conventions (owned there as of 2026-06-11).
 5. **[`contributing.md`](./community/contributing.md)** — contribution shape, the three perspectives, quality bar, lifecycle, the workflow for adding a new pattern, and the implementation-discovered-findings discipline.
 6. **[`execution-contract.md`](./library/execution-contract.md)** — the deterministic compilation target: three primitives, four-step pipeline, atom-to-runtime mapping, conformance.
-7. **An example atom.** [`library/atoms/task.md`](./library/atoms/task.idd) (simplest shape); [`library/atoms/actor-identity.md`](./library/atoms/actor-identity.idd) (regulated shape).
+7. **An example atom.** [`library/atoms/task.md`](./library/atoms/task.idd) (the atom reference); [`library/atoms/actor-identity.md`](./library/atoms/actor-identity.idd) (regulated shape). Why each is the reference: [`spec-format.md`](./how/spec-format.md), *Reference: canonical examples by shape*.
 8. **An example app.** [`library/apps/todo/index.md`](./library/apps/todo/index.md) (one person); [`library/apps/shared-todo/index.md`](./library/apps/shared-todo/index.md) (sharing on top). The compositions retired to history on 2026-12-22 ([Roadmap](./log/roadmap.md), *Retired*).
 
 When drafting a new pattern, additionally read the most structurally adjacent existing pattern — mirror its shape.
