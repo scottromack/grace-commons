@@ -42,8 +42,6 @@ Identity 4: The host MUST NOT reuse a list id.
 
 NOTE: why Identity 3 has no statement — it says what [Make List] takes from its caller, not what the call writes or answers, and the statement generator reads no form for that; the signature `make_list(name, author)` carries no list id.
 
-NOTE: why Identity 3 has no generated statement — it says what [Make List] takes as input, which its call line shows, and no statement form reads an input the call does not carry; it keeps its wording.
-
 Term name: the text a list is called by — a [Name].
 
 #### Name
@@ -269,8 +267,6 @@ Projection: none
   ```
 
 NOTE: why Invariant 1.2 and Invariant 2.1 have no statement — each speaks of more than one read of the lists (1.2 of the list ids deleted lists carried, 2.1 of two versions of a list), and the statement generator states a rule about one read only; Check 1.2 and Check 1.3 test them on the committed versions.
-
-NOTE: why Invariant 1.2 and Invariant 2.1 have no generated statement — Invariant 1.2 speaks of the list ids deleted lists once carried, a history, and Invariant 2.1 of two versions of one list, a transition, while a statement that an invariant is kept reads one read of the lists; both keep their wording.
 
 ## When something happens
 
