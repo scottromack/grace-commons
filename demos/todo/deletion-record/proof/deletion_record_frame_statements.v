@@ -34,3 +34,14 @@ Definition operation_24 : Prop :=
         (forall t : grace.deletion_record.DeletionRecord, In t (grace.deletion_record_seam.listDestroyedOutcome_answer out) -> In t (grace.deletion_record_seam.read_deletionRecords reads) /\ grace.deletion_record.deletionRecord_destroyedPattern t = destroyedPattern /\ hydra.core.lib.ordering.lt (grace.deletion_record_seam.runtime_instantKey rt (grace.deletion_record.deletionRecord_destructionInstant t)) (grace.deletion_record_seam.runtime_instantKey rt windowStart) = false /\ hydra.core.lib.ordering.lt (grace.deletion_record_seam.runtime_instantKey rt (grace.deletion_record.deletionRecord_destructionInstant t)) (grace.deletion_record_seam.runtime_instantKey rt windowEnd) = true /\ (grace.deletion_record_seam.runtime_isBlankContinuationKey rt continuationKey = true \/ grace.deletion_record_seam.runtime_listingKeyAfter rt continuationKey (grace.deletion_record.deletionRecord_destructionInstant t) (grace.deletion_record.deletionRecord_destroyedId t) = true))
     | inl _ => True
     end.
+
+(* Clock dependence 2: [Record Destruction] MUST NOT accept a caller-supplied destruction instant. *)
+Definition clock_dependence_2 : Prop :=
+  forall (rt : grace.deletion_record_seam.Runtime) (reads : grace.deletion_record_seam.Read) (destroyedPattern : string) (destroyedId : string) (authorityKind : string) (authorityRef : string) (actorRef : string) (keyValues : (list) (grace.deletion_record.KeyValue)) (destroyedPattern' : string) (destroyedId' : string) (authorityKind' : string) (authorityRef' : string) (actorRef' : string) (keyValues' : (list) (grace.deletion_record.KeyValue)),
+    (* two calls on one read, each carrying any inputs *)
+    match grace.deletion_record_service.recordDestruction rt reads destroyedPattern destroyedId authorityKind authorityRef actorRef keyValues, grace.deletion_record_service.recordDestruction rt reads destroyedPattern' destroyedId' authorityKind' authorityRef' actorRef' keyValues' with
+    | inr out, inr out' => (* Clock dependence 2: every deletion record the two calls write carries one destruction instant, whatever each carries *)
+        forall w w' : grace.deletion_record_seam.Write, In w (grace.deletion_record_seam.recordDestructionOutcome_writes out) -> In w' (grace.deletion_record_seam.recordDestructionOutcome_writes out') ->
+        match w, w' with grace.deletion_record_seam.Write_Record r, grace.deletion_record_seam.Write_Record r' => grace.deletion_record.deletionRecord_destructionInstant r = grace.deletion_record.deletionRecord_destructionInstant r' | _, _ => True end
+    | _, _ => True
+    end.

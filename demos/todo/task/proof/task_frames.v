@@ -1,7 +1,7 @@
 (* Task's rules of the form `[Action] MUST NOT <verb>`: each statement generated from its rule's tree
    (task_frame_statements.v) and proved here over every call. Four close by the shared proof for a frame
    (frame_form, call_form.v), Read's Operation 30 and 46 among them; Operation 60 and Operation 52 take proofs of
-   their own. *)
+   their own. Identity 4 closes by the shared proof for the caller form (caller_form, call_form.v). *)
 
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdlib.Bool.Bool.
 Require Import hydra.lib.base hydra.core.lib.ordering hydra.core.lib.lists hydra.core.lib.equality.
@@ -9,6 +9,7 @@ Require Import grace.task grace.task_seam grace.task_service.
 Require Import task_equality refusal_form task_refusals call_form task_frame_statements.
 Import ListNotations.
 
+Theorem identity_4_holds : task_frame_statements.identity_4. Proof. caller_form. Qed.
 Theorem operation_12_holds : task_frame_statements.operation_12. Proof. frame_form. Qed.
 Theorem operation_56_holds : task_frame_statements.operation_56. Proof. frame_form. Qed.
 
@@ -49,6 +50,7 @@ Theorem operation_30_holds : task_frame_statements.operation_30. Proof. frame_fo
 Theorem operation_46_holds : task_frame_statements.operation_46. Proof. frame_form. Qed.
 Theorem operation_68_holds : task_frame_statements.operation_68. Proof. frame_form. Qed.
 
+Print Assumptions identity_4_holds.
 Print Assumptions operation_60_holds.
 Print Assumptions operation_12_holds.
 Print Assumptions operation_52_holds.

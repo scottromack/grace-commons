@@ -5,6 +5,17 @@
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith.
 Require Import grace.task grace.task_seam grace.task_service.
 
+(* Identity 4: [Add] MUST NOT take a task id from the business caller. *)
+Definition identity_4 : Prop :=
+  forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string) (description : string) (note : string) (listId' : string) (description' : string) (note' : string),
+    (* two calls on one read, each carrying any inputs *)
+    match grace.task_service.add rt reads listId description note, grace.task_service.add rt reads listId' description' note' with
+    | inr out, inr out' => (* Identity 4: every task the two calls write carries one task id, whatever each carries *)
+        forall w w' : grace.task_seam.Write, In w (grace.task_seam.addOutcome_writes out) -> In w' (grace.task_seam.addOutcome_writes out') ->
+        match w, w' with grace.task_seam.Write_Record r, grace.task_seam.Write_Record r' => grace.task.task_taskId r = grace.task.task_taskId r' | _, _ => True end
+    | _, _ => True
+    end.
+
 (* Operation 60: IF the normalized description matches a task in the active set of the list id the call carries THEN [Add] MUST NOT write. *)
 Definition operation_60 : Prop :=
   forall (rt : grace.task_seam.Runtime) (reads : grace.task_seam.Read) (listId : string) (description : string) (note : string),

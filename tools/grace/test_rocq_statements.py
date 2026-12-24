@@ -125,7 +125,9 @@ def main() -> int:
           (sorted(by), unstated))
     others = {o["label"]: o["form"] for o in pr.others}
     check("what no form takes yet: a rule of several obligations and one the resolver stops at",
-          others == {"Operation 44": "several obligations", "Identity 4": "not resolved",
+          # Identity 4 (`[Add] MUST NOT take a task id from the business caller`) the frame form's since the unit
+          # `lane: a frame form for "an action takes no <field> from its caller"`
+          others == {"Operation 44": "several obligations",
                      "Operation 75": "[Action] MUST carry <effect>", "Operation 76": "[Action] MUST carry <effect>",
                      # Read's order (be9b1936), the generated tests' as Operation 51's is
                      "Operation 85": "[Action] MUST order <effect>"},
@@ -244,9 +246,9 @@ def main() -> int:
     nots, nots_un = pr.run_form(pr.nots, pr.frame_statement)
     f56 = next(s for s in nots if s.label == "Operation 56")
     f46 = next(s for s in nots if s.label == "Operation 46")
-    check("the frame form states seven over every call, Read's Operation 30, 46 and 68 among them",
-          sorted(s.label for s in nots) == ["Operation 12", "Operation 30", "Operation 46", "Operation 52", "Operation 56",
-                                            "Operation 60", "Operation 68"]
+    check("the frame form states eight over every call, Read's Operation 30, 46 and 68 among them, Identity 4 over two",
+          sorted(s.label for s in nots) == ["Identity 4", "Operation 12", "Operation 30", "Operation 46", "Operation 52",
+                                            "Operation 56", "Operation 60", "Operation 68"]
           and "| inl _ => True" in f56.text and "readTaskOutcome_writes out = nil" in f56.text
           # Operation 84 (be9b1936), Add's new task carrying no last edit instant: the frame form keeps a field of an
           # addressed record, and Add addresses none; the lowering places it and the generated tests check it
@@ -282,7 +284,7 @@ def main() -> int:
     check("List: 17 statements of 15 rules, none unstated; a rule naming two actions is stated for each",
           sorted(s.label for s in lst) == ["Operation 1 [Delete List]", "Operation 1 [Rename List]",
                                           "Operation 2 [Make List]", "Operation 2 [Rename List]", "Operation 3", "Operation 5"]
-          and len(leff) == 3 and len(lans) == 5 and len(lnots) == 3 and not (lun or leff_un or lans_un or lnots_un),
+          and len(leff) == 3 and len(lans) == 5 and len(lnots) == 4 and not (lun or leff_un or lans_un or lnots_un),
           ([s.label for s in lst + leff + lans + lnots], lun, leff_un, lans_un, lnots_un))
     o8 = next(s for s in lans if s.label == "Operation 8")
     check("an admitted Delete List rules out the seam's invalid-request (Execution Contract Input 3) and invalid-id",
@@ -298,6 +300,25 @@ def main() -> int:
           and lp.module(leff, RS.EFFECT) == (lproof / "list_effect_statements.v").read_text()
           and lp.module(lans, RS.ANSWER) == (lproof / "list_answer_statements.v").read_text()
           and lp.module(lnots, RS.FRAME) == (lproof / "list_frame_statements.v").read_text(), "differs")
+    # the caller form (unit `lane: a frame form for "an action takes no <field> from its caller"`): two calls on one
+    # read, each carrying any inputs, every list either writes carrying one list id; read by the rule's wording, which
+    # the resolver stops at (take, the page's own verb)
+    i3 = next(s for s in lnots if s.label == "Identity 3")
+    check("List: Identity 3, the caller form: two calls on one read, any inputs, every list written carrying one list id",
+          "(name : string) (author : string) (name' : string) (author' : string)," in i3.text
+          and "match grace.list_service.makeList rt reads name author, grace.list_service.makeList rt reads name' author' with"
+              in i3.text
+          and "| inr out, inr out' =>" in i3.text and "| _, _ => True" in i3.text
+          and "forall w w' : grace.list_seam.Write, In w (grace.list_seam.makeListOutcome_writes out) -> In w' " in i3.text
+          and "grace.list_seam.Write_Record r, grace.list_seam.Write_Record r' => grace.list.list_listId r = "
+              "grace.list.list_listId r' | _, _ => True end" in i3.text
+          and not any(o["label"] == "Identity 3" for o in lp.others), i3.text)
+    ai = RS.Printer(ROOT / "library" / "atoms" / "actor-identity.idd",
+                    pretest(ROOT / "library" / "atoms" / "actor-identity.idd"),
+                    ROOT / "demos" / "todo" / "actor-identity" / "proof" / "printed")
+    _, ai_un = ai.run_form(ai.nots, ai.frame_statement)
+    check("Actor Identity: Identity 12 unstated, [Mint Actor Id] writing no attestation, only an actor row",
+          any(u["label"] == "Identity 12" and "writes no attestation" in u["why"] for u in ai_un), ai_un)
     lp.rules = [r for r in lp.rules if r.label != "Operation 1"]
     _, un8 = lp.run_form(lp.answers, lp.answer_statement)
     check("a refusal the function can answer with no stated rule stops every admitted statement of the action",
@@ -779,8 +800,8 @@ def main() -> int:
     ninv = RS.Invariants(np_)
     nkept, nkept_un = ninv.run({n for s in nans for n in s.owed})
     ntext = {s.name: s.text for s in nst + neff + nans + nnots}
-    check("Notification: 14 refusals, 9 effects, 6 answers, 3 frames, 36 invariants kept",
-          (len(nst), len(neff), len(nans), len(nnots), len(nkept)) == (14, 9, 6, 3, 36) and not (neff_un or nans_un),
+    check("Notification: 14 refusals, 9 effects, 6 answers, 4 frames, 36 invariants kept",
+          (len(nst), len(neff), len(nans), len(nnots), len(nkept)) == (14, 9, 6, 4, 36) and not (neff_un or nans_un),
           (len(nst), len(neff), len(nans), len(nnots), len(nkept), neff_un + nans_un))
     check("Notification: the runner's storage-failure unstated, no guard of an admitted call; 18b's text",
           [u["label"] for u in nun] == ["Operation 15"] * 3 + ["Operation 7"]
@@ -799,12 +820,11 @@ def main() -> int:
           and "(* not String 9: recipient reference EQUALS blank *)" in ntext["operation_19"]
           and "(grace.notification_seam.pendingForOutcome_answer out) = nil." in ntext["operation_33"]
           and "(* String 8: recipient reference EXCEEDS string cap *)" in ntext["string_8"], ntext["operation_19"])
-    check("Notification: no terminal notification's id answered, under Identity 5; Identity 4 and Operation 13 unstated",
+    check("Notification: no terminal notification's id answered, under Identity 5; Operation 13 unstated",
           "identity_5 rt reads ->" in ntext["operation_20"]
           and "~ In (grace.notification.notification_notificationId t) (grace.notification_seam.pendingForOutcome_answer out)"
               in ntext["operation_20"]
-          and [u["label"] for u in nnots_un] == ["Identity 4", "Operation 13"]
-          and "kept by its signature" in nnots_un[0]["why"] and "the atom keeps none" in nnots_un[1]["why"], nnots_un)
+          and [u["label"] for u in nnots_un] == ["Operation 13"] and "the atom keeps none" in nnots_un[0]["why"], nnots_un)
     nmod = ninv.module(nkept)
     check("Notification: what a record carrying a stamp stands in; exactly one stamp, kept under 4.2, 4.4, 4.6; 8.1",
           "grace.notification.notification_deliveredAt t <> None -> grace.notification.notification_status t = "
@@ -1146,11 +1166,9 @@ def main() -> int:
     rinv = RS.Invariants(rp_)
     rkept, rkept_un = rinv.run({n for s in rans for n in s.owed})
     rtext = {s.name: s.text for s in rst + reff + rans + rnots}
-    check("Deletion Record: 18 refusals, 2 effects, 5 answers, 3 frames, 4 invariants kept; Operation 10, 11 and Clock "
-          "dependence 2 unstated",
-          (len(rst), len(reff), len(rans), len(rnots), len(rkept)) == (18, 2, 5, 3, 4)
-          and sorted(u["label"] for u in run_ + reff_un + rans_un + rnots_un)
-          == ["Clock dependence 2", "Operation 10", "Operation 11"],
+    check("Deletion Record: 18 refusals, 2 effects, 5 answers, 4 frames, 4 invariants kept; Operation 10 and 11 unstated",
+          (len(rst), len(reff), len(rans), len(rnots), len(rkept)) == (18, 2, 5, 4, 4)
+          and sorted(u["label"] for u in run_ + reff_un + rans_un + rnots_un) == ["Operation 10", "Operation 11"],
           f"{(len(rst), len(reff), len(rans), len(rnots), len(rkept))} {run_ + rnots_un}")
     pairkey = ("(exists o : grace.deletion_record.DeletionRecord, In o (grace.deletion_record_seam.read_deletionRecords "
                "reads) /\\ grace.deletion_record.deletionRecord_destroyedPattern o = destroyedPattern /\\ "
