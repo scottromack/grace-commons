@@ -18,7 +18,7 @@ class Paths(unittest.TestCase):
     def test_a_page_maps_both_ways(self):
         for old, new in (("atoms/lease.md", "library/atoms/lease.idd"),
                          ("compositions/models/x.tla", "library/compositions/models/x.tla"),
-                         ("method.md", "how/method.md"), ("GRACE-lang.hist.md", "how/GRACE-lang.hist.md"),
+                         ("method.md", "how/method.md"), ("GRACE-lang.md", "how/GRACE-lang.md"),
                          ("roadmap.md", "log/roadmap.md"), ("atoms", "library/atoms")):
             self.assertEqual(layout.new_path(old), new)
             self.assertEqual(layout.old_path(new), old)
@@ -31,8 +31,7 @@ class Paths(unittest.TestCase):
     def test_a_contract_page_that_became_an_atom_again(self):
         # Contact Layer, a contract page from 2026-12-06 and an atom again since 2026-12-22: its old address answers with
         # the new one, both ways
-        for old, new in (("library/contact-layer.md", "library/atoms/contact-layer.idd"),
-                         ("library/contact-layer.hist.md", "library/atoms/contact-layer.hist.md")):
+        for old, new in (("library/contact-layer.md", "library/atoms/contact-layer.idd"),):
             self.assertEqual(layout.new_path(old), new)
             self.assertEqual(layout.old_path(new), old)
         self.assertNotIn("library/contact-layer.md", layout.RULE_CONTRACTS)

@@ -138,13 +138,10 @@ def main():
     os.makedirs(out, exist_ok=True)
     today = datetime.date.today().isoformat()
 
-    # a spec's history file, `<spec name>.hist.md`, is no spec
     atom_files = [os.path.relpath(p, repo) for p in glob.glob(os.path.join(repo, "library", "atoms", "**", "*.md"), recursive=True) + glob.glob(os.path.join(repo, "library", "atoms", "**", "*.idd"), recursive=True)
-                  if os.path.basename(p).lower() not in ("readme.md", "index.md", "taxonomy.md")
-                  and not p.endswith(".hist.md")]
+                  if os.path.basename(p).lower() not in ("readme.md", "index.md", "taxonomy.md")]
     comp_files = [os.path.relpath(p, repo) for p in glob.glob(os.path.join(repo, "library", "compositions", "*.md")) + glob.glob(os.path.join(repo, "library", "compositions", "*.idd"))
-                  if os.path.basename(p).lower() not in ("readme.md", "index.md")
-                  and not p.endswith(".hist.md")]
+                  if os.path.basename(p).lower() not in ("readme.md", "index.md")]
     title_index = {}
     for p in atom_files:
         t = lib_title(repo, p)

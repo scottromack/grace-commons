@@ -21,7 +21,7 @@ Deletion Record keeps the permanent record that one record was destroyed, and un
 
 Every pattern in the library that keeps records also, sooner or later, lets one go: a retention period ends, a person exercises a right to erasure, a hold is lifted and the purge it held back proceeds. The record leaves. What stays behind is everything that pointed at it — the index entry that named it, the seal whose coverage counted it, the binding a composition kept from it to something else. Without a record of the destruction, each of those reads a dangling id, and a dangling id means three different things a reader cannot tell apart: the record was lawfully destroyed, the record never existed, or the record was lost.
 
-The compositions found this first. Nine of them carry facts they cannot derive from their constituents once a record is purged, and each classifies those facts as *extraction-pending against Deletion Record* (the section titled Composition state in `execution-contract.md`): the debt was named before the atom existed. This atom is that extraction. It holds one record per destruction and nothing else, so a composition's purged half rests on a constituent instead of on records of its own.
+The compositions found this first. Nine of them carry facts they cannot derive from their constituents once a record is purged, and each classifies those facts as *extraction-pending against Deletion Record*: the debt was named before the atom existed. This atom is that extraction. It holds one record per destruction and nothing else, so a composition's purged half rests on a constituent instead of on records of its own.
 
 Two disciplines carry the rest. The deletion record holds no content of the destroyed record — only its id, its pattern, the instant, the authority, the actor and the keys it carried, each a reference to another pattern's record and none its content — which is what lets the deletion record outlive every retention that governed the record it names. And the atom never destroys anything: the destroying pattern deletes the record and calls [Record Destruction] in one transaction (Execution Contract Database 1), so, where a composing pattern follows Composition note 1 and Composition note 6, a record is never gone without its deletion record, and a deletion record never stands for a record still kept, save one a restore brought back, whose removal Composition note 7 leaves to the composing pattern.
 
@@ -590,8 +590,14 @@ status: done — 2026-12-11
 formal: verified — deletion-record.als + 16 twins (the static data model: State 1, Invariant 2.1, 3.1, 3.2, 4.1, 4.2 and 4.3, Identity 2, 3 and 4, Operation 1, 2, 5, 8 and 9 checked on every database a run of admitted [Record Destruction] calls leaves, State 4 through Invariant 3.1); deletion-record.tla + 13 twins (across steps: Invariant 1.1, 1.2, 2.1 and 5.1, Identity 1, Operation 1, 4, 12, 15, 16, 18, 20 and 24 over every sequence of record, read and list calls, retries and refused writes included, at a page size of 1 and of 2); the vote no of 2026-11-02 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; owed rows: Operation 11; Operation 14, 19 and 25 through 28; Clock dependence 1, 2026-11-11; model redraw deferred to Rocq: deletion-record.als and deletion-record.tla, State 1, State 4, Operation 1 and Invariant 3.2, and the new Identity 5, Operation 29 through 33 and Composition note 10 and 11 (a deletion record carries key values; the models carry none), 2026-12-06
 last gate: 2026-12-11 — Final Critique 11, a delta round, frozen at 1256e6b7 — foundational count 0, clean
 
-retired labels: 8, listed in [the history](deletion-record.hist.md)
+retired labels: 8
 open: none
+```
+
+```
+Deleted: Operation 17. Term matching erasure tombstone owns it.
+Deleted: Check 5.1. Execution Contract Database 6 owns it: a purge another specification declares is answered by that specification's records.
+Deleted: String 5. GRACE-lang Term blank owns it: a value carrying only white space is blank.
 ```
 
 </details>
@@ -601,7 +607,7 @@ open: none
     <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
 </summary>
 
-Decisions are kept in [the pattern's history](./deletion-record.hist.md#decisions), one dated entry for each turn the pattern took; everything smaller lives in the commit that made it: `git log -- atoms/deletion-record.md`.
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/deletion-record.idd`.
 
 </details>
 

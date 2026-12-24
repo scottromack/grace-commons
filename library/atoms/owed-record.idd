@@ -729,8 +729,14 @@ status: done — 2026-12-10
 formal: verified — owed-record.als + 18 twins (the static data model: State 1 through 6, Identity 1, Invariant 2.1 and 4.1, Operation 4, 7, 8, 9, 10, 14, 25, 27 and 48 checked on every version an ordered sequence of admitted calls leaves); owed-record.tla + 14 twins (across steps, while the clock moves: Invariant 1.1, 1.2, 2.2, 3.1, 3.2 and 5.1, State 8, Concurrency 2, Operation 24, 35, 36, 44 through 47, with State 7, State 9 and Concurrency 1 checked through them); the vote no of 2026-11-02 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; 2026-11-11, re-derived 2026-11-20 after the cures of open lines 2026-11-02-a and 2026-11-02-b ([Read Owed], [List Owed] of discharged, the window cap: Operation 48 in Alloy, Operation 35 and 44 through 47 in TLA+, 5 twins added); owed rows: Operation 31, 32 and 39, Clock dependence 1, 2026-11-20; model redraw deferred to Rocq: owed-record.tla, Operation 45, 2026-11-26; model redraw deferred to Rocq: owed-record.tla, Operation 46, 2026-11-26; model redraw deferred to Rocq: owed-record.als, Identity 1, 2026-12-07; model redraw deferred to Rocq: owed-record.als, Operation 7, 2026-12-07; model redraw deferred to Rocq: owed-record.als, Operation 10, 2026-12-07; model redraw deferred to Rocq: owed-record.als, Invariant 2.1, 2026-12-07; model redraw deferred to Rocq: owed-record.tla, Invariant 2.2, 2026-12-07; model redraw deferred to Rocq: owed-record.tla, Operation 44, 2026-12-10; model redraw deferred to Rocq: owed-record.tla, Operation 45, 2026-12-10; model redraw deferred to Rocq: owed-record.tla, Operation 46, 2026-12-10
 last gate: 2026-12-10 — Final Critique 11, a delta round, frozen at 4a5cb5af — foundational count 0, clean
 
-retired labels: 8, listed in [the history](owed-record.hist.md)
+retired labels: 8
 open: none
+```
+
+```
+Deleted: Operation 33. Term matching owed record owns it.
+Deleted: Operation 6. Identity 6 and Identity 7 own it: the host allocates an owed id no owed record carries for every [Record Owed], so no call names an owed id an owed record already carries.
+Deleted: String 5. GRACE-lang Term blank owns it: a value carrying only white space is blank.
 ```
 
 </details>
@@ -740,7 +746,7 @@ open: none
     <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
 </summary>
 
-Decisions are kept in [the pattern's history](./owed-record.hist.md#decisions), one dated entry for each turn the pattern took; everything smaller lives in the commit that made it: `git log -- atoms/owed-record.md`.
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/owed-record.idd`.
 
 </details>
 

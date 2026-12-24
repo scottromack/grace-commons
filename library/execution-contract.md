@@ -416,6 +416,14 @@ Every specification keeps records, and every deployment keeps them in a database
 
 **Database 8: A check of one state holds at every commit.** Where a conformance check tests a property of one state of the records, such as that no two records share a name or an id, or that a record carries a field, it holds at every commit, not at head alone: each commit's state is read from the committed versions Database 5 keeps readable, so a deployment that broke the property at one commit and repaired it later fails the check as one that breaks it now does. A specification that relies on this cites Database 8 by its label; it does not restate it.
 
+```
+Deleted: Store 1. Database 1 owns it.
+Deleted: Store 2. Database 2 owns it.
+Deleted: Store 3. Database 3 owns it.
+Deleted: Store 4. Database 4 owns it.
+Deleted: Store 5. Database 5 owns it.
+```
+
 ### A family for every commit: Order
 
 Which of two commits came first, and which of two writes wins, is the same for every specification, so it is written once, here, and holds for every specification as the Database rules do: a specification that relies on one of these rules cites it by its label, `Execution Contract Order 1`, and does not restate it. Until 2026-11-24 the family was one only some specifications cited, and a specification that did not cite it could not assume it (Scott, 2026-11-23 4:54 PM Central: order is not optional).
@@ -425,6 +433,10 @@ Which of two commits came first, and which of two writes wins, is the same for e
 **Order 2: The commit order decides; a clock reading is only a stamp.** Where two writes compete, for one record, one key or one place in a line, the write whose commit has the lower position in the order Order 1 gives every commit wins the record, the key or the place, and never by a clock reading; the later write is decided again on what the earlier committed (Database 2). A clock reading a write carries is a stamp: it says when the writer read its clock, and it decides nothing between two writes.
 
 On a database with no native version history, Database 5 is rendered as generated append-only version tables; on a database with no native commit order, Order 1 is rendered as a position taken inside the commit and held, under one lock, until the commit ends (Database 1, Database 2). Neither is a second database.
+
+```
+Deleted: History 1. Database 5 owns it: since 2026-10-20 basic history is kept for every specification, not only for those that cite it.
+```
 
 ### Offline time
 

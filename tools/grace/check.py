@@ -5,8 +5,8 @@ Reads a spec's normative surface the way section 2 and section 13 of the grammar
 must — a bare fenced block classified by its first line, `Term`
 declarations — and reports what a form-reader can decide without semantics:
 fence classification (Force 18, Force 19) and signature blocks (Force 20), unlabelled lines (Hard invariant 1, Force 4), label uniqueness
-and tombstone reuse (Hard invariant 25, Hard invariant 27) — a tombstone read on the page and in the
-section titled *Deleted rules* of the history file beside it, where a pattern keeps it, whatever its status — the rule form and the statement shapes (Rule shape 1, Rule shape 2,
+and tombstone reuse (Hard invariant 25, Hard invariant 27) — a tombstone read on the page, whatever
+the pattern's status — the rule form and the statement shapes (Rule shape 1, Rule shape 2,
 Rule shape 6, Hard invariant 2, Hard invariant 3), WHEN blocks (WHEN block 3, Hard invariant 6), mixed AND/OR and OR outside a condition (Hard invariant 7,
 Hard invariant 8), BEFORE and AFTER outside their admitted places (Hard invariant 9 through 11), the banned
 words (Timing 10, Timing 11), arithmetic in a rule (Closed vocabulary 9; a rule carries none since v0.70),
@@ -337,8 +337,6 @@ FENCE = re.compile(r"^(\s*)```(\w*)\s*$")
 # <details> carries at the start of its line (Cart's Decisions, 2026-10-28)
 H2_FOLDED = re.compile(r"^\s*<h2\b[^>]*>\s*(.*?)\s*</h2>\s*$")
 MIGRATED = re.compile(r"^Term qualifiers:[^\n]*\bmigrated\b", re.M)
-# a spec's history sits beside it as `<spec name>.hist.md` and is no spec
-HISTORY = "*.hist.md"
 TERM_DECL = re.compile(r"^\s*Term ([^:`]+?): (.*)$")
 # The one declaration form (GRACE-lang Closed vocabulary 10, v0.45), read strictly:
 # the name runs to the first colon, bare; one space; the definition ends with a period.
@@ -348,8 +346,7 @@ BOLD_BULLET_DECL = re.compile(r"^\s*- \*\*`?[a-z][a-z0-9_ -]*`?\*\* — ")
 MODAL = re.compile(r"\b(MUST NOT|MUST|MAY)\b")
 _LABEL_TEXT = r"((?:[A-Za-z_][\w'’-]*)(?: [A-Za-z_][\w'’-]*){0,4} [\d½]+(?:\.\d+)?[a-z]?)"
 # A tombstone is its own line (GRACE-lang v0.46): `Deleted: Label. The owner, and why.`
-# It stands on the page, or in the history file's *Deleted rules*, whatever
-# the pattern's status (Hard invariant 25, v0.74); cites.py reads both places.
+# It stands on the page, whatever the pattern's status (Hard invariant 25).
 TOMBSTONE = cites.TOMBSTONE
 # the retired shape, a NOTE whose text began with a label and the word deleted
 LEGACY_TOMBSTONE = re.compile(r"^NOTE:\s*" + _LABEL_TEXT + r"\s+deleted\b")
@@ -924,7 +921,7 @@ def scan(path: Path) -> list[Finding]:
     findings: list[Finding] = []
     rules: list[Rule] = []
     labels: dict[str, int] = {}
-    tombstones: dict[str, str] = {}   # label -> where it stands, `line N` or `<history file>:N`
+    tombstones: dict[str, str] = {}   # label -> where it stands, `line N`
     exemplars: set[str] = set()
     signatures: list[tuple[int, str]] = []
 
@@ -1212,27 +1209,6 @@ def scan(path: Path) -> list[Finding]:
                 if r.line >= start and r.text.startswith("WHEN ") and not any(x.parent == r.label for x in rules):
                     add(r.line, "R-when-empty", f"{r.label}: WHEN block with no child rule")
         i = j + 1
-
-    # a pattern's tombstones, in its history file's *Deleted rules*, whatever
-    # its status (Hard invariant 25, v0.74): every line there is a tombstone in the one form,
-    # and each reserves its label on this page as one written here does
-    hist = cites.history_file(path)
-    for k, raw in cites.deleted_rules(path):
-        line = raw.strip()
-        if not line:
-            continue
-        t = TOMBSTONE.match(line)
-        if not t:
-            findings.append(Finding(hist, k, "D-tombstone-form",
-                                    f"not the tombstone form `Deleted: Label. The owner, and why.` in the "
-                                    f"section titled {cites.DELETED_RULES}: {line[:70]}"))
-            continue
-        lab = t.group(1)
-        if lab in tombstones:
-            findings.append(Finding(hist, k, "L-dup-tombstone",
-                                    f"{lab} tombstoned twice (and at {tombstones[lab]} of {path.name})"
-                                    if tombstones[lab].startswith("line ") else f"{lab} tombstoned twice"))
-        tombstones.setdefault(lab, f"{hist.name}:{k}")
 
     # tombstone reuse (Hard invariant 25, Hard invariant 27)
     for lab, where in tombstones.items():
@@ -1694,7 +1670,7 @@ def pattern_files(root: Path) -> list[Path]:
     out = []
     for d in ("library/atoms", "library/compositions"):
         for p in sorted([*(root / d).glob("*.md"), *(root / d).glob("*.idd")]):
-            if p.match(HISTORY) or p.relative_to(root).as_posix() in INDEX_PAGES:
+            if p.relative_to(root).as_posix() in INDEX_PAGES:
                 continue
             out.append(p)
     return out
@@ -2365,7 +2341,7 @@ def bond_findings(root: Path) -> list[Finding]:
         if t:
             titles.add(t.group(1).strip())
     apps = sorted((root / "library" / "apps").glob("*/index.md"))
-    lines = [b for p in atoms + apps if not p.match(HISTORY) for b in bond_lines(p, kinds)]
+    lines = [b for p in atoms + apps for b in bond_lines(p, kinds)]
     findings: list[Finding] = []
     # unit `bonds: permission`: an app's page carries need lines and no offer line (bonds.md Bond 13)
     for b in lines:
@@ -2378,7 +2354,7 @@ def bond_findings(root: Path) -> list[Finding]:
     # Key 27), and the checker cannot tell a held reference from page text, so a person looks twice
     needers = {b["path"] for b in lines if b["side"] == "need"}
     for p in atoms:
-        if p.match(HISTORY) or p.name in ("index.md", "TAXONOMY.md", "_TAXONOMY.md") or p in needers:
+        if p.name in ("index.md", "TAXONOMY.md", "_TAXONOMY.md") or p in needers:
             continue
         text = p.read_text(encoding="utf-8")
         m = re.search(r"^Term records:[ \t]*(.+)$", text, re.M)
@@ -2878,8 +2854,6 @@ def main(argv: list[str]) -> int:
         paths += [root / c for c in layout.RULE_CONTRACTS]
         for d in ("library/atoms", "library/compositions"):
             for p in sorted([*(root / d).glob("*.md"), *(root / d).glob("*.idd")]):
-                if p.match(HISTORY):
-                    continue
                 if p.relative_to(root).as_posix() in GATE_WAITS:
                     continue
                 # every atom's page is gated (unit `tooling: the gate reads every atom`, 2026-12-23: Registered Client

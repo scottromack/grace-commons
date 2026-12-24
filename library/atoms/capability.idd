@@ -893,8 +893,74 @@ status: done — 2026-12-21
 formal: verified — capability.als + 12 twins (the static data model, 2026-06-23; coverage 2026-11-10, unit formal: more coverage for the yes votes); capability.tla + 12 twins (across steps: Invariant 1.1, 2.1, 2.3, 2.5, 4.4, 6.1, 7.1 through 7.3, 9, 10, 11.2, 12.1 and 13.3, Operation 31 and 71, and the two entailed properties, a zero counter only in redeemed and a revoked capability's counter above zero, over every sequence of calls as the clock moves), 2026-11-11; model redraw deferred to Rocq: the capability models, Identity 1, 6, 7 and 14 through 17, State 2, 16 and 17, Invariant 1.1 and 12, Operation 72 through 74 and 79, 2026-11-26
 last gate: 2026-12-21 — Final Critique 26, a delta round, frozen at 94435dad — foundational count 0, clean
 
-retired labels: 69, listed in [the history](capability.hist.md)
+retired labels: 69
 open: none
+```
+
+```
+Deleted: Identity 5. Execution Contract Logic confinement 3 owns it.
+Deleted: Identity 8. Invariant 12.1 owns it.
+Deleted: Identity 11. Invariant 12.2 owns it.
+Deleted: Identity 13. Non-goal 1 owns it.
+Deleted: State 3. Invariant 10.1 owns it.
+Deleted: State 5. Invariant 6.2 owns it.
+Deleted: State 8. Invariant 13.1 owns it.
+Deleted: State 9. Invariant 13.2 owns it.
+Deleted: State 10. Invariant 3.4 owns it.
+Deleted: State 14. Non-goal 3 owns it.
+Deleted: Expiry 1. Invariant 13.3 owns it.
+Deleted: Expiry 8. Operation 26 owns it.
+Deleted: Expiry 9. Operation 38 owns it.
+Deleted: Capability requirement 2. Execution Contract Logic confinement 7 owns it.
+Deleted: Capability requirement 3. Execution Contract Logic confinement 7 owns it.
+Deleted: Capability requirement 4. Execution Contract Logic confinement 7 owns it.
+Deleted: Capability requirement 7. Capability requirement 6 and Term default capability lifespan own it: the atom states the default, 24 hours, and the deployment may configure another above the zero duration.
+Deleted: Clock semantics 1. Execution Contract Logic confinement 7 owns it.
+Deleted: Clock semantics 2. Execution Contract Logic confinement 7 owns it.
+Deleted: Clock semantics 3. Execution Contract Logic confinement 7 owns it.
+Deleted: Clock semantics 4. Clock dependence 1 owns it.
+Deleted: Clock semantics 5. Clock dependence 2 owns it.
+Deleted: Clock semantics 6. Non-goal 28 owns it.
+Deleted: Operation 3. The allocate signature's answers line owns it (Closed vocabulary 21 and Closed vocabulary 25).
+Deleted: Operation 18. Execution Contract Read 4 owns it.
+Deleted: Operation 20. Invariant 3.1 owns it.
+Deleted: Operation 30. Operation 71 owns it.
+Deleted: Operation 34. Execution Contract Database 1 owns it.
+Deleted: Operation 45. Execution Contract Database 1 owns it.
+Deleted: Operation 47. The revoke signature's answers line owns it (Closed vocabulary 21 and Closed vocabulary 25).
+Deleted: Operation 48. Execution Contract Read 4 owns it.
+Deleted: Operation 49. Execution Contract Database 3 owns it.
+Deleted: Operation 55. Capability requirement 1 owns it.
+Deleted: Operation 56. Execution Contract Logic confinement 3 owns it.
+Deleted: Operation 57. Execution Contract Logic confinement 3 owns it.
+Deleted: Operation 61. Execution Contract Input 1 owns it.
+Deleted: Operation 62. Execution Contract Read 1 owns it.
+Deleted: Operation 63. Execution Contract Read 4 owns it.
+Deleted: Operation 64. Execution Contract Read 1 owns it: after the read, every refusal rule of [Allocate] answers invalid-request.
+Deleted: Operation 65. Operation 24, Operation 25 and Operation 26 own it: each holds in one status, so no two apply to one call and nothing is left to order.
+Deleted: Operation 66. Execution Contract Refusal 1 owns it.
+Deleted: Operation 67. Execution Contract Input 1 owns it.
+  Deleted: Invariant 2.2. Operation 17 owns it.
+  Deleted: Invariant 2.4. Operation 71 owns it.
+  Deleted: Invariant 4.1. Execution Contract Database 1 owns it.
+  Deleted: Invariant 4.2. Execution Contract Database 2 owns it.
+  Deleted: Invariant 4.3. Execution Contract Database 2 owns it.
+  Deleted: Invariant 4.5. Execution Contract Database 1 and Execution Contract Database 3 own it.
+  Deleted: Invariant 4.6. Execution Contract Database 3 owns it.
+  Deleted: Invariant 4.7. Execution Contract Database 1 owns it.
+  Deleted: Invariant 5.2. Invariant 3.4 owns it.
+  Deleted: Invariant 8.2. Non-goal 29 owns it.
+  Deleted: Invariant 11.3. Execution Contract Database 1 owns it.
+  Deleted: Invariant 12.3. Identity 6 owns it.
+Deleted: External check 3. Check 1.2 owns it.
+Deleted: Non-goal 4. Composition note 2 owns it.
+Deleted: Concurrency 1. Execution Contract Database 2 owns it.
+Deleted: Concurrency 2. Execution Contract Database 1 and Execution Contract Database 2 own it.
+Deleted: Concurrency 3. Execution Contract Database 2 owns it: the counter's read and write are one transaction, and the atom names no rule left for a compare-and-set to discharge.
+Deleted: String 8. Execution Contract Logic confinement 13 owns it.
+Deleted: Composition note 1. Capability requirement 9 owns it.
+Deleted: Composition note 7. Execution Contract Atom interface 1 owns it.
+Deleted: String 5. GRACE-lang Term blank owns it: a value carrying only white space is blank.
 ```
 
 </details>
@@ -904,7 +970,7 @@ open: none
     <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
 </summary>
 
-Decisions are kept in [the pattern's history](./capability.hist.md#decisions), one dated entry for each turn the pattern took; everything smaller lives in the commit that made it: `git log -- atoms/capability.md`.
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/capability.idd`.
 
 </details>
 

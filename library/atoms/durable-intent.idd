@@ -923,8 +923,15 @@ Term terms: (named expressions, each declared where it is used) credential check
 status: done — 2026-12-12
 formal: pending — no model; the proof of record is Rocq against the generated code
 last gate: 2026-12-12 — Final Critique 33, a delta round, frozen at f0ae40a2 — foundational count 0, clean
-retired labels: 4, listed in [the history](durable-intent.hist.md)
+retired labels: 4
 open: none
+```
+
+```
+Deleted: Invariant 8.1. Action wiring 7 owns it: the codes an adopter's action exports are no record the atom keeps (GRACE-lang Standard label 15 and 16), and the obligation is the adopter's.
+Deleted: Invariant 8.2. Action wiring 8 owns it: the adopter's signature is the adopter's (GRACE-lang Standard label 15 and 16).
+Deleted: Invariant 8.3. Action wiring 9 owns it: a caller's retry is the caller's, beside the table of what the caller does with each code (GRACE-lang Standard label 15 and 16).
+Deleted: Invariant 8.4. Action wiring 10 owns it: a caller's retry is the caller's, beside the table of what the caller does with each code (GRACE-lang Standard label 15 and 16).
 ```
 
 </details>

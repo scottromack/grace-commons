@@ -799,8 +799,60 @@ status: done — 2026-12-10
 formal: verified — provisional-commitment.tla + 4 twins (2026-06-04); provisional-commitment.als + 13 twins (the static data model, 2026-11-11: Invariant 1.1, 2.2, 6.1, 7.1 through 7.3, 8.1 and 8.2, State 1 through 5 and Identity 5 checked on every commitment record an admitted [Place Hold], [Confirm], [Release] or [Expire] leaves, built from the version its call found; Invariant 7.1, 8.1 and 8.2 a cross-check with the TLA+ model; Invariant 8.1 and 8.2 resting on the deployment's clock never going backward (Execution Contract Logic confinement 7), Invariant 6.1 on Capability requirement 27 and Execution Contract Logic confinement 9, Identity 5 on fresh id material (Capability requirement 23); nothing testable in Alloy for Invariant 2.1, 3.1, 5.1 or 10.1: each compares a record with a later version of it, which a single state cannot show, so they are the TLA+ model's); coverage 2026-11-10 (unit formal: more coverage for the yes votes): owes TLA+ checks of Invariant 5.1, Invariant 10.1 and Identity 4 (across steps); owed rows: Invariant 5; Invariant 10; Identity 4; 2a: Capability requirement 12 — owed: an invariant under the model clock (a lapsed Held commitment is resolved within the window of a cadence); the confirm-within-window rule (Inv_ConfirmWithinWindow) is held, 2026-11-11
 last gate: 2026-12-10 — Final Critique 28, a delta round, frozen at f84beac1 — foundational count 0, clean
 
-retired labels: 57, listed in [the history](provisional-commitment.hist.md)
+retired labels: 57
 open: none
+```
+
+```
+Deleted: Identity 3. Execution Contract Logic confinement 3 owns it.
+Deleted: Identity 8. String 1 owns it: every reference is a string input, compared byte for byte.
+Deleted: Identity 9. String 3 owns it: every reference is a string input, never normalized by the atom.
+Deleted: Identity 13. Execution Contract Database 7 owns it.
+Deleted: Capability requirement 3. Non-goal 30 owns it.
+Deleted: Capability requirement 4. Non-goal 30 owns it.
+Deleted: Capability requirement 5. Non-goal 30 owns it.
+Deleted: Capability requirement 6. Execution Contract Database 3 owns it.
+Deleted: Capability requirement 9. Execution Contract Logic confinement 13 owns it.
+Deleted: Capability requirement 13. Execution Contract Logic confinement 7 owns it.
+Deleted: Capability requirement 14. Execution Contract Logic confinement 7 owns it.
+Deleted: Capability requirement 18. Non-goal 30 owns it.
+Deleted: Capability requirement 19. Non-goal 30 owns it.
+Deleted: Capability requirement 28. Non-goal 30 owns it.
+Deleted: Capability requirement 31. Non-goal 30 owns it.
+Deleted: Capability requirement 32. Non-goal 30 owns it.
+Deleted: Clock semantics 4. Execution Contract Logic confinement 7 owns it.
+Deleted: Clock semantics 1. Execution Contract Logic confinement 3 owns it.
+Deleted: Clock semantics 2. Execution Contract Logic confinement 3 owns it.
+Deleted: Clock semantics 3. Execution Contract Logic confinement 3 owns it.
+Deleted: Clock semantics 5. Execution Contract Logic confinement 7 owns it.
+Deleted: Clock semantics 6. Non-goal 26 owns it.
+Deleted: Operation 6. Execution Contract Refusal 1 owns it.
+Deleted: Operation 16. Execution Contract Refusal 1 owns it.
+Deleted: Operation 20. Execution Contract Refusal 1 owns it.
+Deleted: Operation 27. Execution Contract Database 1 owns it.
+Deleted: Operation 28. Execution Contract Read 4 owns it.
+Deleted: Operation 29. Execution Contract Refusal 1 owns it.
+Deleted: Operation 32. Operation 30 owns it.
+Deleted: Operation 36. Execution Contract Logic confinement 3 owns it.
+Deleted: Operation 37. Execution Contract Logic confinement 3 owns it.
+Deleted: Operation 42. Non-goal 30 owns it.
+  Deleted: Invariant 4. Identity 4 owns id stability.
+  Deleted: Invariant 5.2. Operation 8 owns it.
+  Deleted: Invariant 9. Identity 5 owns id reuse for every id, resolved or not.
+  Deleted: Invariant 10.2. Invariant 10.1 and Execution Contract Database 4 own it.
+  Deleted: Invariant 10.3. Execution Contract Database 1 owns it.
+Deleted: Check 6.1. Execution Contract Database 6 owns it.
+Deleted: Check 6.2. Execution Contract Database 6 owns it.
+Deleted: External check 6. Execution Contract Conformance 9 owns it.
+Deleted: External check 7. Execution Contract Database 6 owns it.
+Deleted: Atomic writes 1. Execution Contract Database 1 owns it.
+Deleted: Atomic writes 2. Execution Contract Database 1 and Execution Contract Database 3 own it.
+Deleted: Atomic writes 3. Execution Contract Database 1 owns it.
+Deleted: Atomic writes 4. Execution Contract Database 1 owns it.
+Deleted: Concurrency 1. Execution Contract Database 1 and Execution Contract Database 2 own it.
+Deleted: Concurrency 2. Execution Contract Database 2 owns it.
+Deleted: String 5. GRACE-lang Term blank owns it: a value carrying only white space is blank.
+Deleted: String 6. GRACE-lang Term blank owns it: an absent value is blank.
 ```
 
 </details>
@@ -810,7 +862,7 @@ open: none
     <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
 </summary>
 
-Decisions are kept in [the pattern's history](./provisional-commitment.hist.md#decisions), one dated entry for each turn the pattern took; everything smaller lives in the commit that made it: `git log -- atoms/provisional-commitment.md`.
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/provisional-commitment.idd`.
 
 </details>
 

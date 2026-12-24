@@ -757,8 +757,12 @@ status: done — 2026-12-12
 formal: pending — no model yet
 last gate: 2026-12-12 — Final Critique 11, a delta round, frozen at f8600e2b — foundational count 0, clean
 
-retired labels: 1, listed in [the history](tenure.hist.md)
+retired labels: 1
 open: none
+```
+
+```
+Deleted: Identity 12. Execution Contract Logic confinement 22 owns it.
 ```
 
 </details>
@@ -768,7 +772,7 @@ open: none
     <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
 </summary>
 
-Decisions are kept in [the pattern's history](./tenure.hist.md#decisions), one dated entry for each turn the pattern took; everything smaller lives in the commit that made it: `git log -- atoms/tenure.md`.
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/tenure.idd`.
 
 </details>
 

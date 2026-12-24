@@ -198,50 +198,6 @@ class ContractTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(lines, ["Rule 1"])
 
-    HISTORY = ("Nine specifications once stated it for themselves, each in the Final Critique "
-               "that found the page silent")
-
-    def test_a_sentence_of_history_moved_to_the_record_reaches_nothing(self) -> None:
-        self.corpus.edit("library/execution-contract.md", "as Logic confinement 1 says.",
-                         f"as Logic confinement 1 says. {self.HISTORY}.")
-        git(self.corpus.root, "add", ".")
-        git(self.corpus.root, "commit", "-q", "-m", "history")
-        self.corpus.base = git(self.corpus.root, "rev-parse", "HEAD")
-        self.corpus.edit("library/execution-contract.md", f" {self.HISTORY}.", "")
-        self.corpus.write("library/execution-contract.hist.md", f"# Execution Contract: history\n\n{self.HISTORY}.\n")
-        code, lines = self.corpus.reach("library/compositions/zeta-comp.md")
-        self.assertEqual((code, lines), (1, ["nothing"]))
-
-    def test_a_clause_of_history_cut_from_a_sentence_that_stays_reaches_nothing(self) -> None:
-        self.corpus.edit("library/execution-contract.md", "as Logic confinement 1 says.",
-                         "as Logic confinement 1 says, as nine specifications did before the cure was written down.")
-        git(self.corpus.root, "add", ".")
-        git(self.corpus.root, "commit", "-q", "-m", "clause")
-        self.corpus.base = git(self.corpus.root, "rev-parse", "HEAD")
-        self.corpus.edit("library/execution-contract.md", ", as nine specifications did before the cure was written down", "")
-        self.corpus.write("library/execution-contract.hist.md",
-                          "# history\n\nAs nine specifications did before the cure was written down.\n")
-        code, lines = self.corpus.reach("library/compositions/zeta-comp.md")
-        self.assertEqual((code, lines), (1, ["nothing"]))
-
-    def test_a_cut_the_record_does_not_hold_still_reaches_the_rule(self) -> None:
-        self.corpus.write("library/execution-contract.hist.md", "# history\n\nNothing moved here.\n")
-        self.corpus.edit("library/execution-contract.md", "Explicit inputs only.", "Inputs.")
-        code, lines = self.corpus.reach("library/compositions/zeta-comp.md")
-        self.assertEqual((code, lines), (0, ["Rule 1"]))
-
-    def test_a_changed_word_beside_a_moved_sentence_still_reaches_the_rule(self) -> None:
-        self.corpus.edit("library/execution-contract.md", "as Logic confinement 1 says.",
-                         f"as Logic confinement 1 says. {self.HISTORY}.")
-        git(self.corpus.root, "add", ".")
-        git(self.corpus.root, "commit", "-q", "-m", "history")
-        self.corpus.base = git(self.corpus.root, "rev-parse", "HEAD")
-        self.corpus.edit("library/execution-contract.md", f" {self.HISTORY}.", "")
-        self.corpus.edit("library/execution-contract.md", "Time is injected", "Time is read")
-        self.corpus.write("library/execution-contract.hist.md", f"# history\n\n{self.HISTORY}.\n")
-        code, lines = self.corpus.reach("library/compositions/zeta-comp.md")
-        self.assertEqual((code, lines), (0, ["Rule 1"]))
-
     def test_a_citation_of_a_missing_label_is_found(self) -> None:
         labels = cites.contract_labels(self.corpus.root)
         text = ("Execution Contract Logic confinement 3 and Execution Contract Logic confinement 99, "
@@ -258,18 +214,7 @@ class ContractTest(unittest.TestCase):
 
 # the contract's tombstones, in the section titled *Deleted rules* of its history
 # file (unit `execution-contract.md: history and stale names go to the record`)
-CONTRACT_HISTORY = """# Execution Contract — history
-
-## Moved from the contract
-
-```
-Deleted: Store 9. A line outside the section reserves nothing.
-```
-
-## Deleted rules
-
-### The Database contract
-
+CONTRACT_TOMBS = """
 ```
 Deleted: Store 1. Database 1 owns it.
 Deleted: Store 2. Database 2 owns it.
@@ -290,25 +235,24 @@ Rule 1: The composition MUST keep its own record, as Execution Contract Logic co
 """
 
 
-class ContractHistoryTest(unittest.TestCase):
-    """The contract's tombstones moved from the page, where they stood as bold
-    labels, to its history file's *Deleted rules*; a pattern's citation of one
-    still resolves, a range over them still names each, and a query for one
-    names the owner it names."""
+class ContractTombstoneTest(unittest.TestCase):
+    """The contract's tombstones stand in a bare fence on its page, where they
+    once stood as bold labels; a pattern's citation of one still resolves, a
+    range over them still names each, and a query for one names the owner it
+    names."""
 
     def setUp(self) -> None:
         self.corpus = Corpus()
         self.addCleanup(self.corpus.close)
-        self.corpus.write("library/execution-contract.md", CONTRACT)
-        self.corpus.write("library/execution-contract.hist.md", CONTRACT_HISTORY)
+        self.corpus.write("library/execution-contract.md", CONTRACT + CONTRACT_TOMBS)
         self.corpus.write("library/compositions/theta-comp.md", CONTRACT_TOMB_CITER)
 
     def test_the_tombstones_are_read_and_are_no_rules(self) -> None:
         spec = cites.parse(self.corpus.root / "library/execution-contract.md")
         self.assertEqual(set(spec.rules), {"Logic confinement 1", "Logic confinement 3", "Conformance 1"})
         self.assertEqual({k: (v[0].name, v[2]) for k, v in spec.tombstones.items()}, {
-            "Store 1": ("execution-contract.hist.md", "Database 1 owns it."),
-            "Store 2": ("execution-contract.hist.md", "Database 2 owns it.")})
+            "Store 1": ("execution-contract.md", "Database 1 owns it."),
+            "Store 2": ("execution-contract.md", "Database 2 owns it.")})
 
     def test_a_citation_of_a_moved_label_resolves(self) -> None:
         labels = cites.contract_labels(self.corpus.root)
@@ -327,11 +271,12 @@ class ContractHistoryTest(unittest.TestCase):
         with contextlib.redirect_stdout(out):
             code = cites.run(self.corpus.root, ["cites.py", "Store 2"])
         self.assertEqual(code, 2)
+        line = (CONTRACT + CONTRACT_TOMBS).split("\n").index("Deleted: Store 2. Database 2 owns it.") + 1
         self.assertIn("no rule named Store 2: Execution Contract tombstones it "
-                      "(library/execution-contract.hist.md:15): Database 2 owns it.", out.getvalue())
+                      f"(library/execution-contract.md:{line}): Database 2 owns it.", out.getvalue())
 
 
-# a pattern whose tombstones stand on the page and in its history file
+# a pattern whose tombstones stand where the rule stood and in a bare fence after its Ledger
 TOMBED = """# Eta Atom
 
 Term qualifiers: migrated.
@@ -340,8 +285,24 @@ Term qualifiers: migrated.
 Deleted: Operation 5. Operation 2 owns it.
 Operation 2: The atom MUST keep the record.
 ```
+
+## Status
+
+`done` — see the Ledger.
+
+## Ledger
+
+```
+status: done
+```
+
+```
+Deleted: Operation 3. Operation 2 owns it.
+  Deleted: Operation 4. Alpha Atom Invariant 1 owns it.
+```
 """
 
+# a history file as git still shows one from before 2026-12-23
 TOMBED_HISTORY = """# Eta Atom — history
 
 ## Decisions
@@ -362,16 +323,14 @@ Deleted: Operation 3. Operation 2 owns it.
 
 
 class TombstoneTest(unittest.TestCase):
-    """A tombstone reserves its label on the page and from the section titled
-    *Deleted rules* in the history file beside it (GRACE-lang Hard invariant 25,
-    v0.71), and a query for a tombstoned label names the owner the tombstone
-    names, wherever it stands."""
+    """A tombstone reserves its label wherever it stands on the page (GRACE-lang
+    Hard invariant 25), and a query for a tombstoned label names the owner the
+    tombstone names, wherever it stands."""
 
     def setUp(self) -> None:
         self.corpus = Corpus()
         self.addCleanup(self.corpus.close)
         self.corpus.write("library/atoms/eta-atom.md", TOMBED)
-        self.corpus.write("library/atoms/eta-atom.hist.md", TOMBED_HISTORY)
 
     def seed(self, label: str) -> tuple[int, str]:
         out = io.StringIO()
@@ -382,34 +341,27 @@ class TombstoneTest(unittest.TestCase):
     def test_both_places_are_read_and_no_tombstone_is_a_rule(self) -> None:
         spec = cites.parse(self.corpus.root / "library/atoms/eta-atom.md")
         self.assertEqual(set(spec.rules), {"Operation 2"})
-        hist = self.corpus.root / "library/atoms/eta-atom.hist.md"
         self.assertEqual({k: (v[0].name, v[2]) for k, v in spec.tombstones.items()}, {
             "Operation 5": ("eta-atom.md", "Operation 2 owns it."),
-            "Operation 3": (hist.name, "Operation 2 owns it."),
-            "Operation 4": (hist.name, "Alpha Atom Invariant 1 owns it.")})
+            "Operation 3": ("eta-atom.md", "Operation 2 owns it."),
+            "Operation 4": ("eta-atom.md", "Alpha Atom Invariant 1 owns it.")})
 
-    def test_the_section_is_read_alone(self) -> None:
-        lines = cites.deleted_rules(self.corpus.root / "library/atoms/eta-atom.md")
-        self.assertEqual([raw for _, raw in lines],
+    def test_a_history_file_from_git_is_read_by_its_section_alone(self) -> None:
+        self.assertEqual([raw for _, raw in cites.deleted_rules_of(TOMBED_HISTORY)],
                          ["Deleted: Operation 3. Operation 2 owns it.",
                           "  Deleted: Operation 4. Alpha Atom Invariant 1 owns it."])
-        self.assertEqual(cites.deleted_rules(self.corpus.root / "library/atoms/alpha-atom.md"), [])
 
-    def test_a_moved_label_names_its_owner(self) -> None:
+    def test_a_label_after_the_ledger_names_its_owner(self) -> None:
         code, out = self.seed("Operation 4")
         self.assertEqual(code, 2)
-        self.assertIn("no rule named Operation 4: Eta Atom tombstones it (library/atoms/eta-atom.hist.md:15): "
+        line = TOMBED.split("\n").index("  Deleted: Operation 4. Alpha Atom Invariant 1 owns it.") + 1
+        self.assertIn(f"no rule named Operation 4: Eta Atom tombstones it (library/atoms/eta-atom.md:{line}): "
                       "Alpha Atom Invariant 1 owns it.", out)
 
-    def test_a_label_on_the_page_names_its_owner_too(self) -> None:
+    def test_a_label_where_the_rule_stood_names_its_owner_too(self) -> None:
         code, out = self.seed("Operation 5")
         self.assertEqual(code, 2)
         self.assertIn("Eta Atom tombstones it (library/atoms/eta-atom.md:6): Operation 2 owns it.", out)
-
-    def test_a_line_outside_the_section_reserves_nothing(self) -> None:
-        code, out = self.seed("Operation 7")
-        self.assertEqual(code, 2)
-        self.assertIn("no rule or term named", out)
 
 
 class ReachTest(unittest.TestCase):

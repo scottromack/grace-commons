@@ -526,8 +526,43 @@ status: done — 2026-12-10
 formal: verified — event-log.tla + 3 twins (2026-06-03); event-log.als + 11 twins (the static data model, 2026-11-12: State 2 through 5, Invariant 3.1, 3.2, 4.1, 5.1, 5.2 and 6.1 and Operation 5 and 16 checked on every log a fresh instance and admitted [Append] calls leave and on every answer an admitted [Read] gives over such a log, Invariant 3.1, 4.1 and 6.1 a cross-check with the TLA+ model; nothing testable in Alloy for Invariant 1.1, 1.2 and 2.1: each compares the log or an event with a later version of it, which a single state cannot show, so they are the TLA+ model's; nor for Invariant 7.2, which names the field that is the order, a definition no state can break, the Invariant 5.2 check holding a read to it); coverage 2026-11-10 (unit formal: more coverage for the yes votes): owes a TLA+ check of Invariant 2 (across steps); owed rows: Invariant 2, 2026-11-12; model redraw deferred to Rocq: event-log.als and event-log.tla, Identity 11, State 1, State 2, State 4, State 5, State 6, State 10, Operation 3, Operation 24, Operation 25, Operation 26, Operation 27, Invariant 3.1, Invariant 3.2, Invariant 4.1, Invariant 5.1, Invariant 5.4, Invariant 7.2, Non-goal 17, Check 1.1, Check 2.1, Check 2.3, Check 3.2, Check 3.6, Check 3.7, Check 4.1 and Check 4.2 (the models hold one sequence per instance, and the pattern keeps one per stream, unit `atom: Event Log keeps a stream per need (Bonds journal 8)`), 2026-11-28
 last gate: 2026-12-10 — Final Critique 27, a delta round, frozen at 2f76b083 — foundational count 0, clean
 
-retired labels: 32, listed in [the history](event-log.hist.md)
+retired labels: 32
 open: none
+```
+
+```
+Deleted: Identity 3. Execution Contract Logic confinement 3 owns it.
+Deleted: Identity 4. Execution Contract Logic confinement 14 owns it.
+Deleted: State 7. Execution Contract Database 3 owns it.
+Deleted: Operation 7. Execution Contract Database 2 owns it.
+Deleted: Operation 3. Operation 1 owns it: the event [Append] records carries the next sequence number of the supplied stream.
+Deleted: Operation 8. Execution Contract Database 2 owns it.
+Deleted: Operation 9. Execution Contract Read 4 owns it: a call whose write fails answers storage-failure.
+Deleted: Operation 10. Execution Contract Read 4 owns it: Operation 4's answer holds only for a call whose write commits.
+Deleted: Operation 12. Execution Contract Database 2 owns it.
+Deleted: Operation 13. Invariant 5.1 owns it.
+Deleted: Operation 14. Invariant 5.2 owns it.
+Deleted: Operation 18. Term query and Execution Contract Query 1 through 4 own it: what a query holds and when it is malformed is one thing in every build.
+Deleted: Operation 19. Capability requirement 1 owns it.
+Deleted: Operation 20. Execution Contract Logic confinement 3 owns it.
+  Deleted: Invariant 5.3. Execution Contract Database 1 owns it: a refused append writes nothing, so no sequence number is consumed.
+  Deleted: Invariant 7.1. Invariant 7.2 owns it: two appends the database serializes can land in the order opposite to their clock readings, so recording instant can fall along append order under a non-decreasing clock.
+Deleted: Check 2.4. Execution Contract Database 1 owns it: a refused append writes nothing, so the sequence numbers carry no gap.
+Deleted: Check 3.5. Execution Contract Database 1 owns it: a refused append writes nothing, so no sequence number is consumed.
+Deleted: Check 5.1. Check 5.2 owns it: a falling recording instant is no clock finding either, since two appends the database serializes can land in the order opposite to their clock readings.
+Deleted: External check 1. Execution Contract Database 3 owns it.
+Deleted: External check 2. Execution Contract Database 2 owns it.
+Deleted: External check 3. Execution Contract Logic confinement 7 owns it: the page relies on no guarantee of the clock.
+Deleted: Non-goal 16. Execution Contract Database 1 owns it.
+Deleted: Indeterminate outcome 1. Execution Contract Error model 1 owns it.
+Deleted: Durability 1. Execution Contract Database 3 owns it.
+Deleted: Durability 2. Execution Contract Database 3 owns it.
+Deleted: Durability 3. Execution Contract Database 3 owns it.
+Deleted: Durability 4. Execution Contract Database 3 owns it.
+Deleted: Sequence gap 1. Execution Contract Database 1 owns it: a refused append writes nothing, so no sequence number is consumed.
+Deleted: Sequence gap 2. Execution Contract Database 1 owns it: a refused append writes nothing, so no sequence number is consumed.
+Deleted: Sequence gap 3. Execution Contract Database 1 owns it: a refused append writes nothing, so the sequence numbers carry no gap.
+Deleted: Sequence gap 4. Execution Contract Database 1 owns it: a refused append writes nothing, so no sequence number is consumed.
 ```
 
 </details>
@@ -537,7 +572,7 @@ open: none
     <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
 </summary>
 
-Decisions are kept in [the pattern's history](./event-log.hist.md#decisions), one dated entry for each turn the pattern took; everything smaller lives in the commit that made it: `git log -- atoms/event-log.md`.
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/event-log.idd`.
 
 </details>
 

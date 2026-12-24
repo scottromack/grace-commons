@@ -883,8 +883,74 @@ status: done — 2026-12-02
 formal: verified — session.als + 17 twins (the static data model: State 1, 2 and 4 through 7, Identity 1, Invariant 7.1, 8.1 through 8.3, 10.1, 12.1 and 12.2, Check 1.3, Operation 4, 5, 10 and 58 checked on every version an ordered sequence of admitted calls leaves); session.tla + 14 twins (across steps, while the clock moves: Invariant 1.1, 2.1, 3.1, 3.3, 4.1, 5.1, 6.1, 7.2, 9.2, 11.1, 12.3 and 12.4, Operation 20, 27 and 39, Concurrency 4, with Invariant 1.2 and 9.1, State 10 and 11, Identity 5 and 6 checked through them); the vote no of 2026-06-03 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; Invariant 6.2 cannot be stated (External check 2); owed rows: Operation 52; Operation 37, 53 and 61, 2026-11-11; both re-derived over the session token digest, 2026-11-21; model redraw deferred to Rocq: session.als and session.tla, State 4, State 16, State 17, Invariant 1.1, Invariant 8.2, Invariant 8.3, Operation 66 through 75, 2026-11-28; model redraw deferred to Rocq: session.als, Operation 6, Operation 48, Operation 56, Operation 65, Capability requirement 2, 2026-11-28
 last gate: 2026-12-02 — Final Critique 38, a delta round, frozen at 7698f64e — foundational count 0, clean
 
-retired labels: 69, listed in [the history](session.hist.md)
+retired labels: 69
 open: none
+```
+
+```
+Deleted: Identity 4. Execution Contract Logic confinement 3 owns it.
+Deleted: Identity 8. Invariant 7.1 owns it.
+Deleted: Identity 10. Identity 9 and Capability requirement 4 own it.
+Deleted: State 3. Invariant 10.1 owns it.
+Deleted: State 8. Invariant 12.1 owns it.
+Deleted: State 9. Invariant 12.2 owns it.
+Deleted: Expiry 1. Invariant 12.3 owns it.
+Deleted: Expiry 3. Invariant 12.2 and Invariant 12.3 own it.
+Deleted: Expiry 6. Invariant 12.3 owns it.
+Deleted: Expiry 7. Operation 38 and Term effective status own it.
+Deleted: Expiry 8. Operation 16 owns it.
+Deleted: Capability requirement 11. Operation 56 owns it.
+Deleted: Capability requirement 7. Execution Contract Logic confinement 7 owns it.
+Deleted: Capability requirement 8. Execution Contract Logic confinement 7 owns it.
+Deleted: Capability requirement 9. Execution Contract Logic confinement 7 owns it.
+Deleted: Capability requirement 6. Execution Contract Logic confinement 21 owns it: the record carries the session token digest, never the session token.
+Deleted: Configuration 1. Capability requirement 2 owns it.
+Deleted: Configuration 2. Operation 48 owns it.
+Deleted: Configuration 3. Capability requirement 3 owns it.
+Deleted: Configuration 4. Execution Contract Logic confinement 3 owns it.
+Deleted: Configuration 5. Capability requirement 4 owns it.
+Deleted: Configuration 6. Capability requirement 5 owns it.
+Deleted: Configuration 7. Execution Contract Logic confinement 21 owns it.
+Deleted: Clock semantics 1. Execution Contract Logic confinement 7 owns it.
+Deleted: Clock semantics 2. Execution Contract Logic confinement 7 owns it.
+Deleted: Clock semantics 3. Execution Contract Logic confinement 7 owns it.
+Deleted: Clock semantics 4. Execution Contract Logic confinement 3 owns it.
+Deleted: Clock semantics 5. Clock dependence 2 owns it.
+Deleted: Clock semantics 6. Non-goal 25 owns it.
+Deleted: Clock semantics 7. Non-goal 26 owns it.
+Deleted: Operation 7. Operation 8 and Operation 56 own it.
+Deleted: Operation 12. Execution Contract Read 4 owns it.
+Deleted: Operation 13. Invariant 6.1 owns it.
+Deleted: Operation 21. Invariant 6.1 owns it.
+Deleted: Operation 32. Execution Contract Database 1 owns it.
+Deleted: Operation 34. Execution Contract Read 4 owns it.
+Deleted: Operation 35. Execution Contract Database 3 owns it.
+Deleted: Operation 42. Capability requirement 1 owns it.
+Deleted: Operation 43. Execution Contract Logic confinement 3 owns it.
+Deleted: Operation 44. Execution Contract Logic confinement 3 owns it.
+Deleted: Operation 46. Non-goal 7 owns it.
+Deleted: Operation 48. Term default session duration owns it: the atom states a default of 12 hours, so the default session duration is never blank.
+Deleted: Operation 49. Execution Contract Logic confinement 3 owns it.
+Deleted: Operation 54. Execution Contract Input 1 owns it.
+Deleted: Operation 75. Execution Contract Read 4 owns it.
+  Deleted: Invariant 2.2. Non-goal 7 and Non-goal 8 own it.
+  Deleted: Invariant 3.2. Expiry 5 owns it.
+  Deleted: Invariant 5.2. Operation 23 owns it.
+  Deleted: Invariant 5.3. Operation 27 owns it.
+  Deleted: Invariant 9.3. Execution Contract Database 1 owns it.
+  Deleted: Invariant 10.2. Invariant 10.1 owns it.
+  Deleted: Invariant 11.2. Invariant 11.1 and Invariant 4.1 own it.
+Deleted: Check 5.1. External check 2 owns it.
+Deleted: Non-goal 17. Execution Contract Logic confinement 21 owns it: the database holds the session token digest, never the session token.
+Deleted: Non-goal 23. Non-goal 24 and Composition note 3 own it.
+Deleted: Clock dependence 1. Execution Contract Logic confinement 3 owns it.
+Deleted: Concurrency 1. Execution Contract Database 2 owns it.
+Deleted: Concurrency 2. Execution Contract Database 2 owns it.
+Deleted: Concurrency 3. Execution Contract Database 2 owns it.
+Deleted: String 8. Execution Contract Logic confinement 13 owns it.
+Deleted: Composition note 10. Execution Contract Atom interface 1 owns it.
+Deleted: Composition note 11. Non-goal 27 owns it.
+Deleted: String 5. GRACE-lang Term blank owns it: a value carrying only white space is blank.
 ```
 
 </details>
@@ -894,7 +960,7 @@ open: none
     <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
 </summary>
 
-Decisions are kept in [the pattern's history](./session.hist.md#decisions), one dated entry for each turn the pattern took; everything smaller lives in the commit that made it: `git log -- atoms/session.md`.
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/session.idd`.
 
 </details>
 

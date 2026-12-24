@@ -5,7 +5,7 @@ nav_order: 2
 
 # GRACE lang v0.79 — Minimal Earned Grammar
 
-NOTE: how the grammar got here is in [its history](./GRACE-lang.hist.md) and git.
+NOTE: how the grammar got here is in git (`git log -- how/GRACE-lang.hist.md` and this page's own log).
 {: #changes}
 
 GRACE is a small domain-specific language for specifying software behaviour, written as a controlled subset of English: a person reads it as plain English, and a machine parses it.
@@ -49,7 +49,7 @@ Term retired form: a notation a rule of this document forbids, or one the Change
 
 Term retirement: the change that forbids a form, open from the version that records it until the maintainer marks it closed under Principle 14.
 
-Term historical record: a dated entry on a page whose front matter names Project Log as its parent, a dated entry in the register in `governance.md`, a dated entry in a specification's Decisions section (in its history file since 2026-11-16), or a dated entry in this document's Changes section; the undated text around such an entry is not one, and neither is an open Ledger line, which is live work.
+Term historical record: a dated entry on a page whose front matter names Project Log as its parent, or a dated entry in a specification's Decisions section; the undated text around such an entry is not one, and neither is an open Ledger line, which is live work.
 
 WHY:
 The test is the concept, not the token; recurrence alone admits noise (*Measure the form, not the word*, `pressure-testing.md`). The council advises and never admits; its process is `governance.md`'s, not the grammar's. *Notation is law*: a retired form survives nowhere a reader learns it, because a half-done retirement is itself the defect. Local specs declare domain meaning; a spec that restates a grammar-owned concept adds a second owner for something it does not own. Natural wording is the default and meaning is king: the instances stand where they are, Strict Caveman among them, which gives up a natural turn, the pronoun, where meaning needs it.
@@ -85,7 +85,7 @@ Force 14: A provisional form MUST NOT carry normative force.
 Force 15: The parser MUST ignore WHY:, UX:, NOTE: and PROVISIONAL: lines.
 Force 16: A system MUST obey EVERY normative line.
 Force 17: A system MUST NOT obey WHY:, UX: or NOTE:.
-Force 18: The parser MUST classify a bare fence by the block's first line: a labelled rule opens a normative block; a tombstone opens a normative block, in the spec and in the section titled Deleted rules of the spec's history file; a force prefix opens that force; a signature opens a signature block.
+Force 18: The parser MUST classify a bare fence by the block's first line: a labelled rule opens a normative block; a tombstone opens a normative block; a force prefix opens that force; a signature opens a signature block.
 Force 19: The parser MUST reject a fenced block that carries a labelled rule under a first line that opens no normative block and no force.
 Force 20: The parser MUST read a signature block as a declaration.
 Force 21: The parser MUST read EVERY other fenced block as the force nothing.
@@ -101,7 +101,7 @@ Force 30: A writer MUST NOT write a name the specification declares in a code sp
 
 NOTE: What / Why / How: a rule says what a system does, a WHY: line why, and a UX: line how the system reads to a person.
 
-Term normative block: a fenced block of labelled rules, a `Term` declaration, or a signature block — a spec's whole normative surface (the entry *The normative surface* in `spec-format.md`).
+Term normative block: a fenced block of labelled rules, a `Term` declaration, or a signature block — a spec's whole normative surface.
 
 Term code span: text between backticks outside a fence; it quotes literal text — a code spelling, an expression, a file name, a wire token on a `Projection:` line, a form quoted as a form — and never marks a name, which a reader knows by its declaration rather than by its type.
 
@@ -552,7 +552,7 @@ Deleted: Hard invariant 24. Closed vocabulary 31 through 34 and Hard invariant 3
 Hard invariant 35: The parser MUST reject an arithmetic operator in a definition outside the operator's own pair of parentheses.
 Hard invariant 36: The parser MUST reject a division outside a definition.
 Hard invariant 37: The parser MUST reject a division whose definition names no rounding.
-Hard invariant 25: The parser MUST reserve the label a tombstone carries, from the section titled Deleted rules of the spec's history file whatever the spec's status, and from the spec where the spec carries a tombstone.
+Hard invariant 25: The parser MUST reserve the label a tombstone carries, wherever the tombstone stands in the spec, whatever the spec's status.
 Hard invariant 26: A writer MUST NOT renumber an invariant.
 Hard invariant 27: A writer MUST NOT reuse a tombstoned label.
 Hard invariant 28: A normative block MUST name another spec by the spec's name alone, written before the label in a cross-spec reference — `Lease Operation 2`, `Audit Trail Invariant 1.2`.
@@ -566,7 +566,7 @@ Hard invariant 34: The parser MUST reject `NOT EXCEEDS`.
 
 Term pronoun: it | its | itself | they | their | them | he | she | his | her, and this, that, these, those standing alone — the set Hard invariant 4 rejects and `tools/grace/check.py` enforces; a relative whose, that or which opening a clause is not a pronoun.
 
-Term tombstone: a line inside a normative block in the form `Deleted: Label. The owner, and why.` — the label, a period, one space, and a sentence ending with a period; it reserves the label (Hard invariant 25, Hard invariant 27), carries no obligation, and is recognized by that form alone. It stands under the heading *Deleted rules* at the end of the spec's history file (`<spec>.hist.md`, beside the spec), whatever the spec's status, byte for byte and under the heading it stood under; one still written in the spec is read there as well, and the label is reserved wherever the line stands.
+Term tombstone: a line inside a normative block in the form `Deleted: Label. The owner, and why.` — the label, a period, one space, and a sentence ending with a period; it reserves the label (Hard invariant 25, Hard invariant 27), carries no obligation, and is recognized by that form alone. It stands in the spec whatever the spec's status: where the rule stood, or in a bare fence after the Ledger's own (the history files that held the tombstones of done specs left the tree on 2026-12-23, Scott, 2026-12-23 12:47 PM Central, "Delete and let Git sort it out"); the label is reserved wherever the line stands.
 
 Term range citation: a run of labels of one family written as the first label, the word through and the last number — `Operation 3 through 7`, `Invariant 2.1 through 2.4`, `reconcile step 5.2 through 5.4`; a cross-spec range names the spec first (Hard invariant 28); the family is written once and singular, the last number carries the first number's shape, and both ends are included.
 

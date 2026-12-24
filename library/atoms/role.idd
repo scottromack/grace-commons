@@ -625,8 +625,12 @@ status: done — 2026-11-27
 formal: pending — no model yet
 last gate: 2026-11-27 — Final Critique 5, a delta round, frozen at b8f65e6b — foundational count 0, clean
 
-retired labels: 1, listed in [the history](role.hist.md)
+retired labels: 1
 open: none
+```
+
+```
+Deleted: Operation 32. Operation 20 owns it: [Read Holding] is a reading action (Term reading action).
 ```
 
 </details>

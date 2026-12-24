@@ -407,7 +407,7 @@ status: done — 2026-12-01
 formal: pending — no model; the proof of record is Rocq against the generated code; 20 theorems proved, over 16 of its rules, against the code Hydra's coder printed (demos/todo/evil/proof)
 last gate: 2026-12-01 — Final Critique 7, a delta round, frozen at 3c9484c2 — foundational count 0, clean
 
-retired labels: 4, listed in [the history](evil.hist.md)
+retired labels: 4
 open: none
 ```
 
@@ -418,7 +418,7 @@ open: none
     <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
 </summary>
 
-Decisions are kept in [the pattern's history](./evil.hist.md#decisions), one dated entry for each turn the pattern took; everything smaller lives in the commit that made it: `git log -- atoms/evil.md`.
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/evil.idd`.
 
 </details>
 

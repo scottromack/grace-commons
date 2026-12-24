@@ -65,8 +65,7 @@ the three-pass review otherwise has to catch by eye —
                               exactly two artifact kinds — atomic concepts and
                               compositions thereof. Not scanned: execution-
                               contract.md (the output level is its domain),
-                              roadmap.hist.md (dated history), glossary.md (the
-                              definition site). Inline code spans and the API
+                              glossary.md (the definition site). Inline code spans and the API
                               acronym's canonical expansion are scrubbed first
                               (naming an external project's literal
                               `applications/` directory, or glossing API, is
@@ -170,9 +169,6 @@ def root_pages(root: Path) -> list[Path]:
     for d in SECTION_DIRS:
         out += sorted([*(root / d).glob("*.md"), *(root / d).glob("*.idd")])
     return out
-# a spec's history sits beside it as `<spec name>.hist.md` and is no pattern:
-# every walk that reads atoms/ and compositions/ as specs skips it
-HISTORY_FILE = "*.hist.md"
 # a pattern's formal models (the model, its twins, their configurations) sit in
 # its folder's models folder, `atoms/models/` or `compositions/models/` (Scott,
 # 2026-11-13, ruling 6), and nowhere else: a model file beside the patterns is
@@ -268,7 +264,7 @@ TRAILING_PAREN = re.compile(r"\s*\([^)]*\)\s*$")
 # defending the property instead of measuring it.
 #
 # P-atomic-audit and Q-rebuild-bound landed 2026-08-27 with a recorded baseline
-# (methodology debt #19, roadmap.hist.md): 3 patterns and 8 patterns respectively.
+# (methodology debt #19, in git's log/roadmap.hist.md): 3 patterns and 8 patterns respectively.
 # Their propagation is debt #19 step (iii); they become gating when it closes.
 # EMPTY as of 2026-08-27: both checks are gating. Q-rebuild-bound was promoted
 # when the retention-horizon class closed on every known instance — including the
@@ -279,7 +275,7 @@ TRAILING_PAREN = re.compile(r"\s*\([^)]*\)\s*$")
 #
 # P-atomic-audit was promoted to GATING on 2026-08-27, when the last of its three
 # instances closed and it fired zero times corpus-wide. That is the condition
-# roadmap.hist.md (debt #19) set for promotion: a check becomes gating at the moment it stops
+# the roadmap's record (debt #19, in git) set for promotion: a check becomes gating at the moment it stops
 # measuring a backlog and starts defending a property. From here a firing means a
 # NEW instance has been introduced, which is exactly the event that should stop a
 # build — the class took three rounds and one protocol repair to clear, and
@@ -375,8 +371,8 @@ def load_patterns(root: Path) -> dict[Path, Pattern]:
             name = md.name.lower()
             # readme/index are catalogs; a file whose name starts with `_` is a
             # helper, such as _TAXONOMY.md, the proposal doc (spec-format.md, Atom
-            # shape); a history file is a spec's past — none are patterns.
-            if name in ("readme.md", "index.md", "taxonomy.md") or name.startswith("_") or md.match(HISTORY_FILE):
+            # shape) — none are patterns.
+            if name in ("readme.md", "index.md", "taxonomy.md") or name.startswith("_"):
                 continue
             text = md.read_text(encoding="utf-8")
             out[md] = Pattern(
@@ -396,18 +392,15 @@ def line_of(text: str, idx: int) -> int:
     return text.count("\n", 0, idx) + 1
 
 
-def deleted_text(path: Path, hist_text: str | None = None) -> str:
-    """The lines of the section titled *Deleted rules* in a spec's history file,
-    where a pattern keeps its tombstones, whatever its status (GRACE-lang
-    Hard invariant 25, v0.74), as one text: every check that reads a tombstone off a page reads
-    these too. `hist_text` is the history file's text where it was read from
-    somewhere other than the disk (git); else the file beside `path` is read."""
+def deleted_text(hist_text: str) -> str:
+    """The lines of the section titled *Deleted rules* in a history file's text,
+    as git shows one: until 2026-12-23 a done pattern kept its tombstones there,
+    so a reference read from git before that date carries them there."""
     grace = str(Path(__file__).resolve().parents[1] / "grace")
     if grace not in sys.path:
         sys.path.insert(0, grace)
     import cites
-    lines = cites.deleted_rules_of(hist_text) if hist_text is not None else cites.deleted_rules(path)
-    return "\n".join(raw for _, raw in lines)
+    return "\n".join(raw for _, raw in cites.deleted_rules_of(hist_text))
 
 
 # --------------------------------------------------------------------------- #
@@ -750,8 +743,7 @@ def check_rests_on_refs(patterns: dict[Path, Pattern], md_files: list[Path]) -> 
         if not m or not p.invariant_count:
             continue
         live = sorted(invariant_numbers(p.text))
-        # a tombstone on the page, or in the history file's *Deleted rules*
-        reserved = live + [int(n) for n in TOMBSTONED_INV.findall(p.text + "\n" + deleted_text(p.path))]
+        reserved = live + [int(n) for n in TOMBSTONED_INV.findall(p.text)]
         name = TRAILING_PAREN.sub("", m.group(1).strip()).strip()
         if name and reserved:
             by_name[name] = max(reserved)
@@ -1973,7 +1965,7 @@ def check_provenance_drift(root: Path, patterns: dict[Path, Pattern]) -> list[Fi
     # changed, so the unchanged majority costs nothing. Worth recording that this
     # was NOT the slow check: it was blamed for the linter's 39 seconds on a
     # guess, the batching changed nothing measurable, and a profile then put the
-    # cost in `check_rests_on_refs` and `check_council_register` instead. The
+    # cost in `check_rests_on_refs` and a register check since retired instead. The
     # batching is kept because it is correct, not because it was the cure.
     changed = git("diff", "--name-only", "HEAD")
     if changed is None or changed.returncode != 0:
@@ -2074,67 +2066,6 @@ def check_seam_injections(patterns: dict[Path, Pattern]) -> list[Finding]:
                     f"({', '.join(sorted(missing))}) — a transition consuming an "
                     f"undeclared input is not the pure function logic "
                     f"confinement claims"))
-    return findings
-
-
-def check_council_register(root: Path) -> list[Finding]:
-    """M. A council-read number the register assigns twice, or a citation to a
-    read the register does not carry.
-
-    Council-read numbers are the corpus's only cross-document citation key that
-    no instrument reads, and they drifted exactly as an unheld number does: the
-    register already carried 35, 36 and 37 when a second 35 was written on top
-    of them and then cited eleven times across three documents and a commit
-    subject (council read 39). Two checks, both mechanical: the register must
-    not assign one number twice, and a `council read N` citation must name a
-    read the register carries. Nothing here checks that a citation aims at the
-    *right* read — that is the human reading Principle 8 holds. The register
-    is record since it closed on 2026-09-30, and it is read where it moved:
-    governance.hist.md (unit `governance.md: the register moves to the record`)."""
-    findings: list[Finding] = []
-    reg = root / "how" / "governance.hist.md"
-    try:
-        text = reg.read_text(encoding="utf-8")
-    except OSError:
-        return findings
-    entries = list(re.finditer(r"^- \*\*Council read (\d+) — ", text, re.M))
-    if not entries:
-        return findings
-    seen: dict[str, int] = {}
-    for m in entries:
-        n = m.group(1)
-        if n in seen:
-            findings.append(Finding(
-                reg, line_of(text, m.start()), "M-register-number",
-                f"the register assigns council read {n} twice (first at line "
-                f"{seen[n]}) — the number is a citation key, so a duplicate "
-                f"makes every citation of it ambiguous"))
-        else:
-            seen[n] = line_of(text, m.start())
-    known = set(seen)
-    # Prune the walk rather than filter after it: this tree carries 417 markdown
-    # files and 208 of them are inside `node_modules`, so `rglob` was descending
-    # a vendored dependency tree to throw it away. Second-slowest check in the
-    # linter until measured (council read 46).
-    def corpus_md(base: Path):
-        for dirpath, dirnames, filenames in os.walk(base):
-            dirnames[:] = [d for d in dirnames
-                           if d != "node_modules" and not d.startswith(".")]
-            for fn in sorted(filenames):
-                if fn.endswith((".md", ".idd")):
-                    yield Path(dirpath) / fn
-
-    for f in corpus_md(root):
-        try:
-            body = f.read_text(encoding="utf-8")
-        except OSError:
-            continue
-        for m in re.finditer(r"council read (\d+)", body):
-            if m.group(1) not in known:
-                findings.append(Finding(
-                    f, line_of(body, m.start()), "M-register-citation",
-                    f"cites council read {m.group(1)}, which the register does "
-                    f"not carry"))
     return findings
 
 
@@ -2301,14 +2232,14 @@ def check_banned_application(root: Path) -> list[Finding]:
     """K: "application" names only a deployed build output. The canonical layer
     has exactly two artifact kinds — atomic concepts and compositions thereof —
     so the word is banned there (vocabulary direction 2026-06-11). Excluded by
-    design: execution-contract.md (output level is its domain), roadmap.hist.md
-    (dated history), glossary.md (the definition site). Code spans scrubbed:
+    design: execution-contract.md (output level is its domain), glossary.md
+    (the definition site). Code spans scrubbed:
     a backticked external path like `applications/` is mention, not use."""
     scoped: list[Path] = []
     for d in PATTERN_DIRS:
         base = root / d
         if base.is_dir():
-            scoped += sorted(p for p in [*base.glob("*.md"), *base.glob("*.idd")] if not p.match(HISTORY_FILE))
+            scoped += sorted([*base.glob("*.md"), *base.glob("*.idd")])
     scoped += [root / n for n in OUTPUT_NOUN_CORE_DOCS if (root / n).exists()]
     guide = root / "tools" / "guide"
     if guide.is_dir():
@@ -2496,6 +2427,8 @@ def check_term_registry(patterns: dict[Path, Pattern]) -> list[Finding]:
             line = CODE_SPAN.sub("", raw)
             if TERM_DEF.match(line.strip()):
                 continue  # the definition line is not itself a marker use
+            if line.strip().startswith("Deleted: "):
+                continue  # a tombstone names what owns a retired rule, often another atom's action, and marks no term of this page
             for m in TERM_USE.finditer(line):
                 used.setdefault(m.group(1), i)
         # O-term-dangling — a marker with no definition
@@ -2533,7 +2466,7 @@ def check_term_registry(patterns: dict[Path, Pattern]) -> list[Finding]:
 #   formal: <verified — model.tla + N twin(s), YYYY-MM-DD | pending — <why>>
 #   last gate: <YYYY-MM-DD — <kind> — <result>> | none
 #   foundational: <YYYY-MM-DD — Final Critique N — finding>   (one line each; none where the count is 0)
-#   retired labels: <n>[, listed in [the history](<page>.hist.md)]
+#   retired labels: <n>   (the tombstones stand in a bare fence after the Ledger's)
 #
 #   open:
 #   - <YYYY-MM-DD-x> · <foundational|refining|rhetorical> · <where> · <defect> → <fix>
@@ -2556,7 +2489,7 @@ LEDGER_FORMAL = re.compile(
 )
 LEDGER_GATE = re.compile(r"^(?:none|\d{4}-\d{2}-\d{2} — [^—]+ — .+)$")
 LEDGER_FOUNDATIONAL = re.compile(r"^\d{4}-\d{2}-\d{2} — Final Critique \d+ — .+$")
-LEDGER_RETIRED = re.compile(r"^\d+(?:, listed in \[the history\]\([^)]+\.hist\.md\))?$")
+LEDGER_RETIRED = re.compile(r"^\d+$")
 DECISION_ENTRY = re.compile(
     r"^- \*\*\d{4}-\d{2}-\d{2} — [^*]+\*\* \*Chose:\* .+ \*Over:\* .+ \*Because:\* .+$"
 )
@@ -2660,7 +2593,7 @@ def parse_ledger(text: str) -> Ledger | None:
                 led.problems.append((ln, "foundational line is not `YYYY-MM-DD — Final Critique N — finding`"))
         elif key == "retired labels":
             if not LEDGER_RETIRED.match(val):
-                led.problems.append((ln, "retired labels is not `<n>` or `<n>, listed in [the history](<file>)`"))
+                led.problems.append((ln, "retired labels is not `<n>`"))
         elif key == "open":
             if val == "none":
                 in_open = False
@@ -2745,24 +2678,6 @@ def check_ledger(patterns: dict[Path, Pattern]) -> list[Finding]:
                     "decision entry is not `- **YYYY-MM-DD — title.** *Chose:* … "
                     "*Over:* … *Because:* …`",
                 ))
-        # the entries live in the pattern's history file (unit `library: the Decisions block moves to
-        # the history file`, 2026-11-16): the same grammar reads them there
-        hp = p.path.with_name(p.path.stem + ".hist.md")
-        if hp.is_file():
-            ht = hp.read_text(encoding="utf-8")
-            hd = re.search(r"^## Decisions[ \t]*$", ht, re.M)
-            if hd:
-                hn = re.compile(r"^## ", re.M).search(ht, hd.end())
-                hbody = ht[hd.end():hn.start() if hn else len(ht)]
-                for i, raw in enumerate(hbody.split("\n")):
-                    # a history's Decisions also holds entries that record a round or a migration, in no fixed form
-                    # (each history's own opening line says so); an entry that says *Chose:* is a decision and keeps the form
-                    if raw.startswith("- ") and "*Chose:*" in raw and not DECISION_ENTRY.match(raw):
-                        findings.append(Finding(
-                            hp, line_of(ht, hd.end()) + i, "R-decisions-grammar",
-                            "decision entry (in the history file) is not `- **YYYY-MM-DD — title.** "
-                            "*Chose:* … *Over:* … *Because:* …`",
-                        ))
     return findings
 
 
@@ -3047,7 +2962,7 @@ def label_families(root: Path) -> set[str]:
     fams: set[str] = set()
     sources = [root / "how" / "GRACE-lang.md"]
     for d in PATTERN_DIRS:
-        sources += sorted(p for p in [*(root / d).glob("*.md"), *(root / d).glob("*.idd")] if not p.match(HISTORY_FILE))
+        sources += sorted([*(root / d).glob("*.md"), *(root / d).glob("*.idd")])
     for src in sources:
         if not src.exists():
             continue
@@ -3060,12 +2975,6 @@ def label_families(root: Path) -> set[str]:
             m = _RANGE_LABEL.match(line) if in_text else None
             if m and m.group(1) not in _RANGE_NOT_FAMILY:
                 fams.add(m.group(1))
-        # a family a tombstone alone still names, in the history file's *Deleted rules*
-        if src.parent.name in ("atoms", "compositions"):
-            for line in deleted_text(src).splitlines():
-                m = _RANGE_LABEL.match(line)
-                if m and m.group(1) not in _RANGE_NOT_FAMILY:
-                    fams.add(m.group(1))
     return fams
 
 
@@ -3204,17 +3113,6 @@ def _titles(path: Path) -> set[str]:
     return {t.lower().replace("*", "").replace("`", "") for t in out if t}
 
 
-def _history_sibling(path: Path) -> Path:
-    """A page's history file and the page itself name each other: a section moved
-    whole to `<page>.hist.md` (pressure-testing.md's *What "grounded" means*, unit
-    `method: what DONE means, and the status words`) is still the section a dated
-    citation of the page names, and the moved text's own citations still name the
-    page's other sections."""
-    if path.name.endswith(".hist.md"):
-        return path.with_name(path.name[:-len(".hist.md")] + ".md")
-    return path.with_name(path.stem + ".hist.md")
-
-
 def check_section_titles(root: Path) -> list[Finding]:
     """X-section-title: a citation `the section titled X` names a heading of the
     file it names, or of its own page where it names none (council read 126). A
@@ -3229,8 +3127,6 @@ def check_section_titles(root: Path) -> list[Finding]:
     out: list[Finding] = []
     for sub in PATTERN_DIRS:
         for md in sorted([*(root / sub).glob("*.md"), *(root / sub).glob("*.idd")]):
-            if md.match(HISTORY_FILE):
-                continue
             for i, raw in enumerate(md.read_text(encoding="utf-8").splitlines(), start=1):
                 for m in SECTION_CITE.finditer(raw):
                     seg = raw[m.end():].lower().replace("*", "").replace("`", "")
@@ -3238,7 +3134,7 @@ def check_section_titles(root: Path) -> list[Finding]:
                     fm = SECTION_FILE.search(raw[m.end():m.end() + 140])
                     if fm:
                         named = _named_file(root, md, fm.group(1))
-                        known |= titles(named) | titles(_history_sibling(named))
+                        known |= titles(named)
                     cited = re.split(r" in \[?[\w./-]+\.md|[.,;:)]", seg)[0].strip()
                     if any(seg.startswith(t) for t in known) or (
                             len(cited) > 8 and any(t.startswith(cited) for t in known)):
@@ -3255,11 +3151,9 @@ CONTRACT_TOMBSTONE = re.compile(r"^Deleted: ((?:[A-Z][a-z]+)(?: [a-z]+)*) (\d+)\
 
 def contract_label_set(root: Path) -> set[str] | None:
     """The labels a citation `Execution Contract <Family> <N>` may name: each
-    bold label `execution-contract.md` carries, and each label a tombstone in
-    the section titled *Deleted rules* of execution-contract.hist.md reserves.
-    The contract's tombstones stood on the page as bold labels until they moved
-    there (unit `execution-contract.md: history and stale names go to the
-    record`), and a citation of one still resolves. None where the root carries
+    bold label `execution-contract.md` carries, and each label a tombstone on
+    the page reserves: the contract's tombstones stood there as bold labels,
+    and a citation of one still resolves. None where the root carries
     no contract."""
     ec = root / "library" / "execution-contract.md"
     try:
@@ -3267,7 +3161,7 @@ def contract_label_set(root: Path) -> set[str] | None:
     except OSError:
         return None
     labels = {f"{m.group(1)} {m.group(2)}" for m in CONTRACT_LABEL.finditer(text)}
-    for line in deleted_text(ec).splitlines():
+    for line in text.splitlines():
         m = CONTRACT_TOMBSTONE.match(line.strip())
         if m:
             labels.add(f"{m.group(1)} {m.group(2)}")
@@ -3276,7 +3170,7 @@ def contract_label_set(root: Path) -> set[str] | None:
 
 def check_contract_labels(root: Path) -> list[Finding]:
     """X-contract-label: a citation `Execution Contract <Family> <N>` names a
-    label `execution-contract.md` carries or its history file reserves (council
+    label `execution-contract.md` carries or its tombstones reserve (council
     read 124). The contract's rules are labelled prose, so no rule block
     resolves them."""
     labels = contract_label_set(root)
@@ -3285,8 +3179,6 @@ def check_contract_labels(root: Path) -> list[Finding]:
     out: list[Finding] = []
     for sub in PATTERN_DIRS:
         for md in sorted([*(root / sub).glob("*.md"), *(root / sub).glob("*.idd")]):
-            if md.match(HISTORY_FILE):
-                continue
             for i, raw in enumerate(md.read_text(encoding="utf-8").splitlines(), start=1):
                 for m in CONTRACT_CITE.finditer(CODE_SPAN.sub("", raw)):
                     if f"{m.group(1)} {m.group(2)}" not in labels:
@@ -3422,13 +3314,13 @@ def check_invariant_numbers(root: Path, patterns: dict[Path, Pattern]) -> list[F
     out: list[Finding] = []
     for p in patterns.values():
         rel = p.path.relative_to(root).as_posix()
-        hist_rel = rel[:-len(p.path.suffix)] + ".hist.md"
-        refs: list[tuple[str, str, str]] = []   # where, the page, its history file's *Deleted rules*
+        refs: list[tuple[str, str, str]] = []   # where, the page, the *Deleted rules* of its history file then
 
         def deleted_at(rev: str, name: str) -> str:
+            # git still holds the history files that held a done pattern's tombstones until 2026-12-23
             body = git("show", f"{rev}:{name[:-len(p.path.suffix)]}.hist.md")
-            return deleted_text(p.path, body) if body is not None else ""
-        if (rel in changed or hist_rel in changed) and (head := git("show", f"HEAD:{rel}")) is not None:
+            return deleted_text(body) if body is not None else ""
+        if rel in changed and (head := git("show", f"HEAD:{rel}")) is not None:
             refs.append(("at HEAD", head, deleted_at("HEAD", rel)))
         if MIGRATED_LINE.search(p.text):
             def migration(name: str):
@@ -3455,7 +3347,7 @@ def check_invariant_numbers(root: Path, patterns: dict[Path, Pattern]) -> list[F
                 refs.append((f"before its migration ({before[0]})", before[1], before[2]))
         if not refs:
             continue
-        live, tomb, titles = _invariant_shape(p.text, deleted_text(p.path))
+        live, tomb, titles = _invariant_shape(p.text)
         reported: set[tuple[str, int]] = set()
 
         def add(kind: str, n: int, msg: str, at: int | None = None) -> None:
@@ -3494,8 +3386,7 @@ def check_invariant_numbers(root: Path, patterns: dict[Path, Pattern]) -> list[F
 
 # ── Notation is law (GRACE lang Principle 12 through 14, council read 206) ──
 # A historical record is a dated entry: a specification's Decisions section, its
-# Ledger `formal:` provenance line, GRACE lang's Changes, the register's Council
-# read entries, and on a Project Log page an entry whose lead phrase or heading
+# Ledger `formal:` provenance line, and on a Project Log page an entry whose lead phrase or heading
 # is dated. Everything else a reader can learn a form from.
 _DATE = re.compile(r"20\d\d-\d\d-\d\d")
 _HUNTS = "hunts the form"
@@ -3531,25 +3422,6 @@ def _record_lines(root: Path, path: Path, lines: list[str]) -> set[int]:
             if h2_name(l) is not None:
                 on = h2_name(l) == "Decisions"
             if on or l.startswith("formal:"):
-                rec.add(i)
-    elif rel == "how/GRACE-lang.hist.md":
-        # the grammar's Changes section, moved beside it at v0.66; the line under the grammar's title points here
-        on = False
-        for i, l in enumerate(lines):
-            if h2_name(l) is not None:
-                on = h2_name(l) == "Changes"
-            if on:
-                rec.add(i)
-    elif rel == "log/roadmap.hist.md":
-        # the roadmap's dated record, moved whole out of roadmap.md on 2026-11-13
-        rec |= set(range(len(lines)))
-    elif rel == "how/governance.hist.md":
-        # the register, moved whole out of governance.md on 2026-11-13
-        on = False
-        for i, l in enumerate(lines):
-            if l.startswith(("- ", "#")):
-                on = l.startswith("- **Council read")
-            if on:
                 rec.add(i)
     elif path.suffix == ".md" and (rel.startswith("log/")
                                    or re.search(r"^parent:\s*Project Log\s*$", "\n".join(lines[:12]), re.M)):
@@ -3656,7 +3528,7 @@ def check_page_citations(root: Path) -> list[Finding]:
     cache: dict[Path, set[str]] = {}
 
     def titles(p: Path) -> set[str]:
-        return own_titles(p) | own_titles(_history_sibling(p))
+        return own_titles(p)
 
     def own_titles(p: Path) -> set[str]:
         if p not in cache:
@@ -3712,8 +3584,8 @@ _LIVE_COUNT = re.compile(
     r"|\b(?:\d{2,}|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)-plus\s+"
     r"(?:specifications|specs)\b", re.IGNORECASE)
 # the dated ledgers and registers, where a number is the count at the date it was written
-_LIVE_LEDGERS = {"log/roadmap.hist.md", "log/changelog.md", "project-log.md", "log/ai-usage-log.md", "RELEASES.md",
-                 "how/governance.hist.md", "evidence/measurement.md", "log/discoveries.md",
+_LIVE_LEDGERS = {"log/changelog.md", "project-log.md", "log/ai-usage-log.md", "RELEASES.md",
+                 "evidence/measurement.md", "log/discoveries.md",
                  "essays/watch-list.md"}
 
 
@@ -3723,10 +3595,10 @@ def check_live_counts(root: Path) -> list[Finding]:
     from `_data/stats.json` instead (`{{ site.data.stats.patterns }}`; unit `site: live
     numbers`, Scott 2026-11-06: a library that never desyncs does not hand-write its
     own count). A line carrying an ISO date is a dated record, a code span and a fenced
-    block are quoted text, and a history file is a ledger: none is checked."""
+    block are quoted text: none is checked."""
     out: list[Finding] = []
     for path in root_pages(root):
-        if path.relative_to(root).as_posix() in _LIVE_LEDGERS or path.name.endswith(".hist.md"):
+        if path.relative_to(root).as_posix() in _LIVE_LEDGERS:
             continue
         try:
             lines = path.read_text(encoding="utf-8").splitlines()
@@ -4248,7 +4120,6 @@ def main(argv: list[str]) -> int:
     findings += check_term_coverage(patterns)
     findings += check_seam_injections(patterns)
     findings += check_provenance_drift(root, patterns)
-    findings += check_council_register(root)
     findings += check_signature_alternation(patterns)
     findings += check_step_reference(patterns)
     findings += check_status_grammar(patterns)

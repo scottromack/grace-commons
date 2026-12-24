@@ -4,13 +4,13 @@ The read a council member gives `GRACE-lang.md` or a spec written in it. The mec
 
 ## Inputs
 
-The document under review; the checker's output for it; `GRACE-lang.md` at its current version; for a migrated spec, the prose version it replaced (`git show <commit>:<path>`). Nothing else — no prior reads, no findings context (the entry *Automated councils* in `pressure-testing.md`, the fresh-reader discipline). `WHY:` is not a source: it carries nothing (Force 6, Force 7), so a rule is never judged against it, only against the prose the rule replaced.
+The document under review; the checker's output for it; `GRACE-lang.md` at its current version; for a migrated spec, the prose version it replaced (`git show <commit>:<path>`). Nothing else — no prior reads, no findings context (the fresh-reader discipline). `WHY:` is not a source: it carries nothing (Force 6, Force 7), so a rule is never judged against it, only against the prose the rule replaced.
 
 ## Report
 
 1. **Unresolved identifiers (Closed vocabulary 4).** A subject, object, term or value a rule uses that no `Term` declaration and no Vocabulary line owns — or that two declarations own with different definitions.
 2. **Meaning, against the source.** *Dropped:* an obligation the prose stated that no rule or declaration carries. *Altered:* a rule that says something the prose did not — a different actor, step, arm, condition, or a weaker or stronger modal. *Contradiction:* two rules that normalize to `X MUST a` and `X MUST NOT a` under one condition.
-3. **Owners.** An obligation stated at two sites; a claim in prose or `WHY:` that reads as an obligation no rule carries (a place for everything: the entry *The normative surface* in `spec-format.md`).
+3. **Owners.** An obligation stated at two sites; a claim in prose or `WHY:` that reads as an obligation no rule carries (a place for everything).
 4. **Collisions across specs.** A term borrowed with a name and a different definition (the `run_floor` class); two specs claiming authority for one proposition (Authority 3); a section title used as a rule's subject or object; a cross-spec reference to a label the other spec does not carry.
 5. **Watch-list pressure (`governance.md`, *Watch list*).** A site where an admitted form strained — persistent state, applicability, cardinality, negation, event versus state, satisfaction, addressable sections, template identifiers — with the rule label, so the count accrues at the site.
 6. **Admission evidence (Principle 2).** A form that recurs across specifications and has produced a finding. Evidence for the maintainer, who decides (Principle 8); the read recommends, never admits.

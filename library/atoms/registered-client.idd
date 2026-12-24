@@ -457,7 +457,7 @@ open: none
     <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
 </summary>
 
-Decisions are kept in [the pattern's history](./registered-client.hist.md#decisions), one dated entry for each turn the pattern took; everything smaller lives in the commit that made it: `git log -- library/atoms/registered-client.idd`.
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/registered-client.idd`.
 
 </details>
 

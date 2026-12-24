@@ -28,10 +28,8 @@ The Execution Contract and the grammar are read as specs here: their labelled
 rules (`Logic confinement 7`, `Hard invariant 28`) resolve as a pattern's do, and
 a rule that cites one by the cross-spec form (`Execution Contract Logic confinement
 7`, GRACE-lang Hard invariant 28) is what rests on it. The contract writes its
-rules as bold labelled paragraphs and keeps its tombstones in the section titled
-*Deleted rules* of execution-contract.hist.md, where a citation of a deleted label
-still resolves, as it did while the tombstones stood on the page in the bold form
-(unit `execution-contract.md: history and stale names go to the record`); a
+rules as bold labelled paragraphs and its tombstones in bare fences beside them,
+where a citation of a deleted label still resolves; a
 citation of a label neither document carries or reserves is what
 `contract_citations` finds, and `check.py` gates it.
 
@@ -69,8 +67,6 @@ LABEL = re.compile(
 TERM_DECL = re.compile(r"^\s*Term ([^:`]+?): (.*)$")
 FENCE = re.compile(r"^\s*```(\w*)")
 MIGRATED = re.compile(r"^Term qualifiers:[^\n]*\bmigrated\b", re.M)
-# a spec's history sits beside it as `<spec name>.hist.md` and is no spec
-HISTORY = "*.hist.md"
 NAME_NUM = re.compile(r"( step [\d½]+(?:\.\d+[a-z]?)?| \d+(?:\.\d+)?[a-z]?)$")
 # the last number of a range citation, `Operation 3 through 7` (Hard invariant 29)
 RANGE_END = re.compile(r" through ([\d½]+(?:\.\d+)?[a-z]?)(?![\w.]\d)")
@@ -78,25 +74,18 @@ RANGE_END = re.compile(r" through ([\d½]+(?:\.\d+)?[a-z]?)(?![\w.]\d)")
 # check.py, ir.py and lint.py read the form from here.
 TOMBSTONE = re.compile(r"^Deleted: ((?:[A-Za-z_][\w'’-]*)(?: [A-Za-z_][\w'’-]*){0,4} [\d½]+(?:\.\d+)?[a-z]?)"
                        r"\. \S.*\.$")
-# Where a tombstone lives (GRACE-lang Hard invariant 25, v0.71): on the page
-# until the pattern is done, then in the section titled *Deleted rules* of its
-# history file, each group under the heading it sat under, in a bare fence.
-# Every tool that reads a tombstone reads both places, through deleted_rules.
+# Where a tombstone lives (GRACE-lang Hard invariant 25): on the page, whatever
+# the pattern's status. Until 2026-12-23 a done pattern's stood in the section
+# titled *Deleted rules* of its history file; git still holds those files, and
+# deleted_rules_of reads one shown from git (lint.py's F-renumber).
 DELETED_RULES = "Deleted rules"
 _H2 = re.compile(r"^## (.*?)\s*$")
 
 
-def history_file(path: Path) -> Path:
-    """A spec's history file, `<spec name>.hist.md` beside it."""
-    if path.name.endswith(".hist.md"):
-        return path
-    return path.with_name(path.stem + ".hist.md")
-
-
 def deleted_rules_of(text: str) -> list[tuple[int, str]]:
     """The lines inside the bare fences of the section titled *Deleted rules* in
-    a history file's text: (1-based line, the line as written). A heading inside
-    a fence opens no section."""
+    a history file's text, as git shows one: (1-based line, the line as written).
+    A heading inside a fence opens no section."""
     out: list[tuple[int, str]] = []
     on = fence = bare = False
     for i, raw in enumerate(text.split("\n"), start=1):
@@ -115,15 +104,6 @@ def deleted_rules_of(text: str) -> list[tuple[int, str]]:
         if h2:
             on = h2.group(1) == DELETED_RULES
     return out
-
-
-def deleted_rules(path: Path) -> list[tuple[int, str]]:
-    """deleted_rules_of the history file beside the spec at `path`; nothing when
-    the spec has no history file."""
-    hist = history_file(path)
-    if hist == path or not hist.is_file():
-        return []
-    return deleted_rules_of(hist.read_text(encoding="utf-8"))
 
 
 def _num_key(num: str) -> tuple[int, ...]:
@@ -166,30 +146,27 @@ class Spec:
     rules: dict[str, int] = field(default_factory=dict)      # label -> line
     text_of: dict[str, str] = field(default_factory=dict)    # label -> statement
     terms: dict[str, tuple[int, str]] = field(default_factory=dict)
-    # label -> (the file the tombstone stands in, its line, the owner and why):
-    # the page's own, then its history file's *Deleted rules*
+    # label -> (the file the tombstone stands in, its line, the owner and why)
     tombstones: dict[str, tuple[Path, int, str]] = field(default_factory=dict)
 
 
 def parse_contract(path: Path) -> Spec:
     """The Execution Contract's labelled rules, as a pattern's are read: a label,
-    the line it stands on and its statement, and its tombstones, from the section
-    titled *Deleted rules* of its history file. It carries no terms."""
+    the line it stands on and its statement, and its tombstones, from the bare
+    fences on the page. It carries no terms."""
     spec = Spec(path)
     in_fence = False
     for i, raw in enumerate(path.read_text(encoding="utf-8").split("\n"), start=1):
         if FENCE.match(raw):
             in_fence = not in_fence
             continue
+        tm = TOMBSTONE.match(raw.strip()) if in_fence else None
+        if tm:
+            spec.tombstones.setdefault(tm.group(1), (path, i, raw.strip()[len("Deleted: " + tm.group(1) + ". "):]))
         m = None if in_fence else CONTRACT_RULE.match(raw.strip())
         if m:
             spec.rules[m.group(1)] = i
             spec.text_of[m.group(1)] = m.group(2).replace("**", "")
-    for i, raw in deleted_rules(path):
-        tm = TOMBSTONE.match(raw.strip())
-        if tm:
-            spec.tombstones.setdefault(tm.group(1), (history_file(path), i,
-                                                     raw.strip()[len("Deleted: " + tm.group(1) + ". "):]))
     return spec
 
 
@@ -225,11 +202,6 @@ def parse(path: Path) -> Spec:
         if lm and not raw.strip().startswith(("NOTE:", "WHY:", "UX:", "PROVISIONAL:")):
             spec.rules[lm.group(1)] = i
             spec.text_of[lm.group(1)] = lm.group(2)
-    for i, raw in deleted_rules(path):
-        tm = TOMBSTONE.match(raw.strip())
-        if tm:
-            spec.tombstones.setdefault(tm.group(1), (history_file(path), i,
-                                                     raw.strip()[len("Deleted: " + tm.group(1) + ". "):]))
     return spec
 
 
@@ -548,8 +520,8 @@ def into(specs: list[Spec], target: str) -> dict[str, list[str]]:
     before rewriting a spec: a label the corpus cites is a label that keeps its
     number, or a citation that breaks silently (Hard invariant 28)."""
     # a range's labels between its ends: the rules, and for the contract the labels
-    # its history file's tombstones reserve, which stood on the page as bold labels
-    # until they moved (`Execution Contract Store 1 through 4`)
+    # its tombstones reserve, which stood on the page as bold labels
+    # (`Execution Contract Store 1 through 4`)
     theirs = next((set(s.rules) | (set(s.tombstones) if s.path.name == CONTRACT else set())
                    for s in specs if spec_name(s.path) == target), set())
 
@@ -596,7 +568,7 @@ def specs_with_rules(root: Path, paths: list[Path] | None) -> list[Spec]:
                      sorted([*root.glob("library/compositions/*.md"), *root.glob("library/compositions/*.idd")])
     out = []
     for p in candidates:
-        if not p.exists() or p.match(HISTORY):
+        if not p.exists():
             continue
         text = p.read_text(encoding="utf-8")
         # a spec says it is migrated; the tools never guess it from a fence
@@ -611,8 +583,8 @@ def specs_with_rules(root: Path, paths: list[Path] | None) -> list[Spec]:
 def contract_labels(root: Path) -> dict[str, set[str]]:
     """The labels a citation by the cross-spec form can name in the two documents
     every specification cites: `Execution Contract <label>` and `GRACE-lang <label>`.
-    The contract's include the labels its history file's *Deleted rules* reserve:
-    its tombstones stood on the page as bold labels, citable, until they moved there,
+    The contract's include the labels its tombstones reserve:
+    they stood on the page as bold labels, citable,
     and a pattern's dated Decisions still cite them (`Execution Contract Store 1
     through 4`). An empty set for a document the root does not carry."""
     out: dict[str, set[str]] = {}
@@ -679,67 +651,7 @@ def changed_seeds(root: Path, rev: str, spec: Spec) -> set[str]:
         dm = TERM_DECL.match(body)
         if dm and dm.group(1) in spec.terms:
             seeds.add(f"`{dm.group(1)}`")
-    if spec.path.name == CONTRACT:
-        seeds -= moved_to_record(root, rev, spec, seeds)
     return seeds
-
-
-def _squash(text: str) -> str:
-    return " ".join(text.split())
-
-
-def moved_to_record(root: Path, rev: str, spec: Spec, seeds: set[str]) -> set[str]:
-    """The contract labels among `seeds` whose paragraph differs from its text at
-    `rev` only by sentences that now stand in the contract's history file: a
-    sentence of history moved to the record is no change to the rule (unit
-    `execution-contract.md: history and stale names go to the record`, which owed
-    no round), as a tombstone moved to a history file is none."""
-    hist = history_file(spec.path)
-    if not hist.exists():
-        return set()
-    import layout
-    shown = layout.text_at(root, rev, spec.path.relative_to(root).as_posix())
-    if shown is None:
-        return set()
-    record = _squash(hist.read_text(encoding="utf-8"))
-
-    def paragraphs(text: str) -> dict[str, str]:
-        out: dict[str, str] = {}
-        for line in text.split("\n"):
-            lm = CONTRACT_RULE.match(line.strip())
-            if lm:
-                out.setdefault(lm.group(1), line.strip())
-        return out
-
-    before = paragraphs(shown)
-    after = paragraphs(spec.path.read_text(encoding="utf-8"))
-    same: set[str] = set()
-    for label in seeds:
-        if label not in before or label not in after:
-            continue
-        kept = [sentence for sentence in re.split(r"(?<=[.!?])\s+", before[label])
-                if _squash(sentence) not in record]
-        if _squash(" ".join(kept)) == _squash(after[label]) or _only_cut(before[label], after[label], record):
-            same.add(label)
-    return same
-
-
-# a cut of fewer words than this is a change to a rule, whatever the record holds
-CUT_WORDS = 8
-
-
-def _only_cut(before: str, after: str, record: str) -> bool:
-    """True when `after` is `before` with whole runs of words cut, each run of at
-    least CUT_WORDS words and found, in the same order, in the record: a clause
-    of history moved out of a sentence that stays (case and punctuation aside)."""
-    words = lambda text: re.findall(r"\w+", text.lower())
-    old, new, held = words(before), words(after), " " + " ".join(words(record)) + " "
-    for tag, i1, i2, _j1, _j2 in difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes():
-        if tag == "equal":
-            continue
-        if tag != "delete" or i2 - i1 < CUT_WORDS or " " + " ".join(old[i1:i2]) + " " not in held:
-            return False
-    return True
 
 
 def expanded(spec: Spec, seeds: set[str]) -> set[str]:

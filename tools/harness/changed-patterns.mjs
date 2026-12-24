@@ -9,10 +9,10 @@
 //
 // prints one line:
 //   all           the push touched tools/harness or the workflow itself: audit the whole library
-//   none          the push touched no pattern, history or model file: audit nothing, and say so
+//   none          the push touched no pattern or model file: audit nothing, and say so
 //   only <regex>  the patterns the push touched, as an `audit.mjs --only` regex
 //
-// A pattern is touched when its page (`library/atoms/x.md`), its history (`library/atoms/x.hist.md`), its
+// A pattern is touched when its page (`library/atoms/x.md`), its
 // coverage matrix (`tools/harness/coverage/x.md`) or one of its models or twins (`library/atoms/models/x.tla`,
 // `library/atoms/models/x-buggy-y.als`, ...) is in the push. The regex it prints names a pattern by its old
 // spelling (`atoms/x`), which audit.mjs still answers since `library: the files match the tree`.
@@ -23,12 +23,12 @@ import { fileURLToPath } from "node:url";
 const FOLDERS = ["library/atoms", "library/compositions"];
 const NOT_PATTERNS = new Set(["README", "TAXONOMY", "index"]);
 
-// The pattern names of a folder: every page there but history files and the folder's own index pages.
+// The pattern names of a folder: every page there but the folder's own index pages.
 export function patternNames(root, folder) {
   const dir = join(root, folder);
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
-    .filter((f) => (f.endsWith(".md") || f.endsWith(".idd")) && !f.endsWith(".hist.md"))
+    .filter((f) => f.endsWith(".md") || f.endsWith(".idd"))
     .map((f) => f.replace(/\.(md|idd)$/, ""))
     .filter((n) => !NOT_PATTERNS.has(n));
 }
@@ -63,8 +63,8 @@ export function selection(paths, names = {}) {
       continue;
     }
     const [, folder, file] = m;
-    const base = basename(file).replace(/\.(hist\.md|md|idd|als|tla|cfg)$/, "");
-    if (base === basename(file)) continue; // not a page, history or model file
+    const base = basename(file).replace(/\.(md|idd|als|tla|cfg)$/, "");
+    if (base === basename(file)) continue; // not a page or model file
     const name = owner(base, names[folder] ?? []);
     if (name !== null) touched.add(`${folder}/${name}`);
   }

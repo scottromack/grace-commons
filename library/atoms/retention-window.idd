@@ -856,8 +856,57 @@ status: done — 2026-12-10
 formal: verified — retention-window.als + 18 twins (the static data model: Invariant 1.1, 4.1, 6.1, 6.2, 8.1, 9.1 and 11.1, State 2 through 6 with 4a and 6a, State 10, Identity 1, Operation 4, 5, 7, 8c and 13 checked on every version an ordered sequence of admitted calls leaves, with Identity 6 and Operation 8 checked through them); retention-window.tla + 23 twins (across steps, while the clock moves and [Read] carries a query: Invariant 2.1, 2.2, 3.1, 4.2, 5.1 through 5.3, 7.1, 8.3, 9.1, 10.2, 11.2 and 11.3, Identity 10, Capability requirement 8 and 9, Operation 1, 13b, 15, 20, 29, 32, 37, 38 and 39, Simultaneous retention 2, with Invariant 3.2 and 10.1, State 9 and Simultaneous retention 3 checked through them); the vote no of 2026-06-03 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; Operation 11, 21 and 26, Record divergence 3, Capability requirement 17 and Simultaneous retention 4 through 8 (joint enforcement, the composing pattern's) cannot be stated; owed rows: Operation 6, 14, 24b and 30, Capability requirement 18, 2026-11-12, re-derived 2026-11-21; model redraw deferred to Rocq: the retention-window models, Operation 7a and Operation 8b (deleted), 2026-11-27
 last gate: 2026-12-10 — Final Critique 19, a delta round, frozen at fcb9fc81 — foundational count 0, clean
 
-retired labels: 50, listed in [the history](retention-window.hist.md)
+retired labels: 50
 open: none
+```
+
+```
+Deleted: Identity 5. Invariant 9.1, Capability requirement 8 and Capability requirement 9 own it: the host supplies every retention id (Identity 2), and the atom has none of its own to reuse.
+Deleted: Identity 3. Execution Contract Logic confinement 3 owns it: a rule that its transition MUST NOT allocate an id restates it.
+Deleted: Identity 9. Invariant 9.1 owns it: two retentions never share a retention id.
+Deleted: State 1. Invariant 1.1 owns it.
+Deleted: State 7. Invariant 11.1 owns it.
+Deleted: State 8. Invariant 3.2 owns it.
+Deleted: Capability requirement 4. The composing pattern that owns the destruction owns it (Record divergence 4 through 6).
+Deleted: Capability requirement 4a. The composing pattern that owns the destruction owns it (Record divergence 4 through 6).
+Deleted: Capability requirement 6. The composing pattern that owns the destruction owns it (Record divergence 4 through 6).
+Deleted: Capability requirement 2. Execution Contract Logic confinement 7 owns it.
+Deleted: Capability requirement 3. Execution Contract Logic confinement 7 owns it.
+Deleted: Operation 6a. Execution Contract Refusal 1 owns it.
+Deleted: Operation 8a. Execution Contract Refusal 1 owns it.
+Deleted: Operation 9a. Execution Contract Refusal 1 owns it.
+Deleted: Operation 10. Execution Contract Database 1 owns it.
+Deleted: Operation 17. Execution Contract Read 4 owns it: a refused call writes nothing and answers its refusal.
+Deleted: Operation 19a. Execution Contract Refusal 1 owns it.
+Deleted: Operation 22. Operation 13 and Operation 21 own it: [Purge] judges against one injected now per call and stamps purge instant from the injected now.
+Deleted: Operation 23. Capability requirement 1 owns it.
+Deleted: Operation 24c. Execution Contract Refusal 1 owns it.
+Deleted: Operation 25. Execution Contract Logic confinement 3 owns it.
+Deleted: Operation 27. Execution Contract Logic confinement 3 owns it.
+Deleted: Operation 28. Invariant 11.2 owns it.
+Deleted: Operation 33. Operation 29 and Execution Contract Read 2 own it.
+Deleted: Operation 34. Execution Contract Read 1 owns it.
+Deleted: Operation 35. Execution Contract Refusal 1 owns it.
+Deleted: Operation 36. Execution Contract Refusal 1 owns it.
+  Deleted: Invariant 6.3. Operation 7 and Operation 7a own a duration that does not advance the deadline, and an invariant restating a precondition is a second owner.
+  Deleted: Invariant 8.2. Execution Contract Logic confinement 7 owns it.
+  Deleted: Invariant 10.3. Execution Contract Database 1 owns it.
+Deleted: Check 6.1. Execution Contract Conformance 9 owns it.
+Deleted: External check 1. External check 5 owns it: a retained retention over the record whose purge eligible was no at the destruction is a retention in place at the destruction whose retention deadline the destruction instant precedes.
+Deleted: External check 6. Execution Contract Conformance 9 owns it.
+Deleted: Clock semantics 1. Execution Contract Logic confinement 7 owns it.
+Deleted: Clock semantics 2. Execution Contract Logic confinement 7 owns it.
+Deleted: Clock semantics 4. Non-goal 13 owns it.
+Deleted: Concurrency 1. Execution Contract Database 1 and Execution Contract Database 2 own it.
+Deleted: Concurrency 2. Execution Contract Database 2 owns it.
+Deleted: Concurrency 3. Execution Contract Database 2 owns it.
+Deleted: Record divergence 1. The composing pattern that owns the destruction owns it (Record divergence 4 through 6).
+Deleted: Record divergence 1a. The composing pattern that owns the destruction owns it (Record divergence 4 through 6).
+Deleted: Record divergence 2. The composing pattern that owns the destruction owns it (Record divergence 4 through 6).
+Deleted: Record divergence 2a. The composing pattern that owns the destruction owns it (Record divergence 4 through 6).
+Deleted: Record divergence 2b. The composing pattern that owns the destruction owns it (Record divergence 4 through 6).
+Deleted: Non-goal 1. State 10 owns it: the atom holds no storage tier.
+Deleted: Composition note 3. Simultaneous retention 5 and Simultaneous retention 6a own it: a deployment that places two retentions over one record composes the pattern that owns joint enforcement, and a pattern that owns the destruction owns joint enforcement.
 ```
 
 </details>
@@ -867,7 +916,7 @@ open: none
     <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
 </summary>
 
-Decisions are kept in [the pattern's history](./retention-window.hist.md#decisions), one dated entry for each turn the pattern took; everything smaller lives in the commit that made it: `git log -- atoms/retention-window.md`.
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/retention-window.idd`.
 
 </details>
 

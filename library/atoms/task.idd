@@ -916,8 +916,47 @@ status: done — 2026-12-21
 formal: verified — task.als + 18 twins (the static data model: State 1, 2 and 4 through 7, Identity 5, Invariant 6.1 and 7.1 through 7.3, Description 1, 2, 4 and 5 checked on every state a sequence of admitted calls leaves, Identity 4 and 6 caught by the Identity 5 check, Operation 9 and Description 7 by the Invariant 6.1 check, Operation 8 by the Invariant 7.3 check, Operation 32 and 33 by the Description 4 and 5 checks); task.tla + 11 twins (across steps, as the clock moves: Invariant 2.1, 3.1, 4.1, 5.2, 8.2 and 8.3, State 9, Operation 4 (Description 6, Re-adding 1), 12 and 30); the vote no of 2026-06-03 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; owed rows: Operation 28 and 29, Description 3, 2026-11-11; model redraw deferred to Rocq: task.als, Invariant 6.1, State 11 and State 12; task.tla, Operation 4, Operation 9, Operation 17 and Operation 38 through 49 (the models check the one-list case, which the rules still hold), 2026-11-25; model redraw deferred to Rocq: task.als, Invariant 6.1 and Operation 4 and Operation 60 (the active set is now the pending tasks alone, and an add that matches answers the task there and writes nothing; task-buggy-add-pending-only.als models what the rules now say); task.tla, Operation 4 and Operation 48, 2026-11-29; model redraw deferred to Rocq: task.tla, Invariant 2.1, the deleted State 9 and Operation 61 through 67 (a done task opened again by [Reopen]; the model still checks a task that is never reopened), 2026-12-02; model redraw deferred to Rocq: task.tla, State 10, Invariant 2.1, 3.1 and 4.1, Operation 18 through 20, 50, 51 and 68 through 74 (a deleted task is removed and kept, and [Restore] gives it back; the model still takes a deleted task out), 2026-12-03; model redraw deferred to Rocq: task.als, State 14 and State 15 (a completion instant or a completer stands only on a done task), 2026-12-03; model redraw deferred to Rocq: task.als and task.tla, State 16, Operation 77 through 82, Note 1, Invariant 5.2 and Operation 4 and Operation 10 (a task's optional note, given by [Add] and replaced by [Edit]; the models carry no note), 2026-12-04; model redraw deferred to Rocq: task.als and task.tla, Invariant 9.1 and Operation 86 through 92 (a task moved to another list by [Move]; the models keep a task in one list), 2026-12-07
 last gate: 2026-12-21 — Final Critique 36, a delta round, frozen at f8cc0008 — foundational count 0, clean
 
-retired labels: 37, listed in [the history](task.hist.md)
+retired labels: 37
 open: none
+```
+
+```
+Deleted: Identity 3. Execution Contract Logic confinement 3 owns it.
+Deleted: State 8. Operation 19 and Operation 20 own it.
+Deleted: State 9. Operation 65 owns its reversal: [Reopen] stands a done task in pending, the undo of [Complete] (Scott, 2026-12-01 8:26 PM Central).
+Deleted: Capability requirement 2. Execution Contract Logic confinement 7 owns it.
+Deleted: Capability requirement 3. Execution Contract Logic confinement 7 owns it.
+Deleted: Clock semantics 1. Execution Contract Logic confinement 7 owns it.
+Deleted: Clock semantics 2. Execution Contract Logic confinement 7 owns it.
+Deleted: Clock semantics 3. Non-goal 16 owns it.
+Deleted: Operation 3. The add signature's answers line owns it (Closed vocabulary 21 and Closed vocabulary 25).
+Deleted: Operation 5. Execution Contract Read 4 owns it.
+Deleted: Operation 6. Execution Contract Database 3 owns it.
+Deleted: Operation 9a. Operation 32 and Operation 33 own it.
+Deleted: Operation 11. Execution Contract Conformance 1 owns the admitted call's write.
+Deleted: Operation 21. Execution Contract Read 4 owns it.
+Deleted: Operation 22. Execution Contract Read 4 owns it.
+Deleted: Operation 23. Execution Contract Read 4 owns it.
+Deleted: Operation 24. Execution Contract Read 4 owns it.
+Deleted: Operation 25. Capability requirement 1 owns it.
+Deleted: Operation 26. Execution Contract Logic confinement 3 owns it.
+Deleted: Operation 27. Execution Contract Logic confinement 3 owns it.
+Deleted: Operation 31. The read signature, which lists no refusal, and Execution Contract Read 1 own it.
+  Deleted: Invariant 1.1. State 1 owns it.
+  Deleted: Invariant 4.2. Identity 5 owns id reuse for every id, deleted or not.
+  Deleted: Invariant 5.1. Invariant 5.2 and Operation 8 own it.
+  Deleted: Invariant 8.1. State 2 owns it.
+Deleted: Check 3.2. Check 3.3 owns it.
+Deleted: Check 5.1. Execution Contract Read 4 owns it.
+Deleted: Check 2.4. Operation 65 owns its reversal: a done task stands in pending again on [Reopen], so a pending version after a done one is no fault.
+Deleted: External check 2. Execution Contract Database 1 owns it.
+Deleted: External check 3. Execution Contract Database 2 owns it.
+Deleted: Non-goal 7. Execution Contract Database 5 owns it.
+Deleted: Non-goal 8. Operation 65 owns its reversal: the atom reopens a done task by [Reopen].
+Deleted: Non-goal 6. Operation 73 owns its reversal: the atom gives a removed task back by [Restore], the undo of [Delete] (Scott, 2026-12-01 8:55 PM Central).
+Deleted: Concurrency 2. Execution Contract Database 1 owns it.
+Deleted: Concurrency 3. Execution Contract Database 2 owns it.
+Deleted: Composition note 4. Execution Contract Database 5 owns it.
 ```
 
 </details>
@@ -927,7 +966,7 @@ open: none
     <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
 </summary>
 
-Decisions are kept in [the pattern's history](./task.hist.md#decisions), one dated entry for each turn the pattern took; everything smaller lives in the commit that made it: `git log -- atoms/task.md`.
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/task.idd`.
 
 </details>
 

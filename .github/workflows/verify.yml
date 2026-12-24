@@ -19,7 +19,7 @@ name: Verify corpus claims
 # whole-library audit takes over two hours, and a run that every new push cancels
 # proves nothing (thirteen in a row were cancelled on 2026-11-13). So:
 #
-#   a push        audits what it changed: the patterns whose page, history or
+#   a push        audits what it changed: the patterns whose page or
 #                 model files the push touched (tools/harness/changed-patterns.mjs),
 #                 or the whole library when the push touched tools/harness or this
 #                 file; a push that touches neither audits nothing and says so. It
@@ -154,7 +154,7 @@ jobs:
 
       - name: Nothing to audit
         if: steps.choose.outputs.mode == 'none'
-        run: echo "This push touched no pattern, no history file, no model and nothing in tools/harness, so it audits nothing. The nightly run audits the whole library."
+        run: echo "This push touched no pattern, no model and nothing in tools/harness, so it audits nothing. The nightly run audits the whole library."
 
       - name: Bootstrap checkers (npm-only; JRE 17 to /tmp)
         if: steps.choose.outputs.mode != 'none'

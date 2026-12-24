@@ -923,8 +923,55 @@ status: done — 2026-12-10
 formal: verified — invitation.tla + 4 twins (2026-06-03); invitation.als + 13 twins (the static data model, 2026-11-11: State 3, 4 and 6 and Invariant 2.2, 3.1, 5.1, 6.1, 6.2, 8.1, 8.2, 8.3, 9.1 and 11.1 checked on every record an admitted [Initiate], [Accept], [Decline] or [Revoke] leaves and on every answer a resolving write gives over such records, Invariant 11.1 resting on the database's refusal of a held token (Capability requirement 6); nothing testable in Alloy for Invariant 1, 7 and 10 or for 2.1: each compares an invitation with a later version of it, which a single state cannot show, so they are the TLA+ model's); coverage 2026-11-10 (unit formal: more coverage for the yes votes): owes TLA+ checks of Invariant 1 and 7 (across steps); owed rows: Invariant 1; Invariant 7, 2026-11-11; model redraw deferred to Rocq: invitation.als and invitation.tla, Operation 53 through 59, State 15, Invariant 1.3, 2026-11-26; model redraw deferred to Rocq: invitation.als and invitation.tla, State 1, Operation 9, Operation 60, Operation 61, 2026-11-27; model redraw deferred to Rocq: invitation.als, Operation 5, Capability requirement 4, 2026-11-28; model redraw deferred to Rocq: invitation.als, State 1, Identity 15 through 17, Operation 65, Invariant 6.1, Invariant 6.2, Capability requirement 6, 2026-12-05; model redraw deferred to Rocq: invitation.tla, Invariant 12.2, 2026-12-05; model redraw deferred to Rocq: invitation.als, Operation 15, Operation 69 and Term named invitation (the models' RevokeCall presents an invitation token, where a [Revoke] call now names its invitation by its invitation id), 2026-12-10
 last gate: 2026-12-10 — Final Critique 31, a delta round, frozen at 8f0d4de2 — foundational count 0, clean
 
-retired labels: 59, listed in [the history](invitation.hist.md)
+retired labels: 59
 open: none
+```
+
+```
+Deleted: Identity 14. Execution Contract Database 7 owns it.
+Deleted: State 8. Invariant 12.1 owns it.
+Deleted: State 13. Invariant 10.1 owns it.
+Deleted: Capability requirement 7. Execution Contract Database 3 owns it.
+Deleted: Capability requirement 8. Execution Contract Logic confinement 13 owns it.
+Deleted: Capability requirement 10. Execution Contract Logic confinement 7 owns it.
+Deleted: Capability requirement 11. Execution Contract Logic confinement 7 owns it.
+Deleted: Clock semantics 4. Execution Contract Logic confinement 7 owns it.
+Deleted: Clock semantics 1. Execution Contract Logic confinement 3 owns it.
+Deleted: Clock semantics 2. Execution Contract Logic confinement 3 owns it.
+Deleted: Clock semantics 3. Execution Contract Logic confinement 3 owns it.
+Deleted: Clock semantics 5. Execution Contract Logic confinement 7 owns it.
+Deleted: Clock semantics 6. Non-goal 25 owns it.
+Deleted: Clock semantics 7. Non-goal 26 owns it.
+Deleted: Operation 5. Term default lifespan owns it: the atom states a default of 7 days, so the default lifespan is never blank.
+Deleted: Operation 19. Execution Contract Refusal 1 owns it.
+Deleted: Operation 21. Execution Contract Refusal 1 owns it.
+Deleted: Operation 22. Execution Contract Read 4 owns it: a refused call writes nothing.
+Deleted: Operation 26. Execution Contract Refusal 1 owns it.
+Deleted: Operation 34. Execution Contract Database 1 owns it.
+Deleted: Operation 36. Execution Contract Refusal 1 owns it.
+Deleted: Operation 37. Execution Contract Read 4 owns it: a refused call writes nothing.
+Deleted: Operation 38. Execution Contract Read 4 owns it: a refused call writes nothing.
+Deleted: Operation 39. Execution Contract Read 4 owns it: a refused call writes nothing.
+Deleted: Operation 45. Execution Contract Logic confinement 3 owns it.
+Deleted: Operation 46. Execution Contract Logic confinement 3 owns it.
+Deleted: Operation 47. Term filter owns it: a filter naming a field whose value is blank matches no invitation.
+Deleted: Operation 41. Execution Contract Read 6 owns it: a read answers every record its filter matches.
+  Deleted: Invariant 1.2. State 6 and Operation 16 leave a resolving write no resolution field to find.
+  Deleted: Invariant 3.2. Execution Contract Database 1 owns it.
+  Deleted: Invariant 4. Identity 13, State 2 and Operation 6 own the opaque invitee.
+  Deleted: Invariant 10.2. Execution Contract Database 1 owns it.
+Deleted: Check 2.2. Invariant 12.1 owns it.
+Deleted: Check 8.2. Check 8.1 owns it.
+Deleted: Atomic writes 1. Execution Contract Database 1 owns it.
+Deleted: Atomic writes 2. Execution Contract Database 1 and Execution Contract Database 3 own it.
+Deleted: Atomic writes 3. Execution Contract Database 1 owns it.
+Deleted: Atomic writes 4. Execution Contract Database 1 owns it.
+Deleted: Concurrency 1. Execution Contract Database 1 and Execution Contract Database 2 own it.
+Deleted: Concurrency 2. Execution Contract Database 2 owns it.
+Deleted: Concurrency 3. Execution Contract Database 2 owns it.
+Deleted: Identity 8. String 1 owns it: a reference is a string input, compared byte for byte.
+Deleted: String 5. GRACE-lang Term blank owns it: a value carrying only white space is blank.
+Deleted: String 6. GRACE-lang Term blank owns it: an absent value is blank.
 ```
 
 </details>
@@ -934,7 +981,7 @@ open: none
     <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
 </summary>
 
-Decisions are kept in [the pattern's history](./invitation.hist.md#decisions), one dated entry for each turn the pattern took; everything smaller lives in the commit that made it: `git log -- atoms/invitation.md`.
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/invitation.idd`.
 
 </details>
 

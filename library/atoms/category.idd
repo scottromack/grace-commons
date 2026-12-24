@@ -787,8 +787,13 @@ status: done — 2026-12-09
 formal: pending — no model yet
 last gate: 2026-12-09 — Final Critique 8, a delta round, frozen at 2cdd6c1d — foundational count 0, clean
 
-retired labels: 2, listed in [the history](category.hist.md)
+retired labels: 2
 open: none
+```
+
+```
+Deleted: Identity 8. Execution Contract Logic confinement 22 owns it.
+Deleted: Identity 9. Execution Contract Logic confinement 22 owns it.
 ```
 
 </details>

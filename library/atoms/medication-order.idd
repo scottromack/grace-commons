@@ -1421,8 +1421,57 @@ status: done — 2026-11-29
 formal: verified — medication-order.als + 3 twins (the static data model: the amendment chain's shape, Invariant 2, 3 and 4 in one state, 2026-06-04); medication-order.tla + 17 twins (re-derived 2026-11-11 over one order's amendment chain under every order action, refusals in each refuses line's order, while the clock moves: Invariant 1.1, 2.1, 3.1, 4.1, 5.1, 6.1, 6.2, 7.1, 8.1, 9.1, 12.1 through 12.3, 13.1, 13.2 and 14.1, Invariant 2.1, 3.1 and 4.1 a cross-check with the Alloy model); nothing testable in Alloy for Invariant 1, 5 through 9 and 12 through 14: each compares an order with a later version of it or reads what a call answers, which a single state cannot show, so they are the TLA+ model's; coverage 2026-11-11 (unit `atoms/medication-order.md formal layer`): no owed rows, Invariant 10 and 11 unstatable (blank strings not modeled), 2026-11-11; model redraw deferred to Rocq: medication-order.tla and its twins, Invariant 4.3, 5.1, 9.1, 12.2 and 12.3 (now Operation 49, 13, 45 through 46 and 48), State 13, Check 5.4, Operation 2, 80, 88, 90 and 91, 2026-11-26; model redraw deferred to Rocq: medication-order.tla and its twins, Operation 13 (its subject now leaves out [Hold] and [Reinstate]), 2026-11-27
 last gate: 2026-11-29 — Final Critique 13, a delta round, frozen at d4a8cd97 — foundational count 0, clean
 
-retired labels: 55, listed in [the history](medication-order.hist.md)
+retired labels: 55
 open: none
+```
+
+```
+Deleted: Identity 14. Execution Contract Database 7 owns it.
+Deleted: State 15. Invariant 14.1 and Execution Contract Database 4 own it.
+Deleted: Capability requirement 5. Execution Contract Database 2 owns it.
+Deleted: Capability requirement 6. Execution Contract Database 2 owns it.
+Deleted: Capability requirement 7. Execution Contract Database 2 owns it: an order action's state check and state change are one transaction, and the atom names no section to release.
+Deleted: Capability requirement 8. Execution Contract Database 2 owns it: an order action's state check and state change are one transaction, and the atom names no section to release.
+Deleted: Capability requirement 9. Execution Contract Database 3 owns it.
+Deleted: Capability requirement 10. Execution Contract Database 1 owns it.
+Deleted: Capability requirement 11. Execution Contract Logic confinement 13 owns it.
+Deleted: Capability requirement 13. Execution Contract Logic confinement 7 owns it.
+Deleted: Capability requirement 14. Execution Contract Logic confinement 7 owns it.
+Deleted: Operation 4. Execution Contract Logic confinement 12 owns it.
+Deleted: Operation 83. Operation 14 and GRACE-lang Closed vocabulary 29 own it.
+Deleted: Operation 15. Execution Contract Refusal 1 owns it.
+Deleted: Operation 25. Operation 14 and Operation 26 own it.
+Deleted: Operation 28. Execution Contract Refusal 1 owns it.
+Deleted: Operation 41. Execution Contract Database 1 owns it.
+Deleted: Operation 61. Execution Contract Database 1 owns it.
+Deleted: Operation 63. Execution Contract Refusal 1 owns it.
+Deleted: Operation 78. Execution Contract Logic confinement 3 owns it.
+Deleted: Operation 79. Execution Contract Logic confinement 3 owns it.
+  Deleted: Invariant 14.2. Execution Contract Database 1 owns it.
+  Deleted: Invariant 14.3. Execution Contract Database 1 owns it.
+Deleted: Check 7.1. Execution Contract Database 6 owns it.
+Deleted: Check 7.2. Execution Contract Database 6 owns it.
+Deleted: Check 7.3. Execution Contract Database 1 owns it.
+Deleted: External check 9. Execution Contract Database 6 owns it.
+Deleted: Atomic writes 1. Execution Contract Database 1 owns it.
+Deleted: Atomic writes 2. Execution Contract Database 1 and Execution Contract Database 3 own it.
+Deleted: Atomic writes 3. Execution Contract Database 1 owns it.
+Deleted: Atomic writes 4. Execution Contract Database 1 owns it.
+Deleted: Atomic writes 5. Operation 64 and Execution Contract Database 1 own it.
+Deleted: Clock semantics 3. Execution Contract Logic confinement 12 owns it.
+Deleted: Clock semantics 1. Execution Contract Logic confinement 3 owns it.
+Deleted: Clock semantics 2. Execution Contract Logic confinement 3 owns it.
+Deleted: Clock semantics 6. Execution Contract Logic confinement 7 owns it.
+Deleted: Clock semantics 7. Execution Contract Logic confinement 7 owns it.
+Deleted: Clock semantics 8. Non-goal 25 owns it.
+Deleted: Concurrency 1. Execution Contract Database 2 owns it.
+Deleted: Concurrency 2. Execution Contract Database 2 owns it.
+Deleted: Concurrency 3. Execution Contract Database 2 owns it.
+Deleted: Concurrency 4. Execution Contract Database 2 owns it: an order action's state check and state change are one transaction, and the atom names no section for a race to fall outside.
+Deleted: Indeterminate outcome 2. Execution Contract Error model 1 owns it.
+Deleted: String 8. String 7 and GRACE-lang Closed vocabulary 29 own it.
+Deleted: String 5. GRACE-lang Term blank owns it: a value carrying only white space is blank.
+Deleted: String 6. GRACE-lang Term blank owns it: an absent value is blank.
 ```
 
 </details>
@@ -1432,7 +1481,7 @@ open: none
     <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
 </summary>
 
-Decisions are kept in [the pattern's history](./medication-order.hist.md#decisions), one dated entry for each turn the pattern took; everything smaller lives in the commit that made it: `git log -- atoms/medication-order.md`.
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/medication-order.idd`.
 
 </details>
 

@@ -896,8 +896,106 @@ status: done — 2026-11-28
 formal: verified — state-machine.als + 2 twins; coverage 2026-11-10 (unit formal: more coverage for the yes votes); state-machine.tla + 21 twins (across steps, 2026-11-11: one workflow under [Instantiate], offered every declaration of two state names, two actions and one guard with up to two declared transitions, and up to two admitted [Fire] calls, refusals in each refuses line's order, with what History (a read since retired to the journal need) and [Read Declaration] answer in every state they leave: Invariant 1.1 through 7.3, 8.1, 8.3, 9.1, 10.1 and 10.2); nothing testable in TLA+ for Invariant 8.2: it states a computation the atom does not make, and no model holds the condition a guard names; coverage 2026-11-11 (unit `atoms/state-machine.md formal layer`): no owed rows, 2026-11-11; [Workflows About] (Operation 80 through 86, Operation 93, Check 9.1) is not yet modelled: both models hold one workflow and the read ranges over several, so a model of two workflows under one subject reference is owed, 2026-11-17; model redraw deferred to Rocq: state-machine.tla, Operation 87 through 89 (the History refusals' cases), 2026-11-26; model redraw deferred to Rocq: state-machine.tla, Operation 90 through 92 ([Read Workflow]), 2026-11-26; model redraw deferred to Rocq: state-machine.als and state-machine.tla, Identity 4, Operation 6, Operation 7, Operation 21, Operation 23, Operation 24, Operation 29, Operation 39, Invariant 3.1, Invariant 5.1, Invariant 5.2, Invariant 6.1, Invariant 6.2, Invariant 6.3, Invariant 7.1, Invariant 7.2, Invariant 7.3, Invariant 8.3, Invariant 10.2, Clock semantics 4, Check 6.1 and External check 2 (the transition history the models hold is the journal need's, unit `atom: State Machine, the transition history is a journal need`), 2026-11-28
 last gate: 2026-11-29 — Final Critique 32, a delta round, frozen at ec958dfb — foundational count 0, clean
 
-retired labels: 100, listed in [the history](state-machine.hist.md)
+retired labels: 100
 open: none
+```
+
+```
+Deleted: Identity 5. Execution Contract Logic confinement 3 owns it.
+Deleted: Identity 6. Execution Contract Logic confinement 3 owns it.
+Deleted: Identity 11. Execution Contract Logic confinement 10 owns it.
+Deleted: Identity 12. Execution Contract Database 7 owns it.
+Deleted: Identity 17. Execution Contract Input 2 owns it.
+Deleted: Identity 18. Execution Contract Input 2 owns it.
+Deleted: State 12. Invariant 10.1 and Execution Contract Database 4 own it.
+Deleted: State 13. Invariant 10.2 and Execution Contract Database 4 own it.
+Deleted: State 14. Execution Contract Database 3 owns it.
+Deleted: Capability requirement 6. Execution Contract Conformance 9 owns it.
+Deleted: Capability requirement 2. Execution Contract Logic confinement 7 owns it.
+Deleted: Capability requirement 3. Execution Contract Logic confinement 7 owns it.
+Deleted: Capability requirement 4. Execution Contract Logic confinement 7 owns it.
+Deleted: Capability requirement 8. Execution Contract Input 2 owns it.
+Deleted: Operation 1. Execution Contract Refusal 1 owns it.
+Deleted: Operation 62. Execution Contract Input 1 owns it.
+Deleted: Operation 65. Execution Contract Input 3 owns it.
+Deleted: Operation 74. Execution Contract Input 4 owns it.
+Deleted: Operation 12. Execution Contract Refusal 1 owns it.
+Deleted: Operation 14. Execution Contract Refusal 1 owns it.
+Deleted: Operation 16. Execution Contract Refusal 1 owns it.
+Deleted: Operation 18. Execution Contract Refusal 1 owns it.
+Deleted: Operation 63. Execution Contract Input 1 owns it, among the firing checks (Term firing check).
+Deleted: Operation 27. Execution Contract Database 1 owns it.
+Deleted: Operation 32. Operation 15 and Declaration 10 own it.
+Deleted: Operation 34. Execution Contract Refusal 1 owns it.
+Deleted: Operation 40. Execution Contract Read 6 owns it.
+Deleted: Operation 41. Execution Contract Query 3 through 4 own it.
+Deleted: Operation 44. Execution Contract Query 5 owns it.
+Deleted: Operation 79. Execution Contract Query 5 owns it.
+Deleted: Operation 46. Execution Contract Refusal 1 owns it.
+Deleted: Operation 51. Capability requirement 1 owns it.
+Deleted: Operation 52. Execution Contract Logic confinement 3 owns it.
+Deleted: Operation 53. Execution Contract Logic confinement 3 owns it.
+Deleted: Operation 54. Execution Contract Logic confinement 3 owns it.
+Deleted: Operation 81. Operation 80 owns it.
+  Deleted: Invariant 10.3. Execution Contract Database 1 owns it.
+Deleted: Declaration 1. Declaration 5 and Declaration 8 own it.
+Deleted: Check 1.2. Check 1.1 owns it.
+Deleted: External check 4. Execution Contract Conformance 9 owns it.
+Deleted: Atomic writes 1. Execution Contract Database 1 owns it.
+Deleted: Atomic writes 2. Execution Contract Database 1 owns it.
+Deleted: Atomic writes 3. Execution Contract Database 1 and Execution Contract Database 3 own it.
+Deleted: Atomic writes 4. Execution Contract Database 1 owns it.
+Deleted: Atomic writes 5. Execution Contract Database 1 owns it.
+Deleted: Clock semantics 1. Execution Contract Logic confinement 7 owns it.
+Deleted: Clock semantics 2. Execution Contract Logic confinement 7 owns it.
+Deleted: Clock semantics 3. Execution Contract Logic confinement 7 owns it.
+Deleted: Clock semantics 5. Non-goal 22 owns it.
+Deleted: Concurrency 1. Execution Contract Database 2 owns it.
+Deleted: Concurrency 2. Execution Contract Database 2 owns it.
+Deleted: String 7. Execution Contract Logic confinement 13 owns it.
+Deleted: Composition note 1. Execution Contract Conformance 9 owns it.
+Deleted: Composition note 10. Execution Contract Atom interface 1 owns it.
+Deleted: String 5. GRACE-lang Term blank owns it: a value carrying only white space is blank.
+Deleted: String 6. GRACE-lang Term blank owns it: an absent value is blank.
+Deleted: Identity 2. The journal need owns it: the journal names each workflow events record by the event id its append answers, and keeps it unchanged and unshared.
+Deleted: Identity 4. The journal need owns it: the journal names each workflow events record by the event id its append answers, and keeps it unchanged and unshared.
+Deleted: Identity 8. The journal need owns it: the journal names each workflow events record by the event id its append answers, and keeps it unchanged and unshared.
+Deleted: Identity 10. The journal need owns it: the journal names each workflow events record by the event id its append answers, and keeps it unchanged and unshared.
+Deleted: State 4. The journal need owns it: a fire record carries what a history entry carried (Operation 24, Operation 25, Operation 29, Operation 61, Operation 68, Operation 96).
+Deleted: State 5. The journal need owns it: a fire record carries what a history entry carried (Operation 24, Operation 25, Operation 29, Operation 61, Operation 68, Operation 96).
+Deleted: State 7. The journal need owns it: the workflow events stand in the journal, which keeps their order and removes and edits none, not on the workflow.
+Deleted: State 8. The journal need owns it: the workflow events stand in the journal, which keeps their order and removes and edits none, not on the workflow.
+Deleted: State 9. The journal need owns it: the workflow events stand in the journal, which keeps their order and removes and edits none, not on the workflow.
+Deleted: State 16. The journal need owns it: a fire record carries what a history entry carried (Operation 24, Operation 25, Operation 29, Operation 61, Operation 68, Operation 96).
+Deleted: Operation 6. The journal need owns it: the atom keeps no sequence number, and the journal's append answers each record's place.
+Deleted: Operation 7. The journal need owns it: the atom keeps no transition history, and an admitted instantiate appends one workflow events record (Operation 94).
+Deleted: Operation 21. The journal need owns it: an admitted fire appends one fire record through it (Operation 94).
+Deleted: Operation 22. The journal need owns it: the atom keeps no sequence number, and the journal's append answers each record's place.
+Deleted: Operation 23. The journal need owns it: the atom keeps no sequence number, and the journal's append answers each record's place.
+Deleted: Operation 73. The journal need owns it: the journal names each workflow events record by the event id its append answers, and the host mints no history entry id.
+Deleted: Operation 36. The journal need owns it: a refused action commits nothing, so no journal holds it.
+Deleted: Operation 37. The journal need owns it: the atom keeps no sequence number, and a refused action commits nothing (Execution Contract Read 4).
+Deleted: Operation 39. The journal need owns it: an auditor or an app reads the workflow events from the journal by range, and the atom offers no read of them.
+Deleted: Operation 42. The journal need owns it: an auditor or an app reads the workflow events from the journal by range, and the atom offers no read of them.
+Deleted: Operation 55. The journal need owns it: the journal order is the order of the workflow events, and no rule of the atom orders by firing instant.
+Deleted: Operation 57. The journal need owns it: an auditor or an app reads the workflow events from the journal by range, and the atom offers no read of them.
+Deleted: Operation 43. The journal need owns it: an auditor or an app reads the workflow events from the journal by range, and the atom offers no read of them.
+Deleted: Operation 45. The journal need owns it: an auditor or an app reads the workflow events from the journal by range, and the atom offers no read of them.
+Deleted: Operation 58. The journal need owns it: an auditor or an app reads the workflow events from the journal by range, and the atom offers no read of them.
+Deleted: Operation 87. The journal need owns it: an auditor or an app reads the workflow events from the journal by range, and the atom offers no read of them.
+Deleted: Operation 88. The journal need owns it: an auditor or an app reads the workflow events from the journal by range, and the atom offers no read of them.
+Deleted: Operation 89. The journal need owns it: an auditor or an app reads the workflow events from the journal by range, and the atom offers no read of them.
+Deleted: Invariant 5.1. The journal need owns it: a workflow events record stands in the journal as appended, and the atom has no action over it.
+Deleted: Invariant 5.2. The journal need owns it: an admitted fire appends one fire record (Operation 94), and the journal keeps every record its append answered a place for (Bonds journal 1).
+Deleted: Invariant 6.1. The journal need owns it: the journal orders the workflow events by the place each append answers (Bonds journal 2), and the atom keeps no sequence number.
+Deleted: Invariant 6.2. The journal need owns it: the journal orders the workflow events by the place each append answers (Bonds journal 2), and the atom keeps no sequence number.
+Deleted: Invariant 6.3. The journal need owns it: the journal orders the workflow events by the place each append answers (Bonds journal 2), and the atom keeps no sequence number.
+Deleted: Invariant 10.2. The journal need owns it: the journal keeps the workflow events, and removes none under this atom (Bonds journal 1).
+Deleted: Check 5.1. The journal need owns it: the journal orders the workflow events by the place each append answers (Bonds journal 2), and the atom keeps no sequence number.
+Deleted: Check 5.2. The journal need owns it: the journal orders the workflow events by the place each append answers (Bonds journal 2), and the atom keeps no sequence number.
+Deleted: Check 5.3. The journal need owns it: a workflow events record stands in the journal as appended, and the atom has no action over it.
+Deleted: Check 8.1. The journal need owns it: Operation 95 and Operation 96 name what each workflow events record carries.
+Deleted: External check 2. The journal need owns it: a deployment counts the fire records the app's journal holds, one for each admitted fire (Operation 94).
 ```
 
 </details>
@@ -907,7 +1005,7 @@ open: none
     <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
 </summary>
 
-Decisions are kept in [the pattern's history](./state-machine.hist.md#decisions), one dated entry for each turn the pattern took; everything smaller lives in the commit that made it: `git log -- atoms/state-machine.md`.
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/state-machine.idd`.
 
 </details>
 

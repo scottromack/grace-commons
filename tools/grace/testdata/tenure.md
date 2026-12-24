@@ -673,6 +673,6 @@ open: none
 
 ## Decisions
 
-Decisions are kept in [the pattern's history](./tenure.hist.md#decisions), one dated entry for each turn the pattern took; everything smaller lives in the commit that made it: `git log -- atoms/tenure.md`.
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/tenure.idd`.
 
 NOTE: End of Tenure.

@@ -42,7 +42,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lint import (  # noqa: E402
     check_retired_sign,
     check_page_citations,
-    check_council_register,
     check_views_current,
     check_live_counts,
     check_audit_claim,
@@ -238,7 +237,7 @@ P_RETIRED_SITES = [
 # having first said that synchronous rollback is unavailable and the orphan
 # state is therefore reachable. Nothing to flag.
 P_SILENT = {"chain-of-custody"}
-# Firing: the three routed instances (roadmap.hist.md debt #19, pre-campaign survey).
+# Firing: the three routed instances (debt #19 in git's log/roadmap.hist.md, pre-campaign survey).
 # Resolve a Person's Data Rights was here until 2026-08-27; its four sites closed
 # when Invariant 1 was restated (debt #19 step (iii), atomicity class). It must
 # now stay OUT of this set — the `exact` comparison below turns that into a real
@@ -580,46 +579,6 @@ def check_r_synthetic(problems: list[str]) -> None:
             problems.append(f"R-ledger: {name} should be silent; fired {sorted(codes)}")
         elif want is not None and want not in codes:
             problems.append(f"R-ledger: {name} should fire {want}; got {sorted(codes) or 'nothing'}")
-    # the Decisions entries live in the history file (unit `library: the Decisions block moves to the
-    # history file`): an entry there that says *Chose:* keeps the grammar; one that records a round or a
-    # migration, in no fixed form, is no decision and stays silent
-    import tempfile
-    page = _ledger_page("doing", "doing", " none", decisions="Decisions are kept in [the pattern's history](./h.hist.md#decisions).")
-    good = "- **2026-08-26 — Title.** *Chose:* a. *Over:* b. *Because:* c."
-    for name, entry, want in (
-        ("R_HIST_DECISION_OK", good, False),
-        ("R_HIST_ROUND_ENTRY", "- **2026-11-02 — A migration.** The cascade left this page.", False),
-        ("R_HIST_DECISION_FORM", "- **2026-08-26 — Title.** *Chose:* a because c.", True),
-    ):
-        with tempfile.TemporaryDirectory() as d:
-            (Path(d) / "library" / "atoms").mkdir(parents=True)
-            f = Path(d) / "library" / "atoms" / "h.md"
-            f.write_text(page, encoding="utf-8")
-            (Path(d) / "library" / "atoms" / "h.hist.md").write_text(
-                "# H — history\n\n## Decisions\n\n" + good + "\n\n" + entry + "\n\n## Ledger\n\nx\n", encoding="utf-8")
-            pat = Pattern(path=f, text=page, invariant_count=1, done=False)
-            fired = any(x.code == "R-decisions-grammar" and x.path.name == "h.hist.md" for x in check_ledger({f: pat}))
-            if fired != want:
-                problems.append(f"R-ledger: {name} should {'fire' if want else 'stay silent'} on the history file's Decisions")
-
-
-# ── A spec's history file is no pattern ───────────────────────────────────── #
-# The Database-contract rewrite moves a spec's dated history beside it, as
-# `<spec name>.hist.md`; a walk that read it as a pattern would hold it to the
-# spec checks it was moved out of the spec to escape.
-def check_history_file_synthetic(problems: list[str]) -> None:
-    import tempfile
-    with tempfile.TemporaryDirectory() as d:
-        root = Path(d)
-        for sub in ("library/atoms", "library/compositions"):
-            (root / sub).mkdir(parents=True)
-            (root / sub / "x.md").write_text("# X\n", encoding="utf-8")
-            (root / sub / "x.hist.md").write_text("# X — history\n", encoding="utf-8")
-        loaded = sorted(p.relative_to(root).as_posix() for p in load_patterns(root))
-        if loaded != ["library/atoms/x.md", "library/compositions/x.md"]:
-            problems.append(f"history file: load_patterns read {loaded}, want the two specs alone")
-
-
 # ── The models folder: a pattern's models, found where they sit ───────────── #
 # Scott, 2026-11-13, ruling 6: the models (the model, its twins, their
 # configurations) sit in one models folder inside atoms/ and one inside
@@ -723,8 +682,8 @@ def check_pattern_ids_synthetic(problems: list[str]) -> int:
     clean = {"library/atoms/a.md": page(1), "library/compositions/c.md": page(2)}
     cases = [
         ("a clean root", clean, ID_LIST, set()),
-        ("an index page and a history file carry no id", {**clean, "library/atoms/index.md": "# Index\n",
-         "library/atoms/_TAXONOMY.md": "# T\n", "library/compositions/README.md": "# R\n", "library/atoms/a.hist.md": "# H\n"}, ID_LIST, set()),
+        ("an index page carries no id", {**clean, "library/atoms/index.md": "# Index\n",
+         "library/atoms/_TAXONOMY.md": "# T\n", "library/compositions/README.md": "# R\n"}, ID_LIST, set()),
         ("a pattern with no id", {**clean, "library/atoms/b.md": page(None)}, ID_LIST, {"G-id-missing"}),
         ("a pattern with no front matter", {**clean, "library/atoms/b.md": "# B\n"}, ID_LIST, {"G-id-missing"}),
         ("two files share an id", {**clean, "library/atoms/b.md": page(1)}, ID_LIST, {"G-id-shared", "G-id-moved"}),
@@ -763,10 +722,9 @@ def check_pattern_not_page_synthetic(problems: list[str]) -> int:
         ("GitHub Pages, a page size and a page at a time", "# A\n\n## Summary\n\nGitHub Pages renders it; the page size caps a page at a time.\n", 0),
         ("a screen in an example", "# A\n\n## Examples\n\nHer favorites page shows the list.\n", 0),
         ("the Ledger, the Decisions and a dated open note", "# A\n\n## Ledger\n\nThe page failed.\n\n## Decisions\n\nThe page changed.\n\n## Edge\n\nNOTE: open 2026-11-16-a — the page declares nothing.\n", 0),
-        ("a history file is not read", "# A\n\nThe page says it.\n", 0),
     ]
     for label, text, want in cases:
-        got = run(text, "library/atoms/a.hist.md" if label.startswith("a history") else "library/atoms/a.md")
+        got = run(text, "library/atoms/a.md")
         if got != want:
             problems.append(f"Y-pattern-not-page: {label}: {got} finding(s), want {want}")
     return len(cases)
@@ -1085,19 +1043,6 @@ def check_orphan_synthetic(problems: list[str]) -> None:
     if got:
         problems.append("M-orphan-forthcoming: fired on the name of a pattern that "
                         "exists — the generated State table carries its row")
-    # (7) roadmap.hist.md is record, not the planning surface: a name only it carries is an orphan
-    with tempfile.TemporaryDirectory() as d:
-        root = Path(d)
-        _w(root / "log" / "roadmap.md").write_text("# Roadmap\n", encoding="utf-8")
-        _w(root / "log" / "roadmap.hist.md").write_text("- **Spectre Ledger** — a row.\n", encoding="utf-8")
-        path = root / "ghost.md"
-        text = ORPHAN_SPEC.format(body="A **Spectre Ledger** *(forthcoming)* owns the rest.",
-                                  qualifier="`migrated` — rewritten in GRACE lang v0.41 (2026-09-15).")
-        got = {f.message for f in check_orphan_forthcoming(
-            root, {path: Pattern(path=path, text=text, invariant_count=1, done=False)})}
-    if not any("Spectre Ledger" in m for m in got):
-        problems.append("M-orphan-forthcoming: read roadmap.hist.md as the planning "
-                        "surface — the record lists no home")
     # (8) E-count-drift reads readme.md and not roadmap.md, which prints its state
     with tempfile.TemporaryDirectory() as d:
         root = Path(d)
@@ -1349,69 +1294,59 @@ def check_tombstone_form_synthetic(problems: list[str]) -> None:
 
 TOMB_PAGE = ("Term qualifiers: `migrated` — rewritten in GRACE lang v0.46 (2026-09-15).\n\n"
              "Term record verbs: read.\n\n## Structure\n\n### Operations\n\n```\n{page}```\n")
-TOMB_HISTORY = "# Synthetic — history\n\n## {section}\n\n### Structure › Operations\n\n```\n{hist}```\n"
+TOMB_LEDGER = "\n## Status\n\n`{status}` — see the Ledger.\n\n## Ledger\n\n```\nstatus: {status}\n```\n"
 
 
 def check_tombstone_places_synthetic(problems: list[str]) -> int:
-    """GRACE-lang Hard invariant 25 (v0.71): a tombstone reserves its label on
-    the page, or from the section titled *Deleted rules* of the history file
-    beside it whatever the pattern's status (v0.74), and every reader reads both places. In
-    check.py: a citation of a moved label resolves; a rule reusing it, a line
-    there not in the form, and a label tombstoned in both places fire; a
-    tombstone in another section of the history file reserves nothing. In
-    lint.py: F-invariant-ref counts a moved invariant tombstone as reserved, and
-    the range form reads the same families in either place. In ir.py: the
-    IR carries a moved tombstone with its file, and a check naming it is told the
-    owner the tombstone names. Returns the fixture count."""
+    """GRACE-lang Hard invariant 25: a tombstone reserves its label wherever it
+    stands on the page, whatever the pattern's status: where the rule stood, or
+    in a bare fence after the Ledger's own, where a done pattern's tombstones
+    came back from its history file on 2026-12-23. In check.py: a citation of a
+    label tombstoned after the Ledger resolves; a rule reusing it, a line there
+    not in the form, and a label tombstoned twice fire. In lint.py:
+    F-invariant-ref counts an invariant tombstoned after the Ledger as reserved,
+    and the range form reads the same families wherever the tombstone stands. In
+    ir.py: the IR carries the tombstone with its file, and a check naming it is
+    told the owner the tombstone names. Returns the fixture count."""
     import tempfile
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "grace"))
     from check import scan  # noqa: E402
     import ir  # noqa: E402
     from lint import check_rests_on_refs, label_families  # noqa: E402
 
-    def run(page: str, hist: str | None, section: str = "Deleted rules", status: str | None = None):
+    def run(page: str, after: str | None, status: str = "done"):
         with tempfile.TemporaryDirectory() as d:
             f = Path(d) / "library" / "atoms" / "synthetic.md"
             f.parent.mkdir(parents=True, exist_ok=True)
-            f.write_text(TOMB_PAGE.format(page=page)
-                         + (f"\n## Status\n\n`{status}` — see the Ledger.\n\n## Ledger\n\n```\nstatus: {status}\n```\n"
-                            if status else ""), encoding="utf-8")
-            if hist is not None:
-                (Path(d) / "library" / "atoms" / "synthetic.hist.md").write_text(
-                    TOMB_HISTORY.format(section=section, hist=hist), encoding="utf-8")
+            f.write_text(TOMB_PAGE.format(page=page) + TOMB_LEDGER.format(status=status)
+                         + (f"\n```\n{after}```\n" if after is not None else ""), encoding="utf-8")
             return [(x.path.name, x.code, x.message) for x in scan(f)]
 
     cite = "Operation 2: The atom MUST read the store (Operation 1).\n"
     moved = "Deleted: Operation 1. Operation 2 owns it.\n"
     n = 0
     cases = [
-        # (name, page, history, section, the codes that must fire, in which file)
-        ("a citation of a tombstone on the page", "Deleted: Operation 1. Operation 2 owns it.\n" + cite,
-         None, "Deleted rules", set()),
-        ("a citation of a moved tombstone", cite, moved, "Deleted rules", set()),
-        ("a rule reusing a moved label", cite + "Operation 1: The atom MUST read the log.\n", moved,
-         "Deleted rules", {("synthetic.md", "L-tombstone-reuse")}),
-        ("a line in the section not in the form", cite, moved + "Deleted: the old rule. Gone.\n",
-         "Deleted rules", {("synthetic.hist.md", "D-tombstone-form")}),
+        # (name, page, the fence after the Ledger, the codes that must fire, in which file)
+        ("a citation of a tombstone where the rule stood", "Deleted: Operation 1. Operation 2 owns it.\n" + cite,
+         None, set()),
+        ("a citation of a tombstone after the Ledger", cite, moved, set()),
+        ("a rule reusing a label tombstoned after the Ledger", cite + "Operation 1: The atom MUST read the log.\n", moved,
+         {("synthetic.md", "L-tombstone-reuse")}),
+        ("a line after the Ledger not in the form", cite, moved + "Deleted: the old rule. Gone.\n",
+         {("synthetic.md", "D-tombstone-form")}),
         ("a label tombstoned in both places", "Deleted: Operation 1. Operation 2 owns it.\n" + cite, moved,
-         "Deleted rules", {("synthetic.hist.md", "L-dup-tombstone")}),
-        ("a tombstone in another section", cite, moved, "Decisions", {("synthetic.md", "X-ref")}),
-        ("a rule reusing a moved label, the page doing", cite + "Operation 1: The atom MUST read the log.\n",
-         moved, "Deleted rules", {("synthetic.md", "L-tombstone-reuse")}, "doing"),
-        ("a citation of a moved tombstone, the page doing", cite, moved, "Deleted rules", set(), "doing"),
+         {("synthetic.md", "L-dup-tombstone")}),
+        ("a rule reusing a label tombstoned after the Ledger, the page doing",
+         cite + "Operation 1: The atom MUST read the log.\n", moved, {("synthetic.md", "L-tombstone-reuse")}, "doing"),
+        ("a citation of a tombstone after the Ledger, the page doing", cite, moved, set(), "doing"),
     ]
     gating = {"L-tombstone-reuse", "D-tombstone-form", "L-dup-tombstone", "X-ref", "F-unlabelled",
               "F-fence-first"}
-    for name, page, hist, section, want, *status in cases:
+    for name, page, after, want, *status in cases:
         n += 1
-        got = {(fn, code) for fn, code, _ in run(page, hist, section, *status) if code in gating}
+        got = {(fn, code) for fn, code, _ in run(page, after, *status) if code in gating}
         if got != want:
             problems.append(f"tombstone places: {name} gave {sorted(got)}, want {sorted(want)}")
-    reuse = [m for fn, code, m in run(cite + "Operation 1: The atom MUST read the log.\n", moved)
-             if code == "L-tombstone-reuse"]
-    n += 1
-    if not reuse or "synthetic.hist.md:" not in reuse[0]:
-        problems.append(f"tombstone places: the reuse message names no history file: {reuse}")
 
     # lint.py: the reserved invariant numbers, and the families a tombstone alone names
     with tempfile.TemporaryDirectory() as d:
@@ -1419,49 +1354,44 @@ def check_tombstone_places_synthetic(problems: list[str]) -> int:
         (root / "library" / "atoms").mkdir(parents=True)
         page = root / "library" / "atoms" / "x.md"
         text = ("# X\n\n- **Invariant 1 — A.**\n  ```\n  Invariant 1.1: The atom MUST keep it.\n  ```\n")
-        page.write_text(text, encoding="utf-8")
-        _w(root / "library" / "atoms" / "x.hist.md").write_text(TOMB_HISTORY.format(
-            section="Deleted rules", hist="Deleted: Invariant 3. Invariant 1 owns it.\n"
-                                          "Deleted: Fence 2. Invariant 1 owns it.\n"), encoding="utf-8")
+        tombs = "```\nDeleted: Invariant 3. Invariant 1 owns it.\nDeleted: Fence 2. Invariant 1 owns it.\n```\n"
+        page.write_text(text + TOMB_LEDGER.format(status="done") + "\n" + tombs, encoding="utf-8")
         citer = root / "library" / "atoms" / "y.md"
         citer.write_text("# Y\n\nRests on X Invariant 3 and on X Invariant 4.\n", encoding="utf-8")
-        pats = {page: Pattern(path=page, text=text, invariant_count=1, done=True)}
+        pats = {page: Pattern(path=page, text=page.read_text(encoding="utf-8"), invariant_count=1, done=True)}
         got = sorted(f.message for f in check_rests_on_refs(pats, [citer]))
         n += 2
         if got != ["cites X Invariant 4, but X declares 3"]:
-            problems.append(f"F-invariant-ref: a moved tombstone read wrong: {got}")
+            problems.append(f"F-invariant-ref: a tombstone after the Ledger read wrong: {got}")
         n += 1
-        moved_fams = label_families(root)
-        page.write_text(text + "```\nDeleted: Invariant 3. Invariant 1 owns it.\nDeleted: Fence 2. Invariant 1 "
-                        "owns it.\n```\n", encoding="utf-8")
-        (root / "library" / "atoms" / "x.hist.md").unlink()
-        if label_families(root) != moved_fams:
-            problems.append(f"F-range-form: the families differ with the tombstones moved: {sorted(moved_fams)}")
+        after_fams = label_families(root)
+        page.write_text(text + tombs + TOMB_LEDGER.format(status="done"), encoding="utf-8")
+        if label_families(root) != after_fams:
+            problems.append(f"F-range-form: the families differ with the tombstones moved: {sorted(after_fams)}")
 
     # ir.py: the IR's tombstones and the proof's message
     with tempfile.TemporaryDirectory() as d:
         root = Path(d)
         for sub in ("library/atoms", "library/compositions"):
             (root / sub).mkdir(parents=True)
-        _w(root / "library" / "atoms" / "widget.md").write_text(
-            IR_ATOM.format(dup="", bad="\nCheck 1.5: An auditor MUST find nothing (Operation 3).")
-            .replace("Deleted: Operation 3. Execution Contract Read 4 owns it.\n", ""), encoding="utf-8")
-        _w(root / "library" / "atoms" / "widget.hist.md").write_text(TOMB_HISTORY.format(
-            section="Deleted rules", hist="Deleted: Operation 3. Execution Contract Read 4 owns it.\n"),
-            encoding="utf-8")
+        widget = (IR_ATOM.format(dup="", bad="\nCheck 1.5: An auditor MUST find nothing (Operation 3).")
+                  .replace("Deleted: Operation 3. Execution Contract Read 4 owns it.\n", ""))
+        widget += TOMB_LEDGER.format(status="done") + "\n```\nDeleted: Operation 3. Execution Contract Read 4 owns it.\n```\n"
+        _w(root / "library" / "atoms" / "widget.md").write_text(widget, encoding="utf-8")
+        line = widget.split("\n").index("Deleted: Operation 3. Execution Contract Read 4 owns it.") + 1
         _w(root / "library" / "compositions" / "gadget-line.md").write_text(IR_COMPOSITION.format(link=""), encoding="utf-8")
         _w(root / "library" / "execution-contract.md").write_text("**Read 4:** A refused write writes nothing.\n",
                                                    encoding="utf-8")
         docs, findings = ir.build(root)
         findings += ir.prove(root, docs)
-    widget = next(x for x in docs if x["spec"] == "library/atoms/widget.md")
+    widget_doc = next(x for x in docs if x["spec"] == "library/atoms/widget.md")
     n += 2
-    if widget["tombstones"] != [{"label": "Operation 3", "text": "Execution Contract Read 4 owns it.",
-                                  "line": 8, "file": "library/atoms/widget.hist.md"}]:
-        problems.append(f"IR: a moved tombstone read wrong: {widget['tombstones']}")
+    if widget_doc["tombstones"] != [{"label": "Operation 3", "text": "Execution Contract Read 4 owns it.",
+                                      "line": line, "file": "library/atoms/widget.md"}]:
+        problems.append(f"IR: a tombstone after the Ledger read wrong: {widget_doc['tombstones']}")
     if [f[3] for f in findings] != ["Check 1.5 names Operation 3, which the pattern tombstones "
-                                    "(library/atoms/widget.hist.md:8: Execution Contract Read 4 owns it.)"]:
-        problems.append(f"IR: a check naming a moved tombstone was told {findings}")
+                                    f"(library/atoms/widget.md:{line}: Execution Contract Read 4 owns it.)"]:
+        problems.append(f"IR: a check naming a tombstone after the Ledger was told {findings}")
     return n
 
 
@@ -1568,25 +1498,11 @@ def check_notation_synthetic(problems: list[str]) -> int:
             "---\nparent: Project Log\n---\n\n### 2026-06-06 \u2014 entry\n\nsee " + S + "A\n\n"
             "### Standing\n\nlive " + S + "B\n\n## Undated\n\nlive " + S + "C\n", encoding="utf-8")
         (root / "tool.py").write_text("x = '" + S + "'  # hunts the form\ny = '" + S + "'\n", encoding="utf-8")
-        # the grammar's Changes section, moved beside it at v0.66
-        _w(root / "how" / "GRACE-lang.hist.md").write_text(
-            "# h\n\n## Changes\n\nNOTE:\nv0.37 (2026-09-12): per " + S + "21\n\n"
-            "## The Watch list at v0.65\n\nlive " + S + "D\n", encoding="utf-8")
-        # the register, moved out of governance.md into its history file on 2026-11-13
-        _w(root / "how" / "governance.hist.md").write_text(
-            "# h\n\nopening " + S + "E\n\n### The register\n\n"
-            "- **Council read 1 \u2014 x, 2026-09-10.** per " + S + "21\n  more " + S + "22\n", encoding="utf-8")
         _w(root / "how" / "governance.md").write_text(
             "- **Council read 1 \u2014 x, 2026-09-10.** per " + S + "21\n", encoding="utf-8")
-        # the roadmap's dated record, moved whole out of roadmap.md on 2026-11-13
-        _w(root / "log" / "roadmap.hist.md").write_text(
-            "# h\n\nopening " + S + "F\n\n## Current state\n\nundated " + S + "G\n", encoding="utf-8")
         hits = {(f.path.name, f.line) for f in check_retired_sign(root)}
-        want = {("a.md", 3), ("log.md", 15), ("tool.py", 2), ("GRACE-lang.hist.md", 10),
-                ("governance.hist.md", 3), ("governance.md", 1)}
-        quiet = {("a.md", 5), ("a.md", 9), ("log.md", 7), ("log.md", 11), ("GRACE-lang.hist.md", 6),
-                 ("governance.hist.md", 7), ("governance.hist.md", 8),
-                 ("roadmap.hist.md", 3), ("roadmap.hist.md", 7)}
+        want = {("a.md", 3), ("log.md", 15), ("tool.py", 2), ("governance.md", 1)}
+        quiet = {("a.md", 5), ("a.md", 9), ("log.md", 7), ("log.md", 11)}
         for w in want:
             if w not in hits:
                 problems.append(f"N-retired-sign: did not fire at {w}")
@@ -1601,19 +1517,14 @@ def check_notation_synthetic(problems: list[str]) -> int:
             "the section titled *Real heading* in `t.md`\n"
             "the entry *An entry* in [T](./t.md)\n"
             "the section titled *No such heading* in `t.md`\n"
-            "the section titled *Moved heading* in `t.md`\n"
             "the section titled *Any heading* in `gone.md`\n", encoding="utf-8")
         # gone.md left the library: a citation into it is read where git holds it
         _w(root / "_data" / "moves.json").write_text(
             '{"dirs": {}, "files": {}, "deleted": {"gone.md": "t.md"}}', encoding="utf-8")
-        # t.md's history file: its sections are t.md's, and it cites t.md's own
-        (root / "t.hist.md").write_text(
-            "# h\n\n## Moved heading\n\nthe section titled *Real heading*\n"
-            "the section titled *Nowhere at all*\n", encoding="utf-8")
         hits = {(f.path.name, f.line) for f in check_page_citations(root)}
-        if hits != {("p.md", 3), ("t.hist.md", 6)}:
-            problems.append(f"X-page-citation: fired at {sorted(hits)}, want p.md 3 and t.hist.md 6")
-        n += 7
+        if hits != {("p.md", 3)}:
+            problems.append(f"X-page-citation: fired at {sorted(hits)}, want p.md 3")
+        n += 4
     with tempfile.TemporaryDirectory() as d:
         root = Path(d)
         real = Path(__file__).resolve().parents[2]
@@ -1656,13 +1567,9 @@ def check_notation_synthetic(problems: list[str]) -> int:
             "```\n52 grounded\n```\n"
             "Three patterns share it.\n"
             "61 done today.\n", encoding="utf-8")
-        # the roadmap's record is in roadmap.hist.md; roadmap.md prints its state
-        _w(root / "log" / "roadmap.hist.md").write_text("A ledger: 52 grounded, 58 patterns.\n", encoding="utf-8")
         _w(root / "log" / "roadmap.md").write_text("State: 52 grounded patterns.\n", encoding="utf-8")
         # the grammar's Watch list, its own page since GRACE-lang v0.70, counts at the read it names
         _w(root / "essays" / "watch-list.md").write_text("Fifty-three documents at council read 101; 12 patterns.\n", encoding="utf-8")
-        # the register is record in governance.hist.md; governance.md keeps only rules
-        _w(root / "how" / "governance.hist.md").write_text("A register: 41 grounded patterns.\n", encoding="utf-8")
         _w(root / "how" / "governance.md").write_text("Rules: 41 grounded patterns.\n", encoding="utf-8")
         hits = {(f.path.name, f.line) for f in check_live_counts(root)}
         if hits != {("readme.md", 1), ("readme.md", 3), ("readme.md", 10), ("governance.md", 1),
@@ -1838,21 +1745,6 @@ def check_notation_synthetic(problems: list[str]) -> int:
             if got != expected:
                 problems.append(f"audit-guard: {name} read as {got}, wanted {expected}")
         n += len(want)
-    with tempfile.TemporaryDirectory() as d:
-        # M-register-number and M-register-citation read the register in governance.hist.md
-        root = Path(d)
-        _w(root / "how" / "governance.hist.md").write_text(
-            "### The register\n\n"
-            "- **Council read 1 \u2014 x, 2026-09-10.** a\n"
-            "- **Council read 2 \u2014 y, 2026-09-10.** b\n"
-            "- **Council read 2 \u2014 z, 2026-09-11.** c\n", encoding="utf-8")
-        _w(root / "how" / "governance.md").write_text("- **Council read 9 \u2014 w, 2026-09-12.** d\n", encoding="utf-8")
-        (root / "p.md").write_text("per council read 1\nper council read 9\n", encoding="utf-8")
-        hits = {(f.path.name, f.line, f.code) for f in check_council_register(root)}
-        want = {("governance.hist.md", 5, "M-register-number"), ("p.md", 2, "M-register-citation")}
-        if hits != want:
-            problems.append(f"M-register: fired at {sorted(hits)}, want {sorted(want)}")
-        n += 3
     return n
 
 
@@ -2709,20 +2601,15 @@ def check_code_span_synthetic(problems: list[str]) -> int:
 def check_contract_labels_synthetic(problems: list[str]) -> int:
     """X-contract-label (council read 124): a spec citing the contract by a
     label it carries is silent; a label it does not carry fires, and a code
-    span is ignored. A label a tombstone in the section titled *Deleted rules*
-    of execution-contract.hist.md reserves is carried (unit `execution-contract.md:
-    history and stale names go to the record`); a `Deleted:` line elsewhere in
-    that file reserves nothing. Returns the fixture count."""
+    span is ignored. A label a tombstone on the contract's page reserves is
+    carried. Returns the fixture count."""
     import tempfile
     with tempfile.TemporaryDirectory() as d:
         root = Path(d)
         (root / "library" / "atoms").mkdir(parents=True)
         _w(root / "library" / "execution-contract.md").write_text(
-            "**Logic confinement 3: Explicit inputs only.** Time is injected.\n", encoding="utf-8")
-        _w(root / "library" / "execution-contract.hist.md").write_text(
-            "# H\n\n## Moved\n\n```\nDeleted: Store 9. Nothing.\n```\n\n"
-            "## Deleted rules\n\n### The Database contract\n\n```\nDeleted: Store 1. Database 1 owns it.\n```\n",
-            encoding="utf-8")
+            "**Logic confinement 3: Explicit inputs only.** Time is injected.\n\n"
+            "```\nDeleted: Store 1. Database 1 owns it.\n```\n", encoding="utf-8")
         _w(root / "library" / "atoms" / "a.md").write_text(
             "Deleted: Operation 4. Execution Contract Logic confinement 3 owns it.\n"
             "Deleted: Operation 5. Execution Contract Logic confinement 9 owns it.\n"
@@ -2795,16 +2682,12 @@ def check_section_titles_synthetic(problems: list[str]) -> int:
         (root / "library" / "atoms").mkdir(parents=True)
         _w(root / "how" / "pressure-testing.md").write_text(
             "## A compensator is exclusive — one writer per act\n", encoding="utf-8")
-        # a section moved whole to the page's history file is still the page's
-        _w(root / "how" / "pressure-testing.hist.md").write_text(
-            "# h\n\n## What \"grounded\" means\n", encoding="utf-8")
         _w(root / "library" / "atoms" / "a.md").write_text(
             "## Which closing stands\n\n"
             "Read the section titled Which closing stands for both keys.\n"
             "Per the section titled *A compensator is exclusive* in `pressure-testing.md`.\n"
             "Per the section titled Where the money goes in `pressure-testing.md`.\n"
-            "Per the section titled Which opening stands.\n"
-            "Per the section titled *What \"grounded\" means* in `pressure-testing.md`.\n", encoding="utf-8")
+            "Per the section titled Which opening stands.\n", encoding="utf-8")
         lines = {f.line for f in check_section_titles(root)}
     if lines != {5, 6}:
         problems.append(f"X-section-title: fired on lines {sorted(lines)}, wanted [5, 6]")
@@ -2962,6 +2845,11 @@ def check_renumber_synthetic(problems: list[str]) -> int:
         sh(d, "git", "mv", "library/atoms/old-name.md", "library/atoms/renamed.md")
         sh(d, "git", "commit", "-q", "-m", "rename it")
         files["renamed"] = files["moved"]
+        # the tombstones come back to the page and the history files go (2026-12-23); git still holds them at HEAD
+        _w(root / "library" / "atoms" / "kept-moved.md").write_text(
+            inv([(1, "Entry immutability"), (3, "Chain durability")], migrated=True, tomb=(2,)), encoding="utf-8")
+        for name in ("kept-moved", "reused-moved"):
+            (root / "library" / "atoms" / f"{name}.hist.md").unlink()
         # the working tree declares the tombstoned number again
         _w(root / "library" / "atoms" / "reused.md").write_text(
             inv([(1, "Entry immutability"), (2, "Order density")], migrated=True), encoding="utf-8")
@@ -4403,8 +4291,8 @@ def main(argv: list[str]) -> int:
     check_orphan_synthetic(orphan_problems)
     failures.extend(orphan_problems)
     if not orphan_problems:
-        print("M-orphan-forthcoming / E-count-drift: 8 synthetic fixtures hold (an unlisted "
-              "forthcoming fires, and so does one only roadmap.hist.md lists; a listed one, a "
+        print("M-orphan-forthcoming / E-count-drift: 7 synthetic fixtures hold (an unlisted "
+              "forthcoming fires; a listed one, a "
               "linked one, an unmigrated spec, a single-word fragment and a pattern that exists "
               "stay silent; a count claim fires in readme.md and not in roadmap.md) \u2713")
 
@@ -4717,13 +4605,6 @@ def main(argv: list[str]) -> int:
     if not r_problems:
         print(f"R-ledger: {len(R_FIXTURES)} synthetic fixtures hold "
               f"(four clean pages silent, nineteen malformed pages fire their code (a done page with an open refining line or a `NOTE: open` fires R-ledger-done-open)) \u2713")
-
-    hist_problems: list[str] = []
-    check_history_file_synthetic(hist_problems)
-    failures.extend(hist_problems)
-    if not hist_problems:
-        print("History file: 2 synthetic fixtures hold (a `.hist.md` beside an atom and beside "
-              "a composition is no pattern) \u2713")
 
     model_problems: list[str] = []
     n_model = check_models_folder_synthetic(model_problems)

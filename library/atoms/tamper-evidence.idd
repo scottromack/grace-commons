@@ -766,8 +766,46 @@ status: done — 2026-12-15
 formal: verified — tamper-evidence.als + 15 twins (the static data model: State 1, 3, 4 and 5, Identity 5 and 8, Invariant 5.1 and 6.1, Operation 1, 3, 4, 6 through 9, 11 and 34, and Non-goal 13 checked on every evidence an admitted [Seal] records, with Identity 2 and 4, Operation 5 and 25 checked through them); tamper-evidence.tla + 16 twins (across steps, while the clock moves and anchor changes arrive: Invariant 1.1, 2.1, 3.1, 3.2, 4.3, 7.1 and 9.1, State 2, Operation 2, 14 through 20, 27, 28, 29 and 33, with Invariant 5.2, State 6 and 7, Identity 6 and 7, Operation 22b and Concurrency 1 checked through them); the vote no of 2026-06-03 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; Capability requirement 13 and 15 (the mechanism's soundness, read from the Mechanism Registry), Invariant 8.2, Capability requirement 7 through 12 (the deployment's seal check, record set presentation and evidence id, the models' input), Capability requirement 14 (the mechanism the deployment declares) and Operation 13 and 26 cannot be stated; model redraw deferred to Rocq: tamper-evidence.tla, Operation 15 and Invariant 2.1; owed rows: Identity 1; Operation 10, 35 and 36; Concurrency 2; Verification caching 1, 2, 4 and 5, 2026-11-12
 last gate: 2026-12-15 — Final Critique 34, a delta round, frozen at 0b2d3432 — foundational count 0, clean
 
-retired labels: 37, listed in [the history](tamper-evidence.hist.md)
+retired labels: 37
 open: none
+```
+
+```
+Deleted: Identity 3. Execution Contract Logic confinement 3 owns it.
+Deleted: Operation 12. Invariant 1.1 owns it.
+Deleted: Operation 21. Capability requirement 1 owns it.
+Deleted: Operation 22. Capability requirement 4 owns it.
+Deleted: Operation 22a. Capability requirement 5 owns it.
+Deleted: Operation 23. Execution Contract Logic confinement 3 owns it.
+Deleted: Operation 24. Execution Contract Logic confinement 3 owns it.
+Deleted: Operation 30. Operation 27 and Execution Contract Read 2 own it.
+Deleted: Operation 31. Execution Contract Read 1 owns it.
+Deleted: Operation 32. Execution Contract Refusal 1 owns it.
+  Deleted: Invariant 2.2. Capability requirement 15 owns it: the rule obliges the deployment over a mechanism the atom does not keep (GRACE-lang Standard label 14 and 16).
+  Deleted: Invariant 2.3. Non-goal 17 owns it.
+  Deleted: Invariant 4.1. Operation 15 through 19 and Operation 35 own it: each obliges the answer from a member of the verification set, and the rule obliged an act (GRACE-lang Standard label 14).
+  Deleted: Invariant 4.2. Invariant 4.3 owns it.
+  Deleted: Invariant 4.4. Operation 22b and Capability requirement 5 own it: the match is the deployment's answer at the seam, and the rule obliged an act (GRACE-lang Standard label 14).
+Deleted: Invariant 8.1. Capability requirement 13 owns it: the sound mechanisms are the deployment's and no record the atom keeps (GRACE-lang Standard label 15 and 16).
+  Deleted: Invariant 9.2. Invariant 9.1 and Execution Contract Database 6 own it.
+  Deleted: Invariant 9.3. Execution Contract Database 1 owns it.
+Deleted: Check 5.1. A trusted-timestamping pattern owns it (Non-goal 9, Non-goal 15): an anchored bound on when a record set changed.
+Deleted: Check 5.2. A forensic-attribution pattern owns it (Non-goal 15, Non-goal 16): a bound between two seals on when a record set changed.
+Deleted: Check 6.1. Execution Contract Conformance 9 owns it.
+Deleted: Check 6.2. External check 4 owns it.
+Deleted: External check 3. Execution Contract Conformance 9 owns it.
+Deleted: Non-goal 12. Capability requirement 10 owns it.
+Deleted: Seal atomicity 1. Execution Contract Database 1 owns it.
+Deleted: Seal atomicity 2. Execution Contract Database 1 and Execution Contract Database 3 own it.
+Deleted: Seal atomicity 3. Execution Contract Database 3 owns it.
+Deleted: Concurrent seal 1. Concurrency 1 owns it.
+Deleted: Concurrent seal 2. Concurrency 2 owns it.
+Deleted: Retention coupling 1. The composing pattern that owns the purge owns it (Retention asymmetry 2): a copy of a purged record set can still verify.
+Deleted: Retention coupling 2. Retention asymmetry 2 owns it.
+Deleted: Retention coupling 3. The composing pattern that owns the purge owns it (Retention asymmetry 2): what a seal over destroyed records proves.
+Deleted: Retention asymmetry 1. Retention coupling 1, above, held it under the family's old name; Retention asymmetry 2 owns it.
+Deleted: Verification caching 3. An external-anchoring pattern owns it (Non-goal 2): what a seal answers once its anchor changes.
+Deleted: Composition note 5. GRACE-lang Hard invariant 26 owns it.
 ```
 
 </details>
@@ -777,7 +815,7 @@ open: none
     <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
 </summary>
 
-Decisions are kept in [the pattern's history](./tamper-evidence.hist.md#decisions), one dated entry for each turn the pattern took; everything smaller lives in the commit that made it: `git log -- atoms/tamper-evidence.md`.
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/tamper-evidence.idd`.
 
 </details>
 

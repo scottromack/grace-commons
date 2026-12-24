@@ -610,8 +610,56 @@ status: done — 2026-12-11
 formal: verified — selective-disclosure.als + 19 twins (the static data model: State 1, 2, 3 and 10, Identity 5, 11, 13 and 14, Invariant 2.1, 3.2 and 4.1, Operation 1, 2, 3, 6, 11, 12, 38 and 42 through 44 checked on every record an admitted [Record] writes, with Operation 7 and 9 and String 2 through 5 checked through them); selective-disclosure.tla + 18 twins (across steps, while the clock moves: Invariant 1.1 and 6.1, Identity 8, Capability requirement 9, Operation 10, 13, 16 through 20 and 27 through 29, with Invariant 1.2, State 4 through 7, Identity 1, 4 and 7, Concurrency 2, Correction 1 and 2 and Non-goal 14 checked through them); the vote no of 2026-06-03 superseded by the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed; Invariant 5.2, Identity 12, Capability requirement 6, Concurrency 1 and Correction 3 and 4 cannot be stated; owed rows: Identity 2, 9 and 10; Operation 4, 5, 14 and 30; Operation 22 through 25, 36 and 45; String 1 and 6, 2026-11-12; model redraw deferred to Rocq: selective-disclosure.als and its twins, Operation 7 and Invariant 4.1 (now checked against the future bound, now and the clock allowance), 2026-11-27
 last gate: 2026-12-11 — Final Critique 31, a delta round, frozen at 74e941f8 — foundational count 0, clean
 
-retired labels: 51, listed in [the history](selective-disclosure.hist.md)
+retired labels: 51
 open: none
+```
+
+```
+Deleted: Identity 3. Execution Contract Logic confinement 3 owns it.
+Deleted: Identity 6. Execution Contract Database 7 owns it.
+Deleted: Identity 15. Execution Contract Logic confinement 10 owns it.
+Deleted: State 8. Invariant 6.1 and Execution Contract Database 4 own it.
+Deleted: State 9. Operation 27, Execution Contract Query 4, Invariant 6.1 and Execution Contract Database 4 own it.
+Deleted: Capability requirement 7. Execution Contract Conformance 9 owns it.
+Deleted: Capability requirement 2. Execution Contract Logic confinement 7 owns it.
+Deleted: Capability requirement 3. Execution Contract Logic confinement 7 owns it.
+Deleted: Capability requirement 4. Execution Contract Logic confinement 7 owns it.
+Deleted: Clock semantics 1. Execution Contract Logic confinement 7 owns it.
+Deleted: Clock semantics 2. Execution Contract Logic confinement 7 owns it.
+Deleted: Clock semantics 3. Execution Contract Logic confinement 7 owns it.
+Deleted: Clock semantics 4. State 10 owns it.
+Deleted: Clock semantics 5. Non-goal 23 owns it.
+Deleted: Operation 8. Execution Contract Refusal 1 owns it.
+Deleted: Operation 15. Execution Contract Refusal 1 owns it.
+Deleted: Operation 21. Execution Contract Query 4 and Operation 27 own it.
+Deleted: Operation 26. Execution Contract Query 2 owns it.
+Deleted: Operation 31. Capability requirement 1 owns it.
+Deleted: Operation 32. Execution Contract Logic confinement 3 owns it.
+Deleted: Operation 33. Execution Contract Logic confinement 3 owns it.
+Deleted: Operation 34. Execution Contract Logic confinement 3 owns it.
+Deleted: Operation 35. Execution Contract Refusal 1 owns it.
+Deleted: Operation 37. Execution Contract Input 1 owns it.
+Deleted: Operation 39. Execution Contract Input 4 owns it.
+Deleted: Operation 40. Execution Contract Input 4 owns it.
+Deleted: Operation 41. Execution Contract Input 4 owns it.
+  Deleted: Invariant 2.2. Invariant 3.2 owns it.
+  Deleted: Invariant 3.1. State 1 owns it.
+  Deleted: Invariant 5.1. Capability requirement 6 owns it.
+  Deleted: Invariant 6.2. Execution Contract Database 1 owns it.
+  Deleted: Invariant 6.3. Execution Contract Database 3 owns it.
+Deleted: Check 3.2. Execution Contract Database 6 owns it.
+Deleted: Check 4.1. Operation 9 owns it.
+Deleted: Check 4.2. Operation 16 owns it.
+Deleted: Check 6.1. Operation 7 owns it.
+Deleted: Check 6.2. Operation 7 owns it.
+Deleted: External check 4. Execution Contract Database 3 owns it.
+Deleted: External check 5. Execution Contract Database 6 owns it.
+Deleted: Concurrency 3. Identity 2, Identity 5, Operation 10 and Operation 11 own it.
+Deleted: String 7. Execution Contract Logic confinement 13 owns it.
+Deleted: Composition note 1. Execution Contract Conformance 9 owns it.
+Deleted: Composition note 9. Execution Contract Atom interface 1 owns it.
+Deleted: String 5. GRACE-lang Term blank owns it: a value carrying only white space is blank.
+Deleted: String 6. GRACE-lang Term blank owns it: an absent value is blank.
 ```
 
 </details>
@@ -621,7 +669,7 @@ open: none
     <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
 </summary>
 
-Decisions are kept in [the pattern's history](./selective-disclosure.hist.md#decisions), one dated entry for each turn the pattern took; everything smaller lives in the commit that made it: `git log -- atoms/selective-disclosure.md`.
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/selective-disclosure.idd`.
 
 </details>
 

@@ -940,8 +940,76 @@ status: done — 2026-12-11
 formal: verified — party-identity.tla + 4 twins (2026-06-03); party-identity.als + 14 twins (the static data model, 2026-11-11: State 1, 4, 5 and 7, Operation 21 and 36, Invariant 2.1, 3.1, 4.1 and 8.1 and Identity 7, 8 and 9 checked (Identity 5 left the page to Execution Contract Logic confinement 3 at Final Critique 14; the model still checks that every assigned id a record carries is the id material the seam supplied) on every party record an admitted [Enroll], [Verify], [Suspend], [Reinstate] or [Close] leaves, with its verification event list and state change log, insertion order read as the calls' commit order and a recorded instant free of it; Invariant 3.1 and 8.1 read off one record's state change log, Invariant 2.1, 3.1 and 4.1 a cross-check with the TLA+ model, Identity 7 through 9 resting on the deployment's id material, never supplied to two calls (Execution Contract Logic confinement 16, Capability requirement 15); nothing testable in Alloy for Invariant 1.1, 5.1, 6.1 through 6.3 and 8.2, Identity 6 or Non-goal 3: each compares a record with a later version of it, which a single state cannot show, so they are the TLA+ model's); coverage 2026-11-10 (unit formal: more coverage for the yes votes): owes TLA+ checks of Invariant 1.1, 5.1, 6.2, 6.3 and 8.2 and Identity 6 (across steps); owed rows: Invariant 1.1; Invariant 5.1; Invariant 6.2; Invariant 6.3; Invariant 8.2; Identity 6, 2026-11-11; model redraw deferred to Rocq: party-identity.als and party-identity.tla, Identity 3, Identity 9, State 2, State 5, State 6, State 7, Operation 29, Operation 33, Operation 34, Operation 35, Operation 36, Operation 37, Operation 63 through 66, Invariant 3.1, Invariant 4.1, Invariant 8.1, Invariant 8.2, Ordering 3, Capability requirement 15, Check 4.2, Check 4.3, Check 4.5, Check 5.1, Check 5.2 and Check 7.3 (the state change log the models hold is the journal need's, and the fresh verification is read from the suspension mark, unit `atom: Party Identity, the state change log is a journal need`), 2026-11-28
 last gate: 2026-12-11 — Final Critique 24, a delta round, frozen at eb19ef90 — foundational count 0, clean
 
-retired labels: 74, listed in [the history](party-identity.hist.md)
+retired labels: 74
 open: none
+```
+
+```
+Deleted: Identity 17. Execution Contract Database 7 owns it.
+Deleted: Capability requirement 3. Execution Contract Database 2 owns it.
+Deleted: Capability requirement 4. Execution Contract Database 3 owns it.
+Deleted: Capability requirement 5. Execution Contract Database 1 owns it.
+Deleted: Capability requirement 6. Execution Contract Logic confinement 13 owns it.
+Deleted: Capability requirement 8. Execution Contract Logic confinement 7 owns it.
+Deleted: Capability requirement 9. Execution Contract Logic confinement 7 owns it.
+Deleted: Operation 17. Execution Contract Refusal 1 owns it.
+Deleted: Operation 19. Execution Contract Refusal 1 owns it.
+Deleted: Operation 20. Execution Contract Refusal 1 owns it.
+Deleted: Operation 28. Operation 37 owns it.
+Deleted: Operation 38. Execution Contract Database 1 owns it.
+Deleted: Operation 39. Execution Contract Read 4 owns it.
+Deleted: Operation 40. Execution Contract Refusal 1 owns it.
+Deleted: Operation 57. Execution Contract Logic confinement 3 owns it.
+Deleted: Operation 58. Execution Contract Logic confinement 3 owns it.
+Deleted: Operation 59. Operation 6, Operation 24 and Operation 34 own it.
+  Deleted: Invariant 1.2. Execution Contract Database 1 owns it.
+  Deleted: Invariant 1.3. Invariant 1.1 and Execution Contract Database 4 own it.
+  Deleted: Invariant 7.1. Non-goal 3 owns it.
+  Deleted: Invariant 9. Identity 6 owns assigned id stability.
+  Deleted: Invariant 10. Identity 7, Identity 8 and Identity 9 own assigned id uniqueness.
+  Deleted: Invariant 11.1. Execution Contract Database 1 owns it.
+  Deleted: Invariant 11.2. Execution Contract Database 1 and Execution Contract Database 3 own it.
+Deleted: Ordering 1. Execution Contract Order 1 owns it.
+Deleted: Ordering 2. Execution Contract Order 1 owns it.
+Deleted: Check 2.2. Ordering 3 and Ordering 4 own it.
+Deleted: Check 4.1. Check 5.1 owns it.
+Deleted: Check 6.1. Execution Contract Database 6 owns it.
+Deleted: Check 6.2. Execution Contract Database 6 owns it.
+Deleted: Check 6.3. Execution Contract Database 6 owns it.
+Deleted: Check 8.1. Check 1.1 owns it.
+Deleted: External check 3. Non-goal 12 and Composition note 8 own it.
+Deleted: External check 9. Execution Contract Database 6 owns it.
+Deleted: External check 10. Execution Contract Database 6 owns it.
+Deleted: Atomic writes 1. Execution Contract Database 1 owns it.
+Deleted: Atomic writes 2. Execution Contract Database 1 and Execution Contract Database 3 own it.
+Deleted: Atomic writes 3. Execution Contract Database 1 owns it.
+Deleted: Atomic writes 4. Execution Contract Database 1 owns it.
+Deleted: Clock semantics 3. Execution Contract Logic confinement 7 owns it.
+Deleted: Clock semantics 1. Execution Contract Logic confinement 3 owns it.
+Deleted: Clock semantics 2. Execution Contract Logic confinement 3 owns it.
+Deleted: Clock semantics 4. Execution Contract Logic confinement 7 owns it.
+Deleted: Concurrency 1. Execution Contract Database 1 and Execution Contract Database 2 own it.
+Deleted: Concurrency 2. Execution Contract Database 2 owns it.
+Deleted: Concurrency 3. Execution Contract Database 2 owns it.
+Deleted: Indeterminate outcome 2. Execution Contract Error model 1 owns it.
+Deleted: String 8. String 7 and GRACE-lang Closed vocabulary 29 own it.
+Deleted: Composition note 9. Composition note 8 owns it.
+Deleted: Composition note 10. Composition note 8 owns it.
+Deleted: String 5. GRACE-lang Term blank owns it: a value carrying only white space is blank.
+Deleted: String 6. GRACE-lang Term blank owns it: an absent value is blank.
+Deleted: Identity 3. The journal need owns it: the journal names each transition record by the event id its append answers.
+Deleted: Identity 9. The journal need owns it: the journal names each transition record by the event id its append answers, and no two appends answer one place (Bonds journal 1, Bonds journal 2).
+Deleted: State 2. The journal need owns it: the party's transitions stand in the journal as transition records (Operation 62), and the party carries no state change log.
+Deleted: State 5. The journal need owns it: a transition record carries what a state change event carried (Operation 34, Operation 63).
+Deleted: State 6. The journal need owns it: a transition record carries the reason a reasoned action records (Operation 35).
+Deleted: State 7. The journal need owns it: a transition record carries the reason a reasoned action records (Operation 35).
+Deleted: Operation 33. The journal need owns it: a transitioning action's admitted call appends one transition record through it (Operation 62), and the journal's append answers the record's event id.
+Deleted: Invariant 8.2. The journal need owns it: the journal keeps every transition record its append answered a place for, unchanged (Bonds journal 1).
+Deleted: Capability requirement 15. The journal need owns it: the event id a transitioning action answers is the journal's append answer, not id material the seam supplies.
+Deleted: Check 4.2. The journal need owns it: Operation 34 and Operation 63 name what each transition record carries.
+Deleted: Check 4.3. The journal need owns it: Operation 35 names the reason each transition record a reasoned action appends carries.
+Deleted: Check 4.4. The journal need owns it: the journal keeps every transition record its append answered a place for, unchanged (Bonds journal 1).
+Deleted: Check 7.3. The journal need owns it: the journal names each transition record by the event id its append answers, and no two appends answer one place (Bonds journal 1, Bonds journal 2).
 ```
 
 </details>
@@ -951,7 +1019,7 @@ open: none
     <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
 </summary>
 
-Decisions are kept in [the pattern's history](./party-identity.hist.md#decisions), one dated entry for each turn the pattern took; everything smaller lives in the commit that made it: `git log -- atoms/party-identity.md`.
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/party-identity.idd`.
 
 </details>
 

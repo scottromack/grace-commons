@@ -839,8 +839,63 @@ Term terms: element, menu, menu button, grid, app's page, outcome met, outcome a
 status: done — 2026-12-14
 formal: pending — no model; the proof of record is Rocq against the generated code
 last gate: 2026-12-14 — Final Critique 68, a delta round, frozen at ce7f3b79 — foundational count 0, clean
-retired labels: 52, listed in [the history](contact-layer.hist.md)
+retired labels: 52
 open: none
+```
+
+```
+Deleted: Layout 18. Layout 7 owns it: an ancestor of a sticky region carries no overflow but visible, on either axis.
+Deleted: Page map 14. Dropped Connection No answer 5 owns it: a page's read that meets no answer shows the no answer message at the top of the main region.
+Deleted: Page map 17. Operation 71 owns it: a done notice is one response, dropped from every drawing but the response that made it.
+Deleted: Page map 9. Page map 24 owns it, in the showing table's row for a success with no arrived record: the first page, its read called with every input blank.
+Deleted: Page map 11. Page map 24 owns it, in the showing table's row for the header action's success: the first page, its read called with every input blank.
+Deleted: Page map 15. Page map 24 owns it, in the showing table's row for a signed-out action that starts no session: the action's own page, with its done notice above its form.
+Deleted: Page map 19. Page map 24 owns it, in the showing table's row for a left call: nothing, no page and no message for the call.
+Deleted: Message 12. Dropped Connection No answer 3 and No answer 5 own it.
+Deleted: Message 13. Dropped Connection No answer 4 owns it.
+Deleted: Message 14. Retired with no successor: Dropped Connection shows no out of date notice; an unconfirmed page turns its action controls off (Dropped Connection Unconfirmed 1).
+Deleted: Message 15. Retired with no successor, with Message 14.
+Deleted: Message 16. Retired with no successor: the render reads a page again only when the person taps check again (Dropped Connection [Check Again], Non-goal 4).
+Deleted: Message 5. Operation 74 owns it: a form whose call came to a message shows again what the call carried, a password aside.
+Deleted: Message 19. Operation 74 owns it, for every message answer but a refusal.
+Deleted: Message 27. Operation 74 owns it, for the outcome Operation 57 shows.
+Deleted: Message 29. Operation 74 owns it: the drawing that shows a message answer shows in the form every value the call carried, a password aside.
+Deleted: Message 30. Operation 74 owns it, for the outcome Operation 57 shows.
+Deleted: Message 31. Operation 70 owns it: no response carries a password back.
+Deleted: Operation 30. Retired with no successor: a warned tap shows the confirm step and leaves every action control of the page off, the warned control among them (Operation 28, Operation 29); the step's own controls act (Operation 31, Operation 32).
+Deleted: Operation 34. Retired with no successor: the person's click wins, so no outcome brings back the page an action was called from; a call that answers after the showing of that page ended shows nothing (Operation 41). The first screen left a person who moved on where they went, the add committed and showed on the list's next read (the trial of 2026-12-02 00:55Z; Scott, 2026-12-01 1:22 PM Central: "Let them stay where they went").
+Deleted: Operation 40. Operation 72 owns it: words typed and not sent are the browser's, which no drawing sets.
+Deleted: Operation 54. Operation 72 owns it: what a person typed is the browser's, so a confirm step opened or taken away sets none of it; a password is carried back by no response (Operation 70).
+Deleted: Operation 55. Operation 72 owns it, for a confirm step opened.
+Deleted: Operation 56. Operation 72 owns it, for a confirm step taken away.
+Deleted: Operation 63. Operation 68 owns it: the read's answer is server state, drawn fresh, nothing of an earlier drawing kept.
+Deleted: Operation 66. Operation 67 owns it: the first draft's grid of what a page keeps for each way it is shown again gave way, before any review, to one-way drawing and a table of kinds.
+Deleted: Operation 89. Retired with no successor: JavaScript is required, so no page with no script sends a form for the browser to send again; a page with no script shows only the notice "Javascript Required" (Operation 90; Scott, 2026-12-06 8:21 AM Central).
+Deleted: Operation 16. Dropped Connection No answer 5 owns it.
+Deleted: Operation 12. Dropped Connection No answer 1 and No answer 3 own it.
+Deleted: Operation 13. Dropped Connection No answer 2 owns it.
+Deleted: Operation 14. Retired with no successor: the render calls no read of its own after a no answer (Dropped Connection No answer 8, Non-goal 4).
+Deleted: Operation 18. Dropped Connection Unconfirmed 2 and Unconfirmed 3 own it.
+Deleted: Operation 19. Dropped Connection Unconfirmed 5 owns it.
+Deleted: Operation 15. Dropped Connection Invariant 1.1 owns it.
+Deleted: Operation 17. Dropped Connection No answer 8 owns it.
+Deleted: Operation 20. Dropped Connection Invariant 1.1 owns it.
+Deleted: Operation 21. Dropped Connection Unconfirmed 1 owns it: the action controls of an unconfirmed page show as off.
+Deleted: Invariant 1.5. Dropped Connection Term no answer message owns it: the message says what happened and what to do.
+Deleted: Check 6. Retired with no successor: the message table holds no no answer row; Dropped Connection's Term no answer message words the message.
+Deleted: Check 28. Check 73 owns it, reading the one-way rules that own what Page map 17 said.
+Deleted: Check 48. Check 73 owns it, reading the one-way rules that own what Operation 54 said.
+Deleted: Check 49. Check 73 owns it, reading the one-way rules that own what Operation 55 said.
+Deleted: Check 50. Check 73 owns it, reading the one-way rules that own what Operation 56 said.
+Deleted: Check 60. Check 73 owns it, reading the one-way rules that own what Operation 63 said.
+Deleted: Check 63. Check 74 owns it.
+Deleted: Check 64. Check 74 owns it.
+Deleted: Check 68. Check 73 owns it, reading the one-way rules that own what Message 31 said.
+Deleted: Check 72. Check 73 owns it, with the grid Operation 66 read.
+Deleted: Check 88. Retired with no successor, with Operation 89; Check 89 reads Operation 90.
+Deleted: Non-goal 6. Dropped Connection Non-goal 1 owns it.
+Deleted: Non-goal 7. Dropped Connection Non-goal 2 owns it.
+Deleted: Non-goal 8. Dropped Connection Non-goal 3 owns it.
 ```
 
 </details>
@@ -850,7 +905,7 @@ open: none
     <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
 </summary>
 
-Decisions are kept in [the pattern's history](./contact-layer.hist.md#decisions), one dated entry for each turn the pattern took; everything smaller lives in the commit that made it: `git log --follow -- library/atoms/contact-layer.idd`.
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/contact-layer.idd`.
 
 </details>
 

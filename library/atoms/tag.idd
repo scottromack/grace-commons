@@ -542,8 +542,12 @@ status: done — 2026-11-27
 formal: pending — no model yet
 last gate: 2026-12-10 — Final Critique 8, a delta round, frozen at 421e5bdc — foundational count 0, clean
 
-retired labels: 1, listed in [the history](tag.hist.md)
+retired labels: 1
 open: none
+```
+
+```
+Deleted: Operation 23. Operation 16 owns it: [Read Tag] is a reading action.
 ```
 
 </details>

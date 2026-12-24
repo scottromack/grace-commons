@@ -1143,8 +1143,89 @@ status: done — 2026-11-27
 formal: verified — capacity-constraint-enforcement.tla + 2 twins (2026-06-04); capacity-constraint-enforcement.als + 14 twins (the static data model, 2026-11-11: Invariant 2.1, 3.1 through 3.4, 4.1, 5.1, 6.1, 10.1, 10.2, 11.1, 11.2, 13.1 and 13.2 checked on every pool record and audit log an admitted action leaves, Invariant 4.1 and 5.1 a cross-check with the TLA+ model; nothing testable in Alloy for Invariant 1, 7, 8, 9 and 12: each compares a record or a log with a later version of it and the change appends no event, so a single state cannot show it, and 8.4, 8.5 and 9.4 are a permission or an auditor's procedure, so they are the TLA+ model's); coverage 2026-11-10 (unit formal: more coverage for the yes votes): owes TLA+ checks of Invariant 1, 7, 8, 9 and 12 (across steps); owed rows: Invariant 1; Invariant 7; Invariant 8; Invariant 9; Invariant 12, 2026-11-11; model redraw deferred to Rocq: capacity-constraint-enforcement.tla, Operation 65 through 68 (Read Audit Event), 2026-11-26; model redraw deferred to Rocq: capacity-constraint-enforcement.als and its twins, Identity 2, 4 and 16, State 3 and 11, Invariant 8.1, 9.1 and 13.2, 2026-11-27
 last gate: 2026-12-10 — Final Critique 17, a delta round, frozen at 77281330 — foundational count 0, clean
 
-retired labels: 87, listed in [the history](capacity-constraint-enforcement.hist.md)
+retired labels: 87
 open: none
+```
+
+```
+Deleted: Identity 5. Execution Contract Logic confinement 3 owns it.
+Deleted: Identity 6. Execution Contract Logic confinement 3 owns it.
+Deleted: Capability requirement 2. Execution Contract Logic confinement 7 owns it.
+Deleted: Capability requirement 3. Execution Contract Logic confinement 7 owns it.
+Deleted: Capability requirement 4. Execution Contract Logic confinement 7 owns it.
+Deleted: Clock semantics 1. Execution Contract Logic confinement 7 owns it.
+Deleted: Clock semantics 2. Execution Contract Logic confinement 7 owns it.
+Deleted: Clock semantics 3. Capability requirement 1 and Execution Contract Logic confinement 7 own it: the seam supplies now, and the reading's honesty is the deployment's.
+Deleted: Clock semantics 4. Clock dependence 1 owns it.
+Deleted: Clock semantics 5. Clock dependence 2 owns it.
+Deleted: Clock semantics 6. Non-goal 29 owns it.
+Deleted: Operation 14. Execution Contract Refusal 1 owns it.
+Deleted: Operation 55. Operation 51 and Execution Contract Read 1 own it.
+Deleted: Operation 56. Execution Contract Read 1 owns it.
+Deleted: Operation 60. Execution Contract Refusal 1 owns it.
+Deleted: Operation 61. Capability requirement 1 owns it.
+Deleted: Operation 62. Execution Contract Logic confinement 3 owns it.
+Deleted: Operation 63. Execution Contract Logic confinement 3 owns it.
+Deleted: Operation 64. Clock dependence 1 owns it.
+  Deleted: Invariant 1.3. Execution Contract Database 1 owns it.
+  Deleted: Invariant 4.2. Operation 13 owns it.
+  Deleted: Invariant 4.3. Operation 32 owns it.
+  Deleted: Invariant 5.2. Operation 22 owns it.
+  Deleted: Invariant 6.2. Operation 7 and Arithmetic 4 own it.
+  Deleted: Invariant 6.3. Operation 30 and Arithmetic 5 own it.
+  Deleted: Invariant 14.1. Execution Contract Database 1 owns it.
+  Deleted: Invariant 14.2. Execution Contract Database 1 owns it.
+  Deleted: Invariant 14.3. Execution Contract Database 1 owns it: an action's writes commit together or not at all, and the atom names no host obligation left for the commit to rest on.
+Deleted: Check 2.3. Capability requirement 7 owns it.
+Deleted: Check 5.1. Execution Contract Database 6 owns it.
+Deleted: Check 5.2. Execution Contract Database 6 owns it.
+Deleted: Check 5.3. Execution Contract Database 6 owns it.
+Deleted: Check 5.4. Execution Contract Database 6 owns it.
+Deleted: Check 6.1. Execution Contract Conformance 9 owns it.
+Deleted: External check 4. Execution Contract Conformance 9 owns it.
+Deleted: External check 5. Execution Contract Database 6 owns it.
+Deleted: Concurrency 1. Execution Contract Database 2 owns it.
+Deleted: Concurrency 2. Execution Contract Database 1 and Execution Contract Database 2 own it.
+Deleted: Concurrency 3. Execution Contract Database 2 owns it: the arithmetic guard and the write are one transaction, and the atom names no rule left for a compare-and-set to discharge.
+Deleted: String 3. Execution Contract Input 2 owns it, and Term actor reference cap supplies the default.
+Deleted: String 4. String 5 owns it: a reason's maximum length is the reason cap.
+Deleted: String 12. Execution Contract Logic confinement 13 owns it, and Identity 10 and Identity 11 own the one comparison the atom makes.
+Deleted: Arithmetic 1. Execution Contract Logic confinement 9 owns it: every total the deployment computes is exact.
+Deleted: Crash atomicity 1. Execution Contract Database 1 owns it.
+Deleted: Crash atomicity 2. Execution Contract Database 1 and Execution Contract Database 3 own it.
+Deleted: Crash atomicity 3. Execution Contract Database 1 and Execution Contract Database 3 own it.
+Deleted: Crash atomicity 5. Execution Contract Database 1 and Execution Contract Database 3 own it.
+Deleted: Crash atomicity 4. Execution Contract Database 3 owns it.
+Deleted: Composition note 1. Execution Contract Conformance 9 owns it.
+Deleted: Composition note 8. Execution Contract Atom interface 1 owns it.
+Deleted: Identity 11. Execution Contract Logic confinement 22 owns it.
+Deleted: Identity 2. The journal need owns it: the journal names each audit event by the event id its append answers, and keeps it unchanged and unshared.
+Deleted: Identity 4. The journal need owns it: the journal names each audit event by the event id its append answers, and keeps it unchanged and unshared.
+Deleted: Identity 8. The journal need owns it: the journal names each audit event by the event id its append answers, and keeps it unchanged and unshared.
+Deleted: Identity 16. The journal need owns it: the journal names each audit event by the event id its append answers, and keeps it unchanged and unshared.
+Deleted: Identity 17. The journal need owns it: the journal names each audit event by the event id its append answers, and keeps it unchanged and unshared.
+Deleted: State 3. The journal need owns it: the audit events stand in the journal, which keeps their order and removes none, not on the pool.
+Deleted: State 8. The journal need owns it: the audit events stand in the journal, which keeps their order and removes none, not on the pool.
+Deleted: State 9. The journal need owns it: the audit events stand in the journal, which keeps their order and removes none, not on the pool.
+Deleted: State 10. The journal need owns it: the audit events stand in the journal, which keeps their order and removes none, not on the pool.
+Deleted: State 11. The journal need owns it: the audit events stand in the journal, which keeps their order and removes none, not on the pool.
+Deleted: State 12. The journal need owns it: the audit events stand in the journal, which keeps their order and removes none, not on the pool.
+Deleted: State 13. The journal need owns it: the audit events stand in the journal, which keeps their order and removes none, not on the pool.
+Deleted: State 20. The journal need owns it: an audit event stands in the journal as appended, and the atom has no action over it.
+Deleted: Operation 65. The journal need owns it: an auditor or an app reads an audit event from the journal by the event id, and the atom offers no read of it.
+Deleted: Operation 66. The journal need owns it: an auditor or an app reads an audit event from the journal by the event id, and the atom offers no read of it.
+Deleted: Operation 67. The journal need owns it: an auditor or an app reads an audit event from the journal by the event id, and the atom offers no read of it.
+Deleted: Operation 68. The journal need owns it: an auditor or an app reads an audit event from the journal by the event id, and the atom offers no read of it.
+Deleted: Invariant 8.1. The journal need owns it: an audit event stands in the journal as appended, and the atom has no action over it.
+Deleted: Invariant 8.3. The journal need owns it: an audit event stands in the journal as appended, and the atom has no action over it.
+Deleted: Invariant 9.1. The journal need owns it: the journal keeps the audit events, removes and re-orders none under this atom, and owns how long each is kept.
+Deleted: Invariant 9.2. The journal need owns it: the journal keeps the audit events, removes and re-orders none under this atom, and owns how long each is kept.
+Deleted: Invariant 9.3. The journal need owns it: the journal keeps the audit events, removes and re-orders none under this atom, and owns how long each is kept.
+Deleted: Invariant 9.4. The journal need owns it: the journal keeps the audit events, removes and re-orders none under this atom, and owns how long each is kept.
+Deleted: Invariant 9.5. The journal need owns it: the journal keeps the audit events, removes and re-orders none under this atom, and owns how long each is kept.
+Deleted: Invariant 12.2. The journal need owns it: the journal names each audit event by its event id and changes none.
+Deleted: Invariant 13.2. The journal need owns it: the journal names each audit event by an event id no other audit event carries.
+Deleted: Invariant 13.3. The journal need owns it: the journal names each audit event by an event id no other audit event carries.
 ```
 
 </details>
@@ -1154,7 +1235,7 @@ open: none
     <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
 </summary>
 
-Decisions are kept in [the pattern's history](./capacity-constraint-enforcement.hist.md#decisions), one dated entry for each turn the pattern took; everything smaller lives in the commit that made it: `git log -- atoms/capacity-constraint-enforcement.md`.
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/capacity-constraint-enforcement.idd`.
 
 </details>
 

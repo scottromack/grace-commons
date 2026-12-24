@@ -54,7 +54,7 @@ def grounded_atoms(root: Path = ROOT) -> list[tuple[str, Path]]:
     """Every atom page of library/atoms whose Ledger reads `status: done`, as (title, path), by file name."""
     out = []
     for p in sorted([*(root / "library" / "atoms").glob("*.idd"), *(root / "library" / "atoms").glob("*.md")]):
-        if p.name.endswith(".hist.md") or p.name.startswith("_"):
+        if p.name.startswith("_"):
             continue
         text = p.read_text(encoding="utf-8")
         if re.search(r"^status: done\b", text, re.M):

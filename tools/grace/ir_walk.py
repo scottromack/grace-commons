@@ -180,22 +180,6 @@ def walk_rules(lines: list[str], where) -> tuple[list[dict], list[dict]]:
     return rules, tombstones
 
 
-def history_tombstones(path: Path, root: Path) -> list[dict]:
-    """The tombstones in the section titled *Deleted rules* of the history file
-    beside the spec, where a pattern keeps them, whatever its status (GRACE-lang Hard invariant
-    25, v0.71), in file order, each with the file it stands in."""
-    hist = cites.history_file(path)
-    where = repo_path(hist, root) or hist.as_posix()
-    out = []
-    for k, raw in cites.deleted_rules(path):
-        s = raw.strip()
-        t = check.TOMBSTONE.match(s)
-        if t:
-            out.append({"label": t.group(1), "text": s[len("Deleted: " + t.group(1) + ". "):],
-                        "line": k, "file": where})
-    return out
-
-
 def walk_signatures(lines: list[str]) -> list[dict]:
     """Every signature in a signature block (Closed vocabulary 24): the action,
     its inputs, its answers arms and its refuses codes, as written."""

@@ -103,8 +103,8 @@ import check  # noqa: E402
 import cites  # noqa: E402
 import layout  # noqa: E402
 import normalize  # noqa: E402
-from lint import CONTRACT_CITE, HISTORY_FILE, PATTERN_DIRS, contract_label_set, status_token_of  # noqa: E402
-from ir_walk import history_tombstones, outline, repo_path, section_lines, split_label, walk_checks, walk_composes, walk_non_goals, walk_rules, walk_signatures, walk_tables, walk_terms  # noqa: E402
+from lint import CONTRACT_CITE, PATTERN_DIRS, contract_label_set, status_token_of  # noqa: E402
+from ir_walk import outline, repo_path, section_lines, split_label, walk_checks, walk_composes, walk_non_goals, walk_rules, walk_signatures, walk_tables, walk_terms  # noqa: E402
 from ir_keys import IDENTIFY, actions_of, bracketed_head, cited_meaning, cited_texts, completed_by, contract_of, key_of, predicates, transitions_of, unresolved_set  # noqa: E402
 from ir_shapes import answer_shape, guards_of, member_answers, names_an_arm, read_orders, settings_of, shape_context, term_sets_of  # noqa: E402
 from ir_wiring import CONTRACT_ARMS, records_of, wiring_of  # noqa: E402
@@ -140,8 +140,7 @@ def parse(path: Path, root: Path) -> dict:
     where = outline(lines)
     spec = cites.parse(path)
     rules, tombstones = walk_rules(lines, where)
-    # a tombstone stands on the page or in the history file: each says which
-    tombstones = [dict(t, file=rel or path.as_posix()) for t in tombstones] + history_tombstones(path, root)
+    tombstones = [dict(t, file=rel or path.as_posix()) for t in tombstones]
     terms, vocabulary, entries = walk_terms(spec, lines, where)
     summary = "\n".join(lines[k].strip() for k in summary_lines(lines) if lines[k].strip() != "---")
     doc = {
@@ -265,12 +264,11 @@ def carry(doc: dict, root: Path) -> None:
 
 def specs(root: Path) -> list[Path]:
     """The specs lint.py's load_patterns loads: atoms/ and compositions/, less
-    the catalogues, the taxonomy proposal and every `.hist.md`, and the contract
+    the catalogues and the taxonomy proposal, and the contract
     pages in a pattern's form (layout.RULE_CONTRACTS). Found without
     reading them, so a spec that cannot be read is a finding of its own."""
     return sorted([md for d in PATTERN_DIRS for md in [*(root / d).rglob("*.md"), *(root / d).rglob("*.idd")]
-                   if md.name.lower() not in ("readme.md", "index.md", "taxonomy.md") and not md.name.startswith("_")
-                   and not md.match(HISTORY_FILE)] + [root / c for c in layout.RULE_CONTRACTS if (root / c).exists()])
+                   if md.name.lower() not in ("readme.md", "index.md", "taxonomy.md") and not md.name.startswith("_")] + [root / c for c in layout.RULE_CONTRACTS if (root / c).exists()])
 
 
 def build(root: Path) -> tuple[list[dict], list[tuple[str, int, str, str]]]:
@@ -322,8 +320,7 @@ def prove(root: Path, docs: list[dict]) -> list[tuple[str, int, str, str]]:
             seen[x["label"]] += 1
             if seen[x["label"]] == 2:
                 findings.append((x.get("file", rel), x["line"], "IR-label",
-                                 f"label {x['label']} is used more than once on the pattern"
-                                 + (" and its history file" if x.get("file", rel) != rel else "")))
+                                 f"label {x['label']} is used more than once on the pattern"))
         for c in d["checks"]:
             for cited in c["tests"]:
                 why = unresolved(cited, d["name"], live, dead, contract)

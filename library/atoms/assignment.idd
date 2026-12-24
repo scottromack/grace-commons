@@ -624,8 +624,55 @@ status: done — 2026-11-25
 formal: verified — assignment.tla + 1 twin (2026-06-03); assignment.als + 11 twins (the static data model, 2026-11-11: State 1 through 4 and Invariant 5.1, 6.1, 7.2, 8.1, 8.2, 9.1 and 9.2 checked on every record an admitted [Assign], [Recall] or [Reassign] leaves, Invariant 7.2 a cross-check with the TLA+ model; nothing testable in Alloy for Invariant 1.1, 2.1, 3.2, 4.1, 4.2, 8.3 and 10.1: whether two active assignments co-exist depends on the order of the calls that wrote them, and the others each compare a record with a later version of it, which a single state cannot show, so they are the TLA+ model's); coverage 2026-11-10 (unit formal: more coverage for the yes votes): owes TLA+ checks of Invariant 2, 3, 4, 8.3 and 10 (across steps); owed rows: Invariant 2; Invariant 3; Invariant 4; Invariant 8.3; Invariant 10, 2026-11-11; model redraw deferred to Rocq: assignment.als, State 14, State 15, 2026-11-28
 last gate: 2026-11-30 — Final Critique 18, a delta round, frozen at ae9a3a84 — foundational count 0, clean
 
-retired labels: 48, listed in [the history](assignment.hist.md)
+retired labels: 48
 open: none
+```
+
+```
+Deleted: Identity 3. Execution Contract Logic confinement 3 owns it: a rule that the transition MUST NOT allocate an id restates it.
+Deleted: Identity 4. Execution Contract Logic confinement 14 owns it: the business caller is never the source of an injected value.
+Deleted: Identity 5. Invariant 6.1 owns it.
+Deleted: Identity 8. Invariant 6.1 owns it.
+Deleted: State 8. Invariant 4.1 owns it.
+Deleted: State 9. Invariant 4.2 owns it.
+Deleted: State 10. Invariant 10.1 owns it.
+Deleted: Capability requirement 2. Execution Contract Logic confinement 7 owns it.
+Deleted: Capability requirement 3. Execution Contract Logic confinement 7 owns it.
+Deleted: Clock semantics 1. Execution Contract Logic confinement 7 owns it.
+Deleted: Clock semantics 2. Execution Contract Logic confinement 7 owns it.
+Deleted: Clock semantics 3. State 13 owns it.
+Deleted: Operation 3. The assign signature's answers line owns it (Closed vocabulary 21 and Closed vocabulary 25).
+Deleted: Operation 20. Execution Contract Database 1 owns it.
+Deleted: Operation 21. The reassign signature's answers line owns it (Closed vocabulary 21 and Closed vocabulary 25).
+Deleted: Operation 23. Execution Contract Database 1 and Execution Contract Database 3 own it.
+Deleted: Operation 24. Execution Contract Read 4 and Execution Contract Database 3 own it: a refused call writes nothing, and a write that did not commit leaves nothing.
+Deleted: Operation 30a. Execution Contract Logic confinement 3 owns it.
+Deleted: Operation 31. Capability requirement 1 owns it.
+Deleted: Operation 32. Execution Contract Logic confinement 3 owns it.
+Deleted: Operation 33. Execution Contract Logic confinement 3 owns it.
+Deleted: Operation 34. Execution Contract Read 1 owns it.
+Deleted: Operation 35. Execution Contract Refusal 1 owns it.
+Deleted: Operation 36. Execution Contract Refusal 1 owns it.
+Deleted: Operation 37. Execution Contract Refusal 1 owns it.
+  Deleted: Invariant 3.1. State 1 owns it.
+  Deleted: Invariant 5.2. Invariant 2.1 owns it.
+  Deleted: Invariant 7.1. Operation 18, Operation 19 and Invariant 1.1 own it: a landed reassign leaves the task reference one active assignment, the one the reassign recorded, and a later recall may leave none.
+  Deleted: Invariant 7.3. Execution Contract Database 1 owns it.
+  Deleted: Invariant 7.4. Execution Contract Database 1 owns it.
+  Deleted: Invariant 9.3. State 3 and State 4 own it: an ended holding carries its recall instant or its transfer instant, and an active one has not ended.
+  Deleted: Invariant 10.2. Invariant 10.1 owns it (Execution Contract Database 6).
+Deleted: Check 5.1. Execution Contract Conformance 9 owns it.
+Deleted: External check 4. Execution Contract Database 1 and Execution Contract Database 2 own it.
+Deleted: External check 5. Execution Contract Conformance 9 owns it.
+Deleted: Reassign atomicity 1. Execution Contract Database 1 owns it.
+Deleted: Reassign atomicity 2. Execution Contract Database 1 and Execution Contract Database 3 own it.
+Deleted: Reassign atomicity 3. Execution Contract Database 1 and Execution Contract Database 3 own it.
+Deleted: Reassign atomicity 4. Execution Contract Database 1 owns it.
+Deleted: Assign race 1. Execution Contract Database 1 and Execution Contract Database 2 own it.
+Deleted: Assign race 2. Execution Contract Database 2 owns it.
+Deleted: Assign race 3. Execution Contract Database 2 owns it.
+Deleted: Composition note 1. Execution Contract Conformance 9 owns it.
+Deleted: Composition note 2. Term task reference owns it: the host owns what a task is.
 ```
 
 </details>
@@ -635,7 +682,7 @@ open: none
     <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
 </summary>
 
-Decisions are kept in [the pattern's history](./assignment.hist.md#decisions), one dated entry for each turn the pattern took; everything smaller lives in the commit that made it: `git log -- atoms/assignment.md`.
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/assignment.idd`.
 
 </details>
 

@@ -237,7 +237,7 @@ def pattern_names(root: Path) -> list[str]:
         contracts = [root / c for c in layout.RULE_CONTRACTS]
         for d in ("atoms", "compositions", "apps", None):
             for q in (contracts if d is None else sorted((root / "library" / d).rglob("*"))):
-                if q.suffix in (".md", ".idd") and not q.name.endswith(".hist.md") and q.is_file():
+                if q.suffix in (".md", ".idd") and q.is_file():
                     m = re.search(r"^title: (.+)$", q.read_text(encoding="utf-8")[:400], re.M)
                     if m:
                         names.append(m.group(1).strip().strip('"'))
@@ -724,9 +724,9 @@ def pretest(page: Path, root: Path = ROOT, keep: Path | None = None) -> dict:
 
 
 def atoms(root: Path = ROOT) -> list[Path]:
-    """Every atom page: library/atoms/*.md but its history files, index.md and the taxonomy note."""
+    """Every atom page: library/atoms/*.md but index.md and the taxonomy note."""
     return sorted(p for p in [*(root / "library" / "atoms").glob("*.md"), *(root / "library" / "atoms").glob("*.idd")]
-                  if not p.name.endswith(".hist.md") and p.name not in ("index.md", "TAXONOMY.md", "_TAXONOMY.md"))
+                  if p.name not in ("index.md", "TAXONOMY.md", "_TAXONOMY.md"))
 
 
 def corpus(out: Path, root: Path = ROOT) -> dict:

@@ -377,8 +377,46 @@ status: done — 2026-11-20
 formal: verified — duplicate-prevention.tla + 1 twin (2026-06-03); duplicate-prevention.als + 8 twins (the static data model, 2026-11-11: State 1, Operation 5, 6 and 7 and Invariant 2.1, 2.2 and 3.1 and Operation 1 checked on every recorded set and every answer the [Record] and [Check] calls leave, Invariant 2.1 and 2.2 a cross-check with the TLA+ model; the rules that own the deleted Invariant 1, 3.2 and 4 are among them); coverage 2026-11-10 (unit formal: more coverage for the yes votes), 2026-11-11
 last gate: 2026-12-02 — Final Critique 12, a delta round, frozen at 685f2c15 — foundational count 0, clean
 
-retired labels: 35, listed in [the history](duplicate-prevention.hist.md)
+retired labels: 35
 open: none
+```
+
+```
+Deleted: Operation 2. Clock semantics 1 owns it.
+Deleted: Operation 8. Capability requirement 1 owns it.
+Deleted: Operation 9. Execution Contract Logic confinement 3 owns it.
+Deleted: Operation 10. Execution Contract Logic confinement 3 owns it.
+Deleted: Operation 12. Non-goal 1 owns it: the atom does not decide the response, so the containing pattern owns it.
+Deleted: Operation 13. Execution Contract Read 1 owns it.
+  Deleted: Invariant 1. Operation 6 and Operation 7 own it.
+  Deleted: Invariant 2.3. Operation 1 owns it.
+  Deleted: Invariant 3.2. Operation 6, Operation 7 and Invariant 3.1 own it.
+  Deleted: Invariant 4.1. Operation 7 and Execution Contract Database 4 own it.
+  Deleted: Invariant 4.2. Operation 7 owns it.
+Deleted: Check 1.2. Invariant 2.2 owns it.
+Deleted: Check 1.3. Invariant 2.1 owns it.
+Deleted: Check 1.4. Invariant 2.3 owns it.
+Deleted: Check 2.1. Invariant 3.1 owns it.
+Deleted: Check 2.2. Invariant 3.1, Check 3.2 and Check 3.3 own it.
+Deleted: Check 3.4. Check 3.3 owns it.
+Deleted: Check 4.1. Operation 3 owns it.
+Deleted: External check 4. Execution Contract Database 3 owns it.
+Deleted: External check 5. Operation 12 owns it.
+Deleted: External check 6. Execution Contract Logic confinement 7 owns it: the page relies on no guarantee of the clock.
+Deleted: Non-goal 2. Execution Contract Database 3 owns it.
+Deleted: Non-goal 3. Execution Contract Database 3 owns it.
+Deleted: Non-goal 6. Operation 7 and Execution Contract Database 4 own it.
+Deleted: Clock semantics 2. Non-goal 12 owns it.
+Deleted: Clock semantics 3. Non-goal 13 owns it.
+Deleted: Check unavailability 1. Operation 12 and Operation 13 own it.
+Deleted: Check unavailability 2. Operation 12 and Operation 13 own it.
+Deleted: Check unavailability 3. Operation 12 and Operation 13 own it.
+Deleted: Check unavailability 4. Non-goal 1 owns it.
+Deleted: Lazy expiry 1. Execution Contract Database 4 owns it.
+Deleted: Lazy expiry 2. Execution Contract Database 4 owns it.
+Deleted: Lazy expiry 3. Operation 7 owns it.
+Deleted: Record failure 1. Operation 14 owns it.
+Deleted: Record failure 4. Execution Contract Database 3 owns it.
 ```
 
 </details>
@@ -388,7 +426,7 @@ open: none
     <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
 </summary>
 
-Decisions are kept in [the pattern's history](./duplicate-prevention.hist.md#decisions), one dated entry for each turn the pattern took; everything smaller lives in the commit that made it: `git log -- atoms/duplicate-prevention.md`.
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/duplicate-prevention.idd`.
 
 </details>
 

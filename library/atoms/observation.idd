@@ -842,8 +842,56 @@ status: done — 2026-12-11
 formal: verified — observation.als + 3 twins (the static data model: the amendment chain's shape, Invariant 2 through 6 in one state, 2026-06-03; coverage 2026-11-10, unit formal: more coverage for the yes votes); observation.tla + 14 twins (across steps, 2026-11-11, the retraction instant 2026-11-20: one observation's amendment chain under [Record], [Amend] and [Retract], refusals in each refuses line's order, while the clock moves: Invariant 1.1, 2.1, 2.2, 3.1, 3.2, 4.1, 5.1, 6.1, 7.1, 8.1, 8.2, 9.1 and 10.1, Invariant 3.1, 3.2, 4.1 and 5.1 a cross-check with the Alloy model); nothing testable in Alloy for Invariant 1, 7, 8, 9 and 10: each compares an observation with a later version of it, which a single state cannot show, so they are the TLA+ model's; coverage 2026-11-11 (unit `atoms/observation.md formal layer`): no owed rows, 2026-11-11
 last gate: 2026-12-11 — Final Critique 16, a delta round, frozen at eb06d338 — foundational count 0, clean
 
-retired labels: 52, listed in [the history](observation.hist.md)
+retired labels: 52
 open: none
+```
+
+```
+Deleted: Identity 3. Execution Contract Logic confinement 3 owns it.
+Deleted: Identity 6. Execution Contract Database 7 owns it.
+Deleted: State 12. Invariant 7.1 and Execution Contract Database 4 own it.
+Deleted: Capability requirement 1. Execution Contract Logic confinement 11 owns it.
+Deleted: Capability requirement 2. Execution Contract Logic confinement 7 owns it.
+Deleted: Capability requirement 3. Execution Contract Logic confinement 7 owns it.
+Deleted: Capability requirement 4. Execution Contract Logic confinement 7 owns it.
+Deleted: Clock semantics 1. Execution Contract Logic confinement 7 owns it.
+Deleted: Clock semantics 2. Execution Contract Logic confinement 7 owns it.
+Deleted: Clock semantics 3. Execution Contract Logic confinement 7 owns it.
+Deleted: Clock semantics 4. Capability requirement 5 owns it.
+Deleted: Clock semantics 5. State 13 owns it.
+Deleted: Clock semantics 6. State 14 owns it.
+Deleted: Clock semantics 7. Non-goal 23 owns it.
+Deleted: Operation 15. Execution Contract Refusal 1 owns it.
+Deleted: Operation 19. Execution Contract Refusal 1 owns it.
+Deleted: Operation 20. Execution Contract Refusal 1 owns it.
+Deleted: Operation 33. Execution Contract Database 1 owns it.
+Deleted: Operation 40. Execution Contract Refusal 1 owns it.
+Deleted: Operation 41. Execution Contract Read 4 owns it.
+Deleted: Operation 52. Execution Contract Logic confinement 11 owns it.
+Deleted: Operation 53. Execution Contract Logic confinement 3 owns it.
+Deleted: Operation 54. Execution Contract Logic confinement 3 owns it.
+Deleted: Operation 39. Execution Contract Read 4 owns it: a call whose write fails answers storage-failure.
+  Deleted: Invariant 7.2. Execution Contract Database 1 owns it.
+  Deleted: Invariant 7.3. Execution Contract Database 1 and Execution Contract Database 3 own it.
+Deleted: Check 4.1. Execution Contract Database 6 owns it.
+Deleted: External check 5. Execution Contract Database 6 owns it.
+Deleted: Non-goal 2. Capability requirement 7 owns it.
+Deleted: Atomic writes 1. Execution Contract Database 1 owns it.
+Deleted: Atomic writes 2. Execution Contract Database 1 owns it.
+Deleted: Atomic writes 3. Execution Contract Database 1 and Execution Contract Database 3 own it.
+Deleted: Atomic writes 4. Execution Contract Database 1 owns it.
+Deleted: Concurrency 1. Execution Contract Database 2 owns it.
+Deleted: Concurrency 2. Execution Contract Database 2 owns it.
+Deleted: Concurrency 3. Execution Contract Database 2 owns it.
+Deleted: Concurrency 4. Execution Contract Database 2 owns it.
+Deleted: Concurrency 5. Execution Contract Database 2 owns it: a chain action's state check and transition are one transaction, and the atom names no section to release.
+Deleted: Concurrency 6. Execution Contract Database 2 owns it: a chain action's state check and transition are one transaction, and the atom names no section to lapse.
+Deleted: Concurrency 7. Execution Contract Database 2 owns it.
+Deleted: String 7. Execution Contract Logic confinement 13 owns it.
+Deleted: Composition note 10. Execution Contract Atom interface 1 owns it.
+Deleted: Identity 11. String 1 owns it: a reference is a string input, compared byte for byte.
+Deleted: String 5. GRACE-lang Term blank owns it: a value carrying only white space is blank.
+Deleted: String 6. GRACE-lang Term blank owns it: an absent value is blank.
 ```
 
 </details>
@@ -853,7 +901,7 @@ open: none
     <h2 id="decisions" style="display: inline-block; margin-left: 1.5rem;">Decisions</h2>
 </summary>
 
-Decisions are kept in [the pattern's history](./observation.hist.md#decisions), one dated entry for each turn the pattern took; everything smaller lives in the commit that made it: `git log -- atoms/observation.md`.
+Decisions are kept in git, each turn the pattern took in the commit that made it: `git log --follow -- library/atoms/observation.idd`.
 
 </details>
 

@@ -13,8 +13,8 @@ const NAMES = {
   "library/compositions": ["audit-trail", "recoverable-invocation", "shared-cart"],
 };
 
-test("a push touching one atom's model, one composition's history file, and nothing else audits those two patterns", () => {
-  const sel = selection(["library/atoms/models/gift-card-buggy-spend.tla", "library/compositions/audit-trail.hist.md", "README.md"], NAMES);
+test("a push touching one atom's model, one composition's page, and nothing else audits those two patterns", () => {
+  const sel = selection(["library/atoms/models/gift-card-buggy-spend.tla", "library/compositions/audit-trail.md", "README.md"], NAMES);
   assert.equal(sel.mode, "only");
   assert.deepEqual(sel.patterns, ["library/atoms/gift-card", "library/compositions/audit-trail"]);
   assert.equal(sel.only, "^(atoms|compositions)/(audit-trail|gift-card)[-.]");
@@ -67,7 +67,7 @@ test("the command line reads paths from stdin and a root, and prints one line", 
   try {
     mkdirSync(join(root, "library", "atoms"), { recursive: true });
     mkdirSync(join(root, "library", "compositions"), { recursive: true });
-    for (const f of ["library/atoms/cart.idd", "library/atoms/cart.hist.md", "library/atoms/README.md", "library/compositions/shared-cart.md"]) writeFileSync(join(root, f), "# x\n");
+    for (const f of ["library/atoms/cart.idd", "library/atoms/README.md", "library/compositions/shared-cart.md"]) writeFileSync(join(root, f), "# x\n");
     assert.deepEqual(patternNames(root, "library/atoms"), ["cart"]);
     const run = (input) => spawnSync(process.execPath, [fileURLToPath(new URL("./changed-patterns.mjs", import.meta.url)), "--root", root],
       { input, encoding: "utf-8" });
