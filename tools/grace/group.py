@@ -187,6 +187,18 @@ def group_app(page: Path, pretest: dict) -> dict:
                 g["check"].append({"label": r["label"], "form": r["form"]})
             else:
                 g["answer"].append({"label": r["label"], "form": r["form"]})
+    # where the need line names each action's scopes (bonds.md Term per-action field), it gates the actions it names and
+    # leaves every other one ungated (Bonds Bond 22 (b)); a rule that ungates one of the others keeps its own label
+    if lx.gates is not None:
+        asks = [{"atom": a, "action": x, "subject": lx.need.get("subject", ""), "arms": lx.need.get("arms", [])}
+                for c in lx.need.get("calls", []) for a, alx in lx.atoms.items() for x in alx.actions
+                if x.lower() == c.lower()]
+        for a, g in out.items():
+            if a in lx.gates:
+                g["gate"] = {"label": "Term need permission", "scope": ", ".join(s["scope"] for s in lx.gates[a]),
+                             **({"asks": asks[0]} if len(asks) == 1 else {})}
+            elif not g["gate"]:
+                g["gate"] = {"label": "Term need permission", "ungated": True}
     return {"actions": out, "stopped": loose}
 
 
