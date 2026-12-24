@@ -40,8 +40,6 @@ Identity 3: [Make List] MUST NOT take a list id from the business caller.
 Identity 4: The host MUST NOT reuse a list id.
 ```
 
-NOTE: why Identity 3 has no statement — it says what [Make List] takes from its caller, not what the call writes or answers, and the statement generator reads no form for that; the signature `make_list(name, author)` carries no list id.
-
 Term name: the text a list is called by — a [Name].
 
 #### Name
@@ -406,7 +404,7 @@ Term cited: list id, actor id: Shared vocabulary.
 
 ```
 status: done — 2026-12-01
-formal: pending — no model; the proof of record is Rocq against the generated code; ~20 theorems proved, over ~16 of its rules, against the code Hydra's coder printed (demos/todo/list/proof)
+formal: pending — no model; the proof of record is Rocq against the generated code; ~21 theorems proved, over ~17 of its rules, against the code Hydra's coder printed (demos/todo/list/proof)
 last gate: 2026-12-01 — Final Critique 7, a delta round, frozen at 3c9484c2 — foundational count 0, clean
 
 retired labels: 4
