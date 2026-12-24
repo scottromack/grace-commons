@@ -34,7 +34,7 @@ def main() -> int:
     statements, preds, decls, built = RQ.build("task", PROOF, PROOF / "printed")
     by = {s.name: s for s in statements}
     check("Task: every statement of the five modules is read, none left unstated",
-          len(statements) == 118 and all(s.test for s in statements), [(s.name, s.why) for s in statements if not s.test])
+          len(statements) == 131 and all(s.test for s in statements), [(s.name, s.why) for s in statements if not s.test])
     check("the five modules each give statements",
           {s.module for s in statements} == {f"task_{f}" for f in RQ.FORMS}, {s.module for s in statements})
 
@@ -65,7 +65,7 @@ def main() -> int:
               for n in ("identity_5", "invariant_6_1", "invariant_7_1", "invariant_7_2", "invariant_7_3")),
           [p[:60] for p in preds])
 
-    s = by["operation_28"]
+    s = by["operation_45"]   # Read's window (Operation 28 has no statement since the page names the active set)
     check("a host law the statement takes is recorded and not decided", s.laws == ["blank_not_malformed"], s.laws)
 
     s = by["operation_53"]
@@ -94,7 +94,7 @@ def main() -> int:
     # the module text: the derivations, the suite
     text = RQ.module_text("task", statements, preds, decls)
     check("the module derives a generator and a printer for Task and lists every test in qc_suite",
-          "QCDerive (Arbitrary, Show) for grace.task.Task." in text and text.count('%string, qc_') == 118, text[:200])
+          "QCDerive (Arbitrary, Show) for grace.task.Task." in text and text.count('%string, qc_') == 131, text[:200])
 
     # the parser's precedence: -> below \/ below /\ below ~, and a binder's body runs to the end
     p = RQ.parse("a = b -> ~ c = d /\\ e = f \\/ g = h")

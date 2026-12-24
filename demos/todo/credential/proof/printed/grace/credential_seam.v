@@ -43,6 +43,7 @@ readCredential_successorCredentialId : (option) (string) ;
 readCredential_revokedAt : (option) (string) ;
 readCredential_revokedByRef : (option) (string) ;
 readCredential_revocationReason : (option) (string) ;
+readCredential_effectiveStatus : string ;
 }.
 
 Inductive Write : Type :=

@@ -10,8 +10,8 @@ Require Import host_laws.
 Definition operation_6 : Prop :=
   forall (rt : grace.event_log_seam.Runtime) (reads : grace.event_log_seam.Read) (data : string),
     (* every call *)
-    (* the host owes it: Term payload cap: a whole number no less than 0 *)
-    host_laws.cap_whole (grace.event_log_seam.runtime_payloadCap rt) ->
+    (* the host owes it: Term max payload size: a whole number no less than 0 *)
+    host_laws.cap_whole (grace.event_log_seam.runtime_maxPayloadSize rt) ->
     (* the host owes it: Term data: a sequence of bytes, empty or not; Shared vocabulary Term omitted, cited by the page: absent from the call *)
     host_laws.empty_bytes_not_omitted (grace.event_log_seam.runtime_byteLength rt) (grace.event_log_seam.runtime_isOmittedBytes rt) ->
     (* the host owes it: Term data: a sequence of bytes, empty or not; Shared vocabulary Term malformed, cited by the page: a value of a type other than the declared one *)

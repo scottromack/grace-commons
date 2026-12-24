@@ -60,10 +60,10 @@ Definition invariant_3_1_kept_by_decline : Prop :=
 
 (* Invariant 3.1, kept by [Revoke]: EVERY accepted invitation MUST carry an accepting identity reference that DOES NOT EQUAL blank. *)
 Definition invariant_3_1_kept_by_revoke : Prop :=
-  forall (rt : grace.invitation_seam.Runtime) (reads : grace.invitation_seam.Read) (invitationToken : string) (revokedByRef : string) (reason : string) (out : grace.invitation_seam.RevokeOutcome),
+  forall (rt : grace.invitation_seam.Runtime) (reads : grace.invitation_seam.Read) (invitationId : string) (revokedByRef : string) (reason : string) (out : grace.invitation_seam.RevokeOutcome),
     (* the invariant holds of the read *)
     invariant_3_1 rt reads ->
-    grace.invitation_service.revoke rt reads invitationToken revokedByRef reason = inr out ->
+    grace.invitation_service.revoke rt reads invitationId revokedByRef reason = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_3_1 rt (after reads (grace.invitation_seam.revokeOutcome_writes out)).
 
@@ -105,10 +105,10 @@ Definition invariant_8_3_kept_by_decline : Prop :=
 
 (* Invariant 8.3, kept by [Revoke]: EVERY revoked invitation MUST carry a revocation instant. *)
 Definition invariant_8_3_kept_by_revoke : Prop :=
-  forall (rt : grace.invitation_seam.Runtime) (reads : grace.invitation_seam.Read) (invitationToken : string) (revokedByRef : string) (reason : string) (out : grace.invitation_seam.RevokeOutcome),
+  forall (rt : grace.invitation_seam.Runtime) (reads : grace.invitation_seam.Read) (invitationId : string) (revokedByRef : string) (reason : string) (out : grace.invitation_seam.RevokeOutcome),
     (* the invariant holds of the read *)
     invariant_8_3 rt reads ->
-    grace.invitation_service.revoke rt reads invitationToken revokedByRef reason = inr out ->
+    grace.invitation_service.revoke rt reads invitationId revokedByRef reason = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_8_3 rt (after reads (grace.invitation_seam.revokeOutcome_writes out)).
 
@@ -150,10 +150,10 @@ Definition invariant_11_1_kept_by_decline : Prop :=
 
 (* Invariant 11.1, kept by [Revoke]: A token digest MUST resolve to EXACTLY ONE invitation. *)
 Definition invariant_11_1_kept_by_revoke : Prop :=
-  forall (rt : grace.invitation_seam.Runtime) (reads : grace.invitation_seam.Read) (invitationToken : string) (revokedByRef : string) (reason : string) (out : grace.invitation_seam.RevokeOutcome),
+  forall (rt : grace.invitation_seam.Runtime) (reads : grace.invitation_seam.Read) (invitationId : string) (revokedByRef : string) (reason : string) (out : grace.invitation_seam.RevokeOutcome),
     (* the invariant holds of the read *)
     invariant_11_1 rt reads ->
-    grace.invitation_service.revoke rt reads invitationToken revokedByRef reason = inr out ->
+    grace.invitation_service.revoke rt reads invitationId revokedByRef reason = inr out ->
     (* it holds of the read after the call's writes *)
     invariant_11_1 rt (after reads (grace.invitation_seam.revokeOutcome_writes out)).
 

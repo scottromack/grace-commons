@@ -159,8 +159,9 @@ THEOREM = re.compile(r"^(?:Theorem|Lemma|Corollary)\s+(\w+)\s*:(.*?)Proof\.(.*?)
                      re.M | re.S)
 
 
-def proof_status(folder: Path, mod: str) -> dict:
-    """Every statement of the folder's five modules, and what proves it, read from the folder's other files."""
+def proof_status(folder: Path, mod: str, skip: str = "") -> dict:
+    """Every statement of the folder's five modules, and what proves it, read from the folder's other files (but
+    `skip`: rocq_statements.py --proofs reads what the files it does not print prove)."""
     defs: list[str] = []
     for m in STATEMENT_MODULES:
         f = folder / f"{mod}_{m}.v"
@@ -170,7 +171,7 @@ def proof_status(folder: Path, mod: str) -> dict:
     proved: dict[str, str] = {}
     false: set[str] = set()
     for f in sorted(folder.glob("*.v")):
-        if any(f.name == f"{mod}_{m}.v" for m in STATEMENT_MODULES):
+        if any(f.name == f"{mod}_{m}.v" for m in STATEMENT_MODULES) or f.name == skip:
             continue
         for _, typ, body, end in THEOREM.findall(f.read_text(encoding="utf-8")):
             t = " ".join(typ.split()).rstrip(".").strip()

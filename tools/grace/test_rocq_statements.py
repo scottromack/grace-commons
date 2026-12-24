@@ -120,8 +120,11 @@ def main() -> int:
             "Operation 69", "Operation 70", "Operation 71", "Operation 72",
             "Operation 7 (found)", "Operation 15 (found)", "Operation 18 (found)", "Operation 61 (found)",
             # the note's (unit `build: the open count and the note`)
-            "Operation 78", "Operation 79", "Operation 81", "Operation 82"}
-    check("the form takes Task's 33 refusal rules as 37 statements", set(by) == want and not unstated,
+            "Operation 78", "Operation 79", "Operation 81", "Operation 82",
+            # Move's, printed since the folder was printed again from today's page (unit `proof: the form's name
+            # printed for every open statement`)
+            "Operation 86", "Operation 87", "Operation 87 (found)", "Operation 88", "Operation 89", "Operation 90"}
+    check("the form takes Task's 38 refusal rules as 43 statements", set(by) == want and not unstated,
           (sorted(by), unstated))
     others = {o["label"]: o["form"] for o in pr.others}
     check("what no form takes yet: a rule of several obligations and one the resolver stops at",
@@ -152,8 +155,9 @@ def main() -> int:
           sum(h.startswith("~ (grace.task.task_state task = (grace.task.TaskState_Pending tt) /\\") for h in h9) == 5
           and h9[-1].startswith("(exists o : grace.task.Task, In o (grace.task_seam.read_tasks reads)"), h9)
     h5 = by["Description 5"].hyps
-    check("EXCEEDS reads a length against the runtime's bound",
-          h5[-1] == "(Z.of_nat (String.length description) > (grace.task_seam.runtime_descriptionCap rt))%Z", h5)
+    check("EXCEEDS reads a length against the runtime's bound, of the normalized description (Term description)",
+          h5[-1] == "(Z.of_nat (String.length (grace.task_seam.runtime_normalize rt description)) > "
+                    "(grace.task_seam.runtime_descriptionCap rt))%Z", h5)
 
     # names come from the printed modules: one the coder did not print stops the rule and names it
     with tempfile.TemporaryDirectory() as tmp:
@@ -180,8 +184,8 @@ def main() -> int:
     # two fields with blank) and 67 (every field but three left as it was), stated since `proof: what the host owes is
     # stated; Read's rules; Task with Reopen`
     eff, eff_un = pr.run_effects()
-    check("the effect form states its 23 rules as 28 statements, none stopped",
-          len(pr.effects) == 23 and len(eff) == 28 and not eff_un, ([s.label for s in eff], eff_un))
+    check("the effect form states its 25 rules as 31 statements, none stopped",
+          len(pr.effects) == 25 and len(eff) == 31 and not eff_un, ([s.label for s in eff], eff_un))
     s66 = next(s for s in eff if s.label == "Operation 66")
     check("a replace of two optional fields with blank: every task written carries None in each, one written at least",
           "grace.task.task_completedAt w = None)" in s66.text and "grace.task.task_completedBy w = None)" in s66.text
@@ -217,20 +221,22 @@ def main() -> int:
     # hypothesis Invariant 6.1 owes, where it stopped on two readings
     ans, ans_un = pr.run_form(pr.answers, pr.answer_statement)
     ab = {s.label: s for s in ans}
-    check("the answer form states all eleven, none stopped",
+    # Read's Operation 28 names its answer by the active set since the page moved, which no form reads yet
+    check("the answer form states ten of eleven; Operation 28, an answer of the active set, stops",
           sorted(ab) == sorted(["Operation 10", "Operation 51", "Operation 55", "Operation 57", "Operation 59", "Operation 4",
-                                "Operation 28", "Operation 29", "Operation 45", "Operation 47", "Operation 49"])
-          and not ans_un, (sorted(ab), ans_un))
+                                "Operation 29", "Operation 45", "Operation 47", "Operation 49"])
+          and ans_un == [{"label": "Operation 28", "why": "an answer of 'task in the active set of the list id'"}],
+          (sorted(ab), ans_un))
     a4 = ab["Operation 4"]
     check("Operation 4: any task the condition finds, under Invariant 6.1, named and owed by the atom's invariants",
           a4.owed == ["invariant_6_1"] and "invariant_6_1 rt reads ->" in a4.text and "(that : grace.task.Task)" in a4.text
           and "grace.task_seam.addOutcome_answer out = grace.task.task_taskId that" in a4.text
           and "Owed by the atom's invariants" in pr.owed_defs["invariant_6_1"][1], a4.text)
-    a28, a47 = ab["Operation 28"], ab["Operation 47"]
+    a45, a47 = ab["Operation 45"], ab["Operation 47"]
     check("Read's window the call carries or takes: the default where it is blank, the host owing a blank one well-formed",
-          a28.laws == ["blank_not_malformed"]
+          a45.laws == ["blank_not_malformed"]
           and "(if grace.task_seam.runtime_isBlank rt window then grace.task_seam.runtime_defaultWindow rt else window)"
-          in a28.text and "-> In t (grace.task_seam.readOutcome_answer out))" in a28.text, a28.text)
+          in a45.text, a45.text)
     check("no tasks is the empty list", "(grace.task_seam.readOutcome_answer out) = nil" in a47.text and not a47.laws, a47.text)
     with tempfile.TemporaryDirectory() as tmp:
         page2 = Path(tmp) / "task.idd"
@@ -238,7 +244,7 @@ def main() -> int:
         pr2 = RS.Printer(page2, pre, PRINTED)
         _, un2 = pr2.run_form(pr2.answers, pr2.answer_statement)
         check("with no rule of the page forbidding two matches, Operation 4 stops on its two readings",
-              [u["label"] for u in un2] == ["Operation 4"] and "two readings" in un2[0]["why"], un2)
+              [u["label"] for u in un2] == ["Operation 4", "Operation 28"] and "two readings" in un2[0]["why"], un2)
 
     # the frame form ranges over every call: a refusal writes nothing by its form
     nots, nots_un = pr.run_form(pr.nots, pr.frame_statement)
@@ -257,15 +263,15 @@ def main() -> int:
           "~ In t (grace.task_seam.readOutcome_answer out)" in f46.text and not f46.laws
           and "hydra.core.lib.ordering.lt (grace.task_seam.runtime_instantKey rt c)" in f46.text, f46.text)
 
-    # the modules it writes from the page the demo was built from are the proof folder's (rocq-check.sh prints them
-    # so at the build). The unit `app: due dates, important, moving tasks and a completed view` (2026-12-07) puts
-    # the live page ahead of its build ([Move], Operation 86 to 92), as the unit `app: a list shows its open count, a
-    # task carries a note` did, so the check reads the page at the pin until a build unit prints the folder again
+    # the modules it writes from the page the proof folder was printed from are the folder's (rocq-check.sh prints
+    # them so). The unit `app: due dates, important, moving tasks and a completed view` (2026-12-07) put the live page
+    # ahead of its build ([Move], Operation 86 to 92), so the check read the page at the pin until the unit `proof:
+    # the form's name printed for every open statement` printed the folder again from today's page (proof/pin.txt)
     built = RS.Printer(PAGE, pre, PRINTED)
     beff_built, _ = built.run_effects()
     bans_built, _ = built.run_form(built.answers, built.answer_statement)
     bnots_built, _ = built.run_form(built.nots, built.frame_statement)
-    check("the three new modules, printed from the page the demo was built from, are the proof folder's",
+    check("the three new modules, printed from the page the proof folder was printed from, are the folder's",
           built.module(beff_built, RS.EFFECT) == (PROOF / "task_effect_statements.v").read_text()
           and built.module(bans_built, RS.ANSWER) == (PROOF / "task_answer_statements.v").read_text()
           and built.module(bnots_built, RS.FRAME) == (PROOF / "task_frame_statements.v").read_text(), "differs")
@@ -306,7 +312,8 @@ def main() -> int:
     # Event Log, the third atom: a value the seam supplies, the byte layer, a row kept per stream, the answer's arms,
     # a refusal a rule says must not be answered (under the host's laws), the query's malformed test by its own piece
     # Event Log as its proof folder was printed from it (built_page): the unit `bonds: the established names`
-    # (2026-12-23) renamed its Term payload cap to max payload size, and the printed seam follows the next build
+    # (2026-12-23) renamed its Term payload cap to max payload size, and the folder was printed again from that page
+    # (unit `proof: the form's name printed for every open statement`; proof/pin.txt)
     epage, eproof = built_page.page("event-log", proof=True), ROOT / "demos" / "todo" / "event-log" / "proof"
     epre = json.loads(subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(epage)],
                                      capture_output=True, text=True, check=True).stdout)
@@ -327,7 +334,7 @@ def main() -> int:
           "grace.event_log_seam.runtime_isMalformedSuppliedStream rt (grace.event_log_seam.read_suppliedStream reads) = true"
           in o25.hyps, o25.hyps)
     check("a bound on bytes counts them by the runtime's byte count, never as Rocq counts a string",
-          "(grace.event_log_seam.runtime_byteLength rt data > (grace.event_log_seam.runtime_payloadCap rt))%Z" in o5.hyps
+          "(grace.event_log_seam.runtime_byteLength rt data > (grace.event_log_seam.runtime_maxPayloadSize rt))%Z" in o5.hyps
           and "String.length" not in o5.text, o5.hyps)
     s6 = next(s for s in eeff if s.label == "State 6")
     check("a row kept per stream: the first the read holds, or none and the number the page begins it at (State 5)",
@@ -346,10 +353,10 @@ def main() -> int:
     check("MUST NOT answer a refusal ranges over every call's refusals, under the three laws the host owes",
           "| inl r => " in o6.text and "r <> (grace.event_log_seam.AppendRejection_InvalidPayload tt)" in o6.text
           and o6.laws == ["cap_whole", "empty_bytes_not_omitted", "empty_bytes_well_formed"]
-          and "(* the host owes it: Term payload cap: a whole number no less than 0 *)" in o6.text
+          and "(* the host owes it: Term max payload size: a whole number no less than 0 *)" in o6.text
           and not ep.laws_wanted, o6.text)
     ep2 = RS.Printer(epage, epre, eproof / "printed")
-    ep2.lx.terms["payload cap"] = ep2.lx.terms["payload cap"].replace("no less than 0", "")
+    ep2.lx.terms["max payload size"] = ep2.lx.terms["max payload size"].replace("no less than 0", "")
     n2, _ = ep2.run_form(ep2.nots, ep2.frame_statement)
     o6b = next(s for s in n2 if s.label == "Operation 6")
     check("a law whose rule the page does not carry is not assumed: the statement goes without it, the law reported",
@@ -363,15 +370,16 @@ def main() -> int:
 
     # the invariant form (unit `proof: the invariants are kept by every action`): each invariant read as a property of
     # one read, kept by each action that writes; an owed one read from the answers' module; the others unstated, why
-    # read from the page the demo was built from, as the modules above are (the unit of 2026-12-07 puts the live
-    # page ahead of its build: [Move] is an eighth action that writes)
+    # read from the page the proof folder was printed from, as the modules above are ([Move], the eighth action that
+    # writes, since the folder was printed again from today's page)
     tinv = RS.Invariants(built)
     tkept, tkept_un = tinv.run({n for s in bans_built for n in s.owed})
     tmod = tinv.module(tkept)
-    check("Task: 35 statements, five invariants by each of the seven actions that write",
-          len(tkept) == 35 and sorted({s.label for s in tkept}) == ["Identity 5", "Invariant 6.1", "Invariant 7.1",
+    check("Task: 40 statements, five invariants by each of the eight actions that write",
+          len(tkept) == 40 and sorted({s.label for s in tkept}) == ["Identity 5", "Invariant 6.1", "Invariant 7.1",
                                                                    "Invariant 7.2", "Invariant 7.3"]
-          and {s.action for s in tkept} == {"Add", "Edit", "Complete", "Reopen", "Delete", "Restore", "Delete List Tasks"},
+          and {s.action for s in tkept} == {"Add", "Edit", "Complete", "Reopen", "Delete", "Restore", "Delete List Tasks",
+                                            "Move"},
           sorted({(s.label, s.action) for s in tkept}))
     check("an invariant the answers take as owed is read from their module, not printed twice",
           "Require Import task_answer_statements." in tmod and "Definition invariant_6_1 " not in tmod
@@ -912,13 +920,14 @@ def main() -> int:
     ikept, ikept_un = iinv.run({n for s in ians for n in s.owed})
     itext = {s.name: s.text for s in ist + ieff + ians + inots}
     # The unit `atom: Invitation's Revoke names the invitation by its id` (2026-12-10) moved [Revoke] from the token to
-    # the invitation id, past the demo's pin: every statement of [Revoke] stops, its reason the printed revoke's token
-    # parameter, owed until `build: the live app takes sharing` builds from the settled page and the proof prints again
-    # (was 22 refusals, 25 effects, 15 invariants kept, with no stop but Operation 7 and Operation 27)
-    owed_revoke = "the printed revoke takes (rt, reads, invitationToken, revokedByRef, reason), where the signature gives"
-    check("Invitation: 16 refusals, 21 effects, 7 answers, 5 frames, 12 invariants kept; [Revoke]'s owed to the rebuild",
-          (len(ist), len(ieff), len(ians), len(inots), len(ikept)) == (16, 21, 7, 5, 12)
-          and all(owed_revoke in u["why"] for u in iun + ieff_un + ians_un)
+    # the invitation id. Printed again from that page (unit `proof: the form's name printed for every open statement`),
+    # the revoke takes the id, and every rule of [Revoke] stops on its absence, `no invitation EXISTS for the
+    # invitation id`: a lookup by a field that is not the record's key (the token digest), which no absence form reads
+    # yet (was 22 refusals, 25 effects, 15 invariants kept, with no stop but Operation 7 and Operation 27, by the token)
+    owed_revoke = "an EXISTS clause in no absence form"
+    check("Invitation: 16 refusals, 21 effects, 7 answers, 5 frames, 15 invariants kept; [Revoke]'s stop on its absence",
+          (len(ist), len(ieff), len(ians), len(inots), len(ikept)) == (16, 21, 7, 5, 15)
+          and all(u["why"].startswith(owed_revoke) for u in iun + ieff_un + ians_un)
           and len(iun + ieff_un + ians_un) == 10
           and [u["label"] for u in inots_un] == ["Operation 7", "Operation 27"],
           (len(ist), len(ieff), len(ians), len(inots), len(ikept), iun + ieff_un + ians_un + inots_un))
@@ -961,18 +970,13 @@ def main() -> int:
     check("Invitation: Invariant 11.1, no two records of one key, kept by every writer",
           "grace.invitation.invitation_tokenDigest a = grace.invitation.invitation_tokenDigest b -> a = b." in imod
           and "Definition invariant_11_1_kept_by_revoke_list_invitations" in imod, imod[:800])
-    # While [Revoke]'s statements are owed to the rebuild (above), the proof folder still holds the token's: every
-    # statement that prints is in its module byte for byte below its first line (the comment quoting the rule, whose
-    # words Operation 15 changed), and the answers and frames print whole; once the proof is printed from the settled
-    # page, the five modules print again whole, as before
-    ifolder = [(iproof / f).read_text() for f in ("invitation_statements.v", "invitation_effect_statements.v",
-                                                  "invitation_answer_statements.v", "invitation_invariant_statements.v")]
-    check("Invitation: the proof folder's statements print again, [Revoke]'s owed to the rebuild",
-          all(st.text.split("\n", 1)[1] in ifolder[0] for st in ist)
-          and all(st.text.split("\n", 1)[1] in ifolder[1] for st in ieff)
-          and ip_.module(ians, RS.ANSWER) == ifolder[2]
-          and ip_.module(inots, RS.FRAME) == (iproof / "invitation_frame_statements.v").read_text(),
-          "differs")
+    # the proof folder printed from today's page: its five modules print again whole
+    check("Invitation: the proof folder's five modules print again",
+          (ip_.module(ist) == (iproof / "invitation_statements.v").read_text(),
+           ip_.module(ieff, RS.EFFECT) == (iproof / "invitation_effect_statements.v").read_text(),
+           ip_.module(ians, RS.ANSWER) == (iproof / "invitation_answer_statements.v").read_text(),
+           ip_.module(inots, RS.FRAME) == (iproof / "invitation_frame_statements.v").read_text(),
+           imod == (iproof / "invitation_invariant_statements.v").read_text()) == (True,) * 5, "differs")
 
     # Favorite, the thirteenth (unit `proof: generated checks for Favorite`): the key Term pair names, [Mark]'s branch
     # where no favorite carries it (Operation 3 to 5) with Operation 7 left out, [Unmark]'s frame there (Operation 11),
@@ -1189,6 +1193,37 @@ def main() -> int:
            rp_.module(rans, RS.ANSWER) == (rproof / "deletion_record_answer_statements.v").read_text(),
            rp_.module(rnots, RS.FRAME) == (rproof / "deletion_record_frame_statements.v").read_text(),
            rmod == (rproof / "deletion_record_invariant_statements.v").read_text()) == (True,) * 5, "differs")
+
+    # The proofs by the form's name (unit `proof: the form's name printed for every open statement`), on a copy of
+    # Deletion Record's five modules: every open statement gets the same one line, by_form (forms.v), whatever its
+    # module; a statement another file of the folder proves is left out; one rocq_forms.py recorded as refused is named
+    # in a comment with Rocq's first line, and no comment opens or closes inside it
+    groups = [rst, reff, rans, rnots, rkept]
+    with tempfile.TemporaryDirectory() as td:
+        fold = Path(td)
+        for m, _ in RS.FORM_TACTICS:
+            (fold / f"deletion_record_{m}.v").write_text((rproof / f"deletion_record_{m}.v").read_text())
+        all_text, all_rows = RS.form_proofs(rp_, groups, fold, try_all=True)
+        (fold / "deletion_record_own.v").write_text(
+            f"Theorem mine : deletion_record_statements.{rst[0].name}.\nProof. intros. exact I. Qed.\n")
+        (fold / "deletion_record_form_refused.tsv").write_text(
+            f"# header\n{rst[1].name}\trefusal_form\tNo applicable tactic.\trefusal_form alone: 1 goal left (*x*)\n")
+        text, rows = RS.form_proofs(rp_, groups, fold)
+        try_text, _ = RS.form_proofs(rp_, groups, fold, try_all=True)
+    n_all = len(rst) + len(reff) + len(rans) + len(rnots) + len(rkept)
+    lines = [ln for ln in all_text.splitlines() if ln.startswith("Theorem ")]
+    check("the proofs by the form's name: every open statement, the one line by_form for each, forms.v required",
+          len(all_rows) == n_all and len(lines) == n_all
+          and all(ln.endswith(". Proof. by_form. Qed.") for ln in lines)
+          and f"Theorem {rkept[0].name}_by_form : deletion_record_invariant_statements.{rkept[0].name}." in all_text
+          and {r["form"] for r in all_rows} == {"refusal_form", "call_form", "frame_form", "kept_form"}
+          and "\nRequire Import equality host_laws refusal_form call_form invariant_form forms " in all_text,
+          (len(all_rows), n_all, lines[:2]))
+    check("the proofs by the form's name: a statement proved elsewhere left out, a refused one named in a comment",
+          len(rows) == n_all - 1 and f"{rst[0].name}_by_form" not in text
+          and f"(* {rst[1].name}: Rocq refuses by_form. — No applicable tactic.; refusal_form alone: 1 goal left ( *x* ) *)"
+          in text and f"Theorem {rst[1].name}_by_form" not in text and f"Theorem {rst[1].name}_by_form" in try_text,
+          [ln for ln in text.splitlines() if rst[1].name in ln])
 
     print(f"{len(problems)} problem(s)")
     for p in problems:

@@ -1,8 +1,11 @@
 (* Task's rules of the form `[Action] MUST answer <its answer or fields>`: each statement generated from its
-   rule's tree (task_answer_statements.v) and proved here. All eleven close by the shared proofs (call_form.v): the
-   proof for a call, the one the effect form takes, ten; the proof for every call, Read's Operation 29. Read's
+   rule's tree (task_answer_statements.v) and proved here, ten: by the shared proofs (call_form.v), the proof
+   for a call, the one the effect form takes, eight, and the proof for every call, Read's Operation 29; Delete List
+   Tasks' Operation 51 by a proof of its own. Read's
    answer is a list of tasks, read as membership. Operation 4 is stated under the hypothesis Invariant 6.1 owes,
-   and Read's Operation 28 and 45 under the host's law that a blank window is not malformed (host_laws.v). *)
+   and Read's Operation 45 under the host's law that a blank window is not malformed (host_laws.v). Read's Operation
+   28 has no statement since its page names the answer by the active set (unit `proof: the form's name printed for
+   every open statement` took its theorem out when Task was printed again from today's page). *)
 
 Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdlib.Bool.Bool.
 Require Import hydra.lib.base hydra.core.lib.ordering hydra.core.lib.lists hydra.core.lib.equality.
@@ -30,7 +33,6 @@ Theorem operation_59_holds : task_answer_statements.operation_59. Proof. call_fo
 Theorem operation_55_holds : task_answer_statements.operation_55. Proof. call_form. Qed.
 Theorem operation_57_holds : task_answer_statements.operation_57. Proof. call_form. Qed.
 Theorem operation_4_holds : task_answer_statements.operation_4. Proof. call_form. Qed.
-Theorem operation_28_holds : task_answer_statements.operation_28. Proof. call_form. Qed.
 Theorem operation_29_holds : task_answer_statements.operation_29. Proof. frame_form. Qed.
 Theorem operation_45_holds : task_answer_statements.operation_45. Proof. call_form. Qed.
 Theorem operation_47_holds : task_answer_statements.operation_47. Proof. call_form. Qed.
@@ -42,7 +44,6 @@ Print Assumptions operation_59_holds.
 Print Assumptions operation_55_holds.
 Print Assumptions operation_57_holds.
 Print Assumptions operation_4_holds.
-Print Assumptions operation_28_holds.
 Print Assumptions operation_29_holds.
 Print Assumptions operation_45_holds.
 Print Assumptions operation_47_holds.

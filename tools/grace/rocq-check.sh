@@ -12,6 +12,7 @@
 # the first difference or refusal.
 #
 #   tools/grace/rocq-check.sh <hydra> <run dir> [<work dir>] [<atom>...]
+#   ROCQ_FORMS=skip tools/grace/rocq-check.sh ...   (before tools/grace/rocq_forms.py tries the form's name again)
 #
 # <hydra>    a stock Hydra clone at the release tag 0.18.2 (tools/grace/hydra-run.sh); its hand-written Rocq library
 #            and the kernel modules' JSON are read there.
@@ -27,9 +28,12 @@
 # Task's proof folder; for each atom, lowers it to Hydra's JSON (lower_types.py, lower_actions.py), prints its three
 # modules, checks them against the proof folder's, byte for byte, prints the statements again (rocq_statements.py)
 # and checks they are the proof folder's five statement modules (refusals, effects, answers, frames, and the invariants
-# kept: unit `proof: the invariants are kept by every action`); assembles one tree (rocq-assemble.sh) with the shared
-# proofs (Task's folder: refusal_form.v, call_form.v, invariant_form.v, equality.v, and host_laws.v, what the host
-# owes) and compiles every file with Rocq in dependency order; finds no `Admitted`, and no
+# kept: unit `proof: the invariants are kept by every action`) and its module of proofs by the form's name, one for
+# each open statement Rocq does not refuse, each the one line `by_form` (forms.v) (<atom>_form_proofs.v, from <atom>_form_refused.tsv: unit `proof: the form's
+# name printed for every open statement`; ROCQ_FORMS=skip leaves that module out, for tools/grace/rocq_forms.py's run
+# that prints it again); assembles one tree (rocq-assemble.sh) with the shared
+# proofs (Task's folder: refusal_form.v, call_form.v, invariant_form.v, forms.v, the order the forms are tried in,
+# equality.v, and host_laws.v, what the host owes) and compiles every file with Rocq in dependency order; finds no `Admitted`, and no
 # `Print Assumptions` answer naming hydra_fix or hydra_unreachable. It lists, for each atom, the host's laws its
 # statements take as named hypotheses and the hypotheses its atom's invariants owe (no Print Assumptions names
 # either: each is a hypothesis of a statement, never an Axiom), and gives its time.
@@ -48,7 +52,8 @@ for m in model packaging paths typing util; do cp "$KJSON/hydra/core/$m.json" "$
 rm -rf "$WORK/printed-kernel"; print "$WORK/kjson" "$WORK/printed-kernel"
 same "$WORK/printed-kernel/src/main/rocq/hydra" "$SHARED/printed/hydra"
 ROOTS=("$WORK/printed-kernel/src/main/rocq")
-HAND=("$SHARED/refusal_form.v" "$SHARED/call_form.v" "$SHARED/equality.v" "$SHARED/host_laws.v" "$SHARED/invariant_form.v")
+HAND=("$SHARED/refusal_form.v" "$SHARED/call_form.v" "$SHARED/equality.v" "$SHARED/host_laws.v" "$SHARED/invariant_form.v"
+      "$SHARED/forms.v")
 for atom in $ATOMS; do
   PAGE=$ROOT/library/atoms/$atom.idd; PROOF=$DEMO/$atom/proof; mod=${atom//-/_}
   rm -rf "$WORK/json-$atom" "$WORK/printed-$atom" "$WORK/statements-$atom"; mkdir -p "$WORK/json-$atom" "$WORK/statements-$atom"
@@ -58,12 +63,22 @@ for atom in $ATOMS; do
   PRINTED=$WORK/printed-$atom/src/main/rocq
   same "$PRINTED/grace" "$PROOF/printed/grace"
   echo "rocq-check: $atom: printed $(find "$PRINTED" -name '*.v' | wc -l | tr -d ' ') files, the same as the proof folder's"
-  (cd "$ROOT" && python3 tools/grace/rocq_statements.py "$PAGE" "$PRINTED" --out-dir "$WORK/statements-$atom" >/dev/null)
+  (cd "$ROOT" && python3 tools/grace/rocq_statements.py "$PAGE" "$PRINTED" --out-dir "$WORK/statements-$atom" \
+    --proofs "$PROOF" >/dev/null)
   for f in "${mod}_statements" "${mod}_effect_statements" "${mod}_answer_statements" "${mod}_frame_statements" \
            "${mod}_invariant_statements"; do
     cmp -s "$WORK/statements-$atom/$f.v" "$PROOF/$f.v" || { echo "rocq-check: the statements printed differ from $PROOF/$f.v" >&2; diff "$WORK/statements-$atom/$f.v" "$PROOF/$f.v" | head -20 >&2; exit 1; }
   done
   echo "rocq-check: $atom: statements printed again, the same as the proof folder's five modules"
+  # the proofs by the form's name (unit `proof: the form's name printed for every open statement`): printed again
+  # from the folder's record of what Rocq refuses (tools/grace/rocq_forms.py), and compiled with the rest below
+  f=${mod}_form_proofs
+  if [ "${ROCQ_FORMS:-}" = skip ]; then
+    echo "rocq-check: $atom: ROCQ_FORMS=skip: the proofs by the form's name are neither compared nor compiled"
+  elif [ -f "$WORK/statements-$atom/$f.v" ] || [ -f "$PROOF/$f.v" ]; then
+    cmp -s "$WORK/statements-$atom/$f.v" "$PROOF/$f.v" || { echo "rocq-check: the proofs by the form's name printed differ from $PROOF/$f.v (tools/grace/rocq_forms.py prints them)" >&2; diff "$WORK/statements-$atom/$f.v" "$PROOF/$f.v" 2>&1 | head -20 >&2; exit 1; }
+    echo "rocq-check: $atom: proofs by the form's name printed again, the same as the folder's: $(grep -c '^Theorem' "$PROOF/$f.v") proved, $(grep -c '^(\* [a-z0-9_]*: Rocq refuses' "$PROOF/$f.v") that Rocq refuses"
+  fi
   laws=$({ grep -hoE 'host_laws\.[a-z_]+ ' "$PROOF/${mod}_"*statements.v || true; } | sort | uniq -c \
     | awk '{printf "%s%s (%d statement%s)", s, substr($2, 11), $1, ($1 == 1 ? "" : "s"); s=", "}')
   owed=$({ grep -hoE '^\(\* [A-Z][A-Za-z ]* [0-9.]+: .* Owed by the atom' "$PROOF/${mod}_"*statements.v || true; } \
@@ -77,6 +92,7 @@ done
 
 "$HERE/rocq-assemble.sh" "$HYDRA" "$WORK/tree" "${ROOTS[@]}" -- "${HAND[@]}"
 cd "$WORK/tree"
+[ "${ROCQ_FORMS:-}" = skip ] && rm -f ./*_form_proofs.v
 n=0; : > "$WORK/assumptions.txt"
 for f in $(rocq dep -Q . "" -sort $(find . -name '*.v')); do
   out=$(rocq compile -Q . "" "$f" 2>&1) || { echo "rocq-check: Rocq refused $f" >&2; echo "$out" >&2; exit 1; }

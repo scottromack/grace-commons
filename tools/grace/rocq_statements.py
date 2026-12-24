@@ -6,6 +6,7 @@ written: one statement form is designed once for each form of rule, and every ru
 
     python3 tools/grace/rocq_statements.py library/atoms/task.idd <printed coq root> [--out <file.v>]
                                            [--out-dir <dir>] [--pretest <json>] [--json]
+                                           [--proofs <proof folder> [--proofs-out <file.v>] [--try-all]]
 
 <printed coq root> is the folder Hydra's coder printed the atom's modules into (`grace/<atom>.v`,
 `grace/<atom>_seam.v`, `grace/<atom>_service.v`). Every name a statement uses is read there: a name the printed
@@ -40,6 +41,15 @@ writes the first alone):
   are kept by every action`): for each invariant read as a property of one read and each action that writes, a call
   answering its right side keeps it; the read after the writes is the store's (a put, a remove), printed once per
   atom (the class Invariants says how each invariant is read, and why the others are not).
+
+With `--proofs`, a sixth module, <atom>_form_proofs.v (unit `proof: the form's name printed for every open
+statement`): beside each statement the proof folder's other files neither prove nor show false (the measure's reading,
+shape_measure.proof_status), the theorem that it holds, proved by the same one line for every statement, `by_form`,
+which tries the forms in the order Task's forms.v writes once (refusal_form, frame_form, kept_form, call_form) and
+stops at the first that closes the goal. A statement the folder's <atom>_form_refused.tsv names, which
+tools/grace/rocq_forms.py writes from Rocq's own answers, is named in a comment with Rocq's first line instead;
+`--try-all` reads no such file (rocq_forms.py's trial). It is written to --out-dir when it proves or names one at least,
+and to --proofs-out; --json lists it as form_proofs.
 
 An action whose printed function is Hydra's `hydra_fix` of its body is refused: no equation unfolds `hydra_fix`,
 and Rocq proves False from it, so nothing may rest on it.
@@ -383,6 +393,13 @@ class Printer:
     # ---- values ---------------------------------------------------------------------------------------
     def rt(self, piece: str) -> str:
         return self.pr.need(f"{self.seam}.runtime_{piece}")
+
+    def matcher(self, inp: str) -> str:
+        """The runtime's test of which records an input matches, by the name lower_actions.py gives it: named for the
+        record too where the input's Term says when a record matches it (`<record><Input>Matches`: Credential's,
+        Invitation's since `bonds: the established names`), else `<input>Matches`."""
+        q = f"{lower_camel(self.lx.record)}{camel(inp)}Matches"
+        return q if f"{self.seam}.runtime_{q}" in self.pr.names else lower_camel(inp) + "Matches"
 
     def fld(self, phrase: str, of: str) -> str:
         if phrase not in self.lx.fields:
@@ -3599,11 +3616,14 @@ class Printer:
 
     def view_list(self, act: R.Action) -> str | None:
         """The seam's own record an action answers a list of, where the runtime decides which records the call's input
-        matches (`runtime_<record><Input>Matches`, Credential's [Read]): its type, or None."""
+        matches (`runtime_<record><Input>Matches`, Credential's [Read]): its type, or None. An action whose Term
+        defines `matching <record>` is the matching list's (Invitation's [Read], whose matcher lower_actions.py names
+        so too since `bonds: the established names`)."""
         t = self.pr.field_type.get(f"{self.seam}.{lower_camel(act.name)}Outcome_answer", "")
         m = re.fullmatch(rf"\(list\) \(({re.escape(self.seam)}\.\w+)\)", t)
         if not m or m.group(1) == self.rec_t or len(act.inputs) != 1 or f"{self.seam}.runtime_" \
-                f"{lower_camel(self.lx.record)}{camel(act.inputs[0])}Matches" not in self.pr.names:
+                f"{lower_camel(self.lx.record)}{camel(act.inputs[0])}Matches" not in self.pr.names \
+                or self.matching_list(act):
             return None
         return m.group(1)
 
@@ -3711,7 +3731,8 @@ class Printer:
     def matching_list(self, act: R.Action) -> str | None:
         """The seam's own record an action answers a list of, where the signature answers `the matching <records>`, a
         Term defines `matching <record>` by the call's one input, and the runtime decides which records it matches
-        (`runtime_<input>Matches`, Invitation's [Read]): its type, or None (unit `proof: generated checks for
+        (`runtime_<input>Matches`, or `runtime_<record><Input>Matches` as lower_actions.py now names Invitation's: the
+        matcher), Invitation's [Read]): its type, or None (unit `proof: generated checks for
         Invitation`)."""
         t = self.pr.field_type.get(f"{self.seam}.{lower_camel(act.name)}Outcome_answer", "")
         m = re.fullmatch(rf"\(list\) \(({re.escape(self.seam)}\.\w+)\)", t)
@@ -3719,7 +3740,7 @@ class Printer:
                 or act.answers != [f"the matching {self.lx.records}"] \
                 or not re.match(rf"an? {re.escape(self.lx.record)} the read's {re.escape(act.inputs[0])} matches\b",
                                 self.lx.terms.get(f"matching {self.lx.record}", "")) \
-                or f"{self.seam}.runtime_{lower_camel(act.inputs[0])}Matches" not in self.pr.names:
+                or f"{self.seam}.runtime_{self.matcher(act.inputs[0])}" not in self.pr.names:
             return None
         return m.group(1)
 
@@ -3771,7 +3792,7 @@ class Printer:
         inp = lower_camel(act.inputs[0])
         if inp not in env["params"] or self.key not in va or er["cond"]:
             raise Unstated(f"an answer of the matching {self.lx.records} in no form the printer reads")
-        mt = f"{self.rt(inp + 'Matches')} rt {inp}"
+        mt = f"{self.rt(self.matcher(act.inputs[0]))} rt {inp}"
         ans = f"({acc} out)"
         od = (objs[0].get("detail") or {}) if len(objs) == 1 else {}
         k = va[self.key]
@@ -3818,11 +3839,19 @@ class Printer:
         vacc = [f"{self.seam}.{a}" for a in re.findall(r"^(\w+) :", m.group(1), re.M)]
         pre = short[:1].lower() + short[1:] + "_"
         by_code = {lower_camel(c): f for f, c in self.lx.fields.items()}
-        pairs = []
+        pairs, derived = [], []
         for a in vacc:
             f = by_code.get(a.split(".")[-1][len(pre):])
             if not f:
                 raise Unstated(f"{a}: no field of the {self.lx.record}")
+            # a field the view prints at another type than the record's field of the name is no field the record
+            # carries but one derived from it (Credential's effective status, Term effective status: string in
+            # ReadCredential, the stored option the record also prints): left out, and named
+            ra = f"{self.ns}.{self.addressed}_{lower_camel(self.lx.fields[f])}" if f in self.lx.fields else ""
+            if ra and self.pr.field_type.get(a) and self.pr.field_type.get(ra) \
+                    and self.pr.field_type[a] != self.pr.field_type[ra]:
+                derived.append(f)
+                continue
             pairs.append((a, f))
         ans = f"({acc} out)"
         od = (objs[0].get("detail") or {}) if len(objs) == 1 else {}
@@ -3843,7 +3872,9 @@ class Printer:
             concl = [f"(forall t : {self.rec_t}, In t ({self.records()}) -> {mt} rt {inp} t = true -> exists a : {vt}, "
                      f"In a {ans} /\\ " + " /\\ ".join(f"{a} a = {self.fld(f, 't')}" for a, f in pairs) + ")"]
             what = (f"every {self.lx.record} the read holds that the {od['matches input']} matches is among those the call "
-                    f"answers, each field it carries")
+                    f"answers, each field it carries"
+                    + (f" (not the {', '.join(derived)}, which the answer derives: the printed {short} carries it at "
+                       f"another type than the {self.lx.record})" if derived else ""))
         elif objs and objs[0]["shape"] == "lookup" and od.get("project"):
             if not any(f == od["project"] for _, f in pairs):
                 raise Unstated(f"the {od['project']} of each {self.lx.record}, where the printed {short} carries no "
@@ -4804,6 +4835,90 @@ class Invariants:
         return "\n".join(head + used + [s.text + "\n" for s in stmts])
 
 
+# ---------------------------------------------------------------- the form's name, beside each open statement
+
+# Each statement module and the form written for its statements (Task's proof folder: refusal_form.v, call_form.v,
+# invariant_form.v; unit `proof: the form's name printed for every open statement`). Every proof is the one line
+# `by_form` (forms.v), which tries every form in its order; the form named here is the one rocq_forms.py asks, where
+# by_form is refused, what it leaves.
+FORM_TACTICS = (("statements", "refusal_form"), ("effect_statements", "call_form"),
+                ("answer_statements", "call_form"), ("frame_statements", "frame_form"),
+                ("invariant_statements", "kept_form"))
+
+
+def refused_of(tsv: Path) -> dict[str, str]:
+    """What tools/grace/rocq_forms.py recorded: each statement Rocq refused its form's name, with Rocq's first line and
+    what the form leaves."""
+    if not tsv.exists():
+        return {}
+    out = {}
+    for line in tsv.read_text(encoding="utf-8").splitlines():
+        if line and not line.startswith("#"):
+            name, _tactic, why, *left = line.split("\t")
+            # inside a Rocq comment: no comment may open or close in it
+            out[name] = re.sub(r"\(\*|\*\)", lambda m: " ".join(m[0]), "; ".join([why] + [x for x in left if x]))
+    return out
+
+
+def form_proofs(pr: "Printer", groups: list[list[Statement]], folder: Path, try_all: bool = False) -> tuple[str, list]:
+    """The module of proofs by the form's name: for each statement no other file of the proof folder proves or shows
+    false (the measure's reading, shape_measure.proof_status), the theorem that it holds, proved by `by_form` (forms.v:
+    every form, in its order), unless rocq_forms.py found Rocq refuses it (then a comment with Rocq's first line)."""
+    import shape_measure as SM
+    own = f"{pr.atom}_form_proofs.v"
+    st = SM.proof_status(folder, pr.atom, skip=own)
+    on_disk = set()
+    for m, _ in FORM_TACTICS:
+        f = folder / f"{pr.atom}_{m}.v"
+        if f.exists():
+            on_disk |= set(re.findall(r"^Definition\s+(\w+)\s*:\s*Prop\b", f.read_text(encoding="utf-8"), re.M))
+    closed = on_disk - set(st["open"])                 # proved or shown false by a file this printer does not print
+    refused = {} if try_all else refused_of(folder / f"{pr.atom}_form_refused.tsv")
+    rows, mods, body, seen = [], [], [], set()
+    for (m, tactic), stmts in zip(FORM_TACTICS, groups):
+        for s in stmts:
+            if s.name in closed or s.name in seen:
+                continue
+            seen.add(s.name)
+            if f"{pr.atom}_{m}" not in mods:
+                mods.append(f"{pr.atom}_{m}")
+            rows.append({"name": s.name, "label": s.label, "module": f"{pr.atom}_{m}", "tactic": "by_form",
+                         "form": tactic, "refused": refused.get(s.name)})
+            if s.name in refused:
+                body.append(f"(* {s.name}: Rocq refuses by_form. — {refused[s.name]} *)")
+            else:
+                body.append(f"Theorem {s.name}_by_form : {pr.atom}_{m}.{s.name}. Proof. by_form. Qed.")
+    head = [f"(* Generated from library/{pr.page.parent.name}/{pr.page.name} by tools/grace/rocq_statements.py --proofs: "
+            f"beside each",
+            "   statement of the five statement modules that no other file of the proof folder proves or shows false, "
+            "the proof",
+            "   that is the same one line for every statement, by_form, which tries every form in the order Task's "
+            "forms.v writes",
+            "   once and stops at the first that closes the goal (Task's proof folder). A statement Rocq refuses by_form "
+            "is named",
+            f"   in a comment, with Rocq's first line, as tools/grace/rocq_forms.py recorded it ({pr.atom}_form_refused.tsv)."
+            " Never",
+            "   edited (unit `proof: the form's name printed for every open statement`). *)",
+            "",
+            "Require Import Stdlib.Strings.String Stdlib.Lists.List Stdlib.ZArith.ZArith Stdlib.Bool.Bool.",
+            "Require Import hydra.lib.base hydra.core.lib.ordering hydra.core.lib.lists hydra.core.lib.optionals "
+            "hydra.core.lib.equality.",
+            f"Require Import {pr.ns} {pr.seam} {pr.svc}.",
+            "Require Import equality host_laws refusal_form call_form invariant_form forms" + "".join(" " + m for m in mods)
+            + ".",
+            "Import ListNotations.",
+            "",
+            "(* What equal and gt mean on strings and on whole numbers, from equality.v's statements, as the forms take "
+            "them. *)",
+            "#[local] Instance equal_means_string : Equal_means string.",
+            "Proof. intros a b. rewrite equal_string. apply String.eqb_eq. Qed.",
+            "#[local] Instance gt_means_z : Gt_means.",
+            "Proof. intros a b. unfold hydra.core.lib.ordering.gt. rewrite compare_z. unfold Z.gtb. "
+            "destruct (Z.compare a b); reflexivity. Qed.",
+            ""]
+    return "\n".join(head + body) + "\n", rows
+
+
 def pretest_of(page: Path) -> dict:
     p = subprocess.run([sys.executable, str(ROOT / "tools/grammar/grammar.py"), "pretest", str(page)],
                        capture_output=True, text=True, check=True)
@@ -4826,8 +4941,16 @@ def main(argv: list[str]) -> int:
     kept, kept_un = inv.run({n for s in ans for n in s.owed})
     if "--out" in argv:
         Path(argv[argv.index("--out") + 1]).write_text(pr.module(stmts), encoding="utf-8")
+    proofs = None
+    if "--proofs" in argv:
+        proofs = form_proofs(pr, [stmts, eff, ans, nots, kept], Path(argv[argv.index("--proofs") + 1]),
+                             try_all="--try-all" in argv)
+        if "--proofs-out" in argv:
+            Path(argv[argv.index("--proofs-out") + 1]).write_text(proofs[0], encoding="utf-8")
     if "--out-dir" in argv:
         d = Path(argv[argv.index("--out-dir") + 1])
+        if proofs and proofs[1]:
+            (d / f"{pr.atom}_form_proofs.v").write_text(proofs[0], encoding="utf-8")
         (d / f"{pr.atom}_statements.v").write_text(pr.module(stmts), encoding="utf-8")
         (d / f"{pr.atom}_effect_statements.v").write_text(pr.module(eff, EFFECT), encoding="utf-8")
         (d / f"{pr.atom}_answer_statements.v").write_text(pr.module(ans, ANSWER), encoding="utf-8")
@@ -4842,7 +4965,8 @@ def main(argv: list[str]) -> int:
                           "laws": {s.label: s.laws for s in stmts + eff + ans + nots if s.laws},
                           "owed": {s.label: [pr.owed_defs[n][0] for n in s.owed] for s in stmts + eff + ans + nots if s.owed},
                           "laws_wanted": pr.laws_wanted,
-                          "kept": [s.name for s in kept], "kept_unstated": kept_un}, indent=1))
+                          "kept": [s.name for s in kept], "kept_unstated": kept_un,
+                          **({"form_proofs": proofs[1]} if proofs else {})}, indent=1))
         return 0
     for u in unstated + eff_un + ans_un + nots_un + kept_un:
         print(f"{u['label']}: unstated — {u['why']}")

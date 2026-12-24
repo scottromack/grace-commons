@@ -71,7 +71,7 @@ Record Runtime : Type := Build_Runtime {
 runtime_isBlank : forall (_ : string) , bool ;
 runtime_isMalformed : forall (_ : string) , bool ;
 runtime_normalize : forall (_ : string) , string ;
-runtime_payloadCap : Z ;
+runtime_maxPayloadSize : Z ;
 runtime_isMalformedQuery : forall (_ : grace.event_log_seam.Query) , bool ;
 runtime_queryMatches : forall (_ : grace.event_log_seam.Query) , forall (_ : grace.event_log.Event) , bool ;
 runtime_isMalformedSuppliedStream : forall (_ : string) , bool ;

@@ -111,7 +111,7 @@ runtime_defaultLifespan : Z ;
 runtime_stringCap : Z ;
 runtime_inLifespanBounds : forall (_ : Z) , bool ;
 runtime_isMalformedFilter : forall (_ : grace.invitation_seam.Filter) , bool ;
-runtime_filterMatches : forall (_ : grace.invitation_seam.Filter) , forall (_ : grace.invitation.Invitation) , bool ;
+runtime_invitationFilterMatches : forall (_ : grace.invitation_seam.Filter) , forall (_ : grace.invitation.Invitation) , bool ;
 runtime_isMalformedTokenDigest : forall (_ : string) , bool ;
 runtime_isMalformedInt : forall (_ : Z) , bool ;
 runtime_isBlankInt : forall (_ : Z) , bool ;
