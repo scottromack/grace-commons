@@ -514,7 +514,7 @@ Term terms: punch card, card id, card code, card code digest, code entropy, seam
 
 ```
 status: done — 2026-11-30
-formal: pending — the rule text changed at the rewrite's final shape (Capability requirement 5, 2026-12-24); its models and proofs are generated again in the rewrite's last stage, and until then punch-card.als and punch-card.tla, with their twins, stay on disk
+formal: verified — punch-card.als + 11 twins and punch-card.tla + 23 twins, run again on the rewrite's final shape after Capability requirement 5's one word changed: 2 hold, 34 twins caught, 0 red, 2026-12-24
 last gate: 2026-11-30 — Final Critique 11, a delta round, frozen at 05bf7689 — foundational count 0, clean
 
 retired labels: 1
