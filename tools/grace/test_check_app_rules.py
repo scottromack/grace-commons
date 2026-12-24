@@ -22,12 +22,13 @@ class AppRuleChecks(unittest.TestCase):
             self.assertEqual(bad, [], rel)
 
     def test_the_checks_fire_on_the_old_wording(self):
-        # App permission 2 and App answer 6 as they stood before the rewording: a passive, a pronoun, an OR obligation
+        # App permission 3 in the passive App permission 2 stood in before the rewording (App permission 2 is retired
+        # into Term need permission since 2026-12-24), and App answer 6 as it stood: a passive, a pronoun, an OR obligation
         text = (ROOT / "library/apps/todo/index.md").read_text(encoding="utf-8").replace(
-            "App permission 2: The app MUST gate read list, complete and reopen task on the scope `member` of the list "
-            "the action is on.",
-            "App permission 2: read list, complete and reopen task MUST be gated on the scope `member` of the list the "
-            "action is on.").replace(
+            "App permission 3: The app MUST NOT gate make list, sign in, sign out, read my lists, read my email, "
+            "request sign up, finish sign up, request reset and finish reset.",
+            "App permission 3: make list, sign in, sign out, read my lists, read my email, request sign up, finish "
+            "sign up, request reset and finish reset MUST NOT be gated.").replace(
             "App answer 6: request sign up and request reset MUST NOT answer the caller with the link the action "
             "issues or the link token.",
             "App answer 6: An action that issues a link MUST NOT answer its caller with the link OR the link token.")
