@@ -1,0 +1,52 @@
+# What Shared Todo's measure reads that no page says (tools/grace/shape_measure.py). Judgments, never counts:
+# the measure counts from these and from the pages, and prints nothing typed here as a number.
+
+## Kinds
+# One reader's sort of the app page's rules by kind (the council's assets/design/app-page-count.md, 2026-12-22,
+# checked by the 2026-12-23 21:33Z recount). P = App permission, C = App check, A = App answer. A label the page no
+# longer has is not counted; a rule on the page that no line here sorts is printed as unsorted, a finding.
+LIMIT: P4 P28 P5 P7 P9 P11 P19 P20 P21 P22 P36 P16 P31 P17 P27 P46 P47 P48 P56 P57 P63 P64 P65 P93
+STANDARD: P13 P23 P29 P30 P15 P34 P53 P44 P45 P51 P82 P106 A6 A19 A24 A28 A29
+BOND: P6 P8 P10 P71 C3 C8 C4 C9 C27 C28 A13 A33
+CONTRACT: P24 P50 P54 P81 A14 A3 A16 A5 A7 A20 A11 A25 A9 A10 A32 A35
+SETTING: P25 P14 P35 P18 P26 P38 P55 P43 P58 P59 P61 P92 A21
+GATE: P1 P2 P3 P37 P41 P42 C43 C77 C80 C81 A1 A12 A34 C1 C7 C17 C18 C64 C65
+READ: C6 C10 C11 C12 C19 C13 C14 C15 C16 C26 C24 C25 C55 C56 C57 C58 C59 C60 C61 C62 C63 C66 C29 C30 C31 C49 C32 C50 C20 C21 C44 C45 C46 C48 C78 C79
+CROSS: C5 C2 C22 C53 C54 C42 C67 C68 C69 C70 C71 C72 C73 C74 C75 C47 C82 A2 A17 A18
+CHAIN: P12 P32 P33 P39 P49 P52 P60 P62 P69 P79 P87 P89 P94 P97 P98 P99 P100 P101 C23 C52 A4 A15
+INPUT: A8 A22 A23 A26 A27 A30 A31
+
+## Ruled pairs
+# Twin pairs Scott has ruled on, one a line: `<atom> | <atom>: <the ruling, in a few words>`. None yet.
+
+## Ruled shapes
+# Rule shapes three or more of the twenty repeat, kept with a reason: `<shape as the measure prints it>: <reason>`. None yet.
+
+## Stays
+# Lines of the joining files that are not joining lines printed from a page, by top-level declaration
+# (the council's assets/design/shape/join.md, 2026-12-24): `<file> <declaration>: <host|outside> — <reason>`.
+# `*` is the whole file; `import <module>` one import. host: the host's own, no joining line. outside: joins atoms
+# outside every app action, and stays named. Every other declaration of the file is a joining line not printed.
+demos/todo/store/runner.ts *: host — the target's one machine, the same for every atom; it holds no word of Shared Todo
+demos/todo/app/app.ts import ./gen/shared_todo_flow.js: host — imports the printed module
+demos/todo/app/app.ts import ../store/runner.js: host — the host's machine
+demos/todo/app/app.ts import ../store/store.js: host — the host's machine
+demos/todo/app/app.ts import ../runtime/runtime.js: host — the host's machine
+demos/todo/app/app.ts import ./host.js: host — the host's machine
+demos/todo/app/app.ts atom: host — the atom adapter, generic
+demos/todo/app/app.ts TABLES: host — every table for a store, generic
+demos/todo/app/app.ts fn: host — the name-to-module map, generic
+demos/todo/app/app.ts callOf: host — the name-to-module map, generic
+demos/todo/app/app.ts tokenSeam: host — the seam's digest function (Invitation Term token digest)
+demos/todo/app/app.ts SIGN_UP_LINK_LIFE: host — the deployment's declarations, read at start
+demos/todo/app/app.ts RESET_LINK_LIFE: host — the deployment's declarations, read at start
+demos/todo/app/app.ts PASSWORD_MINIMUM: host — the deployment's declarations, read at start
+demos/todo/app/app.ts PROVIDERS: host — the deployment's declarations, read at start
+demos/todo/app/app.ts SEAM: host — the deployment's derivation registry and token draws, keyed by the atom's call
+demos/todo/app/app.ts DeploymentCall: host — the deployment's own calls, generic
+demos/todo/app/app.ts deploymentAction: host — the runner for the deployment's own calls, generic
+demos/todo/app/app.ts callerOf: outside — the render reads Term caller by Session's Validate, outside every app action; no row answers the caller
+demos/todo/app/app.ts openAppPlace: outside — the deployment's own action before the app's first (App permission 38); no row to print it from
+demos/todo/app/app.ts openAgentSession: outside — the connector's sessions, outside every app action
+demos/todo/app/app.ts sessionOf: outside — the connector's sessions, outside every app action
+demos/todo/app/app.ts openTokenSession: outside — the connector's sessions, outside every app action

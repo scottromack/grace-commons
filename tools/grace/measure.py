@@ -2,6 +2,7 @@
 """The measure of a build by form (unit `build: Task lowers by form`, step 6), with no AI.
 
     python3 tools/grace/measure.py library/atoms/task.idd <hydra-ts dir> [--jobs N] [--json <file>]
+    python3 tools/grace/measure.py [--json]    # no page: Shared Todo's measure, tools/grace/shape_measure.py
 
 For each code-bearing rule (resolve.py's kind `code`), it asks two things:
 
@@ -243,6 +244,9 @@ def flip_one(page: Path, hydra: Path, out: Path, label: str, base_src: Path, ato
 
 
 def main(argv: list[str]) -> int:
+    if len(argv) < 2 or argv[1] == "--json":  # no page: Shared Todo's measure (unit `tooling: Shared Todo's measure`)
+        import shape_measure
+        return shape_measure.main(argv)
     if argv[1] == "--knock":
         return knock_lower(argv[2], argv[3], argv[4])
     page, hydra = Path(argv[1]), Path(argv[2]).resolve()
