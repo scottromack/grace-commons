@@ -21,13 +21,20 @@ and it has no purpose of its own. This script writes it from the library (so it 
     atoms (an atom's offers merged): forced (one), several (named), dormant (a follow-up need no offer meets, Bonds
     Follow-up 6) or unmet; an offer no need meets is idle. A cycle among the forced edges fails the run, naming the
     edge that closes it. The last print is stored in fixtures/kitchen-sink-order.txt.
+  - the chains (unit `tooling: the chain of owed calls is printed`; the council's assets/plan.md, *Chains of owed
+    calls*, Scott 2026-12-24 9:52 AM Central): for each action of an app, the chain of calls it sets off, derived
+    from the bond lines (chains below): each call, its place in the order, and the bond line that owes it. Where one
+    call owes two calls of one atom instance and no line orders them (Bonds Follow-up 11), the print fails and names
+    the two. Nothing caps a chain; measure.py prints each action's length and the longest.
 
 Usage:
   python3 tools/grace/kitchen_sink.py --write            # write the fixture from the library
   python3 tools/grace/kitchen_sink.py [--json]           # the derivation, collisions, kindless ids and the order
   python3 tools/grace/kitchen_sink.py --order            # the fast part alone: the order's difference from the last run
   python3 tools/grace/kitchen_sink.py --evil [--variants N] [--seed S] [--jobs J] [--json]   # and the evil atom
-Exit 1 on a cycle among forced edges; 2 where the fixture is stale against the library.
+  python3 tools/grace/kitchen_sink.py --chains [<app page>] [--json]   # each action's chain (default Shared Todo)
+Exit 1 on a cycle among forced edges, or on two owed calls no line orders; 2 where the fixture is stale against the
+library.
 """
 from __future__ import annotations
 
@@ -45,6 +52,7 @@ import check  # noqa: E402
 import derive_bonds  # noqa: E402
 
 ROOT = HERE.parent.parent
+SHARED_TODO = ROOT / "library" / "apps" / "shared-todo" / "index.md"
 FIXTURE = HERE / "fixtures" / "kitchen-sink.md"
 ORDER_STORE = HERE / "fixtures" / "kitchen-sink-order.txt"
 TERM = re.compile(r"^Term ([^:\n]+): (.+)$", re.M)
@@ -237,7 +245,99 @@ def order(d: dict) -> tuple[list[str], list[dict]]:
     return out, cycles
 
 
+def chains(page: Path = SHARED_TODO) -> dict:
+    """For each action of the app, the chain of calls it sets off, derived from the bond lines. The row's own calls, in
+    the row's order (resolve.py's lexicon of the page), are the chain's roots; after each call come the calls the bonds
+    owe for it, as lower_app.owed_calls derives them from the atoms' need and offer lines (the on end calls, Key 3; the
+    follow-up calls, Follow-up 1, each after the referential integrity checks of the keys it takes, Key 22), each owed
+    call's own owed calls with it, in the order Term owed call gives: instance by instance in the order the page lists
+    the atom instances, all the calls owed to one instance before any owed to the next, one instance's on end calls in
+    code-point order of the deleted parent keys (Key 32). A row call that names a follow-up call already owed in the
+    chain is that call, and is not made twice. Where one call owes two calls of one atom instance (two follow-up calls,
+    a follow-up call and an on end call, or two on end calls for one deleted parent key), no line orders them (Bonds
+    Follow-up 11): the chain names the two as a fault. A call met again inside its own owed calls is a fault too."""
+    import lower_app
+    import resolve
+    ends, follows, left = lower_app.owed_calls(page)
+    order = [n for n, _ in derive_bonds.derive(page)["atoms"]]
+    lx = resolve.build_app_lexicon(page)
+
+    def owed(atom: str, action: str) -> list[dict]:
+        """The calls one call owes, grouped by the instance they are owed to, in the page's order of instances."""
+        groups: dict[str, list[dict]] = defaultdict(list)
+        e = ends.get(f"{atom} {action}")
+        for c in (e["calls"] if e else []):
+            groups[c["atom"]].append({"kind": "on end", "atom": c["atom"], "action": c["action"], "bond": c["bond"],
+                                      "when": "for each value it ends, in code-point order of the keys (Key 32)"})
+        for f in follows.get(f"{atom} {action}", []):
+            checks = [{"kind": "check", "atom": k["atom"], "action": k["action"], "bond": k["bond"],
+                       "when": f"before the follow-up, of the value in place {k['place'] + 1} of what it takes, once "
+                               "per key value per app action (Term referential integrity check)"}
+                      for k in f["checks"]]
+            groups[f["atom"]].append({"kind": "follow-up", "atom": f["atom"], "action": f["action"], "bond": f["bond"],
+                                      "when": f"where it answers {f['answering']}", "checks": checks})
+        return [c for a in sorted(groups, key=lambda a: order.index(a) if a in order else len(order))
+                for c in groups[a]]
+
+    out: dict[str, dict] = {}
+    for name, act in lx.actions.items():
+        calls: list[dict] = []
+        faults: list[str] = []
+        pending: list[tuple[str, str]] = []           # follow-up calls made, which a later row call may name
+
+        def walk(atom: str, action: str, kind: str, bond: str, when: str, depth: int, stack: tuple) -> None:
+            calls.append({"place": len(calls) + 1, "depth": depth, "kind": kind, "atom": atom, "action": action,
+                          "bond": bond, "when": when})
+            if (atom, action) in stack:
+                faults.append(f"{atom} {action} is owed again inside its own owed calls: "
+                              + " -> ".join(f"{a} {x}" for a, x in stack + ((atom, action),)))
+                return
+            got = owed(atom, action)
+            by: dict[str, list[dict]] = defaultdict(list)
+            for c in got:
+                by[c["atom"]].append(c)
+            for inst, cs in by.items():
+                if len(cs) > 1:
+                    faults.append(f"{atom} {action} owes {inst} two calls no line orders (Bonds Follow-up 11): "
+                                  + "; ".join(f"{c['kind']} {c['action']} ({c['bond']})" for c in cs))
+            for c in got:
+                for k in c.get("checks", []):
+                    calls.append({"place": len(calls) + 1, "depth": depth + 1, **k})
+                if c["kind"] == "follow-up":
+                    pending.append((c["atom"], c["action"]))
+                walk(c["atom"], c["action"], c["kind"], c["bond"], c["when"], depth + 1, stack + ((atom, action),))
+
+        for c in act.calls:
+            if (c.atom, c.action) in pending:
+                pending.remove((c.atom, c.action))
+                continue
+            walk(c.atom, c.action, "row", "the row", f"when {c.when}" if c.when else "", 0, ())
+        out[name] = {"calls": calls, "owed": sum(1 for c in calls if c["kind"] != "row"), "faults": faults}
+    return {"page": str(page.relative_to(ROOT) if page.is_absolute() else page), "actions": out, "left": left}
+
+
+def chain_lines(ch: dict) -> list[str]:
+    """The chains as text: each action, then its calls in order, indented by how deep each is owed."""
+    lines = []
+    for name, a in ch["actions"].items():
+        lines.append(f"{name}: {len(a['calls'])} calls, {a['owed']} owed")
+        for c in a["calls"]:
+            lines.append(f"  {c['place']:>3}. {'  ' * c['depth']}{c['atom']} {c['action']}   {c['kind']}"
+                         + (f", {c['when']}" if c["when"] else "") + ("" if c["kind"] == "row" else f"   {c['bond']}"))
+        lines += [f"  FAULT: {f}" for f in a["faults"]]
+    lengths = {n: len(a["calls"]) for n, a in ch["actions"].items()}
+    top = max(lengths.values(), default=0)
+    lines.append(f"Longest chain: {top} calls ({', '.join(n for n, v in lengths.items() if v == top)}). No cap.")
+    lines += [f"Not derived (the bond lines do not say it): {x}" for x in ch["left"]]
+    return lines
+
+
 def main(argv: list[str]) -> int:
+    if "--chains" in argv:
+        rest = [a for a in argv[argv.index("--chains") + 1:] if not a.startswith("--")]
+        ch = chains(Path(rest[0]) if rest else SHARED_TODO)
+        print(json.dumps(ch, indent=1) if "--json" in argv else "\n".join(chain_lines(ch)))
+        return 1 if any(a["faults"] for a in ch["actions"].values()) else 0
     if "--write" in argv:
         print(f"wrote {write_fixture().relative_to(ROOT)}")
         return 0

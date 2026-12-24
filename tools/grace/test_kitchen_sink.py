@@ -3,12 +3,14 @@
 grounded atom and is read by derive_bonds; the collision and kindless-id readings; the evil atom's base, its seven
 sins each planted alone, a variant replayed exactly by its seed, and the verdict's caught, flagged and escaped. The
 tests read the live library, never the committed fixtures, which are snapshots a settle may outdate; the gate and
-lint runs of evil.py take minutes and are not run here."""
+lint runs of evil.py take minutes and are not run here. The chains of owed calls (unit `tooling: the chain of owed
+calls is printed`) are read from Shared Todo's page, and a fault from a planted pair of owed calls."""
 import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -81,6 +83,52 @@ class KitchenSinkTest(unittest.TestCase):
         k = ks.kindless_ids(self.atoms)
         self.assertIn(("task id", "item"), k["with a kind"])
         self.assertIn("session id", [w for w, _ in k["opaque"]])
+
+
+class ChainsTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.ch = ks.chains()
+
+    def test_every_row_call_is_in_its_chain_and_every_owed_call_names_its_bond(self):
+        import resolve
+        lx = resolve.build_app_lexicon(ks.SHARED_TODO)
+        self.assertEqual(sorted(self.ch["actions"]), sorted(lx.actions))
+        for name, a in self.ch["actions"].items():
+            self.assertEqual([c["place"] for c in a["calls"]], list(range(1, len(a["calls"]) + 1)), name)
+            for c in a["calls"]:
+                self.assertTrue(c["kind"] == "row" or "Bonds " in c["bond"], (name, c))
+            self.assertEqual(a["faults"], [], name)
+
+    def test_delete_list_owes_its_on_end_calls_depth_first_in_the_pages_order(self):
+        calls = [(c["depth"], c["atom"], c["action"], c["kind"]) for c in self.ch["actions"]["delete list"]["calls"]]
+        self.assertEqual(calls[:3], [(0, "List", "Delete List", "row"), (1, "Task", "Delete List Tasks", "on end"),
+                                     (2, "task Ordering", "Remove Item Everywhere", "on end")])
+        self.assertIn((1, "Invitation", "Revoke List Invitations", "on end"), calls)
+
+    def test_a_follow_up_the_row_names_is_made_once_after_its_checks(self):
+        calls = [(c["atom"], c["action"], c["kind"]) for c in self.ch["actions"]["accept"]["calls"]]
+        self.assertEqual(calls, [("Invitation", "Accept", "row"), ("Actor Identity", "Read Actor", "check"),
+                                 ("Permissions", "Grant", "follow-up"), ("list Ordering", "Place Item", "row")])
+
+    def test_two_calls_owed_to_one_instance_are_a_fault_naming_both(self):
+        import lower_app
+        ends, follows, left = lower_app.owed_calls(ks.SHARED_TODO)
+        e = ends["List Delete List"]
+        two = {**ends, "List Delete List": {**e, "calls": e["calls"] + [
+            {"atom": "Invitation", "action": "Read", "bond": "a planted need, Bonds Key 3"}]}}
+        with mock.patch.object(lower_app, "owed_calls", return_value=(two, follows, left)):
+            ch = ks.chains()
+        faults = ch["actions"]["delete list"]["faults"]
+        self.assertEqual(len(faults), 1)
+        self.assertIn("List Delete List owes Invitation two calls no line orders (Bonds Follow-up 11)", faults[0])
+        self.assertIn("on end Revoke List Invitations", faults[0])
+        self.assertIn("on end Read (a planted need, Bonds Key 3)", faults[0])
+
+    def test_the_print_ends_with_the_longest_chain(self):
+        lines = ks.chain_lines(self.ch)
+        top = max(len(a["calls"]) for a in self.ch["actions"].values())
+        self.assertTrue(any(l.startswith(f"Longest chain: {top} calls (") for l in lines))
 
 
 class EvilTest(unittest.TestCase):

@@ -2,7 +2,9 @@
 """The measure of a build by form (unit `build: Task lowers by form`, step 6), with no AI.
 
     python3 tools/grace/measure.py library/atoms/task.idd <hydra-ts dir> [--jobs N] [--json <file>]
-    python3 tools/grace/measure.py [--json]    # no page: Shared Todo's measure, tools/grace/shape_measure.py
+    python3 tools/grace/measure.py [--json]    # no page: Shared Todo's measure, tools/grace/shape_measure.py, and
+                                               # its chains of owed calls (kitchen_sink.py --chains): each action's
+                                               # length and the longest, with no cap
 
 For each code-bearing rule (resolve.py's kind `code`), it asks two things:
 
@@ -246,7 +248,26 @@ def flip_one(page: Path, hydra: Path, out: Path, label: str, base_src: Path, ato
 def main(argv: list[str]) -> int:
     if len(argv) < 2 or argv[1] == "--json":  # no page: Shared Todo's measure (unit `tooling: Shared Todo's measure`)
         import shape_measure
-        return shape_measure.main(argv)
+        import kitchen_sink
+        # the chains of owed calls (unit `tooling: the chain of owed calls is printed`): measured, never capped
+        ch = kitchen_sink.chains()
+        lengths = {n: len(a["calls"]) for n, a in ch["actions"].items()}
+        top = max(lengths.values(), default=0)
+        chain = {"longest": top, "longest actions": [n for n, v in lengths.items() if v == top], "lengths": lengths,
+                 "faults": [f for a in ch["actions"].values() for f in a["faults"]]}
+        if "--json" in argv:
+            m = shape_measure.measure()
+            for row in m["statements"]["rows"]:
+                row.pop("json", None)
+            m["chains"] = chain
+            print(json.dumps(m, indent=1, default=lambda o: sorted(o) if isinstance(o, (set, frozenset)) else str(o)))
+            return 0
+        code = shape_measure.main(argv)
+        print(f"\n8. Chains of owed calls (kitchen_sink.py --chains): the longest {top} calls "
+              f"({', '.join(chain['longest actions'])}); no cap. Each action's length: "
+              + ", ".join(f"{n} {v}" for n, v in sorted(lengths.items(), key=lambda x: (-x[1], x[0])))
+              + (f". Faults: {len(chain['faults'])}" if chain["faults"] else "") + ".")
+        return code
     if argv[1] == "--knock":
         return knock_lower(argv[2], argv[3], argv[4])
     page, hydra = Path(argv[1]), Path(argv[2]).resolve()
