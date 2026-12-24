@@ -11,7 +11,8 @@ Reads what tools/grace/resolve.py hands the build for an app page (run_app: the 
 calls in the row's order; the gate rules; the checks; the answers) and prints one flow per action whose row calls only
 built atoms (`--built`, the atoms with a generated demo under demos/todo/): its calls in order, whether it is called with
 a session (the Actions section's sentence `Every action but <actions> is called with a session`, App answer 1), its gate
-(App permission: the standing its scope names and the input the list id comes from, or ungated), its confirm and
+(the need line's entry for the action, bonds.md Term per-action field, or on a page that names its gates in rules the
+App permission rule: the standing its scope names and the input the scope is formed of, or ungated), its confirm and
 refuse-where checks, the call whose answer is the action's (App answer 3), its inputs (the Actions table's Inputs
 column, in the order the call carries them) and, for a read, its join (which records, none outside them, their order and
 what each carries: the forms `answer every`, `none outside`, `order` and `carry`; or one field of the record a
@@ -578,12 +579,24 @@ def atom_input_type(atom: str, action: str, inp: str, lx) -> tuple[bool, bool]:
     return whole, whole and LA.Lowering.blank_not_malformed(me, inp)
 
 
+def need_gates(lx, name: str) -> list[dict]:
+    """The gates the need line names for the action, in the line's order (bonds.md Term per-action field): each the
+    standing and the input its scope is formed of (`<new list id>:author`: the input `new list id`; `<caller>`: the
+    caller, Term caller), labeled by the need line."""
+    return [{"rule": "Term need permission", "standing": g["standing"], "noun": g["of"], "on": g["of"]}
+            for g in (lx.gates or {}).get(name, []) if "of" in g]
+
+
 def second_gates(sl: dict, name: str) -> list[dict]:
-    """The gates a rule `The app MUST gate <actions> on the scope `<standing>` of the <noun> the call carries` puts on
-    the action beside its own (App permission 37, 41, 42), in the page's order: the scope's bytes are the page's
-    (`<list id>:author`, Term list scope; `<actor id>:keeper`, Term scope length), and the input is the one naming the
-    noun (`the list`: the list id; `the agent`, an actor id by Term agent)."""
+    """The gates beside the action's first, in the page's order: where the need line names each action's scopes, its
+    entries after the first (move to list's `<new list id>:author`, add agent's `<agent>:keeper`); on a page that names
+    its gates in rules, the ones a rule `The app MUST gate <actions> on the scope `<standing>` of the <noun> the call
+    carries` puts on the action: the scope's bytes are the page's (`<list id>:author`, Term list scope;
+    `<actor id>:keeper`, Term scope length), and the input is the one naming the noun (`the list`: the list id; `the
+    agent`, an actor id by Term agent)."""
     R, lx = sl["R"], sl["lx"]
+    if lx.gates is not None:
+        return need_gates(lx, name)[1:]
     forms = dict((st, ph) for ph, st in re.findall(r"`<([a-z ]+)>:([a-z-]+)`", sl["text"]))
     out = []
     for lab, t in sl["rules"].items():
@@ -668,13 +681,14 @@ def step_moves(sl: dict, name: str, flow: dict) -> list[dict]:
     if flow["gate"]:
         g = flow["gate"]
         scope = lx.scopes.get(g["standing"])
-        if scope != f"<{g['on']}>:{g['standing']}":
+        if lx.gates is None and scope != f"<{g['on']}>:{g['standing']}":
             raise Unprinted(f"{g['rule']}: Term list scope gives no scope `{g['standing']}` of the {g['on']}")
-        p = call("Permissions", "Permitted", [("caller",), ("join", [("input", g["on"]), ("text", f":{g['standing']}")])],
+        of = ("caller",) if g["on"] == "caller" else ("input", g["on"])
+        p = call("Permissions", "Permitted", [("caller",), ("join", [of, ("text", f":{g['standing']}")])],
                  rule=g["rule"])
         moves.append({"kind": "refuse", "code": "denied", "if": ("tag is not", p["place"], "permitted"),
                       "rule": f"{g['rule']}, App answer 33"})
-    for g in gates:       # a second gate, in the page's order (App permission 37, 41, 42; Term refusal order)
+    for g in gates:       # a second gate, in the page's order (Term need permission; Term refusal order)
         if g["on"] not in app_inputs:
             raise Unprinted(f"{g['rule']}: no input of the {name} row names the {g['noun']}")
         p = call("Permissions", "Permitted", [("caller",), ("join", [("input", g["on"]), ("text", f":{g['standing']}")])],
@@ -1161,8 +1175,17 @@ def lower_flows(page: Path, built: set, module: list | None) -> tuple[dict, dict
             left[name] = waits
             continue
         gate = None
+        if lx.gates is not None:      # the need line's first entry for the action (bonds.md Term per-action field)
+            first = need_gates(lx, name)[:1]
+            asks = [(a, x) for c in lx.need.get("calls", []) for a, alx in lx.atoms.items() for x in alx.actions
+                    if x.lower() == c.lower()]
+            if first and len(asks) != 1:
+                raise SystemExit(f"stop: the need's calls name {len(asks)} atom actions, not one")
+            if first:
+                gate = {"rule": first[0]["rule"], "standing": first[0]["standing"], "on": first[0]["on"],
+                        "asks": list(asks[0])}
         for lab in app["gates"]["by rule"].get(name, []):
-            r = rules[lab]
+            r = rules.get(lab, {})
             if r.get("form") == "gate":
                 gate = {"rule": lab, "standing": r["standing"], "on": r["on"]["by"],
                         "asks": [r["asks"]["atom"], r["asks"]["action"]]}

@@ -43,11 +43,13 @@ Term typed list field: a list field whose order counts and each of whose words i
 
 Term per-call field: a field whose value names, for each call of the line's calls, the call, a colon and the call's words as a list, the calls separated by slashes.
 
+Term per-action field: a field whose value names, for each action of the need's actions, the action, a colon and the action's words as a list, the actions separated by slashes.
+
 Term one-action field: a field whose value is the name of one action, the needing or offering atom's own.
 
 Term blank field: a field of a need line or an offer line that names nothing: no value, for a list field no word, for a per-call field no call. Two lines agree on a field both leave blank and differ on a field one leaves blank and the other names (Bond 16, Bond 17).
 
-Each field is, on a need and on an offer, of the kind the table gives it for that side, a typed field, a list field, a typed list field, a per-call field or a one-action field, and of no other; a field the table gives no kind holds a word or words that Bond 2 never matches, and where a rule of its bond kind compares it, that rule says how (Outcome 7, seal 1). The gate reads the typed and typed list rows (check.py `BOND_TYPED`, `BOND_TYPED_LISTS`), and a test holds the table to the field Terms below.
+Each field is, on a need and on an offer, of the kind the table gives it for that side, a typed field, a list field, a typed list field, a per-call field, a per-action field or a one-action field, and of no other; a field the table gives no kind holds a word or words that Bond 2 never matches, and where a rule of its bond kind compares it, that rule says how (Outcome 7, seal 1). The gate reads the typed and typed list rows (check.py `BOND_TYPED`, `BOND_TYPED_LISTS`), and a test holds the table to the field Terms below.
 
 | Field | Kind | Need fields of | Offer fields of |
 |---|---|---|---|
@@ -67,7 +69,7 @@ Each field is, on a need and on an offer, of the kind the table gives it for tha
 | pairs | list | key | |
 | carried by | list | | key |
 | ends | list | | key |
-| actions | list | permission | |
+| actions | per-action | permission | |
 | answering | list | | follow-up |
 | places | list | outcome | outcome |
 | controls | list | | outcome |
@@ -116,7 +118,7 @@ A bond instance names its need as `<atom>'s <kind> need [of <words>] [that pairs
 
 1. `<atom>` is the instance name where the app lists the atom more than once (Term instance name), so two instances' lines read apart, and `the app` where the need stands on the app's page (Term app page need). `<kind>` is the bond kind.
 2. Where the atom declares more than one need of the kind, or makes more than one offer of the kind, the line is named further: `that pairs <records>` names a need's records under pairs, where it names any, and alone names two key needs that pair different records, which take no `of <words>`.
-3. Where `that pairs` does not alone name the line, `of <words>` names it: the line's values of the fields in which the lines of that kind do not all agree, taken in the order of the bond kind's Term need fields, or of its Term offer fields for an offer, separated by semicolons, until the values taken name the line alone; a field the line leaves blank is written `no <field>`, a list field's value as its line writes it, the words separated by commas, and a per-call field's value as Term per-call field writes it.
+3. Where `that pairs` does not alone name the line, `of <words>` names it: the line's values of the fields in which the lines of that kind do not all agree, taken in the order of the bond kind's Term need fields, or of its Term offer fields for an offer, separated by semicolons, until the values taken name the line alone; a field the line leaves blank is written `no <field>`, a list field's value as its line writes it, the words separated by commas, and a per-call field's value as Term per-call field writes it, and a per-action field's value as Term per-action field writes it.
 4. Since key is the first field of a key need and of a key offer, two key needs that pair the same records and name different keys are named by the key word (Scott, 2026-12-07 2:03 PM Central), and a key offer by the key it mints where no other key offer of the atom names the same key; lines that name the same key take the fields after it, as step 3 says.
 
 ```
@@ -285,7 +287,7 @@ Why a kind: a pattern that gates an action on a standing it does not own, a stan
 
 Term permission: a subject's standing to take an action of one scope, asked of the atom that holds the standings and answered permitted or denied. The kind has one verb and no more: permitted.
 
-Term permission need fields: subject, the party that calls the gated action; scope, the action scopes its permission checks ask for, the scope of each action being the needing atom's to state; actions, the app's actions the need gates (Term closed list); calls, the permission calls the app makes for it (Term closed list); arms, the permission's answers it reads (Term closed list), a partial failure none of them (Term partial failure).
+Term permission need fields: subject, the party that calls the gated action; scope, the type of the action scopes its permission checks ask for; actions, the app's actions the need gates (Term closed list), a per-action field (Term per-action field) naming for each action the scopes its permission checks ask for, each in the needing atom's own form; calls, the permission calls the app makes for it (Term closed list); arms, the permission's answers it reads (Term closed list), a partial failure none of them (Term partial failure).
 
 Term permission offer fields: subject, the subjects a permission check may be asked for; scope, the action scopes a permission check may be asked for; calls, the permission calls offered; arms, every answer each of those calls gives, named per call.
 

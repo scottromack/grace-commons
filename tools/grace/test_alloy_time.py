@@ -1018,15 +1018,20 @@ class SharedTodoAppTimeModel(unittest.TestCase):
         self.assertIn("S.activeA' = S.activeA - { a: S.activeA | a.atask in S.tlist.(l) }", self.model)
 
     def test_the_rules_over_time(self):
-        for a in ("A_App_permission_1", "A_App_permission_2", "A_App_permission_37", "A_App_permission_41",
-                  "A_App_answer_33", "A_App_check_7", "A_App_check_5", "A_App_check_22", "A_App_check_23",
+        for a in ("A_Term_need_permission_list_id_author", "A_Term_need_permission_list_id_member",
+                  "A_Term_need_permission_new_list_id_author", "A_App_answer_33", "A_App_check_7", "A_App_check_5", "A_App_check_22", "A_App_check_23",
                   "A_App_check_1_key", "A_Key_3_assignment", "A_Key_3_task", "A_Frame_grants", "A_Grant_taken_back",
                   "A_App_check_2", "A_App_check_42", "A_App_check_47", "A_App_check_24", "A_App_check_54"):
             self.assertIn(f"assert {a} ", self.model)
             self.assertIn(f"check {a} for 3 but 6 Grant, 4 Assignment, 1..6 steps", self.model)
         # claim's glue line died at 96bb3190 (step 0 of `build: the live app takes sharing`): no glue, no glue assert
         self.assertNotIn("A_Glue_", self.model)
-        self.assertIn("App permission 42: the scope `keeper` of an agent", self.p.report["gates left out"][0])
+        # the gates the need line names over an actor id (bonds.md Term per-action field) are reported, not modeled
+        self.assertEqual(self.p.report["gates left out"], [
+            f"Term need permission, `{s}` of {a}: a scope over an actor id; the model's grants are on lists"
+            for a, s in (("add agent", "<agent>:keeper"), ("remove agent", "<agent>:keeper"),
+                         ("issue agent key", "<agent>:keeper"), ("revoke agent key", "<agent>:keeper"),
+                         ("who I act for", "<caller>:is-agent"))])
 
     def test_each_plant_breaks_its_line(self):
         self.assertEqual(len(self.plants), 9)
