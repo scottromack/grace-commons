@@ -363,7 +363,7 @@ Capability requirement 1: The deployment MUST supply at the seam a card id no pu
 Capability requirement 2: The deployment MUST supply at the seam a card code whose card code digest no punch card has carried PER Execution Contract Logic confinement 3.
 Capability requirement 3: The deployment MUST draw a card code from a cryptographically secure random source.
 Capability requirement 4: The card code's random material MUST NOT fall below the code entropy.
-Capability requirement 5: The deployment MAY supply the stamp goal ONLY IF the stamp goal IS IN the positive counts PER Execution Contract Input 2.
+Capability requirement 5: The deployment MAY declare the stamp goal ONLY IF the stamp goal IS IN the positive counts PER Execution Contract Input 2.
 Capability requirement 6: The deployment MUST supply the database PER Execution Contract Database 1 through 7, Execution Contract Read 1 through 4 and Execution Contract Refusal 1.
 Capability requirement 7: The deployment MUST NOT normalize a card code at the seam.
 Capability requirement 8: The deployment MUST supply each card id PER Execution Contract Logic confinement 16.
@@ -470,7 +470,7 @@ Term actors: the atom; the host; the deployment (also: a deployment); a composin
 
 Term records: punch card — one count of stamps collected toward a goal, carrying card id, card code digest, goal, stamps and redemptions.
 
-Term record verbs: identify, find, serve, reuse, normalize, compare, carry, remove, store, supply, draw, fall, record, set, answer, write, change, lower, share, read, add, take, transfer, expire, cancel, tell, choose, price, limit, hold, own, stamp, clear, refuse.
+Term record verbs: identify, find, serve, reuse, normalize, compare, carry, remove, store, supply, declare, draw, fall, record, set, answer, write, change, lower, share, read, add, take, transfer, expire, cancel, tell, choose, price, limit, hold, own, stamp, clear, refuse.
 
 Term value sets: code action is declared above and cited here (GRACE-lang Closed vocabulary 15).
 
@@ -514,7 +514,7 @@ Term terms: punch card, card id, card code, card code digest, code entropy, seam
 
 ```
 status: done — 2026-11-30
-formal: verified — punch-card.als + 11 twins (the static data model: State 1, Identity 6 through 9, Operation 1 through 4, Invariant 1.1 and 1.2 checked on every version a sequence of admitted calls leaves, Identity 1 caught by the Identity 6 check, Identity 2, 4 and 5 by the Identity 9 check); punch-card.tla + 23 twins (across steps and restarts: State 2, Invariant 2.1 through 2.3 and 3.1 through 3.3, Operation 1 and 5 through 19, Identity 3 caught by the Operation 6 and 7 checks, Identity 10 by the Operation 16 check); the vote yes of 2026-11-13, on the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), and neither vetoed, 2026-11-13; model redraw deferred to Rocq: punch-card.als, Identity 10, 2026-11-27; model redraw deferred to Rocq: punch-card.tla, Identity 10, 2026-11-27; model redraw deferred to Rocq: punch-card.als, State 1, Identity 7, Identity 9, Operation 1, 2026-11-28; model redraw deferred to Rocq: punch-card.tla, Operation 1, Invariant 2.1, 2026-11-28
+formal: verified — punch-card.als + 11 twins and punch-card.tla + 23 twins, run again on the rewrite's final shape after Capability requirement 5's one word changed: 2 hold, 34 twins caught, 0 red, 2026-12-24
 last gate: 2026-11-30 — Final Critique 11, a delta round, frozen at 05bf7689 — foundational count 0, clean
 
 retired labels: 1
