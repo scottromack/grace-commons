@@ -190,6 +190,27 @@ class Guards(unittest.TestCase):
         self.assertTrue(got["why"])
 
 
+class Settings(unittest.TestCase):
+    """settings_of: a setting a deployment may declare, its declaring rule's tail PER or, for a bound, ONLY IF before
+    its PER (unit `tooling: the shape check`, step 3: Punch Card's Capability requirement 5 was read as no setting)."""
+
+    CX = {"terms": {"stamp goal": {"name": "stamp goal", "definition": "the stamps a card needs; five where a deployment declares none."}}}
+
+    def read(self, text: str) -> tuple[list, list]:
+        return ir.settings_of({"rules": [rule("Capability requirement 5", text)]}, self.CX)
+
+    def test_a_per_tail_is_a_setting(self):
+        got, gaps = self.read("The deployment MAY declare the stamp goal PER Execution Contract Input 2.")
+        self.assertEqual(([s["term"] for s in got], gaps), (["stamp goal"], []))
+
+    def test_an_only_if_tail_is_a_setting(self):
+        got, gaps = self.read("The deployment MAY declare the stamp goal ONLY IF the stamp goal IS IN the positive counts PER Execution Contract Input 2.")
+        self.assertEqual(([(s["term"], s["default"]["text"]) for s in got], gaps), ([("stamp goal", "five")], []))
+
+    def test_no_tail_is_no_setting(self):
+        self.assertEqual(self.read("The deployment MAY declare the stamp goal."), ([], []))
+
+
 def kinded(name: str, line: int, **kind: str) -> dict:
     return {"name": name, "text": "", "kind": dict(kind), "line": line}
 

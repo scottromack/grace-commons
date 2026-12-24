@@ -324,8 +324,10 @@ def member_answers(entry: dict) -> list[dict]:
 
 
 # a setting a deployment may declare, and what stands where it declares none; a set the page defines
-# from the record type, one field's value and the call
-SETTING_DECLARE = re.compile(r"MAY declare the (?P<term>[a-z ]+?) PER\b")
+# from the record type, one field's value and the call. The declaring rule's tail is PER or, for a bound, ONLY IF
+# before its PER (`MAY declare the stamp goal ONLY IF the stamp goal IS IN the positive counts PER ...`; unit
+# `tooling: the shape check`, step 3)
+SETTING_DECLARE = re.compile(r"MAY declare the (?P<term>[a-z ]+?) (?:PER|ONLY IF)\b")
 
 
 SETTING_DEFAULT = re.compile(r";\s*(?P<text>[^;—]+?) where a deployment declares none")
