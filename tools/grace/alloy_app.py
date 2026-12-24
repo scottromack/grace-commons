@@ -9,9 +9,12 @@ of the Actions table, and the app's own rules over time as temporal assertions. 
 
 What it reads, from the page and its atoms alone:
 - the Actions table, as resolve.py's run_app hands it (each row's atom calls, in the row's order, and its inputs);
-- the gate: the resolved `App permission` gate rules (the standing and the list the call carries), and the forms
-  `The app MUST gate <actions> on the scope `<standing>` of the [new] list the call carries`, which resolve.py stops on
-  (App permission 37, App permission 41); a scope of an agent (`keeper`, `is-agent`) is reported, not modeled;
+- the gate: the need line's entries (Term need permission, each action's scopes: `<list id>:<standing>`, or
+  `<new list id>:<standing>` for the new list the call carries; bonds.md Term per-action field), as resolve.py reads
+  them; on a page that names its gates in rules, the resolved `App permission` gate rules (the standing and the list
+  the call carries) and the forms `The app MUST gate <actions> on the scope `<standing>` of the [new] list the call
+  carries`, which resolve.py stops on; a scope of an agent or of the caller (`keeper`, `is-agent`) is reported, not
+  modeled;
 - the referential integrity checks, in the refusal order (Term refusal order): the resolved confirm and refuse-where forms (App check 1
   and 7, 3 and 8, 5, 17 and 18), and the forms resolve.py stops on: `<action> MUST answer `denied` where Permissions'
   Permitted of the new assignee on the scope `member` of the list ... does not answer permitted` (App check 22),
@@ -38,7 +41,7 @@ Invitation, Profile, Credential, Session, Notification, Event Log, Deletion Reco
 rows write only those (each still a step where it is gated, writing nothing the model holds); time (Term one week: a
 done task is shown at every step); a description and a note (Task's description policy: an add always records).
 
-The rules over time it states (each named for its page line): the gate (App permission 1, 2, 37, 41: a call that
+The rules over time it states (each named for its page line): the gate (each scope of Term need permission: a call that
 is not refused `denied` was made by a caller holding the scope before the step); App answer 33 (a caller without the
 scope is answered `denied`, ahead of every check, the refusal order); the referential integrity checks' refusals (App check 7, 8, 5,
 22, 23, 18, 28, 54; App answer 27); the joined key (Bonds Key 24 by App check 1: an assignment enters naming a task the
@@ -78,14 +81,14 @@ APP_PLANTS = {
                          ["A_Key_3_assignment"]),
     "delete-revokes": ("shared-todo-buggy-delete-revokes.als", "Actions table, delete task",
                        ["A_Frame_grants", "A_Grant_taken_back"]),
-    "finer-unchecked": ("shared-todo-buggy-finer-unchecked.als", "App permission 37",
-                        ["A_App_permission_37", "A_App_answer_33"]),
+    "finer-unchecked": ("shared-todo-buggy-finer-unchecked.als", "Term need permission, move to list",
+                        ["A_Term_need_permission_new_list_id_author", "A_App_answer_33"]),
     "read-before-gate": ("shared-todo-buggy-read-before-gate.als", "App answer 33",
                          ["A_App_answer_33"]),
     "unassigned-for-unknown": ("shared-todo-buggy-unassigned-for-unknown.als", "App check 7",
                                ["A_App_check_7"]),
-    "wrong-scope": ("shared-todo-buggy-wrong-scope.als", "App permission 1",
-                    ["A_App_permission_1", "A_App_answer_33"]),
+    "wrong-scope": ("shared-todo-buggy-wrong-scope.als", "Term need permission, reassign",
+                    ["A_Term_need_permission_list_id_author", "A_App_answer_33"]),
     "tla-delete-no-recall": ("shared-todo-buggy.tla", "Bonds Key 3",
                              ["A_Key_3_assignment"]),
 }
@@ -206,6 +209,16 @@ class AppPrinter:
         self.gate = {}
         for a in self.app["actions"]:
             self.gate[a] = []
+        need = self.app["gates"].get("need")
+        for a, scopes in (need or {}).items():     # the need line names each action's scopes (Term per-action field)
+            for s in scopes:
+                labl = f"Term need permission, `{s}`"
+                m = re.fullmatch(r"<(list id|new list id)>:([\w-]+)", s)
+                if not m:
+                    rep["gates left out"].append(f"{labl} of {a}: a scope over an actor id; the model's grants are on "
+                                                 f"lists")
+                elif a in self.gate:
+                    self.gate[a].append((labl, m.group(2), "newL" if m.group(1) == "new list id" else "onL"))
         for labl, r in self.resolved.items():
             if r.get("verdict") == "resolved" and r.get("form") == "gate":
                 for a in r["actions"]:

@@ -51,8 +51,12 @@ Term permission offer fields: subject, the subjects; scope, the scopes; calls, t
 """
 
 PERM_OFFER = "Term offer permission: subject opaque; scope opaque; calls permitted; arms permitted: permitted, denied.\n"
-PERM_NEED = ("Term need permission: subject opaque; scope opaque; actions add task, edit task, delete task, reorder task, "
-             "assign task, invite, rename list, view list, claim task, complete task; calls permitted; arms permitted, denied.\n")
+# the need's actions a per-action field (unit `bonds: the permission need names each action's scopes`, 2026-12-24)
+PERM_NEED = ("Term need permission: subject opaque; scope opaque; actions add task: <list id>:author / "
+             "edit task: <list id>:author / delete task: <list id>:author / reorder task: <list id>:author / "
+             "assign task: <list id>:author / invite: <list id>:author / rename list: <list id>:author / "
+             "view list: <list id>:member / claim task: <list id>:member / complete task: <list id>:member; "
+             "calls permitted; arms permitted, denied.\n")
 
 
 def atom(title: str, body: str) -> str:
