@@ -43,7 +43,7 @@ Identity 6: The atom MUST NOT identify a task by the description.
 Identity 7: The implementation MUST own the task id's scheme.
 ```
 
-NOTE: Identity 4 keeps its wording because `take` is no effect verb (GRACE-lang Term effect verbs) and none says what an action takes from its caller, so the statement generator states nothing for it.
+NOTE: why Identity 4 has no statement — `take` is no effect verb (GRACE-lang Term effect verbs) and none says what an action takes from its caller, so the statement generator states nothing for it.
 
 NOTE: watch the allocation ban (Execution Contract Logic confinement 3).
 
@@ -157,7 +157,7 @@ Operation 48: [Add], [Edit], [Complete], [Reopen], [Delete], [Restore] and [Move
 Operation 75: A task events record an admitted [Add], [Edit], [Complete], [Reopen], [Delete], [Restore] and [Move] appends MUST carry the action AND the task as the call leaves the task.
 ```
 
-NOTE: Operation 75 keeps its wording because the statement generator has no statement form for `[Action] MUST carry`, the fields a journal record carries.
+NOTE: why Operation 75 has no statement — the statement generator has no statement form for `[Action] MUST carry`, the fields a journal record carries.
 
 NOTE: watch the untyped input (Operation 35, Operation 36, Operation 37, Operation 62, Operation 69, Operation 86).
 
@@ -234,7 +234,7 @@ Operation 79: IF the note is malformed THEN [Add] MUST answer invalid-note (Exec
 Operation 84: [Add] MUST NOT stamp last edit instant.
 ```
 
-NOTE: Operation 84 keeps its wording because the statement generator's frame form reads a field left on the record a call addresses, and [Add] addresses none: it records the task.
+NOTE: why Operation 84 has no statement — the statement generator's frame form reads a field left on the record a call addresses, and [Add] addresses none: it records the task.
 
 | Call | Case | Answer | Effect on the tasks |
 |---|---|---|---|
@@ -517,7 +517,7 @@ Operation 53: IF a task carries the list id THEN [Delete List Tasks] MUST append
 Operation 76: A task events record [Delete List Tasks] appends MUST carry the action AND the task id of the task the call takes out.
 ```
 
-NOTE: Operation 76 keeps its wording because the statement generator has no statement form for `[Action] MUST carry`, the fields a journal record carries.
+NOTE: why Operation 76 has no statement — the statement generator has no statement form for `[Action] MUST carry`, the fields a journal record carries.
 
 | Call | Case | Answer | Effect on the tasks |
 |---|---|---|---|
@@ -549,7 +549,9 @@ Operation 49: IF the window the call carries is malformed THEN [Read] MUST answe
 Operation 85: [Read] MUST order the answer by addition instant, earliest first, and two tasks sharing an addition instant by task id ascending (Execution Contract Read 5, Execution Contract Logic confinement 10).
 ```
 
-NOTE: Operation 44 keeps its wording because `take` is no effect verb (GRACE-lang Term effect verbs) and none says what a call takes in place of an input it omits; Operation 85 keeps its wording because the statement generator has no statement form for `[Action] MUST order`.
+NOTE: why Operation 44 has no statement — `take` is no effect verb (GRACE-lang Term effect verbs) and none says what a call takes in place of an input it omits.
+
+NOTE: why Operation 85 has no statement — the statement generator has no statement form for `[Action] MUST order`.
 
 Term window: the length of time back from now within which a done task is answered, a duration, a length of time that is never below zero, so a window that is not blank and is not a duration, and a window below zero, are malformed — a [Window].
 
@@ -659,7 +661,7 @@ Operation 58: IF the task id is malformed THEN [Read Task] MUST answer not-known
   Invariant 9.1: [Edit], [Complete], [Reopen], [Delete] and [Restore] MUST NOT change a task's list id.
   ```
 
-NOTE: Invariant 2.1, Invariant 3.1 and Invariant 4.1 keep their wording because each speaks of the calls made or the records once held, and Invariant 5.2, Invariant 8.2, Invariant 8.3 and Invariant 9.1 because each speaks of two versions of the records; the statement generator states a rule about one read of the records and no other.
+NOTE: why Invariant 2.1, Invariant 3.1, Invariant 4.1, Invariant 5.2, Invariant 8.2, Invariant 8.3 and Invariant 9.1 have no statement — 2.1, 3.1 and 4.1 each speak of the calls made or the records once held, and 5.2, 8.2, 8.3 and 9.1 each of two versions of the records; the statement generator states a rule about one read of the records and no other.
 
 ## When something happens
 
@@ -721,8 +723,8 @@ NOTE: a note is held as a description is and compared with nothing, so no rule m
 ```
 Capability requirement 1: The deployment MUST supply now at the seam.
 Capability requirement 4: The deployment MUST supply the database PER Execution Contract Database 1 through 7 and Execution Contract Input 1.
-Capability requirement 5: The deployment MAY declare the description cap.
-Capability requirement 6: The deployment MAY declare the note cap.
+Capability requirement 5: The deployment MAY declare the description cap ONLY IF the description cap EXCEEDS 0 AND the description cap DOES NOT EXCEED 4,096 code points PER Execution Contract Input 2.
+Capability requirement 6: The deployment MAY declare the note cap ONLY IF the note cap EXCEEDS 0 AND the note cap DOES NOT EXCEED 8,192 code points PER Execution Contract Input 2.
 ```
 
 Term seam: the atom's I/O (input and output) boundary; the host injects the clock reading and, for [Add], the task's task id here.
@@ -741,9 +743,9 @@ Kind:         Parameter
 Parameter of: Add, Edit, Complete, Delete and Read
 Projection:   now
 
-Term description cap: the bound on a description's length, counted on the normalized description, the form a task holds, as Execution Contract Input 2 counts a value a record holds, and by Execution Contract Input 2 on the description as the call carries it too, which is its length as the seam leaves it, since the atom and not the seam normalizes a description (Execution Contract Logic confinement 13); 1,024 code points where a deployment declares none.
+Term description cap: the bound on a description's length, counted on the normalized description, the form a task holds, as Execution Contract Input 2 counts a value a record holds, and by Execution Contract Input 2 on the description as the call carries it too, which is its length as the seam leaves it, since the atom and not the seam normalizes a description (Execution Contract Logic confinement 13); 1,024 code points where a deployment declares none, and from 1 to 4,096 code points where it declares one (Capability requirement 5).
 
-Term note cap: the bound on a note's length, counted on the normalized note, the form a task holds, as Execution Contract Input 2 counts a value a record holds, and by Execution Contract Input 2 on the note as the call carries it too, which is its length as the seam leaves it, since the atom and not the seam normalizes a note (Execution Contract Logic confinement 13); 4,096 code points where a deployment declares none.
+Term note cap: the bound on a note's length, counted on the normalized note, the form a task holds, as Execution Contract Input 2 counts a value a record holds, and by Execution Contract Input 2 on the note as the call carries it too, which is its length as the seam leaves it, since the atom and not the seam normalizes a note (Execution Contract Logic confinement 13); 4,096 code points where a deployment declares none, and from 1 to 8,192 code points where it declares one (Capability requirement 6).
 
 NOTE: watch the cap's measure (Term description cap, Term note cap, Term bounds).
 
@@ -952,7 +954,7 @@ Term cited: malformed, omitted, task id, list id, actor id, task events: Shared 
 
 ```
 status: done — 2026-12-21
-formal: pending — the rule text changed at the rewrite's final shape (Operation 28, Operation 93 through 98, 2026-12-24); its models and proofs are generated again in the rewrite's last stage, and until then the proof of record is Rocq against the code generated before the change (demos/todo/task/proof); no hand-written model, since those retired 2026-12-23, every one caught by the generated checks (QuickChick and the generated time model)
+formal: pending — the rule text changed at the rewrite's final shape (Operation 28, Operation 93 through 98, Capability requirement 5 and 6, 2026-12-24); its models and proofs are generated again in the rewrite's last stage, and until then the proof of record is Rocq against the code generated before the change (demos/todo/task/proof); no hand-written model, since those retired 2026-12-23, every one caught by the generated checks (QuickChick and the generated time model)
 last gate: 2026-12-21 — Final Critique 36, a delta round, frozen at f8cc0008 — foundational count 0, clean
 
 retired labels: 37
