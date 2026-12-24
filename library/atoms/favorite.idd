@@ -467,7 +467,7 @@ Term cited: malformed, actor id: Shared vocabulary.
 
 ```
 status: done — 2026-12-09
-formal: verified — favorite.als + 7 twins (the static data model: State 1 and 2, Identity 3 and 5, Operation 3, 4 and 5, Invariant 1.1 checked on every version a sequence of admitted calls leaves, Identity 1 caught by the Invariant 1.1 check, Identity 2 and 4 by the Operation 3 check); favorite.tla + 24 twins (across steps: State 3, Invariant 2.1 through 2.3, Operation 1 through 3 and 6 through 25, Operation 26 checked as LookUpTerm_MarkedAnswersMarked, read from the term Look Up before Final Critique 9 wrote it as a rule, and Operation 27 and 28 checked as ListTerm_OnlyThePersonsMarked, read from the term List before Final Critique 9 wrote them as rules); on the maintainer's ruling of 2026-11-09 (both models; only the writing vetoes one), neither vetoed, 2026-11-14
+formal: pending — no model; the proof of record is Rocq against the generated code (demos/todo/favorite/proof); the hand-written models and their 31 twins retired 2026-12-23, every twin caught by the generated checks (QuickChick and the generated time model)
 last gate: 2026-12-09 — Final Critique 11, a delta round, frozen at c6cd8e3e — foundational count 0, clean
 
 retired labels: 0

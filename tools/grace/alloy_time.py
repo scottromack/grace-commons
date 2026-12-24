@@ -368,7 +368,8 @@ NOTIFICATION_PLANTS = {
 TERMINAL_PLANTS_OF = {"notification": NOTIFICATION_PLANTS}
 # Assignment's plants (unit `proof: generated checks for Assignment`), on build_handoff's page (a record ended by a recall,
 # or handed on by a call that records its successor): each named for the twin of that atom whose fault it is
-# (assignment-buggy-<name>.als; `buggy` the plain assignment-buggy.tla), as the rules it breaks, by label (the page's
+# (assignment-buggy-<name>.als; `buggy` the plain assignment-buggy.tla; the twins retired 2026-12-23 at parity, and git
+# holds them), as the rules it breaks, by label (the page's
 # own table)
 ASSIGNMENT_PLANTS = {
     "assignee-copied": ("Invariant 9.1",),                                   # the new holder's assignee is the old's
@@ -387,7 +388,8 @@ ASSIGNMENT_PLANTS = {
 HANDOFF_PLANTS_OF = {"assignment": ASSIGNMENT_PLANTS}
 # Invitation's plants (unit `proof: generated checks for Invitation`), on build_resolution's page (a record resolved at
 # most once, by a resolving write, to a stored terminal): each named for the twin of that atom whose fault it is
-# (invitation-buggy-<name>.als or .tla; `buggy` the plain invitation-buggy.tla), as the rules it breaks, by label (the
+# (invitation-buggy-<name>.als or .tla; `buggy` the plain invitation-buggy.tla; the twins retired 2026-12-23 at parity,
+# and git holds them), as the rules it breaks, by label (the
 # page's own table). Five twins are no fault of a step: bare-resolved and lapse-as-resolved (what a refusal names),
 # derivation and terminal-lapse (what a read derives) and lapsed-admitted (a guard no rule over time reads, Operation
 # 20); the one-call printer's statements take them (demos/todo/invitation/proof/checks/plants.py).

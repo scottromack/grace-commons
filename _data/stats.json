@@ -1,5 +1,5 @@
 {
- "alloy_commands": 12534,
+ "alloy_commands": 11080,
  "apps": 2,
  "atoms": 60,
  "commits": 3495,
@@ -9,13 +9,13 @@
  "done_atoms": 59,
  "done_compositions": 0,
  "frozen": 0,
- "models": 84,
+ "models": 74,
  "patterns": 62,
  "states_counted": "2026-11-27",
  "states_counted_from": "2026-11-11",
- "states_millions": "9.3",
- "states_models": 7214602,
- "states_models_millions": "7.2",
- "states_twins": 2084664,
- "twins": 1110
+ "states_millions": "9.1",
+ "states_models": 7070629,
+ "states_models_millions": "7.1",
+ "states_twins": 2058723,
+ "twins": 992
 }

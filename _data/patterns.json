@@ -36,9 +36,9 @@
   "invariants": 10,
   "kind": "atom",
   "models": {
-   "als": true,
-   "tla": true,
-   "twins": 12
+   "als": false,
+   "tla": false,
+   "twins": 0
   },
   "recordless": false,
   "status": "done \u2014 2026-11-25",
@@ -231,9 +231,9 @@
   "invariants": 5,
   "kind": "atom",
   "models": {
-   "als": true,
-   "tla": true,
-   "twins": 29
+   "als": false,
+   "tla": false,
+   "twins": 0
   },
   "recordless": false,
   "status": "done \u2014 2026-12-11",
@@ -336,9 +336,9 @@
   "invariants": 2,
   "kind": "atom",
   "models": {
-   "als": true,
-   "tla": true,
-   "twins": 31
+   "als": false,
+   "tla": false,
+   "twins": 0
   },
   "recordless": false,
   "status": "done \u2014 2026-12-09",
@@ -366,9 +366,9 @@
   "invariants": 11,
   "kind": "atom",
   "models": {
-   "als": true,
-   "tla": true,
-   "twins": 17
+   "als": false,
+   "tla": false,
+   "twins": 0
   },
   "recordless": false,
   "status": "done \u2014 2026-12-10",
@@ -861,9 +861,9 @@
   "invariants": 8,
   "kind": "atom",
   "models": {
-   "als": true,
-   "tla": true,
-   "twins": 29
+   "als": false,
+   "tla": false,
+   "twins": 0
   },
   "recordless": false,
   "status": "done \u2014 2026-12-21",
